@@ -59,12 +59,26 @@
 //! [2^1023, max]: tiers 1 and 2 no longer return those, and the exact tier
 //! rounds them once. Same evidence, checked live.
 //!
+//! **Delaunay–Čech re-record (2026-10-17, report 35).** The Delaunay–Čech
+//! values are now smallest enclosing ball radii within 2^-44 of the exact
+//! ones (`geometry::circumball`): exact containment tests and the
+//! circumscribed ball by minors, where the C++ rule had a relative slack of
+//! 1e-10 and solved the Gram system by elimination. The
+//! [`DELIBERATE_DCECH_ROWS`] dcech rows whose outcome changed were
+//! re-recorded from the Rust, each after its old line kept as a `# before`
+//! comment. Evidence, checked live: every value of every dcech case is
+//! within the contract of the exact radius (`tests/exact_ball/`). The
+//! rank-fixed cases keep their C++ lines. Re-recorded once more the same day
+//! for the radii's refinement (563 rows, each keeping the line it replaces
+//! as one more `# before`).
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
 //! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
 //! which this file checks.
 
+mod exact_ball;
 mod exact_reference;
 
 use std::collections::HashMap;
@@ -86,6 +100,11 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
 /// The alpha lines re-recorded on 2026-10-17 (see the module
 /// documentation): every `# before alpha` line of the fixture.
 const DELIBERATE_ALPHA_ROWS: usize = 1330;
+
+/// The Delaunay–Čech lines re-recorded on 2026-10-17 for the smallest-ball
+/// accuracy contract (report 35), then for the radii's refinement: every
+/// `# before dcech` line of the fixture.
+const DELIBERATE_DCECH_ROWS: usize = 608 + 563;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
 /// exact values: the builder's triangulation is not the regular
@@ -734,6 +753,27 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
     );
 }
 
+/// Every value of a Delaunay–Čech filtration against the exact smallest
+/// enclosing ball radius of its simplex (`tests/exact_ball/`): `Err` naming
+/// the number outside the contract of report 35.
+fn check_dcech_values(p: &[f64], dim: usize, f: &Filtration) -> Result<(), String> {
+    let mut outside = 0;
+    for d in 1..=f.dimension.max(0) as usize {
+        for i in 0..f.count(d) {
+            let s = &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)];
+            let q = exact_ball::simplex_r2(p, dim, s);
+            if !exact_ball::radius_within_contract(&q, f.values[d][i]) {
+                outside += 1;
+            }
+        }
+    }
+    if outside == 0 {
+        Ok(())
+    } else {
+        Err(format!("{outside} values outside the contract"))
+    }
+}
+
 #[test]
 fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
     let want = oracle();
@@ -754,6 +794,11 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
         let dimension = delaunay_cech_filtration(&p, dim)
             .ok()
             .map(|dc| dc.filtration.dimension);
+        if let Ok(dc) = delaunay_cech_filtration(&p, dim) {
+            if let Err(e) = check_dcech_values(&p, dim, &dc.filtration) {
+                differ.push(format!("dcech case {case}: exact reference: {e}"));
+            }
+        }
         let got = outcome(
             delaunay_cech_filtration(&p, dim).and_then(|dc| {
                 validate_cutoff(max_radius, max_dim)?;
@@ -789,6 +834,13 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
     }
     assert_eq!(cases, 1650);
     assert_eq!(fixed, 8);
+    let text = include_str!("fixtures/alpha_dcech/cpp_oracle.tsv");
+    assert_eq!(
+        text.lines()
+            .filter(|l| l.starts_with("# before dcech "))
+            .count(),
+        DELIBERATE_DCECH_ROWS
+    );
     assert!(
         differ.is_empty(),
         "{} of {cases} differ:\n{}",
@@ -840,5 +892,44 @@ fn print_alpha_outcomes() {
             }
         }
         println!("alpha {case} {kind} {input} {}", outcome(built, case));
+    }
+}
+
+/// Prints the Delaunay–Čech outcomes in the fixture's format (for a
+/// deliberate re-record, report 35) and checks every value against the
+/// exact smallest enclosing ball radii.
+#[test]
+#[ignore = "re-record helper: prints the dcech lines"]
+fn print_dcech_outcomes() {
+    let want = oracle();
+    let mut u = Rng(0xdcec_0f1c5);
+    for case in 0.. {
+        let Some((kind, input, _)) = want.get(&("dcech".to_string(), case)) else {
+            break;
+        };
+        let dim = 1 + case % 3;
+        let (p, max_radius, max_dim) = dcech_input(&mut u, *kind, dim);
+        let built = delaunay_cech_filtration(&p, dim);
+        if let Ok(dc) = &built {
+            if let Err(e) = check_dcech_values(&p, dim, &dc.filtration) {
+                println!("EXACT case {case}: {e}");
+            }
+        }
+        let got = outcome(
+            built.and_then(|dc| {
+                validate_cutoff(max_radius, max_dim)?;
+                let order = filtration_order(&dc.filtration, max_radius, max_dim as usize)?;
+                Ok((
+                    Bulk {
+                        filtration: dc.filtration,
+                        order,
+                    },
+                    dc.repairs,
+                    dc.merged_points,
+                ))
+            }),
+            case,
+        );
+        println!("dcech {case} {kind} {input} {got}");
     }
 }

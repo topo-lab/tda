@@ -517,7 +517,7 @@
     [
      "0000000000000000",
      {
-      "sha256": "bbad7619276ee05daece6769b9bbc7ed09370296ec78c2108a085680e7c1648f",
+      "sha256": "f64d697256334115c4959ab3d09c39b36ee17e1ebb36e5228a3e4a335099b7cd",
       "counts": [
        12,
        9,
@@ -529,7 +529,7 @@
     [
      "3d719799812dea11",
      {
-      "sha256": "bbad7619276ee05daece6769b9bbc7ed09370296ec78c2108a085680e7c1648f",
+      "sha256": "f64d697256334115c4959ab3d09c39b36ee17e1ebb36e5228a3e4a335099b7cd",
       "counts": [
        12,
        9,
@@ -574,7 +574,145 @@
       ]
      }
     ]
-   ]
+   ],
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "name": "cech_12",
+    "calls": [
+     [
+      "0000000000000000",
+      {
+       "sha256": "5b52339921450bbef73b5588eae0456c43dbf6cf8d9f3b05d6411b0f575ddab1",
+       "counts": [
+        12,
+        9,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3d719799812dea11",
+      {
+       "sha256": "5b52339921450bbef73b5588eae0456c43dbf6cf8d9f3b05d6411b0f575ddab1",
+       "counts": [
+        12,
+        9,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f847ae147ae147b",
+      {
+       "sha256": "e80f321a6a6746b9a9120bf25eca09efd05111632ea7470dd98c9220de01eaec",
+       "counts": [
+        12,
+        2,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3fae6d6bd6d23fcd",
+      {
+       "sha256": "eb42638f435bcbdb26e0fc378ca0e183bf3cad4e6203578e15010b5cec99515f",
+       "counts": [
+        10,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3ff2fc03ef76d797",
+      {
+       "sha256": "d6377cb17662c111f907c43edde8bce3b7c4819661ab5a8a8af79e706450c1d9",
+       "counts": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "name": "cech_12",
+     "calls": [
+      [
+       "0000000000000000",
+       {
+        "sha256": "bbad7619276ee05daece6769b9bbc7ed09370296ec78c2108a085680e7c1648f",
+        "counts": [
+         12,
+         9,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3d719799812dea11",
+       {
+        "sha256": "bbad7619276ee05daece6769b9bbc7ed09370296ec78c2108a085680e7c1648f",
+        "counts": [
+         12,
+         9,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3f847ae147ae147b",
+       {
+        "sha256": "b712daf7a827386a953122b37b0643bec3401ad37e1442fe6a5704824eb939ba",
+        "counts": [
+         12,
+         2,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3fae6d6bd6d23fcd",
+       {
+        "sha256": "eb42638f435bcbdb26e0fc378ca0e183bf3cad4e6203578e15010b5cec99515f",
+        "counts": [
+         10,
+         0,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3ff2fc03ef76d797",
+       {
+        "sha256": "d6377cb17662c111f907c43edde8bce3b7c4819661ab5a8a8af79e706450c1d9",
+        "counts": [
+         1,
+         0,
+         0,
+         0
+        ]
+       }
+      ]
+     ]
+    }
+   }
   },
   {
    "name": "persistence_rips_complex_40_3",
@@ -1091,7 +1229,7 @@
     [
      "0000000000000000",
      {
-      "sha256": "6134a7ca0db9ea830d3d95c1806502fbfd60d433c9673b6d9e8adcc5ddc9af88",
+      "sha256": "b181f20641f4a29d17d2b10429cfb099dc34c341a1c3de9a8461f80813257e1e",
       "counts": [
        40,
        29,
@@ -1103,7 +1241,7 @@
     [
      "3d719799812dea11",
      {
-      "sha256": "6134a7ca0db9ea830d3d95c1806502fbfd60d433c9673b6d9e8adcc5ddc9af88",
+      "sha256": "b181f20641f4a29d17d2b10429cfb099dc34c341a1c3de9a8461f80813257e1e",
       "counts": [
        40,
        29,
@@ -1115,7 +1253,7 @@
     [
      "3f847ae147ae147b",
      {
-      "sha256": "feecd65c7ec8819c793bb9f0c4738e0102504d555eeb772c76dbe12c1c46770c",
+      "sha256": "61ba862d83280e68ba01f23923ff327dc1d2ae24c17cafb145c79fb60d4946eb",
       "counts": [
        40,
        7,
@@ -1127,7 +1265,7 @@
     [
      "3f99da4888a03132",
      {
-      "sha256": "4cb320270dad8ef529a401b326dc690b69b120ac7af8dfcd90637a29a6051319",
+      "sha256": "c8f7f4901f08ce8792c5a03f716f0b48ce3bf393a40094e83cbc7562ff4e63d0",
       "counts": [
        32,
        2,
@@ -1148,7 +1286,145 @@
       ]
      }
     ]
-   ]
+   ],
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "name": "cech_40",
+    "calls": [
+     [
+      "0000000000000000",
+      {
+       "sha256": "efd24b2314b85dc03fd2256a4ad842f7d4f21271f243df57e5d12ec5066dd92e",
+       "counts": [
+        40,
+        29,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3d719799812dea11",
+      {
+       "sha256": "efd24b2314b85dc03fd2256a4ad842f7d4f21271f243df57e5d12ec5066dd92e",
+       "counts": [
+        40,
+        29,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f847ae147ae147b",
+      {
+       "sha256": "af21bb98effe1e84df6f61560925e4dfbc1979420989445d63736dc06e70f377",
+       "counts": [
+        40,
+        7,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f99da4888a03132",
+      {
+       "sha256": "97ef0c2f42d53b2b88dad1ef3accb09f0f346c3e82d37b97eeb39c65899e65f7",
+       "counts": [
+        32,
+        2,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3ff1e7e62072c604",
+      {
+       "sha256": "d6377cb17662c111f907c43edde8bce3b7c4819661ab5a8a8af79e706450c1d9",
+       "counts": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "name": "cech_40",
+     "calls": [
+      [
+       "0000000000000000",
+       {
+        "sha256": "6134a7ca0db9ea830d3d95c1806502fbfd60d433c9673b6d9e8adcc5ddc9af88",
+        "counts": [
+         40,
+         29,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3d719799812dea11",
+       {
+        "sha256": "6134a7ca0db9ea830d3d95c1806502fbfd60d433c9673b6d9e8adcc5ddc9af88",
+        "counts": [
+         40,
+         29,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3f847ae147ae147b",
+       {
+        "sha256": "feecd65c7ec8819c793bb9f0c4738e0102504d555eeb772c76dbe12c1c46770c",
+        "counts": [
+         40,
+         7,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3f99da4888a03132",
+       {
+        "sha256": "4cb320270dad8ef529a401b326dc690b69b120ac7af8dfcd90637a29a6051319",
+        "counts": [
+         32,
+         2,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3ff1e7e62072c604",
+       {
+        "sha256": "d6377cb17662c111f907c43edde8bce3b7c4819661ab5a8a8af79e706450c1d9",
+        "counts": [
+         1,
+         0,
+         0,
+         0
+        ]
+       }
+      ]
+     ]
+    }
+   }
   },
   {
    "name": "persistence_rips_complex_80_2",
@@ -1665,7 +1941,7 @@
     [
      "0000000000000000",
      {
-      "sha256": "34e92dd15ec81fc2201fc4df705ea436f82019c4c40fbe16c8f2d0488e34e599",
+      "sha256": "a5e16cc73f9ca2fc9ac7f0d5e4f24996369adf843e6cc905deeb0b09df89b6c4",
       "counts": [
        80,
        60,
@@ -1677,7 +1953,7 @@
     [
      "3d719799812dea11",
      {
-      "sha256": "34e92dd15ec81fc2201fc4df705ea436f82019c4c40fbe16c8f2d0488e34e599",
+      "sha256": "a5e16cc73f9ca2fc9ac7f0d5e4f24996369adf843e6cc905deeb0b09df89b6c4",
       "counts": [
        80,
        60,
@@ -1689,7 +1965,7 @@
     [
      "3f847ae147ae147b",
      {
-      "sha256": "e3d65ab6d6cd35c416fd9361156d1c26803dade537289de0f8601062cfc0eb07",
+      "sha256": "66a5028e83ccee9d8f662bb34f4d1f96656b90498771adf23b48504c6530edd8",
       "counts": [
        78,
        9,
@@ -1699,9 +1975,9 @@
      }
     ],
     [
-     "3f979c9fb3dd44e0",
+     "3f979c9fb3dd44e4",
      {
-      "sha256": "e2a4ad00b3a1f20f70fc2a84657b87fbc9ba8bca43f44b079298ccd4a621c770",
+      "sha256": "f4a95fc918bc44cb35371cc0fada9418118641d541de0607448243a07e703029",
       "counts": [
        67,
        3,
@@ -1722,7 +1998,145 @@
       ]
      }
     ]
-   ]
+   ],
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "name": "cech_80",
+    "calls": [
+     [
+      "0000000000000000",
+      {
+       "sha256": "5187d0c0168bacbcb5119c423f2ca1785d2479b15dfd790f31739cfd99d2dbe4",
+       "counts": [
+        80,
+        60,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3d719799812dea11",
+      {
+       "sha256": "5187d0c0168bacbcb5119c423f2ca1785d2479b15dfd790f31739cfd99d2dbe4",
+       "counts": [
+        80,
+        60,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f847ae147ae147b",
+      {
+       "sha256": "716615a5ed9f1f13679847eecd068992380c25e9f9b75bee46e4d21df485e737",
+       "counts": [
+        78,
+        9,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f979c9fb3dd44e4",
+      {
+       "sha256": "b62a3932edf695481f481fc36c3b9206e7fc489acce82d98e48d38beae9fd9ed",
+       "counts": [
+        67,
+        3,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3ff16dcdc0e88066",
+      {
+       "sha256": "d6377cb17662c111f907c43edde8bce3b7c4819661ab5a8a8af79e706450c1d9",
+       "counts": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ],
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "name": "cech_80",
+     "calls": [
+      [
+       "0000000000000000",
+       {
+        "sha256": "34e92dd15ec81fc2201fc4df705ea436f82019c4c40fbe16c8f2d0488e34e599",
+        "counts": [
+         80,
+         60,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3d719799812dea11",
+       {
+        "sha256": "34e92dd15ec81fc2201fc4df705ea436f82019c4c40fbe16c8f2d0488e34e599",
+        "counts": [
+         80,
+         60,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3f847ae147ae147b",
+       {
+        "sha256": "e3d65ab6d6cd35c416fd9361156d1c26803dade537289de0f8601062cfc0eb07",
+        "counts": [
+         78,
+         9,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3f979c9fb3dd44e0",
+       {
+        "sha256": "e2a4ad00b3a1f20f70fc2a84657b87fbc9ba8bca43f44b079298ccd4a621c770",
+        "counts": [
+         67,
+         3,
+         0,
+         0
+        ]
+       }
+      ],
+      [
+       "3ff16dcdc0e88066",
+       {
+        "sha256": "d6377cb17662c111f907c43edde8bce3b7c4819661ab5a8a8af79e706450c1d9",
+        "counts": [
+         1,
+         0,
+         0,
+         0
+        ]
+       }
+      ]
+     ]
+    }
+   }
   },
   {
    "name": "rips_lattice",

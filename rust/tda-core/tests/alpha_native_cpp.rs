@@ -39,6 +39,16 @@
 //! are not in the alpha complex (`tests/alpha_coplanar_gudhi.rs`), which
 //! renumbers the simplices the orders list.
 //!
+//! **Delaunay–Čech re-record (2026-10-17, report 35).** Four Delaunay–Čech
+//! `bench` lines changed with the smallest-ball accuracy contract
+//! ([`DELIBERATE_DCECH_BENCH_LINES`]), each after its old line kept as a
+//! `# before` comment. Evidence (a one-off run against `tests/exact_ball/`,
+//! report 35): all 1,919,522 values of the four inputs within the contract,
+//! at most 32 ulps from the exact radius's nearest double (the C++ values:
+//! within it too, at most 4 ulps). Re-recorded once more the same day for
+//! the radii's refinement, the line before kept as one more `# before`: at
+//! most 1 ulp, 90% of the values the nearest double itself.
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -65,7 +75,14 @@ const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv")
 
 /// The lines re-recorded on 2026-10-17 by this file (`# before` lines other
 /// than `psphere`).
-const DELIBERATE_LINES: usize = 66;
+const DELIBERATE_LINES: usize = 66 + DELIBERATE_DCECH_BENCH_LINES;
+
+/// The Delaunay–Čech `bench` lines re-recorded on 2026-10-17 for the
+/// smallest-ball accuracy contract (report 35): the filtration digests of
+/// `dcech_2d_50000`, `dcech_3d_100`, `dcech_3d_10000` and `dcech_3d_50000`
+/// (their orders, counters and the 1D line are unchanged), then once more for
+/// the radii's refinement.
+const DELIBERATE_DCECH_BENCH_LINES: usize = 4 + 4;
 const CGAL: &str = include_str!("fixtures/alpha_native/cgal_alpha.tsv");
 
 fn fixture() -> Vec<Vec<&'static str>> {

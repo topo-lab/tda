@@ -4,6 +4,81 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: Čech and Delaunay–Čech values have a stated accuracy (2026-10-17)
+
+Every value of the full Čech complex for points in dimension 1 to 4
+(`cechComplex`, and `cechPersistence` above dimension 3) and of the
+Delaunay–Čech complex (`delaunayCechComplex`, and `cechPersistence` in
+dimension 1 to 3) is now within 2^-44 relatively of the radius of the
+smallest ball enclosing the simplex's vertices, its nearest double outside
+[2^-1021, 2^1023), and never NaN (`docs/NUMERICAL_CONTRACTS.md`, "Čech and
+Delaunay–Čech filtration values"). The value rule is the one the builders
+had: a simplex takes the ball of the first facet whose ball contains the
+vertex it omits, else the ball through its vertices. Both steps are now
+exact (`rust/tda-core/src/geometry/circumball.rs`): the containment test is
+a double filter with proved bounds, then an exact sign (in double where that
+is exact, in 768-bit stack integers, else in exact integers); the ball
+through the vertices is the circumscribed ball, whose squared radius is a
+quotient of sums of squared minors (Cauchy–Binet), computed in double with
+an a-priori bound and one step of iterative refinement (the centre's exact
+residual, a correction, the radius in double-double rounded once), in
+double-double, or in exact integers rounded once.
+Until now the test had a relative slack of 1e-10 and the ball came from
+Welzl's algorithm with an elimination that dropped points at a relative
+pivot of 1e-12. Against an exact rational reference
+(`rust/tda-core/tests/exact_ball`, test-only `num-bigint`), on the corpus of
+`rust/tda-core/tests/cech_accuracy.rs`: before, values outside the bound on
+30 of 83 complexes (acute needle triangles 8,192 ulps off, a tetrahedron at
+1e12 off by 1.5e-8, radii of 0 or `+Infinity` once squared lengths left the
+double range); after, none, at most 2 ulps from the exact radius's nearest
+double (at most 1 on the 1,919,522 values of the Delaunay–Čech benchmark
+inputs, 90% of them that nearest double; the C++-derived values were at
+most 4 ulps there). `typical_values_are_within_an_ulp_or_so` requires a
+median of at most 1 ulp and a worst of at most 4 on uniform clouds and tori
+in 1D to 4D (measured: median 0, worst 2).
+
+Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
+after 0.3.0"):
+- Values change in their last bits on general input. On the benchmark tori
+  and on uniform clouds the filtration orders and the pairs are unchanged;
+  on lattices and near-cospherical points the old values put exact ties in
+  rounding order and gave other pairs (an integer 2^4 lattice in 4D, a
+  0.1-spaced 3^3 lattice, 12 points within 1e-15 of a sphere); now the pairs
+  are those of the exact radii's nearest doubles except where exact radii
+  are closer than an ulp or so (the 0.1-spaced 3^3 lattice), and there the
+  diagram is within the bound. The README's eight points on a circle die at
+  exactly 1 in both complexes (0.9999999999999999 in the full one before).
+- A simplex whose circumscribed radius exceeds its largest facet value by
+  no more than the arithmetic's error bounds and two ulps takes that facet value (one of
+  the values the contract allows), so a tie of an ideal configuration that
+  the input's rounding split stays a tie instead of a class an ulp long
+  (the icosahedron of `test/delaunay_cech.test.mjs`, E4).
+- Coordinates whose differences go beyond about 2^±511: the radii were 0
+  or `+Infinity` (the full Čech complex then kept every simplex up to its
+  cap, or only the vertices), and NaN radii dropped simplices or made
+  `delaunayCechComplex` and `cechPersistence` refuse with "delaunay_cech: an
+  enclosing-ball radius is NaN"; now every radius is its nearest double and
+  the refusal is gone.
+- The circumscribed ball takes its vertices in lexicographic order of their
+  coordinates, so the values do not depend on the numbering of the points.
+- Dimension 5 and up keeps the old rule; no accuracy is stated there. The
+  witness complex is unchanged (its values are not radii).
+
+Every recorded fixture whose values changed was re-recorded in its own
+commit with the old value kept (`before` in JSON, `# before` in text) and,
+for the Rust fixtures, checked against the exact reference (two of them live
+in their tests). Native instructions retired against d95f2220
+(`/usr/bin/time -l`, input reading subtracted, best of 3, the noisy tori of
+`benchmarks/python_comparison`): `cechComplex` at radius 0.35 on 200 points
+and 0.15 on 2,000 0.998 / 1.001 of before, `delaunayCechComplex` 0.987 /
+0.986, `cechPersistence` 0.983 / 0.990; a 10^3 integer grid (full Čech,
+radius 1) 1.071, the same grid at step 0.1 1.736 (its ties go to the exact
+containment test), a 20^3 grid (Delaunay–Čech) 1.085, 300 uniform points in
+4D 1.009. Times: not measured. `dist/tda.wasm` is 1,438,014 bytes (gzip -9
+536,107; brotli -q 11 411,917), 121,979 more than d95f2220's build; the
+README now says about 1.4 MB. Report:
+`research/rust-port-2026-10/35-cech-accuracy.md` of the TopoLab workspace.
+
 ### Changed: alpha and k-fold values have a stated accuracy (2026-10-17)
 
 Every filtration value of the alpha complex (weighted or not) and of the

@@ -15,9 +15,12 @@ the builder raises the coface to its faces' values (a face is never lowered).
 A raised value is within a few ulps of the exact smallest-enclosing-ball radius
 (at most 7 ulps measured over the symmetric corpus of
 `test/monotone_filtration.test.mjs`; only the full Čech builder needs the
-raise). A consumer gets exact values whenever the geometry decides them: a
-simplex whose minimal ball is a face's ball takes that face's value bit for
-bit (`rust/tda-core/src/geometry/cech.rs`, the value rule).
+raise), and since 2026-10-17 within the Čech family's accuracy contract in
+dimension 1 to 4 (section "Čech and Delaunay–Čech filtration values"). A
+consumer gets exact values whenever the geometry decides them: a simplex
+whose minimal ball is a face's ball takes that face's value bit for bit
+(`rust/tda-core/src/geometry/cech.rs`, the value rule; the containment test
+that decides it is exact since 2026-10-17).
 
 ## Alpha and k-fold filtration values
 
@@ -61,8 +64,8 @@ What it covers. The contract is relative to the builder's triangulation. That
 triangulation is regular for the lifted heights rounded to doubles; on
 near-cospherical input it can differ from the exact Delaunay triangulation,
 and the values are then those of the definition on the triangulation built.
-It does not cover the Delaunay–Čech, Čech, Rips, witness, ellipsoid or other
-builders' values.
+It does not cover the Rips, witness, ellipsoid or other builders' values;
+the Čech family has its own contract (next section).
 
 Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
 in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's
@@ -89,6 +92,106 @@ Measured worst errors against the correctly rounded exact value: 37 ulps
 (5.3e-15) on 10,000 uniform points, 55 ulps (7.4e-15) on 100,000, 59 ulps
 weighted, 0 on lattices and on the k-fold survey; the filtration order and
 the persistence pairs equal those of the exact values on every corpus input.
+
+## Čech and Delaunay–Čech filtration values
+
+Since 2026-10-17 (report 35 of `research/rust-port-2026-10` in the TopoLab
+workspace) every value of the full Čech complex (`cechComplex`, and
+`cechPersistence` above dimension 3) for points in dimension 1 to 4, and of
+the Delaunay–Čech complex (`delaunayCechComplex`, and `cechPersistence` in
+dimension 1 to 3), is, for the radius `r` of the smallest ball enclosing the
+simplex's vertices:
+
+- within 2^-44 relatively of `r` when the nearest double of `r` is in
+  [2^-1021, 2^1023);
+- that nearest double otherwise (0 for coincident points, subnormals,
+  `+Infinity` beyond the double range);
+- never NaN.
+
+The full Čech complex keeps a simplex when its value is at most `maxRadius`,
+so the complex is the exact one except for simplices whose radius is within
+2^-44 of the cutoff.
+
+How (`rust/tda-core/src/geometry/circumball.rs`). The value rule is the one
+the builders had (GUDHI's `MEB_filtration.h`): a simplex takes the ball of the
+first facet, in a fixed order, whose ball contains the vertex it omits, and
+otherwise the ball through all its vertices. Both steps are now exact. The
+containment test is a double filter with a proved bound (the ball's centre
+and squared radius carry bounds on their errors), and when the filter cannot
+decide, an exact sign: in double when every intermediate is an integer below
+2^53 on the coordinates' grid, in 768-bit stack integers when the
+coordinates span at most 62 bits on that grid, else in exact integers. With
+exact tests the second step meets only affinely independent simplices whose
+vertices all lie on their smallest ball, whose radius is the circumscribed
+radius: `r^2 = N / (4 den)` with `den` the sum of the squared maximal minors
+of the differences `v_i = p_i - p_0` and `N` a sum of squares of minors
+weighted by `|v_i|^2` (Cauchy–Binet; no Gram elimination). It is computed in
+double with an a-priori bound (Higham, Lemma 3.3), then refined once (the
+residual of the centre's equations on the exact differences with error-free
+products and sums, a correction through the same minors, `|x|^2` and its
+square root in double-double, rounded once; the refined radius is certified
+by the a-priori bound plus its distance to the unrefined one), in
+double-double (its square root rounded once) when the
+bound does not certify 1.5 2^-44 for `r^2`, and in exact integers with one
+rounding of the radius (the exact square root's nearest double) when that
+does not either. An edge is `0.5 *
+sqrt(|a - b|^2)`, its old value bit for bit, certified while `|a - b|^2` is in
+[2^-1000, 2^1000], exact otherwise. The circumscribed ball takes its vertices
+in lexicographic order of their coordinates, so values do not depend on the
+numbering. One choice among the values the contract allows: where the
+circumscribed radius exceeds the largest facet value by no more than their
+two error bounds and two ulps, and that facet value is provably within
+2^-44 of `r`, the
+simplex takes the facet value, so an exact tie of an ideal configuration
+that the input's rounding split by less than the arithmetic's error stays a
+tie (no class of an ulp or two in the diagram; the ball and its support stay
+the simplex's, so containment stays exact). The monotonicity raise keeps a
+value within the contract (the exact radii are monotone).
+
+What it covers. Dimension 5 and up keeps the old rule (Welzl's algorithm,
+containment with a relative slack of 1e-10): no accuracy is stated there.
+The Delaunay–Čech contract is relative to the builder's triangulation (on
+near-cospherical input it can differ from the exact Delaunay triangulation;
+see the alpha section). The witness complex's values are differences of
+squared distances, not radii, and have no stated accuracy.
+
+Tests. `rust/tda-core/tests/exact_ball/mod.rs` computes the smallest
+enclosing ball in rational arithmetic (`num-bigint`, test-only), by brute
+force over the affinely independent subsets (Cramer's rule on the Gram
+system), and the nearest double of its radius by exact comparisons of
+squared midpoints. `rust/tda-core/tests/cech_accuracy.rs` checks both
+builders on 50 clouds (uniform in 1 to 4 dimensions, near-collinear,
+near-cocircular and near-cospherical with noise 1e-12 and 1e-15, a thin
+sheet, integer and 0.1-spaced lattices in 2 to 4 dimensions, FCC, 12
+integer points on a circle, acute needle triangles, clouds at 1e6 and 1e12,
+clouds scaled by 2^-1070 to 2^1020 in 2 to 4 dimensions, coordinates up to
+2^1023 in magnitude): every value, the full Čech complex at the cutoff
+(every simplex all of whose allowed values are at most the cutoff, and only
+simplices with some allowed value at most it), and the diagram within 2^-44
+in the bottleneck distance of the logarithms of the values where the pairs
+differ from those of the exact values' nearest doubles (the stability
+theorem's guarantee). `cech_dcech_cpp_oracle.rs` (every recorded full Čech
+and Delaunay–Čech value, 171,319) and `alpha_dcech_fixtures.rs`
+(1,650 Delaunay–Čech cases) check against the reference live.
+`typical_values_are_within_an_ulp_or_so` requires, on uniform clouds in 1D
+to 4D and noisy tori in 3D and 4D through both builders, a median of at most
+1 ulp from the exact radius's nearest double and a worst of at most 4, and
+`the_readme_circle_dies_at_one` the README's circle example. Measured: at
+most 2 ulps over the corpus and its larger clouds, at most 1 ulp on the
+1,919,522 Delaunay–Čech values of the benchmark inputs of
+`cpp_alpha_native.tsv` (90% of them the nearest double itself; the C++
+values at most 4 ulps); the pairs equal those of the exact values' nearest
+doubles on every corpus cloud but one (the 0.1-spaced 3^3 lattice, full
+Čech, where exact radii are closer than an ulp; its diagram is within the
+bound). Until 2026-10-17 the
+same corpus had values outside the bound on 30 of 83 complexes: radii of 0
+or `+Infinity` once `|a - b|^2` left the double range (from about 2^-511 or
+2^511 in the differences: the full Čech complex then kept every simplex or
+none but the vertices), acute needle triangles 8,192 ulps off (the
+elimination dropped a point at a relative pivot of 1e-12), a tetrahedron at
+1e12 off by 1.5e-8 (the containment slack); and the order or the pairs
+differed from the exact ones on lattices (an integer 2^4 lattice in 4D, a
+0.1-spaced 3^3 lattice) and near-cospherical points.
 
 ## Persistence and pair identity
 

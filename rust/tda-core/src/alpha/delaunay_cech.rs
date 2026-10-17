@@ -21,12 +21,16 @@
 //! Values: the value rule of the full Čech builder ([`ball_values`]: an
 //! edge's ball is its diametral ball; a higher simplex takes the ball of the
 //! first facet, omitting the last vertex, then the one before, ..., whose
-//! ball contains the omitted vertex, and otherwise the enclosing ball of its
-//! vertices from scratch), so a simplex of both complexes gets the same
-//! value bit for bit. A NaN radius is refused; then an ascending sweep
+//! ball contains the omitted vertex, tested exactly, and otherwise the
+//! circumscribed ball of its vertices), so a simplex of both complexes gets
+//! the same value bit for bit. Since 2026-10-17 every value is the radius of
+//! the smallest ball enclosing the simplex's vertices within 2^-44,
+//! relatively (its nearest double outside [2^-1021, 2^1023)), never NaN
+//! (`crate::geometry::circumball`; report 35). Then an ascending sweep
 //! raises a simplex to the largest value of its facets and counts the raises
-//! (`repairs`: 0 on general position), so the output is a filtration and a
-//! cutoff keeps the complex closed.
+//! (`repairs`), so the output is a filtration and a cutoff keeps the complex
+//! closed; a raise moves a value by no more than the contract allows, the
+//! exact radii being monotone.
 
 use super::faces::{faces_from_cells, Cells};
 use super::frame::{affine_frame, affine_frame_x_axis};
@@ -209,15 +213,7 @@ pub fn delaunay_cech_filtration(
         ball_values(points, dim, &mut levels)?;
     }
 
-    // Refuse NaN, then the ascending monotonicity sweep.
-    for d in 1..=top {
-        if f.values[d].iter().any(|v| v.is_nan()) {
-            return Err(Error::InvalidInput(
-                "delaunay_cech: an enclosing-ball radius is NaN (coordinates beyond the range of double arithmetic)"
-                    .into(),
-            ));
-        }
-    }
+    // The ascending monotonicity sweep (no value is NaN: see above).
     for d in 1..=top {
         let m = d + 1;
         let (lower, rest) = f.values.split_at_mut(d);

@@ -4424,7 +4424,7 @@
    "covers": "rank 2, general position",
    "stable": true,
    "complex": {
-    "sha256": "8d81d1337ed0dd6778025ce88c5b5fe5fc4f46e260001c2d9e75e6edf2711aec",
+    "sha256": "8dcb84b4a68c5b7dc4ce3009acc111f8d1f9e5fe7103ecd3ec3c90d5c8b1c530",
     "count": 11,
     "counts": {
      "0": 4,
@@ -4433,8 +4433,62 @@
     }
    },
    "pairs": {
-    "sha256": "00f37442e817a116cdc473f97280becb138f323a1b4f6fd9634149cc81063e6f",
+    "sha256": "527c5e153af0a66024b51106ea8eca4b7c56d4ad0dd8ceccee1628516f2238aa",
     "count": 6
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 4,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, general position",
+    "stable": true,
+    "complex": {
+     "sha256": "b9d6af504c2b0d8b430cd39d5d3eed53cc36c7816a04eea2c260507380458a17",
+     "count": 11,
+     "counts": {
+      "0": 4,
+      "1": 5,
+      "2": 2
+     }
+    },
+    "pairs": {
+     "sha256": "da6c64322cdee3e2a82bb6f856aef20e25d9ac06c2e8bb547e3fd3f358cee1bd",
+     "count": 6
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 4,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, general position",
+     "stable": true,
+     "complex": {
+      "sha256": "8d81d1337ed0dd6778025ce88c5b5fe5fc4f46e260001c2d9e75e6edf2711aec",
+      "count": 11,
+      "counts": {
+       "0": 4,
+       "1": 5,
+       "2": 2
+      }
+     },
+     "pairs": {
+      "sha256": "00f37442e817a116cdc473f97280becb138f323a1b4f6fd9634149cc81063e6f",
+      "count": 6
+     }
+    }
    }
   },
   "dcech 2D uniform 10": {
@@ -4447,7 +4501,7 @@
    "covers": "rank 2, general position",
    "stable": true,
    "complex": {
-    "sha256": "e00e61329bd8f87581941bf4c50fbe97fbf2d5f11d7aa24f81fb055b7d8c7aa3",
+    "sha256": "18e2e8eb1bcca53ed84384442571264f0b483697753832f96a1b3fc9245f6faa",
     "count": 43,
     "counts": {
      "0": 10,
@@ -4456,8 +4510,62 @@
     }
    },
    "pairs": {
-    "sha256": "5967141631c29b929b3d32f4bc83f27bb1d7973bb9ca0f07e8253d55f46f2539",
+    "sha256": "5f79e6198070363e901586aee6a77d0e0bb444f38e909c9e6eec389b29e74ad1",
     "count": 16
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 10,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, general position",
+    "stable": true,
+    "complex": {
+     "sha256": "20e25a4a6415f610fb36e87e72f944bfbc9bd0f78e2468e81897e468bbb4f9f8",
+     "count": 43,
+     "counts": {
+      "0": 10,
+      "1": 21,
+      "2": 12
+     }
+    },
+    "pairs": {
+     "sha256": "78a331808e435d35c615dbe8297e3b7ad267cc5858770535f83dc4d44b3be083",
+     "count": 16
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 10,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, general position",
+     "stable": true,
+     "complex": {
+      "sha256": "e00e61329bd8f87581941bf4c50fbe97fbf2d5f11d7aa24f81fb055b7d8c7aa3",
+      "count": 43,
+      "counts": {
+       "0": 10,
+       "1": 21,
+       "2": 12
+      }
+     },
+     "pairs": {
+      "sha256": "5967141631c29b929b3d32f4bc83f27bb1d7973bb9ca0f07e8253d55f46f2539",
+      "count": 16
+     }
+    }
    }
   },
   "dcech 2D uniform 50": {
@@ -4470,7 +4578,7 @@
    "covers": "rank 2, general position",
    "stable": true,
    "complex": {
-    "sha256": "1dd2475b3f11dcdc80e45396e4407ba8f961ad764f442a3a7d27ae49ebae9ef4",
+    "sha256": "7db3e33970f4dbdcc089c1b77fff901825d66ed24f8f906950b742388a075d05",
     "count": 277,
     "counts": {
      "0": 50,
@@ -4479,8 +4587,62 @@
     }
    },
    "pairs": {
-    "sha256": "96dad4e81811a33aa845518b9f700ecb908629eb518cf1b7c4a9fea5a50b8864",
+    "sha256": "29e08385938cd3880ee125dc025d33c3a496d6f280dad51185a1ecdc465dae96",
     "count": 81
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 50,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, general position",
+    "stable": true,
+    "complex": {
+     "sha256": "36b7c9166ef2ecc1a5c01584c157dd41ecd59064b726c58834358484ad70324b",
+     "count": 277,
+     "counts": {
+      "0": 50,
+      "1": 138,
+      "2": 89
+     }
+    },
+    "pairs": {
+     "sha256": "57a62ede5c6c3adb004e965c0aca936e133d2c8524f2492ea343b2d39e5d8600",
+     "count": 81
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 50,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, general position",
+     "stable": true,
+     "complex": {
+      "sha256": "1dd2475b3f11dcdc80e45396e4407ba8f961ad764f442a3a7d27ae49ebae9ef4",
+      "count": 277,
+      "counts": {
+       "0": 50,
+       "1": 138,
+       "2": 89
+      }
+     },
+     "pairs": {
+      "sha256": "96dad4e81811a33aa845518b9f700ecb908629eb518cf1b7c4a9fea5a50b8864",
+      "count": 81
+     }
+    }
    }
   },
   "dcech 2D uniform 300": {
@@ -4493,7 +4655,7 @@
    "covers": "rank 2, general position",
    "stable": true,
    "complex": {
-    "sha256": "4cbf815561b36fef1b68fd233d1c07a66efe70cc6869f1565d62f986ebb4564e",
+    "sha256": "a81b18073d29bec58aaae5a1282d0af4abbb9d7ffb22268e233823d64983d68c",
     "count": 1763,
     "counts": {
      "0": 300,
@@ -4502,8 +4664,62 @@
     }
    },
    "pairs": {
-    "sha256": "7602c4db34a537240a23274d208142eea93da2a68988e3f5baf9453c63c50e30",
+    "sha256": "eedec5237f9dfcba3738e82e08de4320bfb23954776708d9b1449cba88a3f8fe",
     "count": 568
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 300,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, general position",
+    "stable": true,
+    "complex": {
+     "sha256": "361cecd09ed380e4218f07238001f6dadbe2f6b5678824c6d011dc9e23a59dc0",
+     "count": 1763,
+     "counts": {
+      "0": 300,
+      "1": 881,
+      "2": 582
+     }
+    },
+    "pairs": {
+     "sha256": "ebc3d5e9780cf19f941ac790cb90702a56855b9ea3992ddfcd01576a204c8060",
+     "count": 568
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 300,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, general position",
+     "stable": true,
+     "complex": {
+      "sha256": "4cbf815561b36fef1b68fd233d1c07a66efe70cc6869f1565d62f986ebb4564e",
+      "count": 1763,
+      "counts": {
+       "0": 300,
+       "1": 881,
+       "2": 582
+      }
+     },
+     "pairs": {
+      "sha256": "7602c4db34a537240a23274d208142eea93da2a68988e3f5baf9453c63c50e30",
+      "count": 568
+     }
+    }
    }
   },
   "dcech 2D integer grid 4x4": {
@@ -4677,7 +4893,7 @@
    "covers": "rank 2, cocircular up to rounding",
    "stable": true,
    "complex": {
-    "sha256": "56ba0d67a7ae9e6ea47f42741d7c24ab72fd6c85d8c7bf92198bab24b3382dcb",
+    "sha256": "4956ead3f707513a10ab404273dc8a8b481623c174f155231252c58aa6cea8f0",
     "count": 261,
     "counts": {
      "0": 49,
@@ -4686,8 +4902,35 @@
     }
    },
    "pairs": {
-    "sha256": "35880001ee34306a8bbccd8b693ef5a585ea12b31f421475a87d32a3a44f099d",
+    "sha256": "ba04188009e00566b6df8c0b5b29f856ad482ed360805b1cb0512f03d3a903b5",
     "count": 121
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 49,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, cocircular up to rounding",
+    "stable": true,
+    "complex": {
+     "sha256": "56ba0d67a7ae9e6ea47f42741d7c24ab72fd6c85d8c7bf92198bab24b3382dcb",
+     "count": 261,
+     "counts": {
+      "0": 49,
+      "1": 130,
+      "2": 82
+     }
+    },
+    "pairs": {
+     "sha256": "35880001ee34306a8bbccd8b693ef5a585ea12b31f421475a87d32a3a44f099d",
+     "count": 121
+    }
    }
   },
   "dcech 2D 40 + 10 copies": {
@@ -4700,7 +4943,7 @@
    "covers": "rank 2, repeated points",
    "stable": true,
    "complex": {
-    "sha256": "6462d12cea646fc50717525e7b7af6d6186aff5550297876295b5be9ccade1ef",
+    "sha256": "62de89d8285386395b7230b486626e130bf9f46500ce758046cb4d0fcf5342a9",
     "count": 223,
     "counts": {
      "0": 40,
@@ -4709,8 +4952,62 @@
     }
    },
    "pairs": {
-    "sha256": "58b88ebda9237ddb9a25292be7fb5d21cf8618791addc0c997e286044b5bd339",
+    "sha256": "ba1b411cdde8336a0c115c126fa7f438a16f99f8abe4260aec7e2b76d022bb1e",
     "count": 61
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 50,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, repeated points",
+    "stable": true,
+    "complex": {
+     "sha256": "d171a058e2d9500bbc737eb7f14ea581b29c8c4041bc668928dd0fdae08a11fa",
+     "count": 223,
+     "counts": {
+      "0": 40,
+      "1": 111,
+      "2": 72
+     }
+    },
+    "pairs": {
+     "sha256": "45fca3acc45e98ffa8bb49d7917ab6587b0cfbbc0e850b0209e38ca6b6642357",
+     "count": 61
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 50,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, repeated points",
+     "stable": true,
+     "complex": {
+      "sha256": "6462d12cea646fc50717525e7b7af6d6186aff5550297876295b5be9ccade1ef",
+      "count": 223,
+      "counts": {
+       "0": 40,
+       "1": 111,
+       "2": 72
+      }
+     },
+     "pairs": {
+      "sha256": "58b88ebda9237ddb9a25292be7fb5d21cf8618791addc0c997e286044b5bd339",
+      "count": 61
+     }
+    }
    }
   },
   "dcech 2D lattice 5x5 subset 0": {
@@ -4746,7 +5043,7 @@
    "covers": "rank 2, lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "66199e67269408fdc8bb18b120a39e879953b20658c8f148b1279cff307d11fc",
+    "sha256": "69c6a1ff4707c43d6dd01a547d827c32f592dbe5b0f176e4dfd7bcdc88eb1a87",
     "count": 37,
     "counts": {
      "0": 9,
@@ -4755,8 +5052,35 @@
     }
    },
    "pairs": {
-    "sha256": "5e674b2da470fefcf07fd580bfe5c1a502f1ab9d29d7d181eeb91991f98c3e74",
+    "sha256": "9c182eee64538e7690e5bc90b45ed4f378031b9fe67feb7cab84acd95ff0e2bb",
     "count": 11
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 9,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "66199e67269408fdc8bb18b120a39e879953b20658c8f148b1279cff307d11fc",
+     "count": 37,
+     "counts": {
+      "0": 9,
+      "1": 18,
+      "2": 10
+     }
+    },
+    "pairs": {
+     "sha256": "5e674b2da470fefcf07fd580bfe5c1a502f1ab9d29d7d181eeb91991f98c3e74",
+     "count": 11
+    }
    }
   },
   "dcech 2D lattice 5x5 subset 2": {
@@ -4769,7 +5093,7 @@
    "covers": "rank 2, lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "b27cfe8c3e5d7cc88613e66d54ce5e732dec1de397ccb4b0760a561f5805f0bb",
+    "sha256": "6812c125281dee5e65f991a1b5b067c3c5fa0870e994ac8a4dc78eff9b6d64e1",
     "count": 39,
     "counts": {
      "0": 10,
@@ -4778,8 +5102,35 @@
     }
    },
    "pairs": {
-    "sha256": "ea8540e49f5256322db27a96fcf716b50854c00413e4319ab5c569c63ddac5c9",
+    "sha256": "3a913a4baad886c4202f813cafb4b4b2fedde9fe738f5a1f12cfadbc9cc15435",
     "count": 13
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 2,
+    "n": 12,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2, lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "b27cfe8c3e5d7cc88613e66d54ce5e732dec1de397ccb4b0760a561f5805f0bb",
+     "count": 39,
+     "counts": {
+      "0": 10,
+      "1": 19,
+      "2": 10
+     }
+    },
+    "pairs": {
+     "sha256": "ea8540e49f5256322db27a96fcf716b50854c00413e4319ab5c569c63ddac5c9",
+     "count": 13
+    }
    }
   },
   "dcech 2D lattice 5x5 subset 3": {
@@ -4953,7 +5304,7 @@
    "covers": "rank 2 in 3D",
    "stable": true,
    "complex": {
-    "sha256": "0b36fe4262ac349de0a43955d8d059b8b5c58ad21d6ca91ba2dccfdd0a06e38a",
+    "sha256": "8bc750c97c5ac3c1ed67126ebd41254bc85ee38d092f2a6a9f20170f8d497f84",
     "count": 217,
     "counts": {
      "0": 40,
@@ -4962,8 +5313,62 @@
     }
    },
    "pairs": {
-    "sha256": "6b092c58c5940a5fd437c126fa9c69e9679fd90b7afe30d93a0e5289ac813823",
+    "sha256": "814cc02c9761750ee52a879fd56ac4996a665abe8582b953a13ddd6213e92511",
     "count": 75
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 40,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2 in 3D",
+    "stable": true,
+    "complex": {
+     "sha256": "98590640d3de502306aa0d6bad8a0a0baf159223a6a415e0cfc0d04eb6557924",
+     "count": 217,
+     "counts": {
+      "0": 40,
+      "1": 108,
+      "2": 69
+     }
+    },
+    "pairs": {
+     "sha256": "bf7f0ec9d508cfcf99cc21802005a2e6470e5e51174dcef7067ae87b0c8825c7",
+     "count": 75
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 40,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2 in 3D",
+     "stable": true,
+     "complex": {
+      "sha256": "0b36fe4262ac349de0a43955d8d059b8b5c58ad21d6ca91ba2dccfdd0a06e38a",
+      "count": 217,
+      "counts": {
+       "0": 40,
+       "1": 108,
+       "2": 69
+      }
+     },
+     "pairs": {
+      "sha256": "6b092c58c5940a5fd437c126fa9c69e9679fd90b7afe30d93a0e5289ac813823",
+      "count": 75
+     }
+    }
    }
   },
   "dcech 3D coplanar grid 6x6": {
@@ -4976,7 +5381,7 @@
    "covers": "rank 2 in 3D, cocircular up to rounding",
    "stable": true,
    "complex": {
-    "sha256": "d580921eedfe0e25de999d1faa8e17cf6713337e76e0d8d17b6d0eedb54cb8ea",
+    "sha256": "36848233818db4a4f00972e48f43ffe622816c413a8fb6d457043a707c6ee5fc",
     "count": 195,
     "counts": {
      "0": 36,
@@ -4985,8 +5390,62 @@
     }
    },
    "pairs": {
-    "sha256": "cf44dec3986c4ad636fdf181b935964acb6dae7b380b73fec8a7eb0a5f5f4144",
+    "sha256": "1121218227180fb4564a01f681ddb5c8ebf95e61aed4bf771ef1f631462cfea8",
     "count": 86
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 36,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "rank 2 in 3D, cocircular up to rounding",
+    "stable": true,
+    "complex": {
+     "sha256": "7cbac1fd4c9a95a253fa48ac50d2f5c52c5557edf7e562db72ddfa49ed0fb1de",
+     "count": 195,
+     "counts": {
+      "0": 36,
+      "1": 97,
+      "2": 62
+     }
+    },
+    "pairs": {
+     "sha256": "5ba8be3ce1fc006d21aa4d6fb0a1de2094e0b9590a0004dd357a8974c64c80d7",
+     "count": 86
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 36,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2 in 3D, cocircular up to rounding",
+     "stable": true,
+     "complex": {
+      "sha256": "d580921eedfe0e25de999d1faa8e17cf6713337e76e0d8d17b6d0eedb54cb8ea",
+      "count": 195,
+      "counts": {
+       "0": 36,
+       "1": 97,
+       "2": 62
+      }
+     },
+     "pairs": {
+      "sha256": "cf44dec3986c4ad636fdf181b935964acb6dae7b380b73fec8a7eb0a5f5f4144",
+      "count": 86
+     }
+    }
    }
   },
   "dcech 3D uniform 4": {
@@ -4999,7 +5458,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "acc2621bf5a599b3116824370cce1aed0a59bf01cec87c8e993e630c41e4b8cd",
+    "sha256": "85a9bcafdd69743eb7191c0ebf4bc7db3ee8f44ebdcad5762e0eb42932d77afb",
     "count": 15,
     "counts": {
      "0": 4,
@@ -5009,8 +5468,64 @@
     }
    },
    "pairs": {
-    "sha256": "30af6b925dd91ccc38905ef7c031952c4beb2ae81d9bb06ad7e6f1aa69fad4d8",
+    "sha256": "ceee7879f8712318a379b4e8434fa3c174facdb339d9635159d82b7f6ccecda9",
     "count": 5
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 4,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "general position",
+    "stable": true,
+    "complex": {
+     "sha256": "45ed28a28f60eb86eaee242a1bc20e47af05e7d80bfb3b2f02ad4c4c395d8f61",
+     "count": 15,
+     "counts": {
+      "0": 4,
+      "1": 6,
+      "2": 4,
+      "3": 1
+     }
+    },
+    "pairs": {
+     "sha256": "ceee7879f8712318a379b4e8434fa3c174facdb339d9635159d82b7f6ccecda9",
+     "count": 5
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 4,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "acc2621bf5a599b3116824370cce1aed0a59bf01cec87c8e993e630c41e4b8cd",
+      "count": 15,
+      "counts": {
+       "0": 4,
+       "1": 6,
+       "2": 4,
+       "3": 1
+      }
+     },
+     "pairs": {
+      "sha256": "30af6b925dd91ccc38905ef7c031952c4beb2ae81d9bb06ad7e6f1aa69fad4d8",
+      "count": 5
+     }
+    }
    }
   },
   "dcech 3D uniform 5": {
@@ -5023,7 +5538,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "57374511a547be9b2c77267b45219e925447d3163c512b06b87021dffa3834ec",
+    "sha256": "a987d64d3c6abb88d662eb5982ff098fb8ace812dacd112d7fa2d9a647ff182f",
     "count": 27,
     "counts": {
      "0": 5,
@@ -5033,8 +5548,64 @@
     }
    },
    "pairs": {
-    "sha256": "c0b45388ccdceae8320d916fc84a468b07f8d24e8c7915c0332df10f0ceb6472",
+    "sha256": "c5b82c81b7f00e42638b18da42c8661a564b9f9e0a246a9eaec1b426517ce7a4",
     "count": 7
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 5,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "general position",
+    "stable": true,
+    "complex": {
+     "sha256": "3eb2e2a0fb256edd29abe9f3aaec4c151e5d055c494c1ff5383f92a27fbedae4",
+     "count": 27,
+     "counts": {
+      "0": 5,
+      "1": 10,
+      "2": 9,
+      "3": 3
+     }
+    },
+    "pairs": {
+     "sha256": "c0b45388ccdceae8320d916fc84a468b07f8d24e8c7915c0332df10f0ceb6472",
+     "count": 7
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 5,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "57374511a547be9b2c77267b45219e925447d3163c512b06b87021dffa3834ec",
+      "count": 27,
+      "counts": {
+       "0": 5,
+       "1": 10,
+       "2": 9,
+       "3": 3
+      }
+     },
+     "pairs": {
+      "sha256": "c0b45388ccdceae8320d916fc84a468b07f8d24e8c7915c0332df10f0ceb6472",
+      "count": 7
+     }
+    }
    }
   },
   "dcech 3D uniform 10": {
@@ -5047,7 +5618,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "bd8b564a26f0f5b38fe525a7474c38d306b9cf8de53b5d05847a46d81c489525",
+    "sha256": "1c1227ddc5710f04fd9b5444c70baa3565973079cb5afdb803ee7d1319d01fc5",
     "count": 107,
     "counts": {
      "0": 10,
@@ -5057,8 +5628,64 @@
     }
    },
    "pairs": {
-    "sha256": "e827e8bf3626d2cb845de256489b3a32fe5b94e153e79248e2e6359edf25fa6b",
+    "sha256": "221de8be06329122103927d8385a79c8a3622afa888fb0113ed3b99c2c61ffb5",
     "count": 20
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 10,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "general position",
+    "stable": true,
+    "complex": {
+     "sha256": "3eee47094905c64986edb7793fbc40f5af75a51b6383f765f69fd67ad5d54a2f",
+     "count": 107,
+     "counts": {
+      "0": 10,
+      "1": 34,
+      "2": 44,
+      "3": 19
+     }
+    },
+    "pairs": {
+     "sha256": "70f4d2538b9647dcd8b1ca3811e0bf9e029e34f4c7bf814fff75965709a46140",
+     "count": 20
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 10,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "bd8b564a26f0f5b38fe525a7474c38d306b9cf8de53b5d05847a46d81c489525",
+      "count": 107,
+      "counts": {
+       "0": 10,
+       "1": 34,
+       "2": 44,
+       "3": 19
+      }
+     },
+     "pairs": {
+      "sha256": "e827e8bf3626d2cb845de256489b3a32fe5b94e153e79248e2e6359edf25fa6b",
+      "count": 20
+     }
+    }
    }
   },
   "dcech 3D uniform 50": {
@@ -5071,7 +5698,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "9116427a0ea80bd0648feeea94e935b35c9b52baf4a5b49c85e7019176afcf03",
+    "sha256": "d07add1f8265fff077280dcb15ec588813bbcaaef9e32335be96ae125ba777ee",
     "count": 1091,
     "counts": {
      "0": 50,
@@ -5081,8 +5708,64 @@
     }
    },
    "pairs": {
-    "sha256": "b88a7070686c107aa86d5ef84ce76f2f4856a0e338a9d498a64e3349355ab383",
+    "sha256": "8600db09a7ab6c5c7667b0ae10772b4a8245c592682ee36380e8bcfb151124c5",
     "count": 146
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 50,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "general position",
+    "stable": true,
+    "complex": {
+     "sha256": "c325cd3ac563123478a8672d4eaa07b8130818fde5e3b206309c11b011455779",
+     "count": 1091,
+     "counts": {
+      "0": 50,
+      "1": 306,
+      "2": 496,
+      "3": 239
+     }
+    },
+    "pairs": {
+     "sha256": "60a48412d8634f231718d00426024709fc42c31aab45102420d0891887ac6543",
+     "count": 146
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 50,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "9116427a0ea80bd0648feeea94e935b35c9b52baf4a5b49c85e7019176afcf03",
+      "count": 1091,
+      "counts": {
+       "0": 50,
+       "1": 306,
+       "2": 496,
+       "3": 239
+      }
+     },
+     "pairs": {
+      "sha256": "b88a7070686c107aa86d5ef84ce76f2f4856a0e338a9d498a64e3349355ab383",
+      "count": 146
+     }
+    }
    }
   },
   "dcech 3D uniform 300": {
@@ -5095,7 +5778,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "34edeb7c04ad2bfe6fd9afc416829db4fde013afebb1ab2e3abb9244bc5d957c",
+    "sha256": "97d68ac41efaa5504d634cc3a729bd11297aee56c33d99989c6fa0da0d3652cf",
     "count": 7923,
     "counts": {
      "0": 300,
@@ -5105,8 +5788,64 @@
     }
    },
    "pairs": {
-    "sha256": "42b080de4d734799e960b925dbd0b061500d54ebdd3849d69e06f821e121bdd8",
+    "sha256": "7f188d9baafe6f43ca5ee10d4d9eae6c469c1b3e214eea9117cd01ad1332b3f1",
     "count": 1313
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 300,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "general position",
+    "stable": true,
+    "complex": {
+     "sha256": "69f6a7397aa09fb91440c0c4f766865b07bb19f409f63fb199edc3a32ac3a404",
+     "count": 7923,
+     "counts": {
+      "0": 300,
+      "1": 2152,
+      "2": 3662,
+      "3": 1809
+     }
+    },
+    "pairs": {
+     "sha256": "2134e3caa8ed7be2e98a9f83c90f050c23d89da858a672ef0a56f913704f54f8",
+     "count": 1313
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 300,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "34edeb7c04ad2bfe6fd9afc416829db4fde013afebb1ab2e3abb9244bc5d957c",
+      "count": 7923,
+      "counts": {
+       "0": 300,
+       "1": 2152,
+       "2": 3662,
+       "3": 1809
+      }
+     },
+     "pairs": {
+      "sha256": "42b080de4d734799e960b925dbd0b061500d54ebdd3849d69e06f821e121bdd8",
+      "count": 1313
+     }
+    }
    }
   },
   "dcech 3D integer grid 3^3": {
@@ -5215,7 +5954,7 @@
    "covers": "near-cospherical",
    "stable": true,
    "complex": {
-    "sha256": "15e395da8dbf9622de29360b383d0835fecc0d0f456f5c69422a3bc2b1e2261b",
+    "sha256": "d0c8910fb2c3aeb63770f0538aead892fda3b254e69ef629a340639de0bb7ae7",
     "count": 1487,
     "counts": {
      "0": 100,
@@ -5225,8 +5964,64 @@
     }
    },
    "pairs": {
-    "sha256": "d3752c52fd80726104fa879eb300e5259beec984f2a46c71047ce96852918a75",
+    "sha256": "efdb26ffe04ce490f47950c46f2e288d19e4d4c405b0fc488b6b8708c60d4b04",
     "count": 235
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 100,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "near-cospherical",
+    "stable": true,
+    "complex": {
+     "sha256": "58c8586779fa634014392f46cb42d31fc6035d77e0a6d2d28fc3d088fe297e2e",
+     "count": 1487,
+     "counts": {
+      "0": 100,
+      "1": 470,
+      "2": 644,
+      "3": 273
+     }
+    },
+    "pairs": {
+     "sha256": "c6f78539d16fec442fae5b351aa332c9a3296a36c255543f6936c28d76f62db4",
+     "count": 235
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 100,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "near-cospherical",
+     "stable": true,
+     "complex": {
+      "sha256": "15e395da8dbf9622de29360b383d0835fecc0d0f456f5c69422a3bc2b1e2261b",
+      "count": 1487,
+      "counts": {
+       "0": 100,
+       "1": 470,
+       "2": 644,
+       "3": 273
+      }
+     },
+     "pairs": {
+      "sha256": "d3752c52fd80726104fa879eb300e5259beec984f2a46c71047ce96852918a75",
+      "count": 235
+     }
+    }
    }
   },
   "dcech 3D 100 + 20 copies": {
@@ -5239,7 +6034,7 @@
    "covers": "repeated points (merged)",
    "stable": true,
    "complex": {
-    "sha256": "332e59a89498b95bd94c7d71b770ad04871afe48c662cd5a90a41351d848fcac",
+    "sha256": "82c6c0843ed8740b8ccc4660f79fac0cc5e27b056715ad9f02bd3fa3717aec3e",
     "count": 2369,
     "counts": {
      "0": 100,
@@ -5249,8 +6044,64 @@
     }
    },
    "pairs": {
-    "sha256": "46e82623770c6fa97473c15a0c4d4cd94270066952370a6cdc784773a531cb47",
+    "sha256": "f883fea9122e58f06ee0b4ca03364ba55f9c87b6069739f8fdb094ecfd78954b",
     "count": 350
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 120,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "repeated points (merged)",
+    "stable": true,
+    "complex": {
+     "sha256": "b76da875194221712e3631441efcda654d499533afc0f122850dabd04f7d162d",
+     "count": 2369,
+     "counts": {
+      "0": 100,
+      "1": 654,
+      "2": 1085,
+      "3": 530
+     }
+    },
+    "pairs": {
+     "sha256": "9c3ca323c9ffde855cfa26c870ecbb53b8fa5895bbc90785a8e26fa18ac2f1d6",
+     "count": 350
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 120,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "repeated points (merged)",
+     "stable": true,
+     "complex": {
+      "sha256": "332e59a89498b95bd94c7d71b770ad04871afe48c662cd5a90a41351d848fcac",
+      "count": 2369,
+      "counts": {
+       "0": 100,
+       "1": 654,
+       "2": 1085,
+       "3": 530
+      }
+     },
+     "pairs": {
+      "sha256": "46e82623770c6fa97473c15a0c4d4cd94270066952370a6cdc784773a531cb47",
+      "count": 350
+     }
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 0": {
@@ -5263,7 +6114,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "fdb7007d050b8e784ce49f9d23e8ff1c99e3224cdf714d5161099d968424bf21",
+    "sha256": "15ac508a99833de9e6af43e00757b9c1be7e022eb370773ffd2fe8501566e07a",
     "count": 59,
     "counts": {
      "0": 8,
@@ -5275,6 +6126,34 @@
    "pairs": {
     "sha256": "5327bc9836150eb88e415bd02a34e103fba172db2fe1062f03586790080e0d46",
     "count": 10
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 8,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "fdb7007d050b8e784ce49f9d23e8ff1c99e3224cdf714d5161099d968424bf21",
+     "count": 59,
+     "counts": {
+      "0": 8,
+      "1": 21,
+      "2": 22,
+      "3": 8
+     }
+    },
+    "pairs": {
+     "sha256": "5327bc9836150eb88e415bd02a34e103fba172db2fe1062f03586790080e0d46",
+     "count": 10
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 1": {
@@ -5287,7 +6166,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "777bb21d09fe29584b9bb1d293703a4c61200a27a35f508999c170fa984ea809",
+    "sha256": "34c42c07a14a2fe585bf4f0896f2829ee96e5fa8843779ef0db7bdaf6fcfbef6",
     "count": 127,
     "counts": {
      "0": 13,
@@ -5299,6 +6178,34 @@
    "pairs": {
     "sha256": "659dc32387b4fe2ac757194fabf5f958e2b15fa4f29d496d9bd9c7c18131384f",
     "count": 18
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 13,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "777bb21d09fe29584b9bb1d293703a4c61200a27a35f508999c170fa984ea809",
+     "count": 127,
+     "counts": {
+      "0": 13,
+      "1": 43,
+      "2": 51,
+      "3": 20
+     }
+    },
+    "pairs": {
+     "sha256": "659dc32387b4fe2ac757194fabf5f958e2b15fa4f29d496d9bd9c7c18131384f",
+     "count": 18
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 2": {
@@ -5311,7 +6218,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "0c566b1aa7adec2c83ae2b1d3af6abf49e60bce75df253e97acbc3fce8f11d13",
+    "sha256": "86d783b85dcaa757bf68a52d1ee1765c329224b02f1759ac2502e000d36d2490",
     "count": 239,
     "counts": {
      "0": 18,
@@ -5321,8 +6228,64 @@
     }
    },
    "pairs": {
-    "sha256": "087a1134ea1c951b38f5c7de68d21b784ae18e3e9232e3d96c08be769fe60080",
+    "sha256": "697bb39fe14ff2987cc8894fb3281c7fbf1ea65e7c71f3d5d8fa5e125630ddae",
     "count": 41
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 18,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "74bae8517d281162a6888d4467af22df4ad8ad5cf5be83ae2a556953efa123f9",
+     "count": 239,
+     "counts": {
+      "0": 18,
+      "1": 75,
+      "2": 102,
+      "3": 44
+     }
+    },
+    "pairs": {
+     "sha256": "697bb39fe14ff2987cc8894fb3281c7fbf1ea65e7c71f3d5d8fa5e125630ddae",
+     "count": 41
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 18,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "lattice subset",
+     "stable": true,
+     "complex": {
+      "sha256": "0c566b1aa7adec2c83ae2b1d3af6abf49e60bce75df253e97acbc3fce8f11d13",
+      "count": 239,
+      "counts": {
+       "0": 18,
+       "1": 75,
+       "2": 102,
+       "3": 44
+      }
+     },
+     "pairs": {
+      "sha256": "087a1134ea1c951b38f5c7de68d21b784ae18e3e9232e3d96c08be769fe60080",
+      "count": 41
+     }
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 3": {
@@ -5335,7 +6298,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "b9acabdc837b99081a608c3d6daccf007b5037ea3a6f7ca8a77814d0f29b82a8",
+    "sha256": "2136af9e6a2c8295545fd96f7aac002b119ef1c5a2e456ad672ab604b752b089",
     "count": 321,
     "counts": {
      "0": 23,
@@ -5347,6 +6310,34 @@
    "pairs": {
     "sha256": "8a49470e8140e1e1adb5c9c5780089a643e5acaad1f267bc1a055ee3fedc54f8",
     "count": 37
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 23,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "b9acabdc837b99081a608c3d6daccf007b5037ea3a6f7ca8a77814d0f29b82a8",
+     "count": 321,
+     "counts": {
+      "0": 23,
+      "1": 100,
+      "2": 138,
+      "3": 60
+     }
+    },
+    "pairs": {
+     "sha256": "8a49470e8140e1e1adb5c9c5780089a643e5acaad1f267bc1a055ee3fedc54f8",
+     "count": 37
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 4": {
@@ -5359,7 +6350,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "0649c0c5f9233180d1f0e7874ae63a72d189a1cf1f81da4cbdac156d4efc4cc8",
+    "sha256": "25866e8e1d181c91b74563ef103de5f348590a4567008c5809352f46fdb0ca10",
     "count": 365,
     "counts": {
      "0": 28,
@@ -5369,8 +6360,36 @@
     }
    },
    "pairs": {
-    "sha256": "93eeb96afc765260a0cfd3f112ebe86b2233607ba5ebcaeecef9192dfd3d0cb5",
+    "sha256": "5230b2a594790059cda4e238122564375f89861835238bcbdd8f00120d57c864",
     "count": 53
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 28,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "0649c0c5f9233180d1f0e7874ae63a72d189a1cf1f81da4cbdac156d4efc4cc8",
+     "count": 365,
+     "counts": {
+      "0": 28,
+      "1": 117,
+      "2": 155,
+      "3": 65
+     }
+    },
+    "pairs": {
+     "sha256": "93eeb96afc765260a0cfd3f112ebe86b2233607ba5ebcaeecef9192dfd3d0cb5",
+     "count": 53
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 5": {
@@ -5383,7 +6402,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "27c5f2f264c51620f9889e4d73242b313a769fb8abd248d1b51754d87728fc5e",
+    "sha256": "7e4eb7840779e17b554f13f2b3a6c51aae2794b7723434a10f78e74d5d70e51b",
     "count": 447,
     "counts": {
      "0": 33,
@@ -5393,8 +6412,36 @@
     }
    },
    "pairs": {
-    "sha256": "52a281462889aac113716c97c9ac47496a89a96deda63fc07871aae3069ae226",
+    "sha256": "4ce345ed6cd00dc32157edfab39fd8387bfa513fda66310a41fec64cbb3e3204",
     "count": 62
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 33,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "27c5f2f264c51620f9889e4d73242b313a769fb8abd248d1b51754d87728fc5e",
+     "count": 447,
+     "counts": {
+      "0": 33,
+      "1": 141,
+      "2": 191,
+      "3": 82
+     }
+    },
+    "pairs": {
+     "sha256": "52a281462889aac113716c97c9ac47496a89a96deda63fc07871aae3069ae226",
+     "count": 62
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 6": {
@@ -5407,7 +6454,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "b6f0fcffe1c17d5f40b7f1764a83c3a91095fd53d14c752e7f233607332b1750",
+    "sha256": "8b20b818923e82feb58f0cd20d567f3d86a88f551c0fe82896806534830626a2",
     "count": 533,
     "counts": {
      "0": 38,
@@ -5417,8 +6464,36 @@
     }
    },
    "pairs": {
-    "sha256": "3f2cd04931c09dd55d93503e6d74df4ad0d74f30d90ead6f5dc38c24e26be214",
+    "sha256": "f059a5bd39a2aa6b1f8ad3d685e223ebc5332b427c00cd903b72799597be9a94",
     "count": 79
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 38,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "b6f0fcffe1c17d5f40b7f1764a83c3a91095fd53d14c752e7f233607332b1750",
+     "count": 533,
+     "counts": {
+      "0": 38,
+      "1": 167,
+      "2": 229,
+      "3": 99
+     }
+    },
+    "pairs": {
+     "sha256": "3f2cd04931c09dd55d93503e6d74df4ad0d74f30d90ead6f5dc38c24e26be214",
+     "count": 79
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 7": {
@@ -5455,7 +6530,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "7054b576a507145646243ea0086953f271a02c0715341a32b925792294812016",
+    "sha256": "8e41ccbb715221d6b980917b1ae932ca078b3a7e428718c4e1ad65626ea87a26",
     "count": 673,
     "counts": {
      "0": 48,
@@ -5467,6 +6542,34 @@
    "pairs": {
     "sha256": "7e9d7ee7dba9333aafdd25b0fc7eda4d3a5d80929f3ec6b4605efeff814e5279",
     "count": 109
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 48,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "7054b576a507145646243ea0086953f271a02c0715341a32b925792294812016",
+     "count": 673,
+     "counts": {
+      "0": 48,
+      "1": 211,
+      "2": 289,
+      "3": 125
+     }
+    },
+    "pairs": {
+     "sha256": "7e9d7ee7dba9333aafdd25b0fc7eda4d3a5d80929f3ec6b4605efeff814e5279",
+     "count": 109
+    }
    }
   },
   "dcech 3D lattice 4^3 subset 9": {
@@ -5479,7 +6582,7 @@
    "covers": "lattice subset",
    "stable": true,
    "complex": {
-    "sha256": "46e183c7e0b76f713aa9c8c6f36425e0fef3ce362373abbf0a8875a6780f4187",
+    "sha256": "52359da79220a79b9ca826fc64ad3840512bd0d2ba3033e2ae725be7aa487985",
     "count": 747,
     "counts": {
      "0": 53,
@@ -5491,6 +6594,34 @@
    "pairs": {
     "sha256": "132fbac72da74d09c83809e068c8519add520dde9ed2d66c4b4d94416fbe31e1",
     "count": 130
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 53,
+    "opts": [
+     "maxRadius"
+    ],
+    "covers": "lattice subset",
+    "stable": true,
+    "complex": {
+     "sha256": "46e183c7e0b76f713aa9c8c6f36425e0fef3ce362373abbf0a8875a6780f4187",
+     "count": 747,
+     "counts": {
+      "0": 53,
+      "1": 234,
+      "2": 321,
+      "3": 139
+     }
+    },
+    "pairs": {
+     "sha256": "132fbac72da74d09c83809e068c8519add520dde9ed2d66c4b4d94416fbe31e1",
+     "count": 130
+    }
    }
   },
   "dcech 3D uniform 100 radius 0.2 dim 2": {
@@ -5504,7 +6635,7 @@
    "covers": "cutoff",
    "stable": true,
    "complex": {
-    "sha256": "7cdd993c5eaae8adb27d05323e1771cd204b39f0849412e68784911c4bb26dc2",
+    "sha256": "c356c29da5c379a3b32e44c4dc0855fcc761056f646826f22760b656454a57f9",
     "count": 1255,
     "counts": {
      "0": 100,
@@ -5513,8 +6644,64 @@
     }
    },
    "pairs": {
-    "sha256": "be782d786f7a7b3a7cbac32f34c833b2049525d09c331f8074ff3440bbbbce2c",
+    "sha256": "37998f5345d34df17de463a6dcdff87f459e84585e713e1c498854cbdc59542c",
     "count": 557
+   },
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+   },
+   "before": {
+    "fn": "dcech",
+    "d": 3,
+    "n": 100,
+    "opts": [
+     "maxRadius",
+     "maxSimplexDim"
+    ],
+    "covers": "cutoff",
+    "stable": true,
+    "complex": {
+     "sha256": "c64b3b7c65faf9000bd861f53f70d82ea9263a8c31af6b0ce64aea1bbf0d9ed7",
+     "count": 1255,
+     "counts": {
+      "0": 100,
+      "1": 497,
+      "2": 658
+     }
+    },
+    "pairs": {
+     "sha256": "a6fea9412e2c7c5f37df715fd479698edb91e7463e66d959aa4c985912579f21",
+     "count": 557
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 100,
+     "opts": [
+      "maxRadius",
+      "maxSimplexDim"
+     ],
+     "covers": "cutoff",
+     "stable": true,
+     "complex": {
+      "sha256": "7cdd993c5eaae8adb27d05323e1771cd204b39f0849412e68784911c4bb26dc2",
+      "count": 1255,
+      "counts": {
+       "0": 100,
+       "1": 497,
+       "2": 658
+      }
+     },
+     "pairs": {
+      "sha256": "be782d786f7a7b3a7cbac32f34c833b2049525d09c331f8074ff3440bbbbce2c",
+      "count": 557
+     }
+    }
    }
   },
   "dcech 3D uniform 30 scaled 1e-80": {
@@ -5527,7 +6714,7 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "sha256": "d2b21a6d47d30a6646cd0f9037d46a1cef9728710be93923b969841b87e21548",
+    "sha256": "db26d44791ca829d4b9ef80a262297306b199b2e0e21c5326401e33ce2ee7969",
     "count": 535,
     "counts": {
      "0": 30,
@@ -5537,12 +6724,12 @@
     }
    },
    "pairs": {
-    "sha256": "8b3e496b04304a37eb17fc2ff9996cc8910d6321bdcae54fa13c1ce727a07bef",
+    "sha256": "8af5eefd17cb738b1b126aa36416076e8a0e5033a64db279d5d49076a93c273b",
     "count": 81
    },
    "rerecorded": {
-    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
-    "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its Delaunay triangulation left 14 of the 30 points out (16 vertices, 22 tetrahedra). The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 112 tetrahedra, the counts of the same cloud at unit scale."
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -5554,18 +6741,74 @@
     "covers": "extreme scale",
     "stable": true,
     "complex": {
-     "sha256": "e11ad7899edbf94dbb40cf2bfda42d253fc3e60f106a8af107d4d3504f7c1ea5",
-     "count": 147,
+     "sha256": "4452700ed3b50570855354dae836006021819060a4595e7e6ca4bef94665bcf9",
+     "count": 535,
      "counts": {
-      "0": 16,
-      "1": 51,
-      "2": 58,
-      "3": 22
+      "0": 30,
+      "1": 155,
+      "2": 238,
+      "3": 112
      }
     },
     "pairs": {
-     "sha256": "be857fb6bd542b4043f8438487841978ea88e1579864f2619fbe98f8265c37bd",
-     "count": 30
+     "sha256": "2d85e2caab4ad4c76f7698f5c9d3421dbf0f5eb7d09038542a166910bb4370a3",
+     "count": 81
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 30,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "extreme scale",
+     "stable": true,
+     "complex": {
+      "sha256": "d2b21a6d47d30a6646cd0f9037d46a1cef9728710be93923b969841b87e21548",
+      "count": 535,
+      "counts": {
+       "0": 30,
+       "1": 155,
+       "2": 238,
+       "3": 112
+      }
+     },
+     "pairs": {
+      "sha256": "8b3e496b04304a37eb17fc2ff9996cc8910d6321bdcae54fa13c1ce727a07bef",
+      "count": 81
+     },
+     "rerecorded": {
+      "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+      "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its Delaunay triangulation left 14 of the 30 points out (16 vertices, 22 tetrahedra). The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 112 tetrahedra, the counts of the same cloud at unit scale."
+     },
+     "before": {
+      "fn": "dcech",
+      "d": 3,
+      "n": 30,
+      "opts": [
+       "maxRadius"
+      ],
+      "covers": "extreme scale",
+      "stable": true,
+      "complex": {
+       "sha256": "e11ad7899edbf94dbb40cf2bfda42d253fc3e60f106a8af107d4d3504f7c1ea5",
+       "count": 147,
+       "counts": {
+        "0": 16,
+        "1": 51,
+        "2": 58,
+        "3": 22
+       }
+      },
+      "pairs": {
+       "sha256": "be857fb6bd542b4043f8438487841978ea88e1579864f2619fbe98f8265c37bd",
+       "count": 30
+      }
+     }
     }
    }
   },
@@ -5579,7 +6822,7 @@
    "covers": "extreme scale",
    "stable": true,
    "complex": {
-    "sha256": "709339211a43d163a3f97f57fb5c5f5012930cb16d531982df5209e8d19df66f",
+    "sha256": "00e723c6786130567efd83b083738b316bd74a639764dbdcd00a13a0d8933d68",
     "count": 535,
     "counts": {
      "0": 30,
@@ -5589,12 +6832,12 @@
     }
    },
    "pairs": {
-    "sha256": "24ccc5a257c389eeec33e8c66b308703f9248ef82c6b909c4446663ef7137919",
+    "sha256": "c6bad04dc08a01537d6bec9d1fb47a5f9f9cc013e46a094431374420180dab65",
     "count": 81
    },
    "rerecorded": {
-    "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
-    "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its Delaunay triangulation left 14 of the 30 points out (16 vertices, 22 tetrahedra). The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 112 tetrahedra, the counts of the same cloud at unit scale."
+    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -5606,18 +6849,74 @@
     "covers": "extreme scale",
     "stable": true,
     "complex": {
-     "sha256": "b464f357ac7224b4aae26cb4c483534dbccc1c5e18430a8240a41ac2f05f36f3",
-     "count": 147,
+     "sha256": "8cc22f263332dc139a29eede625502a0d3a46985188995a8b9066c6955f9e967",
+     "count": 535,
      "counts": {
-      "0": 16,
-      "1": 51,
-      "2": 58,
-      "3": 22
+      "0": 30,
+      "1": 155,
+      "2": 238,
+      "3": 112
      }
     },
     "pairs": {
-     "sha256": "12ccd884ef5aed37bcd697724945f5d0163da6d55ae84e5d82bf3956009d7e46",
-     "count": 30
+     "sha256": "507cea5d1be37d8884e1df3512a3477e656f5b15d1a6d0fd6218f03ec8bfd3e3",
+     "count": 81
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 3,
+     "n": 30,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "extreme scale",
+     "stable": true,
+     "complex": {
+      "sha256": "709339211a43d163a3f97f57fb5c5f5012930cb16d531982df5209e8d19df66f",
+      "count": 535,
+      "counts": {
+       "0": 30,
+       "1": 155,
+       "2": 238,
+       "3": 112
+      }
+     },
+     "pairs": {
+      "sha256": "24ccc5a257c389eeec33e8c66b308703f9248ef82c6b909c4446663ef7137919",
+      "count": 81
+     },
+     "rerecorded": {
+      "from": "port/rust-triangulation-3d (Rust 3D triangulation), emsdk 4.0.15, Rust 1.98.1",
+      "reason": "Geogram's exact predicates underflowed (1e-80) or overflowed (1e80): its Delaunay triangulation left 14 of the 30 points out (16 vertices, 22 tetrahedra). The Rust triangulation scales the sites by a power of two before its exact predicates, which keeps every sign exact: 30 vertices and 112 tetrahedra, the counts of the same cloud at unit scale."
+     },
+     "before": {
+      "fn": "dcech",
+      "d": 3,
+      "n": 30,
+      "opts": [
+       "maxRadius"
+      ],
+      "covers": "extreme scale",
+      "stable": true,
+      "complex": {
+       "sha256": "b464f357ac7224b4aae26cb4c483534dbccc1c5e18430a8240a41ac2f05f36f3",
+       "count": 147,
+       "counts": {
+        "0": 16,
+        "1": 51,
+        "2": 58,
+        "3": 22
+       }
+      },
+      "pairs": {
+       "sha256": "12ccd884ef5aed37bcd697724945f5d0163da6d55ae84e5d82bf3956009d7e46",
+       "count": 30
+      }
+     }
     }
    }
   },
@@ -7297,7 +8596,7 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "a2c477f2195ea8dbb50e4624b8bd300acb30b0c4ff229115976b4f7d1cedfab0",
+    "sha256": "e3d81f5d639bdfcbd9f35f6bcd93439aab19e35e17f5ee1fcefa740aa46e864f",
     "count": 349,
     "counts": {
      "0": 63,
@@ -7306,13 +8605,12 @@
     }
    },
    "pairs": {
-    "sha256": "79316e10faf66a22771a982304c4734fbd321e849b0720bc048412d4b123ee08",
+    "sha256": "24b08b75156aca540d1a4951eabaf4e8367471e7ae2dfc66f4d7907192a06572",
     "count": 91
    },
    "rerecorded": {
-    "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
-    "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
-    "diagramUnchanged": true
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "fn": "dcech",
@@ -7324,7 +8622,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "214a5bc7ae5cb722ae1d15647e7365f61bbd3d8ca0e92e7321797e7d98ec27cb",
+     "sha256": "a2c477f2195ea8dbb50e4624b8bd300acb30b0c4ff229115976b4f7d1cedfab0",
      "count": 349,
      "counts": {
       "0": 63,
@@ -7336,7 +8634,35 @@
      "sha256": "79316e10faf66a22771a982304c4734fbd321e849b0720bc048412d4b123ee08",
      "count": 91
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
+     "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 63,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "214a5bc7ae5cb722ae1d15647e7365f61bbd3d8ca0e92e7321797e7d98ec27cb",
+      "count": 349,
+      "counts": {
+       "0": 63,
+       "1": 174,
+       "2": 112
+      }
+     },
+     "pairs": {
+      "sha256": "79316e10faf66a22771a982304c4734fbd321e849b0720bc048412d4b123ee08",
+      "count": 91
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "dcech 2D lattice tie 9496": {
@@ -7349,7 +8675,7 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "0d02b7e154039a7ac866125000ee79e57f19b66bb2ae29f44cd249c7fd48d392",
+    "sha256": "bd82a6676e2b7544cccae7d8a09d93d468a075ce123b3cf2633b441f9703094a",
     "count": 315,
     "counts": {
      "0": 58,
@@ -7358,13 +8684,12 @@
     }
    },
    "pairs": {
-    "sha256": "ca9c0d87b38272125d352b229d78bb608631bc69b51ce0c388041a8f660a35a0",
+    "sha256": "7fde40d1f9932519afaf70d53a6fa47848af268b38eff494cf5c917631313530",
     "count": 84
    },
    "rerecorded": {
-    "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
-    "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
-    "diagramUnchanged": true
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "fn": "dcech",
@@ -7376,7 +8701,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "3482bd1f13dd75d360a588392055ea33369eb826c5758880f50591b53cae6914",
+     "sha256": "0d02b7e154039a7ac866125000ee79e57f19b66bb2ae29f44cd249c7fd48d392",
      "count": 315,
      "counts": {
       "0": 58,
@@ -7388,7 +8713,35 @@
      "sha256": "ca9c0d87b38272125d352b229d78bb608631bc69b51ce0c388041a8f660a35a0",
      "count": 84
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
+     "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 58,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "3482bd1f13dd75d360a588392055ea33369eb826c5758880f50591b53cae6914",
+      "count": 315,
+      "counts": {
+       "0": 58,
+       "1": 157,
+       "2": 100
+      }
+     },
+     "pairs": {
+      "sha256": "ca9c0d87b38272125d352b229d78bb608631bc69b51ce0c388041a8f660a35a0",
+      "count": 84
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "dcech 2D lattice tie 9972": {
@@ -7401,7 +8754,7 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "3a9013daaa0eeb5f37c5511cece4d58f6b2e798b4ff351408c780a034b02ba0f",
+    "sha256": "decfa36b375622b25a24480bb5e15fd597f9131e6394c810521a363c18969eb7",
     "count": 369,
     "counts": {
      "0": 65,
@@ -7410,13 +8763,12 @@
     }
    },
    "pairs": {
-    "sha256": "03fe2a8e617200e9cffcd771d9d0e171419d3f5e9df74cb18b4b163654413140",
+    "sha256": "0e87107e2546532f11f7855b5cfca2dfc486d0743c6015a8e9cffcbdb619e0d1",
     "count": 92
    },
    "rerecorded": {
-    "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
-    "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
-    "diagramUnchanged": true
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "fn": "dcech",
@@ -7428,7 +8780,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "6100d64a6ac8d658e1eee7d0a1f92e302947a6794fa4da05ac4154a251d622e0",
+     "sha256": "3a9013daaa0eeb5f37c5511cece4d58f6b2e798b4ff351408c780a034b02ba0f",
      "count": 369,
      "counts": {
       "0": 65,
@@ -7440,7 +8792,35 @@
      "sha256": "03fe2a8e617200e9cffcd771d9d0e171419d3f5e9df74cb18b4b163654413140",
      "count": 92
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
+     "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 65,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "6100d64a6ac8d658e1eee7d0a1f92e302947a6794fa4da05ac4154a251d622e0",
+      "count": 369,
+      "counts": {
+       "0": 65,
+       "1": 184,
+       "2": 120
+      }
+     },
+     "pairs": {
+      "sha256": "03fe2a8e617200e9cffcd771d9d0e171419d3f5e9df74cb18b4b163654413140",
+      "count": 92
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "dcech 2D lattice tie 11026": {
@@ -7453,7 +8833,7 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "dd129798ad0977f0417970ca95936be053e8f63da43d30830af23c3fd9e3cc02",
+    "sha256": "2d9c137b0a93851261351774dbdcca35b49a72db46180f1524eacf2528a15de4",
     "count": 103,
     "counts": {
      "0": 20,
@@ -7462,13 +8842,12 @@
     }
    },
    "pairs": {
-    "sha256": "fc7a7fe2dbc4a8d01d0f427192f7934f3d9becadf9dda3c614fdd4e5317c0946",
+    "sha256": "50cd2cd37255a75362bb9f72cc88ae0b45fb5cea422d4ec9fea85f30b783fcdb",
     "count": 25
    },
    "rerecorded": {
-    "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
-    "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
-    "diagramUnchanged": true
+    "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "fn": "dcech",
@@ -7480,7 +8859,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "4575055f3e161e8b615abef30e34fe4d8da3621a7962e233c2613037d8df632a",
+     "sha256": "dd129798ad0977f0417970ca95936be053e8f63da43d30830af23c3fd9e3cc02",
      "count": 103,
      "counts": {
       "0": 20,
@@ -7492,7 +8871,35 @@
      "sha256": "fc7a7fe2dbc4a8d01d0f427192f7934f3d9becadf9dda3c614fdd4e5317c0946",
      "count": 25
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "port/rust-triangulation-2d (Rust 2D triangulation), emsdk 4.0.15, Rust 1.98.1",
+     "reason": "Cocircular planar sites: several triangulations are Delaunay, and the 2D tie rule picks one. Geogram's 2D rule is not a consistent perturbation; on this path (Morton rank as priority) it differed from the consistent rule only through its term for the first site of a triangle, here. The Rust rule picks the Delaunay triangulation of the perturbed input; the complex lists other triangles with the same counts, and the diagram is the recorded one, bit for bit (diagramUnchanged).",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "dcech",
+     "d": 2,
+     "n": 20,
+     "opts": [
+      "maxRadius"
+     ],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "4575055f3e161e8b615abef30e34fe4d8da3621a7962e233c2613037d8df632a",
+      "count": 103,
+      "counts": {
+       "0": 20,
+       "1": 51,
+       "2": 32
+      }
+     },
+     "pairs": {
+      "sha256": "fc7a7fe2dbc4a8d01d0f427192f7934f3d9becadf9dda3c614fdd4e5317c0946",
+      "count": 25
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "dcech 2D lattice tie 11720": {

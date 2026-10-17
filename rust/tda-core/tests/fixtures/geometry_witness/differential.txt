@@ -3,6 +3,10 @@
 # test/native/record_geometry_witness.cpp (clang++ -std=c++17 -O1 -ffp-contract=off).
 # Read by rust/tda-core/tests/geometry_witness_cpp.rs. Never edit by hand; a deliberate
 # re-record is its own commit.
+# Section C re-recorded 2026-10-17 (rust-port-2026-10, report 35): full Čech values in
+# dimensions 1 to 4 are smallest enclosing ball radii within 2^-44 of the exact ones;
+# each replaced line is kept above its replacement as "# before".
+# Section C re-recorded once more the same day for the refined radii (one more "# before" each).
 A 0 fe4ae152735f6ec2
 A 1 fa5ede30445ac80a
 A 2 11032d65c4dcb901
@@ -7007,12 +7011,24 @@ B 1999 7bd9d676ddd30e50
 B-inputs 2000 7757bfc8416f2965
 C 0 29 e7459f2aca06edc9
 C 1 60 a77590157c89fab0
-C 2 549 41f5bebb482ead2a
-C 3 400 e8e46504d9f066b8
-C 4 182 fdd3d601c964bc44
+# before C 2 549 41f5bebb482ead2a
+# before C 2 549 d20936a2b1b2d217
+C 2 549 6ca188d28bd1ea05
+# before C 3 400 e8e46504d9f066b8
+# before C 3 400 fb6213465d861b0c
+C 3 400 76a7cd43941396aa
+# before C 4 182 fdd3d601c964bc44
+# before C 4 182 f3101866f0482254
+C 4 182 6e15d80e8fcd8ef7
+# before C 5 83 49a561a70de2e9bd
+# before C 5 83 c2302f79ab1c2d33
 C 5 83 49a561a70de2e9bd
-C 6 3440 124b98389e0a02e2
-C 7 82 1c86f762b26e488e
+# before C 6 3440 124b98389e0a02e2
+# before C 6 3440 0a20f66b8df71482
+C 6 3440 9437dc823d91ed8f
+# before C 7 82 1c86f762b26e488e
+# before C 7 82 14cf7a748135cdc2
+C 7 82 fca54055b5c5fde5
 C 8 2941 b132c6f1fda9893a
 C 9 138 ad0937326126d2de
 C 10 38 9b99b53795cca47b
@@ -7021,12 +7037,20 @@ C 12 612 0c68f3be6b6f612a
 C 13 157 77ad7d603d5ec902
 C 14 216 e50906274e00e1c5
 C 15 1585 541ad578db1679d1
-C 16 4558 032c8848919c7e77
+# before C 16 4558 032c8848919c7e77
+# before C 16 4558 511bb83c92c78eb7
+C 16 4558 82541fe484bd629f
 C 17 757 c7c814efac6016e0
-C 18 46818 f1a3db4a4a9c9ad4
-C 19 4558 2e24ee0d62a6abd2
+# before C 18 46818 f1a3db4a4a9c9ad4
+# before C 18 46818 d5403a5138eae56e
+C 18 46818 d83122f95c070350
+# before C 19 4558 2e24ee0d62a6abd2
+# before C 19 4558 5077531a9c0d7dce
+C 19 4558 282052f296063472
 C 20 717 9e8f9d3640fd58ab
-C 21 4558 2e24ee0d62a6abd2
+# before C 21 4558 2e24ee0d62a6abd2
+# before C 21 4558 5077531a9c0d7dce
+C 21 4558 282052f296063472
 C 22 717 9e8f9d3640fd58ab
 C 23 4558 2e24ee0d62a6abd2
 C 24 717 9e8f9d3640fd58ab
@@ -7036,69 +7060,159 @@ C 27 4558 2e24ee0d62a6abd2
 C 28 717 9e8f9d3640fd58ab
 C 29 4558 2e24ee0d62a6abd2
 C 30 717 9e8f9d3640fd58ab
-C 31 2509 713ad0a430ec36db
-C 32 254 f648c53af5b46c7f
+# before C 31 2509 713ad0a430ec36db
+# before C 31 2509 29de92cb663cd0bb
+C 31 2509 e19586ca6b0ee847
+# before C 32 254 f648c53af5b46c7f
+# before C 32 254 72f401b84215af38
+C 32 254 b405e66505013b74
 C 33 807 2d8cd724758d650a
 C 34 673 daeea6d9f0e899a7
-C 35 13881 f4a0c0980bdbbf71
+# before C 35 13881 f4a0c0980bdbbf71
+# before C 35 13881 a49aa0bd4c42a715
+C 35 13881 fe3edf03f4a20221
 C 36 673 0ff849ff24dac05f
-C 37 3145 5344e3eac8e69b1e
+# before C 37 3145 5344e3eac8e69b1e
+# before C 37 3145 90c1989805a55006
+C 37 3145 04eef104529795be
 C 38 5855 5414ac47021c5577
 C 39 4696 2f0018dcfca60525
 C 40 1585 bd085b0eda4f2fe1
-C 41 162 f848ba5f9347eb8d
-C 42 162 81f6a3fc00bcb726
-C 43 62 f4330594f801d9fc
-C 44 119 38fa5356f1f44ecf
-C 45 218 dc5c0beb8b710bcd
+# before C 41 162 f848ba5f9347eb8d
+# before C 41 162 d59f3ff761886a5a
+C 41 162 89cbdd2b155116f6
+# before C 42 162 81f6a3fc00bcb726
+# before C 42 162 0e9042ca7eace523
+C 42 162 c16b8a3de26227f2
+# before C 43 62 f4330594f801d9fc
+# before C 43 62 98e8df6dbee54361
+C 43 62 e5934914fd210b89
+# before C 44 119 38fa5356f1f44ecf
+# before C 44 119 0fb57e93dadc9830
+C 44 119 23ce3e1435f85a0c
+# before C 45 218 dc5c0beb8b710bcd
+# before C 45 218 09d461ebed941a7d
+C 45 218 ef2173b3a62461bd
 C 46 381 fee965444787b7a4
-C 47 637 28d7a929bb385d60
-C 48 62 1b3e49142f4c08fa
-C 49 119 0a2927e8964ec535
+# before C 47 637 28d7a929bb385d60
+# before C 47 637 a216280f14b61743
+C 47 637 cf7711c434e8bedc
+# before C 48 62 1b3e49142f4c08fa
+# before C 48 62 8e54bacd60e4c29b
+C 48 62 634e5540283a766e
+# before C 49 119 0a2927e8964ec535
+# before C 49 119 d9b10fcb74e388ae
+C 49 119 4a9e5b2aef55e983
 C 50 218 dc5c0beb8b710bcd
-C 51 381 fee965444787b7a4
-C 52 637 a6e7d151371c654e
-C 53 62 1b3e49142f4c08fa
+# before C 51 381 fee965444787b7a4
+# before C 51 381 584c7518daacca5f
+C 51 381 5cd537937d7459c0
+# before C 52 637 a6e7d151371c654e
+# before C 52 637 f814ad0ef5588107
+C 52 637 7c75a91ccaf88015
+# before C 53 62 1b3e49142f4c08fa
+# before C 53 62 f982f7a06afc8bf1
+C 53 62 54a589560fd82db3
 C 54 119 465b0cb3c7d83b26
-C 55 218 dc5c0beb8b710bcd
-C 56 381 fee965444787b7a4
-C 57 637 0221f205efbd5dbd
+# before C 55 218 dc5c0beb8b710bcd
+# before C 55 218 70535a6b14db4b04
+C 55 218 ee0d60957ad2f28f
+# before C 56 381 fee965444787b7a4
+# before C 56 381 46ba660a1a2f4a8e
+C 56 381 906e2112dd2ee8d6
+# before C 57 637 0221f205efbd5dbd
+# before C 57 637 6047aec30adce885
+C 57 637 879f57dd09c0b9a1
 C 58 62 e7cc43030fba665c
-C 59 119 38fa5356f1f44ecf
-C 60 218 dc5c0beb8b710bcd
-C 61 381 fee965444787b7a4
+# before C 59 119 38fa5356f1f44ecf
+# before C 59 119 bf5c4730b47eac61
+C 59 119 a51f50b8456c6ba6
+# before C 60 218 dc5c0beb8b710bcd
+# before C 60 218 8b33e4c11f049667
+C 60 218 d5ed3ead4e923939
+# before C 61 381 fee965444787b7a4
+# before C 61 381 866244726da35ddc
+C 61 381 262dafe773fcde3b
 C 62 637 5650843570900a1c
-C 63 62 a2eaeb832f27c4b0
-C 64 119 38fa5356f1f44ecf
-C 65 218 b8046c0fa64b1830
+# before C 63 62 a2eaeb832f27c4b0
+# before C 63 62 6b66a9479386d940
+C 63 62 73a38505fdbbfbc4
+# before C 64 119 38fa5356f1f44ecf
+# before C 64 119 26c5560df3c6cabd
+C 64 119 d5d72ed907db0029
+# before C 65 218 b8046c0fa64b1830
+# before C 65 218 36de485a61d75315
+C 65 218 2bac0739a7bd0191
 C 66 381 fee965444787b7a4
-C 67 601 31e5760ce0cd3d7a
-C 68 62 1b3e49142f4c08fa
-C 69 119 38fa5356f1f44ecf
+# before C 67 601 31e5760ce0cd3d7a
+# before C 67 637 09c2881563aa6563
+C 67 637 aa0c5ef081dd2a59
+# before C 68 62 1b3e49142f4c08fa
+# before C 68 62 5579663497191dd4
+C 68 62 ee18db3be1a2584b
+# before C 69 119 38fa5356f1f44ecf
+# before C 69 119 bb04b0c8580e1b05
+C 69 119 5a445512a91a6771
 C 70 218 dc5c0beb8b710bcd
-C 71 381 07255d89a32ae908
-C 72 637 5273be720315c31e
-C 73 62 ac57a5b0b6edaaf9
+# before C 71 381 07255d89a32ae908
+# before C 71 381 541be17165240683
+C 71 381 8ef86fce8a175492
+# before C 72 637 5273be720315c31e
+# before C 72 637 6f6257d21e60b192
+C 72 637 f135365f40ea88e9
+# before C 73 62 ac57a5b0b6edaaf9
+# before C 73 62 2fd1b4d33e8b8d00
+C 73 62 c8c10f1c6a71a1e7
 C 74 119 7ce6409cc2da574b
-C 75 218 dc545a8e0397c161
-C 76 381 a490301e0920cfc0
-C 77 637 fb0929f2a0447e16
+# before C 75 218 dc545a8e0397c161
+# before C 75 218 4ac4864f49451416
+C 75 218 0372efd9fbe0f009
+# before C 76 381 a490301e0920cfc0
+# before C 76 381 cdb304f85c0f0ef2
+C 76 381 ac88694dcd0e805b
+# before C 77 637 fb0929f2a0447e16
+# before C 77 637 54915e07d07587d6
+C 77 637 95b8ac492718e7be
 C 78 62 1b3e49142f4c08fa
-C 79 119 f60de03d405cfead
-C 80 218 dc5c0beb8b710bcd
-C 81 381 fee965444787b7a4
+# before C 79 119 f60de03d405cfead
+# before C 79 119 478af8c240a47ade
+C 79 119 294234741caecd64
+# before C 80 218 dc5c0beb8b710bcd
+# before C 80 218 7aebc43512cb09a7
+C 80 218 2cdb7a76b05b0916
+# before C 81 381 fee965444787b7a4
+# before C 81 381 f90b0b8001dba683
+C 81 381 f1a3a92a10a2f76a
 C 82 637 2076eded4b497ccd
-C 83 62 1b3e49142f4c08fa
-C 84 119 16794e7a772086fd
-C 85 218 dc5c0beb8b710bcd
+# before C 83 62 1b3e49142f4c08fa
+# before C 83 62 003817b0c365bcd2
+C 83 62 640cbcd8bf3a5a94
+# before C 84 119 16794e7a772086fd
+# before C 84 119 277ec50c772cb65e
+C 84 119 97b42459d684f8f4
+# before C 85 218 dc5c0beb8b710bcd
+# before C 85 218 a292a4cd73719b5a
+C 85 218 da15bce68792c9b4
 C 86 381 5427f60dc2ad7369
-C 87 637 edb3edf66d835c65
-C 88 62 1b3e49142f4c08fa
-C 89 119 38fa5356f1f44ecf
+# before C 87 637 edb3edf66d835c65
+# before C 87 637 9f7e77f00b1cc338
+C 87 637 2c2b6c4c13385031
+# before C 88 62 1b3e49142f4c08fa
+# before C 88 62 9b294023dce4f726
+C 88 62 983f3355a01b683d
+# before C 89 119 38fa5356f1f44ecf
+# before C 89 119 f9b065692f83da42
+C 89 119 bc7a246a0eb511c9
 C 90 218 dc5c0beb8b710bcd
-C 91 381 fee965444787b7a4
-C 92 637 74089433f14622aa
-C 93 46818 f1a3db4a4a9c9ad4
+# before C 91 381 fee965444787b7a4
+# before C 91 381 de29ce183f907ea5
+C 91 381 fbd9d8aa3939f86c
+# before C 92 637 74089433f14622aa
+# before C 92 637 a3eb648a2127a722
+C 92 637 064a0d8fbfb16337
+# before C 93 46818 f1a3db4a4a9c9ad4
+# before C 93 46818 d5403a5138eae56e
+C 93 46818 d83122f95c070350
 C 94 ERR cech_complex: simplex budget exceeded (46817); reduce max_radius/max_simplex_dimension or raise max_simplices
 C 95 ERR cech_complex: simplex budget exceeded (3000000); reduce max_radius/max_simplex_dimension or raise max_simplices
 C 96 ERR cech_complex: simplex budget exceeded (100); reduce max_radius/max_simplex_dimension or raise max_simplices

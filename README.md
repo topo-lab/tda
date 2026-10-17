@@ -84,7 +84,7 @@ npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
 npm test
 ```
 
-This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.3 MB,
+This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.4 MB,
 and its wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
 [WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
 and the TypeScript API into `dist/`.
@@ -555,15 +555,18 @@ console.log(Array.from(D.pairs[1]));            // [0.3826834323650899, 1]
 const full = cechComplex(points, { maxRadius: Infinity, maxSimplexDim: 2 });
 const dc = delaunayCechComplex(points, { maxRadius: Infinity });
 console.log(full.filtrations.length, dc.filtrations.length); // 92, 27
-console.log(Array.from(persistence(full).pairs[1])); // [0.3826834323650899, 0.9999999999999999]
+console.log(Array.from(persistence(full).pairs[1])); // [0.3826834323650899, 1]
 ```
 
-The two deaths differ in the last bit: these points lie on one circle up to
-rounding, so many triangles have mathematically equal radii, and each complex
-rounds its own. On input in general position the two diagrams agree bit for
-bit below `maxSimplexDim`; on input whose ties are not exact in double
-precision (grids at 0.1 spacing, points on a circle) they agree to within a few
-ulps ([WASM_HONESTY.md](WASM_HONESTY.md), row "Delaunay–Čech").
+These points lie on one circle up to rounding: every triangle's exact radius
+rounds to 1, and both complexes value those triangles at 1 (a value is within
+2^-44 of its exact radius, and within an ulp of it in the common case;
+[docs/NUMERICAL_CONTRACTS.md](docs/NUMERICAL_CONTRACTS.md), "Čech and
+Delaunay–Čech filtration values"). On input in general position the two
+diagrams agree bit for bit below `maxSimplexDim`; on input whose ties are not
+exact in double precision (grids at 0.1 spacing, points on a circle) they
+agree to within a few ulps ([WASM_HONESTY.md](WASM_HONESTY.md), row
+"Delaunay–Čech").
 
 In dimension `maxSimplexDim` itself a truncated full Čech complex has classes
 only the truncation creates (cycles the missing simplices would fill);
@@ -2625,6 +2628,15 @@ has the cause). A test that fails if one returns is in
 
 ### WASM module size
 
+- **The smallest-ball accuracy contract (2026-10-17):** `dist/tda.wasm` is
+  1,438,014 bytes (gzip -9 536,107; brotli -q 11 411,917), 121,979 more
+  than the build of d95f2220 (1,316,035; gzip -9 492,560; brotli -q 11
+  379,883): the Čech family's circumscribed balls by minors in three tiers
+  (double unrolled per dimension 2 to 4, with one step of refinement;
+  double-double; exact integers), the exact containment tests (in double,
+  in 768-bit stack integers, in exact integers) and the full Čech rule per
+  dimension 1 to 4 (CHANGELOG, 2026-10-17; the refinement added 14,401
+  bytes). The glue is unchanged.
 - **The filtration accuracy contract (2026-10-17):** `dist/tda.wasm` is
   1,316,035 bytes (gzip -9 492,560; brotli -q 11 379,883), 71,670 more
   than the same build of 54c731cd (1,244,365; gzip -9 463,556; brotli -q 11
