@@ -4,6 +4,14 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: GUDHI release fixture harvest (2026-10-17)
+
+Data-only GUDHI 3.13.0 fixtures now exercise 232 public API cases across
+complexes, persistence, zigzag, distances and representations. Provenance,
+normalizations, tolerances, 34 out-of-scope inputs and the square
+Delaunay–Čech diagonal disagreement are recorded with the source inventory.
+Engine code is unchanged; remaining inventory coverage is explicit.
+
 ### Fixed: exact k-fold centring and level sites (2026-10-17)
 
 Fixes #77. The builder translates only when coordinate differences preserve
