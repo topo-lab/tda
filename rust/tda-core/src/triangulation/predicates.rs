@@ -46,7 +46,7 @@
 //! target gives the same bits.
 
 use super::expansion::fixed::{compress, diff, mul, mul2, negate, sign, sum};
-use super::expansion::two_product;
+use super::expansion::{two_diff, two_product, two_sum};
 
 /// Unit roundoff of a double, 2^-53.
 const U: f64 = 1.1102230246251565e-16;
@@ -54,9 +54,9 @@ const U: f64 = 1.1102230246251565e-16;
 /// Shewchuk's orient3d stage-A bound, (7 + 56 u) u.
 const O3D_ERRBOUND: f64 = (7.0 + 56.0 * U) * U;
 
-/// Bound for the lifted determinant r: 32 u times its permanent (at most 18
-/// rounding factors per monomial; see `side4h_filter`).
-const SIDE4H_ERRBOUND: f64 = 32.0 * U;
+/// Bound for the lifted determinant r on the approximate heights: 16 u times
+/// its permanent (13 rounding factors per monomial; see `side4h_filter`).
+const SIDE4H_ERRBOUND: f64 = 16.0 * U;
 
 /// Below this permanent a relative bound may be broken by underflow; such
 /// cases go to the exact path.
@@ -80,6 +80,8 @@ pub struct PredicateStats {
     pub side4h_calls: u64,
     /// Calls that the filter could not certify.
     pub side4h_exact: u64,
+    /// Of those, calls the orthocentre stage certified.
+    pub side4h_orthocentre: u64,
     /// Exact calls that tied and were decided by the perturbation.
     pub side4h_sos: u64,
 }
@@ -242,53 +244,134 @@ pub struct Lift {
     pub expansions: bool,
 }
 
+/// What the filter knows about the whole input: the centre `c0` of the
+/// approximate heights it reads, and `eh`, a bound on twice the error of
+/// any of them (see [`side4h_filter`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    /// A double near the centre of the sites (the centroid rounded to a
+    /// multiple of 2^-20 after the scaling, so that on lattices of short
+    /// binary fractions the differences to it are exact).
+    pub c0: [f64; 3],
+    /// `(18 / 16) M`, M the largest computed `|p - c0|^2 + |w|`: added to
+    /// every |height difference| in the filter's permanent, it adds
+    /// `18 u M` times the sum of the Delta_k permanents to the bound.
+    pub eh: f64,
+    /// Every site's approximate height is its exact height about c0
+    /// ([`Frame::height_is_exact`]; checked up to the first that is not).
+    pub all_exact: bool,
+}
+
+impl Frame {
+    /// The frame of sites `pts` with weights `w` (`weighted`: not all
+    /// equal), and each site's approximate height (see [`Frame::height`]).
+    pub fn new(pts: &[[f64; 3]], w: &[f64], weighted: bool) -> (Frame, Vec<f64>) {
+        let n = pts.len().max(1) as f64;
+        let mut c = [0.0f64; 3];
+        for p in pts {
+            for d in 0..3 {
+                c[d] += p[d];
+            }
+        }
+        let k = 1_048_576.0; // 2^20
+        let c0 = c.map(|x| (x / n * k).round() / k);
+        let mut frame = Frame {
+            c0,
+            eh: 0.0,
+            all_exact: false,
+        };
+        let mut m = 0.0f64;
+        let mut ht = Vec::with_capacity(pts.len());
+        for (p, &wi) in pts.iter().zip(w) {
+            let (h, mag) = frame.height(p, if weighted { wi } else { 0.0 });
+            m = m.max(mag);
+            ht.push(h);
+        }
+        frame.eh = 1.125 * m;
+        frame.all_exact = pts
+            .iter()
+            .zip(w)
+            .zip(&ht)
+            .all(|((p, &wi), &h)| frame.height_is_exact(p, if weighted { wi } else { 0.0 }, h));
+        (frame, ht)
+    }
+
+    /// The approximate height `fl(fl((dx^2 + dy^2) + dz^2) - w)` of a site,
+    /// `d = fl(p - c0)`, and the magnitude `fl(S + |w|)` its error is bounded
+    /// by (`S` the computed sum of squares).
+    #[inline]
+    pub fn height(&self, p: &[f64; 3], w: f64) -> (f64, f64) {
+        let dx = p[0] - self.c0[0];
+        let dy = p[1] - self.c0[1];
+        let dz = p[2] - self.c0[2];
+        let s = (dx * dx + dy * dy) + dz * dz;
+        (s - w, s + w.abs())
+    }
+
+    /// Whether the approximate height `h` of the site is its exact height
+    /// `|p - c0|^2 - w`: every rounding of [`Frame::height`] exact.
+    pub(crate) fn height_is_exact(&self, p: &[f64; 3], w: f64, h: f64) -> bool {
+        let mut sq = [0.0f64; 3];
+        for d in 0..3 {
+            let (x, e) = two_diff(p[d], self.c0[d]);
+            if e != 0.0 {
+                return false;
+            }
+            let (s, e) = two_product(x, x);
+            if e != 0.0 {
+                return false;
+            }
+            sq[d] = s;
+        }
+        let (s1, e1) = two_sum(sq[0], sq[1]);
+        let (s2, e2) = two_sum(s1, sq[2]);
+        let (s3, e3) = two_diff(s2, w);
+        e1 == 0.0 && e2 == 0.0 && e3 == 0.0 && s3 == h
+    }
+}
+
 /// The filter of [`side4h_sos`]: `Some(sign)` when certified.
 ///
-/// The lifted test in the frame of p0. With a_i = p_i - p0 and the exact
-/// heights h_i = |p_i|^2 - w_i, the height difference is
-/// h0 - h_i = -(|a_i|^2 - (w_i - w0)) - 2 p0 . a_i. The last term is a
-/// combination of the coordinate columns, so it does not change the 4x4
-/// determinant r: with l_i = |a_i|^2 - (w_i - w0),
-/// r = -(Delta1 l1 - Delta2 l2 + Delta3 l3 - Delta4 l4), computed here from
-/// the coordinates and weights alone (no height is rounded, and the result
-/// does not depend on where the origin is).
+/// It reads the approximate heights `ht` of [`Frame::height`] about the
+/// centre c0. With H_i = |p_i - c0|^2 - w_i the exact heights about c0,
+/// H_i = h_i - 2 c0 . p_i + |c0|^2 differs from h_i = |p_i|^2 - w_i by an
+/// affine function of p_i, which does not change the 4x4 determinant r; so
+/// r may be taken with the H_i. Their rounding: each `fl(p - c0)` is one
+/// rounding, each square carries three factors, the sum of three
+/// non-negative squares five, the subtraction of w one more, so
+/// |ht_i - H_i| <= gamma_7 (S_i + |w_i|) with S_i the exact sum of squares,
+/// and (S_i + |w_i|) <= M (1 + gamma_7) for the computed maximum M: each
+/// |ht_i - H_i| is at most 8 u M, a height difference's at most 16 u M.
 ///
-/// Error bound. Each entry a_ij is one rounded subtraction (relative error
-/// at most u). Each monomial of r carries at most 18 rounding factors: the
-/// Delta_k part 8 (three entries, the 2x2 product and subtraction, the
-/// product by a first-column entry, two additions), l_i 6 (two from its
-/// entry, the square, two additions; with weights one more for the
-/// subtraction, the weight difference w_i - w0 two), the product Delta_k l_k
-/// (1) and the three additions of r (3). So |fl(r) - r| <= gamma_18 P, with P
-/// the permanent: the same expression on absolute values, where |l_i| is
-/// replaced by |a_i|^2 + |w_i - w0| (exact entries). The computed permanent
-/// underestimates P by at most a factor (1 - gamma_18), so 32 u times it is
-/// a valid bound with margin. Delta4 is a 3x3 determinant of rounded
-/// differences: Shewchuk's orient3d bound applies to it.
+/// Error bound. Taking the ht_i as exact inputs, the computation is the one
+/// of the C++ wrapper's filter: each entry a_ij one rounded subtraction,
+/// each monomial of r 13 rounding factors (four entries, the 2x2 product and
+/// subtraction, the product by a first-column entry, two additions in the
+/// 3x3 sum, the product by a_i4 and three additions), so |fl(r) - r(ht)| is
+/// at most gamma_13 P, P the permanent, and 16 u times the computed
+/// permanent bounds it with margin. Then |r(ht) - r(H)| = |sum_k +-Delta_k
+/// (e_0 - e_k)| <= 16 u M sum_k |Delta_k|, and |Delta_k| is at most its
+/// permanent, which the computed pd_k underestimates by at most a factor
+/// (1 - gamma_8): `18 u M` times the sum of the pd_k covers it. That term
+/// is folded into the permanent: 16 u times sum_k pd_k (|a_k4| + eh) with
+/// eh = (18/16) M, whose evaluation underestimates it by at most a factor
+/// (1 - gamma_6), inside the margins of both terms.
+/// Delta4 is a 3x3 determinant of rounded differences: Shewchuk's orient3d
+/// bound applies to it.
 #[inline]
-fn side4h_filter(p: [&[f64; 3]; 5], w: [f64; 5], weighted: bool) -> Option<i32> {
+pub(crate) fn side4h_filter(p: [&[f64; 3]; 5], ht: [f64; 5], eh: f64) -> Option<i32> {
     let p0 = p[0];
-    let mut a = [[0.0f64; 3]; 4];
-    let mut l = [0.0f64; 4];
-    let mut pl = [0.0f64; 4];
+    let mut a = [[0.0f64; 4]; 4];
     for i in 0..4 {
         let q = p[i + 1];
         a[i][0] = q[0] - p0[0];
         a[i][1] = q[1] - p0[1];
         a[i][2] = q[2] - p0[2];
-        let sq = a[i][0] * a[i][0] + a[i][1] * a[i][1] + a[i][2] * a[i][2];
-        if weighted {
-            let wd = w[i + 1] - w[0];
-            l[i] = sq - wd;
-            pl[i] = sq + wd.abs();
-        } else {
-            l[i] = sq;
-            pl[i] = sq;
-        }
+        a[i][3] = ht[0] - ht[i + 1];
     }
     // 2x2 minors of columns (1, 2) for row pairs, and their permanents.
     #[inline(always)]
-    fn m2(a: &[[f64; 3]; 4], r: usize, s: usize) -> (f64, f64) {
+    fn m2(a: &[[f64; 4]; 4], r: usize, s: usize) -> (f64, f64) {
         let x = a[r][1] * a[s][2];
         let y = a[r][2] * a[s][1];
         (x - y, x.abs() + y.abs())
@@ -309,18 +392,56 @@ fn side4h_filter(p: [&[f64; 3]; 5], w: [f64; 5], weighted: bool) -> Option<i32> 
     let pd2 = a[0][0].abs() * pm23 + a[2][0].abs() * pm03 + a[3][0].abs() * pm02;
     let pd3 = a[0][0].abs() * pm13 + a[1][0].abs() * pm03 + a[3][0].abs() * pm01;
     let pd4 = a[0][0].abs() * pm12 + a[1][0].abs() * pm02 + a[2][0].abs() * pm01;
-    // -r
-    let nr = d1 * l[0] - d2 * l[1] + d3 * l[2] - d4 * l[3];
-    let pr = pd1 * pl[0] + pd2 * pl[1] + pd3 * pl[2] + pd4 * pl[3];
+    let r = d1 * a[0][3] - d2 * a[1][3] + d3 * a[2][3] - d4 * a[3][3];
+    let pr = pd1 * (a[0][3].abs() + eh)
+        + pd2 * (a[1][3].abs() + eh)
+        + pd3 * (a[2][3].abs() + eh)
+        + pd4 * (a[3][3].abs() + eh);
     if !(pr.is_finite() && pd4.is_finite()) || pd4 <= TINY || pr <= TINY {
         return None;
     }
     let b4 = O3D_ERRBOUND * pd4;
     let br = SIDE4H_ERRBOUND * pr;
-    if (d4 > b4 || -d4 > b4) && (nr > br || -nr > br) {
-        return Some(-sgn(d4) * sgn(nr));
+    if (d4 > b4 || -d4 > b4) && (r > br || -r > br) {
+        return Some(sgn(d4) * sgn(r));
     }
     None
+}
+
+/// Sums the expansions `parts` into `out` (zero elimination), then
+/// compresses; the result has at most `out.len()` components.
+fn sum_all<const N: usize>(parts: &[&[f64]], out: &mut [f64; N]) -> usize {
+    let mut buf = [[0.0f64; N]; 2];
+    let mut n = 0usize;
+    let mut cur = 0usize;
+    for e in parts {
+        let (lo, hi) = buf.split_at_mut(1);
+        let (src, dst) = if cur == 0 {
+            (&lo[0], &mut hi[0])
+        } else {
+            (&hi[0], &mut lo[0])
+        };
+        n = sum(&src[..n], e, dst);
+        cur ^= 1;
+    }
+    compress(&buf[cur][..n], out)
+}
+
+/// The exact product `x * y` as an expansion of at most two components.
+#[inline]
+fn product(x: f64, y: f64) -> ([f64; 2], usize) {
+    let (hi, lo) = two_product(x, y);
+    let mut e = [0.0; 2];
+    let mut m = 0;
+    if lo != 0.0 {
+        e[m] = lo;
+        m += 1;
+    }
+    if hi != 0.0 {
+        e[m] = hi;
+        m += 1;
+    }
+    (e, m)
 }
 
 /// h0 - hk = (|p0|^2 - w0) - (|pk|^2 - wk) exactly for sites `[x, y, z,
@@ -333,51 +454,196 @@ pub(crate) fn height_diff(
     weighted: bool,
     out: &mut [f64; 16],
 ) -> usize {
-    let (p0, pk, w0, wk) = (s0, sk, s0[3], sk[3]);
-    let mut buf = [[0.0f64; 16]; 2];
-    let mut n = 0usize;
-    let mut cur = 0usize;
-    let add = |buf: &mut [[f64; 16]; 2], cur: &mut usize, n: &mut usize, e: &[f64]| {
-        let (src, dst) = if *cur == 0 {
-            let (a, b) = buf.split_at_mut(1);
-            (&a[0], &mut b[0])
-        } else {
-            let (a, b) = buf.split_at_mut(1);
-            (&b[0], &mut a[0])
-        };
-        *n = sum(&src[..*n], e, dst);
-        *cur ^= 1;
-    };
+    let mut sq = [([0.0; 2], 0usize); 6];
     for d in 0..3 {
-        for (x, s) in [(p0[d], 1.0), (pk[d], -1.0)] {
-            let (hi, lo) = two_product(x, x);
-            let mut e = [0.0f64; 2];
-            let mut m = 0;
-            if lo != 0.0 {
-                e[m] = s * lo;
-                m += 1;
-            }
-            if hi != 0.0 {
-                e[m] = s * hi;
-                m += 1;
-            }
-            add(&mut buf, &mut cur, &mut n, &e[..m]);
+        sq[2 * d] = product(s0[d], s0[d]);
+        let (e, m) = product(sk[d], sk[d]);
+        sq[2 * d + 1] = ([-e[0], -e[1]], m);
+    }
+    let mut wd = [0.0f64; 2];
+    let nw = if weighted {
+        diff(sk[3], s0[3], &mut wd)
+    } else {
+        0
+    };
+    let parts: [&[f64]; 7] = [
+        &sq[0].0[..sq[0].1],
+        &sq[1].0[..sq[1].1],
+        &sq[2].0[..sq[2].1],
+        &sq[3].0[..sq[3].1],
+        &sq[4].0[..sq[4].1],
+        &sq[5].0[..sq[5].1],
+        &wd[..nw],
+    ];
+    sum_all(&parts, out)
+}
+
+/// The exact height |p - c|^2 - w of a site about the point `c` (w left out
+/// when `weighted` is false), compressed into `out`: per axis
+/// (dh + dl)^2 = dh^2 + 2 dh dl + dl^2 with dh + dl = p - c exactly, at
+/// most 19 components before compression.
+fn height_about(p: &[f64; 3], w: f64, c: &[f64; 3], weighted: bool, out: &mut [f64; 24]) -> usize {
+    let mut terms = [([0.0; 2], 0usize); 9];
+    for d in 0..3 {
+        let (dh, dl) = two_diff(p[d], c[d]);
+        terms[3 * d] = product(dh, dh);
+        terms[3 * d + 1] = product(2.0 * dh, dl);
+        terms[3 * d + 2] = product(dl, dl);
+    }
+    let mw = [-w];
+    let mut parts: [&[f64]; 10] = [&[]; 10];
+    for k in 0..9 {
+        parts[k] = &terms[k].0[..terms[k].1];
+    }
+    if weighted && w != 0.0 {
+        parts[9] = &mw;
+    }
+    sum_all(&parts, out)
+}
+
+/// The middle stage of [`side4h_sos`], for inputs whose heights the doubles
+/// do not resolve (near-cospherical sites): the exact heights about the
+/// orthocentre c of the tetrahedron (computed in doubles; any c gives the
+/// same r, since heights about c differ from the h_i by an affine function
+/// of the points, and near the orthocentre the height differences H_k are
+/// small instead of cancelling), their differences H_k exact and rounded
+/// to their largest component, and the Delta_k of the filter with
+/// Shewchuk's orient3d bound. `Some(sign)` when certified.
+///
+/// Bound: with |Delta_k - d_k| <= e_D pd_k (e_D Shewchuk's orient3d
+/// coefficient) and |H_k - Hh_k| <= eH_k (the sum of the other components'
+/// magnitudes, rounded up by 1 + 16 u), |r - sum +-d_k Hh_k| <=
+/// sum_k [e_D pd_k (|Hh_k| + eH_k) + |d_k| eH_k], and the evaluation of the
+/// sum adds at most 4.01 u sum_k |d_k Hh_k|; the bound computed adds 8 u
+/// and is rounded up by 1 + 16 u. Delta4's sign must be certified too.
+fn side4h_orthocentre(p: [&[f64; 3]; 5], w: [f64; 5], weighted: bool) -> Option<i32> {
+    let p0 = p[0];
+    let mut a = [[0.0f64; 3]; 4];
+    for i in 0..4 {
+        for d in 0..3 {
+            a[i][d] = p[i + 1][d] - p0[d];
         }
     }
-    if weighted {
-        let mut e = [0.0f64; 2];
-        let m = diff(wk, w0, &mut e);
-        add(&mut buf, &mut cur, &mut n, &e[..m]);
+    let m = |r: usize, s: usize| {
+        let x = a[r][1] * a[s][2];
+        let y = a[r][2] * a[s][1];
+        (x - y, x.abs() + y.abs())
+    };
+    let (m01, pm01) = m(0, 1);
+    let (m02, pm02) = m(0, 2);
+    let (m03, pm03) = m(0, 3);
+    let (m12, pm12) = m(1, 2);
+    let (m13, pm13) = m(1, 3);
+    let (m23, pm23) = m(2, 3);
+    let d = [
+        a[1][0] * m23 - a[2][0] * m13 + a[3][0] * m12,
+        a[0][0] * m23 - a[2][0] * m03 + a[3][0] * m02,
+        a[0][0] * m13 - a[1][0] * m03 + a[3][0] * m01,
+        a[0][0] * m12 - a[1][0] * m02 + a[2][0] * m01,
+    ];
+    let pd = [
+        a[1][0].abs() * pm23 + a[2][0].abs() * pm13 + a[3][0].abs() * pm12,
+        a[0][0].abs() * pm23 + a[2][0].abs() * pm03 + a[3][0].abs() * pm02,
+        a[0][0].abs() * pm13 + a[1][0].abs() * pm03 + a[3][0].abs() * pm01,
+        a[0][0].abs() * pm12 + a[1][0].abs() * pm02 + a[2][0].abs() * pm01,
+    ];
+    let certified4 = d[3].abs() > O3D_ERRBOUND * pd[3];
+    if !(pd[3] > TINY && pd[3].is_finite() && certified4) {
+        return None;
     }
-    compress(&buf[cur][..n], out)
+    // The orthocentre about p0: 2 a_i . c' = |a_i|^2 - (w_i - w0), i = 1..3.
+    let l = |i: usize| {
+        let s = a[i][0] * a[i][0] + a[i][1] * a[i][1] + a[i][2] * a[i][2];
+        if weighted {
+            s - (w[i + 1] - w[0])
+        } else {
+            s
+        }
+    };
+    let cross = |u: &[f64; 3], v: &[f64; 3]| {
+        [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ]
+    };
+    let (c12, c20, c01) = (
+        cross(&a[1], &a[2]),
+        cross(&a[2], &a[0]),
+        cross(&a[0], &a[1]),
+    );
+    let (l0, l1, l2) = (l(0), l(1), l(2));
+    let den = 2.0 * d[3];
+    let c: [f64; 3] =
+        std::array::from_fn(|k| p0[k] + (l0 * c12[k] + l1 * c20[k] + l2 * c01[k]) / den);
+    // Far centres (flat tetrahedra) cancel anyway; small differences to it
+    // could make the squares' low parts underflow. Both go to the exact
+    // stage.
+    for k in 0..3 {
+        let near = c[k].abs() <= 1048576.0; // false for NaN
+        if !near {
+            return None;
+        }
+        for q in p {
+            let (dh, dl) = two_diff(q[k], c[k]);
+            let tiny = |x: f64| x != 0.0 && x.abs() < 1e-120;
+            if tiny(dh) || tiny(dl) {
+                return None;
+            }
+        }
+    }
+    let mut hc = [[0.0f64; 24]; 5];
+    let mut hn = [0usize; 5];
+    for i in 0..5 {
+        hn[i] = height_about(p[i], w[i], &c, weighted, &mut hc[i]);
+    }
+    let mut r = 0.0f64;
+    let mut bound = 0.0f64;
+    let mut terms = 0.0f64;
+    for k in 0..4 {
+        let mut neg = [0.0f64; 24];
+        for (x, y) in neg.iter_mut().zip(&hc[k + 1][..hn[k + 1]]) {
+            *x = -y;
+        }
+        let mut hk = [0.0f64; 48];
+        let nk = sum_all(&[&hc[0][..hn[0]], &neg[..hn[k + 1]]], &mut hk);
+        let (top, rest) = match nk {
+            0 => (0.0, 0.0),
+            _ => (
+                hk[nk - 1],
+                hk[..nk - 1].iter().map(|x| x.abs()).sum::<f64>(),
+            ),
+        };
+        let eh = rest * (1.0 + 16.0 * U);
+        let s = if k % 2 == 0 { 1.0 } else { -1.0 };
+        r += s * (d[k] * top);
+        bound += O3D_ERRBOUND * pd[k] * (top.abs() + eh) + d[k].abs() * eh;
+        terms += (d[k] * top).abs();
+    }
+    let bound = (bound + 8.0 * U * terms) * (1.0 + 16.0 * U);
+    if bound.is_finite() && (r > bound || -r > bound) {
+        return Some(sgn(d[3]) * sgn(r));
+    }
+    None
 }
 
 /// The tie cascade of the perturbation (see the module documentation):
 /// `minus_dr(k)` is the sign of -dr/dh_k for the sites p0..p3 (p4's term,
-/// -Delta4, always decides); visited in increasing priority.
-fn cascade(idx: &[u32; 5], s4: i32, tie: Tie, mut minus_dr: impl FnMut(usize) -> i32) -> i32 {
+/// -Delta4, always decides); visited in increasing priority: the index
+/// `idx` for [`Tie::Lower`], decreasing lexicographic order of the points
+/// for [`Tie::Raise`].
+fn cascade(
+    p: [&[f64; 3]; 5],
+    idx: &[u32; 5],
+    s4: i32,
+    tie: Tie,
+    mut minus_dr: impl FnMut(usize) -> i32,
+) -> i32 {
     let mut order = [0usize, 1, 2, 3, 4];
-    order.sort_by_key(|&k| idx[k]);
+    match tie {
+        Tie::Lower => order.sort_by_key(|&k| idx[k]),
+        Tie::Raise => order.sort_by(|&i, &j| lexicographic_desc(p[i], p[j])),
+    }
     for &k in &order {
         // Lowered heights: the coefficient of eps^(rank+1) in r(eps) is
         // -dr/dh_k; raised heights: +dr/dh_k.
@@ -392,21 +658,29 @@ fn cascade(idx: &[u32; 5], s4: i32, tie: Tie, mut minus_dr: impl FnMut(usize) ->
     unreachable!("the term of p4 always decides")
 }
 
-/// Exact side4h with Simulation of Simplicity (see the module
-/// documentation), on `scratch` (grown on demand). `idx` are the priorities
-/// of p0..p4: a smaller index is perturbed more.
-fn side4h_exact(
+/// Decreasing lexicographic order of points (x, then y, then z; -0 = +0).
+pub(crate) fn lexicographic_desc(a: &[f64], b: &[f64]) -> std::cmp::Ordering {
+    for (x, y) in a.iter().zip(b) {
+        if x < y {
+            return std::cmp::Ordering::Greater;
+        }
+        if y < x {
+            return std::cmp::Ordering::Less;
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+/// The exact stage of [`side4h_sos`] with the height differences `hd`
+/// (exact expansions), on `scratch` (grown on demand).
+fn side4h_exact_with(
     p: [&[f64; 3]; 5],
-    w: [f64; 5],
+    hd: [&[f64]; 4],
     idx: [u32; 5],
-    lift: Lift,
+    tie: Tie,
     stats: &mut PredicateStats,
     scratch: &mut Vec<f64>,
 ) -> i32 {
-    stats.side4h_exact += 1;
-    if !lift.expansions {
-        return side4h_exact_int(p, w, idx, lift, stats);
-    }
     let a1 = rows3(p[0], p[1]);
     let a2 = rows3(p[0], p[2]);
     let a3 = rows3(p[0], p[3]);
@@ -426,14 +700,7 @@ fn side4h_exact(
         return 1;
     }
     // r = D1 a14 - D2 a24 + D3 a34 - D4 a44 with a_k4 = h0 - hk exact.
-    let mut hd = [[0.0f64; 16]; 4];
-    let mut hn = [0usize; 4];
-    for k in 0..4 {
-        let s0 = [p[0][0], p[0][1], p[0][2], w[0]];
-        let sk = [p[k + 1][0], p[k + 1][1], p[k + 1][2], w[k + 1]];
-        hn[k] = height_diff(&s0, &sk, lift.weighted, &mut hd[k]);
-    }
-    let len: [usize; 4] = std::array::from_fn(|k| 2 * dn[k] * hn[k]);
+    let len: [usize; 4] = std::array::from_fn(|k| 2 * dn[k] * hd[k].len());
     let total_u: usize = len.iter().sum();
     let maxlen = *len.iter().max().unwrap_or(&0);
     // The four products, the two partial sums and r, the product's
@@ -451,7 +718,11 @@ fn side4h_exact(
     for k in 0..4 {
         off[k] = o;
         let uk = &mut u[o..o + len[k]];
-        un[k] = mul(&d[k][..dn[k]], &hd[k][..hn[k]], uk, acc, tmp);
+        un[k] = if hd[k].len() <= 2 {
+            mul2(&d[k][..dn[k]], hd[k], uk, tmp)
+        } else {
+            mul(&d[k][..dn[k]], hd[k], uk, acc, tmp)
+        };
         if k % 2 == 1 {
             negate(&mut uk[..un[k]]);
         }
@@ -468,7 +739,7 @@ fn side4h_exact(
         return s4 * rs;
     }
     stats.side4h_sos += 1;
-    cascade(&idx, s4, lift.tie, |k| match k {
+    cascade(p, &idx, s4, tie, |k| match k {
         0 => {
             // -dr/dh0 = (D2 - D1) + (D4 - D3)
             let mut n1 = [0.0; 192];
@@ -492,7 +763,67 @@ fn side4h_exact(
     })
 }
 
-/// [`side4h_exact`] in arbitrary-precision integers, for inputs whose
+/// The stages of [`side4h_sos`] after the filter: the exact sign, with the
+/// double heights `ht` of `frame` where all five are exact, else after the
+/// orthocentre stage with exact expansion heights (or integers, see
+/// [`Lift::expansions`]). `idx` are the priorities of p0..p4 for
+/// [`Tie::Lower`].
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn side4h_slow(
+    p: [&[f64; 3]; 5],
+    ht: [f64; 5],
+    w: [f64; 5],
+    idx: [u32; 5],
+    frame: &Frame,
+    lift: Lift,
+    stats: &mut PredicateStats,
+    scratch: &mut Vec<f64>,
+) -> i32 {
+    stats.side4h_exact += 1;
+    if !lift.expansions {
+        return side4h_exact_int(p, w, idx, lift, stats);
+    }
+    let wt = |i: usize| if lift.weighted { w[i] } else { 0.0 };
+    if frame.all_exact || (0..5).all(|i| frame.height_is_exact(p[i], wt(i), ht[i])) {
+        // The heights about c0 are these doubles: their differences are
+        // exact two-term expansions, as the C++ wrapper's exact stage had.
+        let hd: [E2; 4] = std::array::from_fn(|k| E2::diff(ht[0], ht[k + 1]));
+        return side4h_exact_with(
+            p,
+            [hd[0].s(), hd[1].s(), hd[2].s(), hd[3].s()],
+            idx,
+            lift.tie,
+            stats,
+            scratch,
+        );
+    }
+    if let Some(s) = side4h_orthocentre(p, w, lift.weighted) {
+        stats.side4h_orthocentre += 1;
+        return s;
+    }
+    let mut hd = [[0.0f64; 16]; 4];
+    let mut hn = [0usize; 4];
+    for k in 0..4 {
+        let s0 = [p[0][0], p[0][1], p[0][2], w[0]];
+        let sk = [p[k + 1][0], p[k + 1][1], p[k + 1][2], w[k + 1]];
+        hn[k] = height_diff(&s0, &sk, lift.weighted, &mut hd[k]);
+    }
+    side4h_exact_with(
+        p,
+        [
+            &hd[0][..hn[0]],
+            &hd[1][..hn[1]],
+            &hd[2][..hn[2]],
+            &hd[3][..hn[3]],
+        ],
+        idx,
+        lift.tie,
+        stats,
+        scratch,
+    )
+}
+
+/// The exact stage of [`side4h_sos`] in arbitrary-precision integers, for inputs whose
 /// lowest set bits are too far apart for the expansions' products: every
 /// coordinate is an integer on the grid 2^e of the five sites' lowest set
 /// bit, every weight on 2^(2e).
@@ -568,7 +899,7 @@ fn side4h_exact_int(
         return s4 * r.signum();
     }
     stats.side4h_sos += 1;
-    cascade(&idx, s4, lift.tie, |k| match k {
+    cascade(p, &idx, s4, lift.tie, |k| match k {
         0 => dl[1].sub(&dl[0]).add(&dl[3]).sub(&dl[2]).signum(),
         1 => dl[0].signum(),
         2 => -dl[1].signum(),
@@ -578,29 +909,27 @@ fn side4h_exact_int(
 
 /// The lifted power test with Simulation of Simplicity: negative iff p4 is
 /// in conflict with the tetrahedron p0..p3 (positively oriented or not; see
-/// the module documentation), for the exact heights |p_i|^2 - w_i. `ids`
-/// are the five sites' indices and `prio` maps an index to its priority
-/// (the index itself when `None`), read only when the filter cannot decide;
-/// `scratch` is a buffer the exact path reuses across calls.
-#[inline]
+/// the module documentation), for the exact heights |p_i|^2 - w_i. `idx`
+/// are the five sites' priorities for [`Tie::Lower`]; `scratch` is a buffer
+/// the exact stage reuses across calls. The triangulation calls the
+/// stages itself with a frame of the whole input; this form makes one for
+/// the five sites.
 pub fn side4h_sos(
     p: [&[f64; 3]; 5],
     w: [f64; 5],
-    ids: [u32; 5],
-    prio: Option<&[u32]>,
+    idx: [u32; 5],
     lift: Lift,
     stats: &mut PredicateStats,
     scratch: &mut Vec<f64>,
 ) -> i32 {
     stats.side4h_calls += 1;
-    if let Some(s) = side4h_filter(p, w, lift.weighted) {
+    let pts = p.map(|q| *q);
+    let (frame, ht) = Frame::new(&pts, &w, lift.weighted);
+    let ht: [f64; 5] = std::array::from_fn(|i| ht[i]);
+    if let Some(s) = side4h_filter(p, ht, frame.eh) {
         return s;
     }
-    let idx = match prio {
-        Some(pr) => ids.map(|v| pr[v as usize]),
-        None => ids,
-    };
-    side4h_exact(p, w, idx, lift, stats, scratch)
+    side4h_slow(p, ht, w, idx, &frame, lift, stats, scratch)
 }
 
 #[cfg(test)]
@@ -685,8 +1014,15 @@ pub(crate) mod reference {
             d[2].clone().negate(),
             d[3].clone(),
         ];
+        // The priority: the index for the lowered heights, the decreasing
+        // lexicographic order of the points for the raised ones (CGAL's).
         let mut order = [0usize, 1, 2, 3, 4];
-        order.sort_by_key(|&k| idx[k]);
+        match tie {
+            Tie::Lower => order.sort_by_key(|&k| idx[k]),
+            Tie::Raise => {
+                order.sort_by(|&i, &j| p[j].partial_cmp(p[i]).expect("finite coordinates"))
+            }
+        }
         for k in order {
             let s = match tie {
                 Tie::Lower => dr[k].clone().negate().sign(),
@@ -725,6 +1061,73 @@ mod tests {
         }
     }
 
+    /// The answers of every stage that can decide this input: the whole
+    /// predicate, the exact stage on expansion heights, on the double
+    /// heights of a frame where they are exact, in integers, and the
+    /// orthocentre stage where it certifies.
+    fn every_stage(
+        p: [&[f64; 3]; 5],
+        w: [f64; 5],
+        idx: [u32; 5],
+        tie: Tie,
+    ) -> Vec<(&'static str, i32)> {
+        let weighted = w.iter().any(|&x| x != w[0]);
+        let (mut st, mut sc) = (PredicateStats::default(), Vec::new());
+        let mut out = Vec::new();
+        for expansions in [true, false] {
+            out.push((
+                if expansions {
+                    "whole"
+                } else {
+                    "whole, integers"
+                },
+                side4h_sos(p, w, idx, lift(weighted, tie, expansions), &mut st, &mut sc),
+            ));
+        }
+        let mut hd = [[0.0f64; 16]; 4];
+        let mut hn = [0usize; 4];
+        for k in 0..4 {
+            let s0 = [p[0][0], p[0][1], p[0][2], w[0]];
+            let sk = [p[k + 1][0], p[k + 1][1], p[k + 1][2], w[k + 1]];
+            hn[k] = height_diff(&s0, &sk, weighted, &mut hd[k]);
+        }
+        let hdr = [
+            &hd[0][..hn[0]],
+            &hd[1][..hn[1]],
+            &hd[2][..hn[2]],
+            &hd[3][..hn[3]],
+        ];
+        out.push((
+            "expansions",
+            side4h_exact_with(p, hdr, idx, tie, &mut st, &mut sc),
+        ));
+        out.push((
+            "integers",
+            side4h_exact_int(p, w, idx, lift(weighted, tie, false), &mut st),
+        ));
+        let pts = p.map(|q| *q);
+        let (frame, ht) = Frame::new(&pts, &w, weighted);
+        let wt = |i: usize| if weighted { w[i] } else { 0.0 };
+        if (0..5).all(|i| frame.height_is_exact(p[i], wt(i), ht[i])) {
+            let hd: [E2; 4] = std::array::from_fn(|k| E2::diff(ht[0], ht[k + 1]));
+            out.push((
+                "double heights",
+                side4h_exact_with(
+                    p,
+                    [hd[0].s(), hd[1].s(), hd[2].s(), hd[3].s()],
+                    idx,
+                    tie,
+                    &mut st,
+                    &mut sc,
+                ),
+            ));
+        }
+        if let Some(s) = side4h_orthocentre(p, w, weighted) {
+            out.push(("orthocentre", s));
+        }
+        out
+    }
+
     #[test]
     fn orient_filter_agrees_with_exact_near_degenerate() {
         let mut rng = Rng(12345);
@@ -757,7 +1160,7 @@ mod tests {
         let mut rng = Rng(987_654_321);
         let mut stats = PredicateStats::default();
         let mut scratch = Vec::new();
-        let mut certified = 0;
+        let (mut certified, mut orthocentre) = (0, 0);
         for i in 0..200_000 {
             let mut p = [[0.0f64; 3]; 5];
             let mut w = [0.0f64; 5];
@@ -775,8 +1178,14 @@ mod tests {
             if reference::orient3d(refs[0], refs[1], refs[2], refs[3]) == 0 {
                 continue;
             }
-            if let Some(s) = side4h_filter(refs, w, weighted) {
+            let (frame, ht) = Frame::new(&p, &w, weighted);
+            let ht: [f64; 5] = std::array::from_fn(|k| ht[k]);
+            if let Some(s) = side4h_filter(refs, ht, frame.eh) {
                 certified += 1;
+                assert_eq!(s, reference::side4h(refs, w), "case {i}");
+            }
+            if let Some(s) = side4h_orthocentre(refs, w, weighted) {
+                orthocentre += 1;
                 assert_eq!(s, reference::side4h(refs, w), "case {i}");
             }
             for tie in [Tie::Lower, Tie::Raise] {
@@ -786,7 +1195,6 @@ mod tests {
                         refs,
                         w,
                         [0, 1, 2, 3, 4],
-                        None,
                         lift(weighted, tie, expansions),
                         &mut stats,
                         &mut scratch,
@@ -796,6 +1204,7 @@ mod tests {
             }
         }
         assert!(certified > 1000);
+        assert!(orthocentre > 10_000, "{orthocentre}");
         assert!(stats.side4h_exact > 1000, "{stats:?}");
     }
 
@@ -808,6 +1217,7 @@ mod tests {
         let mut rng = Rng(31337);
         let mut scratch = Vec::new();
         let mut st = PredicateStats::default();
+        let _ = &mut st;
         for i in 0..100_000 {
             let mut p = [[0.0f64; 3]; 5];
             let mut w = [0.0f64; 5];
@@ -843,19 +1253,12 @@ mod tests {
             for tie in [Tie::Lower, Tie::Raise] {
                 let want = reference::side4h_sos(r, w, idx, tie);
                 assert_ne!(want, 0);
-                for expansions in [true, false] {
-                    let l = lift(weighted, tie, expansions);
-                    assert_eq!(
-                        side4h_exact(r, w, idx, l, &mut st, &mut scratch),
-                        want,
-                        "case {i}"
-                    );
-                    assert_eq!(
-                        side4h_sos(r, w, idx, None, l, &mut st, &mut scratch),
-                        want,
-                        "case {i}"
-                    );
+                for (stage, got) in every_stage(r, w, idx, tie) {
+                    assert_eq!(got, want, "case {i} {tie:?} {stage}");
                 }
+                let mut st1 = PredicateStats::default();
+                side4h_sos(r, w, idx, lift(weighted, tie, true), &mut st1, &mut scratch);
+                st.side4h_sos += st1.side4h_sos;
             }
         }
         assert!(st.side4h_sos > 100);
@@ -905,7 +1308,6 @@ mod tests {
                     r,
                     [0.0; 5],
                     [0, 1, 2, 3, 4],
-                    None,
                     lift(false, Tie::Lower, true),
                     &mut st,
                     &mut sc
@@ -934,7 +1336,6 @@ mod tests {
             [&p0, &p1, &p2, &p3, &inside],
             [0.0; 5],
             [0, 1, 2, 3, 4],
-            None,
             l,
             &mut st,
             &mut sc,
@@ -943,7 +1344,6 @@ mod tests {
             [&p0, &p1, &p2, &p3, &outside],
             [0.0; 5],
             [0, 1, 2, 3, 4],
-            None,
             l,
             &mut st,
             &mut sc,
@@ -1003,7 +1403,6 @@ mod tests {
                                 pr,
                                 w,
                                 idx,
-                                None,
                                 lift(true, tie, expansions),
                                 &mut st,
                                 &mut sc,
@@ -1031,7 +1430,6 @@ mod tests {
             [&p[0], &p[1], &p[2], &p[3], &p[4]],
             w,
             [0, 1, 2, 3, 4],
-            None,
             lift(true, Tie::Lower, true),
             &mut st,
             &mut sc,
@@ -1053,13 +1451,12 @@ mod tests {
         ];
         let r = [&p[0], &p[1], &p[2], &p[3], &p[4]];
         let mut st = PredicateStats::default();
-        let got = side4h_exact(
+        let got = side4h_exact_int(
             r,
             [0.0; 5],
             [0, 1, 2, 3, 4],
             lift(false, Tie::Lower, false),
             &mut st,
-            &mut Vec::new(),
         );
         // The unit cube's circumsphere passes through (1, 1, 1); the tiny
         // offsets put it just outside or inside: the definition decides.

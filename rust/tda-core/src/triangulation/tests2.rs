@@ -52,7 +52,6 @@ fn certify(pts: &[[f64; 2]], w: &[f64], tris: &[[u32; 3]]) {
                     &q[qi as usize],
                 ],
                 [t[0], t[1], t[2], qi],
-                None,
                 TieRule::Consistent,
                 lift,
             );
@@ -231,7 +230,6 @@ fn geogram_rule_makes_the_output_depend_on_the_insertion_order() {
                 &pts,
                 &sites(&pts, &h),
                 &order,
-                None,
                 TieRule::Geogram,
                 Tie::Lower,
                 true,
@@ -269,7 +267,6 @@ fn the_linear_scan_gives_the_same_triangulation() {
             &pts,
             &sites(&pts, &h),
             &order,
-            None,
             TieRule::Consistent,
             Tie::Lower,
             true,
@@ -514,11 +511,11 @@ fn rt2(
     requested: &[u32],
 ) -> Result<delaunay2::Triangulation2, delaunay2::Flat> {
     let q = sites(pts, h);
-    let result = raw_rt2(pts, &q, requested, None, Tie::Lower, true);
+    let result = raw_rt2(pts, &q, requested, Tie::Lower, true);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
-        let a = raw_rt2(pts, &q, &morton, None, Tie::Lower, true);
-        let b = raw_rt2(pts, &q, &order::brio_order(morton), None, Tie::Lower, true);
+        let a = raw_rt2(pts, &q, &morton, Tie::Lower, true);
+        let b = raw_rt2(pts, &q, &order::brio_order(morton), Tie::Lower, true);
         match (a, b) {
             (Ok(a), Ok(b)) => {
                 assert_eq!(

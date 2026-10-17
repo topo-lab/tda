@@ -32,7 +32,8 @@
 
 use super::glue::FacePairs;
 use super::predicates::{
-    collinear3d, orient3d, orient3d_inexact, side4h_sos, Lift, PredicateStats, Tie,
+    collinear3d, orient3d, orient3d_inexact, side4h_filter, side4h_slow, Frame, Lift,
+    PredicateStats, Tie,
 };
 
 /// The vertex at infinity.
@@ -70,8 +71,9 @@ pub(crate) struct Triangulation3 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Flat;
 
-/// A site's coordinates and weight, `[x, y, z, w]`, aligned so that they
-/// never straddle two cache lines.
+/// A site's coordinates and its approximate height about the frame's
+/// centre (`Frame::height`), `[x, y, z, ht]`, aligned so that they never
+/// straddle two cache lines.
 #[repr(align(32))]
 struct Site([f64; 4]);
 
@@ -85,13 +87,15 @@ struct Cell {
 }
 
 struct Tds<'a> {
-    /// Per site its coordinates and its weight: the four values a predicate
-    /// reads of a site share one cache line.
+    /// Per site its coordinates and its approximate height: the four values
+    /// the filters read of a site share one cache line.
     site: &'a [Site],
+    /// Per site its weight (read past the filter only).
+    w: &'a [f64],
+    /// The approximate heights' centre and error bound.
+    frame: Frame,
     /// The lifted test's settings (weights, tie rule, exact arithmetic).
     lift: Lift,
-    /// Per site its perturbation priority, when it is not its index.
-    prio: Option<&'a [u32]>,
     /// Per tetrahedron its vertices and neighbours, one 32-byte record.
     cells: Vec<Cell>,
     alive: Vec<bool>,
@@ -143,7 +147,7 @@ impl<'a> Tds<'a> {
     }
 
     #[inline]
-    fn w(&self, v: u32) -> f64 {
+    fn ht(&self, v: u32) -> f64 {
         self.site[v as usize].0[3]
     }
 
@@ -369,27 +373,37 @@ impl<'a> Tds<'a> {
                 return self.is_conflict(t2, pi);
             }
         }
-        let s = side4h_sos(
-            [
-                self.p(vt[0]),
-                self.p(vt[1]),
-                self.p(vt[2]),
-                self.p(vt[3]),
-                p,
-            ],
-            [
-                self.w(vt[0]),
-                self.w(vt[1]),
-                self.w(vt[2]),
-                self.w(vt[3]),
-                self.w(pi),
-            ],
-            [vt[0], vt[1], vt[2], vt[3], pi],
-            self.prio,
-            self.lift,
-            &mut self.stats.predicates,
-            &mut self.scratch,
-        );
+        let p4 = [
+            self.p(vt[0]),
+            self.p(vt[1]),
+            self.p(vt[2]),
+            self.p(vt[3]),
+            p,
+        ];
+        let ht = [
+            self.ht(vt[0]),
+            self.ht(vt[1]),
+            self.ht(vt[2]),
+            self.ht(vt[3]),
+            self.ht(pi),
+        ];
+        self.stats.predicates.side4h_calls += 1;
+        let s = match side4h_filter(p4, ht, self.frame.eh) {
+            Some(s) => s,
+            None => {
+                let ids = [vt[0], vt[1], vt[2], vt[3], pi];
+                side4h_slow(
+                    p4,
+                    ht,
+                    ids.map(|v| self.w[v as usize]),
+                    ids,
+                    &self.frame,
+                    self.lift,
+                    &mut self.stats.predicates,
+                    &mut self.scratch,
+                )
+            }
+        };
         s < 0
     }
 
@@ -541,28 +555,27 @@ impl<'a> Tds<'a> {
 
 /// Regular triangulation of `pts` with weights `w`: the lifted heights are
 /// h_i = |p_i|^2 - w_i, exactly. Inserts the sites in `order` (a
-/// permutation of 0..n; it matters for speed only). The perturbation
-/// priorities are `prio` (a permutation of 0..n), or the indices into
-/// `pts` when it is `None`, ties broken by `tie`; with `expansions` false
-/// the exact lifted test uses integers (see [`Lift::expansions`]). Every
-/// coordinate and weight must be finite and in the range `mod.rs`
-/// establishes, and `n < u32::MAX - 1` (the wrapper checks all three).
+/// permutation of 0..n; it matters for speed only). Ties are broken by
+/// `tie`: with [`Tie::Lower`] the perturbation priorities are the indices
+/// into `pts`, with [`Tie::Raise`] the decreasing lexicographic order of
+/// the points. With `expansions` false the exact lifted test uses integers
+/// (see [`Lift::expansions`]). Every coordinate and weight must be finite
+/// and in the range `mod.rs` establishes, and `n < u32::MAX - 1` (the
+/// wrapper checks all three).
 pub(crate) fn regular_triangulation_3d(
     pts: &[[f64; 3]],
     w: &[f64],
     order: &[u32],
-    prio: Option<&[u32]>,
     tie: Tie,
     expansions: bool,
 ) -> Result<Triangulation3, Flat> {
-    build(pts, w, order, prio, tie, expansions, None)
+    build(pts, w, order, tie, expansions, None)
 }
 
 fn build(
     pts: &[[f64; 3]],
     w: &[f64],
     order: &[u32],
-    prio: Option<&[u32]>,
     tie: Tie,
     expansions: bool,
     walk_limit: Option<u64>,
@@ -570,20 +583,23 @@ fn build(
     let n = pts.len();
     debug_assert_eq!(w.len(), n);
     debug_assert_eq!(order.len(), n);
+    let weighted = w.first().is_some_and(|&w0| w.iter().any(|&x| x != w0));
+    let (frame, ht) = Frame::new(pts, w, weighted);
     let site: Vec<Site> = pts
         .iter()
-        .zip(w)
-        .map(|(p, &w)| Site([p[0], p[1], p[2], w]))
+        .zip(&ht)
+        .map(|(p, &h)| Site([p[0], p[1], p[2], h]))
         .collect();
-    let weighted = w.first().is_some_and(|&w0| w.iter().any(|&x| x != w0));
+    drop(ht);
     let mut tds = Tds {
         site: &site,
+        w,
+        frame,
         lift: Lift {
             weighted,
             tie,
             expansions,
         },
-        prio,
         cells: Vec::with_capacity(7 * n),
         alive: Vec::with_capacity(7 * n),
         mark: Vec::with_capacity(7 * n),
@@ -635,5 +651,5 @@ pub(crate) fn regular_triangulation_3d_walk_limit(
     order: &[u32],
     walk_limit: u64,
 ) -> Result<Triangulation3, Flat> {
-    build(pts, w, order, None, Tie::Lower, true, Some(walk_limit))
+    build(pts, w, order, Tie::Lower, true, Some(walk_limit))
 }

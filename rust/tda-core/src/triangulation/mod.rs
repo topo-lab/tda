@@ -174,14 +174,8 @@ pub(crate) fn regular_triangulation_3d_with_order(
     } else {
         Tie::Raise
     };
-    let t = match delaunay3::regular_triangulation_3d(
-        &pts,
-        &w,
-        &prep.insert,
-        prep.prio.as_deref(),
-        tie,
-        prep.expansions,
-    ) {
+    let t = match delaunay3::regular_triangulation_3d(&pts, &w, &prep.insert, tie, prep.expansions)
+    {
         Ok(t) => t,
         Err(delaunay3::Flat) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
@@ -361,14 +355,8 @@ fn triangulate_plane(
     } else {
         Tie::Raise
     };
-    let t = match delaunay2::regular_triangulation_2d(
-        &pts,
-        &q,
-        &prep.insert,
-        prep.prio.as_deref(),
-        tie,
-        prep.expansions,
-    ) {
+    let t = match delaunay2::regular_triangulation_2d(&pts, &q, &prep.insert, tie, prep.expansions)
+    {
         Ok(t) => t,
         Err(delaunay2::Flat) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
@@ -406,8 +394,6 @@ struct Prepared {
     insert: Vec<u32>,
     rank_to_row: Option<Vec<u32>>,
     site: Vec<u32>,
-    /// Per row its perturbation priority, when it is not its index.
-    prio: Option<Vec<u32>>,
     /// The exact lifted test may use expansions (see
     /// [`predicates::Lift::expansions`]).
     expansions: bool,
@@ -457,48 +443,33 @@ fn prepare(
     for x in &mut c[..dim] {
         *x /= n as f64;
     }
-    let mut centred = Vec::with_capacity((dim + 1) * sites);
-    for r in rows.chunks_exact(4) {
-        for (k, &a) in axes.iter().enumerate() {
-            centred.push(r[a] - c[k]);
-        }
-        centred.push(0.0);
-    }
-    if !centred.iter().all(|x| x.is_finite()) {
-        centred.clear();
-        for r in rows.chunks_exact(4) {
-            centred.extend(axes.iter().map(|&a| r[a]));
-            centred.push(0.0);
-        }
-    }
+    let finite = (0..sites).all(|i| {
+        axes.iter()
+            .enumerate()
+            .all(|(k, &a)| (rows[4 * i + a] - c[k]).is_finite())
+    });
+    let offset = if finite { c } else { [0.0; 3] };
+    let x = |i: usize, k: usize| rows[4 * i + axes[k]] - offset[k];
     let morton = if dim == 3 {
-        order::morton_order_3d(&centred, 4, sites)
+        order::morton_order_3d_by(sites, x)
     } else {
-        order::morton_order_2d(&centred, 3, sites)
+        order::morton_order_2d_by(sites, x)
     };
-    drop(centred);
     // The priorities. Deterministic paths: the Morton rank, the rows put in
     // Morton order so that a row's index is its priority. Otherwise (the
-    // weighted alpha path) the rank in decreasing lexicographic order of the
-    // points (CGAL's rule), the rows left in input order (so the insertion
-    // and the walk are those of the index-priority triangulation of the
-    // C++ wrapper, and the output lists the same cells in the same order
-    // wherever no tie is broken).
-    let (rows, rank_to_row, insert, prio) = if deterministic {
+    // weighted alpha path) the decreasing lexicographic order of the points
+    // (CGAL's rule), compared where a tie needs it; the rows stay in input
+    // order, so the insertion and the walk are those of the C++ wrapper and
+    // the output lists the same cells in the same order wherever no tie is
+    // broken.
+    let (rows, rank_to_row, insert) = if deterministic {
         let mut permuted = Vec::with_capacity(4 * sites);
         for &r in &morton {
             permuted.extend_from_slice(&rows[4 * r as usize..4 * (r as usize + 1)]);
         }
-        (permuted, Some(morton), (0..sites as u32).collect(), None)
+        (permuted, Some(morton), (0..sites as u32).collect())
     } else {
-        let mut rank = vec![0u32; sites];
-        for (k, r) in lexicographic_descending(&rows, sites)
-            .into_iter()
-            .enumerate()
-        {
-            rank[r as usize] = k as u32;
-        }
-        (rows, None, morton, Some(rank))
+        (rows, None, morton)
     };
     let insert = match insertion {
         InsertionOrder::Morton => insert,
@@ -514,29 +485,8 @@ fn prepare(
         insert,
         rank_to_row,
         site,
-        prio,
         expansions: low.expansions(axes),
     }))
-}
-
-/// The row indices `0..sites` of `[x, y, z, w]` rows sorted by decreasing
-/// lexicographic order of the points (x, then y, then z; the positions are
-/// distinct after merging, and -0 = +0).
-fn lexicographic_descending(rows: &[f64], sites: usize) -> Vec<u32> {
-    let mut ord: Vec<u32> = (0..sites as u32).collect();
-    ord.sort_unstable_by(|&a, &b| {
-        let (x, y) = (&rows[4 * a as usize..][..3], &rows[4 * b as usize..][..3]);
-        for d in 0..3 {
-            if x[d] < y[d] {
-                return std::cmp::Ordering::Greater;
-            }
-            if y[d] < x[d] {
-                return std::cmp::Ordering::Less;
-            }
-        }
-        a.cmp(&b)
-    });
-    ord
 }
 
 /// The error for input outside the range of the exact predicates.

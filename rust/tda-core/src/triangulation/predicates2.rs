@@ -56,7 +56,7 @@
 //! 2D analogue.
 
 use super::expansion::fixed::{diff, mul, mul2, negate, sign, sum};
-use super::predicates::{height_diff, Lift, Tie};
+use super::predicates::{height_diff, lexicographic_desc, Lift, Tie};
 
 /// Unit roundoff of a double, 2^-53.
 const U: f64 = 1.1102230246251565e-16;
@@ -232,6 +232,7 @@ fn side3h_filter(p: [&[f64; 2]; 4], q: [&[f64; 4]; 4], weighted: bool) -> Option
 /// term always decides), visited in increasing priority; see the module
 /// documentation.
 fn cascade(
+    q: [&[f64; 4]; 4],
     idx: &[u32; 4],
     s3: i32,
     rule: TieRule,
@@ -239,7 +240,10 @@ fn cascade(
     mut minus_dr: impl FnMut(usize, TieRule) -> i32,
 ) -> i32 {
     let mut order = [0usize, 1, 2, 3];
-    order.sort_by_key(|&k| idx[k]);
+    match tie {
+        Tie::Lower => order.sort_by_key(|&k| idx[k]),
+        Tie::Raise => order.sort_by(|&i, &j| lexicographic_desc(&q[i][..3], &q[j][..3])),
+    }
     for &k in &order {
         let s = match (k, rule) {
             (3, TieRule::Consistent) => 1,
@@ -332,7 +336,7 @@ pub(crate) fn side3h_exact(
         let b = sum(&z1[..a], &d3[..dn[2]], &mut z);
         sign(&z[..b])
     };
-    cascade(&idx, s3, rule, lift.tie, |k, rule| match (k, rule) {
+    cascade(q, &idx, s3, rule, lift.tie, |k, rule| match (k, rule) {
         (0, TieRule::Consistent) => z(false),
         #[cfg(test)]
         (0, TieRule::Geogram) => z(true),
@@ -401,7 +405,7 @@ fn side3h_exact_int(
     if r.signum() != 0 {
         return s3 * r.signum();
     }
-    cascade(&idx, s3, rule, lift.tie, |k, rule| match (k, rule) {
+    cascade(q, &idx, s3, rule, lift.tie, |k, rule| match (k, rule) {
         (0, TieRule::Consistent) => dl[1].sub(&dl[0]).sub(&dl[2]).signum(),
         #[cfg(test)]
         (0, TieRule::Geogram) => dl[1].sub(&dl[0]).add(&dl[2]).signum(),
@@ -413,26 +417,20 @@ fn side3h_exact_int(
 /// side3h with the tie rule: positive iff p3 is in conflict with the
 /// triangle p0, p1, p2 (see the module documentation), for the exact
 /// heights |q_i|^2 - w_i of the coplanar sites `q` (`[x, y, z, w]`) whose
-/// coordinates in the plane are `p`. `idx` are the four sites' priorities.
-///
-/// `ids` are the sites' indices and `prio` maps an index to its priority
-/// (the index itself when `None`), read only when the filter cannot decide.
+/// coordinates in the plane are `p`. `idx` are the four sites' priorities
+/// for [`Tie::Lower`]; with [`Tie::Raise`] the priority is the decreasing
+/// lexicographic order of the points `q`.
 #[inline]
 pub(crate) fn side3h_sos(
     p: [&[f64; 2]; 4],
     q: [&[f64; 4]; 4],
-    ids: [u32; 4],
-    prio: Option<&[u32]>,
+    idx: [u32; 4],
     rule: TieRule,
     lift: Lift,
 ) -> i32 {
     if let Some(s) = side3h_filter(p, q, lift.weighted) {
         return s;
     }
-    let idx = match prio {
-        Some(pr) => ids.map(|v| pr[v as usize]),
-        None => ids,
-    };
     side3h_exact(p, q, idx, rule, lift)
 }
 
@@ -497,8 +495,17 @@ pub(crate) mod reference {
             d[1].clone(),
             d[2].clone().negate(),
         ];
+        // The priority: the index for the lowered heights, the decreasing
+        // lexicographic order of the points for the raised ones (CGAL's).
         let mut order = [0usize, 1, 2, 3];
-        order.sort_by_key(|&k| idx[k]);
+        match tie {
+            Tie::Lower => order.sort_by_key(|&k| idx[k]),
+            Tie::Raise => order.sort_by(|&i, &j| {
+                q[j][..3]
+                    .partial_cmp(&q[i][..3])
+                    .expect("finite coordinates")
+            }),
+        }
         for k in order {
             let s = match tie {
                 Tie::Lower => dr[k].clone().negate().sign(),
@@ -595,7 +602,6 @@ mod tests {
                             refs,
                             qr,
                             [0, 1, 2, 3],
-                            None,
                             TieRule::Consistent,
                             lift(weighted, tie, expansions)
                         ),
@@ -697,7 +703,7 @@ mod tests {
                         "case {i}"
                     );
                     assert_eq!(
-                        side3h_sos(r, qr, idx, None, TieRule::Consistent, l),
+                        side3h_sos(r, qr, idx, TieRule::Consistent, l),
                         want,
                         "case {i}"
                     );
@@ -749,7 +755,6 @@ mod tests {
                     pr,
                     qr,
                     idx,
-                    None,
                     TieRule::Consistent,
                     lift(weighted, tie, i % 5 != 0),
                 );

@@ -60,8 +60,6 @@ struct Tds<'a> {
     q: &'a [[f64; 4]],
     rule: TieRule,
     lift: Lift,
-    /// Per site its perturbation priority, when it is not its index.
-    prio: Option<&'a [u32]>,
     v: Vec<[u32; 3]>,
     n: Vec<[u32; 3]>,
     alive: Vec<bool>,
@@ -301,7 +299,6 @@ impl<'a> Tds<'a> {
                 &q[pi as usize],
             ],
             [vt[0], vt[1], vt[2], pi],
-            self.prio,
             self.rule,
             self.lift,
         ) > 0
@@ -443,37 +440,26 @@ impl<'a> Tds<'a> {
 /// Regular triangulation of `pts` (two coordinates of the coplanar sites
 /// `q`, `[x, y, z, w]`) with the exact lifted heights h_i = |q_i|^2 - w_i,
 /// inserting in `order` (a permutation of 0..n; speed only). The
-/// perturbation priorities are `prio` (a permutation of 0..n), or the
-/// indices into `pts` when it is `None`, ties broken by `tie`; with
-/// `expansions` false the exact lifted test uses integers. Every
-/// coordinate and weight must be finite and in the range `mod.rs`
-/// establishes, and `n < u32::MAX - 1` (the wrapper checks all three).
+/// ties are broken by `tie` (priorities: the indices into `pts` for
+/// [`Tie::Lower`], the decreasing lexicographic order of the points `q` for
+/// [`Tie::Raise`]); with `expansions` false the exact lifted test uses
+/// integers. Every coordinate and weight must be finite and in the range
+/// `mod.rs` establishes, and `n < u32::MAX - 1` (the wrapper checks all
+/// three).
 pub(crate) fn regular_triangulation_2d(
     pts: &[[f64; 2]],
     q: &[[f64; 4]],
     order: &[u32],
-    prio: Option<&[u32]>,
     tie: Tie,
     expansions: bool,
 ) -> Result<Triangulation2, Flat> {
-    build(
-        pts,
-        q,
-        order,
-        prio,
-        TieRule::Consistent,
-        tie,
-        expansions,
-        None,
-    )
+    build(pts, q, order, TieRule::Consistent, tie, expansions, None)
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn build(
     pts: &[[f64; 2]],
     q: &[[f64; 4]],
     order: &[u32],
-    prio: Option<&[u32]>,
     rule: TieRule,
     tie: Tie,
     expansions: bool,
@@ -492,7 +478,6 @@ pub(crate) fn build(
             tie,
             expansions,
         },
-        prio,
         v: Vec::with_capacity(2 * n + 4),
         n: Vec::with_capacity(2 * n + 4),
         alive: Vec::with_capacity(2 * n + 4),

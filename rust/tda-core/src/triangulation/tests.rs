@@ -73,7 +73,6 @@ fn certify(pts: &[[f64; 3]], w: &[f64], tets: &[[u32; 4]]) {
                     w[q as usize],
                 ],
                 [t[0], t[1], t[2], t[3], q],
-                None,
                 lift,
                 &mut st,
                 &mut sc,
@@ -831,11 +830,11 @@ fn rt3(
     h: &[f64],
     requested: &[u32],
 ) -> Result<delaunay3::Triangulation3, delaunay3::Flat> {
-    let result = raw_rt3(pts, h, requested, None, Tie::Lower, true);
+    let result = raw_rt3(pts, h, requested, Tie::Lower, true);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
-        let a = raw_rt3(pts, h, &morton, None, Tie::Lower, true);
-        let b = raw_rt3(pts, h, &order::brio_order(morton), None, Tie::Lower, true);
+        let a = raw_rt3(pts, h, &morton, Tie::Lower, true);
+        let b = raw_rt3(pts, h, &order::brio_order(morton), Tie::Lower, true);
         match (a, b) {
             (Ok(a), Ok(b)) => {
                 assert_eq!(
