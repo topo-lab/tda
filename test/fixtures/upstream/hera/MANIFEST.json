@@ -1,0 +1,49 @@
+{
+  "package": "hera",
+  "repository": "https://github.com/anigmetov/hera",
+  "commit": "afeff7fd1a0e16e371060dbda03bd6cec230ecd0",
+  "license": "BSD-3-Clause / GPL-3.0",
+  "sources": [
+    "bottleneck/tests/test_hera_bottleneck.cpp",
+    "bottleneck/tests/data/test_list.txt",
+    "wasserstein/tests/test_hera_wasserstein.cpp",
+    "wasserstein/tests/data/test_list.txt"
+  ],
+  "cases": {
+    "bottleneck_simple": {
+      "file": "bottleneck_simple.json",
+      "count": 8,
+      "description": "Basic unit test cases from test_hera_bottleneck.cpp testing empty, single point, and essential ray pairs"
+    },
+    "bottleneck_files": {
+      "file": "bottleneck_files.json",
+      "count": 23,
+      "description": "Representative diagram pairs from bottleneck/tests/data/test_list.txt"
+    },
+    "wasserstein_simple": {
+      "file": "wasserstein_simple.json",
+      "count": 14,
+      "description": "Basic unit test cases from test_hera_wasserstein.cpp testing orders q=1,2 and internal metrics p=1,2,inf"
+    },
+    "wasserstein_files": {
+      "file": "wasserstein_files.json",
+      "count": 21,
+      "description": "Benchmark diagram pairs from wasserstein/tests/data/test_list.txt (test_5, test_100, test_diag)"
+    }
+  },
+  "tolerances": {
+    "bottleneck_exact": "1e-12 for analytic cases, delta * answer (approx 0.01 relative) for Hera file cases computed by auction",
+    "wasserstein_exact": "1e-11 for analytic single-point cases, 0.01 relative for Hera file cases computed by Hera auction with delta=0.01"
+  },
+  "out_of_scope": [
+    {
+      "category": "DIPHA binary format (.pd.dipha)",
+      "reason": "tda-wasm accepts persistence diagrams as numeric arrays/typed arrays, not DIPHA binary files"
+    },
+    {
+      "category": "Synthetic diagrams with non-standard persistence coordinates",
+      "reason": "Cases in test_inf_1, test_inf_2, test_inf_3 and test_005, test_009 contain negative infinite births (-inf), birth > death, or infinite finite swap, which violate standard persistent homology axioms (birth < +inf, death > -inf, birth <= death)",
+      "count": 5
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "empty_vs_empty": {
+    "diagram_a": [],
+    "diagram_b": [],
+    "expected": 0.0,
+    "tolerance": 0.0
+  },
+  "empty_vs_single": {
+    "diagram_a": [
+      1.0,
+      2.0
+    ],
+    "diagram_b": [],
+    "expected": 0.5,
+    "tolerance": 1e-12
+  },
+  "two_single_1": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      13.0,
+      19.0
+    ],
+    "expected": 3.0,
+    "tolerance": 1e-12
+  },
+  "two_single_2": {
+    "diagram_a": [
+      10.0,
+      20.0
+    ],
+    "diagram_b": [
+      130.0,
+      138.0
+    ],
+    "expected": 5.0,
+    "tolerance": 1e-12
+  },
+  "two_points_at_inf": {
+    "diagram_a": [
+      1.0,
+      "inf"
+    ],
+    "diagram_b": [
+      2.0,
+      "inf"
+    ],
+    "expected": 1.0,
+    "tolerance": 1e-12
+  },
+  "finite_and_inf": {
+    "diagram_a": [
+      10.0,
+      20.0,
+      1.0,
+      "inf"
+    ],
+    "diagram_b": [
+      13.0,
+      19.0,
+      2.0,
+      "inf"
+    ],
+    "expected": 3.0,
+    "tolerance": 1e-12
+  },
+  "inf_mismatch_no_finite": {
+    "diagram_a": [
+      1.0,
+      "inf"
+    ],
+    "diagram_b": [
+      2.0,
+      "inf",
+      2.0,
+      "inf"
+    ],
+    "expected": "inf",
+    "tolerance": 0.0
+  },
+  "inf_mismatch_with_finite": {
+    "diagram_a": [
+      10.0,
+      20.0,
+      1.0,
+      "inf",
+      1.0,
+      "inf"
+    ],
+    "diagram_b": [
+      13.0,
+      19.0,
+      2.0,
+      "inf"
+    ],
+    "expected": "inf",
+    "tolerance": 0.0
+  }
+}
