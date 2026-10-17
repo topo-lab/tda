@@ -68,7 +68,9 @@
 //! re-recorded from the Rust, each after its old line kept as a `# before`
 //! comment. Evidence, checked live: every value of every dcech case is
 //! within the contract of the exact radius (`tests/exact_ball/`). The
-//! rank-fixed cases keep their C++ lines.
+//! rank-fixed cases keep their C++ lines. Re-recorded once more the same day
+//! for the radii's refinement (563 rows, each keeping the line it replaces
+//! as one more `# before`).
 //!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
@@ -100,9 +102,9 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
 const DELIBERATE_ALPHA_ROWS: usize = 1330;
 
 /// The Delaunay–Čech lines re-recorded on 2026-10-17 for the smallest-ball
-/// accuracy contract (report 35): every `# before dcech` line of the
-/// fixture.
-const DELIBERATE_DCECH_ROWS: usize = 608;
+/// accuracy contract (report 35), then for the radii's refinement: every
+/// `# before dcech` line of the fixture.
+const DELIBERATE_DCECH_ROWS: usize = 608 + 563;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
 /// exact values: the builder's triangulation is not the regular
