@@ -91,8 +91,6 @@ Exact independent diagrams: [[[1.0, 2.0], [0.0, "inf"]], []]
 
 ### round2-zigzag-f7ec71a749db
 
-The complete input and both outputs are retained in `round2.json`, selected by this case ID. The test asserts `ourCurrentOutput` exactly and links this analysis.
+The complete input, upstream output, and exact certificate are retained in `round2.json`, selected by this case ID. The test now expects the complete mathematically correct output, including H3 `[0.7873687120010922, 0.869177109819223)`. The previous recorded output and dimension selection are preserved under `before`.
 
-This is a four-dimensional top-cell filtration replayed as explicit F2 cells through insert-only `zigzagPersistence`, not a native four-dimensional cubical builder. CubicalRipser reports H3 `[0.7873687120010922, 0.869177109819223)`. Our output omits that bar. All H0, H1 and H2 intervals agree.
-
-Independent set-column Gaussian elimination over F2 on the complete boundary matrix recovers the upstream H3 interval. Filtration values are selected directly from the binary64 grid, so the certificate uses exact integer incidences and exact level comparisons, without approximate geometry. `mathematicalOutput` and `exactCertificate` in the fixture retain that calculation. Upstream matches the cellular definition; our public zigzag output is incorrect for this case. No engine code was changed.
+The harvest adapter selected only H0–H2 (`selectedDimensions: [0, 1, 2]`), hiding H3 before comparison. Direct calls to both public `zigzagPersistence` and `cubicalPersistence` recover H3 on the unchanged engine. Independent full cellular boundary reduction over F2 also recovers the complete diagram. This was a test-adapter disagreement, not an engine disagreement; the earlier attribution to the engine was incorrect.
