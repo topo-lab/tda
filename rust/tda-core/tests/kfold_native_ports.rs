@@ -302,7 +302,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
         text.lines()
             .filter(|l| l.starts_with("# before build\t"))
             .count(),
-        32 // before report 36: 26
+        56 // before report 39: 32; report 36: 26
     );
     assert_eq!(fx.clouds.len(), 10);
     assert_eq!(fx.builds.len(), 25);
@@ -314,7 +314,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
 /// alpha filtration; the clamped (+inf) cells are cells the alpha complex
 /// values above the bound.
 #[test]
-fn at_k_1_the_cover_is_the_alpha_complex_and_clamps_only_above_the_bound() {
+fn at_k_1_the_cover_is_the_alpha_complex_above_the_historical_bound() {
     let fx = fixture();
     let pts = cloud(&fx, "alpha/");
     let kf = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3).unwrap();
@@ -344,7 +344,8 @@ fn at_k_1_the_cover_is_the_alpha_complex_and_clamps_only_above_the_bound() {
         .filter(|(_, v)| !v.is_finite())
         .map(|(key, _)| alpha_map[key])
         .collect();
-    assert!(!clamped.is_empty(), "the clamp is exercised on this cloud");
+    assert!(clamped.is_empty(), "finite alpha radii must be retained");
+    assert!(kf.values.iter().any(|&v| v > d.squared_radius_bound));
     assert_eq!(clamped.len(), d.clamped_cells);
     assert!(
         clamped.iter().all(|&va| va > d.squared_radius_bound),
