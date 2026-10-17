@@ -103,6 +103,14 @@ A previous pass confirmed these facts but failed to write them. This file record
   `bettiCurve` now need `load()`. See the rows "Betti numbers and curves",
   "Persistence landscapes" and "Persistence images".
 
+- Higher-dimensional regression coverage (2026-10-17): the complete 4D
+  CubicalRipser cellular filtration agrees with independent full F2 column
+  elimination, including H3, through the native and public zigzag APIs.
+  Public cubical persistence recovers the same H3 bar. Simplex-boundary
+  zigzags exercise H3, H4 and H5 with insertions and removals; cubical shells
+  exercise H2, H3 and H4 in 3D, 4D and 5D grids. The harvest's earlier H3
+  disagreement was caused by its dimension-selection adapter, corrected
+  without changing either engine.
 - Zigzag persistence by the Rust zigzag engine (2026-10-12,
   feat/rust-zigzag): `zigzagPersistence` runs `tda_core::zigzag`
   (`rust/tda-core/src/zigzag.rs`), a port of the C++ engine, reduced by

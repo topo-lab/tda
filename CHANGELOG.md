@@ -4,6 +4,8 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Correct the 4D CubicalRipser harvest adapter to compare H3 instead of masking it. Both zigzag and cubical engines already return the exact bar; add independent F2 regressions for higher-dimensional classes and reject fixture selections that hide expected bars. No engine behavior changes.
+
 - Extend the nine-library upstream harvest with complete PHAT torus data, cellular and discrete cubical zigzags, diagram distances, tutorials and numerical snapshots. Preserve earlier records, add exact disagreement certificates, and leave engine code unchanged.
 
 - Certify k-fold interval side signs with the cancellation-aware bound at every radius, including small almost-collinear clusters. Count cells whose radii overflow on emission in `diagnostics.clampedCells`, including cells removed by a cutoff.
