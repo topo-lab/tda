@@ -11822,7 +11822,7 @@
       }
      }
     },
-    "complexSet": "d74253194223787318c018fd0de80b3f2b5ee1ba9781cd3f2838ada65889f0e4"
+    "complexSet": "c0c7e6c079200f493b50dfedbf33f162773d4fe51f001e42d8bace0847289ac0"
    },
    "handle": {
     "numSimplices": 437,
@@ -11865,8 +11865,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "from": "exact lifted heights rebased onto e293a3df",
+    "reason": "Exact input Delaunay triangulation combined with smallest-ball accuracy; Rust exact-reference suites validate cells and values."
    },
    "before": {
     "builder": "cech",
@@ -11876,7 +11876,7 @@
     ],
     "complex": {
      "count": 4558,
-     "set": "f71366f4660ebf4aec311de2cbc26d979aa0d0e4ee61dbbab4671df303f10889",
+     "set": "7d9d4c9127296a1bc6164b3ed8f9bc87ae7ed0788238306919958057edf953c8",
      "ordered": "d61cd4fe71ffaf4ed99a49efd368e659dc3678e44dd05ab0cedaffd71762a9b3",
      "byDim": {
       "0": 81,
@@ -11891,8 +11891,8 @@
     "twoCall": {
      "2": {
       "count": 1146,
-      "ordered": "fa72664d367a6c4b800ba9776794f6947c5f2da17e6d8dc3f5bf598023edcdb6",
-      "multiset": "62276988bbf9e3e8b182d7ab265ca88e4ded32f92d189b64d1494d660db215f2",
+      "ordered": "5c2a960fc9281218df188a946192e70051b19532b8752842367b9c67c48b71b3",
+      "multiset": "e9987778808dbd40bbd1d9ad69191b86953df1b2f83def39b8a8733cc035377b",
       "byDim": {
        "0": {
         "count": 81,
@@ -11904,14 +11904,14 @@
        },
        "3": {
         "count": 1001,
-        "multiset": "15b8de32047ada57ccbc3a54d961267c0670a3bdb137087e758ed44a040c328e"
+        "multiset": "c3affe1d357aff607427806d7554e10b1a57cc3592d155e4c1e295ba01a47b74"
        }
       }
      },
      "3": {
       "count": 1146,
-      "ordered": "fa72664d367a6c4b800ba9776794f6947c5f2da17e6d8dc3f5bf598023edcdb6",
-      "multiset": "62276988bbf9e3e8b182d7ab265ca88e4ded32f92d189b64d1494d660db215f2",
+      "ordered": "5c2a960fc9281218df188a946192e70051b19532b8752842367b9c67c48b71b3",
+      "multiset": "e9987778808dbd40bbd1d9ad69191b86953df1b2f83def39b8a8733cc035377b",
       "byDim": {
        "0": {
         "count": 81,
@@ -11923,7 +11923,7 @@
        },
        "3": {
         "count": 1001,
-        "multiset": "15b8de32047ada57ccbc3a54d961267c0670a3bdb137087e758ed44a040c328e"
+        "multiset": "c3affe1d357aff607427806d7554e10b1a57cc3592d155e4c1e295ba01a47b74"
        }
       }
      }
@@ -12025,8 +12025,8 @@
      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "builder": "cech",
@@ -12036,7 +12036,7 @@
      ],
      "complex": {
       "count": 4558,
-      "set": "9fff9e23e19d12804b10d3e054b4e7d8ac71c8c88d0828807d731386e94092fe",
+      "set": "f71366f4660ebf4aec311de2cbc26d979aa0d0e4ee61dbbab4671df303f10889",
       "ordered": "d61cd4fe71ffaf4ed99a49efd368e659dc3678e44dd05ab0cedaffd71762a9b3",
       "byDim": {
        "0": 81,
@@ -12051,8 +12051,8 @@
      "twoCall": {
       "2": {
        "count": 1146,
-       "ordered": "93200f26aa6b7367a11cdb47cc6371621ef2dacc2643cd9d401456e59e760f8a",
-       "multiset": "6ffe3621089c4d036e11a22b516553189c13b2434b607ce9e0ec7b131edf2a46",
+       "ordered": "fa72664d367a6c4b800ba9776794f6947c5f2da17e6d8dc3f5bf598023edcdb6",
+       "multiset": "62276988bbf9e3e8b182d7ab265ca88e4ded32f92d189b64d1494d660db215f2",
        "byDim": {
         "0": {
          "count": 81,
@@ -12064,14 +12064,14 @@
         },
         "3": {
          "count": 1001,
-         "multiset": "e9ecb3334185d2d9ab9715614be37b3a350923bda4870d181384d1737d05cbb5"
+         "multiset": "15b8de32047ada57ccbc3a54d961267c0670a3bdb137087e758ed44a040c328e"
         }
        }
       },
       "3": {
        "count": 1146,
-       "ordered": "93200f26aa6b7367a11cdb47cc6371621ef2dacc2643cd9d401456e59e760f8a",
-       "multiset": "6ffe3621089c4d036e11a22b516553189c13b2434b607ce9e0ec7b131edf2a46",
+       "ordered": "fa72664d367a6c4b800ba9776794f6947c5f2da17e6d8dc3f5bf598023edcdb6",
+       "multiset": "62276988bbf9e3e8b182d7ab265ca88e4ded32f92d189b64d1494d660db215f2",
        "byDim": {
         "0": {
          "count": 81,
@@ -12083,7 +12083,7 @@
         },
         "3": {
          "count": 1001,
-         "multiset": "e9ecb3334185d2d9ab9715614be37b3a350923bda4870d181384d1737d05cbb5"
+         "multiset": "15b8de32047ada57ccbc3a54d961267c0670a3bdb137087e758ed44a040c328e"
         }
        }
       }
@@ -12183,6 +12183,167 @@
       },
       "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
       "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     },
+     "before": {
+      "builder": "cech",
+      "fields": [
+       2,
+       3
+      ],
+      "complex": {
+       "count": 4558,
+       "set": "9fff9e23e19d12804b10d3e054b4e7d8ac71c8c88d0828807d731386e94092fe",
+       "ordered": "d61cd4fe71ffaf4ed99a49efd368e659dc3678e44dd05ab0cedaffd71762a9b3",
+       "byDim": {
+        "0": 81,
+        "1": 622,
+        "2": 1698,
+        "3": 2157
+       },
+       "missingFacets": 0,
+       "inversions": 0
+      },
+      "extras": {},
+      "twoCall": {
+       "2": {
+        "count": 1146,
+        "ordered": "93200f26aa6b7367a11cdb47cc6371621ef2dacc2643cd9d401456e59e760f8a",
+        "multiset": "6ffe3621089c4d036e11a22b516553189c13b2434b607ce9e0ec7b131edf2a46",
+        "byDim": {
+         "0": {
+          "count": 81,
+          "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+         },
+         "1": {
+          "count": 64,
+          "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+         },
+         "3": {
+          "count": 1001,
+          "multiset": "e9ecb3334185d2d9ab9715614be37b3a350923bda4870d181384d1737d05cbb5"
+         }
+        }
+       },
+       "3": {
+        "count": 1146,
+        "ordered": "93200f26aa6b7367a11cdb47cc6371621ef2dacc2643cd9d401456e59e760f8a",
+        "multiset": "6ffe3621089c4d036e11a22b516553189c13b2434b607ce9e0ec7b131edf2a46",
+        "byDim": {
+         "0": {
+          "count": 81,
+          "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+         },
+         "1": {
+          "count": 64,
+          "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+         },
+         "3": {
+          "count": 1001,
+          "multiset": "e9ecb3334185d2d9ab9715614be37b3a350923bda4870d181384d1737d05cbb5"
+         }
+        }
+       }
+      },
+      "pipeline": {
+       "2": {
+        "pairs": {
+         "count": 145,
+         "ordered": "936223f7a6fbc3e338bf78040d5adc55c17bb381a5e5dbd1399f6c00ceaca5e8",
+         "multiset": "47070204baa6034c475420e0fedcb629e23c7a51a6d81fd6c5a9f788f4980e15",
+         "byDim": {
+          "0": {
+           "count": 81,
+           "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+          },
+          "1": {
+           "count": 64,
+           "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+          }
+         }
+        },
+        "extras": {}
+       },
+       "3": {
+        "pairs": {
+         "count": 145,
+         "ordered": "936223f7a6fbc3e338bf78040d5adc55c17bb381a5e5dbd1399f6c00ceaca5e8",
+         "multiset": "47070204baa6034c475420e0fedcb629e23c7a51a6d81fd6c5a9f788f4980e15",
+         "byDim": {
+          "0": {
+           "count": 81,
+           "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+          },
+          "1": {
+           "count": 64,
+           "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+          }
+         }
+        },
+        "extras": {}
+       }
+      },
+      "pipelineWithSimplices": {
+       "pairs": {
+        "count": 145,
+        "ordered": "936223f7a6fbc3e338bf78040d5adc55c17bb381a5e5dbd1399f6c00ceaca5e8",
+        "multiset": "47070204baa6034c475420e0fedcb629e23c7a51a6d81fd6c5a9f788f4980e15",
+        "byDim": {
+         "0": {
+          "count": 81,
+          "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+         },
+         "1": {
+          "count": 64,
+          "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+         }
+        }
+       },
+       "complexSet": "d74253194223787318c018fd0de80b3f2b5ee1ba9781cd3f2838ada65889f0e4"
+      },
+      "handle": {
+       "numSimplices": 437,
+       "simplicesSet": "d74253194223787318c018fd0de80b3f2b5ee1ba9781cd3f2838ada65889f0e4",
+       "simplicesOrdered": "bf8587666c73e32efe2b9da0025c096763b4132df03409aabfecacc3f6ffc144",
+       "extras": {},
+       "persistence": {
+        "2": {
+         "count": 145,
+         "ordered": "936223f7a6fbc3e338bf78040d5adc55c17bb381a5e5dbd1399f6c00ceaca5e8",
+         "multiset": "47070204baa6034c475420e0fedcb629e23c7a51a6d81fd6c5a9f788f4980e15",
+         "byDim": {
+          "0": {
+           "count": 81,
+           "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+          },
+          "1": {
+           "count": 64,
+           "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+          }
+         }
+        },
+        "3": {
+         "count": 145,
+         "ordered": "936223f7a6fbc3e338bf78040d5adc55c17bb381a5e5dbd1399f6c00ceaca5e8",
+         "multiset": "47070204baa6034c475420e0fedcb629e23c7a51a6d81fd6c5a9f788f4980e15",
+         "byDim": {
+          "0": {
+           "count": 81,
+           "multiset": "d76db1f01ee24697ed9b53d72f33c42c9c6400e6ab81f9b21eca55a951095b7d"
+          },
+          "1": {
+           "count": 64,
+           "multiset": "9015ea3c13bc0e0559ba28dbb4710ed319141bcbba93c7b27be7cbbb6e4d84dc"
+          }
+         }
+        }
+       },
+       "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+       "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+      }
      }
     }
    }
