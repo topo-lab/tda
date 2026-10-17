@@ -14,3 +14,12 @@ The C++ files named below (`archive/cpp:test/native/…`, `archive/cpp:benchmark
 Do not edit these files. Re-record a C++ fixture only from the C++ builder
 (it is on the branch `archive/cpp` since `test/native` left main on 2026-10-16), and
 `rhomboidtiling.txt` only from rhomboidtiling with 17 significant digits.
+
+Report 36 (2026-10-17, issue #77) re-records exact translations and exact
+subset lifts: 101 `cpp_builder.tsv` build lines (15 further deliberate
+expectations in its test), and six `cpp_native_extra.tsv` lines. Every old
+line remains under `# before`. `kfold_exact_recordings.rs` checks 27 changed
+complex/value cases against exact enumeration or exact regularity; the two
+integer clouds with different valid tie triangulations are also checked
+against the complete rational mosaic/radius reference. The rhomboidtiling
+fixture is unchanged.

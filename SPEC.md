@@ -178,3 +178,12 @@ V-4 Publish to npm from CI with provenance.
 
 Collinear alpha triangulation MUST preserve the exact lower hull at all
 finite input scales; intermediate overflow or underflow MUST NOT hide sites.
+
+### Exact k-fold level geometry (2026-10-17)
+
+The k-fold builder translates only when all coordinate differences are exact.
+Order-j lifted sites are exact `(sum p, j sum |p|^2)` expansion rows; positive
+affine scaling relates these to the subset centroids and their lifted heights.
+Predicate filters include the sums' errors; uncertain signs use exact
+expansions, with Morton-priority height perturbation on exact ties. This fixes
+issue #77 without changing the filtration-value contract (relative 2^-44).

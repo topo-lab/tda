@@ -763,3 +763,40 @@ mod insertion_tests;
 #[cfg(test)]
 #[path = "../../tests/triangulation_geogram.rs"]
 mod geogram_recorded;
+
+pub(crate) mod subset;
+
+pub(crate) fn triangulate_subsets(
+    sites: &subset::SubsetSites,
+) -> Result<RegularTriangulation3, Error> {
+    let points = sites.points();
+    let n = points.len();
+    let mut centre = [0.0; 3];
+    for p in &points {
+        for d in 0..3 {
+            centre[d] += p[d] / n as f64;
+        }
+    }
+    let order = order::morton_order_3d_by(n, |i, d| points[i][d] - centre[d]);
+    let exact = sites.reordered(&order);
+    let points = exact.points();
+    let insert = order::brio_order((0..n as u32).collect());
+    let t = delaunay3::regular_triangulation_subsets(&points, &insert, &exact).map_err(|_| {
+        Error::InvalidInput(
+            "kfold_cover_complex_3d: exact level sites have affine rank below 3".into(),
+        )
+    })?;
+    let mut hidden = vec![true; n];
+    let tets = t
+        .tets
+        .iter()
+        .map(|t| {
+            t.map(|i| {
+                let v = order[i as usize];
+                hidden[v as usize] = false;
+                v
+            })
+        })
+        .collect();
+    Ok(RegularTriangulation3 { tets, hidden })
+}

@@ -250,15 +250,6 @@ fn integer_cloud(coords: &[f64]) -> Cloud {
     Cloud { pts, shift }
 }
 
-/// The builder centres the cloud in double (sum, then divide by n); the
-/// reference is translation-invariant, so the comparison is exact only when
-/// that centring is. Every case below is checked to have an exact centring.
-fn centring_is_exact(c: &Cloud) -> bool {
-    let n = c.pts.len() as i128;
-    let odd = n >> n.trailing_zeros();
-    (0..3).all(|d| c.pts.iter().map(|p| p[d]).sum::<i128>() % odd == 0)
-}
-
 // ------------------------------------------------------- candidate spheres
 
 /// A candidate sphere: the points strictly inside and on it, its squared
@@ -673,10 +664,6 @@ impl Outcome {
 
 fn compare(coords: &[f64], k: usize) -> Outcome {
     let cloud = integer_cloud(coords);
-    assert!(
-        centring_is_exact(&cloud),
-        "the builder's centring would round"
-    );
     let built = match kfold_cover_complex_3d(coords, k as i32, f64::INFINITY, 3) {
         Ok(c) => c,
         Err(e) => {
@@ -1434,6 +1421,13 @@ fn survey() {
                 ""
             };
             println!("{tag}{}", describe(name, k, &o));
+            if o.refused.is_none() {
+                assert!(
+                    o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+                    "{}",
+                    describe(name, k, &o)
+                );
+            }
         }
     }
 }
@@ -1526,16 +1520,12 @@ fn overlapping_tetrahedra_are_rejected() {
     }
 }
 
-/// Known issue (GitHub issue #77, report 34 of rust-port-2026-10): the
-/// builder centres the cloud on a rounded centroid. These 18 integer points
-/// (centroid (-20, 3, -25) / 18, not a double) give at k = 3 and k = 4 a
-/// complex that is not the input's order-k mosaic, with no refusal: at
-/// k = 4, 5 vertices that are not the mosaic's, 190 simplices outside every
-/// cell and 48 flat ones; at k = 3, 12 outside and 4 flat. The same points
-/// times 9 (exact centring) give the mosaic. The planned fix is exact
-/// centring; this test is its red test. Run with `--ignored`.
+/// Issue #77 (report 34): rounded centring silently changed the order-k
+/// mosaic of these 18 integer points. On 5cbd4c5e: at k=3, 12 out-of-cell
+/// and 4 flat simplices; at k=4, 5 extra vertices, 190 out-of-cell and 48
+/// flat simplices, and a radius 2.25 instead of 2.43. Exact translation and
+/// exact subset lifts (report 36) must give the input's mosaic and radii.
 #[test]
-#[ignore = "issue #77: the k-fold builder centres on a rounded centroid"]
 fn rounded_centring_is_not_the_mosaic() {
     let rows: [[i32; 3]; 18] = [
         [-3, 6, -6],
@@ -1558,10 +1548,66 @@ fn rounded_centring_is_not_the_mosaic() {
         [-6, 7, -3],
     ];
     let coords: Vec<f64> = rows.iter().flat_map(|r| r.map(f64::from)).collect();
-    let cloud = integer_cloud(&coords);
-    for k in [3usize, 4] {
-        let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
-        let o = compare_built(&cloud, k, &built);
-        assert!(o.structural_ok(), "{}", describe("issue 77", k, &o));
+    let mut cases = vec![("issue 77", coords.clone())];
+    // Found by checking each one-point deletion with this exact reference
+    // on 5cbd4c5e: these all silently produce out-of-cell or flat simplices.
+    for drop in [0usize, 3, 16] {
+        cases.push((
+            "one-point deletion",
+            coords
+                .chunks_exact(3)
+                .enumerate()
+                .filter(|(i, _)| *i != drop)
+                .flat_map(|(_, p)| p.iter().copied())
+                .collect(),
+        ));
+    }
+    // Translated and anisotropically scaled near-degenerate clouds: the
+    // rational reference checks the input, independently of centring.
+    for (name, shift, scale) in [
+        ("translated", 16.0, 1.0),
+        ("half scale", 0.0, 0.5),
+        ("far translated", 1024.0, 2.0),
+    ] {
+        cases.push((name, coords.iter().map(|x| x * scale + shift).collect()));
+    }
+    for (name, coords) in cases {
+        let cloud = integer_cloud(&coords);
+        for k in [3usize, 4] {
+            let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+            let o = compare_built(&cloud, k, &built);
+            assert!(
+                o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+                "{}",
+                describe(name, k, &o)
+            );
+        }
+    }
+}
+
+/// Report 36 re-records: exact enumeration chooses another triangulation
+/// on these degenerate k=1 clouds. Check the whole mosaic and each radius
+/// with the rational definition, rather than comparing tie diagonals.
+#[test]
+fn rerecorded_integer_clouds_are_the_exact_mosaic() {
+    let text = include_str!("fixtures/kfold/cpp_builder.tsv");
+    for cloud in [29usize, 46] {
+        let line = text
+            .lines()
+            .find(|l| l.starts_with(&format!("cloud\t{cloud}\t")))
+            .unwrap();
+        let coords: Vec<f64> = line
+            .splitn(4, '\t')
+            .nth(3)
+            .unwrap()
+            .split_whitespace()
+            .map(|s| f64::from_bits(u64::from_str_radix(s, 16).unwrap()))
+            .collect();
+        let o = compare(&coords, 1);
+        assert!(
+            o.refused.is_none() && o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+            "{}",
+            describe(&format!("recorded {cloud}"), 1, &o)
+        );
     }
 }

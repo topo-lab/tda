@@ -173,27 +173,10 @@ pub(super) fn from_top_rhomboids(
             }
             let (inside, on) = t.record(m, i);
 
-            if m == 1 && !inside.is_empty() {
-                // The smallest sphere through one point enclosing a non-empty
-                // A_in touches A_in: never an interval maximum. The face
-                // poset was incomplete.
+            let Some((mut r2, wps)) = interval_maximum_radius(coords, inside, on, value_exp) else {
                 diag.interval_anomalies += 1;
                 continue;
-            }
-
-            // R^2 of an interval maximum: the squared circumradius of A_on
-            // (EO'20 Lemma 7, proof). Since 2026-10-17 it is that of the
-            // input points (`coords`, not the centred and rounded `pts`),
-            // expressed in `pts`' units (times 2^-value_exp), within the
-            // power sphere's accuracy contract.
-            let mut wps = [WeightedPoint::default(); 4];
-            for s in 0..m {
-                wps[s] = WeightedPoint {
-                    p: point(coords, on[s]),
-                    w: 0.0,
-                };
-            }
-            let mut r2 = cpp_max(squared_radius_scaled(&wps[..m], -value_exp), 0.0);
+            };
             // Cells beyond the bound are counted where they are emitted.
             if !(r2 <= radius_bound) {
                 r2 = f64::INFINITY;
@@ -303,16 +286,10 @@ pub(super) fn from_top_rhomboids(
     // Unassigned rhomboids are an anomaly (not in general position): they
     // take the smallest value among their cofaces, the count is reported.
     //
-    // With the builder's reading of zero side signs and exact centring no
-    // input has reached this pass (or the `m == 1` branch above): every
-    // corpus of the port, 8,453 builds aimed at it before 2026-10-17 (report
-    // 13, mutants M22 and M34) and 80,014 exactly centred builds after the
-    // exact lifted heights (report 34). Until 2026-10-17 the test-only strict
-    // reading of |A_on| = 4 reached both on lattices, through level
-    // triangulations that were not regular; it no longer does. One input
-    // reaches both through the rounded centring of `prepare_points` (tests.rs
-    // `m1_rhomboids_reached_through_the_rounded_centring`: 3 anomalies at
-    // k = 4, where the complex is not the input's mosaic). What is known:
+    // No valid exact build in the report 36 corpora reaches this pass.
+    // Its policy and the m=1 exclusion have independent mathematical unit
+    // tests (mutants M22 and M34), rather than a kill through rounded input.
+    // There is no equivalence claim for all valid degenerate inputs:
     // after the sweep only vertices and `m = 1` rhomboids with a non-empty
     // A_in can be unassigned (every other unassigned rhomboid is processed as
     // a maximum and takes a value). At k = 1 the latter cannot be kept, and a
@@ -359,9 +336,7 @@ pub(super) fn from_top_rhomboids(
                             continue;
                         };
                         let target = &mut value[m - 1][at];
-                        if target.is_nan() || v < *target {
-                            *target = v;
-                        }
+                        lower_to_coface(target, v);
                     }
                 }
             }
@@ -547,5 +522,37 @@ pub(super) fn from_top_rhomboids(
         offsets,
         values,
         diagnostics: diag,
+    }
+}
+
+/// A one-point contact cannot maximize an interval with a distinct enclosed
+/// point: its enclosing sphere must touch an enclosed point too. Keeping
+/// this as a separate operation lets the mathematical boundary be tested
+/// even when the exact discovery path never produces an incomplete poset.
+pub(super) fn interval_maximum_radius(
+    coords: &[f64],
+    inside: &[i32],
+    on: &[i32],
+    value_exp: i32,
+) -> Option<(f64, [WeightedPoint; 4])> {
+    if on.len() == 1 && !inside.is_empty() {
+        return None;
+    }
+    let mut wps = [WeightedPoint::default(); 4];
+    for (w, &a) in wps.iter_mut().zip(on) {
+        *w = WeightedPoint {
+            p: point(coords, a),
+            w: 0.0,
+        };
+    }
+    Some((
+        cpp_max(squared_radius_scaled(&wps[..on.len()], -value_exp), 0.0),
+        wps,
+    ))
+}
+
+pub(super) fn lower_to_coface(target: &mut f64, coface: f64) {
+    if target.is_nan() || coface < *target {
+        *target = coface;
     }
 }
