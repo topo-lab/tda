@@ -1057,7 +1057,10 @@ fn euler(m: &SimplexMap) -> i64 {
 /// built at their exact rank since, and the 2D grids, the cospherical
 /// circle and the lattice spaced 0.1, whose ties the exact input breaks
 /// now. Evidence: [`delaunay_cech_cells_are_regular`].
-const DELIBERATE_DC_LINES: usize = 11;
+// After rebasing report 34 onto report 35: 121 earlier re-records,
+// then 11 changed lines with exact input triangulations. Both the regular
+// cells and the smallest enclosing radii are checked live below.
+const DELIBERATE_DC_LINES: usize = 121 + 11;
 
 /// The evidence of the `dc` re-record: every recorded input's Delaunay
 /// cells, at its exact rank, are a regular triangulation of it in exact
