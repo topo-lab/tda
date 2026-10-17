@@ -12,7 +12,9 @@
 //! 1e-6, 1e-9 and 1e-13 thick, a uniform cloud at 1e6 from the origin and
 //! a weighted one, grids on a tilted plane and on z = 0 (exactly coplanar,
 //! cocircular), decimal points on a tilted plane (not exactly coplanar),
-//! and weighted points on a line. The points are stored in the fixture.
+//! weighted points on a line, and three lattices of
+//! `fixtures/alpha_native/gudhi_alpha.tsv` (`cubic_5`, `fcc_6` and the
+//! 6 x 6 grid). The points are stored in the fixture.
 //!
 //! Required per cloud:
 //!
@@ -111,7 +113,7 @@ fn close(a: f64, b: f64) -> bool {
 #[test]
 fn the_fixture_has_every_cloud() {
     let c = clouds();
-    assert_eq!(c.len(), 24);
+    assert_eq!(c.len(), 27);
     for cloud in &c {
         let n = cloud.coords.len() / 4;
         assert_eq!(cloud.count[0], n, "{}", cloud.name);
