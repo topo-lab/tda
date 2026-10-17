@@ -482,6 +482,585 @@
         "reason": "Recorded binary64 output; integer combinatorics exact."
       },
       "reason": null
+    },
+    {
+      "id": "round2-bottleneck-f269975fd90f",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_bottleneck_distance[births_10-deaths_10-births_20-deaths_20-0.01-0.0]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-bottleneck-4efd639c7820",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_bottleneck_distance[births_11-deaths_11-births_21-deaths_21-0.0-0.0]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.0,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-bottleneck-f8b67eb59b7a",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_bottleneck_distance[births_12-deaths_12-births_22-deaths_22-0.0-0.5]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.0,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-bottleneck-01815105e8a9",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_bottleneck_distance[births_13-deaths_13-births_23-deaths_23-0.01-0.5]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-2bc3eb7f1f12",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_wasserstein_distance[births_10-deaths_10-births_20-deaths_20-2-inf-0.01-0.0]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-3a8e0df8e63e",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_wasserstein_distance[births_11-deaths_11-births_21-deaths_21-2-inf-0.0-0.0]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.0,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-e939594f2c3a",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_wasserstein_distance[births_12-deaths_12-births_22-deaths_22-2-inf-0.01-0.5590169943749475]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-a58c0f4d7c87",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_wasserstein_distance[births_13-deaths_13-births_23-deaths_23-2-2-0.01-0.7905694150420949]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-5c8fd7ac7594",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_wasserstein_distance[births_14-deaths_14-births_24-deaths_24-2-inf-0.01-0.36055512754639896]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-wasserstein-3cf1b207598a",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_hera.py",
+          "test": "test_wasserstein_distance[births_15-deaths_15-births_25-deaths_25-2-inf-0.01-0.51234753829798]",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_hera.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Upstream approximation delta retained as its relative error bound."
+      ],
+      "tolerance": {
+        "relative": 0.01,
+        "absolute": 0,
+        "reason": "Upstream approximate-distance delta is retained as the relative comparison bound."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-zigzag-e10e0678ea1c",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::test_init",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        },
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_all_cubes::test_for_nonperiodic",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        },
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::test_number_of_cube_of_nonperiodic_2d_cubical_filtration",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "HomCloud cubical V filtration recorded as explicit F2 cells, then replayed through insert-only public zigzag.",
+        "This checks absolute cellular persistence, not cell encoding or periodic behavior."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-zigzag-527bba9f2a62",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::test_encode_cube_and_decode_cube",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        },
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::test_cube_dim",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        },
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_boundary::test_for_nonperiodic",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "HomCloud cubical V filtration recorded as explicit F2 cells, then replayed through insert-only public zigzag.",
+        "This checks absolute cellular persistence, not cell encoding or periodic behavior."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-zigzag-e86ef1348cf1",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_value_at::test_for_nonperiodic",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "HomCloud cubical V filtration recorded as explicit F2 cells, then replayed through insert-only public zigzag.",
+        "This checks absolute cellular persistence, not cell encoding or periodic behavior."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-zigzag-ec3d8a62e531",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_all_cubes::test_with_inf_cubes",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "HomCloud cubical V filtration recorded as explicit F2 cells, then replayed through insert-only public zigzag.",
+        "This checks absolute cellular persistence, not cell encoding or periodic behavior."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-zigzag-b9877b29e094",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::test_set_boundary_map_constructs_proper_phat_matrix_and_serialized_boundary_map",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "HomCloud cubical V filtration recorded as explicit F2 cells, then replayed through insert-only public zigzag.",
+        "This checks absolute cellular persistence, not cell encoding or periodic behavior."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact combinatorial values and endpoints."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-alpha-fd93943f346d",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_alpha_shape3_ext.py",
+          "test": "Test_compute::test_case_ortho_tetrahedron",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_alpha_shape3_ext.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Planar points embedded with zero third coordinate where needed; squared alpha values."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-alpha-684a30a31141",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_alpha_shape3_ext.py",
+          "test": "Test_compute::test_case_obcute_tetrahedron",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_alpha_shape3_ext.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Planar points embedded with zero third coordinate where needed; squared alpha values."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-alpha-ef1b4cff7ac0",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_alpha_shape3_ext.py",
+          "test": "Test_compute::test_for_obcute_obucute_tetrahedron",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_alpha_shape3_ext.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Planar points embedded with zero third coordinate where needed; squared alpha values."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-alpha-61b4c3932cf8",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_alpha_shape3_ext.py",
+          "test": "Test_compute::test_case_two_obcute_triangles_tetrahedron",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_alpha_shape3_ext.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Planar points embedded with zero third coordinate where needed; squared alpha values."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-alpha-059b78c30b3b",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_alpha_shape3_ext.py",
+          "test": "Test_compute::test_case_weighted_tetrahedron",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_alpha_shape3_ext.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Planar points embedded with zero third coordinate where needed; squared alpha values."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
+    },
+    {
+      "id": "round2-alpha-aad78e255376",
+      "status": "converted",
+      "fixture": "round2.json",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_alpha_shape3_ext.py",
+          "test": "Test_compute::test_case_weighted_obcute_tetrahedron",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_alpha_shape3_ext.py"
+        }
+      ],
+      "version": "5.4.0",
+      "licence": "GPL-3.0-or-later",
+      "expectedObtained": "Executed 5.4.0 on pinned-source test, tutorial or complete bundled-data inputs. Full numerical output retained, including property-only assertions. No claim to replay upstream container, plotting, gradient or implementation assertions.",
+      "normalization": [
+        "Planar points embedded with zero third coordinate where needed; squared alpha values."
+      ],
+      "tolerance": {
+        "relative": 5.684341886080802e-14,
+        "absolute": 0,
+        "reason": "Binary64 arithmetic."
+      },
+      "reason": null
     }
   ],
   "excluded": [
@@ -728,6 +1307,76 @@
         [],
         []
       ]
+    },
+    {
+      "id": "round2-excluded-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_boundary::test_for_periodic",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "reason": "Out of scope: periodic cell identifications."
+    },
+    {
+      "id": "round2-excluded-2",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_value_at::test_for_periodic",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "reason": "Out of scope: periodic cell identifications."
+    },
+    {
+      "id": "round2-excluded-3",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_all_cubes::test_for_periodic_one_direction",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "reason": "Out of scope: periodic cell identifications."
+    },
+    {
+      "id": "round2-excluded-4",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::Test_all_cubes::test_for_periodic_two_direction",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "reason": "Out of scope: periodic cell identifications."
+    },
+    {
+      "id": "round2-excluded-5",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://pypi.org/project/homcloud/5.4.0/",
+          "commit": "sdist-sha256:41a095599249cbc0092a835d6888eb252a6c4cd7935ac71481cd37e00f9e883b",
+          "path": "tests/test_cubical.py",
+          "test": "TestCubicalFiltrationExt::test_number_of_cube_of_periodic_2d_cubical_filtration",
+          "url": "https://pypi.org/project/homcloud/5.4.0/#tests/test_cubical.py"
+        }
+      ],
+      "reason": "Out of scope: periodic cell identifications."
     }
   ],
   "sourceCoverage": [
@@ -2468,5 +3117,456 @@
   "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied.",
   "publishedSources": [],
   "oracleExecution": "Built HomCloud 5.4.0 sdist against existing CGAL. Original bitmap/alpha/optvol/abstract run: 42 passed, 1 failed, 20 fixture errors. Additional Rips run: 15 passed. Missing sdist fixtures remain explicit gaps.",
-  "provenanceCorrection": "Earlier GitHub URL/commit was unverified. Actual inspected source is PyPI homcloud-5.4.0.tar.gz, pinned by published SHA-256; no Git commit is claimed."
+  "provenanceCorrection": "Earlier GitHub URL/commit was unverified. Actual inspected source is PyPI homcloud-5.4.0.tar.gz, pinned by published SHA-256; no Git commit is claimed.",
+  "observationFiles": [
+    "observed.json",
+    "round2.json"
+  ],
+  "round2": {
+    "newCaseCount": 21,
+    "newKnownDisagreements": 0,
+    "reobserved": [],
+    "sourceReview": [
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": ".pytest_cache/.gitignore",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": ".pytest_cache/CACHEDIR.TAG",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": ".pytest_cache/README.md",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": ".pytest_cache/v/cache/lastfailed",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": ".pytest_cache/v/cache/nodeids",
+        "status": "not a numerical case",
+        "additionalCaseIds": [],
+        "reason": "Build, test-run cache, presentation or documentation infrastructure, not an input/output test."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "README.md",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "ext/homccube3/maxdim2/test_basic_types.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "ext/homccube3/maxdim2/test_periodic.cpp",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Periodic identifications are not exposed by the public alpha or cubical APIs."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "ext/homccube3/maxdim3/test_basic_types.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "ext/homccube3/maxdim3/test_bitmap.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "ext/homccube3/maxdim3/test_link_find.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "ext/homccube3/maxdim3/test_reducer.cpp",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "homcloud/example/interactive_jupyter_ui.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_abstract_filtration.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_alpha_filtration.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_alpha_shape2_ext.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_alpha_shape3_ext.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-alpha-059b78c30b3b",
+          "round2-alpha-61b4c3932cf8",
+          "round2-alpha-684a30a31141",
+          "round2-alpha-aad78e255376",
+          "round2-alpha-ef1b4cff7ac0",
+          "round2-alpha-fd93943f346d"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_alpha_voronoi_relative_mask.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_argparse_common.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_bitmap.py",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_boundary_map_serializer.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_build_phtrees.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_codebook.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_coupled_alpha.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_cubical.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-zigzag-527bba9f2a62",
+          "round2-zigzag-b9877b29e094",
+          "round2-zigzag-e10e0678ea1c",
+          "round2-zigzag-e86ef1348cf1",
+          "round2-zigzag-ec3d8a62e531"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_delegate.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_dump_diagram.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_geometry_resolver.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_graph_optimal_one_cycle.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_hera.py",
+        "status": "partially converted",
+        "additionalCaseIds": [
+          "round2-bottleneck-01815105e8a9",
+          "round2-bottleneck-4efd639c7820",
+          "round2-bottleneck-f269975fd90f",
+          "round2-bottleneck-f8b67eb59b7a",
+          "round2-wasserstein-2bc3eb7f1f12",
+          "round2-wasserstein-3a8e0df8e63e",
+          "round2-wasserstein-3cf1b207598a",
+          "round2-wasserstein-5c8fd7ac7594",
+          "round2-wasserstein-a58c0f4d7c87",
+          "round2-wasserstein-e939594f2c3a"
+        ],
+        "reason": "New or re-recorded numerical snapshots; this is not exhaustive assertion coverage."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_histogram.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_homccube.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_image_kernel_cokernel.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_int_reduction.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_int_reduction_ext.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_maximal_0_component.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_modp_reduction.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_optimal_one_cycle.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_optvol.py",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_pdgm.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_pdgm_format.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_periodic_alpha_shape2_ext.py",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Periodic identifications are not exposed by the public alpha or cubical APIs."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_periodic_alpha_shape3_ext.py",
+        "status": "out of scope",
+        "additionalCaseIds": [],
+        "reason": "Periodic identifications are not exposed by the public alpha or cubical APIs."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_phat.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_phtrees.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_pict_optimal_one_cycle.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_pict_utils.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_plot_PD.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_plot_PD_slice.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_plotly_3d.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_rips.py",
+        "status": "partially converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_simplicial_levelset.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_spatial_searcher.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      },
+      {
+        "repository": "https://pypi.org/project/homcloud/5.4.0/",
+        "path": "tests/test_view_vectorized_PD.py",
+        "status": "not converted",
+        "additionalCaseIds": [],
+        "reason": "No additional compatible numerical observation recovered; historical coverage and exclusions remain available."
+      }
+    ],
+    "priorObservationReview": [
+      {
+        "id": "excluded-observation-1",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-4",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-5",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-6",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      },
+      {
+        "id": "excluded-observation-7",
+        "status": "still pending",
+        "caseIds": [],
+        "reason": "Source-level recovery only; the old observation record is retained without claiming that every original failing block or parameter now runs."
+      }
+    ],
+    "limits": [
+      "Earlier cases, exclusions and source dispositions are preserved verbatim as historical records.",
+      "No implementation or comments imported; fixtures contain numerical data and provenance only.",
+      "Paper tables, external datasets with unverified redistribution rights and remaining failing blocks are still gaps.",
+      "Resource exclusions are not API exclusions; no exhaustive harvest is claimed."
+    ]
+  }
 }

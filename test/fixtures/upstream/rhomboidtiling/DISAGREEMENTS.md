@@ -537,3 +537,7 @@ Our output contains infinite filtration values where upstream returns finite val
     }
   ]
 }
+
+## Round two
+
+1 additional numerical cases; 0 new explicit disagreements. Earlier analyses and fixture records remain unchanged.
