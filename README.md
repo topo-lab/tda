@@ -827,12 +827,11 @@ Limits worth knowing:
   subdivision of the mosaic's rather than a different space.
 - Values are **squared** radii, as in the alpha complex. `maxSquaredRadius` is
   optional; a supplied value must be positive.
-- `diagnostics.clampedCells` counts the mosaic **cells** that came out
-  `Infinity` because their squared radius exceeded the scale-aware degeneracy
-  bound `diagnostics.squaredRadiusBound`, over all radii. Equal-radius
-  rhomboids come in intervals, so this is larger than the number of
-  circumspheres that tripped the bound; see WASM_HONESTY.md.
-  `diagnostics.intervalAnomalies` must be 0.
+- `diagnostics.clampedCells` counts mosaic **cells** with non-finite radii
+  from overflow or dependent support, over all radii. Finite radii are retained.
+  `diagnostics.squaredRadiusBound` is the historical clipping threshold,
+  retained as an informational diagnostic. `diagnostics.intervalAnomalies`
+  must be 0.
 
 ### Box filtration (2D/3D, a nerve)
 

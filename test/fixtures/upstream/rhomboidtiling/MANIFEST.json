@@ -285,7 +285,7 @@
     },
     {
       "id": "observed-kfoldCells-c6f738b863fc",
-      "status": "known disagreement",
+      "status": "agreeing",
       "fixture": "observed.json",
       "sources": [
         {
@@ -308,11 +308,11 @@
         "absolute": 0,
         "reason": "Public k-fold value accuracy contract; exact zero and combinatorial labels."
       },
-      "reason": null
+      "reason": "Fixed finite-radius clipping; exact binary64 active-sphere reference agrees within 2^-44. Previous output retained under before."
     },
     {
       "id": "observed-kfoldCells-b8c5e3f23ef8",
-      "status": "known disagreement",
+      "status": "agreeing",
       "fixture": "observed.json",
       "sources": [
         {
@@ -335,7 +335,7 @@
         "absolute": 0,
         "reason": "Public k-fold value accuracy contract; exact zero and combinatorial labels."
       },
-      "reason": null
+      "reason": "Fixed finite-radius clipping; exact binary64 active-sphere reference agrees within 2^-44. Previous output retained under before."
     }
   ],
   "excluded": [

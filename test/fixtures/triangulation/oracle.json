@@ -9164,7 +9164,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "6a9e8d2211a6342ccb1244605fb41e78ff13300d40f18b4115ca132827255050",
+    "sha256": "30e60baff56ac4e1410e4d78c877698c687f1aa87a7112339d0001f84579a3bd",
     "count": 69,
     "counts": {
      "0": 8,
@@ -9177,7 +9177,7 @@
      "mosaicCells": 69,
      "octahedra": 0,
      "topRhomboids": 11,
-     "clampedCells": 2,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9189,9 +9189,9 @@
     "count": 17
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9203,7 +9203,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "c3b13a96ba9e139c4c0855d595c2d5b808241e40f071d9229e60788a7fdd0b92",
+     "sha256": "6a9e8d2211a6342ccb1244605fb41e78ff13300d40f18b4115ca132827255050",
      "count": 69,
      "counts": {
       "0": 8,
@@ -9224,8 +9224,48 @@
      }
     },
     "pairs": {
-     "sha256": "668ebccdf5de7d59ca163584777d162106b53b2ffaf67f2c9416be94a082f079",
+     "sha256": "00710b156efd401703cec449fac21d319b330f751463be82904383b97e9b4903",
      "count": 17
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 8,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "c3b13a96ba9e139c4c0855d595c2d5b808241e40f071d9229e60788a7fdd0b92",
+      "count": 69,
+      "counts": {
+       "0": 8,
+       "1": 23,
+       "2": 27,
+       "3": 11
+      },
+      "mosaicVertices": 33,
+      "diagnostics": {
+       "mosaicCells": 69,
+       "octahedra": 0,
+       "topRhomboids": 11,
+       "clampedCells": 2,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 7.4895062673257495
+      }
+     },
+     "pairs": {
+      "sha256": "668ebccdf5de7d59ca163584777d162106b53b2ffaf67f2c9416be94a082f079",
+      "count": 17
+     }
     }
    }
   },
@@ -9239,7 +9279,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "16e05d48cd76ab8505c4d9ef9b8bdfae20276670d83c46f34666ebc5483690ea",
+    "sha256": "d8d0dcdf93618c84a07ada7ca617e446a2d603c499fb9ee9022640eb7636f531",
     "count": 343,
     "counts": {
      "0": 24,
@@ -9252,7 +9292,7 @@
      "mosaicCells": 247,
      "octahedra": 12,
      "topRhomboids": 31,
-     "clampedCells": 6,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9264,9 +9304,9 @@
     "count": 16
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9278,7 +9318,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "5283bde2ed074e78acc7729020859d95fd347da780b69c09d0b0dfef20202a82",
+     "sha256": "16e05d48cd76ab8505c4d9ef9b8bdfae20276670d83c46f34666ebc5483690ea",
      "count": 343,
      "counts": {
       "0": 24,
@@ -9299,8 +9339,48 @@
      }
     },
     "pairs": {
-     "sha256": "56384e0c842bb51b9ff9a94dbb3bba7953538138541e60c581610126b1d3c819",
+     "sha256": "25af5584afe5d89ca8cbe404c76687a6bf7dc47cb31b39a5255fec1fe5ad554c",
      "count": 16
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 8,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "5283bde2ed074e78acc7729020859d95fd347da780b69c09d0b0dfef20202a82",
+      "count": 343,
+      "counts": {
+       "0": 24,
+       "1": 104,
+       "2": 148,
+       "3": 67
+      },
+      "mosaicVertices": 145,
+      "diagnostics": {
+       "mosaicCells": 247,
+       "octahedra": 12,
+       "topRhomboids": 31,
+       "clampedCells": 6,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 9.108638024021822
+      }
+     },
+     "pairs": {
+      "sha256": "56384e0c842bb51b9ff9a94dbb3bba7953538138541e60c581610126b1d3c819",
+      "count": 16
+     }
     }
    }
   },
@@ -9389,7 +9469,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "4e849bdb4238673a4ea689b6cc2173b78be98ed56d714b31a8e8c5f79a2f2eb6",
+    "sha256": "b7fc6060ce0b5c13352c5674ed2cc9bf556573004a8d3accad9c7d91b616515d",
     "count": 661,
     "counts": {
      "0": 41,
@@ -9402,7 +9482,7 @@
      "mosaicCells": 493,
      "octahedra": 21,
      "topRhomboids": 69,
-     "clampedCells": 14,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9414,9 +9494,9 @@
     "count": 59
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9428,7 +9508,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "a2b5bdc37ee8943ea1bbd54dfe62ea634e29f76c26e1e2da1a8e4c59599d4c25",
+     "sha256": "4e849bdb4238673a4ea689b6cc2173b78be98ed56d714b31a8e8c5f79a2f2eb6",
      "count": 661,
      "counts": {
       "0": 41,
@@ -9449,8 +9529,48 @@
      }
     },
     "pairs": {
-     "sha256": "a6ea28b15c5114a6fd907769e3c6d23f0d31113738e09003a9110b832187a8cd",
+     "sha256": "9ed8cc58ad25616bbc0b857a160e369c91a623257efdce1c95c6d32148bd449b",
      "count": 59
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 12,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "a2b5bdc37ee8943ea1bbd54dfe62ea634e29f76c26e1e2da1a8e4c59599d4c25",
+      "count": 661,
+      "counts": {
+       "0": 41,
+       "1": 198,
+       "2": 290,
+       "3": 132
+      },
+      "mosaicVertices": 262,
+      "diagnostics": {
+       "mosaicCells": 493,
+       "octahedra": 21,
+       "topRhomboids": 69,
+       "clampedCells": 14,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 8.849690812614671
+      }
+     },
+     "pairs": {
+      "sha256": "a6ea28b15c5114a6fd907769e3c6d23f0d31113738e09003a9110b832187a8cd",
+      "count": 59
+     }
     }
    }
   },
@@ -9464,7 +9584,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "712432475dd533c6f5f871df36ea3f0ac742c4ac2cad1ea6635d403c091f187d",
+    "sha256": "1687c953c4a85fbfef26bdb7e4bb873192bcb7a26196dfa2d53270649e0f40d5",
     "count": 1801,
     "counts": {
      "0": 90,
@@ -9477,7 +9597,7 @@
      "mosaicCells": 1257,
      "octahedra": 68,
      "topRhomboids": 183,
-     "clampedCells": 86,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9489,9 +9609,9 @@
     "count": 62
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9503,7 +9623,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "f66d2f0d9fa16d30284f44a7fc70df06a753ff8b0f380f16d219a27e171d29fb",
+     "sha256": "712432475dd533c6f5f871df36ea3f0ac742c4ac2cad1ea6635d403c091f187d",
      "count": 1801,
      "counts": {
       "0": 90,
@@ -9524,8 +9644,48 @@
      }
     },
     "pairs": {
-     "sha256": "a67c5ec4e1c73ca002467a4d4091bc02c0d53adc158355a6e4d5a2aa57ee31ef",
+     "sha256": "08f649915f16ed28da906c9e71bd8e3771f3427b44cfdc7ba3cc5c6131986c8f",
      "count": 62
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 12,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "f66d2f0d9fa16d30284f44a7fc70df06a753ff8b0f380f16d219a27e171d29fb",
+      "count": 1801,
+      "counts": {
+       "0": 90,
+       "1": 513,
+       "2": 811,
+       "3": 387
+      },
+      "mosaicVertices": 764,
+      "diagnostics": {
+       "mosaicCells": 1257,
+       "octahedra": 68,
+       "topRhomboids": 183,
+       "clampedCells": 86,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 8.945474532900883
+      }
+     },
+     "pairs": {
+      "sha256": "a67c5ec4e1c73ca002467a4d4091bc02c0d53adc158355a6e4d5a2aa57ee31ef",
+      "count": 62
+     }
     }
    }
   },
@@ -9539,7 +9699,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "030a3a2be22e67df56e8e39fdcf8ed6d0e02fdd15ad32dd030e20803a13a273f",
+    "sha256": "92fd1d9f713a5ad1cbaca390e5d29f5f81aa7f6023ea72a8968ae6ade8240711",
     "count": 309,
     "counts": {
      "0": 20,
@@ -9552,7 +9712,7 @@
      "mosaicCells": 309,
      "octahedra": 0,
      "topRhomboids": 62,
-     "clampedCells": 4,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9564,8 +9724,8 @@
     "count": 50
    },
    "rerecorded": {
-    "from": "report 36: exact k-fold subset lifts",
-    "reason": "Only squaredRadiusBound rounding changes (one ulp); all simplices, values and persistence bits unchanged. Fixes #77.",
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
     "diagramUnchanged": true
    },
    "before": {
@@ -9595,7 +9755,7 @@
       "exactSignFallbacks": 0,
       "intervalAnomalies": 0,
       "usedExactFallback": false,
-      "squaredRadiusBound": 9.722702801447085
+      "squaredRadiusBound": 9.722702801447086
      }
     },
     "pairs": {
@@ -9603,9 +9763,9 @@
      "count": 50
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-     "diagramUnchanged": false
+     "from": "report 36: exact k-fold subset lifts",
+     "reason": "Only squaredRadiusBound rounding changes (one ulp); all simplices, values and persistence bits unchanged. Fixes #77.",
+     "diagramUnchanged": true
     },
     "before": {
      "fn": "kfold",
@@ -9617,7 +9777,7 @@
      "covers": "general position",
      "stable": true,
      "complex": {
-      "sha256": "f48415f70f06f04a553851ba584e58d2d55ec6d8c50d08418ea0014155ba7dc8",
+      "sha256": "030a3a2be22e67df56e8e39fdcf8ed6d0e02fdd15ad32dd030e20803a13a273f",
       "count": 309,
       "counts": {
        "0": 20,
@@ -9638,8 +9798,48 @@
       }
      },
      "pairs": {
-      "sha256": "4bfbadf51b77ec8da3fcd6a013d5290093f2c18f112ed5808ad16ac158668b25",
+      "sha256": "8394ca525c685454ba8dcf52c7355a21f16f976b236ad8e7cfd79e62a1271ffc",
       "count": 50
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+      "diagramUnchanged": false
+     },
+     "before": {
+      "fn": "kfold",
+      "d": 3,
+      "n": 20,
+      "opts": [
+       "k"
+      ],
+      "covers": "general position",
+      "stable": true,
+      "complex": {
+       "sha256": "f48415f70f06f04a553851ba584e58d2d55ec6d8c50d08418ea0014155ba7dc8",
+       "count": 309,
+       "counts": {
+        "0": 20,
+        "1": 92,
+        "2": 135,
+        "3": 62
+       },
+       "mosaicVertices": 91,
+       "diagnostics": {
+        "mosaicCells": 309,
+        "octahedra": 0,
+        "topRhomboids": 62,
+        "clampedCells": 4,
+        "exactSignFallbacks": 0,
+        "intervalAnomalies": 0,
+        "usedExactFallback": false,
+        "squaredRadiusBound": 9.722702801447085
+       }
+      },
+      "pairs": {
+       "sha256": "4bfbadf51b77ec8da3fcd6a013d5290093f2c18f112ed5808ad16ac158668b25",
+       "count": 50
+      }
      }
     }
    }
@@ -9654,7 +9854,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "2caa693daaae03a24ba5f963ee4470489d9594ab50d0ee650a32e9e49ef68c71",
+    "sha256": "857373852a20626846d626ce66e29c238a338102dd77ddc49840ab2280ad848f",
     "count": 1843,
     "counts": {
      "0": 91,
@@ -9667,7 +9867,7 @@
      "mosaicCells": 1355,
      "octahedra": 61,
      "topRhomboids": 213,
-     "clampedCells": 64,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9679,9 +9879,9 @@
     "count": 99
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9693,7 +9893,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "cdadb76713b7d74486258d1593f2702b6fe5277e60b958547d6f13cdc7f676e8",
+     "sha256": "2caa693daaae03a24ba5f963ee4470489d9594ab50d0ee650a32e9e49ef68c71",
      "count": 1843,
      "counts": {
       "0": 91,
@@ -9714,8 +9914,48 @@
      }
     },
     "pairs": {
-     "sha256": "49e0eb98397d3c9ce23a07ffeddda0f6c0fdc0fc8268541b3967917227e5042e",
+     "sha256": "2afe8a6a06f40a1208aec60e8723abf7e3fc6774aaf08f6c5cdb59cefe786689",
      "count": 99
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 20,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "cdadb76713b7d74486258d1593f2702b6fe5277e60b958547d6f13cdc7f676e8",
+      "count": 1843,
+      "counts": {
+       "0": 91,
+       "1": 525,
+       "2": 831,
+       "3": 396
+      },
+      "mosaicVertices": 640,
+      "diagnostics": {
+       "mosaicCells": 1355,
+       "octahedra": 61,
+       "topRhomboids": 213,
+       "clampedCells": 64,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 9.523821256505805
+      }
+     },
+     "pairs": {
+      "sha256": "49e0eb98397d3c9ce23a07ffeddda0f6c0fdc0fc8268541b3967917227e5042e",
+      "count": 99
+     }
     }
    }
   },
@@ -9729,7 +9969,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "c2f90a8e150083e62ec67e1f416afb6091dbbcda51c7ce019c7fd2fa08d3e13d",
+    "sha256": "486817b0433b669b8a8d2422063ac61bcf3a36bcd5de8224c0b4706aac6a30a1",
     "count": 3745,
     "counts": {
      "0": 181,
@@ -9742,7 +9982,7 @@
      "mosaicCells": 2665,
      "octahedra": 135,
      "topRhomboids": 404,
-     "clampedCells": 110,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9754,9 +9994,9 @@
     "count": 116
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9768,7 +10008,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "395dade3e5b869fd8931226450f2a080bd234cd65fce1e461745b4e8b24f612b",
+     "sha256": "c2f90a8e150083e62ec67e1f416afb6091dbbcda51c7ce019c7fd2fa08d3e13d",
      "count": 3745,
      "counts": {
       "0": 181,
@@ -9789,8 +10029,48 @@
      }
     },
     "pairs": {
-     "sha256": "1a99e65f541034b0575cb223f09dc1b3ad3ef1d2580a6381c5eca8cff36737e6",
+     "sha256": "e2b66fa7625a4abd6b09a8179db3ba102178e5f0204d601c8a56a8316984b6e0",
      "count": 116
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 20,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "395dade3e5b869fd8931226450f2a080bd234cd65fce1e461745b4e8b24f612b",
+      "count": 3745,
+      "counts": {
+       "0": 181,
+       "1": 1063,
+       "2": 1692,
+       "3": 809
+      },
+      "mosaicVertices": 1733,
+      "diagnostics": {
+       "mosaicCells": 2665,
+       "octahedra": 135,
+       "topRhomboids": 404,
+       "clampedCells": 110,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 10.009056727206243
+      }
+     },
+     "pairs": {
+      "sha256": "1a99e65f541034b0575cb223f09dc1b3ad3ef1d2580a6381c5eca8cff36737e6",
+      "count": 116
+     }
     }
    }
   },
@@ -9804,7 +10084,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "c325f33aba4c86a28d0f1dd5d56a784d6f2c559576549d6fad64daf586a874b7",
+    "sha256": "93c81466ba421236e68ba4ae8508dbb622c23351d15f7df98314ab62ac21d67e",
     "count": 6939,
     "counts": {
      "0": 314,
@@ -9817,7 +10097,7 @@
      "mosaicCells": 4899,
      "octahedra": 255,
      "topRhomboids": 829,
-     "clampedCells": 164,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9829,9 +10109,9 @@
     "count": 179
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9843,7 +10123,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "bf7c983103eb2b70031b9d0e4bf6cf7b2241fe21940f98fb7bbb6dd58422518b",
+     "sha256": "c325f33aba4c86a28d0f1dd5d56a784d6f2c559576549d6fad64daf586a874b7",
      "count": 6939,
      "counts": {
       "0": 314,
@@ -9864,8 +10144,48 @@
      }
     },
     "pairs": {
-     "sha256": "5506625519ba323288eda431cc66c52efe81b342266f1ed5b556a23cafea24f4",
+     "sha256": "3a4f1ea77227b96a107fc05e41852fcd2c920f66b067248140a25310266b705e",
      "count": 179
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 20,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "bf7c983103eb2b70031b9d0e4bf6cf7b2241fe21940f98fb7bbb6dd58422518b",
+      "count": 6939,
+      "counts": {
+       "0": 314,
+       "1": 1939,
+       "2": 3156,
+       "3": 1530
+      },
+      "mosaicVertices": 3731,
+      "diagnostics": {
+       "mosaicCells": 4899,
+       "octahedra": 255,
+       "topRhomboids": 829,
+       "clampedCells": 164,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 11.580824692499524
+      }
+     },
+     "pairs": {
+      "sha256": "5506625519ba323288eda431cc66c52efe81b342266f1ed5b556a23cafea24f4",
+      "count": 179
+     }
     }
    }
   },
@@ -9879,7 +10199,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "75d037e7e4592708cf8a12f4a3cf232641a73fb7be18c334ac7a2cbc424adee3",
+    "sha256": "3f202ea1ac23e9141ccf9a7a6688591e47d9006c988a9e4b93996355596cb9fe",
     "count": 5005,
     "counts": {
      "0": 224,
@@ -9892,7 +10212,7 @@
      "mosaicCells": 3669,
      "octahedra": 167,
      "topRhomboids": 606,
-     "clampedCells": 128,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9904,9 +10224,9 @@
     "count": 298
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9918,7 +10238,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "a90ed32ff3c4d8dcdb37ff23c28049a6e56554d5131fc0450acf5a66c0c85b87",
+     "sha256": "75d037e7e4592708cf8a12f4a3cf232641a73fb7be18c334ac7a2cbc424adee3",
      "count": 5005,
      "counts": {
       "0": 224,
@@ -9939,8 +10259,48 @@
      }
     },
     "pairs": {
-     "sha256": "4226375cf0643a70a9e31f8e6d0183ea5346c39f48a930c0a58025b09801a1b7",
+     "sha256": "edd3f4ec76c2ce5a0f5ae16242ab6688e111f5575034c7f2b22382c8857dbb84",
      "count": 298
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 40,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "a90ed32ff3c4d8dcdb37ff23c28049a6e56554d5131fc0450acf5a66c0c85b87",
+      "count": 5005,
+      "counts": {
+       "0": 224,
+       "1": 1395,
+       "2": 2279,
+       "3": 1107
+      },
+      "mosaicVertices": 1686,
+      "diagnostics": {
+       "mosaicCells": 3669,
+       "octahedra": 167,
+       "topRhomboids": 606,
+       "clampedCells": 128,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 10.641367666688394
+      }
+     },
+     "pairs": {
+      "sha256": "4226375cf0643a70a9e31f8e6d0183ea5346c39f48a930c0a58025b09801a1b7",
+      "count": 298
+     }
     }
    }
   },
@@ -9954,7 +10314,7 @@
    "covers": "general position",
    "stable": true,
    "complex": {
-    "sha256": "ddaabfb2c094cf43e52074d8b79ab80368323852f8adbebbb8859c3ca404768f",
+    "sha256": "3046042f70171db19e2b24025e6b1617dfaca2f2223542dc782480173be66f98",
     "count": 11783,
     "counts": {
      "0": 510,
@@ -9967,7 +10327,7 @@
      "mosaicCells": 8383,
      "octahedra": 425,
      "topRhomboids": 1354,
-     "clampedCells": 218,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -9979,9 +10339,9 @@
     "count": 662
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -9993,7 +10353,7 @@
     "covers": "general position",
     "stable": true,
     "complex": {
-     "sha256": "c20614c20913bad42cb43afb8f6d4f5d7aed2c42b2a4b2c888ca43366f7b7013",
+     "sha256": "ddaabfb2c094cf43e52074d8b79ab80368323852f8adbebbb8859c3ca404768f",
      "count": 11783,
      "counts": {
       "0": 510,
@@ -10014,8 +10374,48 @@
      }
     },
     "pairs": {
-     "sha256": "c1822373e98536a6ef98b7d2ebe86a00a4200b6f947a53f3102b7868b215604b",
+     "sha256": "950765e2466d42b0852a177d70844ac24493de0debfadf521f2617680457aa12",
      "count": 662
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 40,
+     "opts": [
+      "k"
+     ],
+     "covers": "general position",
+     "stable": true,
+     "complex": {
+      "sha256": "c20614c20913bad42cb43afb8f6d4f5d7aed2c42b2a4b2c888ca43366f7b7013",
+      "count": 11783,
+      "counts": {
+       "0": 510,
+       "1": 3262,
+       "2": 5382,
+       "3": 2629
+      },
+      "mosaicVertices": 5221,
+      "diagnostics": {
+       "mosaicCells": 8383,
+       "octahedra": 425,
+       "topRhomboids": 1354,
+       "clampedCells": 218,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 10.982801016857156
+      }
+     },
+     "pairs": {
+      "sha256": "c1822373e98536a6ef98b7d2ebe86a00a4200b6f947a53f3102b7868b215604b",
+      "count": 662
+     }
     }
    }
   },
@@ -10043,7 +10443,7 @@
      "mosaicCells": 2479,
      "octahedra": 109,
      "topRhomboids": 408,
-     "clampedCells": 64,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -10055,9 +10455,9 @@
     "count": 98
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -10071,7 +10471,7 @@
     "covers": "cutoff",
     "stable": true,
     "complex": {
-     "sha256": "f70d16d87297a24cdea9aeb05e3916f3e2052b0d462077a51c317be6e5fe5c4a",
+     "sha256": "0160e4d48d024504efcffab4342ab272de8fc3e4171bd97d01cf00248e117013",
      "count": 292,
      "counts": {
       "0": 72,
@@ -10091,8 +10491,49 @@
      }
     },
     "pairs": {
-     "sha256": "089da66ff2087da95c435f5f4cd13045b793c31f76c1109402dfb527a6567907",
+     "sha256": "12c0860988625f20c1dd8d5f5436e0ead7f25c846e74e9be2ece6509d4a47809",
      "count": 98
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 30,
+     "opts": [
+      "k",
+      "maxSquaredRadius",
+      "maxSimplexDim"
+     ],
+     "covers": "cutoff",
+     "stable": true,
+     "complex": {
+      "sha256": "f70d16d87297a24cdea9aeb05e3916f3e2052b0d462077a51c317be6e5fe5c4a",
+      "count": 292,
+      "counts": {
+       "0": 72,
+       "1": 133,
+       "2": 87
+      },
+      "mosaicVertices": 1137,
+      "diagnostics": {
+       "mosaicCells": 2479,
+       "octahedra": 109,
+       "topRhomboids": 408,
+       "clampedCells": 64,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 10.598504110261686
+      }
+     },
+     "pairs": {
+      "sha256": "089da66ff2087da95c435f5f4cd13045b793c31f76c1109402dfb527a6567907",
+      "count": 98
+     }
     }
    }
   },
@@ -10141,7 +10582,7 @@
    "covers": "near-lattice",
    "stable": true,
    "complex": {
-    "sha256": "e3930f1f5b91b71fd5185046c5bc023357e3d8c726c379add234e1aede9946c4",
+    "sha256": "d62f6bcaba83c5b54a4a81a1e095429b3d3c587e4d907d27544f8963edf976c6",
     "count": 2867,
     "counts": {
      "0": 135,
@@ -10154,7 +10595,7 @@
      "mosaicCells": 2115,
      "octahedra": 94,
      "topRhomboids": 343,
-     "clampedCells": 618,
+     "clampedCells": 0,
      "exactSignFallbacks": 0,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
@@ -10166,9 +10607,9 @@
     "count": 258
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "kfold",
@@ -10180,7 +10621,7 @@
     "covers": "near-lattice",
     "stable": true,
     "complex": {
-     "sha256": "ec6d214c10a174883869f38d0f75107218e19c21a54a52067fec525bcd958ed4",
+     "sha256": "e3930f1f5b91b71fd5185046c5bc023357e3d8c726c379add234e1aede9946c4",
      "count": 2867,
      "counts": {
       "0": 135,
@@ -10201,8 +10642,48 @@
      }
     },
     "pairs": {
-     "sha256": "e710eda502a3af34a9b7a4d97fc799ced160a0a4ccda9d638d49dd37d6f8ef41",
+     "sha256": "772a613c6320b728d26029cfb9d175482bcd8d1415ecb0eb2fb6b551a2eb2102",
      "count": 258
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 27,
+     "opts": [
+      "k"
+     ],
+     "covers": "near-lattice",
+     "stable": true,
+     "complex": {
+      "sha256": "ec6d214c10a174883869f38d0f75107218e19c21a54a52067fec525bcd958ed4",
+      "count": 2867,
+      "counts": {
+       "0": 135,
+       "1": 808,
+       "2": 1299,
+       "3": 625
+      },
+      "mosaicVertices": 983,
+      "diagnostics": {
+       "mosaicCells": 2115,
+       "octahedra": 94,
+       "topRhomboids": 343,
+       "clampedCells": 618,
+       "exactSignFallbacks": 0,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 48.03871569155277
+      }
+     },
+     "pairs": {
+      "sha256": "e710eda502a3af34a9b7a4d97fc799ced160a0a4ccda9d638d49dd37d6f8ef41",
+      "count": 258
+     }
     }
    }
   },
@@ -10216,7 +10697,7 @@
    "covers": "near-degenerate (exact fallback)",
    "stable": true,
    "complex": {
-    "sha256": "e62ac4bf04b1c86acc348b74a0580058a215a0d9fbdb868492cb52b7d7297e28",
+    "sha256": "9c462b451cba870f9f3e8b811e928841e5cf642ceef809497ac680631b18e2d7",
     "count": 2649,
     "counts": {
      "0": 135,
@@ -10229,8 +10710,8 @@
      "mosaicCells": 1937,
      "octahedra": 89,
      "topRhomboids": 298,
-     "clampedCells": 440,
-     "exactSignFallbacks": 4,
+     "clampedCells": 0,
+     "exactSignFallbacks": 392,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
      "squaredRadiusBound": 48.00000003740475
@@ -10241,9 +10722,8 @@
     "count": 150
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-    "diagramUnchanged": false
+    "from": "72d2feff",
+    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "fn": "kfold",
@@ -10255,7 +10735,7 @@
     "covers": "near-degenerate (exact fallback)",
     "stable": true,
     "complex": {
-     "sha256": "0f3c8f50eb37da3f90f19b7d6dc428f7917b14f5b1a4ba9061201b19acf0f1bb",
+     "sha256": "9c462b451cba870f9f3e8b811e928841e5cf642ceef809497ac680631b18e2d7",
      "count": 2649,
      "counts": {
       "0": 135,
@@ -10268,16 +10748,96 @@
       "mosaicCells": 1937,
       "octahedra": 89,
       "topRhomboids": 298,
-      "clampedCells": 370,
-      "exactSignFallbacks": 4,
+      "clampedCells": 0,
+      "exactSignFallbacks": 36,
       "intervalAnomalies": 0,
       "usedExactFallback": false,
       "squaredRadiusBound": 48.00000003740475
      }
     },
     "pairs": {
-     "sha256": "aa4be7452bc9d44c709435b827ceb7003e623cf0672d4861bf8e759a8eeade97",
-     "count": 166
+     "sha256": "b30f9f1f5befa7b4864f5bbe941ff1ebe019dd4566fca56d8d685fd5d6e7f17d",
+     "count": 150
+    },
+    "rerecorded": {
+     "from": "375dcda2",
+     "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "kfold",
+     "d": 3,
+     "n": 27,
+     "opts": [
+      "k"
+     ],
+     "covers": "near-degenerate (exact fallback)",
+     "stable": true,
+     "complex": {
+      "sha256": "e62ac4bf04b1c86acc348b74a0580058a215a0d9fbdb868492cb52b7d7297e28",
+      "count": 2649,
+      "counts": {
+       "0": 135,
+       "1": 759,
+       "2": 1190,
+       "3": 565
+      },
+      "mosaicVertices": 988,
+      "diagnostics": {
+       "mosaicCells": 1937,
+       "octahedra": 89,
+       "topRhomboids": 298,
+       "clampedCells": 440,
+       "exactSignFallbacks": 4,
+       "intervalAnomalies": 0,
+       "usedExactFallback": false,
+       "squaredRadiusBound": 48.00000003740475
+      }
+     },
+     "pairs": {
+      "sha256": "b30f9f1f5befa7b4864f5bbe941ff1ebe019dd4566fca56d8d685fd5d6e7f17d",
+      "count": 150
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+      "diagramUnchanged": false
+     },
+     "before": {
+      "fn": "kfold",
+      "d": 3,
+      "n": 27,
+      "opts": [
+       "k"
+      ],
+      "covers": "near-degenerate (exact fallback)",
+      "stable": true,
+      "complex": {
+       "sha256": "0f3c8f50eb37da3f90f19b7d6dc428f7917b14f5b1a4ba9061201b19acf0f1bb",
+       "count": 2649,
+       "counts": {
+        "0": 135,
+        "1": 759,
+        "2": 1190,
+        "3": 565
+       },
+       "mosaicVertices": 988,
+       "diagnostics": {
+        "mosaicCells": 1937,
+        "octahedra": 89,
+        "topRhomboids": 298,
+        "clampedCells": 370,
+        "exactSignFallbacks": 4,
+        "intervalAnomalies": 0,
+        "usedExactFallback": false,
+        "squaredRadiusBound": 48.00000003740475
+       }
+      },
+      "pairs": {
+       "sha256": "aa4be7452bc9d44c709435b827ceb7003e623cf0672d4861bf8e759a8eeade97",
+       "count": 166
+      }
+     }
     }
    }
   },

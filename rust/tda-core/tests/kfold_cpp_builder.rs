@@ -1,3 +1,5 @@
+//! Gemini review re-record: diagnostic counts only; full native outputs compared
+//! with d288ebf2 after zeroing only exact_sign_fallbacks and clamped_cells.
 //! The Rust k-fold cover builder against what the C++ builder it replaced
 //! returned, without the C++.
 //!
@@ -176,11 +178,12 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
 // Report 36: exact translations and subset lifts. Every changed line
 // retains its previous outcome; exact enumeration and rational mosaic
 // evidence is recorded in research report 36.
-const RERECORDED: usize = 551;
+const RERECORDED: usize = 1048;
 
 const DELIBERATE: &[(usize, i32, &str)] = &[
     // before (report 36): ok\t3397\tdb282c925ee2d04f
-    (45, 2, "ok\t3397\t8fc121abe1422d47"), // before: 64aa99d343df2b2e
+    // before (report 39): ok\t3397\t8fc121abe1422d47
+    (45, 2, "ok\t3397\t66ee603f153c8e43"), // before: 64aa99d343df2b2e
     // Since report 34 the level-2 triangulation finds a redundant site
     // first; before: "the order-1 cell {} + {23,24,35,39} and its neighbour
     // are exactly cospherical: point 34 lies on the sphere through points
@@ -195,23 +198,31 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
          perturb the points (the flagship lattice inputs are jittered for exactly this reason)",
     ),
     // before (report 36): ok\t961\ted65be3b86a4663c
-    (8, 1, "ok\t961\t83213c671f6b36af"), // diff/scaled; before: d4a189214aa2a04a
+    // before (report 39): ok\t961\t83213c671f6b36af
+    (8, 1, "ok\t961\tdc29afe818fe8f07"), // diff/scaled; before: d4a189214aa2a04a
     // before (report 36): ok\t15457\t1fdc867eb2545000
-    (12, 3, "ok\t15457\td023d126fced591b"), // diff/scaled; before: 1782b6a625d03b79
+    // before (report 39): ok\t15457\td023d126fced591b
+    // before Gemini review: ok\t15457\t9ef5359e6585cf53
+    (12, 3, "ok\t15457\t9e564364262cb71f"), // diff/scaled; before: 1782b6a625d03b79
     // before (report 36): ok\t763\tad1ae48b67257733
-    (17, 1, "ok\t763\t579006a81374d7a1"), // diff/scaled; before: 4a8857682aaab0b0
+    // before (report 39): ok\t763\t579006a81374d7a1
+    (17, 1, "ok\t763\t0ad90028350c4f89"), // diff/scaled; before: 4a8857682aaab0b0
     // before (report 36): ok\t12063\t5b3ffaa05a614f5f
-    (21, 3, "ok\t12063\t0009810ea08ed9ee"), // diff/scaled; before: d60f3724dcfb791c
+    // before (report 39): ok\t12063\t0009810ea08ed9ee
+    (21, 3, "ok\t12063\tad1ee85cefd0a7aa"), // diff/scaled; before: d60f3724dcfb791c
     // before (report 36): ok\t20705\t75ae339534df6414
-    (21, 4, "ok\t20705\t5f4e8dda036f48bd"), // diff/scaled; before: d95fd5a38d5e0228
+    // before (report 39): ok\t20705\t5f4e8dda036f48bd
+    (21, 4, "ok\t20705\t3770e8f17c0adbd6"), // diff/scaled; before: d95fd5a38d5e0228
     // before (report 36): ok\t1235\t144310bde6edb891
     (436, 2, "ok\t1233\ta2e7adc97d18d338"), // near-sphere times 2^400; before: 89f0e4ce7ba68d44
     // before (report 36): ok\t2859\t7634c63bd7edf3a2
     (436, 3, "ok\t2927\t318b4ea93cce885c"), // near-sphere times 2^400; before: 4914a2839e118d31
     // before (report 36): ok\t1235\tf3de5673a48d3cd5
-    (437, 2, "ok\t1233\t2d9aa5504ae51e42"), // range/near-sphere times 2^900
+    // before Gemini review: ok\t1233\t2d9aa5504ae51e42
+    (437, 2, "ok\t1233\t5a1f2d7100e78f17"), // range/near-sphere times 2^900
     // before (report 36): ok\t2859\t4e9c8a1b02f59bf5
-    (437, 3, "ok\t2927\t7a5f05b28491693b"), // range/near-sphere times 2^900
+    // before Gemini review: ok\t2927\t7a5f05b28491693b
+    (437, 3, "ok\t2927\t80ff4f2e9658e595"), // range/near-sphere times 2^900
     // before (report 36): ok\t1235\t3418e0e12d9b2c3d
     (438, 2, "ok\t1233\tbf8fb8dc13d90984"), // near-sphere times 2^-300; before: 1a770eb276840e4c
     // before (report 36): ok\t2859\t32493b87c526f583

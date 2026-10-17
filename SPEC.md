@@ -187,3 +187,5 @@ affine scaling relates these to the subset centroids and their lifted heights.
 Predicate filters include the sums' errors; uncertain signs use exact
 expansions, with Morton-priority height perturbation on exact ties. This fixes
 issue #77 without changing the filtration-value contract (relative 2^-44).
+
+K-fold cover filtration retains finite cell radii above the historical bounding-box threshold. Eventual contractibility of the cover does not justify changing those values to Infinity.

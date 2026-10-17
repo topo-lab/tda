@@ -24818,7 +24818,7 @@
   },
   "kfold_k2": {
    "builder": "kfold",
-   "complex": "c63cb5093a855851c850fa44c7dbb191902b0e4761006de593a32b6bbb2692a6",
+   "complex": "a8d9d4f8f3ecbad05fb7502faf0ea5d06edebb780fc4153a53f9d87f0deb5bcc",
    "count": 1441,
    "fields": {
     "2": {
@@ -25024,19 +25024,19 @@
    },
    "facesAboveCofaces": 0,
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii above the historical clamp; exact feasible active-sphere evidence for this input. Simplex counts and persistence diagrams unchanged."
    },
    "before": {
     "builder": "kfold",
-    "complex": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
+    "complex": "c63cb5093a855851c850fa44c7dbb191902b0e4761006de593a32b6bbb2692a6",
     "count": 1441,
     "fields": {
      "2": {
       "twoCall": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25055,7 +25055,7 @@
       "pipeline": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25076,7 +25076,7 @@
       "twoCall": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25095,7 +25095,7 @@
       "pipeline": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25116,7 +25116,7 @@
       "twoCall": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25135,7 +25135,7 @@
       "pipeline": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25156,7 +25156,7 @@
       "twoCall": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25175,7 +25175,7 @@
       "pipeline": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25196,7 +25196,7 @@
       "twoCall": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25215,7 +25215,7 @@
       "pipeline": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
@@ -25233,7 +25233,219 @@
       }
      }
     },
-    "facesAboveCofaces": 0
+    "facesAboveCofaces": 0,
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    },
+    "before": {
+     "builder": "kfold",
+     "complex": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
+     "count": 1441,
+     "fields": {
+      "2": {
+       "twoCall": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "pipeline": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       }
+      },
+      "3": {
+       "twoCall": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "pipeline": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       }
+      },
+      "5": {
+       "twoCall": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "pipeline": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       }
+      },
+      "11": {
+       "twoCall": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "pipeline": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       }
+      },
+      "46337": {
+       "twoCall": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "pipeline": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       }
+      }
+     },
+     "facesAboveCofaces": 0
+    }
    }
   },
   "alpha_cloud": {

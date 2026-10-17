@@ -493,11 +493,8 @@ export interface KFoldCoverDiagnostics {
   topRhomboids: number;
   /**
    * Mosaic cells (vertices included) whose squared radius came out as
-   * `Infinity` because it exceeded `squaredRadiusBound`, counted over all
-   * radii, cells a cutoff removed included. Near-degenerate quadruples on
-   * lattice-like input have genuine but astronomically large circumspheres
-   * whose double value carries no usable digits; beyond the bound the k-fold
-   * cover is already one contractible blob, so no feature is lost.
+   * `Infinity` from overflow or dependent support, counted over all radii,
+   * including cells removed by a cutoff. Finite radii are never clipped.
    */
   clampedCells: number;
   /** Orientation tests that needed exact arithmetic to decide their sign. */
@@ -512,7 +509,7 @@ export interface KFoldCoverDiagnostics {
    * throws rather than run the exact path.
    */
   usedExactFallback: boolean;
-  /** 4 · (bounding-box diagonal)². */
+  /** Historical clipping threshold, 4 · (bounding-box diagonal)²; informational only. */
   squaredRadiusBound: number;
 }
 

@@ -631,9 +631,10 @@ struct Outcome {
     /// Values whose R_k is a double, and how many of them the builder hit.
     representable: usize,
     representable_hit: usize,
-    /// Values clamped to +inf (R_k above the bound) and wrongly clamped.
+    /// Non-finite values where the exact lattice radius is finite.
     clamped: usize,
     wrongly_clamped: usize,
+    value_errors: usize,
     /// The worst value: (simplex, builder's value, R_k as num/den).
     worst: Option<(Vec<i32>, f64, u128, u128, u64)>,
     /// The largest distance in ulps per distinct `R_k` (`num/den`, in the
@@ -659,6 +660,7 @@ impl Outcome {
             && self.not_pure == 0
             && self.euler == 1
             && self.wrongly_clamped == 0
+            && self.value_errors == 0
     }
 }
 
@@ -750,12 +752,16 @@ fn compare_built(cloud: &Cloud, k: usize, built: &KFoldCover) -> Outcome {
         };
         let r = to_original(r);
         let value = built.values[s];
+        let exact_value = exact_reference::Val::Fin(
+            num_bigint::BigInt::from(r.num),
+            num_bigint::BigInt::from(r.den),
+        );
+        if !exact_reference::within_contract(&exact_value, value) {
+            out.value_errors += 1;
+        }
         if value == f64::INFINITY {
             out.clamped += 1;
-            let bound = built.diagnostics.squared_radius_bound;
-            if (r.num as f64 / r.den as f64) < bound * (1.0 - 1e-9) {
-                out.wrongly_clamped += 1;
-            }
+            out.wrongly_clamped += 1;
             continue;
         }
         let (nearest, exact) = round_frac(r);
@@ -1011,7 +1017,7 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
     h.sort();
     format!(
         "{name} k={k}: {} simplices; extra {:?} missing {:?} outside {} flat {} unfilled {:?} \
-         not_closed {} not_pure {} euler {} overlapping {} unmatched {} clamped {} (wrong {}); ulps {:?}; representable {}/{}; worst {:?}",
+         not_closed {} not_pure {} euler {} overlapping {} unmatched {} clamped {} (wrong {}); accuracy_errors {}; ulps {:?}; representable {}/{}; worst {:?}",
         o.simplices,
         o.extra_vertices,
         o.missing_vertices,
@@ -1025,6 +1031,7 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
         o.unmatched.len(),
         o.clamped,
         o.wrongly_clamped,
+        o.value_errors,
         h,
         o.representable_hit,
         o.representable,
@@ -1609,5 +1616,350 @@ fn rerecorded_integer_clouds_are_the_exact_mosaic() {
             "{}",
             describe(&format!("recorded {cloud}"), 1, &o)
         );
+    }
+}
+
+/// Arbitrary binary64 coordinates need BigInt rather than the lattice
+/// checker's i128. Enumerate the same candidate spheres and exact signs.
+fn check_binary64_radii(coords: &[f64], k: usize) {
+    let rows: Vec<[f64; 4]> = coords
+        .chunks_exact(3)
+        .map(|p| [p[0], p[1], p[2], 0.0])
+        .collect();
+    let e = exact_reference::grid_of(&rows);
+    let p: Vec<_> = rows.iter().map(|r| exact_reference::ipt(r, e)).collect();
+    let mut spheres = Vec::new();
+    for mask in 1u128..1u128 << p.len() {
+        if mask.count_ones() > 4 {
+            continue;
+        }
+        let active: Vec<_> = bits(mask).iter().map(|&i| &p[i]).collect();
+        if let Some(s) = exact_reference::sphere(&active) {
+            let (mut inside, mut on) = (0u128, 0u128);
+            for (i, q) in p.iter().enumerate() {
+                match s.power_sign(q) {
+                    -1 => inside |= 1 << i,
+                    0 => on |= 1 << i,
+                    _ => {}
+                }
+            }
+            spheres.push((inside, on, s.value().times_pow2(2 * e)));
+        }
+    }
+    let built = kfold_cover_complex_3d(coords, k as i32, f64::INFINITY, 3).unwrap();
+    for s in 0..built.len() {
+        let mut intersection = (1u128 << p.len()) - 1;
+        let mut union = 0;
+        for &v in &built.vertices[built.offsets[s] as usize..built.offsets[s + 1] as usize] {
+            let mask = built.mosaic_vertices[v as usize * k..(v as usize + 1) * k]
+                .iter()
+                .fold(0u128, |a, &i| a | 1 << i);
+            intersection &= mask;
+            union |= mask;
+        }
+        let exact = spheres
+            .iter()
+            .filter(|(i, o, _)| i & !intersection == 0 && union & !(i | o) == 0)
+            .map(|(_, _, r)| r)
+            .min_by(|a, b| a.cmp(b))
+            .expect("feasible exact sphere");
+        assert!(
+            exact_reference::within_contract(exact, built.values[s]),
+            "k={k} simplex {s}: {} versus {}",
+            built.values[s],
+            exact.round()
+        );
+    }
+}
+
+fn nonconvex_upstream_cluster(k: usize) {
+    let coords = [
+        0., 0., 3., 0., -1.5, -1.8, -0.07, 3.67, -2.03, -2.37, 3.08, 2.49, 2.32, 4.37, 0.4, 0.,
+        -1.5, 0.,
+    ];
+    check_binary64_radii(&coords, k);
+}
+
+#[test]
+fn nonconvex_upstream_k2() {
+    nonconvex_upstream_cluster(2);
+}
+#[test]
+fn nonconvex_upstream_k3() {
+    nonconvex_upstream_cluster(3);
+}
+
+#[test]
+fn random_nonconvex_small_clusters_match_exact_mosaics() {
+    let (mut answered, mut formerly_clipped, mut affected_builds) = (0, 0, 0);
+    let (mut values, mut max_ulps) = (0, 0);
+    for seed in 1..=100u64 {
+        let mut state = seed;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % 15) as f64 - 7.
+        };
+        let mut coords = vec![
+            -32., 0., 0., 32., 0., 0., 0., -32., 0., 0., 32., 0., 0., 0., -32., 0., 0., 32.,
+        ];
+        for x in &mut coords {
+            *x += next();
+        }
+        coords.extend([next(), next(), next()]);
+        for k in 2..=4 {
+            let o = compare(&coords, k);
+            if o.refused.is_none() {
+                answered += 1;
+                values += o.simplices;
+                max_ulps = max_ulps.max(o.max_ulps());
+                assert!(
+                    o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+                    "{}",
+                    describe(&format!("nonconvex {seed}"), k, &o)
+                );
+                let c = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+                let clipped = c
+                    .values
+                    .iter()
+                    .filter(|&&v| v.is_finite() && v > c.diagnostics.squared_radius_bound)
+                    .count();
+                if clipped > 0 {
+                    affected_builds += 1;
+                    formerly_clipped += clipped;
+                    println!("formerly clipped seed={seed} k={k} values={clipped}");
+                }
+            }
+        }
+    }
+    println!("nonconvex random: answered={answered}/300 affected_builds={affected_builds} formerly_clipped_values={formerly_clipped}");
+    println!("random exact values={values} max_ulps={max_ulps}");
+    assert!(answered > 250);
+    assert!(formerly_clipped > 0);
+}
+
+/// Exact evidence for the deliberate fixture re-records. Candidate active
+/// supports come from the on-sets of top cells above the old threshold;
+/// every subset is projected in exact arithmetic and tested against all
+/// original input points. Unchanged values use the existing oracle tests.
+fn audit_restored_fixture_radii(only_regression: bool) {
+    use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
+    let mut checked = 0;
+    let texts = if let Ok(path) = std::env::var("KFOLD_EXTRA_EVIDENCE") {
+        vec![std::fs::read_to_string(path).unwrap()]
+    } else {
+        vec![
+            include_str!("fixtures/kfold/cpp_builder.tsv").to_string(),
+            include_str!("fixtures/kfold/cpp_native_extra.tsv").to_string(),
+        ]
+    };
+    for text in texts {
+        let mut clouds = HashMap::new();
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<_> = line.split('\t').collect();
+            if f[0] == "cloud" {
+                clouds.insert(
+                    f[1].to_string(),
+                    f.get(3)
+                        .unwrap_or(&"")
+                        .split_whitespace()
+                        .map(|s| f64::from_bits(u64::from_str_radix(s, 16).unwrap()))
+                        .collect::<Vec<_>>(),
+                );
+            } else if f[0] == "build" {
+                if only_regression && (f[1] != "45" || f[2] != "2") {
+                    continue;
+                }
+                let coords = &clouds[f[1]];
+                let order: i32 = f[2].parse().unwrap();
+                if order < 1 {
+                    continue;
+                }
+                let k = order as usize;
+                let cutoff = f64::from_bits(u64::from_str_radix(f[3], 16).unwrap());
+                let cap = f[4].parse().unwrap();
+                let c = if f[5] == "1" {
+                    kfold_cover_complex_3d_brute_force(coords, k as i32, cutoff, cap)
+                } else {
+                    kfold_cover_complex_3d_with_cap(
+                        coords,
+                        k as i32,
+                        cutoff,
+                        cap,
+                        f[6].parse().unwrap(),
+                    )
+                };
+                let Ok(c) = c else { continue };
+                let bound = c.diagnostics.squared_radius_bound;
+                if !c.values.iter().any(|&v| v.is_finite() && v > bound) {
+                    continue;
+                }
+                // Rebuild without a dimension cap/cutoff to recover all top supports.
+                let full = kfold_cover_complex_3d_with_cap(
+                    coords,
+                    k as i32,
+                    f64::INFINITY,
+                    3,
+                    f[6].parse().unwrap(),
+                )
+                .unwrap();
+                let labels = |c: &KFoldCover, s: usize| {
+                    let mut intersection: Option<HashSet<i32>> = None;
+                    let mut union = HashSet::new();
+                    for &v in &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] {
+                        let label: HashSet<_> = c.mosaic_vertices
+                            [v as usize * k..(v as usize + 1) * k]
+                            .iter()
+                            .copied()
+                            .collect();
+                        union.extend(&label);
+                        intersection =
+                            Some(intersection.map_or(label.clone(), |a| {
+                                a.intersection(&label).copied().collect()
+                            }));
+                    }
+                    (intersection.unwrap(), union)
+                };
+                let mut supports = HashSet::new();
+                for s in 0..full.len() {
+                    if full.values[s] <= bound || full.offsets[s + 1] - full.offsets[s] != 4 {
+                        continue;
+                    }
+                    let (inside, union) = labels(&full, s);
+                    let on: Vec<_> = union.difference(&inside).copied().collect();
+                    for mask in 1usize..1usize << on.len() {
+                        if mask.count_ones() > 4 {
+                            continue;
+                        }
+                        let mut active: Vec<_> = on
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| mask >> i & 1 == 1)
+                            .map(|(_, &v)| v)
+                            .collect();
+                        active.sort_unstable();
+                        supports.insert(active);
+                    }
+                }
+                let rows: Vec<_> = coords
+                    .chunks_exact(3)
+                    .map(|p| [p[0], p[1], p[2], 0.])
+                    .collect();
+                let e = exact_reference::grid_of(&rows);
+                let pts: Vec<_> = rows.iter().map(|r| exact_reference::ipt(r, e)).collect();
+                let mut candidates = Vec::new();
+                for support in supports {
+                    let active: Vec<_> = support.iter().map(|&v| &pts[v as usize]).collect();
+                    if let Some(sphere) = exact_reference::sphere(&active) {
+                        let value = sphere.value().times_pow2(2 * e);
+                        let wps: Vec<_> = support
+                            .iter()
+                            .map(|&v| tda_core::geometry::power_sphere::WeightedPoint {
+                                p: rows[v as usize][..3].try_into().unwrap(),
+                                w: 0.,
+                            })
+                            .collect();
+                        let production = tda_core::geometry::power_sphere::power_sphere(&wps)
+                            .unwrap()
+                            .r2;
+                        assert!(
+                            exact_reference::within_contract(&value, production),
+                            "SUPPORT cloud={} support={support:?} production={production} exact={}",
+                            f[1],
+                            value.round()
+                        );
+                        if value.round() <= bound {
+                            continue;
+                        }
+                        let mut inside = HashSet::new();
+                        let mut covered = HashSet::new();
+                        for (v, p) in pts.iter().enumerate() {
+                            let sign = sphere.power_sign(p);
+                            if sign < 0 {
+                                inside.insert(v as i32);
+                            }
+                            if sign <= 0 {
+                                covered.insert(v as i32);
+                            }
+                        }
+                        candidates.push((inside, covered, value));
+                    }
+                }
+                let mut count = 0;
+                for s in 0..c.len() {
+                    let got = c.values[s];
+                    if !got.is_finite() || got <= bound {
+                        continue;
+                    }
+                    let (i, u) = labels(&c, s);
+                    let exact = candidates
+                        .iter()
+                        .filter(|(inside, covered, _)| inside.is_subset(&i) && u.is_subset(covered))
+                        .map(|(_, _, r)| r)
+                        .min_by(|a, b| a.cmp(b))
+                        .expect("exact feasible support for restored radius");
+                    if !exact_reference::within_contract(exact, got) {
+                        let closest = candidates
+                            .iter()
+                            .min_by(|a, b| {
+                                (a.2.round() - got)
+                                    .abs()
+                                    .total_cmp(&(b.2.round() - got).abs())
+                            })
+                            .unwrap();
+                        println!(
+                            "FAIL labels i={i:?} u={u:?} closest={} inside={:?} covered={:?}",
+                            closest.2.round(),
+                            closest.0,
+                            closest.1
+                        );
+                    }
+                    assert!(
+                        exact_reference::within_contract(exact, got),
+                        "cloud {} k={k} simplex {s}: {got} exact {}",
+                        f[1],
+                        exact.round()
+                    );
+                    count += 1;
+                }
+                checked += count;
+                println!(
+                    "RESTORED cloud={} k={k} label={} values={count}",
+                    f[1], f[7]
+                );
+            }
+        }
+    }
+    println!("restored exact values checked={checked}");
+    assert!(checked > 0);
+}
+
+#[test]
+fn large_radius_fcc_intervals_obey_exact_inside_constraints() {
+    audit_restored_fixture_radii(true);
+}
+
+#[test]
+#[ignore = "re-record evidence over both native fixture corpora"]
+fn restored_fixture_radii_have_exact_feasible_supports() {
+    audit_restored_fixture_radii(false);
+}
+
+#[test]
+fn local_nearly_collinear_clusters_have_exact_radii() {
+    for seed in 1..=32 {
+        let t = seed as f64;
+        let mut coords = vec![-1., -1., -1., 1., -1., 1., -1., 1., 1., 1., 1., -1.];
+        for p in [[0., 0., 0.], [1., 2., 3.], [2., 4., 6.], [1., -1., 2.]] {
+            coords.extend([
+                0.5 + p[0] * 1e-8,
+                0.5 + p[1] * 1e-8 + t * 1e-16,
+                0.5 + p[2] * 1e-8 + t * t * 1e-16,
+            ]);
+        }
+        for k in [1, 2, 3] {
+            check_binary64_radii(&coords, k);
+        }
     }
 }
