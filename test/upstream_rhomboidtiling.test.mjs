@@ -44,7 +44,7 @@ test('rhomboidtiling upstream - 3D toy example order k=1', () => {
     const actual = byKey.get(k);
     const diff = Math.abs(actual - expectedSimplex.filtration);
     assert.ok(
-      diff <= c.tolerance,
+      diff <= 2 ** -44 * Math.abs(expectedSimplex.filtration),
       `Filtration mismatch on ${k}: got ${actual}, expected ${expectedSimplex.filtration}`
     );
   }
@@ -72,7 +72,7 @@ test('rhomboidtiling upstream - 3D toy example order k=2', () => {
     assert.notStrictEqual(expected, undefined, `Unexpected mosaic vertex ${subsetKey}`);
     const diff = Math.abs(s.filtration - expected);
     assert.ok(
-      diff <= c.tolerance,
+      diff <= 2 ** -44 * Math.abs(expected),
       `Vertex ${subsetKey} filtration mismatch: got ${s.filtration}, expected ${expected}`
     );
   }
@@ -93,14 +93,14 @@ test('rhomboidtiling upstream - 3D toy example order k=2', () => {
   const e1 = findSimplex([[0, 1], [0, 4]]);
   assert.ok(e1, 'Missing edge {0,1}-{0,4}');
   assert.ok(
-    Math.abs(e1.filtration - c.expected_edge_filtrations['0,1|0,4']) <= c.tolerance,
+    Math.abs(e1.filtration - c.expected_edge_filtrations['0,1|0,4']) <= 2 ** -44 * Math.abs(c.expected_edge_filtrations['0,1|0,4']),
     `Edge {0,1}-{0,4} mismatch: got ${e1.filtration}, expected ${c.expected_edge_filtrations['0,1|0,4']}`
   );
 
   const e2 = findSimplex([[0, 2], [0, 4]]);
   assert.ok(e2, 'Missing edge {0,2}-{0,4}');
   assert.ok(
-    Math.abs(e2.filtration - c.expected_edge_filtrations['0,2|0,4']) <= c.tolerance,
+    Math.abs(e2.filtration - c.expected_edge_filtrations['0,2|0,4']) <= 2 ** -44 * Math.abs(c.expected_edge_filtrations['0,2|0,4']),
     `Edge {0,2}-{0,4} mismatch: got ${e2.filtration}, expected ${c.expected_edge_filtrations['0,2|0,4']}`
   );
 });
@@ -122,7 +122,7 @@ test('rhomboidtiling upstream - minimal noncritical 3D example order k=1', () =>
     const actual = byKey.get(k);
     const diff = Math.abs(actual - expectedSimplex.filtration);
     assert.ok(
-      diff <= c.tolerance,
+      diff <= 2 ** -44 * Math.abs(expectedSimplex.filtration),
       `Filtration mismatch on ${k}: got ${actual}, expected ${expectedSimplex.filtration}`
     );
   }
@@ -151,7 +151,10 @@ test('rhomboidtiling upstream - non-convex cluster order k=2', () => {
       const facet = s.vertices.filter((_, i) => i !== skip);
       const f = byKey.get(key(facet));
       assert.notStrictEqual(f, undefined, 'complex is not closed under faces');
-      assert.ok(f <= s.filtration + 1e-12, 'filtration is not monotone');
+      assert.ok(f <= s.filtration + 2 ** -44 * Math.abs(s.filtration), 'filtration is not monotone');
     }
   }
 });
+
+import { registerObservations } from './upstream_observed_helpers.mjs';
+registerObservations('rhomboidtiling');

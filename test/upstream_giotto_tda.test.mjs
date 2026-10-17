@@ -166,3 +166,6 @@ test('giotto-tda upstream - bottleneck amplitudes', () => {
   assert.ok(Math.abs(d2H0 - c.diagram_2.expected_h0_ampl) <= tol);
   assert.ok(Math.abs(d2H1 - c.diagram_2.expected_h1_ampl) <= tol);
 });
+
+import { registerObservations } from './upstream_observed_helpers.mjs';
+registerObservations('giotto_tda');

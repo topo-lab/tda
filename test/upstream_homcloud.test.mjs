@@ -129,3 +129,6 @@ test('HomCloud upstream - tetrahedron boundary optimal 1-cycle', () => {
     sortSimplices(c.expected_cycle.volumeSimplices)
   );
 });
+
+import { registerObservations } from './upstream_observed_helpers.mjs';
+registerObservations('homcloud');

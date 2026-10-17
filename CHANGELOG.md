@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: expanded upstream TDA numerical fixtures (2026-10-17)
+
+Expand all nine upstream-library manifests with per-case provenance, installed
+oracle outputs, source inventories and explicit exclusions. Replay Ripser,
+CubicalRipser 2D/3D, PHAT, Dionysus zigzag, Hera distances, persim, HomCloud,
+giotto-tda and exact-CGAL rhomboid data through public APIs. Pin seven known
+difference records, including finite k-fold radii independently certified with
+rational arithmetic. Geometry checks retain the 2^-44 relative contract.
+Research scripts and environments live outside the product repository. Engine
+code is unchanged; source-by-source conversion remains explicitly partial.
+
 ### Added: GUDHI release fixture harvest (2026-10-17)
 
 Data-only GUDHI 3.13.0 fixtures exercise 1,011 public API cases across

@@ -240,7 +240,9 @@
         "filtration": 116.28
       }
     ],
-    "tolerance": 1e-09
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
   },
   "toy_example_k2": {
     "description": "5-point toy example from tests_3d.cpp under order k=2",
@@ -324,7 +326,9 @@
       "topRhomboids": 5,
       "octahedra": 3
     },
-    "tolerance": 1e-09
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
   },
   "noncritical_minimal_k1": {
     "description": "4-point minimal noncritical rhomboid test from tests_3d.cpp under order k=1",
@@ -452,7 +456,9 @@
         "filtration": 12.75
       }
     ],
-    "tolerance": 1e-09
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
   },
   "non_convex_cluster_k2": {
     "description": "6-point non-convex cluster test from tests_3d.cpp under order k=2",
@@ -477,6 +483,9 @@
       0.0
     ],
     "k": 2,
-    "expected_top_dimension": 3
+    "expected_top_dimension": 3,
+    "tolerance": 5.684341886080802e-14,
+    "tolerance_kind": "relative",
+    "tolerance_reason": "Public k-fold value contract, exact zero."
   }
 }
