@@ -52,7 +52,7 @@ const entry = {
   },
   pairs: {},
   rerecorded: { from: builtFrom, reason },
-  before: old.before ?? old,
+  before: old,
 };
 for (const field of c.fields) {
   const t = triplets(api.alphaPersistence(cloud, { ...opts, coeff: field }));

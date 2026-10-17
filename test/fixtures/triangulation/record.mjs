@@ -100,7 +100,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const oracle = JSON.parse(readFileSync(ORACLE, 'utf8'));
     const c = all.find((x) => x.name === name);
     if (!c || !oracle.cases[name]) throw new Error(`no case ${name}`);
-    const before = oracle.cases[name].before ?? oracle.cases[name];
+    const before = oracle.cases[name];
     const now = record(api, c);
     // The test then requires the recorded diagram to be the old one.
     const diagramUnchanged = before.stable && now.stable && JSON.stringify(now.pairs) === JSON.stringify(before.pairs);

@@ -7,8 +7,8 @@
 //       builder.
 //   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>" --rerecord "<reason>" <case>...
 //       records the named cases again, when the C++ builder's result changed
-//       on purpose; the old entry stays under `before` (an earlier `before`
-//       is kept), the build and the reason under `rerecorded`. Nothing else
+//       on purpose; the old entry stays under `before` (an entry re-recorded
+//       before is nested whole), the build and the reason under `rerecorded`. Nothing else
 //       in oracle.json changes. Until 2026-10-16 the dist was a build with
 //       the C++ builder; since the module is Rust only, a case the Rust
 //       builder changes on purpose is re-recorded from its own build, with
@@ -159,7 +159,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const c = cases().find((x) => x.name === name);
       const old = oracle.cases[name];
       if (!c || !old) throw new Error(`no case ${name}`);
-      oracle.cases[name] = { ...record(api, call, c), rerecorded: { from: builtFrom, reason }, before: old.before ?? old };
+      oracle.cases[name] = { ...record(api, call, c), rerecorded: { from: builtFrom, reason }, before: old };
     }
     writeFileSync(ORACLE, `${JSON.stringify(oracle, null, 1)}\n`);
     console.log(`re-recorded ${names.length}: ${names.join('; ')}`);
