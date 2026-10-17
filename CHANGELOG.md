@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: GUDHI release fixture harvest (2026-10-17)
+
+Data-only GUDHI 3.13.0 fixtures exercise 1,011 public API cases across
+complexes, persistence, zigzag, distances and representations, including
+45 cases retaining numerical C++ assertions. The manifest records 37
+out-of-scope inputs, six known differences, and a disposition for each of
+585 source files. Exact rational analyses certify four bottleneck rounding
+differences. Harvest infrastructure lives outside the package repository;
+tests use only package fixtures and the public API. Engine code is unchanged.
+Coverage remains partial, with unconverted sources and assertions explicit.
+
 ### Fixed: exact k-fold centring and level sites (2026-10-17)
 
 Fixes #77. The builder translates only when coordinate differences preserve
