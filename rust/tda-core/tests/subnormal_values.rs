@@ -245,3 +245,66 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
         failures[..failures.len().min(10)].join("\n")
     );
 }
+
+/// No value is NaN, on any input the builders accept (report 33). Until
+/// 2026-10-17 the power sphere's arithmetic overflowed to NaN on huge
+/// weights or coordinates (weights near 2^1022, coordinates near 1e154),
+/// and every alpha entry point refused such input; now each value is the
+/// power sphere's (finite, or the nearest double: `+-inf` beyond the range,
+/// `+inf` without a sphere), a vertex's `-w`, or a minimum, maximum or copy
+/// of those. Checked over clouds from 2^-1000 to 2^1000 with weights up to
+/// the largest doubles; a refusal (the triangulation's range checks) is
+/// allowed, a NaN is not.
+#[test]
+fn no_value_is_nan_on_extreme_inputs() {
+    let mut rng = Rng(0x0BAD_F00D);
+    let (mut built, mut refused, mut infinite) = (0usize, 0usize, 0usize);
+    for trial in 0..400usize {
+        let e = -1000 + (trial % 41) as i32 * 50;
+        let s = pow2(e);
+        let n = 5 + trial % 20;
+        let heavy = trial % 3;
+        let rows: Vec<f64> = (0..n)
+            .flat_map(|i| {
+                let w = match heavy {
+                    0 => 0.0,
+                    1 => s * s * rng.unit(),
+                    // One site with a weight near the largest double.
+                    _ if i == 0 => f64::MAX * (0.25 + 0.75 * rng.unit()),
+                    _ => 0.0,
+                };
+                [
+                    s * rng.unit(),
+                    s * rng.unit(),
+                    s * rng.unit(),
+                    if w.is_finite() { w } else { 0.0 },
+                ]
+            })
+            .collect();
+        match weighted_alpha_filtration(&rows) {
+            Ok(f) => {
+                built += 1;
+                for d in 0..=f.dimension.max(0) as usize {
+                    for &v in &f.values[d] {
+                        assert!(!v.is_nan(), "trial {trial}: alpha value NaN");
+                        infinite += v.is_infinite() as usize;
+                    }
+                }
+            }
+            Err(_) => refused += 1,
+        }
+        if heavy == 0 && n >= 6 {
+            let coords: Vec<f64> = rows.chunks(4).flat_map(|r| [r[0], r[1], r[2]]).collect();
+            for k in 1..=2 {
+                if let Ok(c) = kfold_cover_complex_3d(&coords, k, f64::INFINITY, 3) {
+                    assert!(
+                        c.values.iter().all(|v| !v.is_nan()),
+                        "trial {trial} k={k}: k-fold NaN"
+                    );
+                }
+            }
+        }
+    }
+    assert!(built > 300, "built {built}, refused {refused}");
+    assert!(infinite > 0, "no value beyond the range was reached");
+}

@@ -43,3 +43,28 @@ test('no value of either complex is NaN', () => {
     for (const v of cx.filtrations) assert.ok(!Number.isNaN(v));
   }
 });
+
+test('no value is NaN on the inputs that were refused for NaN values until 2026-10-17', () => {
+  // Coordinates near 1e154 (squared distances beyond the double range) and
+  // one weight near the largest double: the power sphere's arithmetic
+  // overflowed to NaN and every alpha entry point refused the input. The
+  // values are now the nearest doubles of the exact ones (+-Infinity
+  // beyond the range); F16 of alpha_oracle.test.mjs checks its own cases.
+  let x = 0x2545f491;
+  const unit = () => ((x = (x * 1103515245 + 12345) >>> 0) / 2 ** 32);
+  for (const [scale, heavy] of [[1e154, false], [3e153, false], [1, true], [1e-100, true]]) {
+    const n = 30;
+    const coords = Float64Array.from({ length: 3 * n }, () => scale * unit());
+    const weights = Float64Array.from({ length: n }, (_, i) => (heavy && i === 0 ? 3.9 * 2 ** 1022 : 0));
+    const cloudN = { coords, d: 3 };
+    const cx = tda.alphaComplex(cloudN, { weights });
+    assert.ok(cx.filtrations.length > 0);
+    for (const v of cx.filtrations) assert.ok(!Number.isNaN(v), `scale ${scale}`);
+    const p = tda.alphaPersistence(cloudN, { weights });
+    for (const pairs of p.pairs) for (const v of pairs) assert.ok(!Number.isNaN(v), `scale ${scale}: pairs`);
+    if (!heavy) {
+      const k = tda.kFoldCoverComplex(cloudN, { k: 2 });
+      for (const v of k.filtrations) assert.ok(!Number.isNaN(v), `scale ${scale}: k-fold`);
+    }
+  }
+});
