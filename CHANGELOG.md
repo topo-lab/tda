@@ -4,6 +4,15 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: exact k-fold centring and level sites (2026-10-17)
+
+Fixes #77. The builder translates only when coordinate differences preserve
+every input bit, and decides each level's geometry on exact subset sums and
+lifted heights. Near-degenerate inputs no longer silently acquire the mosaic
+of rounded coordinates. The 2^-44 filtration-value contract is unchanged.
+Re-recorded native and WASM fixtures keep their old outcomes under `before`;
+exact-reference, exact-enumeration and rhomboidtiling checks accompany them.
+
 ### Fixed: exact collinear alpha hull at extreme scales (2026-10-17)
 
 Rank-one weighted alpha hull predicates use exact integers outside the safe
@@ -18,16 +27,6 @@ include the Čech accuracy changes. The combined `dist/tda.wasm` is 1,489,455
 bytes; the installation size estimate is about 1.5 MB. Re-recorded fixtures
 keep the accuracy branch's entries under `before` or `# before`, with both
 exact triangulation and exact radius checks retained.
-
-### Known issue: the k-fold cover on some near-degenerate input (2026-10-17)
-
-The k-fold builder centres the cloud on a rounded centroid. On some
-near-degenerate input the complex is then not the input's order-k mosaic,
-with no refusal: seen at k = 3 and 4 on 18 integer points (GitHub issue #77;
-the ignored test `rounded_centring_is_not_the_mosaic` in
-`rust/tda-core/tests/kfold_exact_reference.rs`), not at k = 1 or 2, not on
-general-position input. The planned fix is exact centring. Documented in
-WASM_HONESTY.md and docs/NUMERICAL_CONTRACTS.md.
 
 ### Added: `flatTolerance`, opt-in flattening of nearly flat clouds (2026-10-17)
 

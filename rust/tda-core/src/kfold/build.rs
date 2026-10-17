@@ -286,16 +286,10 @@ pub(super) fn from_top_rhomboids(
     // Unassigned rhomboids are an anomaly (not in general position): they
     // take the smallest value among their cofaces, the count is reported.
     //
-    // With the builder's reading of zero side signs and exact centring no
-    // input has reached this pass (or the `m == 1` branch above): every
-    // corpus of the port, 8,453 builds aimed at it before 2026-10-17 (report
-    // 13, mutants M22 and M34) and 80,014 exactly centred builds after the
-    // exact lifted heights (report 34). Until 2026-10-17 the test-only strict
-    // reading of |A_on| = 4 reached both on lattices, through level
-    // triangulations that were not regular; it no longer does. One input
-    // reaches both through the rounded centring of `prepare_points` (tests.rs
-    // `m1_rhomboids_reached_through_the_rounded_centring`: 3 anomalies at
-    // k = 4, where the complex is not the input's mosaic). What is known:
+    // No valid exact build in the report 36 corpora reaches this pass.
+    // Its policy and the m=1 exclusion have independent mathematical unit
+    // tests (mutants M22 and M34), rather than a kill through rounded input.
+    // There is no equivalence claim for all valid degenerate inputs:
     // after the sweep only vertices and `m = 1` rhomboids with a non-empty
     // A_in can be unassigned (every other unassigned rhomboid is processed as
     // a maximum and takes a value). At k = 1 the latter cannot be kept, and a

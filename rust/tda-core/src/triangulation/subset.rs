@@ -2,7 +2,7 @@
 //! (sum p, j sum |p|^2): a positive affine scaling of the lifted mosaic.
 //! The k-fold range check puts input bits within 177 binary places; sums
 //! involve fewer than 2^32 terms. Degree-five expansion products therefore
-//! neither underflow (lowest bit >= -885) nor overflow (< 2^170).
+//! neither underflow (lowest bit >= -885) nor overflow (< 2^180).
 use super::expansion::Expansion as E;
 
 #[derive(Clone, Copy)]
@@ -150,6 +150,9 @@ impl SubsetSites {
     // It occurs frequently on higher-generation cells (parallelograms).
     fn dependent<const N: usize>(&self, ids: [u32; N]) -> bool {
         let mut cursor = [0usize; N];
+        // At most four elimination columns, with original entries in
+        // {-1,0,1}: even unreduced intermediate magnitudes stay below
+        // 2^16 (successive bounds 1,2,8,128), safely within i64.
         let mut basis = [[0i64; 4]; 4];
         let mut rank = 0;
         loop {

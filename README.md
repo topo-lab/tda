@@ -773,7 +773,11 @@ correct model is the order-k Delaunay mosaic, built level by level from a
 single order-1 weighted Delaunay triangulation per level (Edelsbrunner and
 Osang, *A Simple Algorithm for Higher-order Delaunay Mosaics and Alpha
 Shapes*, arXiv:2011.03617, Algorithm 1) over the package's exact 3D regular
-triangulation (Rust): no CGAL, no 4-dimensional triangulation.
+triangulation (Rust): no CGAL, no 4-dimensional triangulation. Translations
+preserve every input bit. Level sites use exact subset sums and exact lifted
+heights; expansion predicates decide signs that the floating-point filters
+cannot certify (2026-10-17, fixes #77). Filtration values retain the 2^-44
+relative accuracy contract in [NUMERICAL_CONTRACTS](docs/NUMERICAL_CONTRACTS.md).
 
 Vertex ids in the result index into `mosaicVertices`, **not** into the
 points: a vertex of the order-k mosaic stands for a k-subset of the input (the

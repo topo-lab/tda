@@ -1421,6 +1421,13 @@ fn survey() {
                 ""
             };
             println!("{tag}{}", describe(name, k, &o));
+            if o.refused.is_none() {
+                assert!(
+                    o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+                    "{}",
+                    describe(name, k, &o)
+                );
+            }
         }
     }
 }
@@ -1513,14 +1520,11 @@ fn overlapping_tetrahedra_are_rejected() {
     }
 }
 
-/// Known issue (GitHub issue #77, report 34 of rust-port-2026-10): the
-/// builder centres the cloud on a rounded centroid. These 18 integer points
-/// (centroid (-20, 3, -25) / 18, not a double) give at k = 3 and k = 4 a
-/// complex that is not the input's order-k mosaic, with no refusal: at
-/// k = 4, 5 vertices that are not the mosaic's, 190 simplices outside every
-/// cell and 48 flat ones; at k = 3, 12 outside and 4 flat. The same points
-/// times 9 (exact centring) give the mosaic. The planned fix is exact
-/// centring; this test is its red test. Run with `--ignored`.
+/// Issue #77 (report 34): rounded centring silently changed the order-k
+/// mosaic of these 18 integer points. On 5cbd4c5e: at k=3, 12 out-of-cell
+/// and 4 flat simplices; at k=4, 5 extra vertices, 190 out-of-cell and 48
+/// flat simplices, and a radius 2.25 instead of 2.43. Exact translation and
+/// exact subset lifts (report 36) must give the input's mosaic and radii.
 #[test]
 fn rounded_centring_is_not_the_mosaic() {
     let rows: [[i32; 3]; 18] = [

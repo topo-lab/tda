@@ -103,17 +103,16 @@ that was always on before report 34, not its values (another frame).
 Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
 exact complex of the projected rows, regular in exact arithmetic).
 
-Known issue, k-fold cover (GitHub issue #77). The builder centres the cloud
-on a rounded centroid before the level sweep. On some near-degenerate input
-the complex is then not the input's order-k mosaic, and nothing is refused:
-the 18 integer points of `kfold::tests::m1_rhomboids_reached_through_the_rounded_centring`
-give, at k = 3 and k = 4, simplices outside every cell of the mosaic, flat
-simplices and (k = 4) vertices that are not the mosaic's, checked against
-`rust/tda-core/tests/kfold_exact_reference.rs` (the ignored test
-`rounded_centring_is_not_the_mosaic` is the reproducer; report 34 of
-rust-port-2026-10 has the details). It was not seen at k = 1 or 2, on
-general-position input, or when the centring is exact (the same points
-times 9). The planned fix is exact centring.
+K-fold combinatorics (2026-10-17, report 36; fixes #77). A translation is
+used only if every coordinate difference is exact; otherwise the builder
+uses a coarser exact translation or the uncentred input. Each order-j site
+is represented by `(sum p, j sum |p|^2)` in the lifted space, an exact
+positive affine scaling of `(sum p / j, sum |p|^2 / j)`. Filters with input
+rounding bounds, exact subset-incidence identities and expansion determinants
+decide orientations and lifted signs. The active test
+`rounded_centring_is_not_the_mosaic` checks the original 18 integer points,
+three one-point deletions, and translated/scaled variants at k = 3 and 4.
+The filtration-value contract above is unchanged.
 
 Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
 in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's

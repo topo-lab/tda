@@ -45,15 +45,12 @@
 //!
 //! 0. The output is a function of the input: the triangulation breaks ties
 //!    by a symbolic perturbation with the Morton rank as priority.
-//! 1. Triangulation combinatorics are exact, but on the lifted sites
-//!    computed in double. A cloud cospherical to within about 1e-10 has
-//!    order-j cells below what those sites resolve; the triangulation then
-//!    reports a site redundant, the sweep's `Del_j` is wrong, and the build
-//!    decides with exact signs on the input points instead: an exact zero
-//!    in-sphere sign (five exactly cospherical points) is refused (the
-//!    mosaic is not unique); otherwise the exact enumeration (O(n^5), at most
-//!    [`EXACT_FALLBACK_MAX_POINTS`] points) is returned with
-//!    `used_exact_fallback`; above the cap the build refuses.
+//! 1. Translations preserve every input bit, and level coordinates and
+//!    lifted heights are exact subset sums (report 36, issue #77).
+//!    If a level reports redundant sites, the exact enumeration decides:
+//!    a relevant zero in-sphere sign is refused; otherwise its mosaic is
+//!    returned with `used_exact_fallback`. The enumeration is O(n^5), at
+//!    most [`EXACT_FALLBACK_MAX_POINTS`] points; above the cap we refuse.
 //!    The exact enumeration also decides, for k >= 2, when the sweep's own
 //!    cells show exact degeneracy (since 2026-10-16): a first-generation
 //!    cell whose `A_on` is coplanar or whose `A_in` is not strictly inside
@@ -451,7 +448,7 @@ pub(crate) fn scalbn(x: f64, n: i32) -> f64 {
     y * pow2(n)
 }
 
-/// Centres the cloud (summed in index order) and refuses input outside the
+/// Translates the cloud without rounding and refuses input outside the
 /// exact signs' range, not genuinely 3-dimensional, or repeating a point.
 /// Returns the centred coordinates times `2^-e`, with `e` the exponent of the
 /// largest centred magnitude (so that magnitude lies in [1, 2)), the number
