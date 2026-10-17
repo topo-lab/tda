@@ -1001,8 +1001,8 @@ fn side_test_ties_four_off_the_lattice() {
 /// mutant M34 of report 13 (processing them as interval maxima); those
 /// rhomboids came from level triangulations that the rounded lifted heights
 /// made not regular. With the exact heights (report 34) the sweep's
-/// rhomboids give no anomaly under either reading, and M34 survives (no
-/// input is known that reaches that branch).
+/// rhomboids give no anomaly under either reading; M34 is killed by
+/// `m1_rhomboids_reached_through_the_rounded_centring`.
 const M1_ANOMALIES: [f64; 21] = [
     2.0, 4.0, 1.0, 2.0, 2.0, 0.0, 1.0, 4.0, 1.0, 0.0, 4.0, 2.0, 1.0, 0.0, 1.0, 2.0, 2.0, 2.0, 1.0,
     0.0, 2.0,
@@ -1050,6 +1050,72 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
         (&strict4.vertices, &strict4.offsets),
         (&built.vertices, &built.offsets)
     );
+}
+
+/// 18 integer points (8 on the sphere |p|^2 = 81; points 10, 12, 16 and 17
+/// on the plane x = -6) whose centroid, (-20, 3, -25) / 18, is not a double:
+/// `prepare_points` centres them on the rounded centroid, and the centred
+/// coordinates round. At k = 4 the level sweep reports a redundant site and
+/// the exact enumeration answers, on those coordinates; its rhomboids leave
+/// the `m = 1` rhomboid ({6, 16, 17}, {10}) out of every interval (one of 3
+/// interval anomalies, with the builder's reading of zero side signs). The
+/// anomaly pass gives every cell the smallest value of its cofaces. Mutant
+/// M34 of report 13 (processing such rhomboids as interval maxima) gives the
+/// rhomboid its one-point sphere, radius 0, and with it the mosaic vertex
+/// {6, 10, 16, 17}: a value of -0 for 4 distinct points, which no k >= 2
+/// complex can have (every simplex's sphere encloses k distinct points).
+/// Mutant M22 (the anomaly pass taking the largest coface value) moves 5,047
+/// values, among them two checked against the definition below.
+///
+/// The complex is not the order-4 mosaic of the input:
+/// `tests/kfold_exact_reference.rs` finds 5 vertices that are not, 190
+/// simplices outside every cell and 48 flat ones (the same on d95f2220,
+/// whose level sweep fell back here too); at k = 3 (no anomaly), 12 outside
+/// and 4 flat (28 and 9 on d95f2220).
+/// That is the rounded centring (report 34, open risk 2), and the same
+/// points times 9 (exact centring) build the exact mosaic at k = 1 to 4 with
+/// no anomaly. So this pins only the anomaly pass's contract; when the
+/// centring becomes exact, M34 needs another input. With exact centring no
+/// input has reached the branch: 80,014 exactly centred builds of integer
+/// shells and axis-aligned planes and lines at k = 2 to 5 (report 34), and
+/// none since 2026-10-17 has reached the anomaly pass either.
+const M34_ROUNDED_CENTRING: [f64; 54] = [
+    -3.0, 6.0, -6.0, 4.0, 1.0, 8.0, -3.0, -6.0, 6.0, 4.0, -7.0, -4.0, 7.0, 4.0, -4.0, -4.0, 1.0,
+    -8.0, -4.0, 8.0, -1.0, -1.0, -4.0, 8.0, 1.0, -4.0, 5.0, 1.0, 2.0, 3.0, -6.0, 4.0, -5.0, -3.0,
+    -6.0, -5.0, -6.0, -11.0, -19.0, 13.0, -14.0, 4.0, -5.0, 6.0, -3.0, -3.0, 10.0, 1.0, -6.0, 6.0,
+    -2.0, -6.0, 7.0, -3.0,
+];
+
+#[test]
+fn m1_rhomboids_reached_through_the_rounded_centring() {
+    let c = kfold_cover_complex_3d(&M34_ROUNDED_CENTRING, 4, f64::INFINITY, 3).unwrap();
+    assert!(c.diagnostics.used_exact_fallback);
+    assert_eq!(c.diagnostics.interval_anomalies, 3);
+    let vertex = (0..c.num_mosaic_vertices())
+        .find(|&v| c.mosaic_vertices[4 * v..4 * v + 4] == [6, 10, 16, 17])
+        .unwrap() as i32;
+    let s = (0..c.len())
+        .find(|&s| c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == [vertex])
+        .unwrap();
+    assert!(c.values[s] > 0.0, "{}", c.values[s]);
+    let non_positive = c.values.iter().filter(|&&v| !(v > 0.0)).count();
+    assert_eq!(non_positive, 0);
+    // Two vertices of the input's mosaic, at the doubles nearest to their
+    // exact R_4 (5401303/2888 and 254331/3364, from the definition): the
+    // anomaly pass lowers values to the smallest coface's, and mutant M22
+    // (the largest) raises these to 5065.95... and 4457.47...
+    for (q, r) in [
+        ([0, 1, 3, 4], 1870.2572714681442),
+        ([0, 1, 4, 9], 75.60374554102259),
+    ] {
+        let v = (0..c.num_mosaic_vertices())
+            .find(|&v| c.mosaic_vertices[4 * v..4 * v + 4] == q)
+            .unwrap() as i32;
+        let s = (0..c.len())
+            .find(|&s| c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == [v])
+            .unwrap();
+        assert_eq!(c.values[s], r, "{q:?}");
+    }
 }
 
 /// 11 integer points inside the sphere |p|^2 = 81, then 5 integer points on

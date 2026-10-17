@@ -303,26 +303,27 @@ pub(super) fn from_top_rhomboids(
     // Unassigned rhomboids are an anomaly (not in general position): they
     // take the smallest value among their cofaces, the count is reported.
     //
-    // With the builder's reading of zero side signs no input has reached this
-    // pass (or the `m == 1` branch above) as of 2026-10-16: every corpus of
-    // the port, and 8,453 builds of exact lattices, lattice subsets,
-    // cocircular grids and integer spheres aimed at it (report 13, mutants
-    // M22 and M34). The test-only strict reading of |A_on| = 4 does reach it
-    // (4 vertices on the lattice of tests.rs `side_test_ties`, which pins
-    // the pass's values), and at k = 2 it reaches the `m == 1` branch too
-    // (tests.rs `m1_rhomboids_with_a_non_empty_a_in_are_never_maxima`, 8
-    // rhomboids on seven integer points). What is known: after the sweep
-    // only vertices and `m = 1` rhomboids with a non-empty A_in can be
-    // unassigned (every other unassigned rhomboid is processed as a maximum
-    // and takes a value). At k = 1 the latter cannot be kept, and a vertex
-    // {a} is unassigned only if its one parent (∅, {a}) was taken by an
-    // interval with A_I = ∅, i.e. a tetrahedron or triangle with no side
-    // sign >= 0: impossible for a triangle (two acute angles) or a
-    // non-flat tetrahedron (barycentric coordinates sum to 1), and for a
-    // flat cocircular tetrahedron the polynomial is exactly 0, read as
-    // inclusion. Not covered: flat tetrahedra with three collinear sites,
-    // and k >= 2 (where coverage rests on EO'20 Lemma 6, a general-position
-    // statement). So this pass stays.
+    // With the builder's reading of zero side signs and exact centring no
+    // input has reached this pass (or the `m == 1` branch above): every
+    // corpus of the port, 8,453 builds aimed at it before 2026-10-17 (report
+    // 13, mutants M22 and M34) and 80,014 exactly centred builds after the
+    // exact lifted heights (report 34). Until 2026-10-17 the test-only strict
+    // reading of |A_on| = 4 reached both on lattices, through level
+    // triangulations that were not regular; it no longer does. One input
+    // reaches both through the rounded centring of `prepare_points` (tests.rs
+    // `m1_rhomboids_reached_through_the_rounded_centring`: 3 anomalies at
+    // k = 4, where the complex is not the input's mosaic). What is known:
+    // after the sweep only vertices and `m = 1` rhomboids with a non-empty
+    // A_in can be unassigned (every other unassigned rhomboid is processed as
+    // a maximum and takes a value). At k = 1 the latter cannot be kept, and a
+    // vertex {a} is unassigned only if its one parent (∅, {a}) was taken by
+    // an interval with A_I = ∅, i.e. a tetrahedron or triangle with no side
+    // sign >= 0: impossible for a triangle (two acute angles) or a non-flat
+    // tetrahedron (barycentric coordinates sum to 1), and for a flat
+    // cocircular tetrahedron the polynomial is exactly 0, read as inclusion.
+    // Not covered: flat tetrahedra with three collinear sites, and k >= 2
+    // (where coverage rests on EO'20 Lemma 6, a general-position statement).
+    // So this pass stays.
     let missing: usize = value
         .iter()
         .map(|v| v.iter().filter(|x| x.is_nan()).count())
