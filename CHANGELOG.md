@@ -4,6 +4,8 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Expand the GUDHI data-only harvest to 3,059 public API cases (2,048 new), with 222 pinned known differences and independently checked bottleneck/duplicate-label analyses. Store lossless gzip case arrays with deduplicated inputs; retain SHA-256 provenance for external original observations. Source coverage remains partial; engine code is unchanged.
+
 - Correct the 4D CubicalRipser harvest adapter to compare H3 instead of masking it. Both zigzag and cubical engines already return the exact bar; add independent F2 regressions for higher-dimensional classes and reject fixture selections that hide expected bars. No engine behavior changes.
 
 - Extend the nine-library upstream harvest with complete PHAT torus data, cellular and discrete cubical zigzags, diagram distances, tutorials and numerical snapshots. Preserve earlier records, add exact disagreement certificates, and leave engine code unchanged.
