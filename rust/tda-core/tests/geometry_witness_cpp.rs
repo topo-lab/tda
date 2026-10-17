@@ -22,7 +22,10 @@
 //!   `archive/cpp:test/native/test_rust_geometry.cpp`: A the smallest
 //!   enclosing ball (dimensions 1 to 12, ten kinds of point sets, both Rust
 //!   forms); B `ball_of_support` on degenerate supports; C whole Čech
-//!   complexes in emission order with the budget and the refusals; D the
+//!   complexes in emission order with the budget and the refusals (since
+//!   2026-10-17, report 35, the values in dimensions 1 to 4 are this
+//!   package's smallest-ball radii within 2^-44 of the exact ones, the
+//!   replaced C++ digests kept as `# before` lines); D the
 //!   value rule `simplex_ball` with given facet balls; E the power sphere of
 //!   1 to 4 weighted points; F farthest-point sampling from any start; G
 //!   kd-tree k nearest and range queries (grids with ties); H whole witness
