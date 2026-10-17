@@ -31,11 +31,13 @@
 //! elimination on the Gram system, off by up to 3e-5 relatively on
 //! near-flat hull tetrahedra, and the Gabriel tests were in double.
 //!
-//! Without weights the sweep takes each tetrahedron's radius and the four
-//! Gabriel tests of its facets from one computation (the signs of the
-//! circumcentre's barycentric coordinates), an edge's test is the sign of
-//! `(a - q) . (b - q)`, and a vertex is never attached; with weights each
-//! facet's power sphere is memoized and the test filtered on its centre.
+//! The sweep takes each tetrahedron's radius and the four Gabriel tests of
+//! its facets from one computation (the signs of the orthogonal centre's
+//! barycentric coordinates), with or without weights; without weights an
+//! edge's test is the sign of `(a - q) . (b - q)` and a vertex is never
+//! attached. Without weights, undecided signs on small integer coordinates
+//! (lattices) are computed exactly in double before the arbitrary-precision
+//! fallback.
 //!
 //! "Unassigned" is NaN, as in the C++, and `std::min`/`std::max` keep their
 //! C++ semantics on NaN ([`cpp_min`], [`cpp_max`]). No value is NaN since
@@ -46,9 +48,7 @@
 use super::faces::{faces_from_cells, Cells};
 use super::frame::affine_frame;
 use super::Filtration;
-use crate::geometry::power_sphere::{
-    fast_sphere, power_side_exact, side_filter, squared_radius, unweighted, Fast, WeightedPoint,
-};
+use crate::geometry::power_sphere::{alpha_kernels, WeightedPoint};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
@@ -241,10 +241,10 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
         f.values[d] = vec![UNASSIGNED; count];
     }
 
-    if (0..n).all(|v| coords[4 * v + 3] == 0.0) {
-        sweep_unweighted(&mut f, coords, top);
+    if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
+        sweep::<true>(&mut f, coords, top);
     } else {
-        sweep_weighted(&mut f, coords, top);
+        sweep::<false>(&mut f, coords, top);
     }
 
     // Ascending repair sweep (rounding-safe monotonicity).
@@ -263,90 +263,17 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     f
 }
 
-/// The sweep with weights: tier-1 power spheres memoized per facet, the
-/// Gabriel test filtered on their centres ([`side_filter`]), exact when the
-/// filter cannot decide.
-fn sweep_weighted(f: &mut Filtration, coords: &[f64], top: usize) {
-    let wpoint = |v: u32| point_of(coords, v);
-    let points_of = |simplices: &[u32], d: usize, i: usize| {
-        let m = d + 1;
-        let mut wps = [WeightedPoint::default(); 4];
-        for j in 0..m {
-            wps[j] = wpoint(simplices[i * m + j]);
-        }
-        wps
-    };
-    // Tier-1 spheres are memoized for the dimension being swept (`own`,
-    // filled while its cofaces were swept) and the one below (`lower`). A
-    // top-dimensional simplex is nobody's facet, so it needs no cache.
-    let mut own_sphere: Vec<Fast> = Vec::new();
-    let mut own_has: Vec<bool> = Vec::new();
-    let mut lower_sphere: Vec<Fast> = Vec::new();
-    let mut lower_has: Vec<bool> = Vec::new();
-    for d in (0..=top).rev() {
-        let m = d + 1;
-        if d >= 1 {
-            let below = f.count(d - 1);
-            lower_sphere.clear();
-            lower_sphere.resize(below, Fast::NONE);
-            lower_has.clear();
-            lower_has.resize(below, false);
-        }
-        let count = f.count(d);
-        let (lower_values, rest) = f.values.split_at_mut(d);
-        let value = &mut rest[0];
-        for i in 0..count {
-            if value[i].is_nan() {
-                value[i] = if d < top && own_has[i] && own_sphere[i].r2_ok {
-                    own_sphere[i].r2
-                } else {
-                    let wps = points_of(&f.simplices[d], d, i);
-                    squared_radius(&wps[..m])
-                };
-            }
-            if d == 0 {
-                continue;
-            }
-            let f_i = value[i];
-            let s = &f.simplices[d][i * m..i * m + m];
-            let target_values = &mut lower_values[d - 1];
-            for skip in 0..m {
-                let fj = f.facets[d][i * m + skip] as usize;
-                let target = &mut target_values[fj];
-                if !target.is_nan() {
-                    *target = cpp_min(*target, f_i);
-                } else {
-                    if !lower_has[fj] {
-                        let facet = points_of(&f.simplices[d - 1], d - 1, fj);
-                        lower_sphere[fj] = fast_sphere(&facet[..d]);
-                        lower_has[fj] = true;
-                    }
-                    let q = wpoint(s[skip]);
-                    let side = match side_filter(&lower_sphere[fj], &q) {
-                        Some(sign) => sign,
-                        None => {
-                            let facet = points_of(&f.simplices[d - 1], d - 1, fj);
-                            power_side_exact(&facet[..d], &q)
-                        }
-                    };
-                    if side < 0 {
-                        // Not Gabriel: attached by this coface.
-                        *target = f_i;
-                    }
-                }
-            }
-        }
-        core::mem::swap(&mut own_sphere, &mut lower_sphere);
-        core::mem::swap(&mut own_has, &mut lower_has);
-    }
-}
-
-/// The sweep without weights: a tetrahedron's radius and the sides of its
-/// circumcentre come together ([`unweighted::tetrahedron`]), an edge's
-/// Gabriel test is the sign of `(a - q) . (b - q)`, and a vertex is never
+/// The sweep: a tetrahedron's squared radius and the Gabriel tests of its
+/// facets come from one computation ([`alpha_kernels::tetrahedron`]); a
+/// triangle's and an edge's own radius are computed at their turn when they
+/// are still unassigned; an edge's Gabriel test in a triangle and a
+/// vertex's in an edge are exact signs ([`alpha_kernels::edge_side`],
+/// [`alpha_kernels::vertex_side`]). Without weights a vertex is never
 /// attached (its power distance to another vertex is a squared distance).
-/// The same decisions and radii as [`sweep_weighted`] with zero weights.
-fn sweep_unweighted(f: &mut Filtration, coords: &[f64], top: usize) {
+///
+/// `W`: whether some weight is nonzero (`false` leaves the weight terms
+/// out).
+fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) {
     let wpoint = |v: u32| point_of(coords, v);
     for d in (0..=top).rev() {
         let m = d + 1;
@@ -359,18 +286,19 @@ fn sweep_unweighted(f: &mut Filtration, coords: &[f64], top: usize) {
             let mut sides = [1i32; 4];
             if d == 3 {
                 let wps = [wpoint(s[0]), wpoint(s[1]), wpoint(s[2]), wpoint(s[3])];
-                let (r2, sd) = unweighted::tetrahedron(&wps);
+                let (r2, sd) = alpha_kernels::tetrahedron::<W>(&wps);
                 if value[i].is_nan() {
                     value[i] = r2;
                 }
                 sides = sd;
             } else if value[i].is_nan() {
                 value[i] = match d {
-                    2 => unweighted::triangle_r2(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])]),
-                    1 => unweighted::edge_r2(&[wpoint(s[0]), wpoint(s[1])]),
-                    // A vertex's own value is -w: -0 for w = 0, as on the
-                    // weighted path.
-                    _ => -0.0,
+                    2 => {
+                        alpha_kernels::triangle_r2::<W>(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])])
+                    }
+                    1 => alpha_kernels::edge_r2::<W>(&[wpoint(s[0]), wpoint(s[1])]),
+                    // A vertex's own value is -w (-0 for w = 0).
+                    _ => -coords[4 * s[0] as usize + 3],
                 };
             }
             if d == 0 {
@@ -393,7 +321,11 @@ fn sweep_unweighted(f: &mut Filtration, coords: &[f64], top: usize) {
                             1 => (s[0], s[2]),
                             _ => (s[0], s[1]),
                         };
-                        unweighted::edge_side(&wpoint(a), &wpoint(b), &wpoint(s[skip]))
+                        alpha_kernels::edge_side::<W>(&wpoint(a), &wpoint(b), &wpoint(s[skip]))
+                    }
+                    _ if W => {
+                        let a = if skip == 0 { s[1] } else { s[0] };
+                        alpha_kernels::vertex_side(&wpoint(a), &wpoint(s[skip]))
                     }
                     _ => 1,
                 };

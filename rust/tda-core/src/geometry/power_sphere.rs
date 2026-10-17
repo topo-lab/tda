@@ -751,39 +751,161 @@ fn fast_tetrahedron<const CENTER: bool>(wps: &[WeightedPoint]) -> Fast {
     )
 }
 
-/// The kernels of the unweighted alpha sweep (every weight 0), which needs
-/// a tetrahedron's squared radius and the side of its circumcentre against
-/// each facet, a triangle's and an edge's squared radius, and whether an
-/// edge's diametral ball holds a point.
-pub(crate) mod unweighted {
+/// The kernels of the weighted alpha sweep: a tetrahedron's squared radius
+/// and the side of its orthogonal centre against each facet in one
+/// computation; a triangle's and an edge's squared radius; and the Gabriel
+/// tests of an edge in a triangle and of a vertex in an edge. Without
+/// weights the formulas lose their weight terms (and their depths shrink).
+pub(crate) mod alpha_kernels {
     use super::*;
 
-    /// The squared radius of a tetrahedron (within [`R2_RELATIVE_BOUND`])
-    /// and, for each vertex `i`, the exact sign of the power distance of
-    /// vertex `i` to the circumsphere of the opposite facet (the facet is
-    /// attached by the tetrahedron iff it is negative). That sign is the
-    /// sign of the circumcentre's `i`-th barycentric coordinate: with `x =
-    /// Y / (2 D)` the offset and `c_j . v_k = D delta_jk`, the coordinates
-    /// are `beta_j = Y . c_j / (2 D^2)` (j = 1..3) and `beta_0 = 1 - sum`,
-    /// so the signs are those of `Y . c_j` and `2 D^2 - Y . (c_1 + c_2 +
-    /// c_3)`, filtered with the absolute-value programs (depths 19 and 22)
-    /// and decided exactly ([`power_side_exact`]) when the filter cannot.
-    pub fn tetrahedron(wps: &[WeightedPoint; 4]) -> (f64, [i32; 4]) {
+    /// Whether every coordinate is an integer below 2^53 in magnitude (so
+    /// differences of two are exact) and every difference from `p0` is
+    /// below `limit`.
+    #[inline(always)]
+    fn small_integer_differences(ps: &[&[f64; 3]], limit: f64) -> bool {
+        let p0 = ps[0];
+        ps.iter().all(|p| {
+            (0..3).all(|k| {
+                p[k] == p[k].trunc() && p[k].abs() < 9.0e15 && (p[k] - p0[k]).abs() < limit
+            })
+        })
+    }
+
+    /// The sign of `(a - q) . (b - q)` when every coordinate is an integer
+    /// below 2^53 and the differences are below 2^24 (then the products and
+    /// their sum are exact, ties included); `None` otherwise.
+    #[cold]
+    #[inline(never)]
+    fn integer_dot_sign(a: &[f64; 3], b: &[f64; 3], q: &[f64; 3]) -> Option<i32> {
+        if !small_integer_differences(&[q, a, b], 16_777_216.0) {
+            return None;
+        }
+        let u = sub3(a, q);
+        let w = sub3(b, q);
+        Some(sign(dot(&u, &w)))
+    }
+
+    /// Decides the undecided (`2`) sides of an unweighted tetrahedron when
+    /// every coordinate is an integer below 2^53 and the differences from
+    /// vertex 0 are below 2^6 (differences of two below 2^7): every
+    /// operation of the barycentric signs (degree 6 in the differences, few
+    /// terms) is then exact below 2^53, so the computed signs are the exact
+    /// ones, ties included (integer lattices).
+    #[cold]
+    #[inline(never)]
+    fn integer_tetrahedron_sides(wps: &[WeightedPoint; 4], sides: &mut [i32; 4]) {
+        if !small_integer_differences(&[&wps[0].p, &wps[1].p, &wps[2].p, &wps[3].p], 64.0) {
+            return;
+        }
+        let p0 = &wps[0].p;
+        let v = [
+            sub3(&wps[1].p, p0),
+            sub3(&wps[2].p, p0),
+            sub3(&wps[3].p, p0),
+        ];
+        let b = [dot(&v[0], &v[0]), dot(&v[1], &v[1]), dot(&v[2], &v[2])];
+        let c = [
+            cross(&v[1], &v[2]),
+            cross(&v[2], &v[0]),
+            cross(&v[0], &v[1]),
+        ];
+        let d = dot(&v[0], &c[0]);
+        if d == 0.0 {
+            return;
+        }
+        let y = [0, 1, 2].map(|k| (b[0] * c[0][k] + b[1] * c[1][k]) + b[2] * c[2][k]);
+        let cs = [0, 1, 2].map(|k| (c[0][k] + c[1][k]) + c[2][k]);
+        let all = [
+            sign(2.0 * (d * d) - dot(&y, &cs)),
+            sign(dot(&y, &c[0])),
+            sign(dot(&y, &c[1])),
+            sign(dot(&y, &c[2])),
+        ];
+        for i in 0..4 {
+            if sides[i] == 2 {
+                sides[i] = all[i];
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn sign(x: f64) -> i32 {
+        (x > 0.0) as i32 - (x < 0.0) as i32
+    }
+
+    /// `(1 + W)^3` for the absolute term, `W` the largest |weight|.
+    #[inline(always)]
+    fn weight_factor(w: &[f64]) -> f64 {
+        let mut m = 0.0f64;
+        for &x in w {
+            m = if x.abs() > m { x.abs() } else { m };
+        }
+        let f = 1.0 + m;
+        f * f * f
+    }
+
+    /// The squared radius of a tetrahedron's orthogonal sphere (within
+    /// [`R2_RELATIVE_BOUND`]) and, for each vertex `i`, the exact sign of
+    /// the power distance of vertex `i` to the orthogonal sphere of the
+    /// opposite facet (the facet is attached by the tetrahedron iff it is
+    /// negative). Along the pencil of spheres orthogonal to a facet the power
+    /// distance of the opposite vertex is linear and vanishes at the
+    /// tetrahedron's centre, so that sign is the sign of the centre's `i`-th
+    /// barycentric coordinate: with the offset `x = Y / (2 D)` and `c_j .
+    /// v_k = D delta_jk`, the coordinates are `Y . c_j / (2 D^2)` (j = 1..3)
+    /// and one minus their sum, so the signs are those of `Y . c_j` and `2
+    /// D^2 - Y . (c_1 + c_2 + c_3)`. Each is filtered with its absolute-value
+    /// program and decided exactly ([`exact_sign`]) when the filter cannot.
+    ///
+    /// `W`: whether the points may have weights (`false`: every weight is
+    /// 0, and the weight terms are left out).
+    pub fn tetrahedron<const W: bool>(wps: &[WeightedPoint; 4]) -> (f64, [i32; 4]) {
         let p0 = &wps[0].p;
         let mut v = [
             sub3(&wps[1].p, p0),
             sub3(&wps[2].p, p0),
             sub3(&wps[3].p, p0),
         ];
+        let weighted = W && wps.iter().any(|q| q.w != 0.0);
         let mut sides = [2i32; 4];
         let mut r2 = f64::NAN;
-        if let Some((f, s)) = plain_scale(amax(&v[0]).max(amax(&v[1])).max(amax(&v[2]))) {
+        let m = amax(&v[0]).max(amax(&v[1])).max(amax(&v[2]));
+        // Weighted: scaled into [1, 2) as the general tier 1 (its absolute
+        // term is for that scale).
+        let scale = if weighted {
+            unit_scale(m)
+        } else {
+            plain_scale(m)
+        };
+        if let Some((f, s)) = scale {
             if s != 0 {
                 for r in &mut v {
                     scale3(r, f);
                 }
             }
-            let b = [dot(&v[0], &v[0]), dot(&v[1], &v[1]), dot(&v[2], &v[2])];
+            let mut ws = [0.0f64; 4];
+            if weighted {
+                for i in 0..4 {
+                    ws[i] = if s != 0 { (wps[i].w * f) * f } else { wps[i].w };
+                }
+            }
+            let abs_term = if weighted {
+                ABS_UNIT * weight_factor(&ws)
+            } else {
+                ABS_UNSCALED
+            };
+            let vv = [dot(&v[0], &v[0]), dot(&v[1], &v[1]), dot(&v[2], &v[2])];
+            let (b, bt) = if weighted {
+                (
+                    [0, 1, 2].map(|i| (vv[i] - ws[i + 1]) + ws[0]),
+                    [0, 1, 2].map(|i| (vv[i] + ws[i + 1].abs()) + ws[0].abs()),
+                )
+            } else {
+                (vv, vv)
+            };
+            // Depths with v rounded: b 5 (7 weighted), c 4, D 8, Y db + 7.
+            let db = if weighted { 7.0 } else { 5.0 };
             let c = [
                 cross(&v[1], &v[2]),
                 cross(&v[2], &v[0]),
@@ -797,40 +919,55 @@ pub(crate) mod unweighted {
                 pcross(&a[0], &a[1]),
             ];
             let dt = dot(&a[0], &ct[0]);
-            let e_d = gamma(8.0) * dt + ABS_UNSCALED;
+            let e_d = gamma(8.0) * dt + abs_term;
+            let gy = gamma(db + 7.0);
             let mut y = [0.0f64; 3];
             let mut yt = [0.0f64; 3];
             let mut num_err = 0.0f64;
             for k in 0..3 {
                 y[k] = (b[0] * c[0][k] + b[1] * c[1][k]) + b[2] * c[2][k];
-                yt[k] = (b[0] * ct[0][k] + b[1] * ct[1][k]) + b[2] * ct[2][k];
-                let e = gamma(12.0) * yt[k] + ABS_UNSCALED;
+                yt[k] = (bt[0] * ct[0][k] + bt[1] * ct[1][k]) + bt[2] * ct[2][k];
+                let e = gy * yt[k] + abs_term;
                 num_err += e * (2.0 * y[k].abs() + e);
             }
             let num = dot(&y, &y);
             let den = d * d;
             let num_err = num_err + gamma(3.0) * num;
             let den_err = e_d * (2.0 * d.abs() + e_d) + gamma(1.0) * den;
-            let q = num / (4.0 * den);
-            let rn = num_err / num;
             let rd = den_err / den;
-            if rd < 0.5 && rn < 0.5 && q.is_finite() {
-                let rq = (rn + rd + U) / ((1.0 - rd) * (1.0 - U));
-                let err = (rq * q + ABS_UNSCALED + U * q) * INFLATE;
+            // r2 = (num - 4 den w_0) / (4 den), one rounding at the end (the
+            // numerator's subtraction exact without weights).
+            let four_den = 4.0 * den;
+            let (nn, nn_err) = if weighted {
+                let t = four_den * ws[0];
+                let nn = num - t;
+                (
+                    nn,
+                    num_err + 4.0 * ws[0].abs() * den_err + U * (t.abs() + nn.abs()) + abs_term,
+                )
+            } else {
+                (num, num_err)
+            };
+            let r2s = nn / four_den;
+            let rn = nn_err / nn.abs();
+            if rd < 0.5 && rn < 0.5 && r2s.is_finite() {
+                let rr = (rn + rd + U) / ((1.0 - rd) * (1.0 - U));
+                // (U r2: the unweighted tier 1 counts the quotient twice.)
+                let extra = if weighted { 0.0 } else { U * r2s.abs() };
+                let err = (rr * r2s.abs() + abs_term + extra) * INFLATE;
                 let back = pow2(s);
-                let r2u = (q * back) * back;
-                if err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * q
-                    && (f64::MIN_POSITIVE..f64::INFINITY).contains(&r2u)
+                let r2u = (r2s * back) * back;
+                if err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * r2s.abs()
+                    && (f64::MIN_POSITIVE..f64::INFINITY).contains(&r2u.abs())
                 {
                     r2 = r2u;
                 }
             }
-            // |D| clear of its bound: the circumcentre exists and the
-            // signs below are the barycentric coordinates'.
             if d.abs() > e_d * INFLATE {
+                let gs = gamma(db + 14.0);
                 for j in 0..3 {
                     let sv = dot(&y, &c[j]);
-                    let bound = (gamma(19.0) * dot(&yt, &ct[j]) + ABS_UNSCALED) * INFLATE;
+                    let bound = (gs * dot(&yt, &ct[j]) + abs_term) * INFLATE;
                     if sv > bound {
                         sides[j + 1] = 1;
                     } else if sv < -bound {
@@ -848,14 +985,17 @@ pub(crate) mod unweighted {
                     (ct[0][2] + ct[1][2]) + ct[2][2],
                 ];
                 let s0 = 2.0 * den - dot(&y, &cs);
-                let bound =
-                    (gamma(22.0) * (2.0 * dt * dt + dot(&yt, &cst)) + ABS_UNSCALED) * INFLATE;
+                let g0 = gamma(if weighted { 24.0 } else { 22.0 });
+                let bound = (g0 * (2.0 * dt * dt + dot(&yt, &cst)) + abs_term) * INFLATE;
                 if s0 > bound {
                     sides[0] = 1;
                 } else if s0 < -bound {
                     sides[0] = -1;
                 }
             }
+        }
+        if !W && sides.contains(&2) {
+            integer_tetrahedron_sides(wps, &mut sides);
         }
         if r2.is_nan() {
             r2 = slow_r2(wps);
@@ -866,15 +1006,19 @@ pub(crate) mod unweighted {
                 for (k, j) in (0..4).filter(|&j| j != i).enumerate() {
                     facet[k] = wps[j];
                 }
-                sides[i] = power_side_exact(&facet, &wps[i]);
+                sides[i] = exact_sign(&facet, &wps[i]);
             }
         }
         (r2, sides)
     }
 
     /// The squared radius of a triangle (within [`R2_RELATIVE_BOUND`]).
-    pub fn triangle_r2(wps: &[WeightedPoint; 3]) -> f64 {
-        let f = fast_triangle::<false>(wps);
+    pub fn triangle_r2<const W: bool>(wps: &[WeightedPoint; 3]) -> f64 {
+        let f = if !W || wps.iter().all(|q| q.w == 0.0) {
+            fast_triangle::<false>(wps)
+        } else {
+            fast::<2>(wps)
+        };
         if f.r2_ok {
             f.r2
         } else {
@@ -882,10 +1026,13 @@ pub(crate) mod unweighted {
         }
     }
 
-    /// The squared radius of an edge, `|b - a|^2 / 4` (within
-    /// [`R2_RELATIVE_BOUND`]).
-    pub fn edge_r2(wps: &[WeightedPoint; 2]) -> f64 {
-        let f = fast_edge(wps);
+    /// The squared radius of an edge (within [`R2_RELATIVE_BOUND`]).
+    pub fn edge_r2<const W: bool>(wps: &[WeightedPoint; 2]) -> f64 {
+        let f = if !W || (wps[0].w == 0.0 && wps[1].w == 0.0) {
+            fast_edge(wps)
+        } else {
+            fast::<1>(wps)
+        };
         if f.r2_ok {
             f.r2
         } else {
@@ -893,22 +1040,77 @@ pub(crate) mod unweighted {
         }
     }
 
-    /// The exact sign of `(a - q) . (b - q)`: the power distance of `q` to
-    /// the diametral sphere of `ab` times 1 (negative iff `q` is inside it).
-    /// Depth 4 with the differences rounded.
-    pub fn edge_side(a: &WeightedPoint, b: &WeightedPoint, q: &WeightedPoint) -> i32 {
-        let u = sub3(&a.p, &q.p);
-        let w = sub3(&b.p, &q.p);
-        let s = dot(&u, &w);
-        let st = u[0].abs() * w[0].abs() + u[1].abs() * w[1].abs() + u[2].abs() * w[2].abs();
-        let bound = (gamma(4.0) * st) * INFLATE + 2e-323;
-        if s > bound {
+    /// The exact sign of the power distance of `q` to the orthogonal sphere
+    /// of the edge `ab`, times `|b - a|^2`: with `u = q - a`, `v = b - a`,
+    /// `(|u|^2 + w_a - w_q) |v|^2 - (|v|^2 - w_b + w_a) (u . v)`; without
+    /// weights `|v|^2 (a - q) . (b - q)`, so the sign of `(a - q) . (b - q)`
+    /// (depths 14 and 4).
+    pub fn edge_side<const W: bool>(
+        a: &WeightedPoint,
+        b: &WeightedPoint,
+        q: &WeightedPoint,
+    ) -> i32 {
+        let (val, bound) = if !W || (a.w == 0.0 && b.w == 0.0 && q.w == 0.0) {
+            let u = sub3(&a.p, &q.p);
+            let w = sub3(&b.p, &q.p);
+            let st = u[0].abs() * w[0].abs() + u[1].abs() * w[1].abs() + u[2].abs() * w[2].abs();
+            let val = dot(&u, &w);
+            let bound = (gamma(4.0) * st) * INFLATE + 2e-323;
+            if !(val.abs() > bound) {
+                if let Some(sign) = integer_dot_sign(&a.p, &b.p, &q.p) {
+                    return sign;
+                }
+            }
+            (val, bound)
+        } else {
+            let u = sub3(&q.p, &a.p);
+            let v = sub3(&b.p, &a.p);
+            let uu = dot(&u, &u);
+            let vv = dot(&v, &v);
+            let uv = dot(&u, &v);
+            let l = (uu + a.w) - q.w;
+            let lt = (uu + a.w.abs()) + q.w.abs();
+            let beta = (vv - b.w) + a.w;
+            let bt = (vv + b.w.abs()) + a.w.abs();
+            let uvt = u[0].abs() * v[0].abs() + u[1].abs() * v[1].abs() + u[2].abs() * v[2].abs();
+            let abs = 16.0 * 5e-324 * (((1.0 + lt) + bt) + (vv + uvt));
+            (
+                l * vv - beta * uv,
+                (gamma(14.0) * (lt * vv + bt * uvt) + abs) * INFLATE,
+            )
+        };
+        if val > bound {
             1
-        } else if s < -bound {
+        } else if val < -bound {
             -1
         } else {
-            power_side_exact(&[*a, *b], q)
+            exact_sign(&[*a, *b], q)
         }
+    }
+
+    /// The exact sign of the power distance of `q` to the vertex `a` (its
+    /// own sphere, squared radius `-w_a`): `|q - a|^2 + w_a - w_q` (depth
+    /// 7).
+    pub fn vertex_side(a: &WeightedPoint, q: &WeightedPoint) -> i32 {
+        let u = sub3(&q.p, &a.p);
+        let uu = dot(&u, &u);
+        let val = (uu + a.w) - q.w;
+        let bound = (gamma(7.0) * ((uu + a.w.abs()) + q.w.abs()) + 2e-323) * INFLATE;
+        if val > bound {
+            1
+        } else if val < -bound {
+            -1
+        } else {
+            exact_sign(&[*a], q)
+        }
+    }
+
+    /// The exact sign of the power distance of `q` to the orthogonal sphere
+    /// of `facet` (1 to 3 points), in arbitrary precision
+    /// ([`power_side_exact`]).
+    #[inline(never)]
+    pub fn exact_sign(facet: &[WeightedPoint], q: &WeightedPoint) -> i32 {
+        power_side_exact(facet, q)
     }
 }
 
@@ -1183,17 +1385,6 @@ pub fn power_sphere_exact(wps: &[WeightedPoint]) -> Sphere {
     exact::sphere(wps, true, 0)
 }
 
-/// The squared radius of [`power_sphere`] from a [`fast_sphere`] result of
-/// the same points.
-#[inline]
-pub(crate) fn squared_radius_from(f: &Fast, wps: &[WeightedPoint]) -> f64 {
-    if f.r2_ok {
-        f.r2
-    } else {
-        slow_r2(wps)
-    }
-}
-
 /// The squared radius of [`power_sphere`] times `2^k`, rounded once (1 to
 /// 4 points, else a panic): within [`R2_RELATIVE_BOUND`] of the exact
 /// `r2 2^k` where that is a normal double, its nearest double otherwise.
@@ -1216,12 +1407,6 @@ pub(crate) fn squared_radius_scaled(wps: &[WeightedPoint], k: i32) -> f64 {
         }
     }
     slow_r2_scaled(wps, k)
-}
-
-/// The squared radius of [`power_sphere`] (1 to 4 points, else a panic).
-#[inline]
-pub(crate) fn squared_radius(wps: &[WeightedPoint]) -> f64 {
-    squared_radius_from(&fast_sphere(wps), wps)
 }
 
 /// The sign of the power distance of `q` to the power sphere of `facet` (1
@@ -1677,26 +1862,90 @@ mod tests {
                 exact::side(&facet, &q),
                 "trial {trial}"
             );
-            if !weighted && k == 2 {
+            kernel_sides_are_exact(&facet, &q, &format!("trial {trial}"));
+        }
+    }
+
+    /// The alpha kernels' signs against [`exact::side`] for one facet and
+    /// one point (with and without the weight terms where they apply).
+    fn kernel_sides_are_exact(facet: &[WeightedPoint], q: &WeightedPoint, what: &str) {
+        let weighted = facet.iter().chain([q]).any(|x| x.w != 0.0);
+        match facet.len() {
+            1 => assert_eq!(
+                alpha_kernels::vertex_side(&facet[0], q),
+                exact::side(facet, q),
+                "vertex, {what}"
+            ),
+            2 => {
+                let want = exact::side(facet, q);
                 assert_eq!(
-                    unweighted::edge_side(&facet[0], &facet[1], &q),
-                    exact::side(&facet, &q),
-                    "edge, trial {trial}"
+                    alpha_kernels::edge_side::<true>(&facet[0], &facet[1], q),
+                    want,
+                    "edge, {what}"
                 );
-            }
-            if !weighted && k == 3 {
-                let t = [facet[0], facet[1], facet[2], q];
-                let (_, sides) = unweighted::tetrahedron(&t);
-                for i in 0..4 {
-                    let f: Vec<WeightedPoint> = (0..4).filter(|&j| j != i).map(|j| t[j]).collect();
+                if !weighted {
                     assert_eq!(
-                        sides[i],
-                        exact::side(&f, &t[i]),
-                        "tetrahedron, trial {trial}"
+                        alpha_kernels::edge_side::<false>(&facet[0], &facet[1], q),
+                        want,
+                        "edge, {what}"
                     );
                 }
             }
+            _ => {
+                let t = [facet[0], facet[1], facet[2], *q];
+                let mut got = vec![alpha_kernels::tetrahedron::<true>(&t).1];
+                if !weighted {
+                    got.push(alpha_kernels::tetrahedron::<false>(&t).1);
+                }
+                for sides in got {
+                    for i in 0..4 {
+                        let f: Vec<WeightedPoint> =
+                            (0..4).filter(|&j| j != i).map(|j| t[j]).collect();
+                        assert_eq!(sides[i], exact::side(&f, &t[i]), "tetrahedron, {what}");
+                    }
+                }
+            }
         }
+    }
+
+    #[test]
+    fn kernel_signs_on_lattices_are_exact_ties_included() {
+        // Integer and dyadic lattice points: many signs are exact zeros
+        // (cospherical and right-angled configurations), decided by the
+        // integer paths.
+        let mut state = 0x2545_F491_4F6C_DD1Du64;
+        let mut below = |n: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) % n
+        };
+        let mut zeros = 0;
+        for trial in 0..20_000 {
+            let span = [3, 5, 9, 70][trial % 4];
+            let unit = [1.0, 0.125, 1024.0, 1.0][(trial / 4) % 4];
+            let off = [0.0, 1e6, -37.0, 4.5e15][(trial / 16) % 4];
+            let weighted = trial % 5 == 0;
+            let mut pt = || {
+                let w = if weighted {
+                    (below(4) as f64) * unit * unit
+                } else {
+                    0.0
+                };
+                wp(
+                    off + below(span) as f64 * unit,
+                    off + below(span) as f64 * unit,
+                    below(span) as f64 * unit,
+                    w,
+                )
+            };
+            let k = 1 + trial % 3;
+            let facet: Vec<WeightedPoint> = (0..k).map(|_| pt()).collect();
+            let q = pt();
+            zeros += (exact::side(&facet, &q) == 0) as usize;
+            kernel_sides_are_exact(&facet, &q, &format!("lattice trial {trial}"));
+        }
+        assert!(zeros > 500, "{zeros} ties");
     }
 
     #[test]
