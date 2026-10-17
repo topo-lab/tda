@@ -16,9 +16,11 @@
 //!   Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans.
 //!   Graph. 13, 1994): a simplex that is not attached (Gabriel) enters at the
 //!   squared radius of its orthogonal sphere, an attached one with its first
-//!   coface that attaches it. Lower affine rank: coplanar clouds are
-//!   projected onto their plane and triangulated in 2D, collinear ones use a
-//!   1D regular triangulation, coincident ones keep the heaviest point.
+//!   coface that attaches it. Lower affine rank (exact, [`frame`]):
+//!   coplanar clouds are triangulated in 2D in two of their own coordinates,
+//!   collinear ones by a 1D regular triangulation along one coordinate,
+//!   both with the heights of the points in space; coincident ones keep the
+//!   heaviest point.
 //! * [`delaunay_cech`]: every face of the Delaunay triangulation valued by
 //!   its smallest enclosing ball's radius (the full Čech builder's value
 //!   rule).

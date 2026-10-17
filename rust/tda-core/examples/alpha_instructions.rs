@@ -70,6 +70,30 @@ fn cloud(name: &str) -> Vec<f64> {
             }
             v
         }
+        "coplanar_20000" => {
+            // o + s a + t b with a, b orthonormal decimals (rounded, so not
+            // exactly coplanar), as the benchmark of report 33.
+            let (o, a, b) = ([0.3, -0.2, 0.5], [0.6, 0.48, 0.0], [-0.36, 0.48, 0.8]);
+            let mut v = Vec::new();
+            for _ in 0..20_000 {
+                let (s, t) = (r.next(), r.next());
+                for d in 0..3 {
+                    v.push(o[d] + s * a[d] + t * b[d]);
+                }
+                v.push(0.0);
+            }
+            v
+        }
+        "plane_20000" => {
+            // Exactly coplanar: z = 0.25 x - 0.5 y on dyadic x, y.
+            let mut v = Vec::new();
+            for _ in 0..20_000 {
+                let x = (r.next() * 1048576.0).floor() / 1048576.0;
+                let y = (r.next() * 1048576.0).floor() / 1048576.0;
+                v.extend_from_slice(&[x, y, 0.25 * x - 0.5 * y, 0.0]);
+            }
+            v
+        }
         _ => panic!("unknown workload {name}"),
     }
 }

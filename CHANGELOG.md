@@ -4,6 +4,74 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: the regular triangulations are exact; alpha is GUDHI's exact alpha complex (2026-10-17)
+
+The regular triangulations under the weighted alpha, Delaunay–Čech and
+k-fold builders are now the regular (weighted Delaunay) triangulations of
+their input in exact arithmetic. Their predicates read Geogram's lifted
+rows until now: the coordinates centred on a rounded centroid,
+`t = sqrt(W - w)` and the heights `((t^2 + x^2) + y^2) + z^2`, each rounded
+to a double, so the triangulation was regular for slightly different sites,
+and the alpha values were exact only for that triangulation (report 33,
+open risk 1). Now every sign is exact on the caller's coordinates and
+weights with the heights `|p|^2 - w`: a filter in doubles with a proved
+bound, an orthocentre stage for near-cospherical sites, then expansion
+arithmetic, or integers where expansions could underflow
+(`rust/tda-core/src/triangulation/predicates.rs`). Below full rank the
+affine rank is exact (no tolerance) and coplanar or collinear clouds are
+triangulated in their own coordinates with their heights in space (no
+rounded projection; `rust/tda-core/src/alpha/frame.rs`). The weighted
+alpha path breaks ties by CGAL's rule (decreasing lexicographic order,
+heights raised), the rule under GUDHI's `AlphaComplex`.
+
+Evidence (report 34): on 27 degenerate and near-degenerate clouds (lattice
+subsets, FCC, integer and rounded spheres, sheets 1e-6 to 1e-13 thick,
+tilted and flat grids, a weighted line, decimal planes) the complex is
+GUDHI 3.12.0's exact alpha complex simplex for simplex, the values within
+2^-43 and the Z/2 pairs matched (`rust/tda-core/tests/alpha_exact_gudhi.rs`);
+every triangulation of the test corpora is regular in exact rational
+arithmetic (`exact_reference::check_regular_in`), and the monotonicity
+repair raises no exact value on any of the 1,700 recorded alpha inputs
+(179 before).
+
+Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
+after 0.3.0"):
+- On input in general position nothing changes: the recorded uniform,
+  weighted, offset and scaled corpora give the same simplices, values and
+  orders bit for bit, and the triangulations list the same cells in the
+  same order.
+- Lattices, cospherical and cocircular input: ties are broken by the
+  exact input, on the alpha path as GUDHI breaks them; near-cospherical
+  input gets its Delaunay triangulation. Values of simplices whose sweep
+  was not monotone change (the repair is no longer needed).
+- Nearly flat input that is not exactly flat (planes and lines with decimal
+  coefficients, sheets thinner than about 1e-11 of their extent) is built
+  at its exact rank: a 3D (or 2D) complex where the rank's tolerance built a
+  2D (or 1D) one. In the alpha complex the extra simplices enter at very
+  large values (2.3e23 and more on the 20-point example of report 33); in
+  the Delaunay–Čech complex at their enclosing balls' radii. Building them
+  costs far more (on 20,000 points of a decimal plane, 87 times the
+  instructions of the 2D build).
+- The k-fold cover on degenerate clouds: different redundant-site counts
+  and refusal texts, and on its exact reference's lattice survey 597
+  answered builds instead of 562; the jittered FCC and near-spherical
+  corpus clouds now give the exact enumeration's mosaic.
+- Weights spanning more than the double range (1e308 and -1e308 on the
+  k-fold path) and coordinates near the largest double are accepted (no
+  difference of weights or centring is formed); inputs whose exact lifted
+  test could underflow in expansions are decided in integers instead of
+  refused. A new refusal: weights whose bits reach below 2^-1074 once
+  scaled with the coordinates.
+
+Cost (native instructions of `weightedAlphaFiltration`, new / d95f2220,
+`rust/tda-core/examples/alpha_instructions.rs`): uniform 1,000 / 10,000 /
+100,000 points 0.9988 / 0.9952 / 0.9964 (the triangulation alone 1.0058 /
+1.0066 / 1.0082: the filter's bound for the approximate heights), weighted
+10,000 0.9954, the 20^3 grid 0.9850, 2,000 points on a sphere 0.9436 (every
+lifted test passes the filter, and the new orthocentre stage certifies all
+34,500), 20,000 exactly coplanar points 1.0809, and 20,000 points of a
+decimal plane 87.36 (built in 3D now; see above).
+
 ### Changed: Čech and Delaunay–Čech values have a stated accuracy (2026-10-17)
 
 Every value of the full Čech complex for points in dimension 1 to 4

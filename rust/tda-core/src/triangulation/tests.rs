@@ -755,8 +755,10 @@ fn heavy_weights_on_fine_lattices_are_exact_or_refused() {
 #[test]
 fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
     // A power-of-two scale of the coordinates (and of the weights by its
-    // square) changes no exact sign, so the result is the unit one until
-    // centring or lifting overflows; from there on a refusal.
+    // square) changes no exact sign, so the result is the unit one. Until
+    // 2026-10-17 centring or lifting could overflow near the top of the
+    // double range, and the input was refused there; the exact heights need
+    // neither, so every scale below is accepted.
     let mut rng = Rng(808);
     let base: Vec<[f64; 4]> = (0..40)
         .map(|_| [rng.next(), rng.next(), rng.next(), 0.02 * rng.next()])
@@ -798,10 +800,7 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
                 let got = regular_triangulation_3d(&scaled(k, weights), opts).map(canonical);
                 let accepted =
                     exact_or_refused(got, &want, &format!("{name} weights {weights} 2^{k}"));
-                assert!(
-                    accepted || k >= 1018,
-                    "{name} weights {weights}: 2^{k} refused"
-                );
+                assert!(accepted, "{name} weights {weights}: 2^{k} refused");
             }
         }
     }

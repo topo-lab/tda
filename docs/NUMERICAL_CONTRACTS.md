@@ -60,12 +60,29 @@ computed from the input points (not the centred ones), scaled by a power of
 two; a value that leaves [2^-1021, 2^1023) in the input's units is computed
 again in those units, so it is not rounded a second time when scaled back.
 
-What it covers. The contract is relative to the builder's triangulation. That
-triangulation is regular for the lifted heights rounded to doubles; on
-near-cospherical input it can differ from the exact Delaunay triangulation,
-and the values are then those of the definition on the triangulation built.
-It does not cover the Rips, witness, ellipsoid or other builders' values;
-the Čech family has its own contract (next section).
+What it covers. The contract is relative to the builder's triangulation, and
+since report 34 (same day) that triangulation is the regular triangulation of
+the input in exact arithmetic: every predicate is the exact sign on the
+caller's coordinates and weights with the heights `|p|^2 - w` (until then the
+heights were rounded to doubles and the coordinates centred on a rounded
+centroid, so on near-cospherical and lattice input the triangulation was
+regular for slightly different sites), the affine rank is exact (until then
+a tolerance of about 1e-11 of the extent flattened nearly flat clouds), and
+coplanar or collinear clouds are triangulated in their own coordinates. Ties
+on the weighted alpha path are broken by CGAL's rule, so the complex is the
+one GUDHI's exact `AlphaComplex` builds. So the values are the alpha values of
+the input: on 27 degenerate and near-degenerate clouds the complex, the values
+(within 2^-43 of GUDHI's) and the pairs are GUDHI's
+(`rust/tda-core/tests/alpha_exact_gudhi.rs`), and the monotonicity repair
+raises no exact value on any recorded input (it did on 179 of the 1,700
+alpha cases before). Every triangulation of the test corpora is checked to be
+regular in exact rational arithmetic (`exact_reference::check_regular_in`:
+oriented cells, locally regular interior facets, a convex boundary, connected
+cells, the hidden sites exactly the redundant ones). It does not cover the
+Rips, witness, ellipsoid or other builders' values; the Čech family has its own contract (next section). The
+Delaunay–Čech and k-fold builders use the same exact triangulations (the
+k-fold builder centres its cloud on a rounded centroid first, so its level
+triangulations are exact for those coordinates).
 
 Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
 in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's

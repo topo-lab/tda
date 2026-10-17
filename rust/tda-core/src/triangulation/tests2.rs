@@ -496,10 +496,7 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused_2d() {
                     &want,
                     &format!("{name} weights {weights} 2^{k}"),
                 );
-                assert!(
-                    accepted || k >= 1018,
-                    "{name} weights {weights}: 2^{k} refused"
-                );
+                assert!(accepted, "{name} weights {weights}: 2^{k} refused");
             }
         }
     }

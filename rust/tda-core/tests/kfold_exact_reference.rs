@@ -1239,8 +1239,9 @@ fn a_collinear_triple_at_k_2() {
 fn a_non_vertex_at_k_2() {
     let m = refused("non-vertex", &points(&NON_VERTEX), 2);
     assert!(
-        m.contains("1 of 13 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3})")
-            && m.contains("an exact zero in-sphere sign"),
+        m.contains(
+            "1 of 13 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3})"
+        ) && m.contains("an exact zero in-sphere sign"),
         "{m}"
     );
 }

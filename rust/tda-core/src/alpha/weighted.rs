@@ -27,7 +27,14 @@
 //! of the definition's exact value for the builder's triangulation (the
 //! minimum, the copy and the repair keep that bound), and on a Delaunay
 //! triangulation that value is the alpha value
-//! (`tests/filtration_accuracy.rs`). Until then the radii came from an
+//! (`tests/filtration_accuracy.rs`). Since the same day (report 34) the
+//! triangulation is the regular triangulation of the input in exact
+//! arithmetic, at the input's exact affine rank, with CGAL's tie rule: the
+//! complex is GUDHI's exact alpha complex simplex for simplex
+//! (`tests/alpha_exact_gudhi.rs`), the exact sweep is monotone, and the
+//! repair raises nothing on the recorded corpus (0 of 1,700 cases; it was
+//! needed on 179 while the triangulation read rounded heights).
+//! Until then the radii came from an
 //! elimination on the Gram system, off by up to 3e-5 relatively on
 //! near-flat hull tetrahedra, and the Gabriel tests were in double.
 //!

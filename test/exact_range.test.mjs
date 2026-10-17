@@ -10,7 +10,9 @@
  *   (weights of 2^960 to 2^1022 on lattices of spacing 2^-100 to 2^-300 were
  *   tried). The Rust tests cover that window.
  * - Delaunay–Čech and alpha: coordinates near 2^1020, whose centroid
- *   overflows. Until 2026-10-16 every site came out hidden.
+ *   overflows. Until 2026-10-16 every site came out hidden; until
+ *   2026-10-17 the input was refused; since then (report 34) nothing is
+ *   centred and the simplices are those of the unit cloud.
  * - Delaunay–Čech and alpha at 2^600 and 2^-600: the affine rank was
  *   computed from squared norms that overflow (from about 2^512) or
  *   underflow (below about 2^-537), so a 3D cloud came out as a line or a
@@ -30,19 +32,23 @@ await load();
 const refused = { name: 'RangeError', message: /outside the range of the exact predicates/ };
 const cloud = (points) => ({ coords: Float64Array.from(points.flat()), d: 3 });
 
-test('coordinates whose centroid overflows are refused', () => {
-  const s = 2 ** 1020;
-  const points = [];
-  for (let i = 0; i < 40; i++) points.push([((i * 37) % 41) / 41 * s, ((i * 13) % 43) / 43 * s, ((i * 29) % 47) / 47 * s]);
-  assert.throws(() => alphaComplex(cloud(points)), refused);
-  assert.throws(() => delaunayCechComplex(cloud(points), { maxRadius: Infinity }), refused);
-});
-
 const simplices = (c) => {
   const out = [];
   for (let i = 0; i + 1 < c.offsets.length; i++) out.push(Array.from(c.vertices.subarray(c.offsets[i], c.offsets[i + 1])).join(','));
   return out.sort();
 };
+
+test('coordinates whose centroid overflows give the complex of the unit cloud', () => {
+  const s = 2 ** 1020;
+  const unit = [];
+  for (let i = 0; i < 40; i++) unit.push([((i * 37) % 41) / 41, ((i * 13) % 43) / 43, ((i * 29) % 47) / 47]);
+  const points = unit.map((p) => p.map((x) => x * s));
+  assert.deepEqual(simplices(alphaComplex(cloud(points))), simplices(alphaComplex(cloud(unit))));
+  assert.deepEqual(
+    simplices(delaunayCechComplex(cloud(points), { maxRadius: Infinity })),
+    simplices(delaunayCechComplex(cloud(unit), { maxRadius: Infinity })),
+  );
+});
 
 test('the affine rank does not depend on the scale: 2^600 and 2^-600', () => {
   const unit = [];
