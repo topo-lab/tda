@@ -24,7 +24,9 @@
 //! the exact ones, no longer the C++ bits. Every replaced line is kept above
 //! its replacement as a `# before` comment; the frozen builder's
 //! differences (`moved`) were carried over to the new values, so the frozen
-//! values and `refdigest` are unchanged. `rerecord_for_the_accuracy_contract`
+//! values and `refdigest` are unchanged. Re-recorded once more the same day
+//! for the radii's refinement (each replaced line kept as one more `#
+//! before`, the deltas carried over again). `rerecord_for_the_accuracy_contract`
 //! (ignored) wrote it; `recorded_values_are_within_the_contract_of_the_exact_radii`
 //! checks every value against the exact radii.
 //!
