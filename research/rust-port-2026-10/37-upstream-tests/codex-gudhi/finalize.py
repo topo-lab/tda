@@ -5,6 +5,11 @@ m=json.loads((O/'MANIFEST.json').read_text());cases=json.loads((O/'cases.json').
 for e in m['cases']:
  e['sources']=list({(s['url'],s['test']):s for s in e['sources']}.values())
  e['licence']='MIT'
+ kind=e['id'].rsplit('-',1)[0]
+ if kind in ['persistence','cubical','betti','zigzag','bottleneck']:
+  e['tolerance']=dict(relative=0,absolute=0,reason='Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation.')
+ if kind=='zigzag':e['expectedObtained']='Exact integer interval assertions in the pinned C++ unit test; no Python zigzag binding claimed.'
+ if kind=='cech':e['expectedObtained']='Compiled original stream adapter against the pinned GUDHI 3.13.0 C++ headers; complete filtration recorded beyond upstream property assertions.'
  e['sourceLicences']={s['path']:('GPL-3.0 (example declares __license__; only numeric data recorded)' if s['path'].endswith('diagram_vectorizations_distances_kernels.py') else 'MIT') for s in e['sources']}
  if any('derived-common-cloud' in s['test'] for s in e['sources']):e['normalization']+=['Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.']
  if any(s['path'].startswith('data/') for s in e['sources']):e['datasetLicence']='Repository MIT; only small synthetic bitmap/complex datasets, no third-party collection.'

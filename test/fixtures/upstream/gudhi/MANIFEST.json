@@ -3386,9 +3386,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3412,9 +3412,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3445,9 +3445,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "input": {
         "values": [
@@ -3511,9 +3511,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3544,9 +3544,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT",
@@ -3572,9 +3572,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3598,9 +3598,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3624,9 +3624,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3650,9 +3650,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3676,9 +3676,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3702,9 +3702,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3728,9 +3728,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3754,9 +3754,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3780,9 +3780,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_complex.py": "MIT"
@@ -3806,9 +3806,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_persistence_low_dim.py": "MIT"
@@ -3832,9 +3832,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_cubical_persistence_low_dim.py": "MIT"
@@ -3860,9 +3860,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -3888,9 +3888,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -3916,9 +3916,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -3944,9 +3944,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -3972,9 +3972,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4000,9 +4000,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4028,9 +4028,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4056,9 +4056,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4084,9 +4084,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4112,9 +4112,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4140,9 +4140,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4168,9 +4168,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4196,9 +4196,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4224,9 +4224,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4252,9 +4252,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4287,9 +4287,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4322,9 +4322,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4350,9 +4350,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4378,9 +4378,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4406,9 +4406,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4441,9 +4441,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4469,9 +4469,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4518,9 +4518,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT",
@@ -4548,9 +4548,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree.py": "MIT"
@@ -4611,9 +4611,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_bottleneck_distance.py": "MIT",
@@ -4640,9 +4640,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_bottleneck_distance.py": "MIT"
@@ -4682,9 +4682,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_bottleneck_distance.py": "MIT",
@@ -5426,9 +5426,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT",
@@ -5533,9 +5533,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT",
@@ -5562,9 +5562,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5590,9 +5590,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5618,9 +5618,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5646,9 +5646,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5674,9 +5674,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5702,9 +5702,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5730,9 +5730,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5758,9 +5758,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5786,9 +5786,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5814,9 +5814,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5842,9 +5842,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5870,9 +5870,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5898,9 +5898,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5926,9 +5926,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5954,9 +5954,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -5982,9 +5982,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6010,9 +6010,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6038,9 +6038,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6066,9 +6066,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6094,9 +6094,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6122,9 +6122,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6150,9 +6150,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6178,9 +6178,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6206,9 +6206,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6234,9 +6234,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6262,9 +6262,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6290,9 +6290,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6318,9 +6318,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6346,9 +6346,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6374,9 +6374,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6402,9 +6402,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6430,9 +6430,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6458,9 +6458,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6486,9 +6486,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6514,9 +6514,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6542,9 +6542,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6570,9 +6570,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6598,9 +6598,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6626,9 +6626,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6654,9 +6654,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6682,9 +6682,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6710,9 +6710,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6738,9 +6738,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6766,9 +6766,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6794,9 +6794,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6822,9 +6822,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6850,9 +6850,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6878,9 +6878,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6906,9 +6906,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6934,9 +6934,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6962,9 +6962,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -6990,9 +6990,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7018,9 +7018,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7046,9 +7046,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7074,9 +7074,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7102,9 +7102,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7130,9 +7130,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7158,9 +7158,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7186,9 +7186,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7214,9 +7214,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7242,9 +7242,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7270,9 +7270,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7298,9 +7298,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7326,9 +7326,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7354,9 +7354,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7382,9 +7382,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7410,9 +7410,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7438,9 +7438,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7466,9 +7466,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7494,9 +7494,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7522,9 +7522,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7550,9 +7550,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7578,9 +7578,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7606,9 +7606,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7634,9 +7634,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7662,9 +7662,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7690,9 +7690,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7718,9 +7718,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7746,9 +7746,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7774,9 +7774,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7802,9 +7802,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -7828,9 +7828,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_representations.py": "MIT"
@@ -12030,9 +12030,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "input": {
         "pairs": [],
@@ -13553,9 +13553,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13579,9 +13579,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13605,9 +13605,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13631,9 +13631,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13657,9 +13657,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13683,9 +13683,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13709,9 +13709,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13735,9 +13735,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13761,9 +13761,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13787,9 +13787,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13813,9 +13813,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13839,9 +13839,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13865,9 +13865,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13891,9 +13891,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13917,9 +13917,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13943,9 +13943,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13969,9 +13969,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -13995,9 +13995,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -14021,9 +14021,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_cubical_persistence.py": "MIT"
@@ -14049,9 +14049,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_rips_persistence.py": "MIT"
@@ -14077,9 +14077,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_rips_persistence.py": "MIT"
@@ -14105,9 +14105,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_rips_persistence.py": "MIT"
@@ -14133,9 +14133,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_rips_persistence.py": "MIT"
@@ -14161,9 +14161,9 @@
         "Recomputed with e=0: exact bottleneck, rather than upstream approximation e."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_sklearn_rips_persistence.py": "MIT"
@@ -14215,9 +14215,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_generators.py": "MIT"
@@ -14243,9 +14243,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_generators.py": "MIT"
@@ -14271,9 +14271,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_generators.py": "MIT"
@@ -14299,9 +14299,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_generators.py": "MIT"
@@ -14327,9 +14327,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_generators.py": "MIT"
@@ -16269,9 +16269,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree_serialization.py": "MIT"
@@ -16297,9 +16297,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/python/test/test_simplex_tree_serialization.py": "MIT"
@@ -16381,9 +16381,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "tutorials/Tuto-GUDHI-simplex-Trees.ipynb": "MIT"
@@ -16409,9 +16409,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "tutorials/Tuto-GUDHI-simplex-Trees.ipynb": "MIT"
@@ -16444,9 +16444,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "tutorials/Tuto-GUDHI-simplex-Trees.ipynb": "MIT"
@@ -16467,7 +16467,7 @@
       ],
       "version": "3.13.0",
       "licence": "MIT",
-      "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
+      "expectedObtained": "Compiled original stream adapter against the pinned GUDHI 3.13.0 C++ headers; complete filtration recorded beyond upstream property assertions.",
       "normalization": [],
       "tolerance": {
         "relative": 5.684341886080802e-14,
@@ -16493,7 +16493,7 @@
       ],
       "version": "3.13.0",
       "licence": "MIT",
-      "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
+      "expectedObtained": "Compiled original stream adapter against the pinned GUDHI 3.13.0 C++ headers; complete filtration recorded beyond upstream property assertions.",
       "normalization": [],
       "tolerance": {
         "relative": 5.684341886080802e-14,
@@ -16519,7 +16519,7 @@
       ],
       "version": "3.13.0",
       "licence": "MIT",
-      "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
+      "expectedObtained": "Compiled original stream adapter against the pinned GUDHI 3.13.0 C++ headers; complete filtration recorded beyond upstream property assertions.",
       "normalization": [],
       "tolerance": {
         "relative": 5.684341886080802e-14,
@@ -16545,12 +16545,12 @@
       ],
       "version": "3.13.0",
       "licence": "MIT",
-      "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
+      "expectedObtained": "Exact integer interval assertions in the pinned C++ unit test; no Python zigzag binding claimed.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "src/Zigzag_persistence/test/test_zigzag_persistence.cpp": "MIT"
@@ -16574,9 +16574,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "data/bitmap/CubicalTwoSphere.txt": "MIT"
@@ -16601,9 +16601,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "data/bitmap/cubicalcomplexdoc.txt": "MIT"
@@ -16628,9 +16628,9 @@
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "input": {
         "values": [
@@ -16769,9 +16769,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "data/filtered_simplicial_complex/Klein_bottle_complex.fsc": "MIT"
@@ -16798,9 +16798,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "data/filtered_simplicial_complex/Klein_bottle_complex.fsc": "MIT"
@@ -16827,9 +16827,9 @@
         "Recomputed with persistence_dim_max=True to match our all-dimensions API."
       ],
       "tolerance": {
-        "relative": 1e-12,
+        "relative": 0,
         "absolute": 0,
-        "reason": "Floating-point backend arithmetic; integer combinatorics and Betti/zigzag indices compared exactly."
+        "reason": "Exact combinatorics, interval endpoints selected from the input filtration, or exact bottleneck critical value; no approximation."
       },
       "sourceLicences": {
         "data/filtered_simplicial_complex/Klein_bottle_complex.fsc": "MIT"
@@ -17043,6 +17043,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17071,6 +17072,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17262,6 +17264,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17290,6 +17293,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17536,6 +17540,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17564,6 +17569,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17883,6 +17889,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -17911,6 +17918,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -18230,6 +18238,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -18258,6 +18267,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -19726,6 +19736,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -19754,6 +19765,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -20245,6 +20257,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -20273,6 +20286,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -21420,6 +21434,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -21448,6 +21463,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
@@ -46860,6 +46876,7 @@
       "licence": "MIT",
       "expectedObtained": "Executed installed GUDHI 3.13.0 on recorded runtime inputs; original upstream output retained.",
       "normalization": [
+        "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses.",
         "Derived adaptation, not the original independent-set witness test: common cloud is landmarks followed by witnesses; deterministic farthest-point selection starts at input index zero, smallest index breaks ties. Explicit selected indices are recorded. Expected filtration was computed by GUDHI using these selected landmarks and the common cloud as witnesses."
       ],
       "tolerance": {
