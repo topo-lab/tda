@@ -17671,12 +17671,15 @@ dc d1_1d 1 bd6c6f4079d1e2bb ok 8286c03298741b4f 1 0 0
 # before dc d1_3d_offset 3 9b3d9b022fe153b9 ok a5c8a48a31f01b47 3 0 0
 dc d1_3d_offset 3 9b3d9b022fe153b9 ok 25ab7ef248aca301 3 0 0
 dc line_2d_slant0 2 52617fc35441ede5 ok d15d40f76737c1db 1 0 0
-dc line_2d_slant1 2 6e1c343cba6c954f ok 9c43036f17ee2022 1 0 0
+# before dc line_2d_slant1 2 6e1c343cba6c954f ok 9c43036f17ee2022 1 0 0
+dc line_2d_slant1 2 6e1c343cba6c954f ok befe4956da8f0958 2 0 0
 dc line_3d_slant0 3 a1144d40af84f9c5 ok 5379c299ba5d1106 1 0 0
-dc line_3d_slant1 3 a0ed85575abe87a2 ok f432645dc5688410 1 0 0
+# before dc line_3d_slant1 3 a0ed85575abe87a2 ok f432645dc5688410 1 0 0
+dc line_3d_slant1 3 a0ed85575abe87a2 ok d1199300de063987 3 0 0
 # before dc tilted_plane 3 a11641a1efc88d9c ok b8d9ea550d8a2412 2 0 0
 # before dc tilted_plane 3 a11641a1efc88d9c ok 4bb8498dd4e0675f 2 0 0
-dc tilted_plane 3 a11641a1efc88d9c ok 69a8a49d934c8f0e 2 0 0
+# before dc tilted_plane 3 a11641a1efc88d9c ok 69a8a49d934c8f0e 2 0 0
+dc tilted_plane 3 a11641a1efc88d9c ok 53358b6a480ee785 3 0 0
 dc all_equal 2 91f947c6038713ec ok 4fd5c0f6f18b2923 0 0 6
 dc one_point 3 3b417a8c48ee8bd0 ok 8dcb4f090769bd65 0 0 0
 dc d2_1d_s1 1 2d25aaebc982823f ok aae8c6e8dfad985a 1 0 0
@@ -17714,10 +17717,12 @@ dc d2_3d_s4 3 5fc4fad2b90eeda5 ok 68f747adc0ab958c 3 0 0
 # before dc d2_3d_s5 3 967f2f166e28cf5c ok 23112dc7c2e50ddf 3 0 0
 # before dc d2_3d_s5 3 967f2f166e28cf5c ok 2820c28ee557b63e 3 0 0
 dc d2_3d_s5 3 967f2f166e28cf5c ok f07e5ba390e970d0 3 0 0
-dc grid_7x7 2 215ecc44360874c5 ok 55c027c302ac8233 2 0 0
+# before dc grid_7x7 2 215ecc44360874c5 ok 55c027c302ac8233 2 0 0
+dc grid_7x7 2 215ecc44360874c5 ok 32b12020c8fa25a3 2 0 0
 dc grid_4cubed 3 029da545b675d366 ok b5b387d1617935f2 3 0 0
 dc bcc_3 3 b211fe9146f38095 ok b39b3f3c26b43b9f 3 0 0
-dc dyadic_8x8 2 4ae69bc2b1562527 ok 31efe54ee9584211 2 0 0
+# before dc dyadic_8x8 2 4ae69bc2b1562527 ok 31efe54ee9584211 2 0 0
+dc dyadic_8x8 2 4ae69bc2b1562527 ok 17fb4f249da7526f 2 0 0
 # before dc copies_40_10 3 7ad9e244b511636d ok 7df8846b98ba8565 3 0 10
 # before dc copies_40_10 3 7ad9e244b511636d ok c7d1c0560b54d96e 3 0 10
 dc copies_40_10 3 7ad9e244b511636d ok 35c079c19d59540c 3 0 10
@@ -17794,19 +17799,25 @@ dc d7_runaway_s3 3 7222ee1babf4e1ff ok 649a63894772a640 3 0 40
 # before dc d7_runaway_s4 3 729d4249ac5b7c06 ok f8d4a019f1364e9e 3 0 40
 # before dc d7_runaway_s4 3 729d4249ac5b7c06 ok 9a2f8c0f00aaf11e 3 0 40
 dc d7_runaway_s4 3 729d4249ac5b7c06 ok c4750046fafade56 3 0 40
-dc cospherical_grid_12x12 2 2f2de173ad0908fc ok 726e85ef8b166168 2 0 0
+# before dc cospherical_grid_12x12 2 2f2de173ad0908fc ok 726e85ef8b166168 2 0 0
+dc cospherical_grid_12x12 2 2f2de173ad0908fc ok c36357a429ec3084 2 0 0
 dc cospherical_grid_5cubed 3 709e4ae76dafc18f ok 96e817f1b55971ba 3 0 0
 # before dc cospherical_circle_24 2 898c75d6a446b8af ok cf24c0ab23427e19 2 0 0
-dc cospherical_circle_24 2 898c75d6a446b8af ok e02abb299f3ef390 2 0 0
+# before dc cospherical_circle_24 2 898c75d6a446b8af ok e02abb299f3ef390 2 0 0
+dc cospherical_circle_24 2 898c75d6a446b8af ok 7603328b5d6e1c41 2 0 0
 # before dc cospherical_sphere_14 3 daf4c65b678ce78c ok 9bfe8813230f478c 3 0 0
 # before dc cospherical_sphere_14 3 daf4c65b678ce78c ok 3a17b9019efc0194 3 0 0
 dc cospherical_sphere_14 3 daf4c65b678ce78c ok 278e09cbafc043cc 3 0 0
-dc d8_grid_4 2 9112e07d086dbc07 ok 6b1cc1753add42d8 2 0 0
-dc d8_grid_9 2 5240829fe7ea9355 ok 16bbd76c21c594fb 2 0 0
-dc d8_grid_12 2 2996c285331c2304 ok d443d3150fe47ab9 2 0 0
+# before dc d8_grid_4 2 9112e07d086dbc07 ok 6b1cc1753add42d8 2 0 0
+dc d8_grid_4 2 9112e07d086dbc07 ok 80770c64de56fe5b 2 0 0
+# before dc d8_grid_9 2 5240829fe7ea9355 ok 16bbd76c21c594fb 2 0 0
+dc d8_grid_9 2 5240829fe7ea9355 ok 03706066dccda1b7 2 0 0
+# before dc d8_grid_12 2 2996c285331c2304 ok d443d3150fe47ab9 2 0 0
+dc d8_grid_12 2 2996c285331c2304 ok 6cfe1541da51efb0 2 0 0
 # before dc d8_tenth_5cubed 3 f258c5560afd6208 ok a7512827fd04561b 3 0 0
 # before dc d8_tenth_5cubed 3 f258c5560afd6208 ok 0d90f829cdb882e8 3 0 0
-dc d8_tenth_5cubed 3 f258c5560afd6208 ok 97ca6fe58768f76f 3 0 0
+# before dc d8_tenth_5cubed 3 f258c5560afd6208 ok 97ca6fe58768f76f 3 0 0
+dc d8_tenth_5cubed 3 f258c5560afd6208 ok 1b8f2c11f24252a2 3 0 0
 # before dc d8_copies_60_12 3 3ac60ca07a2e20fe ok 19184f6abf075675 3 0 12
 # before dc d8_copies_60_12 3 3ac60ca07a2e20fe ok 5874b15b63ffc59c 3 0 12
 dc d8_copies_60_12 3 3ac60ca07a2e20fe ok 1c37e01a1205e7eb 3 0 12

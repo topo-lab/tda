@@ -33,14 +33,14 @@
 //! exact radii being monotone.
 
 use super::faces::{faces_from_cells, Cells};
-use super::frame::{affine_frame, affine_frame_x_axis};
+use super::frame::{exact_frame, exact_frame_x_axis};
 use super::order::radix_sort_by_key;
 use super::weighted::sort_key;
 use super::Filtration;
 use crate::geometry::cech::{ball_values, BallLevel};
 use crate::geometry::cpp_max;
 use crate::triangulation::{
-    regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
+    regular_triangulation_3d, regular_triangulation_coplanar, Options2, Options3,
 };
 use crate::Error;
 
@@ -59,14 +59,15 @@ pub struct DelaunayCechFiltration {
 /// The cells of the Delaunay triangulation of `coords` (`[x, y, z, 0]` per
 /// point), at the affine rank of the input; repeated points hidden. `dim` is
 /// the input's dimension (1 to 3): the coordinates after the first `dim` are
-/// the padding `+0.0`. For `dim == 1` the frame is
-/// [`affine_frame_x_axis`], the same frame with less work.
+/// the padding `+0.0`. The rank is exact ([`exact_frame`]; for `dim == 1`
+/// [`exact_frame_x_axis`], the same with less work), and a coplanar
+/// (collinear) cloud is triangulated in two (one) of its own coordinates.
 pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
     let n = coords.len() / 4;
     let frame = if dim == 1 {
-        affine_frame_x_axis(coords)?
+        exact_frame_x_axis(coords)
     } else {
-        affine_frame(coords)?
+        exact_frame(coords)
     };
     let mut out = Cells {
         rank: frame.rank,
@@ -103,14 +104,9 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
             }
         }
         2 => {
-            let mut uvw = vec![0.0f64; 3 * n];
-            for i in 0..n {
-                uvw[3 * i] = frame.along_e1(coords, i);
-                uvw[3 * i + 1] = frame.along_e2(coords, i);
-                uvw[3 * i + 2] = 0.0;
-            }
-            let rt = regular_triangulation_2d(
-                &uvw,
+            let rt = regular_triangulation_coplanar(
+                coords,
+                frame.axes,
                 Options2 {
                     deterministic_order: true,
                 },
@@ -133,7 +129,7 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
             // NaN. A stable sort of the keys of the points in index order
             // (radix_sort_by_key) gives exactly that order: equal keys keep
             // increasing indices.
-            let t: Vec<f64> = (0..n).map(|i| frame.along_e1(coords, i)).collect();
+            let t: Vec<f64> = (0..n).map(|i| coords[4 * i + frame.axes[0]]).collect();
             let mut keys: Vec<u64> = t.iter().map(|&x| sort_key(x)).collect();
             let mut line: Vec<u32> = (0..n as u32).collect();
             radix_sort_by_key(&mut keys, &mut line);

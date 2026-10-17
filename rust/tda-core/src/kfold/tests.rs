@@ -771,9 +771,16 @@ const TIE_LATTICE: [f64; 90] = [
 ];
 
 /// The side tests read an exactly zero sign as inclusion (`Ties::INCLUDE`).
-/// The strict reading is not an equivalent choice for |A_on| = 4: it gives
-/// mosaic vertices a positive value at k = 1, where every vertex is at
-/// radius 0 (mutant M18 of report 13 fails this test). For |A_on| = 3 it
+/// Until 2026-10-17 the strict reading of |A_on| = 4 gave 4 mosaic vertices
+/// of this lattice a positive value at k = 1 (where every vertex is at
+/// radius 0) and 4 interval anomalies, which killed mutant M18 of report 13.
+/// That came from the level sweep's triangulation, which the rounded lifted
+/// heights made not regular for the input; with the exact heights (report
+/// 34) both readings give this complex, here and on 6,000 lattice, FCC and
+/// integer-sphere clouds at k = 1 to 3 (and on the perturbed exact
+/// enumeration's rhomboids of this lattice and of `M1_ANOMALIES`): no input
+/// is known that tells them apart on lattices; off them,
+/// `side_test_ties_four_off_the_lattice` kills M18. For |A_on| = 3 it
 /// assigns the same radius from another circumsphere through the same
 /// points; until 2026-10-17 that moved 5 values here by up to 4 ulps (mutant
 /// M19), and since the power sphere's accuracy contract (report 33) both
@@ -809,14 +816,12 @@ fn side_test_ties() {
         .collect();
     assert_eq!(
         wrong.len(),
-        4,
+        0,
         "strict |A_on| = 4 puts vertices above 0: {wrong:?}"
     );
-    // Those 4 vertices are left out of every interval: they are interval
-    // anomalies, valued by the anomaly pass (the smallest value of a
-    // coface). The builder's own reading leaves none.
     assert_eq!(include.diagnostics.interval_anomalies, 0);
-    assert_eq!(strict4.diagnostics.interval_anomalies, 4);
+    assert_eq!(strict4.diagnostics.interval_anomalies, 0);
+    assert_eq!(strict4, include);
 
     let strict3 = full(Ties {
         three: false,
@@ -908,19 +913,96 @@ fn side_test_ties_three_off_the_lattice() {
     assert_eq!(moved, 3);
 }
 
+/// Kills mutant M18 of report 13 (the `|A_on| = 4` side test made strict)
+/// on exact triangulations (report 34). The points are `c + v`, `c - v`,
+/// `c + (v_y, v_z, v_x)` and `c + (v_z, v_x, v_y)` for integers `c` and `v`
+/// of 27 bits: all four lie on the sphere about `c` of squared radius `|v|^2`,
+/// and `c` is the midpoint of points 0 and 1, so the circumcentre of the
+/// tetrahedron lies exactly on the planes of faces 012 and 013 (the two
+/// zero side signs, exact fallbacks). Both readings give the same complex
+/// and the same exact values, but edge 01 takes its value from another
+/// sphere computation: the include reading leaves it out of the
+/// tetrahedron's interval, so it is a maximum of its own (its diametral
+/// sphere, which gives the exact value 2624835332451330), the strict reading
+/// puts it in the tetrahedron's interval (its four-point circumsphere,
+/// 2624835332451330.5, one ulp above, as are the triangles 012 and 013 and
+/// the tetrahedron under both readings). The recorded values are the include
+/// reading's, the builder's rule.
+const M18_RIGHT_ANGLES: [f64; 12] = [
+    -10258948.0,
+    -74611695.0,
+    -29656176.0,
+    -60072830.0,
+    -6779831.0,
+    -88109206.0,
+    -69081821.0,
+    -11469248.0,
+    -33975750.0,
+    -5939374.0,
+    -15788822.0,
+    -92798623.0,
+];
+
+#[test]
+fn side_test_ties_four_off_the_lattice() {
+    let p = |i: usize| -> [i64; 3] { [0, 1, 2].map(|d| M18_RIGHT_ANGLES[3 * i + d] as i64) };
+    let c: [i64; 3] = [0, 1, 2].map(|d| (p(0)[d] + p(1)[d]) / 2);
+    let r2 = |i: usize| -> i64 { (0..3).map(|d| (p(i)[d] - c[d]).pow(2)).sum() };
+    assert!((0..3).all(|d| (p(0)[d] + p(1)[d]) % 2 == 0));
+    assert!((1..4).all(|i| r2(i) == r2(0)) && r2(0) == 2624835332451330);
+
+    let built = kfold_cover_complex_3d(&M18_RIGHT_ANGLES, 1, f64::INFINITY, 3).unwrap();
+    assert_eq!(built.diagnostics.exact_sign_fallbacks, 2);
+    assert_eq!(built.diagnostics.interval_anomalies, 0);
+    let strict4 = kfold_cover_complex_3d_with_ties(
+        &M18_RIGHT_ANGLES,
+        1,
+        f64::INFINITY,
+        3,
+        Ties {
+            three: true,
+            four: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        (&strict4.vertices, &strict4.offsets),
+        (&built.vertices, &built.offsets)
+    );
+    let value = |c: &KFoldCover, e: &[i32]| {
+        let s = (0..c.len())
+            .find(|&s| &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == e)
+            .unwrap();
+        c.values[s]
+    };
+    assert_eq!(value(&built, &[0, 1]), 2624835332451330.0);
+    assert_eq!(value(&strict4, &[0, 1]), 2624835332451330.5);
+    for s in [&[0, 1, 2][..], &[0, 1, 3], &[0, 1, 2, 3]] {
+        assert_eq!(value(&built, s), 2624835332451330.5, "{s:?}");
+    }
+    let moved = built
+        .values
+        .iter()
+        .zip(&strict4.values)
+        .filter(|(a, b)| a.to_bits() != b.to_bits())
+        .count();
+    assert_eq!(moved, 1);
+}
+
 /// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. Points 1, 2,
 /// 3, 4 and 5 are exactly cospherical with nothing inside, so since
 /// 2026-10-16 the builder refuses this cloud at k = 2 (before, the level sweep
 /// answered with a complex that is not the order-2 mosaic:
 /// `tests/kfold_exact_reference.rs`). The interval sweep is pinned here on
 /// the level sweep's rhomboids directly. With the builder's reading of zero
-/// side signs they leave no interval anomaly; with the test-only strict
-/// reading of |A_on| = 4, 20, 8 of them `m = 1` rhomboids with a non-empty
-/// A_in that no interval took: the interval sweep counts those as anomalies
-/// and never processes them as interval maxima (the smallest sphere through
-/// one point that encloses A_in touches A_in). Processing them as maxima
-/// (mutant M34 of report 13) leaves no anomaly. No input the builder answers
-/// has reached that branch.
+/// side signs they leave no interval anomaly. Until 2026-10-17, with the
+/// test-only strict reading of |A_on| = 4, 20 of them (8 `m = 1` rhomboids
+/// with a non-empty A_in) were left out of every interval, which killed
+/// mutant M34 of report 13 (processing them as interval maxima); those
+/// rhomboids came from level triangulations that the rounded lifted heights
+/// made not regular. With the exact heights (report 34) the sweep's
+/// rhomboids give no anomaly under either reading; M34 is killed by
+/// `m1_rhomboids_reached_through_the_rounded_centring`.
 const M1_ANOMALIES: [f64; 21] = [
     2.0, 4.0, 1.0, 2.0, 2.0, 0.0, 1.0, 4.0, 1.0, 0.0, 4.0, 2.0, 1.0, 0.0, 1.0, 2.0, 2.0, 2.0, 1.0,
     0.0, 2.0,
@@ -958,26 +1040,95 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
     };
     let built = build(Ties::INCLUDE);
     assert_eq!(built.diagnostics.interval_anomalies, 0);
-    assert_eq!(built.len(), 196);
+    assert_eq!(built.len(), 176);
     let strict4 = build(Ties {
         three: true,
         four: false,
     });
-    assert_eq!(strict4.diagnostics.interval_anomalies, 20);
+    assert_eq!(strict4.diagnostics.interval_anomalies, 0);
     assert_eq!(
         (&strict4.vertices, &strict4.offsets),
         (&built.vertices, &built.offsets)
     );
 }
 
+/// 18 integer points (8 on the sphere |p|^2 = 81; points 10, 12, 16 and 17
+/// on the plane x = -6) whose centroid, (-20, 3, -25) / 18, is not a double:
+/// `prepare_points` centres them on the rounded centroid, and the centred
+/// coordinates round. At k = 4 the level sweep reports a redundant site and
+/// the exact enumeration answers, on those coordinates; its rhomboids leave
+/// the `m = 1` rhomboid ({6, 16, 17}, {10}) out of every interval (one of 3
+/// interval anomalies, with the builder's reading of zero side signs). The
+/// anomaly pass gives every cell the smallest value of its cofaces. Mutant
+/// M34 of report 13 (processing such rhomboids as interval maxima) gives the
+/// rhomboid its one-point sphere, radius 0, and with it the mosaic vertex
+/// {6, 10, 16, 17}: a value of -0 for 4 distinct points, which no k >= 2
+/// complex can have (every simplex's sphere encloses k distinct points).
+/// Mutant M22 (the anomaly pass taking the largest coface value) moves 5,047
+/// values, among them two checked against the definition below.
+///
+/// The complex is not the order-4 mosaic of the input:
+/// `tests/kfold_exact_reference.rs` finds 5 vertices that are not, 190
+/// simplices outside every cell and 48 flat ones (the same on d95f2220,
+/// whose level sweep fell back here too); at k = 3 (no anomaly), 12 outside
+/// and 4 flat (28 and 9 on d95f2220).
+/// That is the rounded centring (report 34, open risk 2), and the same
+/// points times 9 (exact centring) build the exact mosaic at k = 1 to 4 with
+/// no anomaly. So this pins only the anomaly pass's contract; when the
+/// centring becomes exact, M34 needs another input. With exact centring no
+/// input has reached the branch: 80,014 exactly centred builds of integer
+/// shells and axis-aligned planes and lines at k = 2 to 5 (report 34), and
+/// none since 2026-10-17 has reached the anomaly pass either.
+const M34_ROUNDED_CENTRING: [f64; 54] = [
+    -3.0, 6.0, -6.0, 4.0, 1.0, 8.0, -3.0, -6.0, 6.0, 4.0, -7.0, -4.0, 7.0, 4.0, -4.0, -4.0, 1.0,
+    -8.0, -4.0, 8.0, -1.0, -1.0, -4.0, 8.0, 1.0, -4.0, 5.0, 1.0, 2.0, 3.0, -6.0, 4.0, -5.0, -3.0,
+    -6.0, -5.0, -6.0, -11.0, -19.0, 13.0, -14.0, 4.0, -5.0, 6.0, -3.0, -3.0, 10.0, 1.0, -6.0, 6.0,
+    -2.0, -6.0, 7.0, -3.0,
+];
+
+#[test]
+fn m1_rhomboids_reached_through_the_rounded_centring() {
+    let c = kfold_cover_complex_3d(&M34_ROUNDED_CENTRING, 4, f64::INFINITY, 3).unwrap();
+    assert!(c.diagnostics.used_exact_fallback);
+    assert_eq!(c.diagnostics.interval_anomalies, 3);
+    let vertex = (0..c.num_mosaic_vertices())
+        .find(|&v| c.mosaic_vertices[4 * v..4 * v + 4] == [6, 10, 16, 17])
+        .unwrap() as i32;
+    let s = (0..c.len())
+        .find(|&s| c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == [vertex])
+        .unwrap();
+    assert!(c.values[s] > 0.0, "{}", c.values[s]);
+    let non_positive = c.values.iter().filter(|&&v| !(v > 0.0)).count();
+    assert_eq!(non_positive, 0);
+    // Two vertices of the input's mosaic, at the doubles nearest to their
+    // exact R_4 (5401303/2888 and 254331/3364, from the definition): the
+    // anomaly pass lowers values to the smallest coface's, and mutant M22
+    // (the largest) raises these to 5065.95... and 4457.47...
+    for (q, r) in [
+        ([0, 1, 3, 4], 1870.2572714681442),
+        ([0, 1, 4, 9], 75.60374554102259),
+    ] {
+        let v = (0..c.num_mosaic_vertices())
+            .find(|&v| c.mosaic_vertices[4 * v..4 * v + 4] == q)
+            .unwrap() as i32;
+        let s = (0..c.len())
+            .find(|&s| c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == [v])
+            .unwrap();
+        assert_eq!(c.values[s], r, "{q:?}");
+    }
+}
+
 /// 11 integer points inside the sphere |p|^2 = 81, then 5 integer points on
 /// it with no 4 coplanar: 16 points, so the centring is exact and the five
-/// stay exactly cospherical. At k = 3 the level sweep reports a redundant
-/// site and the exact enumeration runs; every quadruple of the five has the
-/// 11 inner points (lower indices) strictly inside its sphere, so the
+/// stay exactly cospherical. Every quadruple of the five has the 11 inner
+/// points (lower indices) strictly inside its sphere, so the exact
 /// enumeration stops at k of them and never meets the fifth point's exact
 /// zero, which lies on a sphere of depth >= k and cannot change the order-k
 /// mosaic. Reading every point (mutant M9 of report 13) would refuse it.
+/// Until 2026-10-17 the level sweep reported a redundant site at k = 3 and
+/// the builder ran the enumeration; with the exact lifted heights (report
+/// 34) the sweep certifies the mosaic itself, so the enumeration is called
+/// here directly.
 const ZERO_BEYOND_DEPTH: [f64; 48] = [
     0.0, -1.0, -2.0, -4.0, 4.0, -5.0, -6.0, 1.0, 3.0, 4.0, 6.0, -3.0, -4.0, 4.0, 4.0, -3.0, 2.0,
     0.0, -2.0, -3.0, 5.0, 5.0, 3.0, 4.0, 4.0, -5.0, 4.0, 6.0, -1.0, 1.0, -5.0, 3.0, 5.0, -3.0,
@@ -988,8 +1139,13 @@ const ZERO_BEYOND_DEPTH: [f64; 48] = [
 fn the_exact_fallback_stops_at_depth_k() {
     let r2 = |i: usize| -> f64 { (0..3).map(|d| ZERO_BEYOND_DEPTH[3 * i + d].powi(2)).sum() };
     assert!((0..11).all(|i| r2(i) < 81.0) && (11..16).all(|i| r2(i) == 81.0));
+    let (pts, n, _) = prepare_points(&ZERO_BEYOND_DEPTH).unwrap();
+    let checked = sweep::top_rhomboids_brute_force(&pts, n, 3, true)
+        .expect("the exact enumeration stops before the zero beyond depth k");
+    let perturbed = sweep::top_rhomboids_brute_force(&pts, n, 3, false).unwrap();
+    assert_eq!(checked.len(), perturbed.len());
     let c = kfold_cover_complex_3d(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();
-    assert!(c.diagnostics.used_exact_fallback);
+    assert!(!c.diagnostics.used_exact_fallback);
     // The answer is the perturbed exact enumeration's, which reads every
     // point (and never refuses).
     let b = kfold_cover_complex_3d_brute_force(&ZERO_BEYOND_DEPTH, 3, f64::INFINITY, 3).unwrap();

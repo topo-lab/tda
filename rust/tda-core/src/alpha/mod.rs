@@ -16,9 +16,11 @@
 //!   Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans.
 //!   Graph. 13, 1994): a simplex that is not attached (Gabriel) enters at the
 //!   squared radius of its orthogonal sphere, an attached one with its first
-//!   coface that attaches it. Lower affine rank: coplanar clouds are
-//!   projected onto their plane and triangulated in 2D, collinear ones use a
-//!   1D regular triangulation, coincident ones keep the heaviest point.
+//!   coface that attaches it. Lower affine rank (exact, [`frame`]):
+//!   coplanar clouds are triangulated in 2D in two of their own coordinates,
+//!   collinear ones by a 1D regular triangulation along one coordinate,
+//!   both with the heights of the points in space; coincident ones keep the
+//!   heaviest point.
 //! * [`delaunay_cech`]: every face of the Delaunay triangulation valued by
 //!   its smallest enclosing ball's radius (the full Čech builder's value
 //!   rule).
@@ -39,6 +41,7 @@
 
 pub mod delaunay_cech;
 pub mod faces;
+pub mod flatten;
 pub mod frame;
 pub mod order;
 pub mod weighted;
@@ -290,6 +293,38 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
     Ok(Bulk { filtration, order })
 }
 
+/// [`alpha_bulk`] with opt-in flattening ([`flatten`]): with
+/// `Some(tolerance)` (a finite number `>= 0`, checked first) a cloud of full
+/// exact rank whose least-squares line or plane moves no point farther than
+/// `tolerance` times its extent is replaced by its projection, rows
+/// `[u, v, 0, w]` or `[t, 0, 0, w]`, and the complex is theirs; what was done
+/// is returned beside it. `None` is [`alpha_bulk`].
+pub fn alpha_bulk_flat(
+    coords: &[f64],
+    max_squared_radius: f64,
+    flat_tolerance: Option<f64>,
+) -> Result<(Bulk, Option<flatten::Flattened>), Error> {
+    let Some(tolerance) = flat_tolerance else {
+        return Ok((alpha_bulk(coords, max_squared_radius)?, None));
+    };
+    flatten::check_tolerance(tolerance)?;
+    // The glue's checks first, on the input.
+    if coords.len() % 4 != 0
+        || coords.len() < 4
+        || coords.iter().any(|x| !x.is_finite())
+        || coords.chunks_exact(4).any(|r| r[3] < 0.0)
+    {
+        return Ok((alpha_bulk(coords, max_squared_radius)?, None));
+    }
+    match flatten::project(coords, 3, tolerance) {
+        Some(p) => Ok((
+            alpha_bulk(&p.rows(coords), max_squared_radius)?,
+            Some(p.flattened()),
+        )),
+        None => Ok((alpha_bulk(coords, max_squared_radius)?, None)),
+    }
+}
+
 /// The Delaunay–Čech complex of `points` (`dimension` coordinates per point,
 /// 1 to 3): the simplices of dimension `<= max_simplex_dimension` valued
 /// `<= max_radius`, with the checks and messages of the module's C++ glue
@@ -340,4 +375,47 @@ pub fn delaunay_cech_bulk(
     delaunay_cech::validate_cutoff(max_radius, max_simplex_dimension)?;
     let order = order::filtration_order(&filtration, max_radius, max_simplex_dimension as usize)?;
     Ok(Bulk { filtration, order })
+}
+
+/// [`delaunay_cech_bulk`] (without the Čech checks) with opt-in flattening,
+/// as [`alpha_bulk_flat`]: a flattened cloud is built from its projected
+/// points in dimension 2 (`[u, v]`) or 1 (`[t]`).
+pub fn delaunay_cech_bulk_flat(
+    points: &[f64],
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+    flat_tolerance: Option<f64>,
+) -> Result<(Bulk, Option<flatten::Flattened>), Error> {
+    let plain = || delaunay_cech_bulk(points, dimension, max_radius, max_simplex_dimension, false);
+    let Some(tolerance) = flat_tolerance else {
+        return Ok((plain()?, None));
+    };
+    flatten::check_tolerance(tolerance)?;
+    if !(2..=3).contains(&dimension)
+        || points.is_empty()
+        || points.len() % dimension as usize != 0
+        || points.iter().any(|x| !x.is_finite())
+    {
+        return Ok((plain()?, None));
+    }
+    let dim = dimension as usize;
+    let n = points.len() / dim;
+    let mut coords = vec![0.0f64; 4 * n];
+    for i in 0..n {
+        coords[4 * i..4 * i + dim].copy_from_slice(&points[i * dim..(i + 1) * dim]);
+    }
+    match flatten::project(&coords, dim, tolerance) {
+        Some(p) => Ok((
+            delaunay_cech_bulk(
+                &p.coords,
+                p.rank as i32,
+                max_radius,
+                max_simplex_dimension,
+                false,
+            )?,
+            Some(p.flattened()),
+        )),
+        None => Ok((plain()?, None)),
+    }
 }

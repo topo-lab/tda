@@ -135,7 +135,7 @@ mod tests {
     fn dimensions_1_to_3_go_through_the_delaunay_cech_complex() {
         let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
         let p = cech_pipeline(&pts, 2, 2.0, 2, 2, true).unwrap();
-        let s = super::super::alpha::delaunay_cech_complex(&pts, 2, 2.0, 2).unwrap();
+        let (s, _) = super::super::alpha::delaunay_cech_complex(&pts, 2, 2.0, 2, f64::NAN).unwrap();
         assert_eq!(p.simplices, Some(s));
     }
 

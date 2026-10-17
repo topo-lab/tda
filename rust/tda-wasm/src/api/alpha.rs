@@ -6,6 +6,7 @@
 
 use super::geometry::Pipeline;
 use super::{diagram_values, payload, Failure, Out, Simplices};
+use tda_core::alpha::flatten::Flattened;
 use tda_core::alpha::{self, Bulk};
 use tda_core::Error;
 
@@ -45,11 +46,23 @@ fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
     })
 }
 
+/// The flattening tolerance of the bindings: NaN (an omitted argument) is
+/// off; anything else is checked by the builder (a finite number `>= 0`).
+fn tolerance(flat_tolerance: f64) -> Option<f64> {
+    (!flat_tolerance.is_nan()).then_some(flat_tolerance)
+}
+
 /// `weightedAlphaComplexFlat`: `coords` as `[x, y, z, weight]` per point;
-/// a non-positive `max_squared_radius` keeps everything.
-pub fn weighted_alpha_complex(coords: &[f64], max_squared_radius: f64) -> Out<Simplices> {
-    let b = alpha::alpha_bulk(coords, max_squared_radius).map_err(verbatim)?;
-    Ok(simplices(&b))
+/// a non-positive `max_squared_radius` keeps everything; `flat_tolerance`
+/// as [`tolerance`]. Returns what was flattened beside the simplices.
+pub fn weighted_alpha_complex(
+    coords: &[f64],
+    max_squared_radius: f64,
+    flat_tolerance: f64,
+) -> Out<(Simplices, Option<Flattened>)> {
+    let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
+        .map_err(verbatim)?;
+    Ok((simplices(&b), f))
 }
 
 /// `weightedAlphaPipeline`.
@@ -58,9 +71,11 @@ pub fn weighted_alpha_pipeline(
     max_squared_radius: f64,
     coeff_field: i32,
     with_simplices: bool,
-) -> Out<Pipeline> {
-    let b = alpha::alpha_bulk(coords, max_squared_radius).map_err(verbatim)?;
-    pipeline(b, coeff_field, with_simplices)
+    flat_tolerance: f64,
+) -> Out<(Pipeline, Option<Flattened>)> {
+    let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
+        .map_err(verbatim)?;
+    Ok((pipeline(b, coeff_field, with_simplices)?, f))
 }
 
 /// `delaunayCechComplexFlat`.
@@ -69,10 +84,17 @@ pub fn delaunay_cech_complex(
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-) -> Out<Simplices> {
-    let b = alpha::delaunay_cech_bulk(points, dimension, max_radius, max_simplex_dimension, false)
-        .map_err(verbatim)?;
-    Ok(simplices(&b))
+    flat_tolerance: f64,
+) -> Out<(Simplices, Option<Flattened>)> {
+    let (b, f) = alpha::delaunay_cech_bulk_flat(
+        points,
+        dimension,
+        max_radius,
+        max_simplex_dimension,
+        tolerance(flat_tolerance),
+    )
+    .map_err(verbatim)?;
+    Ok((simplices(&b), f))
 }
 
 /// `cechPipeline` for points in dimension 1 to 3 (`buildCechAsDelaunayCech`
@@ -102,25 +124,25 @@ mod tests {
 
     #[test]
     fn refusals_keep_the_cpp_texts_without_a_prefix() {
-        let e = weighted_alpha_complex(&[0.0, 0.0, 0.0], 0.0).unwrap_err();
+        let e = weighted_alpha_complex(&[0.0, 0.0, 0.0], 0.0, f64::NAN).unwrap_err();
         assert!(e.range, "{e:?}");
         assert!(e
             .message
             .starts_with("coords length must be a multiple of 4"));
-        let e = delaunay_cech_complex(&[0.0, 0.0], 4, 1.0, 2).unwrap_err();
+        let e = delaunay_cech_complex(&[0.0, 0.0], 4, 1.0, 2, f64::NAN).unwrap_err();
         assert!(e.range && e.message.starts_with("Delaunay–Čech complex needs"));
     }
 
     #[test]
     fn the_pipeline_is_the_complex_and_its_persistence() {
-        let s = weighted_alpha_complex(&TETRA, 0.0).unwrap();
-        let p = weighted_alpha_pipeline(&TETRA, 0.0, 2, true).unwrap();
+        let (s, _) = weighted_alpha_complex(&TETRA, 0.0, f64::NAN).unwrap();
+        let (p, _) = weighted_alpha_pipeline(&TETRA, 0.0, 2, true, f64::NAN).unwrap();
         assert_eq!(p.simplices.as_ref(), Some(&s));
         let flat =
             super::super::persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap();
         assert_eq!(p.pairs, Some(flat));
         // The field is checked by the reducer, after the build.
-        let e = weighted_alpha_pipeline(&TETRA, 0.0, 4, false).unwrap_err();
+        let e = weighted_alpha_pipeline(&TETRA, 0.0, 4, false, f64::NAN).unwrap_err();
         assert_eq!(
             e,
             Failure::range("coefficient field must be a prime, got 4")

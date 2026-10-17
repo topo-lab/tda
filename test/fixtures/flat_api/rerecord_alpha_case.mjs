@@ -1,7 +1,7 @@
 // Records one alpha case of oracle.json again, from a build of the 0.3 API,
 // when its result changed on purpose (the recorder, record.mjs, needs the
 // pre-flat-API build and cannot be re-run). The old entry stays under
-// `before` (an earlier `before` is kept), the build and the reason under
+// `before` (an entry re-recorded before is nested whole), the build and the reason under
 // `rerecorded`; nothing else in oracle.json changes.
 //
 //   node test/fixtures/flat_api/rerecord_alpha_case.mjs <path/to/dist> "<case>" "<what was built>" "<reason>"
@@ -38,7 +38,7 @@ oracle.alpha[name] = {
   count: flat.filtrations.length,
   dimension,
   rerecorded: { from: builtFrom, reason },
-  before: old.before ?? old,
+  before: old,
 };
 const indent = text.includes('\n ') ? 1 : 0;
 writeFileSync(path, (indent ? JSON.stringify(oracle, null, indent) : JSON.stringify(oracle)) + (text.endsWith('\n') ? '\n' : ''));

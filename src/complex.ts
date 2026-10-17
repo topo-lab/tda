@@ -33,7 +33,7 @@ import type {
   BuilderPersistenceOptions,
   Scale
 } from './types.js';
-import { coeff as checkCoeff, minPersistence as checkMinPersistence } from './check.js';
+import { coeff as checkCoeff, flatTolerance as checkFlatTolerance, minPersistence as checkMinPersistence } from './check.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
@@ -220,12 +220,55 @@ export function cechPersistence(points_: PointCloud, opts: CechPersistenceOption
   );
 }
 
+/**
+ * What `flatTolerance` did to a cloud: it was projected onto its
+ * least-squares line (`rank` 1) or plane (`rank` 2), and no point moved
+ * farther than `maxDistance` (input units, computed in double).
+ */
+export interface Flattened {
+  /** The dimension of the line (1) or plane (2) the points were projected onto. */
+  rank: 1 | 2;
+  /** The largest distance a point moved. */
+  maxDistance: number;
+}
+
+/** The complex of {@link alphaComplex} or {@link delaunayCechComplex}. */
+export interface FlattenableComplex extends Complex {
+  /** Present only when `flatTolerance` flattened the input: the complex is then that of the projected points. */
+  flattened?: Flattened;
+}
+
+/** The result of {@link alphaPersistence}. */
+export interface AlphaPersistence extends BuilderPersistence<FlattenableComplex> {
+  /** Present only when `flatTolerance` flattened the input. */
+  flattened?: Flattened;
+}
+
+/** The engine's `flattenedRank` / `flattenedMaxDistance`, or nothing. */
+function flattenedOf(raw: Raw): { flattened?: Flattened } {
+  return raw.flattenedRank === undefined ? {} : { flattened: { rank: raw.flattenedRank, maxDistance: raw.flattenedMaxDistance } };
+}
+
+/** The engine's "off" for `flatTolerance` (NaN). */
+function tolerance(v: number | undefined): number {
+  return v === undefined ? NaN : v;
+}
+
 /** Options of {@link delaunayCechComplex}. */
 export interface DelaunayCechComplexOptions {
   /** Largest enclosing-ball radius kept, positive (`Infinity` keeps the whole triangulation). Required. */
   maxRadius: number;
   /** Largest simplex dimension, a non-negative integer. Default 3 (the triangulation has none above the point dimension). */
   maxSimplexDim?: number;
+  /**
+   * Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or
+   * 3 dimensions of full exact affine rank whose least-squares line (tried
+   * first) or plane moves no point farther than `flatTolerance` times its
+   * extent (the largest distance from the centroid) is projected onto it,
+   * and the result is the exact Delaunay–Čech complex of the projected
+   * points, with `flattened`. Exactly flat input is never changed.
+   */
+  flatTolerance?: number;
 }
 
 /**
@@ -238,14 +281,18 @@ export interface DelaunayCechComplexOptions {
  * with a symbolic perturbation of fixed priority, so the complex is a pure
  * function of the input.
  */
-export function delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): Complex {
+export function delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex {
   module();
   const o = options<DelaunayCechComplexOptions>(opts, 'opts');
   points(points_, 'points', { dims: [1, 2, 3] });
   const maxRadius = positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
+  const flat = tolerance(checkFlatTolerance(o.flatTolerance));
   const { coords, d } = points_;
-  return call((m) => complexOf(m.delaunayCechComplexFlat(coords, d, maxRadius, cap), 'radius'));
+  return call((m) => {
+    const raw = m.delaunayCechComplexFlat(coords, d, maxRadius, cap, flat);
+    return { ...complexOf(raw, 'radius'), ...flattenedOf(raw) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -262,10 +309,19 @@ export interface AlphaComplexOptions {
   weights?: Float64Array | number[];
   /** Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`. */
   maxSquaredRadius?: number;
+  /**
+   * Opt-in flattening, a finite number `>= 0`; default off. A cloud of full
+   * exact affine rank whose least-squares line (tried first) or plane moves
+   * no point farther than `flatTolerance` times its extent (the largest
+   * distance from the centroid) is projected onto it, and the result is the
+   * exact (weighted) alpha complex of the projected points, weights
+   * unchanged, with `flattened`. Exactly flat input is never changed.
+   */
+  flatTolerance?: number;
 }
 
 /** `[x, y, z, weight] * n` for the engine, after the checks of the alpha functions. */
-function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coords: Float64Array; cutoff: number } {
+function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coords: Float64Array; cutoff: number; flat: number } {
   const n = points(points_, 'points', { dims: [3] });
   const weights = o.weights === undefined ? null : numbers(o.weights, 'weights');
   if (weights !== null) {
@@ -277,6 +333,7 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
   }
   // Non-positive is the engine's "no cutoff": an omitted or infinite one.
   const max = o.maxSquaredRadius === undefined ? Infinity : positive(o.maxSquaredRadius, 'maxSquaredRadius');
+  const flat = tolerance(checkFlatTolerance(o.flatTolerance));
   const coords = new Float64Array(4 * n);
   for (let i = 0; i < n; i++) {
     coords[4 * i] = points_.coords[3 * i]!;
@@ -284,7 +341,7 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
     coords[4 * i + 2] = points_.coords[3 * i + 2]!;
     coords[4 * i + 3] = weights === null ? 0 : weights[i]!;
   }
-  return { coords, cutoff: Number.isFinite(max) ? max : 0 };
+  return { coords, cutoff: Number.isFinite(max) ? max : 0, flat };
 }
 
 /**
@@ -297,25 +354,31 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
  * values but rarely wanted; the filtration is monotone, so a cutoff leaves a
  * closed complex.
  */
-export function alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): Complex {
+export function alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex {
   module();
-  const { coords, cutoff } = alphaArgs(points_, options<AlphaComplexOptions>(opts, 'opts'));
-  return call((m) => complexOf(m.weightedAlphaComplexFlat(coords, cutoff), 'squaredRadius'));
+  const { coords, cutoff, flat } = alphaArgs(points_, options<AlphaComplexOptions>(opts, 'opts'));
+  return call((m) => {
+    const raw = m.weightedAlphaComplexFlat(coords, cutoff, flat);
+    return { ...complexOf(raw, 'squaredRadius'), ...flattenedOf(raw) };
+  });
 }
 
 /** Options of {@link alphaPersistence}. */
 export interface AlphaPersistenceOptions extends AlphaComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link alphaComplex}, built and reduced in one call: homology up to dimension 3. */
-export function alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): BuilderPersistence {
+export function alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence {
   module();
   const o = options<AlphaPersistenceOptions>(opts, 'opts');
-  const { coords, cutoff } = alphaArgs(points_, o);
+  const { coords, cutoff, flat } = alphaArgs(points_, o);
   const f = fused(o);
-  return call((m) =>
-    persistenceOf(m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex), 'squaredRadius', f, 3, f.complex,
-      (raw) => complexOf(raw, 'squaredRadius'))
-  );
+  return call((m) => {
+    const raw = m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex, flat);
+    const flattened = flattenedOf(raw);
+    const p: AlphaPersistence = persistenceOf(raw, 'squaredRadius', f, 3, f.complex,
+      (r) => ({ ...complexOf(r, 'squaredRadius'), ...flattened }));
+    return { ...p, ...flattened };
+  });
 }
 
 /** Options of {@link coupledAlphaComplex}. */

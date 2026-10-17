@@ -27,7 +27,7 @@ test('README API Reference carries the generated-section markers exactly once', 
 
 test('every function of every entry point has a section with its signature', () => {
   const { section, counts } = generate();
-  assert.deepEqual(counts, { '@topolab/tda-wasm': 104, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 22, '@topolab/tda-wasm/experimental': 2 });
+  assert.deepEqual(counts, { '@topolab/tda-wasm': 107, '@topolab/tda-wasm/ladder': 29, '@topolab/tda-wasm/mapper': 22, '@topolab/tda-wasm/experimental': 2 });
   const documented = [...section.matchAll(/^##### `([A-Za-z0-9_]+)\(/gm)].map((m) => m[1]);
   const listed = ENTRY_POINTS.flatMap((e) => e.groups.flatMap((g) => g.functions));
   assert.deepEqual(documented, listed);

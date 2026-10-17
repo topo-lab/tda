@@ -333,14 +333,10 @@ mod tests {
         }
     }
 
-    fn sq(p: &[f64; 3]) -> f64 {
-        p[0] * p[0] + p[1] * p[1] + p[2] * p[2]
-    }
-
     #[test]
     fn side4_is_the_lifted_test_with_exact_heights() {
-        // On integer points |p|^2 is exact, so side4_3d must equal the lifted
-        // test with heights |p|^2, perturbed or not.
+        // side4_3d must equal the lifted test with the exact heights |p|^2,
+        // perturbed or not.
         let mut rng = Rng(424_242);
         let mut ties = 0;
         for i in 0..100_000 {
@@ -351,11 +347,10 @@ mod tests {
                 }
             }
             let r = [&p[0], &p[1], &p[2], &p[3], &p[4]];
-            let h = [sq(&p[0]), sq(&p[1]), sq(&p[2]), sq(&p[3]), sq(&p[4])];
             if reference::orient3d(r[0], r[1], r[2], r[3]) == 0 || p[1..].contains(&p[0]) {
                 continue;
             }
-            let want = reference::side4h(r, h);
+            let want = reference::side4h(r, [0.0; 5]);
             ties += usize::from(want == 0);
             assert_eq!(side4_3d(r), want, "case {i}");
             let mut idx = [0u32, 1, 2, 3, 4];
@@ -368,7 +363,7 @@ mod tests {
             {
                 assert_eq!(
                     side4_3d_sos(r, idx),
-                    reference::side4h_sos(r, h, idx),
+                    reference::side4h_sos(r, [0.0; 5], idx, super::super::predicates::Tie::Lower),
                     "case {i}"
                 );
                 assert_eq!(in_sphere_3d_sos(r, idx), -side4_3d_sos(r, idx));

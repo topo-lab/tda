@@ -60,12 +60,60 @@ computed from the input points (not the centred ones), scaled by a power of
 two; a value that leaves [2^-1021, 2^1023) in the input's units is computed
 again in those units, so it is not rounded a second time when scaled back.
 
-What it covers. The contract is relative to the builder's triangulation. That
-triangulation is regular for the lifted heights rounded to doubles; on
-near-cospherical input it can differ from the exact Delaunay triangulation,
-and the values are then those of the definition on the triangulation built.
-It does not cover the Rips, witness, ellipsoid or other builders' values;
-the Čech family has its own contract (next section).
+What it covers. The contract is relative to the builder's triangulation, and
+since report 34 (same day) that triangulation is the regular triangulation of
+the input in exact arithmetic: every predicate is the exact sign on the
+caller's coordinates and weights with the heights `|p|^2 - w` (until then the
+heights were rounded to doubles and the coordinates centred on a rounded
+centroid, so on near-cospherical and lattice input the triangulation was
+regular for slightly different sites), the affine rank is exact (until then
+a tolerance of about 1e-11 of the extent flattened nearly flat clouds), and
+coplanar or collinear clouds are triangulated in their own coordinates. Ties
+on the weighted alpha path are broken by CGAL's rule, so the complex is the
+one GUDHI's exact `AlphaComplex` builds. So the values are the alpha values of
+the input: on 27 degenerate and near-degenerate clouds the complex, the values
+(within 2^-43 of GUDHI's) and the pairs are GUDHI's
+(`rust/tda-core/tests/alpha_exact_gudhi.rs`), and the monotonicity repair
+raises no exact value on any recorded input (it did on 179 of the 1,700
+alpha cases before). Every triangulation of the test corpora is checked to be
+regular in exact rational arithmetic (`exact_reference::check_regular_in`:
+oriented cells, locally regular interior facets, a convex boundary, connected
+cells, the hidden sites exactly the redundant ones). It does not cover the
+Rips, witness, ellipsoid or other builders' values; the Čech family has its own contract (next section). The
+Delaunay–Čech and k-fold builders use the same exact triangulations (the
+k-fold builder centres its cloud on a rounded centroid first, so its level
+triangulations are exact for those coordinates).
+
+Opt-in flattening (`flatTolerance`, alpha and Delaunay–Čech, default off).
+Only a cloud of full exact rank is considered. In double, on the coordinates
+scaled by a power of two: the centroid `c`, the eigenvectors of the
+covariance of `p_i - c` (cyclic Jacobi), the projections `t_i` (a line) or
+`u_i, v_i` (a plane, tried second) and the distance each point moves; if the
+largest is at most `flatTolerance` times the extent (`max_i |p_i - c|`), the
+builder builds the exact complex of the projected points, rows `[u, v, 0, w]`
+(`[t, 0, 0, w]`) for alpha with the weights unchanged, `[u, v]` (`[t]`) for
+Delaunay–Čech, and reports `flattened: { rank, maxDistance }`. The contract
+above then holds for the projected points, not for the input. For
+unweighted input the points move by at most `maxDistance`, so the Čech
+filtrations of the two clouds are interleaved by it and every radius-scale
+diagram is within bottleneck distance `maxDistance` of the input's (checked
+on four clouds, `test/flat_tolerance.test.mjs`); for weighted input no bound
+is claimed. `flatTolerance: 1e-11` reproduces the decisions of the tolerance
+that was always on before report 34, not its values (another frame).
+Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
+exact complex of the projected rows, regular in exact arithmetic).
+
+Known issue, k-fold cover (GitHub issue #77). The builder centres the cloud
+on a rounded centroid before the level sweep. On some near-degenerate input
+the complex is then not the input's order-k mosaic, and nothing is refused:
+the 18 integer points of `kfold::tests::m1_rhomboids_reached_through_the_rounded_centring`
+give, at k = 3 and k = 4, simplices outside every cell of the mosaic, flat
+simplices and (k = 4) vertices that are not the mosaic's, checked against
+`rust/tda-core/tests/kfold_exact_reference.rs` (the ignored test
+`rounded_centring_is_not_the_mosaic` is the reproducer; report 34 of
+rust-port-2026-10 has the details). It was not seen at k = 1 or 2, on
+general-position input, or when the centring is exact (the same points
+times 9). The planned fix is exact centring.
 
 Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
 in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's
@@ -326,3 +374,9 @@ Essential-only and one-sided diagrams do not allocate that matrix and are
 not subject to this dense limit. Exactness is unchanged for accepted inputs.
 This is a fixed memory budget, not a promise that all accepted inputs fit on
 every device; use `unload()` to release an instance's high-water memory.
+
+The rank-one weighted alpha lower hull uses expansions only in a conservative
+safe range and exact integers otherwise. Values still use the original inputs
+and the power-sphere accuracy contract; no rounded coordinate normalization
+is introduced. Nonzero weights scaled by s squared must themselves remain
+representable for a homogeneous scaling comparison to describe the same input.

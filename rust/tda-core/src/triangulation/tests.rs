@@ -18,7 +18,7 @@
 
 use super::delaunay3::{regular_triangulation_3d as raw_rt3, regular_triangulation_3d_walk_limit};
 use super::order::morton_order_3d;
-use super::predicates::{orient3d, side4h_sos, PredicateStats};
+use super::predicates::{orient3d, side4h_sos, Lift, PredicateStats, Tie};
 use super::*;
 use std::collections::{BTreeSet, HashMap};
 
@@ -35,13 +35,6 @@ impl Rng {
     }
 }
 
-fn heights(pts: &[[f64; 3]], w: &[f64]) -> Vec<f64> {
-    pts.iter()
-        .zip(w)
-        .map(|(p, w)| p[0] * p[0] + p[1] * p[1] + p[2] * p[2] - w)
-        .collect()
-}
-
 fn vol6(a: &[f64; 3], b: &[f64; 3], c: &[f64; 3], d: &[f64; 3]) -> f64 {
     let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -51,9 +44,14 @@ fn vol6(a: &[f64; 3], b: &[f64; 3], c: &[f64; 3], d: &[f64; 3]) -> f64 {
 }
 
 /// Checks (1)-(3) of the module documentation.
-fn certify(pts: &[[f64; 3]], h: &[f64], tets: &[[u32; 4]]) {
+fn certify(pts: &[[f64; 3]], w: &[f64], tets: &[[u32; 4]]) {
     let mut st = PredicateStats::default();
     let mut sc = Vec::new();
+    let lift = Lift {
+        weighted: w.iter().any(|&x| x != w[0]),
+        tie: Tie::Lower,
+        expansions: true,
+    };
     for t in tets {
         let p = |i: usize| &pts[t[i] as usize];
         assert_eq!(
@@ -68,13 +66,14 @@ fn certify(pts: &[[f64; 3]], h: &[f64], tets: &[[u32; 4]]) {
             let s = side4h_sos(
                 [p(0), p(1), p(2), p(3), &pts[q as usize]],
                 [
-                    h[t[0] as usize],
-                    h[t[1] as usize],
-                    h[t[2] as usize],
-                    h[t[3] as usize],
-                    h[q as usize],
+                    w[t[0] as usize],
+                    w[t[1] as usize],
+                    w[t[2] as usize],
+                    w[t[3] as usize],
+                    w[q as usize],
                 ],
                 [t[0], t[1], t[2], t[3], q],
+                lift,
                 &mut st,
                 &mut sc,
             );
@@ -191,7 +190,7 @@ fn random_unweighted_and_weighted_are_regular() {
             .collect();
         let wmax = [0.0, 0.01, 0.1][case % 3];
         let w: Vec<f64> = (0..n).map(|_| rng.next() * wmax).collect();
-        let h = heights(&pts, &w);
+        let h = w.clone();
         let t = rt3(&pts, &h, &shuffled(n, &mut rng)).unwrap();
         certify(&pts, &h, &t.tets);
         if wmax == 0.0 {
@@ -208,7 +207,7 @@ fn grids_are_regular_and_independent_of_insertion_order() {
     for k in 2..=5 {
         let pts = grid(k);
         let n = pts.len();
-        let h = heights(&pts, &vec![0.0; n]);
+        let h = vec![0.0; n];
         let base = rt3(&pts, &h, &morton(&pts)).unwrap();
         certify(&pts, &h, &base.tets);
         let want = tet_set(&base.tets);
@@ -244,7 +243,7 @@ fn weighted_lattices_are_independent_of_insertion_order() {
                 }
             })
             .collect();
-        let h = heights(&pts, &w);
+        let h = w.clone();
         let Ok(base) = rt3(&pts, &h, &morton(&pts)) else {
             continue;
         };
@@ -271,7 +270,7 @@ fn weighted_grid_with_hidden_sites() {
                 }
             })
             .collect();
-        let h = heights(&pts, &w);
+        let h = w.clone();
         let t = rt3(&pts, &h, &morton(&pts)).unwrap();
         certify(&pts, &h, &t.tets);
     }
@@ -291,7 +290,7 @@ fn the_linear_scan_gives_the_same_triangulation() {
             grid(4)
         };
         let n = pts.len();
-        let h = heights(&pts, &vec![0.0; n]);
+        let h = vec![0.0; n];
         let order = shuffled(n, &mut rng);
         let walked = rt3(&pts, &h, &order).unwrap();
         let scanned = regular_triangulation_3d_walk_limit(&pts, &h, &order, 0).unwrap();
@@ -312,7 +311,7 @@ fn repeated_sites_are_skipped() {
         pts.push(p);
     }
     let n = pts.len();
-    let h = heights(&pts, &vec![0.0; n]);
+    let h = vec![0.0; n];
     let t = rt3(&pts, &h, &(0..n as u32).collect::<Vec<_>>()).unwrap();
     assert_eq!(t.stats.repeated, 10);
     certify(&pts, &h, &t.tets);
@@ -321,7 +320,7 @@ fn repeated_sites_are_skipped() {
 
 #[test]
 fn small_and_flat_inputs() {
-    let h0 = |p: &[[f64; 3]]| heights(p, &vec![0.0; p.len()]);
+    let h0 = |p: &[[f64; 3]]| vec![0.0; p.len()];
     for n in 0..4 {
         let pts: Vec<[f64; 3]> = (0..n)
             .map(|i| [i as f64, (i * i) as f64, 0.5 * i as f64])
@@ -467,7 +466,7 @@ fn power_of_two_scaling_is_exact_and_lands_in_range() {
         f64::MAX / 2f64.powi(1023)
     );
     let rows = [3e150, -1e150, 2e149, 1.0, 0.0, 0.0, 0.0, 0.0];
-    let (s, _) = super::scaled_to_exact_range(&rows, 3);
+    let (s, _) = super::scaled_to_exact_range(&rows);
     let m = s.iter().take(3).fold(0.0f64, |a, &b| a.max(b.abs()));
     assert!((1.0..2.0).contains(&m));
     // exact: the ratios are kept
@@ -495,13 +494,7 @@ fn extreme_scales_give_the_unit_scale_triangulation() {
         // result is a triangulation of the hull, not the exact set.
         assert_eq!(t.tets.len(), want.len(), "scale {scale}");
         let p3: Vec<[f64; 3]> = pts.iter().map(|p| [p[0], p[1], p[2]]).collect();
-        let h: Vec<f64> = p3
-            .iter()
-            .map(|p| {
-                let q = [p[0] / scale, p[1] / scale, p[2] / scale];
-                q[0] * q[0] + q[1] * q[1] + q[2] * q[2]
-            })
-            .collect();
+        let h = vec![0.0; p3.len()];
         let q3: Vec<[f64; 3]> = p3
             .iter()
             .map(|p| [p[0] / scale, p[1] / scale, p[2] / scale])
@@ -762,8 +755,10 @@ fn heavy_weights_on_fine_lattices_are_exact_or_refused() {
 #[test]
 fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
     // A power-of-two scale of the coordinates (and of the weights by its
-    // square) changes no exact sign, so the result is the unit one until
-    // centring or lifting overflows; from there on a refusal.
+    // square) changes no exact sign, so the result is the unit one. Until
+    // 2026-10-17 centring or lifting could overflow near the top of the
+    // double range, and the input was refused there; the exact heights need
+    // neither, so every scale below is accepted.
     let mut rng = Rng(808);
     let base: Vec<[f64; 4]> = (0..40)
         .map(|_| [rng.next(), rng.next(), rng.next(), 0.02 * rng.next()])
@@ -805,25 +800,28 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
                 let got = regular_triangulation_3d(&scaled(k, weights), opts).map(canonical);
                 let accepted =
                     exact_or_refused(got, &want, &format!("{name} weights {weights} 2^{k}"));
-                assert!(
-                    accepted || k >= 1018,
-                    "{name} weights {weights}: 2^{k} refused"
-                );
+                assert!(accepted, "{name} weights {weights}: 2^{k} refused");
             }
         }
     }
-    // k-fold weights spanning more than the double range: max_w - w
-    // overflows, so no exact answer is possible; it must be refused.
+    // k-fold weights spanning more than the double range. Until 2026-10-17
+    // the lift took max_w - w, which overflows, and the input was refused;
+    // the exact heights need only each weight scaled (by 2^-30 here, the
+    // coordinates by 2^-15), so it is accepted, and the result is the
+    // regular triangulation of the scaled sites.
     let mut pts: Vec<[f64; 4]> = base.iter().map(|p| [p[0], p[1], p[2], 0.0]).collect();
     pts[0][3] = 1e308;
     pts[1][3] = -1e308;
-    match regular_triangulation_3d(&flat(&pts), KFOLD) {
-        Err(Error::InvalidInput(m)) => assert!(
-            m.contains("outside the range of the exact predicates"),
-            "{m}"
-        ),
-        other => panic!("weights 1e308 and -1e308: {other:?}"),
-    }
+    let t = regular_triangulation_3d(&flat(&pts), KFOLD).unwrap();
+    let (rows, s) = super::scaled_to_exact_range(&flat(&pts));
+    assert_eq!(s, -15);
+    let q3: Vec<[f64; 3]> = rows.chunks_exact(4).map(|r| [r[0], r[1], r[2]]).collect();
+    let w: Vec<f64> = rows.chunks_exact(4).map(|r| r[3]).collect();
+    certify(&q3, &w, &t.tets);
+    assert!(
+        t.hidden[1] && !t.hidden[0],
+        "the light site is hidden, the heavy one kept"
+    );
 }
 
 fn rt3(
@@ -831,11 +829,11 @@ fn rt3(
     h: &[f64],
     requested: &[u32],
 ) -> Result<delaunay3::Triangulation3, delaunay3::Flat> {
-    let result = raw_rt3(pts, h, requested);
+    let result = raw_rt3(pts, h, requested, Tie::Lower, true);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
-        let a = raw_rt3(pts, h, &morton);
-        let b = raw_rt3(pts, h, &order::brio_order(morton));
+        let a = raw_rt3(pts, h, &morton, Tie::Lower, true);
+        let b = raw_rt3(pts, h, &order::brio_order(morton), Tie::Lower, true);
         match (a, b) {
             (Ok(a), Ok(b)) => {
                 assert_eq!(

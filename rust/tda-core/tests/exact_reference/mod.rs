@@ -640,3 +640,239 @@ pub fn check_alpha_values(
         ))
     }
 }
+
+/// Whether `cells` (`dim + 1` vertex ids each; `dim` 2 or 3) and the
+/// `hidden` flags are a regular (weighted Delaunay) triangulation of
+/// `rows` (`dim` coordinates and a weight per site) in exact arithmetic:
+///
+/// 1. every cell is positively oriented;
+/// 2. every facet is in one or two cells; the two cells of an interior
+///    facet lie on opposite sides of it, and the vertex of each opposite
+///    the facet has non-negative power distance to the other's orthogonal
+///    sphere (locally regular);
+/// 3. the boundary is locally convex (two boundary facets sharing a ridge:
+///    the vertex of one lies on the other's inner side or on it) and, when
+///    the input is small, every site lies on the inner side of every
+///    boundary facet or on it;
+/// 4. the cells are connected through interior facets;
+/// 5. the sites in no cell are exactly the hidden ones, and each lies in
+///    a cell whose orthogonal sphere it has non-negative power distance to
+///    (a repeat of a vertex's position: a weight at most that vertex's).
+///
+/// 1 to 4 make the cells a triangulation of the convex hull whose lifted
+/// surface is locally, hence globally, convex; with 5 it is the lower hull
+/// of all lifted sites. Ties (power distance 0) are allowed: on degenerate
+/// input every regular triangulation passes. `Err` names the first
+/// violation.
+pub fn check_regular(
+    rows: &[f64],
+    dim: usize,
+    cells: &[u32],
+    hidden: &[bool],
+) -> Result<(), String> {
+    let stride = dim + 1;
+    let r4: Vec<f64> = rows
+        .chunks_exact(stride)
+        .flat_map(|r| {
+            let mut x = [0.0; 4];
+            x[..dim].copy_from_slice(&r[..dim]);
+            x[3] = r[dim];
+            x
+        })
+        .collect();
+    let axes: Vec<usize> = (0..dim).collect();
+    check_regular_in(&r4, &axes, cells, hidden)
+}
+
+/// [`check_regular`] for points of space `coords` (`[x, y, z, w]` rows)
+/// of affine rank `axes.len()` (1 to 3), whose cells are triangulated in the
+/// coordinates `axes` (each projection one to one on the affine hull): the
+/// orientations are those of the projections, the spheres and power
+/// distances those of the points in space. This is the lower-rank alpha and
+/// Delaunay–Čech builders' setting (`alpha::frame::exact_frame`).
+pub fn check_regular_in(
+    coords: &[f64],
+    axes: &[usize],
+    cells: &[u32],
+    hidden: &[bool],
+) -> Result<(), String> {
+    use std::collections::HashMap;
+    let dim = axes.len();
+    let n = coords.len() / 4;
+    let r4: Vec<[f64; 4]> = coords
+        .chunks_exact(4)
+        .map(|r| [r[0], r[1], r[2], r[3]])
+        .collect();
+    let e = grid_of(&r4);
+    let pts: Vec<IPt> = r4.iter().map(|r| ipt(r, e)).collect();
+    let m = dim + 1;
+    // The orientation of dim + 1 points in the coordinates `axes`.
+    let orient = |ids: &[u32]| -> i32 {
+        let q = |k: usize, a: usize| {
+            &pts[ids[k] as usize].p[axes[a]] - &pts[ids[0] as usize].p[axes[a]]
+        };
+        let det = match dim {
+            1 => q(1, 0),
+            2 => det2(&q(1, 0), &q(1, 1), &q(2, 0), &q(2, 1)),
+            _ => det3(&[
+                [q(1, 0), q(1, 1), q(1, 2)],
+                [q(2, 0), q(2, 1), q(2, 2)],
+                [q(3, 0), q(3, 1), q(3, 2)],
+            ]),
+        };
+        match det.sign() {
+            num_bigint::Sign::Minus => -1,
+            num_bigint::Sign::NoSign => 0,
+            num_bigint::Sign::Plus => 1,
+        }
+    };
+    let ncells = cells.len() / m;
+    let mut spheres: Vec<ESphere> = Vec::with_capacity(ncells);
+    for (c, cell) in cells.chunks_exact(m).enumerate() {
+        if orient(cell) <= 0 {
+            return Err(format!("cell {c} {cell:?} is not positively oriented"));
+        }
+        let refs: Vec<&IPt> = cell.iter().map(|&v| &pts[v as usize]).collect();
+        spheres.push(sphere(&refs).ok_or_else(|| format!("cell {c} has no orthogonal sphere"))?);
+    }
+    // facet (sorted ids) -> (cell, opposite vertex)
+    let mut facets: HashMap<Vec<u32>, Vec<(usize, u32)>> = HashMap::new();
+    for (c, cell) in cells.chunks_exact(m).enumerate() {
+        for k in 0..m {
+            let mut f: Vec<u32> = cell
+                .iter()
+                .enumerate()
+                .filter(|&(j, _)| j != k)
+                .map(|(_, &v)| v)
+                .collect();
+            f.sort_unstable();
+            facets.entry(f).or_default().push((c, cell[k]));
+        }
+    }
+    // The side of `q` against facet `f` (sorted ids): the orientation of
+    // (f, q), compared with that of (f, inner) for the cell's own vertex.
+    let side = |f: &[u32], q: u32| -> i32 {
+        let mut ids = f.to_vec();
+        ids.push(q);
+        orient(&ids)
+    };
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); ncells];
+    let mut boundary: Vec<(Vec<u32>, i32)> = Vec::new();
+    for (f, owners) in &facets {
+        match owners.as_slice() {
+            [(c, a)] => {
+                let s = side(f, *a);
+                debug_assert_ne!(s, 0);
+                boundary.push((f.clone(), s));
+                let _ = c;
+            }
+            [(c1, a1), (c2, a2)] => {
+                if side(f, *a1) * side(f, *a2) >= 0 {
+                    return Err(format!("cells {c1} and {c2} overlap across facet {f:?}"));
+                }
+                if spheres[*c1].power_sign(&pts[*a2 as usize]) < 0
+                    || spheres[*c2].power_sign(&pts[*a1 as usize]) < 0
+                {
+                    return Err(format!("facet {f:?} is not locally regular"));
+                }
+                adj[*c1].push(*c2);
+                adj[*c2].push(*c1);
+            }
+            more => return Err(format!("facet {f:?} is in {} cells", more.len())),
+        }
+    }
+    // The boundary is locally convex: for two boundary facets sharing a
+    // ridge, the vertex of one that is not on the other lies on the
+    // other's inner side or on it. With the cells connected and every
+    // other site located in a cell (below) this makes the boundary the
+    // convex hull's; on small inputs every site is also tested against
+    // every boundary facet directly.
+    let mut ridges: HashMap<Vec<u32>, Vec<usize>> = HashMap::new();
+    for (b, (f, _)) in boundary.iter().enumerate() {
+        for k in 0..f.len() {
+            let r: Vec<u32> = f
+                .iter()
+                .enumerate()
+                .filter(|&(j, _)| j != k)
+                .map(|(_, &v)| v)
+                .collect();
+            ridges.entry(r).or_default().push(b);
+        }
+    }
+    for (r, bs) in &ridges {
+        for &b1 in bs {
+            for &b2 in bs {
+                let (f, s) = &boundary[b1];
+                for &q in &boundary[b2].0 {
+                    if !r.contains(&q) && side(f, q) * s < 0 {
+                        return Err(format!(
+                            "the boundary is not convex at facet {f:?}: site {q}"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    if boundary.len() * n <= 4_000_000 {
+        for (f, s) in &boundary {
+            for q in 0..n as u32 {
+                if side(f, q) * s < 0 {
+                    return Err(format!("site {q} lies outside the boundary facet {f:?}"));
+                }
+            }
+        }
+    }
+    if ncells > 0 {
+        let mut seen = vec![false; ncells];
+        let mut stack = vec![0usize];
+        seen[0] = true;
+        while let Some(c) = stack.pop() {
+            for &d in &adj[c] {
+                if !seen[d] {
+                    seen[d] = true;
+                    stack.push(d);
+                }
+            }
+        }
+        if seen.iter().any(|&s| !s) {
+            return Err("the cells are not connected".into());
+        }
+    }
+    let mut in_cell = vec![false; n];
+    for &v in cells {
+        in_cell[v as usize] = true;
+    }
+    for q in 0..n {
+        if in_cell[q] == hidden[q] {
+            return Err(format!(
+                "site {q}: hidden flag {} but in a cell: {}",
+                hidden[q], in_cell[q]
+            ));
+        }
+        if !hidden[q] {
+            continue;
+        }
+        if let Some(v) = (0..n).find(|&v| in_cell[v] && pts[v].p == pts[q].p) {
+            if pts[q].w > pts[v].w {
+                return Err(format!("site {q} repeats vertex {v} with a larger weight"));
+            }
+            continue;
+        }
+        let inside = cells.chunks_exact(m).position(|cell| {
+            (0..m).all(|k| {
+                let mut ids = cell.to_vec();
+                ids[k] = q as u32;
+                orient(&ids) >= 0
+            })
+        });
+        let Some(c) = inside else {
+            return Err(format!("hidden site {q} is in no cell"));
+        };
+        if spheres[c].power_sign(&pts[q]) < 0 {
+            return Err(format!(
+                "hidden site {q} has negative power distance to cell {c}"
+            ));
+        }
+    }
+    Ok(())
+}

@@ -11,15 +11,17 @@
 
 use super::delaunay2::{build, regular_triangulation_2d as raw_rt2};
 use super::order::morton_order_2d;
+use super::predicates::{Lift, Tie};
 use super::predicates2::{orient2d, side3h_sos, TieRule};
 use super::tests::{shuffled, Rng};
 use super::*;
 use std::collections::{BTreeSet, HashMap};
 
-fn heights(pts: &[[f64; 2]], w: &[f64]) -> Vec<f64> {
+/// Planar sites `[u, v, 0, w]`, as the wrapper passes the plane z = 0.
+fn sites(pts: &[[f64; 2]], w: &[f64]) -> Vec<[f64; 4]> {
     pts.iter()
         .zip(w)
-        .map(|(p, w)| p[0] * p[0] + p[1] * p[1] - w)
+        .map(|(p, &w)| [p[0], p[1], 0.0, w])
         .collect()
 }
 
@@ -27,26 +29,33 @@ fn area2(a: &[f64; 2], b: &[f64; 2], c: &[f64; 2]) -> f64 {
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 }
 
-fn certify(pts: &[[f64; 2]], h: &[f64], tris: &[[u32; 3]]) {
+fn certify(pts: &[[f64; 2]], w: &[f64], tris: &[[u32; 3]]) {
+    let q = sites(pts, w);
+    let lift = Lift {
+        weighted: w.iter().any(|&x| x != w[0]),
+        tie: Tie::Lower,
+        expansions: true,
+    };
     for t in tris {
         let p = |i: usize| &pts[t[i] as usize];
         assert_eq!(orient2d(p(0), p(1), p(2)), 1, "triangle {t:?} not positive");
-        for q in 0..pts.len() as u32 {
-            if t.contains(&q) || t.iter().any(|&v| pts[v as usize] == pts[q as usize]) {
+        for qi in 0..pts.len() as u32 {
+            if t.contains(&qi) || t.iter().any(|&v| pts[v as usize] == pts[qi as usize]) {
                 continue;
             }
             let s = side3h_sos(
-                [p(0), p(1), p(2), &pts[q as usize]],
+                [p(0), p(1), p(2), &pts[qi as usize]],
                 [
-                    h[t[0] as usize],
-                    h[t[1] as usize],
-                    h[t[2] as usize],
-                    h[q as usize],
+                    &q[t[0] as usize],
+                    &q[t[1] as usize],
+                    &q[t[2] as usize],
+                    &q[qi as usize],
                 ],
-                [t[0], t[1], t[2], q],
+                [t[0], t[1], t[2], qi],
                 TieRule::Consistent,
+                lift,
             );
-            assert_eq!(s, -1, "site {q} in conflict with {t:?}");
+            assert_eq!(s, -1, "site {qi} in conflict with {t:?}");
         }
     }
     let mut edges: HashMap<[u32; 2], Vec<u32>> = HashMap::new();
@@ -137,7 +146,7 @@ fn random_unweighted_and_weighted_are_regular() {
         let pts: Vec<[f64; 2]> = (0..n).map(|_| [rng.next(), rng.next()]).collect();
         let wmax = [0.0, 0.01, 0.1][case % 3];
         let w: Vec<f64> = (0..n).map(|_| rng.next() * wmax).collect();
-        let h = heights(&pts, &w);
+        let h = w.clone();
         let t = rt2(&pts, &h, &shuffled(n, &mut rng)).unwrap();
         certify(&pts, &h, &t.tris);
         if wmax == 0.0 {
@@ -154,7 +163,7 @@ fn cocircular_grids_are_regular_and_independent_of_insertion_order() {
     for k in [2, 3, 4, 6, 9, 12] {
         let pts = grid(k);
         let n = pts.len();
-        let h = heights(&pts, &vec![0.0; n]);
+        let h = vec![0.0; n];
         let base = rt2(&pts, &h, &morton(&pts)).unwrap();
         certify(&pts, &h, &base.tris);
         let want = tri_set(&base.tris);
@@ -188,7 +197,7 @@ fn weighted_lattice_subsets_are_regular_and_independent_of_insertion_order() {
                 }
             })
             .collect();
-        let h = heights(&pts, &w);
+        let h = w.clone();
         let Ok(base) = rt2(&pts, &h, &morton(&pts)) else {
             continue;
         };
@@ -213,11 +222,19 @@ fn geogram_rule_makes_the_output_depend_on_the_insertion_order() {
     for k in [9, 12] {
         let pts = grid(k);
         let n = pts.len();
-        let h = heights(&pts, &vec![0.0; n]);
+        let h = vec![0.0; n];
         let mut seen = BTreeSet::new();
         for _ in 0..30 {
             let order = shuffled(n, &mut rng);
-            if let Ok(t) = build(&pts, &h, &order, TieRule::Geogram, None) {
+            if let Ok(t) = build(
+                &pts,
+                &sites(&pts, &h),
+                &order,
+                TieRule::Geogram,
+                Tie::Lower,
+                true,
+                None,
+            ) {
                 seen.insert(tri_set(&t.tris));
             }
         }
@@ -243,10 +260,19 @@ fn the_linear_scan_gives_the_same_triangulation() {
             grid(5)
         };
         let n = pts.len();
-        let h = heights(&pts, &vec![0.0; n]);
+        let h = vec![0.0; n];
         let order = shuffled(n, &mut rng);
         let walked = rt2(&pts, &h, &order).unwrap();
-        let scanned = build(&pts, &h, &order, TieRule::Consistent, Some(0)).unwrap();
+        let scanned = build(
+            &pts,
+            &sites(&pts, &h),
+            &order,
+            TieRule::Consistent,
+            Tie::Lower,
+            true,
+            Some(0),
+        )
+        .unwrap();
         assert_eq!(tri_set(&walked.tris), tri_set(&scanned.tris));
         assert_eq!(scanned.stats.walk_fallbacks as usize, n - 3);
     }
@@ -254,7 +280,7 @@ fn the_linear_scan_gives_the_same_triangulation() {
 
 #[test]
 fn small_collinear_and_repeated_inputs() {
-    let h0 = |p: &[[f64; 2]]| heights(p, &vec![0.0; p.len()]);
+    let h0 = |p: &[[f64; 2]]| vec![0.0; p.len()];
     for n in 0..3 {
         let pts: Vec<[f64; 2]> = (0..n).map(|i| [i as f64, (i * i) as f64]).collect();
         assert!(rt2(&pts, &h0(&pts), &(0..n as u32).collect::<Vec<_>>()).is_err());
@@ -404,7 +430,10 @@ fn canonical2(t: RegularTriangulation2) -> (BTreeSet<[u32; 3]>, Vec<bool>) {
 #[test]
 fn heavy_weights_on_fine_lattices_are_exact_or_refused_2d() {
     // The 2D counterpart of the 3D test of that name: a 5^2 lattice of
-    // spacing 2^-m with one site of weight 2^1022.
+    // spacing 2^-m with one site of weight 2^1022. Since 2026-10-17 the
+    // lifted test's products that underflow run in integers, so the only
+    // bound is the orientations' (the two axes' lowest set bits, about
+    // 2^(-m - 18) each after the scaling, multiply to 2^-1074 at m = 519).
     let lattice = grid(5);
     let input = |m: i32, k: i32| {
         let s = |x: f64| super::times_pow2(x, -m);
@@ -415,7 +444,7 @@ fn heavy_weights_on_fine_lattices_are_exact_or_refused_2d() {
     for (opts, name) in [(ALPHA2, "alpha"), (DCECH2, "dcech")] {
         let want = canonical2(regular_triangulation_2d(&input(0, 32), opts).unwrap());
         let mut refused_from = None;
-        for m in (0..=500).step_by(5) {
+        for m in (0..=540).step_by(5) {
             let got = regular_triangulation_2d(&input(m, 511), opts).map(canonical2);
             let accepted = super::tests::exact_or_refused(got, &want, &format!("{name} m = {m}"));
             match (accepted, refused_from) {
@@ -424,8 +453,8 @@ fn heavy_weights_on_fine_lattices_are_exact_or_refused_2d() {
                 _ => {}
             }
         }
-        let r = refused_from.expect("spacing 2^-500 under weight 2^1022 cannot be exact");
-        assert!(r > 100, "{name}: refused already at m = {r}");
+        let r = refused_from.expect("spacing 2^-540 under weight 2^1022 is refused");
+        assert_eq!(r, 520, "{name}: refused from m = {r}");
     }
 }
 
@@ -467,10 +496,7 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused_2d() {
                     &want,
                     &format!("{name} weights {weights} 2^{k}"),
                 );
-                assert!(
-                    accepted || k >= 1018,
-                    "{name} weights {weights}: 2^{k} refused"
-                );
+                assert!(accepted, "{name} weights {weights}: 2^{k} refused");
             }
         }
     }
@@ -481,11 +507,12 @@ fn rt2(
     h: &[f64],
     requested: &[u32],
 ) -> Result<delaunay2::Triangulation2, delaunay2::Flat> {
-    let result = raw_rt2(pts, h, requested);
+    let q = sites(pts, h);
+    let result = raw_rt2(pts, &q, requested, Tie::Lower, true);
     if !(0..pts.len()).any(|i| (i + 1..pts.len()).any(|j| pts[i] == pts[j])) {
         let morton = morton(pts);
-        let a = raw_rt2(pts, h, &morton);
-        let b = raw_rt2(pts, h, &order::brio_order(morton));
+        let a = raw_rt2(pts, &q, &morton, Tie::Lower, true);
+        let b = raw_rt2(pts, &q, &order::brio_order(morton), Tie::Lower, true);
         match (a, b) {
             (Ok(a), Ok(b)) => {
                 assert_eq!(

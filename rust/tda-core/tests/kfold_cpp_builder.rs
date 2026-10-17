@@ -47,6 +47,25 @@
 //! 40 seeds: 162,498 values, all the nearest double) and
 //! `tests/filtration_accuracy.rs` (the power sphere itself).
 //!
+//! **Deliberate re-record (2026-10-17, report 34).** The regular
+//! triangulations under the level sweep take their sites exactly (exact
+//! lifted heights, no rounded centring). 37 build lines changed (each
+//! after the line before kept as one more `# before`), all on degenerate
+//! clouds (the tie lattice, the zero-beyond-depth cloud, jittered grids and
+//! FCC, lattice subsets, near-spheres), and the refusal text of the
+//! deliberate build (49, 2). Measured per part of the outcome (complex,
+//! values, diagnostics) against the outcomes of d95f2220: 16 changed only in
+//! the diagnostics (`hidden_level_vertices`, `used_exact_fallback`), 12
+//! refusals only in their text (the same class: exactly cospherical input),
+//! and 9 in the complex: at k = 2 and 3 the jittered FCC cloud 43, and at
+//! k = 1 the near-sphere 71 (two fallback caps), are now the perturbed
+//! exact enumeration's mosaic (`kfold_cover_complex_3d_brute_force`), which
+//! they were not; at k = 1 the lattice subsets 29, 46, 47, 64 and 65 are
+//! other triangulations of their degenerate cells (the exact reference
+//! `tests/kfold_exact_reference.rs` passes on its lattices; its survey of 40
+//! seeds answers 597 builds, all the definition's mosaic with every value
+//! the nearest double, where d95f2220 answered 562 and refused 35 more).
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -152,19 +171,23 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
 /// accuracy contract, so the Rust outcomes of ten of these entries changed
 /// in their value bits (the old ones follow `before:`); the near-spheres at
 /// 2^±900 and the two degenerate clouds did not.
-/// The build lines re-recorded on 2026-10-17 (the `# before build` lines).
-const RERECORDED: usize = 413;
+/// The build lines re-recorded on 2026-10-17 (the `# before build` lines):
+/// 413 for report 33, 37 for report 34.
+const RERECORDED: usize = 450;
 
 const DELIBERATE: &[(usize, i32, &str)] = &[
     (45, 2, "ok\t3397\tdb282c925ee2d04f"), // before: 64aa99d343df2b2e
+    // Since report 34 the level-2 triangulation finds a redundant site
+    // first; before: "the order-1 cell {} + {23,24,35,39} and its neighbour
+    // are exactly cospherical: point 34 lies on the sphere through points
+    // {23,24,35,39}" (the same refusal class, the same sentence after it).
     (
         49,
         2,
-        "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: the order-1 cell {} + \
-         {23,24,35,39} and its neighbour are exactly cospherical: point 34 lies on the sphere \
-         through points {23,24,35,39}. The input contains exactly cospherical points (an exact zero \
-         in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship \
-         lattice inputs are jittered for exactly this reason)",
+        "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: 1 of 227 order-2 sites are \
+         redundant in the lifted weighted Delaunay (first: {23,34}). The input contains exactly \
+         cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; \
+         perturb the points (the flagship lattice inputs are jittered for exactly this reason)",
     ),
     (8, 1, "ok\t961\ted65be3b86a4663c"), // diff/scaled; before: d4a189214aa2a04a
     (12, 3, "ok\t15457\t1fdc867eb2545000"), // diff/scaled; before: 1782b6a625d03b79

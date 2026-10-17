@@ -5,6 +5,9 @@ use std::hint::black_box;
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime};
 use tda_core::Error;
+// The module below reads `crate::geometry::exact_int` (its integer fallback).
+#[allow(unused_imports)]
+use tda_core::geometry;
 
 #[allow(dead_code, unused_imports)]
 #[path = "../src/triangulation/mod.rs"]

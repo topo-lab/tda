@@ -39,16 +39,22 @@ fn spread3(v: u64) -> u64 {
 
 /// Indices `0..n` in Morton order of the first three coordinates of the rows
 /// of `rows` (`stride` doubles per site, `n` sites).
+#[cfg(test)]
 pub(crate) fn morton_order_3d(rows: &[f64], stride: usize, n: usize) -> Vec<u32> {
+    morton_order_3d_by(n, |i, d| rows[stride * i + d])
+}
+
+/// Indices `0..n` in Morton order of the points `x(i, d)` (`d` = 0, 1, 2).
+pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
     if n == 0 {
         return Vec::new();
     }
-    let mut lo = [rows[0], rows[1], rows[2]];
+    let mut lo = [x(0, 0), x(0, 1), x(0, 2)];
     let mut hi = lo;
     for i in 0..n {
         for d in 0..3 {
-            lo[d] = cpp_min(lo[d], rows[stride * i + d]);
-            hi[d] = cpp_max(hi[d], rows[stride * i + d]);
+            lo[d] = cpp_min(lo[d], x(i, d));
+            hi[d] = cpp_max(hi[d], x(i, d));
         }
     }
     let mut keys: Vec<(u64, u32)> = (0..n)
@@ -57,7 +63,7 @@ pub(crate) fn morton_order_3d(rows: &[f64], stride: usize, n: usize) -> Vec<u32>
             for d in 0..3 {
                 let span = hi[d] - lo[d];
                 let t = if span > 0.0 {
-                    (rows[stride * i + d] - lo[d]) / span
+                    (x(i, d) - lo[d]) / span
                 } else {
                     0.0
                 };
@@ -82,16 +88,22 @@ fn spread2(v: u64) -> u64 {
 
 /// Indices `0..n` in Morton order of the first two coordinates of the rows
 /// of `rows` (`stride` doubles per site, `n` sites).
+#[cfg(test)]
 pub(crate) fn morton_order_2d(rows: &[f64], stride: usize, n: usize) -> Vec<u32> {
+    morton_order_2d_by(n, |i, d| rows[stride * i + d])
+}
+
+/// Indices `0..n` in Morton order of the points `x(i, d)` (`d` = 0, 1).
+pub(crate) fn morton_order_2d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
     if n == 0 {
         return Vec::new();
     }
-    let mut lo = [rows[0], rows[1]];
+    let mut lo = [x(0, 0), x(0, 1)];
     let mut hi = lo;
     for i in 0..n {
         for d in 0..2 {
-            lo[d] = cpp_min(lo[d], rows[stride * i + d]);
-            hi[d] = cpp_max(hi[d], rows[stride * i + d]);
+            lo[d] = cpp_min(lo[d], x(i, d));
+            hi[d] = cpp_max(hi[d], x(i, d));
         }
     }
     let mut keys: Vec<(u64, u32)> = (0..n)
@@ -100,7 +112,7 @@ pub(crate) fn morton_order_2d(rows: &[f64], stride: usize, n: usize) -> Vec<u32>
             for d in 0..2 {
                 let span = hi[d] - lo[d];
                 let t = if span > 0.0 {
-                    (rows[stride * i + d] - lo[d]) / span
+                    (x(i, d) - lo[d]) / span
                 } else {
                     0.0
                 };

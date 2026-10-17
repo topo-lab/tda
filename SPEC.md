@@ -175,3 +175,6 @@ V-4 Publish to npm from CI with provenance.
 - Shipping or vendoring an LP solver for the box filtration. The paper's growth program does not separate per coordinate, but its objective is L-natural-convex and is solved exactly in closed form; introducing a solver dependency for it is a spec violation under NFR-1 unless cleared first.
 - Treating the box filtration's step quantization as noise, or comparing box diagrams computed at different `stepSize`.
 - Mapper beyond the shipped scope: a 2D (rectangle-grid) cover, simplices above dimension 1, multiscale or ball Mapper, Reeb-graph identification, PCA or density lenses inside the engine (pass any channel as `user`), KeplerMapper or tda-mapper parameter parity, and a second clusterer until it is named in `cluster.method` and shipped with its own toys.
+
+Collinear alpha triangulation MUST preserve the exact lower hull at all
+finite input scales; intermediate overflow or underflow MUST NOT hide sites.

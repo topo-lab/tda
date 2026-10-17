@@ -71,6 +71,24 @@
 //! rank-fixed cases keep their C++ lines. Re-recorded once more the same day
 //! for the radii's refinement (563 rows, each keeping the line it replaces
 //! as one more `# before`).
+//! **Third deliberate re-record (2026-10-17, report 34).** The
+//! triangulations take the input exactly (exact lifted heights, no rounded
+//! centring; an exact affine rank and exact projections below full rank;
+//! CGAL's tie rule on the alpha path). 680 alpha rows (kinds 2, 4, 5, 6, 10,
+//! 11, 15 and 16: lattices, planes, lines, near-degenerate, near-spherical
+//! and offset clouds) and 378 Delaunay–Čech rows (kinds 1, 3, 4, 8, 9 and
+//! 10) changed, each keeping the line before it as one more `# before`; the
+//! general-position kinds are unchanged. Evidence, checked live: the alpha
+//! values within the contract of the exact reference with no value raised
+//! by the repair ([`ALPHA_CASES_REPAIRED`] is 0, was 179), and every
+//! builder's cells, alpha and Delaunay–Čech at every rank, a regular
+//! triangulation of the input in exact arithmetic
+//! (`alpha_corpus_triangulations_are_regular`,
+//! `delaunay_cech_corpus_triangulations_are_regular`). 322 alpha inputs
+//! (planes and lines with decimal coefficients, kinds 4, 5 and 6, and 32
+//! near-degenerate ones, kind 10) are not exactly flat: the rank's
+//! tolerance built them in 2D or 1D, now they are built at their exact rank
+//! (3, or 2 for 11 lines), as GUDHI's exact alpha complex does.
 //!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
@@ -98,20 +116,21 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
 ];
 
 /// The alpha lines re-recorded on 2026-10-17 (see the module
-/// documentation): every `# before alpha` line of the fixture.
-const DELIBERATE_ALPHA_ROWS: usize = 1330;
+/// documentation): every `# before alpha` line of the fixture (1,330 for
+/// report 33, 680 more after rebasing report 34 onto report 35).
+const DELIBERATE_ALPHA_ROWS: usize = 2010;
 
 /// The Delaunay–Čech lines re-recorded on 2026-10-17 for the smallest-ball
 /// accuracy contract (report 35), then for the radii's refinement: every
 /// `# before dcech` line of the fixture.
-const DELIBERATE_DCECH_ROWS: usize = 608 + 563;
+const DELIBERATE_DCECH_ROWS: usize = 608 + 563 + 378;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
-/// exact values: the builder's triangulation is not the regular
-/// triangulation of the input there (near-cospherical, near-degenerate and
-/// coplanar clouds; report 33, open risk). 180 before the second
-/// re-record of 2026-10-17 (one case fewer since).
-const ALPHA_CASES_REPAIRED: usize = 179;
+/// exact values. 179 until the triangulation took the input exactly
+/// (report 34: the triangulation was not the regular triangulation of the
+/// input on near-cospherical, near-degenerate and coplanar clouds); on a
+/// regular triangulation the sweep is monotone.
+const ALPHA_CASES_REPAIRED: usize = 0;
 
 fn rank_fixed(family: &str, case: usize) -> bool {
     RANK_FIXED
@@ -772,6 +791,107 @@ fn check_dcech_values(p: &[f64], dim: usize, f: &Filtration) -> Result<(), Strin
     } else {
         Err(format!("{outside} values outside the contract"))
     }
+}
+
+/// The builders' cells, at every affine rank, are regular triangulations
+/// of the input in exact arithmetic (`exact_reference::check_regular_in`:
+/// in 3D the tetrahedra; a coplanar or collinear cloud triangulated in the
+/// coordinates its exact frame names, with the points' heights in space).
+/// Until 2026-10-17 the predicates read coordinates centred on a rounded
+/// centroid and heights rounded to doubles, and flat clouds were projected
+/// onto rounded directions (with a tolerance on the rank), so degenerate
+/// inputs were triangulated for slightly different sites (report 34).
+/// Refused inputs are left out. Returns (checked, failures).
+fn cells_are_regular(
+    family: &str,
+    case: usize,
+    coords: &[f64],
+    cells: Result<tda_core::alpha::faces::Cells, Error>,
+    dim: usize,
+) -> Option<Result<(), String>> {
+    use tda_core::alpha::frame::{exact_frame, exact_frame_x_axis};
+    let cells = cells.ok()?;
+    let frame = if dim == 1 {
+        exact_frame_x_axis(coords)
+    } else {
+        exact_frame(coords)
+    };
+    assert_eq!(frame.rank, cells.rank, "{family} case {case}: the rank");
+    let axes: Vec<usize> = match cells.rank {
+        0 => return None,
+        3 => vec![0, 1, 2],
+        2 => frame.axes.to_vec(),
+        _ => vec![frame.axes[0]],
+    };
+    Some(
+        exact_reference::check_regular_in(coords, &axes, &cells.cells, &cells.hidden)
+            .map_err(|e| format!("{family} case {case} (rank {}): {e}", cells.rank)),
+    )
+}
+
+#[test]
+fn alpha_corpus_triangulations_are_regular() {
+    use tda_core::alpha::weighted::alpha_cells;
+    let want = oracle();
+    let mut u = Rng(0xa1fa_0f1c5);
+    let (mut checked, mut irregular) = (0usize, Vec::new());
+    for case in 0.. {
+        let Some((kind, _, _)) = want.get(&("alpha".to_string(), case)) else {
+            break;
+        };
+        let (coords, _) = alpha_input(&mut u, *kind);
+        if let Some(r) = cells_are_regular("alpha", case, &coords, alpha_cells(&coords), 3) {
+            checked += 1;
+            if let Err(e) = r {
+                irregular.push(e);
+            }
+        }
+    }
+    assert!(checked > 1300, "{checked} triangulations checked");
+    assert!(
+        irregular.is_empty(),
+        "{} of {checked} are not regular:\n{}",
+        irregular.len(),
+        irregular.join("\n")
+    );
+}
+
+#[test]
+fn delaunay_cech_corpus_triangulations_are_regular() {
+    use tda_core::alpha::delaunay_cech::delaunay_cells;
+    let want = oracle();
+    let mut u = Rng(0xdcec_0f1c5);
+    let (mut checked, mut irregular) = (0usize, Vec::new());
+    for case in 0.. {
+        let Some((kind, _, _)) = want.get(&("dcech".to_string(), case)) else {
+            break;
+        };
+        let dim = 1 + case % 3;
+        let (p, _, _) = dcech_input(&mut u, *kind, dim);
+        if p.iter().any(|x| !x.is_finite()) || p.is_empty() {
+            continue;
+        }
+        let n = p.len() / dim;
+        let mut coords = vec![0.0; 4 * n];
+        for i in 0..n {
+            coords[4 * i..4 * i + dim].copy_from_slice(&p[i * dim..(i + 1) * dim]);
+        }
+        if let Some(r) =
+            cells_are_regular("dcech", case, &coords, delaunay_cells(&coords, dim), dim)
+        {
+            checked += 1;
+            if let Err(e) = r {
+                irregular.push(e);
+            }
+        }
+    }
+    assert!(checked > 1000, "{checked} triangulations checked");
+    assert!(
+        irregular.is_empty(),
+        "{} of {checked} are not regular:\n{}",
+        irregular.len(),
+        irregular.join("\n")
+    );
 }
 
 #[test]

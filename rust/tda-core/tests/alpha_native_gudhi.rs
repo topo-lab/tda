@@ -37,6 +37,15 @@
 //! `tests/alpha_coplanar_gudhi.rs`), 171 simplices instead of 191; its
 //! `pairs` lines are unchanged.
 //!
+//! **Re-record of report 34 (2026-10-17).** Six `order` lines changed
+//! again (one more `# before` each): `coplanar_grid` at `+inf` and 0.5,
+//! `cubic_5` at `+inf`, 0.55 and 0.8, `fcc_6` at `+inf`. Their ties are
+//! broken by the exact input with CGAL's rule now, and their complexes are
+//! GUDHI's exact alpha complexes simplex for simplex, with GUDHI's values
+//! and pairs (`tests/alpha_exact_gudhi.rs`, clouds `coplanar_grid_6x6`,
+//! `cubic_5`, `fcc_6`). Every `pairs` line, GUDHI's cohomology, is
+//! unchanged.
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -54,8 +63,9 @@ use tda_core::persistence::{persistence_diagram, Diagram, FlatComplex};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/gudhi_alpha.tsv");
 
-/// The `order` and `pairs` lines re-recorded on 2026-10-17.
-const DELIBERATE_LINES: usize = 64;
+/// The `order` and `pairs` lines re-recorded on 2026-10-17 (64 for report
+/// 33, 6 for report 34).
+const DELIBERATE_LINES: usize = 70;
 
 /// archive/cpp:test/native/test_alpha_persistence.cpp's `alpha_inputs()` (its
 /// cuts are recorded).

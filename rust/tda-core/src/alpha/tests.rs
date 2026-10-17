@@ -55,14 +55,64 @@ fn radix_sort_by_key_is_the_stable_sort_in_every_branch() {
 #[test]
 fn the_1d_triangulation_keeps_the_heaviest_then_the_smallest_index() {
     // t: 0, 1, 1, 1, 2; at t = 1 weights 0.2, 0.5, 0.5: index 2 wins.
+    let on_x = |t: &[f64], w: &[f64]| -> Vec<f64> {
+        t.iter()
+            .zip(w)
+            .flat_map(|(&t, &w)| [t, 0.0, 0.0, w])
+            .collect()
+    };
     let t = [0.0, 1.0, 1.0, 1.0, 2.0];
     let w = [0.0, 0.2, 0.5, 0.5, 0.0];
-    assert_eq!(regular_1d(&t, &w), vec![0, 2, 4]);
+    assert_eq!(regular_1d(&on_x(&t, &w), 0), vec![0, 2, 4]);
     // A heavy middle point hides nothing; a light one between two heavy
     // ones is hidden (its power cell is empty).
-    assert_eq!(regular_1d(&[0.0, 1.0, 2.0], &[1.0, 0.0, 1.0]), vec![0, 2]);
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, 1.0, 2.0], &[1.0, 0.0, 1.0]), 0),
+        vec![0, 2]
+    );
     // -0 and +0 are one position.
-    assert_eq!(regular_1d(&[0.0, -0.0, 1.0], &[0.0, 0.0, 0.0]), vec![0, 2]);
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, -0.0, 1.0], &[0.0, 0.0, 0.0]), 0),
+        vec![0, 2]
+    );
+    // Exactly on the chord of its neighbours (a tie): hidden. Off it by the
+    // rounding of a double: the exact sign (until 2026-10-17 the test was in
+    // doubles).
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, 1.0, 2.0], &[1.0, 1.0, 1.0]), 0),
+        vec![0, 1, 2]
+    );
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0]), 0),
+        vec![0, 1, 2]
+    );
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, 1.0, 2.0], &[0.0, -1.0, 0.0]), 0),
+        vec![0, 2]
+    );
+    let tiny = 2f64.powi(-50);
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, 1.0, 2.0], &[0.0, -1.0 + tiny, 0.0]), 0),
+        vec![0, 1, 2]
+    );
+    assert_eq!(
+        regular_1d(&on_x(&[0.0, 1.0, 2.0], &[0.0, -1.0 - tiny, 0.0]), 0),
+        vec![0, 2]
+    );
+    // A tilted line, parametrised by its dominant coordinate: the heights
+    // are those of the points in space.
+    let tilted: Vec<f64> = [(0.0, 0.0), (1.0, 0.75), (2.0, 0.0)]
+        .iter()
+        .flat_map(|&(k, w)| [k, 2.0 * k, -3.0 * k, w])
+        .collect();
+    // |p|^2 = 14 k^2: the middle point is on the chord at weight -14. The
+    // result is in increasing z, the order of the parameter.
+    assert_eq!(regular_1d(&tilted, 2), vec![2, 1, 0]);
+    let mut hidden = tilted.clone();
+    hidden[7] = -14.0 - 4.0 * tiny;
+    assert_eq!(regular_1d(&hidden, 2), vec![2, 0]);
+    hidden[7] = -14.0 + 4.0 * tiny;
+    assert_eq!(regular_1d(&hidden, 2), vec![2, 1, 0]);
 }
 
 #[test]
@@ -253,13 +303,14 @@ fn delaunay_cech_is_the_cech_value_on_its_simplices_and_monotone() {
 }
 
 /// The 1D path's line order, as the port first wrote it: a comparison sort
-/// of (key of t, index). Any faster sort must give the same cells.
+/// of (key of t, index), t the line's dominant coordinate. Any faster sort
+/// must give the same cells.
 fn line_cells_reference(coords: &[f64]) -> (Vec<u32>, Vec<bool>) {
     let n = coords.len() / 4;
-    let frame = super::frame::affine_frame(coords).unwrap();
+    let frame = super::frame::exact_frame(coords);
     assert_eq!(frame.rank, 1);
     let mut line: Vec<(f64, u32)> = (0..n)
-        .map(|i| (frame.along_e1(coords, i), i as u32))
+        .map(|i| (coords[4 * i + frame.axes[0]], i as u32))
         .collect();
     line.sort_unstable_by_key(|&(t, i)| (super::weighted::sort_key(t), i));
     let (mut cells, mut hidden) = (Vec::new(), vec![false; n]);
@@ -297,8 +348,8 @@ fn the_1d_delaunay_cells_are_the_line_order_with_index_ties() {
                     2 => ((u() * 64.0).floor() - 32.0) / 8.0,
                     // wide dynamic range, signs mixed
                     3 => (u() - 0.5) * 2f64.powi((u() * 80.0) as i32 - 40),
-                    // a line in 3D through an offset
-                    4 => u(),
+                    // a line in 3D (dyadic, so exactly a line)
+                    4 => (u() * 1024.0).floor() / 256.0,
                     // far from the origin with a small extent
                     _ => 1e7 + (u() * 1024.0).floor() / 256.0,
                 };
@@ -307,9 +358,9 @@ fn the_1d_delaunay_cells_are_the_line_order_with_index_ties() {
                     x -= 3.0;
                 }
                 if kind == 4 {
-                    coords[4 * i] = 0.3 + 0.6 * x;
-                    coords[4 * i + 1] = -0.2 + 0.48 * x;
-                    coords[4 * i + 2] = 0.5 - 0.64 * x;
+                    coords[4 * i] = 0.25 + x;
+                    coords[4 * i + 1] = -0.5 + 2.0 * x;
+                    coords[4 * i + 2] = 0.5 - 0.75 * x;
                 } else {
                     coords[4 * i] = x;
                 }
@@ -653,4 +704,76 @@ fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
         })
         .collect();
     assert!(matches_stable_sort(&keys));
+}
+
+#[test]
+fn collinear_extreme_scales_preserve_all_simplices_and_values() {
+    use crate::geometry::exact_int::{low_exponent, round_quotient, Int};
+    for direction in [[1.0, 1.0, 1.0], [1.0, 0.0, 0.0]] {
+        for weighted in [false, true] {
+            for k in [600, -537, -600, -1000] {
+                // Equal finite weights also exercise negative values. Nonzero
+                // homogeneous weights are representable only at k = -537.
+                let base_w = if !weighted || k <= -600 {
+                    0.0
+                } else if k == 600 {
+                    2f64.powi(-300)
+                } else {
+                    1.0
+                };
+                let w = if weighted && k == -537 {
+                    f64::from_bits(1)
+                } else if weighted && k == 600 {
+                    2f64.powi(900)
+                } else {
+                    0.0
+                };
+                let points: Vec<[f64; 3]> =
+                    (0..4).map(|i| direction.map(|x| x * i as f64)).collect();
+                let base = weighted_alpha_filtration(&rows(&points, &[base_w; 4])).unwrap();
+                let points: Vec<_> = points.iter().map(|p| p.map(|x| x * 2f64.powi(k))).collect();
+                let got = weighted_alpha_filtration(&rows(&points, &[w; 4])).unwrap();
+                assert_eq!(got.simplices, base.simplices, "k={k}");
+                for d in 0..=1 {
+                    for (&a, &b) in got.values[d].iter().zip(&base.values[d]) {
+                        let e = if b == 0.0 { 0 } else { low_exponent(b) };
+                        let want = round_quotient(
+                            &Int::from_f64_at(b, e),
+                            &Int::from_u64(1),
+                            e + 2 * i64::from(k),
+                        );
+                        assert!(!a.is_nan());
+                        assert_eq!(a, want, "k={k}, d={d}");
+                    }
+                }
+                let xyz: Vec<_> = points.iter().flatten().copied().collect();
+                let dc = delaunay_cech_filtration(&xyz, 3).unwrap();
+                assert_eq!(dc.filtration.simplices, base.simplices);
+            }
+        }
+    }
+}
+
+#[test]
+fn collinear_extreme_finite_weights_and_mixed_scales() {
+    for k in [600, -537, -600, -1000] {
+        let s = 2f64.powi(k);
+        let p: Vec<_> = (0..4).map(|i| [i as f64 * s; 3]).collect();
+        let f = weighted_alpha_filtration(&rows(&p, &[1.0; 4])).unwrap();
+        assert_eq!(f.simplices[0], vec![0, 1, 2, 3]);
+        assert_eq!(f.simplices[1], vec![0, 1, 1, 2, 2, 3]);
+        assert_eq!(f.values[0], vec![-1.0; 4]);
+        assert_eq!(
+            f.values[1],
+            vec![if k > 0 { f64::INFINITY } else { -1.0 }; 3]
+        );
+    }
+    // No single floating normalization can preserve both ends of this grid.
+    let p = [
+        [0.0; 3],
+        [2f64.powi(-1000); 3],
+        [1.0; 3],
+        [2f64.powi(600); 3],
+    ];
+    assert_eq!(regular_1d(&rows(&p, &[0.0; 4]), 0), vec![0, 1, 2, 3]);
 }

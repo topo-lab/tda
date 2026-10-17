@@ -4,8 +4,9 @@
 //   node test/fixtures/alpha_dcech/record.mjs <path/to/dist> "<what was built>" \
 //       --rerecord "<why the result changed>" "<case name>" ...
 //       records the named cases again (public or module), keeps each old
-//       entry under `before` and the reason under `rerecorded`; for a
-//       deliberate behaviour change only, in its own commit.
+//       entry under `before` (an entry re-recorded before is nested whole)
+//       and the reason under `rerecorded`; for a deliberate behaviour change
+//       only, in its own commit.
 //   node test/fixtures/alpha_dcech/record.mjs <path/to/dist> "<what was built>" --add
 //       records the cases of inputs.mjs that oracle.json does not have yet
 //       (each gets `addedFrom`); from a build of the unmodified tree.
@@ -164,7 +165,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const c = group === 'cases' ? pub.get(name) : raw.get(name);
       const now = group === 'cases' ? runCase(api, call, c) : runRaw(call, c);
       const head = group === 'cases' ? { fn: c.fn, d: c.d, n: c.coords.length / c.d, covers: c.covers } : { fn: c.fn, covers: c.covers };
-      oracle[group][name] = { ...head, ...now, ...(addedFrom ? { addedFrom } : {}), rerecorded: { from: builtFrom, reason }, before: before ?? plain };
+      oracle[group][name] = { ...head, ...now, ...(addedFrom ? { addedFrom } : {}), rerecorded: { from: builtFrom, reason }, before: before ? old : plain };
       console.log(`re-recorded ${name}`);
     }
     writeFileSync(join(here, 'oracle.json'), `${JSON.stringify(oracle, null, 1)}\n`);

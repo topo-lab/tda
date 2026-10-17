@@ -26,6 +26,9 @@
 
 use std::collections::HashMap;
 
+#[path = "exact_reference/mod.rs"]
+mod exact_reference;
+
 use tda_core::triangulation::exact::{
     circumcentre_side_sign, dot_diff_sign, in_sphere_3d_sos, side4_3d,
 };
@@ -282,23 +285,21 @@ fn fixture(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-#[test]
-fn triangulations_are_the_ones_geogram_computed() {
-    let text = fixture("geogram_triangulations.tsv");
-    let mut want: HashMap<(String, String, usize), (usize, usize, u64)> = HashMap::new();
-    for line in text.lines().filter(|l| !l.starts_with('#')) {
-        let f: Vec<&str> = line.split('\t').collect();
-        want.insert(
-            (f[0].to_string(), f[1].to_string(), f[2].parse().unwrap()),
-            (
-                f[3].parse().unwrap(),
-                f[4].parse().unwrap(),
-                u64::from_str_radix(f[5], 16).unwrap(),
-            ),
-        );
-    }
-    let mut checked = 0;
-    let mut differ = Vec::new();
+/// The lines re-recorded deliberately on 2026-10-17 (report 34; each after
+/// its Geogram line kept as a `# before` comment): the triangulations of
+/// lattice, jittered-lattice and order-2 inputs whose ties Geogram broke by
+/// the rounding of the centred coordinates and lifted heights (and, on the
+/// alpha path, by the input index), now broken by the symbolic perturbation
+/// of the exact input (on the alpha path CGAL's rule). The evidence, checked
+/// live: each re-recorded triangulation is a regular triangulation of its
+/// input in exact rational arithmetic (`exact_reference::check_regular`).
+const DELIBERATE_LINES: usize = 585;
+
+/// Every recorded input through the entry point its family names, with its
+/// key and the triangulation's (cells, hidden) as the fixture records them.
+fn run_corpus(
+    mut visit: impl FnMut((String, String, usize), &[f64], usize, &[[u32; 4]], &[bool], &[[u32; 3]]),
+) {
     for (name, count, det, merge, gen) in families(100) {
         let mut rng = Rng::new(0x9e37_79b9_7f4a_7c15 ^ fnv1a(name) ^ if det { 1 } else { 2 });
         for i in 0..count as usize {
@@ -339,12 +340,7 @@ fn triangulations_are_the_ones_geogram_computed() {
             };
             let t = regular_triangulation_3d(&c, opts).unwrap();
             let key = (name.to_string(), path.to_string(), i);
-            let (sites, cells, d) = want[&key];
-            assert_eq!(sites, c.len() / 4, "{key:?}: not the recorded input");
-            if t.tets.len() != cells || digest(&t.tets, &t.hidden) != d {
-                differ.push(key);
-            }
-            checked += 1;
+            visit(key, &c, 3, &t.tets, &t.hidden, &[]);
         }
     }
     let mut rng = Rng::new(0x2d0f_1e1d);
@@ -371,20 +367,105 @@ fn triangulations_are_the_ones_geogram_computed() {
             if det { "dcech2" } else { "alpha2" }.to_string(),
             i,
         );
+        visit(key, &uvw, 2, &[], &t.hidden, &t.tris);
+    }
+}
+
+fn recorded(text: &str, before: bool) -> HashMap<(String, String, usize), (usize, usize, u64)> {
+    let mut want = HashMap::new();
+    for line in text.lines() {
+        let line = match (line.strip_prefix("# before "), before) {
+            (Some(l), true) => l,
+            (None, false) if !line.starts_with('#') => line,
+            _ => continue,
+        };
+        let f: Vec<&str> = line.split('\t').collect();
+        want.insert(
+            (f[0].to_string(), f[1].to_string(), f[2].parse().unwrap()),
+            (
+                f[3].parse().unwrap(),
+                f[4].parse().unwrap(),
+                u64::from_str_radix(f[5], 16).unwrap(),
+            ),
+        );
+    }
+    want
+}
+
+#[test]
+fn triangulations_are_the_ones_geogram_computed() {
+    let text = fixture("geogram_triangulations.tsv");
+    let want = recorded(&text, false);
+    let before = recorded(&text, true);
+    assert_eq!(before.len(), DELIBERATE_LINES);
+    let mut checked = 0;
+    let mut differ: Vec<(String, String, usize)> = Vec::new();
+    let mut irregular = Vec::new();
+    run_corpus(|key, c, dim, tets, hidden, tris| {
         let (sites, cells, d) = want[&key];
-        assert_eq!(sites, n as usize);
-        if t.tris.len() != cells || digest(&t.tris, &t.hidden) != d {
-            differ.push(key);
+        assert_eq!(
+            sites,
+            c.len() / (dim + 1),
+            "{key:?}: not the recorded input"
+        );
+        let (n, got) = if dim == 3 {
+            (tets.len(), digest(tets, hidden))
+        } else {
+            (tris.len(), digest(tris, hidden))
+        };
+        if n != cells || got != d {
+            differ.push(key.clone());
+        }
+        if before.contains_key(&key) {
+            let flat: Vec<u32> = if dim == 3 {
+                tets.iter().flatten().copied().collect()
+            } else {
+                tris.iter().flatten().copied().collect()
+            };
+            if let Err(e) = exact_reference::check_regular(c, dim, &flat, hidden) {
+                irregular.push(format!("{key:?}: {e}"));
+            }
         }
         checked += 1;
-    }
+    });
     assert_eq!(checked, want.len(), "every recorded line was checked");
+    let mut by_family: Vec<(String, usize)> = Vec::new();
+    for k in &differ {
+        match by_family.iter_mut().find(|(f, _)| *f == k.0) {
+            Some(e) => e.1 += 1,
+            None => by_family.push((k.0.clone(), 1)),
+        }
+    }
     assert!(
         differ.is_empty(),
-        "{} of {checked} differ: {:?}",
+        "{} of {checked} differ ({by_family:?}): {:?}",
         differ.len(),
         &differ[..differ.len().min(5)]
     );
+    assert!(irregular.is_empty(), "{}", irregular.join("\n"));
+}
+
+/// Prints the fixture's lines with the current triangulations (for a
+/// deliberate re-record).
+#[test]
+#[ignore = "re-record helper: prints the triangulation lines"]
+fn print_triangulation_lines() {
+    run_corpus(|key, c, dim, tets, hidden, tris| {
+        let (n, d) = if dim == 3 {
+            (tets.len(), digest(tets, hidden))
+        } else {
+            (tris.len(), digest(tris, hidden))
+        };
+        println!(
+            "{}\t{}\t{}\t{}\t{}\t{:016x}",
+            key.0,
+            key.1,
+            key.2,
+            c.len() / (dim + 1),
+            n,
+            d
+        );
+    });
 }
 
 // ---- the k-fold cover's exact signs -------------------------------------------

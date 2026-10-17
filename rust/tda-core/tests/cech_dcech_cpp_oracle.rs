@@ -1051,6 +1051,73 @@ fn euler(m: &SimplexMap) -> i64 {
         .sum()
 }
 
+/// The `dc` lines re-recorded deliberately on 2026-10-17 (report 34), each
+/// after the C++'s line kept as `# before`: the slanted lines and the
+/// tilted plane, which are not exactly flat (rounded coefficients) and are
+/// built at their exact rank since, and the 2D grids, the cospherical
+/// circle and the lattice spaced 0.1, whose ties the exact input breaks
+/// now. Evidence: [`delaunay_cech_cells_are_regular`].
+// After rebasing report 34 onto report 35: 121 earlier re-records,
+// then 11 changed lines with exact input triangulations. Both the regular
+// cells and the smallest enclosing radii are checked live below.
+const DELIBERATE_DC_LINES: usize = 121 + 11;
+
+/// The evidence of the `dc` re-record: every recorded input's Delaunay
+/// cells, at its exact rank, are a regular triangulation of it in exact
+/// arithmetic (`exact_reference::check_regular_in`).
+#[test]
+fn delaunay_cech_cells_are_regular() {
+    use tda_core::alpha::delaunay_cech::delaunay_cells;
+    use tda_core::alpha::frame::{exact_frame, exact_frame_x_axis};
+    let inputs = dc_inputs();
+    let mut checked = 0;
+    for line in lines().filter(|l| l.starts_with("dc ")) {
+        let f: Vec<&str> = line.splitn(6, ' ').collect();
+        let (p, _) = &inputs[f[1]];
+        let dim: usize = f[2].parse().unwrap();
+        if !(1..=3).contains(&dim)
+            || p.is_empty()
+            || p.len() % dim != 0
+            || p.iter().any(|x| !x.is_finite())
+        {
+            continue;
+        }
+        let coords: Vec<f64> = p
+            .chunks_exact(dim)
+            .flat_map(|q| {
+                let mut r = [0.0; 4];
+                r[..dim].copy_from_slice(q);
+                r
+            })
+            .collect();
+        let Ok(cells) = delaunay_cells(&coords, dim) else {
+            continue;
+        };
+        let frame = if dim == 1 {
+            exact_frame_x_axis(&coords)
+        } else {
+            exact_frame(&coords)
+        };
+        let axes: Vec<usize> = match cells.rank {
+            0 => continue,
+            3 => vec![0, 1, 2],
+            2 => frame.axes.to_vec(),
+            _ => vec![frame.axes[0]],
+        };
+        exact_reference::check_regular_in(&coords, &axes, &cells.cells, &cells.hidden)
+            .unwrap_or_else(|e| panic!("{}: {e}", f[1]));
+        checked += 1;
+    }
+    assert!(checked > 70, "{checked}");
+    assert_eq!(
+        FIXTURE
+            .lines()
+            .filter(|l| l.starts_with("# before dc "))
+            .count(),
+        DELIBERATE_DC_LINES
+    );
+}
+
 /// Every Delaunay–Čech filtration of the recorder: the C++ builder's bits
 /// (simplices, facet tables, values, repairs, merged points) or its refusal.
 #[test]
@@ -1202,11 +1269,32 @@ fn delaunay_cech_is_an_empty_sphere_triangulation() {
 /// D1 lower_rank_inputs_take_the_lower_rank_paths.
 #[test]
 fn lower_rank_inputs_take_the_lower_rank_paths() {
+    use tda_core::alpha::frame::exact_affine_rank;
     let inputs = dc_inputs();
+    let rows4 = |p: &[f64], dim: usize| -> Vec<f64> {
+        p.chunks_exact(dim)
+            .flat_map(|q| {
+                let mut r = [0.0; 4];
+                r[..dim].copy_from_slice(q);
+                r
+            })
+            .collect()
+    };
     for dim in 2..=3usize {
         for slant in 0..=1 {
             let (p, _) = &inputs[&format!("line_{dim}d_slant{slant}")];
             let n = p.len() / dim;
+            // The slanted lines are rounded (0.3 t - 0.2, -0.7 t + 0.1), so
+            // not exactly collinear: since 2026-10-17 the rank is exact and
+            // they are triangulated at it (report 34).
+            let rank = exact_affine_rank(&rows4(p, dim));
+            if rank > 1 {
+                assert_eq!(slant, 1);
+                let g = dc(p, dim);
+                assert_eq!(g.filtration.dimension as u32, rank, "slanted line {dim}D");
+                assert_eq!(euler(&all_simplices(&g.filtration)), 1);
+                continue;
+            }
             let mut order: Vec<(f64, u32)> = (0..n).map(|i| (p[i * dim], i as u32)).collect();
             order.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
             let mut expect: BTreeSet<Vec<u32>> = (0..n as u32).map(|i| vec![i]).collect();
@@ -1220,9 +1308,11 @@ fn lower_rank_inputs_take_the_lower_rank_paths() {
             assert_eq!(got, expect, "collinear {dim}D slant {slant}");
         }
     }
+    // 0.3 a - 0.2 b + 0.5, rounded: not exactly coplanar, so full rank.
     let (p, _) = &inputs["tilted_plane"];
     let g = dc(p, 3);
-    assert_eq!(g.filtration.dimension, 2);
+    assert_eq!(exact_affine_rank(&rows4(p, 3)), 3);
+    assert_eq!(g.filtration.dimension, 3);
     assert_eq!(euler(&all_simplices(&g.filtration)), 1);
     let all = all_simplices(&dc(&inputs["all_equal"].0, 2).filtration);
     assert_eq!(all.len(), 1);
@@ -1734,4 +1824,31 @@ fn rerecord_for_the_accuracy_contract() {
     let mut text = out.join("\n");
     text.push('\n');
     std::fs::write(out_path, text).unwrap();
+}
+
+/// Prints every `dc` line with the Rust's outcome now (for a deliberate
+/// re-record).
+#[test]
+#[ignore = "re-record helper: prints the dc lines"]
+fn print_dc_lines() {
+    let inputs = dc_inputs();
+    for line in lines().filter(|l| l.starts_with("dc ")) {
+        let f: Vec<&str> = line.splitn(6, ' ').collect();
+        let (p, _) = &inputs[f[1]];
+        let dim: usize = f[2].parse().unwrap();
+        match delaunay_cech_filtration(p, dim) {
+            Ok(g) => println!(
+                "dc {} {} {} ok {} {} {} {}",
+                f[1],
+                f[2],
+                f[3],
+                dc_digest(&g),
+                g.filtration.dimension,
+                g.repairs,
+                g.merged_points
+            ),
+            Err(Error::InvalidInput(m)) => println!("dc {} {} {} err {m}", f[1], f[2], f[3]),
+            Err(e) => panic!("{e:?}"),
+        }
+    }
 }

@@ -48,6 +48,25 @@
 //! within it too, at most 4 ulps). Re-recorded once more the same day for
 //! the radii's refinement, the line before kept as one more `# before`: at
 //! most 1 ulp, 90% of the values the nearest double itself.
+//! **Second deliberate re-record (2026-10-17, report 34).** The
+//! triangulations take the input exactly (exact lifted heights; exact rank
+//! and projections below full rank; CGAL's tie rule on the alpha path). 56
+//! lines changed, each after the one it replaces kept as one more
+//! `# before`: those of lattices (`bcc_5`, `cubic_6`, `cubic_with_duplicates`,
+//! `fcc_7`, `grid_3x3`, `alpha_grid_20`: other ties), of exactly cocircular
+//! or coplanar inputs (`square_cocircular`, `coplanar_grid_9x9`: other
+//! ties), of three inputs whose cells are the same but listed in another
+//! order (`cubic_weighted_6`, `collinear_middle_hidden`, `two_points`; the
+//! lower-rank paths now walk the line or plane along an input coordinate),
+//! and of three planes with decimal coefficients (`coplanar_weighted_200`,
+//! `coplanar_70000`, `alpha_coplanar_20000`), which are not exactly flat
+//! and are built in 3D since. The other inputs, the general-position clouds
+//! among them, are unchanged in every line, the cells' order included.
+//! Evidence, checked live by
+//! [`recorded_inputs_are_within_the_contract`]: every recorded input's
+//! cells form a regular triangulation of it in exact arithmetic, and its
+//! values are within the contract of the exact reference with no value
+//! raised by the repair.
 //!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
@@ -75,7 +94,7 @@ const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv")
 
 /// The lines re-recorded on 2026-10-17 by this file (`# before` lines other
 /// than `psphere`).
-const DELIBERATE_LINES: usize = 66 + DELIBERATE_DCECH_BENCH_LINES;
+const DELIBERATE_LINES: usize = 122 + DELIBERATE_DCECH_BENCH_LINES;
 
 /// The Delaunay–Čech `bench` lines re-recorded on 2026-10-17 for the
 /// smallest-ball accuracy contract (report 35): the filtration digests of
@@ -883,14 +902,15 @@ fn shared_triangulation_hides_every_extra_copy() {
     }
 }
 
-// ---- re-record helper (report 33) ---------------------------------------------
+// ---- re-record helper (reports 33 and 34) ---------------------------------------
 
-/// The lines of `cpp_alpha_native.tsv` that depend on the alpha values, as
-/// the Rust builds them now, in the fixture's format: `filt`, `props`,
-/// `shared` and the `order`/`sorder` lines at the recorded cutoffs, and the
-/// alpha `bench` lines. For the deliberate re-record of 2026-10-17.
+/// Every line of `cpp_alpha_native.tsv` that the builders compute (all but
+/// `input`, `error`, `psphere` and `sphere`), as the Rust builds them now,
+/// in the fixture's format: `cells`, `scells`, `filt`, `props`, `shared`,
+/// the `order`/`sorder` lines at the recorded cutoffs, `extreme` and
+/// `bench`. For the deliberate re-records of 2026-10-17.
 #[test]
-#[ignore = "re-record helper: prints the alpha lines"]
+#[ignore = "re-record helper: prints the computed lines"]
 fn print_alpha_lines() {
     let rows = fixture();
     let m = by_tag_and_name(&rows);
@@ -909,6 +929,10 @@ fn print_alpha_lines() {
         }
     };
     let filt = |tag: &str, name: &str, coords: &[f64]| {
+        if let Ok(c) = alpha_cells(coords) {
+            let (raw, sorted) = cells_digests(&c);
+            println!("cells\t{name}\t{raw:016x}\t{sorted:016x}");
+        }
         if let Ok(f) = weighted_alpha_filtration(coords) {
             println!(
                 "{tag}\t{name}\t{:016x}\t{}",
@@ -921,7 +945,10 @@ fn print_alpha_lines() {
     for input in &fast_inputs(&sphere()) {
         filt("filt", input.name, &input.coords);
         if input.kind == Kind::Duplicates {
-            let f = filtration_from_cells(&input.coords, duplicate_cells(&input.coords));
+            let shared = duplicate_cells(&input.coords);
+            let (raw, sorted) = cells_digests(&shared);
+            println!("scells\t{}\t{raw:016x}\t{sorted:016x}", input.name);
+            let f = filtration_from_cells(&input.coords, shared);
             println!(
                 "shared\t{}\t{:016x}\t{}",
                 input.name,
@@ -948,12 +975,48 @@ fn print_alpha_lines() {
     for (name, coords) in &props {
         filt("props", name, coords);
     }
-    for r in rows.iter().filter(|r| r[0] == "bench" && r[2] == "alpha") {
-        let f = weighted_alpha_filtration(&bench_data(r[1])).unwrap();
+    for r in rows.iter().filter(|r| r[0] == "extreme") {
+        let rt = regular_triangulation_3d(
+            &cube(30, 3, 0.0, bits_f64(r[1]), 0.0),
+            Options3 {
+                require_non_negative_weights: true,
+                deterministic_order: false,
+            },
+        )
+        .unwrap();
+        let mut tets: Vec<[u32; 4]> = rt
+            .tets
+            .iter()
+            .map(|t| {
+                let mut t = *t;
+                t.sort_unstable();
+                t
+            })
+            .collect();
+        tets.sort_unstable();
+        let mut h = Fnv::new();
+        h.u64(tets.len() as u64);
+        for t in &tets {
+            for &v in t {
+                h.u64(u64::from(v));
+            }
+        }
+        println!("extreme\t{}\t{}\t{:016x}", r[1], rt.tets.len(), h.0);
+    }
+    for r in rows.iter().filter(|r| r[0] == "bench") {
+        let dim: usize = r[3].parse().unwrap();
+        let data = bench_data(r[1]);
+        let (f, repairs, merged) = if r[2] == "alpha" {
+            (weighted_alpha_filtration(&data).unwrap(), 0, 0)
+        } else {
+            let dc = delaunay_cech_filtration(&data, dim).unwrap();
+            (dc.filtration, dc.repairs, dc.merged_points)
+        };
         let o = filtration_order(&f, f64::INFINITY, 3).unwrap();
         println!(
-            "bench\t{}\talpha\t{}\t{}\t{:016x}\t{:016x}\t{}\t0\t0",
+            "bench\t{}\t{}\t{}\t{}\t{:016x}\t{:016x}\t{}\t{repairs}\t{merged}",
             r[1],
+            r[2],
             r[3],
             r[4],
             filtration_digest(&f),
@@ -973,6 +1036,20 @@ fn recorded_inputs_are_within_the_contract() {
         let Ok(f) = weighted_alpha_filtration(coords) else {
             return 0;
         };
+        // The cells: a regular triangulation of the input in exact
+        // arithmetic, at the input's exact rank (report 34).
+        let frame = tda_core::alpha::frame::exact_frame(coords);
+        let cells = alpha_cells(coords).unwrap();
+        let axes: Vec<usize> = match cells.rank {
+            3 => vec![0, 1, 2],
+            2 => frame.axes.to_vec(),
+            1 => vec![frame.axes[0]],
+            _ => Vec::new(),
+        };
+        if !axes.is_empty() {
+            exact_reference::check_regular_in(coords, &axes, &cells.cells, &cells.hidden)
+                .unwrap_or_else(|e| panic!("{name}: not regular: {e}"));
+        }
         let cx = exact_reference::Complex {
             top: f.dimension as usize,
             simplices: [
