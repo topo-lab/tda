@@ -395,20 +395,14 @@ fn dcech_checked(c: &Cloud) -> Result<Option<Valued>, String> {
     Ok(Some(out))
 }
 
-/// The exact full Čech complex: every vertex set of at most `max_dim + 1`
-/// points whose exact smallest enclosing ball has radius `<= radius`, by
+/// The exact full Čech complex the contract demands: every vertex set of at
+/// most `max_dim + 1` points all of whose allowed values (the exact radius
+/// within 2^-44, or its nearest double) are at most the cutoff, by
 /// expansion (a superset's ball is never smaller), with the exact squared
-/// radii.
+/// radii. A builder must keep these and may keep, besides, simplices with
+/// some allowed value at most the cutoff ([`allowed_at_or_below`]).
 fn exact_full_cech(c: &Cloud) -> HashMap<Vec<u32>, Q> {
     let n = c.points.len() / c.dim;
-    let r = c.radius;
-    // radius <= r  <=>  r2 <= r^2, with r^2 exact.
-    let (m, e) = exact_reference::decode(r);
-    let r2 = Q {
-        num: num_bigint::BigInt::from(m) * num_bigint::BigInt::from(m),
-        den: num_bigint::BigInt::from(1),
-    }
-    .times_4pow(e);
     let mut out = HashMap::new();
     let mut level: Vec<Vec<u32>> = (0..n as u32).map(|v| vec![v]).collect();
     for s in &level {
@@ -434,7 +428,7 @@ fn exact_full_cech(c: &Cloud) -> HashMap<Vec<u32>, Q> {
                     continue;
                 }
                 let q = simplex_r2(&c.points, c.dim, &t);
-                if q.cmp(&r2) != Ordering::Greater {
+                if allowed_at_or_below(&q, c.radius).1 {
                     out.insert(t.clone(), q);
                     next.push(t);
                 }
@@ -445,13 +439,85 @@ fn exact_full_cech(c: &Cloud) -> HashMap<Vec<u32>, Q> {
     out
 }
 
+/// Whether two diagrams (`(dimension, birth, death)`) are within `delta` in
+/// the bottleneck distance of the logarithms of their values (values
+/// equal, or both positive and finite with `|ln(a / b)| <= delta`; a point
+/// may go to the diagonal when `ln(death / birth) <= 2 delta`). Two
+/// filtrations of one complex whose values are within a relative `eps` of
+/// each other have logarithms within `-ln(1 - eps)`, so by the stability
+/// theorem (Cohen-Steiner, Edelsbrunner, Harer 2007) their diagrams are
+/// that close.
+fn diagrams_close(x: &[(u32, f64, f64)], y: &[(u32, f64, f64)], delta: f64) -> bool {
+    let close = |a: f64, b: f64| {
+        a == b
+            || (a > 0.0 && b > 0.0 && a.is_finite() && b.is_finite() && (a / b).ln().abs() <= delta)
+    };
+    let to_diag = |p: &(u32, f64, f64)| {
+        p.1 == p.2 || (p.1 > 0.0 && p.2.is_finite() && (p.2 / p.1).ln() <= 2.0 * delta)
+    };
+    let dims: std::collections::BTreeSet<u32> = x.iter().chain(y).map(|p| p.0).collect();
+    for d in dims {
+        let xs: Vec<&(u32, f64, f64)> = x.iter().filter(|p| p.0 == d).collect();
+        let ys: Vec<&(u32, f64, f64)> = y.iter().filter(|p| p.0 == d).collect();
+        let (nx, ny) = (xs.len(), ys.len());
+        // Left: xs then the diagonal copies of ys; right: ys then the
+        // diagonal copies of xs.
+        let mut adj: Vec<Vec<usize>> = vec![Vec::new(); nx + ny];
+        for i in 0..nx {
+            for j in 0..ny {
+                if close(xs[i].1, ys[j].1) && close(xs[i].2, ys[j].2) {
+                    adj[i].push(j);
+                }
+            }
+            if to_diag(xs[i]) {
+                adj[i].push(ny + i);
+            }
+        }
+        for j in 0..ny {
+            if to_diag(ys[j]) {
+                adj[nx + j].push(j);
+            }
+            for i in 0..nx {
+                adj[nx + j].push(ny + i);
+            }
+        }
+        // Kuhn's augmenting paths.
+        let mut owner: Vec<Option<usize>> = vec![None; nx + ny];
+        fn augment(
+            u: usize,
+            adj: &[Vec<usize>],
+            seen: &mut [bool],
+            owner: &mut [Option<usize>],
+        ) -> bool {
+            for &v in &adj[u] {
+                if seen[v] {
+                    continue;
+                }
+                seen[v] = true;
+                if owner[v].is_none() || augment(owner[v].unwrap(), adj, seen, owner) {
+                    owner[v] = Some(u);
+                    return true;
+                }
+            }
+            false
+        }
+        for u in 0..nx + ny {
+            let mut seen = vec![false; nx + ny];
+            if !augment(u, &adj, &mut seen, &mut owner) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// A persistence pair as simplices.
+type SimplexPair = (u32, Vec<u32>, Option<Vec<u32>>);
+
 /// The pairs `(dimension, birth simplex, death simplex)` of the order given
 /// by `cmp` on indices into `simplices`, ties by dimension then
 /// lexicographically.
-fn pairs_of(
-    simplices: &[Vec<u32>],
-    cmp: &dyn Fn(usize, usize) -> Ordering,
-) -> Vec<(u32, Vec<u32>, Option<Vec<u32>>)> {
+fn pairs_of(simplices: &[Vec<u32>], cmp: &dyn Fn(usize, usize) -> Ordering) -> Vec<SimplexPair> {
     let mut order: Vec<usize> = (0..simplices.len()).collect();
     order.sort_by(|&a, &b| {
         cmp(a, b)
@@ -534,6 +600,9 @@ struct Report {
     missing: usize,
     same_order: bool,
     same_pairs: bool,
+    /// When the pairs differ: whether the diagrams are within the
+    /// contract's bound in the bottleneck distance of the logarithms.
+    close_diagrams: bool,
     pairs: usize,
 }
 
@@ -582,6 +651,29 @@ fn measure(points: &[f64], dim: usize, cx: &Valued, exact: &HashMap<Vec<u32>, Q>
     let pe = pairs_of(&cx.simplices, &exact_cmp);
     rep.pairs = pe.len();
     rep.same_pairs = pb == pe;
+    rep.close_diagrams = rep.same_pairs || {
+        let index: HashMap<&Vec<u32>, usize> = cx
+            .simplices
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (s, i))
+            .collect();
+        let values = |pairs: &[SimplexPair], v: &dyn Fn(usize) -> f64| {
+            pairs
+                .iter()
+                .map(|(d, b, e)| {
+                    (
+                        *d,
+                        v(index[b]),
+                        e.as_ref().map_or(f64::INFINITY, |e| v(index[e])),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let db = values(&pb, &|i| cx.values[i]);
+        let de = values(&pe, &|i| near[i]);
+        diagrams_close(&db, &de, BOUND * 1.01)
+    };
     rep
 }
 
@@ -590,28 +682,23 @@ fn measure_full(c: &Cloud) -> Report {
     let exact = exact_full_cech(c);
     let mut rep = measure(&c.points, c.dim, &cx, &exact);
     let kept: std::collections::HashSet<&Vec<u32>> = cx.simplices.iter().collect();
+    // Kept although no allowed value is at most the cutoff; missing although
+    // every allowed value is.
     rep.extra = cx
         .simplices
         .iter()
-        .filter(|s| !exact.contains_key(*s))
+        .filter(|s| {
+            !exact.contains_key(*s)
+                && !allowed_at_or_below(&simplex_r2(&c.points, c.dim, s), c.radius).0
+        })
         .count();
     rep.missing = exact.keys().filter(|s| !kept.contains(s)).count();
-    if rep.extra + rep.missing > 0 {
-        // Pairs of different complexes: compare the exact complex's pairs
-        // with the builder's on its own complex.
-        let ex_simplices: Vec<Vec<u32>> = exact.keys().cloned().collect();
-        let ex_near: Vec<f64> = ex_simplices.iter().map(|s| round_sqrt(&exact[s])).collect();
-        let pe = pairs_of(&ex_simplices, &|a, b| ex_near[a].total_cmp(&ex_near[b]));
-        let pb = pairs_of(&cx.simplices, &|a, b| cx.values[a].total_cmp(&cx.values[b]));
-        rep.same_pairs = pe == pb;
-        rep.pairs = pe.len();
-    }
     rep
 }
 
 fn line(kind: &str, c: &Cloud, r: &Report) -> String {
     format!(
-        "{kind:6} | {:40} | {:7} | {:5} | {:3} | {:9.2e} | {:12} | {:3}/{:3} | {:5} | {:5} | {:5} | {}",
+        "{kind:6} | {:40} | {:7} | {:5} | {:3} | {:9.2e} | {:12} | {:3}/{:3} | {:5} | {:5} | {:5} | {:5} | {}",
         c.name,
         r.simplices,
         r.outside,
@@ -622,6 +709,7 @@ fn line(kind: &str, c: &Cloud, r: &Report) -> String {
         r.missing,
         r.same_order,
         r.same_pairs,
+        r.close_diagrams,
         r.pairs,
         r.worst_at
     )
@@ -693,10 +781,11 @@ fn reference_self_checks() {
     assert_eq!(round_sqrt(&sub), pow2(-1050));
 }
 
-/// Whether a report meets the contract (values, no NaN, the complex, the
-/// pairs of the order of the exact values' nearest doubles).
+/// Whether a report meets the contract: values, no NaN, the complex at the
+/// cutoff, and the diagram within the bound of the exact values' (the pairs
+/// may differ where exact values are closer than the bound).
 fn holds(r: &Report) -> bool {
-    r.outside == 0 && r.nan == 0 && r.extra == 0 && r.missing == 0 && r.same_pairs
+    r.outside == 0 && r.nan == 0 && r.extra == 0 && r.missing == 0 && r.close_diagrams
 }
 
 #[test]
@@ -749,7 +838,7 @@ fn survey() {
     if std::env::var("CA_SURVEY").as_deref() == Ok("all") {
         clouds.extend(large_corpus());
     }
-    println!("kind   | cloud                                    | simpl.  | out   | NaN | worst rel | worst ulps   | extra/miss | order | pairs | count | worst at");
+    println!("kind   | cloud                                    | simpl.  | out   | NaN | worst rel | worst ulps   | extra/miss | order | pairs | close | count | worst at");
     for c in &clouds {
         let r = measure_full(c);
         println!("{}", line("cech", c, &r));

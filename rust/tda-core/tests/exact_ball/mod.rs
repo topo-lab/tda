@@ -374,7 +374,7 @@ pub fn radius_within_contract(q: &Q, got: f64) -> bool {
     if !(lo..hi).contains(&near) {
         return got.to_bits() == near.to_bits();
     }
-    if !(got >= 0.0) || got.is_infinite() {
+    if got.is_nan() || got < 0.0 || got.is_infinite() {
         return false;
     }
     // (1 - 2^-44)^2 q <= got^2 <= (1 + 2^-44)^2 q, with 1 +- 2^-44 = (2^44 +- 1) / 2^44.
@@ -389,6 +389,35 @@ pub fn radius_within_contract(q: &Q, got: f64) -> bool {
         den: &q.den * &t * &t,
     };
     cmp_square(&m, e, &lo_f) != Ordering::Less && cmp_square(&m, e, &hi_f) != Ordering::Greater
+}
+
+/// The values the contract allows for the radius `sqrt(q)` lie at or below
+/// the double `r` for some of them (`may`) or for all of them (`must`): a
+/// complex cut at `r` must keep a simplex in the second case and may keep it
+/// in the first.
+pub fn allowed_at_or_below(q: &Q, r: f64) -> (bool, bool) {
+    let near = round_sqrt(q);
+    let lo = f64::from_bits(0x0020_0000_0000_0000);
+    let hi = f64::from_bits(0x7FE0_0000_0000_0000);
+    if near == 0.0 || !(lo..hi).contains(&near) {
+        return (near <= r, near <= r);
+    }
+    if r.is_nan() || r < 0.0 {
+        return (false, false);
+    }
+    if r.is_infinite() {
+        return (true, true);
+    }
+    // sqrt(q) (1 -+ 2^-44) <= r  <=>  q (1 -+ 2^-44)^2 <= r^2.
+    let (m, e) = dyadic(r);
+    let t = BigInt::one() << 44usize;
+    let scaled = |f: &BigInt| Q {
+        num: &q.num * f * f,
+        den: &q.den * &t * &t,
+    };
+    let may = cmp_square(&m, e, &scaled(&(&t - 1))) != Ordering::Less;
+    let must = cmp_square(&m, e, &scaled(&(&t + 1))) != Ordering::Less;
+    (may, must)
 }
 
 /// `|got - sqrt(q)| / sqrt(q)` as a double (approximate: for reports only).
