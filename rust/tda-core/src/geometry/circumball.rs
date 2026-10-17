@@ -431,9 +431,12 @@ pub fn snap_to_facet<const D: usize>(b: &mut Ball<D>, top: f64, top_err: f64) {
     if !(b.radius > top) || !(LO..=HI).contains(&top) || !(b.radius <= HI) {
         return;
     }
-    // Only a gap the arithmetic cannot resolve: within the two error bounds.
+    // Only a gap the arithmetic cannot resolve: within the two error bounds,
+    // and of at most two ulps (the radii are within an ulp or so in the
+    // common case; the bounds are a priori and wider).
     let gap = b.radius - top;
-    if gap > b.erad + top_err {
+    let ulp = f64::from_bits(b.radius.to_bits() + 1) - b.radius;
+    if gap > b.erad + top_err || gap > 2.0 * ulp {
         return;
     }
     let err = (gap + b.erad + 2.0 * top_err) * INFLATE;
@@ -788,6 +791,9 @@ struct TermsK<N, const D: usize> {
     w: [[N; D]; 6],
     /// `D_T = w_{T - max T, max T}`, `T` in the order of `subsets(D, K)`.
     dt: [N; 6],
+    /// `(-1)^i m_{i,S}`, so that `y_S(c) = sum_i cs[S][i] c_i` for any
+    /// right-hand side `c` (the refinement's residual).
+    cs: [[N; MAX_DIM]; 6],
 }
 
 #[inline(always)]
@@ -804,6 +810,7 @@ fn terms_k<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K]) -> TermsK<N,
         y: [N::zero(); 6],
         w: [[N::zero(); D]; 6],
         dt: [N::zero(); 6],
+        cs: [[N::zero(); MAX_DIM]; 6],
     };
     let ss = subsets(D, K - 1);
     for (si, &smask) in ss.iter().enumerate() {
@@ -820,6 +827,11 @@ fn terms_k<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K]) -> TermsK<N,
                 }
             }
             m[i] = minor_k(v, &rows[..K - 1], cols);
+            out.cs[si][i] = if i % 2 == 1 {
+                N::zero().sub(m[i])
+            } else {
+                m[i]
+            };
         }
         let mut y = b[0].mul(m[0]);
         for i in 1..K {
@@ -871,11 +883,15 @@ const fn depths(d: usize, k: usize, dv: usize) -> (f64, f64, f64) {
     (dy as f64, dw as f64, dx as f64)
 }
 
-/// Tier 1 or 2's result in scaled units, before the radius is taken.
+/// Tier 1 or 2's result in scaled units.
 struct Scaled {
     /// `r^2` in scaled units and its relative bound.
     r2: f64,
     delta: f64,
+    /// The radius in scaled units, within `erad` of the exact one (and
+    /// within 2^-44 of it, relatively).
+    rad: f64,
+    erad: f64,
     /// The centre offset in scaled units and its absolute bound per
     /// coordinate.
     x: [f64; MAX_DIM],
@@ -884,8 +900,19 @@ struct Scaled {
 
 /// Tier 1 on the scaled differences `v` (`None` when it certifies
 /// nothing).
+///
+/// When `lo` holds the exact low parts of the differences (`v + lo` exact),
+/// one step of iterative refinement follows: the residual of the centre's
+/// equations `v_i . x = |v_i|^2 / 2` computed with error-free products and
+/// sums, its correction through the same minors, and `|x|^2` and its square
+/// root in double-double, rounded once. The radius is then within an ulp of
+/// the exact one in the common case (it is certified by the a-priori bound
+/// plus its distance to the unrefined radius).
 #[inline(always)]
-fn tier1<const D: usize, const K: usize>(v: &[[f64; D]; K]) -> Option<Scaled> {
+fn tier1<const D: usize, const K: usize>(
+    v: &[[f64; D]; K],
+    lo: Option<&[[f64; D]; K]>,
+) -> Option<Scaled> {
     let mut a = [[Abs(0.0); D]; K];
     for i in 0..K {
         for c in 0..D {
@@ -939,7 +966,93 @@ fn tier1<const D: usize, const K: usize>(v: &[[f64; D]; K]) -> Option<Scaled> {
         x[c] = xc / two_den;
         ex[c] = ((e_x + xc.abs() * rb) / (two_den * (1.0 - rb)) + U * x[c].abs()) * INFLATE;
     }
-    Some(Scaled { r2, delta, x, ex })
+    // r2 within delta: its square root within delta / 2 (1 + delta), plus
+    // one rounding.
+    let rad0 = r2.sqrt();
+    let erad0 = (0.5 * delta * (1.0 + delta) + U) * rad0 * (1.0 + 2.0 * delta) * INFLATE;
+    let mut sc = Scaled {
+        r2,
+        delta,
+        rad: rad0,
+        erad: erad0,
+        x,
+        ex,
+    };
+    if let Some(lo) = lo {
+        let rad = refine::<D, K>(v, lo, &t, den, &x);
+        let erad = ((rad - rad0).abs() + erad0) * INFLATE;
+        // Keep the refined radius when the contract still holds for it (its
+        // distance to the certified one is a few ulps where that one's
+        // bound is near 2^-44 at most 1.5 2^-45, so it nearly always does).
+        if rad.is_finite() && erad <= RADIUS_RELATIVE_BOUND * (rad - erad) {
+            sc.rad = rad;
+            sc.erad = erad;
+        }
+    }
+    Some(sc)
+}
+
+/// One step of iterative refinement of the centre `x` (offset from `p_0`,
+/// scaled units) of the circumscribed ball of the exact rows `v + lo`, and
+/// the radius `|x + dx|` from it in double-double, rounded once.
+#[inline(always)]
+fn refine<const D: usize, const K: usize>(
+    v: &[[f64; D]; K],
+    lo: &[[f64; D]; K],
+    t: &TermsK<f64, D>,
+    den: f64,
+    x: &[f64; MAX_DIM],
+) -> f64 {
+    // r_i = (h + l) . ((h + l) / 2 - x), the main products and sums
+    // error-free, the low-order terms in double.
+    let mut res = [0.0f64; K];
+    for i in 0..K {
+        let (mut s, mut e) = (0.0f64, 0.0f64);
+        for c in 0..D {
+            let (h, l) = (v[i][c], lo[i][c]);
+            let (d, de) = two_diff(0.5 * h, x[c]);
+            let (p, pe) = two_product(h, d);
+            let (s2, se) = two_sum(s, p);
+            s = s2;
+            e += se + pe + h * (de + 0.5 * l) + l * (d + de + 0.5 * l);
+        }
+        res[i] = s + e;
+    }
+    // dx = V^T adj(M) r / det M = sum_S y_S(r) w_S / den.
+    let ss = subsets(D, K - 1);
+    let mut yr = [0.0f64; 6];
+    for si in 0..ss.len() {
+        let mut y = 0.0;
+        for i in 0..K {
+            y += t.cs[si][i] * res[i];
+        }
+        yr[si] = y;
+    }
+    // |x + dx|^2 in double-double, then its square root.
+    let (mut r, mut re) = (0.0f64, 0.0f64);
+    for c in 0..D {
+        let mut dx = 0.0;
+        for (si, &smask) in ss.iter().enumerate() {
+            if smask >> c & 1 == 0 {
+                dx += yr[si] * t.w[si][c];
+            }
+        }
+        let dx = dx / den;
+        let (p, pe) = two_product(x[c], x[c]);
+        let (r2, se) = two_sum(r, p);
+        r = r2;
+        re += se + pe + dx * (2.0 * x[c] + dx);
+    }
+    dd_sqrt(r, re)
+}
+
+/// `sqrt(hi + lo)` for a double-double with `hi > 0`, rounded once (one
+/// Newton correction of the double square root, the square error-free).
+#[inline(always)]
+fn dd_sqrt(hi: f64, lo: f64) -> f64 {
+    let s = hi.sqrt();
+    let (q, qe) = two_product(s, s);
+    s + (((hi - q) - qe) + lo) / (2.0 * s)
 }
 
 /// Tier 2 on the exact scaled differences `hi + lo` (`k` rows, `d`
@@ -1018,9 +1131,13 @@ fn tier2(
             + (UDD + U) * xq.0.abs() * (1.0 + 4.0 * U))
             * INFLATE;
     }
+    // The radius from the double-double quotient, rounded once.
+    let rad = dd_sqrt(q.0, q.1);
     Some(Scaled {
         r2: q.0,
         delta,
+        rad,
+        erad: (0.5 * delta * (1.0 + delta) + U) * rad * (1.0 + 2.0 * delta) * INFLATE,
         x,
         ex,
     })
@@ -1031,7 +1148,7 @@ fn tier2(
 /// double there).
 #[inline(always)]
 fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -> Option<Ball<D>> {
-    let radius = scale2(sc.r2.sqrt(), s);
+    let radius = scale2(sc.rad, s);
     if !(SAFE_LO..SAFE_HI).contains(&radius) {
         return None;
     }
@@ -1047,12 +1164,8 @@ fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -
     Some(
         Ball {
             radius,
-            // r2 within delta: its square root within delta / 2 (1 + delta),
-            // plus one rounding (the scaling is exact here).
-            erad: (0.5 * sc.delta * (1.0 + sc.delta) + U)
-                * radius
-                * (1.0 + 2.0 * sc.delta)
-                * INFLATE,
+            // The scaling is exact here (the radius is normal).
+            erad: scale2(sc.erad, s) * INFLATE + TINY,
             center,
             r2,
             ec: ec * INFLATE + 4.0 * TINY,
@@ -1081,31 +1194,27 @@ fn tiered<const D: usize, const K: usize>(points: &[f64], s: &[u32]) -> Ball<D> 
         }
     }
     if let Some((f, sh)) = unit_scale(m) {
-        for i in 0..K {
-            for c in 0..D {
-                hi[i][c] *= f;
-            }
-        }
-        if let Some(sc) = tier1::<D, K>(&hi) {
-            if let Some(b) = finish(&sc, sh, &p0, s) {
-                return b;
-            }
-            return exact_ball::<D>(points, s);
-        }
-        // Tier 2 needs the scaled differences exactly: no part of them
-        // subnormal (scaling by a power of two is exact for normal results).
+        // The scaled differences, exactly (hi + lo) unless a part of them is
+        // subnormal (scaling by a power of two is exact for normal results):
+        // tier 1's refinement and tier 2 need them exact.
         let mut exact = true;
         for i in 0..K {
             for c in 0..D {
-                let l = lo[i][c] * f;
-                let h = hi[i][c];
+                let (h, l) = (hi[i][c] * f, lo[i][c] * f);
                 if (l != 0.0 && l.abs() < f64::MIN_POSITIVE)
                     || (h != 0.0 && h.abs() < f64::MIN_POSITIVE)
                 {
                     exact = false;
                 }
+                hi[i][c] = h;
                 lo[i][c] = l;
             }
+        }
+        if let Some(sc) = tier1::<D, K>(&hi, if exact { Some(&lo) } else { None }) {
+            if let Some(b) = finish(&sc, sh, &p0, s) {
+                return b;
+            }
+            return exact_ball::<D>(points, s);
         }
         if exact {
             let mut h4 = [[0.0f64; MAX_DIM]; MAX_DIM];
@@ -1786,13 +1895,9 @@ fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> Raw
     let n = idot(&ib.b, &ib.w);
     let four_det = ib.det.shl(2);
     let r2 = round_quotient(&n, &four_det, 2 * e);
-    let radius = if (EDGE_LO..=EDGE_HI).contains(&r2) {
-        // r2 is correctly rounded and normal: its square root is within
-        // 2^-54 + 2^-53 of the exact radius.
-        r2.sqrt()
-    } else {
-        round_sqrt_quotient(&n, &four_det, 2 * e)
-    };
+    // The radius's nearest double (the square root of the rounded r2 could
+    // be one ulp off it).
+    let radius = round_sqrt_quotient(&n, &four_det, 2 * e);
     let p0 = ptd(points, d, s[0]);
     let two_det = ib.det.shl(1);
     let mut center = [0.0f64; MAX_DIM];
@@ -1810,9 +1915,9 @@ fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> Raw
     sup[..s.len()].copy_from_slice(s);
     RawBall {
         radius,
-        // A correctly rounded r2's square root, or the radius's nearest
-        // double: within u (and half the subnormal spacing).
-        erad: 2.0 * U * radius + TINY,
+        // The radius's nearest double: within u (and half the subnormal
+        // spacing).
+        erad: U * radius + TINY,
         center,
         r2,
         ec: ec * INFLATE + 4.0 * TINY,
