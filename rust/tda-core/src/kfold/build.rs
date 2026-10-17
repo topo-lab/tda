@@ -2,7 +2,9 @@
 //! the interval sweep that assigns radii, the monotonicity repair and the
 //! emission of the mosaic cells (octahedra split).
 
-use super::sides::{circumcentre_side_value, dot_diff_sign, SIGN_GUARD};
+use super::sides::{
+    circumcentre_side_magnitude, circumcentre_side_value, dot_diff_sign, SIGN_GUARD,
+};
 use super::sweep::TopRhomboid;
 use super::table::{insert_sorted, sort_unique, Index};
 use super::{scalbn, Diagnostics, KFoldCover, Ties};
@@ -225,7 +227,11 @@ pub(super) fn from_top_rhomboids(
                             w += 1;
                         }
                     }
-                    let (v, sc) = circumcentre_side_value([&q[0], &q[1], &q[2], &q[3]]);
+                    let refs = [&q[0], &q[1], &q[2], &q[3]];
+                    let (v, mut sc) = circumcentre_side_value(refs);
+                    if r2 > radius_bound {
+                        sc = circumcentre_side_magnitude(refs);
+                    }
                     let inside_side = if v.abs() > SIGN_GUARD * sc {
                         v > 0.0
                     } else {

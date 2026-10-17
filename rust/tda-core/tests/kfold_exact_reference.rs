@@ -1732,9 +1732,7 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
 /// supports come from the on-sets of top cells above the old threshold;
 /// every subset is projected in exact arithmetic and tested against all
 /// original input points. Unchanged values use the existing oracle tests.
-#[test]
-#[ignore = "re-record evidence over both native fixture corpora"]
-fn restored_fixture_radii_have_exact_feasible_supports() {
+fn audit_restored_fixture_radii(only_regression: bool) {
     use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
     let mut checked = 0;
     for text in [
@@ -1754,8 +1752,15 @@ fn restored_fixture_radii_have_exact_feasible_supports() {
                         .collect::<Vec<_>>(),
                 );
             } else if f[0] == "build" {
+                if only_regression && (f[1] != "45" || f[2] != "2") {
+                    continue;
+                }
                 let coords = &clouds[f[1]];
-                let k: usize = f[2].parse().unwrap();
+                let order: i32 = f[2].parse().unwrap();
+                if order < 1 {
+                    continue;
+                }
+                let k = order as usize;
                 let cutoff = f64::from_bits(u64::from_str_radix(f[3], 16).unwrap());
                 let cap = f[4].parse().unwrap();
                 let c = if f[5] == "1" {
@@ -1912,4 +1917,15 @@ fn restored_fixture_radii_have_exact_feasible_supports() {
     }
     println!("restored exact values checked={checked}");
     assert!(checked > 0);
+}
+
+#[test]
+fn large_radius_fcc_intervals_obey_exact_inside_constraints() {
+    audit_restored_fixture_radii(true);
+}
+
+#[test]
+#[ignore = "re-record evidence over both native fixture corpora"]
+fn restored_fixture_radii_have_exact_feasible_supports() {
+    audit_restored_fixture_radii(false);
 }

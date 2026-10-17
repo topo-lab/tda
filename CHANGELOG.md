@@ -4,7 +4,7 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
-- Fix k-fold cover complex and persistence replacing large finite squared radii with Infinity. Retain certified radii above the historical bounding-box threshold; the non-convex upstream cluster now agrees with exact rational values at orders 2 and 3.
+- Fix k-fold cover complex and persistence replacing large finite squared radii with Infinity. Retain certified radii above the historical bounding-box threshold; the non-convex upstream cluster now agrees with exact rational values at orders 2 and 3. Strengthen large-radius interval side-sign filtering against cancellation in almost-flat supports.
 
 ### Added: expanded upstream TDA numerical fixtures (2026-10-17)
 

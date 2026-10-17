@@ -70,3 +70,30 @@ pub(super) fn circumcentre_side_value(q: [&[f64; 3]; 4]) -> (f64, f64) {
     }
     (2.0 * det * det - g, 2.0 * det * det + mag)
 }
+
+/// Absolute-value program for the degree-six polynomial, including the
+/// coordinate subtractions and cancellation inside cross and dot products.
+/// Used for large-radius supports, where the final terms' magnitudes alone
+/// can underestimate the roundoff of an almost-flat configuration.
+pub(super) fn circumcentre_side_magnitude(q: [&[f64; 3]; 4]) -> f64 {
+    let u: [[f64; 3]; 3] =
+        std::array::from_fn(|i| std::array::from_fn(|d| q[i + 1][d].abs() + q[0][d].abs()));
+    let cross_mag = |a: &[f64; 3], b: &[f64; 3]| {
+        [
+            a[1] * b[2] + a[2] * b[1],
+            a[2] * b[0] + a[0] * b[2],
+            a[0] * b[1] + a[1] * b[0],
+        ]
+    };
+    let w = [
+        cross_mag(&u[1], &u[2]),
+        cross_mag(&u[2], &u[0]),
+        cross_mag(&u[0], &u[1]),
+    ];
+    let n = std::array::from_fn(|d| w[0][d] + w[1][d] + w[2][d]);
+    let det = dot(&u[0], &w[0]);
+    2.0 * det * det
+        + (0..3)
+            .map(|i| dot(&u[i], &u[i]) * dot(&w[i], &n))
+            .sum::<f64>()
+}

@@ -70,7 +70,9 @@
 //!    trivially; `|A_on| = 3` by the sign of `(b - a) . (c - a)`; `|A_on| = 4`
 //!    by the degree-6 polynomial `2 det^2 - G` (see `sides.rs`), each in
 //!    double behind a relative guard of `1e-12` and in exact expansion
-//!    arithmetic inside it. A zero sign (exactly degenerate input: a right
+//!    arithmetic inside it. Above the historical radius threshold the guard
+//!    uses the full absolute-value polynomial, including cross-product
+//!    cancellation. A zero sign (exactly degenerate input: a right
 //!    angle, or the circumcentre on a face plane) counts as inclusion, as in
 //!    the C++. The other reading is not equivalent for |A_on| = 4: it gives
 //!    mosaic vertices a positive value at k = 1; for |A_on| = 3 it assigns the
