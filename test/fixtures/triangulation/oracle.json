@@ -4178,12 +4178,12 @@
    "covers": "rank 2, cocircular",
    "stable": true,
    "complex": {
-    "sha256": "2c6ca3c6d224a6b0281a7538d07da8ca9297cae1a9b44f1371d7bc97c81452cd",
-    "count": 191,
+    "sha256": "0ad22935feb7caf98d9902b48f049e7408a950966235418e3281272923c4a8cc",
+    "count": 171,
     "counts": {
      "0": 36,
-     "1": 95,
-     "2": 60
+     "1": 85,
+     "2": 50
     }
    },
    "pairs": {
@@ -4191,8 +4191,8 @@
     "count": 61
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
     "diagramUnchanged": true
    },
    "before": {
@@ -4203,7 +4203,7 @@
     "covers": "rank 2, cocircular",
     "stable": true,
     "complex": {
-     "sha256": "ebb142bc9c1822ca80530ff85e053e7c21a61e010751c485209c84d4dd873350",
+     "sha256": "2c6ca3c6d224a6b0281a7538d07da8ca9297cae1a9b44f1371d7bc97c81452cd",
      "count": 191,
      "counts": {
       "0": 36,
@@ -4214,6 +4214,32 @@
     "pairs": {
      "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
      "count": 61
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 36,
+     "opts": [],
+     "covers": "rank 2, cocircular",
+     "stable": true,
+     "complex": {
+      "sha256": "ebb142bc9c1822ca80530ff85e053e7c21a61e010751c485209c84d4dd873350",
+      "count": 191,
+      "counts": {
+       "0": 36,
+       "1": 95,
+       "2": 60
+      }
+     },
+     "pairs": {
+      "sha256": "ec00d32e0a41342a8c4c44c4ebc03aa89eac29bc01f6e6c3273568b0947eb2ce",
+      "count": 61
+     }
     }
    }
   },
@@ -6781,12 +6807,12 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "3647eed9060bbabed2aa227732526298fadd39462408bc47a72c0a4f581b721c",
-    "count": 349,
+    "sha256": "4c1541c5e4938ef5d70c0a351635a1685b444afb7e35162b7852100529670ed6",
+    "count": 323,
     "counts": {
      "0": 63,
-     "1": 174,
-     "2": 112
+     "1": 161,
+     "2": 99
     }
    },
    "pairs": {
@@ -6794,9 +6820,9 @@
     "count": 91
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
-    "diagramUnchanged": false
+    "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "alpha",
@@ -6806,7 +6832,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "e3142c2b6f482f9bb55a56cae33ce838319461c1a077638824053a51fa6c1c01",
+     "sha256": "3647eed9060bbabed2aa227732526298fadd39462408bc47a72c0a4f581b721c",
      "count": 349,
      "counts": {
       "0": 63,
@@ -6815,10 +6841,36 @@
      }
     },
     "pairs": {
-     "sha256": "90e456058ed203262d9a888dc62943f685481e0591e6407c44a0f4595d0ef70d",
-     "count": 94
+     "sha256": "a51d898e0480cdbd48af48984e71c40ec62e1cc897a85f26cfce832fa6ebcd24",
+     "count": 91
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 63,
+     "opts": [],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "e3142c2b6f482f9bb55a56cae33ce838319461c1a077638824053a51fa6c1c01",
+      "count": 349,
+      "counts": {
+       "0": 63,
+       "1": 174,
+       "2": 112
+      }
+     },
+     "pairs": {
+      "sha256": "90e456058ed203262d9a888dc62943f685481e0591e6407c44a0f4595d0ef70d",
+      "count": 94
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "alpha coplanar lattice tie 9150": {
@@ -6829,12 +6881,12 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "d8659c3952147644f4da026e58ce0d7da46a16080bf17f33b042d5394c0c248e",
-    "count": 241,
+    "sha256": "7963c5279183fcb2b2be8ca97f42fe2cedda54498eeb8e498d72f6a3db3d43f9",
+    "count": 215,
     "counts": {
      "0": 44,
-     "1": 120,
-     "2": 77
+     "1": 107,
+     "2": 64
     }
    },
    "pairs": {
@@ -6842,9 +6894,9 @@
     "count": 69
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
-    "diagramUnchanged": false
+    "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "alpha",
@@ -6854,7 +6906,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "531f5e6c98a10d6da1fe6abb325d568b809a70967dede7dc0fd3c1a5bcd6c06c",
+     "sha256": "d8659c3952147644f4da026e58ce0d7da46a16080bf17f33b042d5394c0c248e",
      "count": 241,
      "counts": {
       "0": 44,
@@ -6863,10 +6915,36 @@
      }
     },
     "pairs": {
-     "sha256": "34a54561448a581ab47b803cbbf05ed647f21c28bd7473e719eb78a00e0825b5",
+     "sha256": "cae42c6eef7969a7da01b27b4785d3b4928254d89b97dfe256634560eda04f79",
      "count": 69
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 44,
+     "opts": [],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "531f5e6c98a10d6da1fe6abb325d568b809a70967dede7dc0fd3c1a5bcd6c06c",
+      "count": 241,
+      "counts": {
+       "0": 44,
+       "1": 120,
+       "2": 77
+      }
+     },
+     "pairs": {
+      "sha256": "34a54561448a581ab47b803cbbf05ed647f21c28bd7473e719eb78a00e0825b5",
+      "count": 69
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "alpha coplanar lattice tie 9151": {
@@ -6877,12 +6955,12 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "ed8a70ca6fcba9b8623710932b747e9cf500c0a97a407d4d530001423e1a06c6",
-    "count": 335,
+    "sha256": "df82ed716861b075b86c82a9b1e4d85d5a8b862706efcfa38bc233f85098ab25",
+    "count": 305,
     "counts": {
      "0": 60,
-     "1": 167,
-     "2": 108
+     "1": 152,
+     "2": 93
     }
    },
    "pairs": {
@@ -6890,9 +6968,9 @@
     "count": 100
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
-    "diagramUnchanged": false
+    "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "alpha",
@@ -6902,7 +6980,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "9cc089ebcf4a2a4ed7cd3ac26b401b90d588bb46c237b5db29adb70f5c4f09d8",
+     "sha256": "ed8a70ca6fcba9b8623710932b747e9cf500c0a97a407d4d530001423e1a06c6",
      "count": 335,
      "counts": {
       "0": 60,
@@ -6911,10 +6989,36 @@
      }
     },
     "pairs": {
-     "sha256": "cc8253633b9d3089945c68fd0613c938b1978321be1cf6cee92f5be2c2be9680",
-     "count": 103
+     "sha256": "acd1b6d7a7a0b119f5be423a2e2ecda6945cd548283928645099363c7de6115f",
+     "count": 100
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 60,
+     "opts": [],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "9cc089ebcf4a2a4ed7cd3ac26b401b90d588bb46c237b5db29adb70f5c4f09d8",
+      "count": 335,
+      "counts": {
+       "0": 60,
+       "1": 167,
+       "2": 108
+      }
+     },
+     "pairs": {
+      "sha256": "cc8253633b9d3089945c68fd0613c938b1978321be1cf6cee92f5be2c2be9680",
+      "count": 103
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "alpha coplanar lattice tie 9168": {
@@ -7043,12 +7147,12 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "c3f2e52c9aebe6eee40d97a8faef6bf1522513fee2391447a1e9f7720c5bb60a",
-    "count": 81,
+    "sha256": "40ec9b7bb10b746265280b1af3c267d89bdf966a7a4759538b77323cd6fe2a46",
+    "count": 75,
     "counts": {
      "0": 17,
-     "1": 40,
-     "2": 24
+     "1": 37,
+     "2": 21
     }
    },
    "pairs": {
@@ -7056,9 +7160,9 @@
     "count": 21
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
-    "diagramUnchanged": false
+    "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+    "diagramUnchanged": true
    },
    "before": {
     "fn": "alpha",
@@ -7068,7 +7172,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "3413d68b98cff8e23913f77789ef2da6f8cb64e8f847d12a1a31d92a16c639d8",
+     "sha256": "c3f2e52c9aebe6eee40d97a8faef6bf1522513fee2391447a1e9f7720c5bb60a",
      "count": 81,
      "counts": {
       "0": 17,
@@ -7077,10 +7181,36 @@
      }
     },
     "pairs": {
-     "sha256": "c11e8c31e26fcc437e53279736781b35d4878b3a6b483ba1b11140cbdea08160",
-     "count": 22
+     "sha256": "6a2d939b31ff3620d810ccd6a8497a976798467a3e9f2842c1d9309e89c748ef",
+     "count": 21
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "diagramUnchanged": false
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 17,
+     "opts": [],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "3413d68b98cff8e23913f77789ef2da6f8cb64e8f847d12a1a31d92a16c639d8",
+      "count": 81,
+      "counts": {
+       "0": 17,
+       "1": 40,
+       "2": 24
+      }
+     },
+     "pairs": {
+      "sha256": "c11e8c31e26fcc437e53279736781b35d4878b3a6b483ba1b11140cbdea08160",
+      "count": 22
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "alpha coplanar lattice tie 9255": {
@@ -7091,12 +7221,12 @@
    "covers": "rank 2, cocircular: the 2D tie rule decides",
    "stable": true,
    "complex": {
-    "sha256": "ffa7c7b24c3138a311992f078a100103d22b757f0c587f4703d79ea61be1d858",
-    "count": 155,
+    "sha256": "268a63fb45ddc149436a0c3b83726946ed4794798c3a0dcb89d9586fcfb18f26",
+    "count": 149,
     "counts": {
      "0": 31,
-     "1": 77,
-     "2": 47
+     "1": 74,
+     "2": 44
     }
    },
    "pairs": {
@@ -7104,8 +7234,8 @@
     "count": 42
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
     "diagramUnchanged": true
    },
    "before": {
@@ -7116,7 +7246,7 @@
     "covers": "rank 2, cocircular: the 2D tie rule decides",
     "stable": true,
     "complex": {
-     "sha256": "ca7c3b4fcd05467e6d1353901375fa5fdc68ad09731d99c0266ad98053e2d61d",
+     "sha256": "ffa7c7b24c3138a311992f078a100103d22b757f0c587f4703d79ea61be1d858",
      "count": 155,
      "counts": {
       "0": 31,
@@ -7128,7 +7258,33 @@
      "sha256": "b2c4a22996433a2be69d8f2b9882c386f893047ddf45e3df442d5599d917e9e9",
      "count": 42
     },
-    "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "diagramUnchanged": true
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 31,
+     "opts": [],
+     "covers": "rank 2, cocircular: the 2D tie rule decides",
+     "stable": true,
+     "complex": {
+      "sha256": "ca7c3b4fcd05467e6d1353901375fa5fdc68ad09731d99c0266ad98053e2d61d",
+      "count": 155,
+      "counts": {
+       "0": 31,
+       "1": 77,
+       "2": 47
+      }
+     },
+     "pairs": {
+      "sha256": "b2c4a22996433a2be69d8f2b9882c386f893047ddf45e3df442d5599d917e9e9",
+      "count": 42
+     },
+     "addedFrom": "main c1dc2de7 (Geogram triangulations), emsdk 4.0.15, Rust 1.98.1"
+    }
    }
   },
   "dcech 2D lattice tie 9019": {
