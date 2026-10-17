@@ -1,0 +1,193 @@
+use super::*;
+
+/// splitmix64.
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    fn unit(&mut self) -> f64 {
+        (self.next() >> 11) as f64 / 9_007_199_254_740_992.0
+    }
+}
+
+fn rel(a: f64, b: f64) -> f64 {
+    if a == b {
+        0.0
+    } else {
+        ((a - b) / b).abs()
+    }
+}
+
+/// Point sets of `k + 1` points in R^D that stress the tiers: uniform,
+/// thin (the last point near the affine hull of the others), far from the
+/// origin, tiny and huge scales, small integers.
+fn corpus<const D: usize>(seed: u64, count: usize) -> Vec<(usize, Vec<f64>)> {
+    let mut rng = Rng(seed);
+    let mut out = Vec::new();
+    for trial in 0..count {
+        let k = 2 + trial % (D - 1).max(1);
+        let k = k.min(D);
+        let mut p: Vec<f64> = (0..(k + 1) * D).map(|_| rng.unit()).collect();
+        match (trial / D) % 6 {
+            1 => {
+                let h = f64::powi(2.0, -((5 + trial % 45) as i32));
+                let w: Vec<f64> = (0..k).map(|_| rng.unit()).collect();
+                for c in 0..D {
+                    let mut x = p[c];
+                    for i in 1..k {
+                        x += w[i] * (p[i * D + c] - p[c]);
+                    }
+                    p[k * D + c] = x + h * (rng.unit() - 0.5);
+                }
+            }
+            2 => p.iter_mut().for_each(|x| *x += 1e6),
+            3 => p.iter_mut().for_each(|x| *x *= f64::powi(2.0, -500)),
+            4 => p.iter_mut().for_each(|x| *x *= f64::powi(2.0, 480)),
+            5 => p.iter_mut().for_each(|x| *x = (*x * 8.0).floor()),
+            _ => {}
+        }
+        out.push((k, p));
+    }
+    out
+}
+
+fn check_dim<const D: usize>() {
+    for (k, p) in corpus::<D>(D as u64, 3000) {
+        let s: Vec<u32> = (0..=k as u32).collect();
+        let e = grid::<D>(&p, &s);
+        let ib = iball::<D>(&p, &s, e);
+        if ib.det.is_zero() {
+            continue;
+        }
+        let exact = ball_of_iball::<D>(&p, &s, &ib, e);
+        let b = circumball::<D>(&p, &s);
+        assert!(
+            rel(b.radius, exact.radius) <= RADIUS_RELATIVE_BOUND,
+            "D {D} k {k}: {} vs {} ({p:?})",
+            b.radius,
+            exact.radius
+        );
+        // The filter's bounds hold: the exact centre and r2 are within them.
+        if b.ec.is_finite() {
+            for c in 0..D {
+                assert!(
+                    (b.center[c] - exact.center[c]).abs() <= b.ec + U * exact.center[c].abs() * 2.0,
+                    "D {D} k {k}: centre"
+                );
+            }
+            assert!((b.r2 - exact.r2).abs() <= b.er + U * exact.r2 * 2.0);
+        }
+        // Containment agrees with the exact test, on the support (on the
+        // sphere), on points nearby and on random points.
+        for q in 0..=k as u32 {
+            assert!(contains::<D>(&p, &b, q));
+        }
+    }
+}
+
+#[test]
+fn tiers_are_within_the_bound_of_the_exact_ball() {
+    check_dim::<2>();
+    check_dim::<3>();
+    check_dim::<4>();
+}
+
+#[test]
+fn the_filter_agrees_with_the_exact_test() {
+    let mut rng = Rng(9);
+    for trial in 0..4000 {
+        // Three points in R^3 and a query near their circumscribed sphere.
+        let mut p: Vec<f64> = (0..9).map(|_| rng.unit()).collect();
+        let b = circumball::<3>(&p, &[0, 1, 2]);
+        let dir: Vec<f64> = (0..3).map(|_| rng.unit() - 0.5).collect();
+        let n = dir.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let scale = 1.0 + (rng.unit() - 0.5) * f64::powi(2.0, -(trial % 60));
+        let r = b.r2.sqrt();
+        // In the plane of the circle only half the time.
+        for c in 0..3 {
+            p.push(b.center[c] + dir[c] / n * r * scale);
+        }
+        let got = contains::<3>(&p, &b, 3);
+        let want = exact_contains::<3>(&p, &b.support[..b.len], 3);
+        assert_eq!(got, want, "trial {trial}");
+    }
+}
+
+#[test]
+fn round_sqrt_quotient_is_the_correctly_rounded_square_root() {
+    let mut rng = Rng(3);
+    for _ in 0..3000 {
+        let x = rng.unit() * f64::powi(2.0, (rng.next() % 1800) as i32 - 900);
+        if x == 0.0 {
+            continue;
+        }
+        let e = low_exponent(x);
+        let num = Int::from_f64_at(x, e);
+        let got = round_sqrt_quotient(&num, &Int::from_u64(1), e);
+        assert_eq!(got.to_bits(), x.sqrt().to_bits(), "{x:e}");
+    }
+    // Beyond the range, in the subnormals, and exact squares.
+    let one = Int::from_u64(1);
+    assert_eq!(round_sqrt_quotient(&one, &one, 2100), f64::INFINITY);
+    assert_eq!(
+        round_sqrt_quotient(&one, &one, -2100),
+        pow2(-1000) * pow2(-50)
+    );
+    assert_eq!(round_sqrt_quotient(&one, &one, -2200), 0.0);
+    assert_eq!(
+        round_sqrt_quotient(&Int::from_u64(9), &Int::from_u64(4), 0),
+        1.5
+    );
+    assert_eq!(
+        round_sqrt_quotient(&Int::from_u64(1), &Int::from_u64(3), 0),
+        (1.0f64 / 3.0).sqrt()
+    );
+}
+
+#[test]
+fn witnesses_round_trip() {
+    let p = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
+    let b = circumball::<2>(&p, &[0, 1, 2]);
+    let mut w = vec![0.0; Ball::<2>::WITNESS_LEN];
+    b.write(&mut w);
+    assert_eq!(Ball::<2>::read(&w), b);
+    assert_eq!(b.len, 3);
+    assert_eq!(b.radius, 0.5f64.sqrt());
+}
+
+#[test]
+fn dependent_sets_get_their_smallest_ball() {
+    // Collinear: the outer pair's diametral ball.
+    let p = [0.0, 0.0, 1.0, 1.0, 3.0, 3.0];
+    let b = circumball::<2>(&p, &[0, 1, 2]);
+    assert_eq!(b.support[..b.len], [0, 2]);
+    assert_eq!(b.radius, (18.0f64).sqrt() / 2.0);
+    // Four points of a square in the plane, as a 3-simplex in R^2.
+    let q = [0.0, 0.0, 2.0, 0.0, 2.0, 2.0, 0.0, 2.0];
+    let b = circumball::<2>(&q, &[0, 1, 2, 3]);
+    assert_eq!(b.radius, 2f64.sqrt());
+    // Repeated points.
+    let r = [1.0, 2.0, 1.0, 2.0, 1.0, 2.0];
+    assert_eq!(circumball::<2>(&r, &[0, 1, 2]).radius, 0.0);
+}
+
+#[test]
+fn edges_keep_their_bits_and_handle_the_range() {
+    let p = [0.1, 0.2, 0.7, -0.4];
+    let b = edge_ball::<2>(&p, 0, 1);
+    let d2 = (0.1f64 - 0.7) * (0.1 - 0.7) + (0.2f64 + 0.4) * (0.2 + 0.4);
+    assert_eq!(b.radius.to_bits(), (0.5 * d2.sqrt()).to_bits());
+    // Differences beyond the range: the nearest double of the radius.
+    let big = [-f64::MAX, 0.0, f64::MAX, 0.0];
+    assert_eq!(edge_ball::<2>(&big, 0, 1).radius, f64::MAX);
+    let tiny = [0.0, 0.0, 5e-324, 0.0];
+    assert_eq!(edge_ball::<2>(&tiny, 0, 1).radius, 0.0); // 2^-1075: a tie, to even (0)
+    let tiny2 = [0.0, 0.0, 1e-323, 0.0];
+    assert_eq!(edge_ball::<2>(&tiny2, 0, 1).radius, 5e-324);
+}

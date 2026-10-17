@@ -42,6 +42,7 @@
 
 pub mod ball;
 pub mod cech;
+pub mod circumball;
 pub mod exact_int;
 pub mod kdtree;
 pub mod nerve;

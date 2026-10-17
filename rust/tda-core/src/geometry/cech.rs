@@ -12,33 +12,40 @@
 //!
 //! The value rule (GUDHI's `assign_MEB_filtration`, `MEB_filtration.h`, MIT,
 //! on this package's own enclosing-ball code; justified from the definition
-//! of the smallest enclosing ball in the C++ header): for a simplex `s` and a
-//! vertex `v` of it, if `v` lies in the ball of `s` without `v`, that ball is
-//! the ball of `s`; otherwise every vertex is on the boundary of the ball
-//! of `s`. So
+//! of the smallest enclosing ball): for a simplex `s` and a vertex `v` of
+//! it, if `v` lies in the ball of `s` without `v`, that ball is the ball of
+//! `s`; otherwise every vertex is on the boundary of the ball of `s`. So
 //!
 //! 1. the facets are tried in a fixed order, the one without the largest
 //!    vertex first (the expansion parent), then without the next largest, ...,
-//!    and the first whose ball contains the opposite vertex gives its center
-//!    and squared radius, copied;
-//! 2. otherwise the ball is computed from scratch ([`super::ball`]) on the
-//!    vertices in lexicographic order of their coordinates (ties to the
-//!    smaller id), so the value depends on where the vertices are, not on how
-//!    they are numbered.
+//!    and the first whose ball contains the opposite vertex gives its ball,
+//!    copied;
+//! 2. otherwise the ball is computed from the vertices.
 //!
-//! The radius is `sqrt(max(r2, 0))` (C++ `std::max`). Since 2026-10-13 the
-//! value of a kept simplex is raised to the largest value of its facets
-//! (GUDHI's `make_filtration_non_decreasing`): where the input's ties are
-//! not exact in double precision, equal balls computed from different
-//! subsets can round apart by a few ulps, and the raise keeps the complex a
-//! filtration. A candidate with a facet that was not kept is never computed.
+//! **Points in dimension 1 to 4** (since 2026-10-17, report 35): the
+//! containment test of rule 1 is exact and rule 2 is the circumscribed ball
+//! of the simplex, whose radius is within 2^-44 of the exact one
+//! ([`super::circumball`], which states the contract). Until then, and still
+//! in **dimension 5 and up**, the test had a relative slack of 1e-10 and rule
+//! 2 ran Welzl's algorithm ([`super::ball`]) on the vertices in
+//! lexicographic order of their coordinates (ties to the smaller id), with
+//! the radius `sqrt(max(r2, 0))` (C++ `std::max`); no accuracy is stated
+//! there.
+//!
+//! The value of a kept simplex is raised to the largest value of its facets
+//! (GUDHI's `make_filtration_non_decreasing`): equal balls computed from
+//! different subsets can round apart, and the raise keeps the complex a
+//! filtration (a raised value stays within the contract: the exact radii are
+//! monotone). A candidate with a facet that was not kept is never computed.
 //!
 //! [`ball_values`] applies the same rule to a complex given as levels with
-//! facet tables (the Delaunay–Čech complex, whose triangulation is still
-//! C++), so a simplex of both complexes gets the same value bit for bit.
+//! facet tables (the Delaunay–Čech complex), so a simplex of both complexes
+//! gets the same value bit for bit.
 
+use super::circumball::{self, Ball};
 use super::nerve::{
-    self, Certificate, Closure, Cutoff, Edges, Facet, InheritFrom, Nerve, NerveOptions, NerveRule,
+    self, BudgetExceeded, Certificate, Closure, Cutoff, Edges, Facet, InheritFrom, Nerve,
+    NerveOptions, NerveRule,
 };
 use super::{ball, cpp_max, dist2};
 use crate::complex::{too_many, Complex, Monotonicity, MAX_SIMPLICES};
@@ -182,6 +189,100 @@ impl NerveRule for CechRule<'_> {
     }
 }
 
+/// The value rule in dimension `D` (1 to 4) on [`circumball`]: the witness
+/// of a simplex is its [`Ball`].
+struct ExactRule<'a, const D: usize> {
+    points: &'a [f64],
+}
+
+impl<const D: usize> NerveRule for ExactRule<'_, D> {
+    fn witness_len(&self) -> usize {
+        Ball::<D>::WITNESS_LEN
+    }
+
+    #[inline]
+    fn covers(&mut self, facet: &Facet<'_>, opposite: u32) -> bool {
+        circumball::contains(self.points, &Ball::<D>::read(facet.witness), opposite)
+    }
+
+    #[inline]
+    fn inherit(&mut self, facet: &Facet<'_>, witness: &mut [f64]) -> Certificate {
+        witness.copy_from_slice(facet.witness);
+        let radius = Ball::<D>::read(facet.witness).radius;
+        Certificate {
+            value: radius,
+            upper: radius,
+        }
+    }
+
+    fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
+        let b = circumball::circumball::<D>(self.points, simplex);
+        b.write(witness);
+        Certificate {
+            value: b.radius,
+            upper: b.radius,
+        }
+    }
+}
+
+/// The edges of the full Čech complex in dimension `D` (1 to 4) and its
+/// expansion.
+fn exact_nerve<const D: usize>(
+    points: &[f64],
+    max_radius: f64,
+    max_dimension: usize,
+    max_simplices: usize,
+) -> Result<Nerve, BudgetExceeded> {
+    let n = points.len() / D;
+    let wlen = Ball::<D>::WITNESS_LEN;
+    let (mut u, mut v, mut values, mut witnesses) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    if max_dimension >= 1 {
+        let mut w = vec![0.0f64; wlen];
+        for i in 0..n {
+            let pi = &points[i * D..(i + 1) * D];
+            for j in i + 1..n {
+                // A certified edge above the cutoff needs no ball.
+                let d2 = dist2(pi, &points[j * D..(j + 1) * D]);
+                if (EDGE_CERTIFIED_LO..=EDGE_CERTIFIED_HI).contains(&d2)
+                    && !(0.5 * d2.sqrt() <= max_radius)
+                {
+                    continue;
+                }
+                let b = circumball::edge_ball::<D>(points, i as u32, j as u32);
+                if b.radius <= max_radius {
+                    u.push(i as u32);
+                    v.push(j as u32);
+                    values.push(b.radius);
+                    b.write(&mut w);
+                    witnesses.extend_from_slice(&w);
+                }
+            }
+        }
+    }
+    let edges = Edges {
+        u: &u,
+        v: &v,
+        values: &values,
+        uppers: &values,
+        witnesses: &witnesses,
+    };
+    let mut rule = ExactRule::<D> { points };
+    let opts = NerveOptions {
+        max_dimension,
+        max_simplices,
+        inherit_from: InheritFrom::Facets,
+        closure: Closure::BeforeValue,
+        cutoff: Cutoff::AtMost(max_radius),
+    };
+    nerve::expand(n, &edges, &mut rule, &opts)
+}
+
+/// The squared lengths at which [`circumball::edge_ball`]'s radius is
+/// `0.5 * sqrt(d2)` (2^-1000 to 2^1000).
+const EDGE_CERTIFIED_LO: f64 = 9.332636185032189e-302;
+const EDGE_CERTIFIED_HI: f64 = 1.0715086071862673e301;
+
 /// `cech_complex` of the C++: every vertex set whose smallest enclosing ball
 /// has radius `<= max_radius`, closed under faces, up to
 /// `max_simplex_dimension`, as a [`Nerve`] (vertices, then each dimension in
@@ -225,6 +326,18 @@ pub fn cech_complex(
             "cech_complex: simplex budget exceeded ({max_simplices}); reduce max_radius/max_simplex_dimension or raise max_simplices"
         ))
     };
+    if (1..=circumball::MAX_DIM).contains(&dim) {
+        if max_dimension >= 1 && n > max_simplices {
+            return Err(budget());
+        }
+        let r = match dim {
+            1 => exact_nerve::<1>(points, max_radius, max_dimension, max_simplices),
+            2 => exact_nerve::<2>(points, max_radius, max_dimension, max_simplices),
+            3 => exact_nerve::<3>(points, max_radius, max_dimension, max_simplices),
+            _ => exact_nerve::<4>(points, max_radius, max_dimension, max_simplices),
+        };
+        return r.map_err(|_| budget());
+    }
 
     // The proximity graph: pairs i < j with |p_i - p_j| / 2 <= max_radius,
     // in lexicographic order, with their balls.
@@ -385,8 +498,10 @@ pub struct BallLevel<'a> {
 
 /// The Čech value rule over a given complex, dimension by dimension
 /// (`archive/cpp:test/native/delaunay_cech.hpp`'s value pass): an edge's ball
-/// is its diametral ball, a higher simplex's by [`simplex_ball`] from its
-/// facets' balls. `levels[0]` stands for dimension 1. No monotonicity repair
+/// is its diametral ball, a higher simplex's from its facets' balls, by
+/// [`circumball::simplex_ball`] in dimension 1 to 4 (the values of
+/// [`cech_complex`], within the contract of [`circumball`]) and by
+/// [`simplex_ball`] above. `levels[0]` stands for dimension 1. No monotonicity repair
 /// (the caller's). Refuses arrays of inconsistent lengths or out-of-range
 /// ids.
 pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> Result<(), Error> {
@@ -411,15 +526,42 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
         lower_count = count;
     }
     match dim {
-        1 => values_fixed::<1>(points, levels),
-        2 => values_fixed::<2>(points, levels),
-        3 => values_fixed::<3>(points, levels),
+        1 => values_exact::<1>(points, levels),
+        2 => values_exact::<2>(points, levels),
+        3 => values_exact::<3>(points, levels),
+        4 => values_exact::<4>(points, levels),
         _ => values_any(points, dim, levels),
     }
     Ok(())
 }
 
-/// [`ball_values`] in any dimension, on slices.
+/// [`ball_values`] in dimension `D` (1 to 4) on [`circumball`]: the same
+/// rule, the same order of facets, the balls of the full Čech builder.
+fn values_exact<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
+    let mut balls: Vec<Ball<D>> = Vec::new();
+    let mut lower: Vec<Ball<D>> = Vec::new();
+    for (k, level) in levels.iter_mut().enumerate() {
+        let m = k + 2;
+        let count = level.values.len();
+        core::mem::swap(&mut lower, &mut balls);
+        balls.clear();
+        balls.reserve(count);
+        for i in 0..count {
+            let row = &level.simplices[i * m..(i + 1) * m];
+            let b = if m == 2 {
+                circumball::edge_ball::<D>(points, row[0], row[1])
+            } else {
+                let facets = &level.facets[i * m..(i + 1) * m];
+                circumball::simplex_ball::<D>(points, row, |j| lower[facets[j] as usize])
+            };
+            level.values[i] = b.radius;
+            balls.push(b);
+        }
+    }
+}
+
+/// [`ball_values`] in dimension 5 and up, on slices (the rule before
+/// 2026-10-17: Welzl, containment with a relative slack of 1e-10).
 fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
     let point = |v: u32| &points[v as usize * dim..(v as usize + 1) * dim];
     let mut centers: Vec<f64> = Vec::new();
@@ -458,79 +600,6 @@ fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
                     &mut scratch,
                 );
                 level.values[i] = radius;
-                r2s[i] = r2;
-            }
-        }
-    }
-}
-
-/// [`ball_values`] in dimension `D` (1 to 3, the Delaunay–Čech builder's):
-/// the same operations in the same order as [`values_any`] (squared distances
-/// summed in coordinate order from `+0.0`, the same containment test, facets
-/// tried from the last vertex down, rule (2) by [`ball_from_scratch`]), on
-/// fixed-size points and centers so that the coordinate loops unroll.
-fn values_fixed<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
-    let point = |v: u32| -> &[f64; D] {
-        points[v as usize * D..(v as usize + 1) * D]
-            .try_into()
-            .unwrap()
-    };
-    #[inline(always)]
-    fn dist2_d<const D: usize>(a: &[f64; D], b: &[f64; D]) -> f64 {
-        let mut s = 0.0f64;
-        for d in 0..D {
-            let diff = a[d] - b[d];
-            s += diff * diff;
-        }
-        s
-    }
-    let mut centers: Vec<[f64; D]> = Vec::new();
-    let mut r2s: Vec<f64> = Vec::new();
-    let mut lower_centers: Vec<[f64; D]> = Vec::new();
-    let mut lower_r2s: Vec<f64> = Vec::new();
-    let mut scratch = BallScratch::default();
-    for (k, level) in levels.iter_mut().enumerate() {
-        let m = k + 2;
-        let count = level.values.len();
-        core::mem::swap(&mut lower_centers, &mut centers);
-        core::mem::swap(&mut lower_r2s, &mut r2s);
-        centers.clear();
-        centers.resize(count, [0.0; D]);
-        r2s.clear();
-        r2s.resize(count, 0.0);
-        for i in 0..count {
-            let row = &level.simplices[i * m..(i + 1) * m];
-            if m == 2 {
-                // edge_ball, on arrays.
-                let (a, b) = (point(row[0]), point(row[1]));
-                let d2 = dist2_d(a, b);
-                let center = &mut centers[i];
-                for d in 0..D {
-                    center[d] = 0.5 * (a[d] + b[d]);
-                }
-                level.values[i] = 0.5 * d2.sqrt();
-                r2s[i] = d2 / 4.0;
-                continue;
-            }
-            // simplex_ball, on arrays: rule (1) from the last vertex down.
-            let facets = &level.facets[i * m..(i + 1) * m];
-            let mut done = false;
-            for j in (0..m).rev() {
-                let f = facets[j] as usize;
-                let (fc, fr2) = (&lower_centers[f], lower_r2s[f]);
-                let p = point(row[j]);
-                let d2 = dist2_d(p, fc);
-                if d2 <= fr2 + 1e-10 * (d2 + fr2.abs()) {
-                    centers[i] = *fc;
-                    level.values[i] = cpp_max(fr2, 0.0).sqrt();
-                    r2s[i] = fr2;
-                    done = true;
-                    break;
-                }
-            }
-            if !done {
-                let r2 = ball_from_scratch(points, D, row, &mut centers[i], &mut scratch);
-                level.values[i] = cpp_max(r2, 0.0).sqrt();
                 r2s[i] = r2;
             }
         }
