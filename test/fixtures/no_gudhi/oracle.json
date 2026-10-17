@@ -21,8 +21,8 @@
    ],
    "complex": {
     "count": 299,
-    "set": "ce52ad943afe71e6018e8a52a8aa039564257e10cf31ef8d9ace29e89f2096af",
-    "ordered": "1ebd7ee46cdac8bf286998cb4f9f9955603cd13fe30fbb57754551183f7985d5",
+    "set": "678b4903f962281e12db326d0560f2881a29514d3c4dd1b0cb05c3e033e591dc",
+    "ordered": "1dd54a6fda94d211aa62c3d2ff31f06fb80ce09e4b64baef4db08f999e25bc4c",
     "byDim": {
      "0": 20,
      "1": 90,
@@ -34,7 +34,7 @@
    },
    "extras": {
     "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
-    "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+    "diagnostics": "db814a45c47a55c9b2d7b58eed11c67114096374a82d7bc9105222b11d508aed"
    },
    "twoCall": {
     "2": {
@@ -280,7 +280,7 @@
       }
      }
     },
-    "complexSet": "ce52ad943afe71e6018e8a52a8aa039564257e10cf31ef8d9ace29e89f2096af"
+    "complexSet": "678b4903f962281e12db326d0560f2881a29514d3c4dd1b0cb05c3e033e591dc"
    },
    "handle": {
     "numSimplices": 299,
@@ -391,8 +391,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained."
    },
    "before": {
     "builder": "kfold",
@@ -405,7 +405,7 @@
     ],
     "complex": {
      "count": 299,
-     "set": "37e9274d9e0badd9646cb6c9676bc1ba96e5e90361ef1d40071dbb60903b2f3c",
+     "set": "ce52ad943afe71e6018e8a52a8aa039564257e10cf31ef8d9ace29e89f2096af",
      "ordered": "1ebd7ee46cdac8bf286998cb4f9f9955603cd13fe30fbb57754551183f7985d5",
      "byDim": {
       "0": 20,
@@ -423,8 +423,8 @@
     "twoCall": {
      "2": {
       "count": 42,
-      "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-      "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+      "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+      "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
       "byDim": {
        "0": {
         "count": 20,
@@ -432,18 +432,18 @@
        },
        "1": {
         "count": 18,
-        "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
        },
        "2": {
         "count": 4,
-        "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
        }
       }
      },
      "3": {
       "count": 42,
-      "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-      "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+      "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+      "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
       "byDim": {
        "0": {
         "count": 20,
@@ -451,18 +451,18 @@
        },
        "1": {
         "count": 18,
-        "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
        },
        "2": {
         "count": 4,
-        "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
        }
       }
      },
      "5": {
       "count": 42,
-      "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-      "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+      "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+      "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
       "byDim": {
        "0": {
         "count": 20,
@@ -470,18 +470,18 @@
        },
        "1": {
         "count": 18,
-        "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
        },
        "2": {
         "count": 4,
-        "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
        }
       }
      },
      "11": {
       "count": 42,
-      "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-      "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+      "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+      "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
       "byDim": {
        "0": {
         "count": 20,
@@ -489,18 +489,18 @@
        },
        "1": {
         "count": 18,
-        "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
        },
        "2": {
         "count": 4,
-        "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
        }
       }
      },
      "46337": {
       "count": 42,
-      "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-      "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+      "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+      "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
       "byDim": {
        "0": {
         "count": 20,
@@ -508,11 +508,11 @@
        },
        "1": {
         "count": 18,
-        "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
        },
        "2": {
         "count": 4,
-        "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
        }
       }
      }
@@ -521,8 +521,8 @@
      "2": {
       "pairs": {
        "count": 42,
-       "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-       "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
        "byDim": {
         "0": {
          "count": 20,
@@ -530,11 +530,11 @@
         },
         "1": {
          "count": 18,
-         "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
         },
         "2": {
          "count": 4,
-         "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
         }
        }
       },
@@ -546,8 +546,8 @@
      "3": {
       "pairs": {
        "count": 42,
-       "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-       "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
        "byDim": {
         "0": {
          "count": 20,
@@ -555,11 +555,11 @@
         },
         "1": {
          "count": 18,
-         "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
         },
         "2": {
          "count": 4,
-         "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
         }
        }
       },
@@ -571,8 +571,8 @@
      "5": {
       "pairs": {
        "count": 42,
-       "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-       "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
        "byDim": {
         "0": {
          "count": 20,
@@ -580,11 +580,11 @@
         },
         "1": {
          "count": 18,
-         "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
         },
         "2": {
          "count": 4,
-         "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
         }
        }
       },
@@ -596,8 +596,8 @@
      "11": {
       "pairs": {
        "count": 42,
-       "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-       "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
        "byDim": {
         "0": {
          "count": 20,
@@ -605,11 +605,11 @@
         },
         "1": {
          "count": 18,
-         "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
         },
         "2": {
          "count": 4,
-         "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
         }
        }
       },
@@ -621,8 +621,8 @@
      "46337": {
       "pairs": {
        "count": 42,
-       "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-       "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
        "byDim": {
         "0": {
          "count": 20,
@@ -630,11 +630,11 @@
         },
         "1": {
          "count": 18,
-         "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
         },
         "2": {
          "count": 4,
-         "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
         }
        }
       },
@@ -647,8 +647,8 @@
     "pipelineWithSimplices": {
      "pairs": {
       "count": 42,
-      "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
-      "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+      "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+      "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
       "byDim": {
        "0": {
         "count": 20,
@@ -656,25 +656,155 @@
        },
        "1": {
         "count": 18,
-        "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
        },
        "2": {
         "count": 4,
-        "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
        }
       }
      },
-     "complexSet": "37e9274d9e0badd9646cb6c9676bc1ba96e5e90361ef1d40071dbb60903b2f3c"
+     "complexSet": "ce52ad943afe71e6018e8a52a8aa039564257e10cf31ef8d9ace29e89f2096af"
     },
     "handle": {
      "numSimplices": 299,
-     "simplicesSet": "37e9274d9e0badd9646cb6c9676bc1ba96e5e90361ef1d40071dbb60903b2f3c",
+     "simplicesSet": "ce52ad943afe71e6018e8a52a8aa039564257e10cf31ef8d9ace29e89f2096af",
      "simplicesOrdered": "1ebd7ee46cdac8bf286998cb4f9f9955603cd13fe30fbb57754551183f7985d5",
      "extras": {
       "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
       "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
      },
      "persistence": {
+      "2": {
+       "count": 42,
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
+       "byDim": {
+        "0": {
+         "count": 20,
+         "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+        },
+        "1": {
+         "count": 18,
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
+        }
+       }
+      },
+      "3": {
+       "count": 42,
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
+       "byDim": {
+        "0": {
+         "count": 20,
+         "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+        },
+        "1": {
+         "count": 18,
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
+        }
+       }
+      },
+      "5": {
+       "count": 42,
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
+       "byDim": {
+        "0": {
+         "count": 20,
+         "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+        },
+        "1": {
+         "count": 18,
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
+        }
+       }
+      },
+      "11": {
+       "count": 42,
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
+       "byDim": {
+        "0": {
+         "count": 20,
+         "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+        },
+        "1": {
+         "count": 18,
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
+        }
+       }
+      },
+      "46337": {
+       "count": 42,
+       "ordered": "f1c28e7e54d2e39e93c385db37b528b3bbabbf0dc4f13687738ff9170976d6cb",
+       "multiset": "cb15ba9c647fb19dd07eb08108291b0b22b71156f46ad76cf4417325a2da44d4",
+       "byDim": {
+        "0": {
+         "count": 20,
+         "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+        },
+        "1": {
+         "count": 18,
+         "multiset": "b1192bbaeaff91426d8524310bf08d8a53939250d5e9c294ea6f7412fc53846b"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "0bc3b08c8668cdf258cb5317d78b5318e4146c570067dd56a946aa755376485c"
+        }
+       }
+      }
+     },
+     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    },
+    "before": {
+     "builder": "kfold",
+     "fields": [
+      2,
+      3,
+      5,
+      11,
+      46337
+     ],
+     "complex": {
+      "count": 299,
+      "set": "37e9274d9e0badd9646cb6c9676bc1ba96e5e90361ef1d40071dbb60903b2f3c",
+      "ordered": "1ebd7ee46cdac8bf286998cb4f9f9955603cd13fe30fbb57754551183f7985d5",
+      "byDim": {
+       "0": 20,
+       "1": 90,
+       "2": 130,
+       "3": 59
+      },
+      "missingFacets": 0,
+      "inversions": 0
+     },
+     "extras": {
+      "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+      "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+     },
+     "twoCall": {
       "2": {
        "count": 42,
        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
@@ -771,8 +901,263 @@
        }
       }
      },
-     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
-     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     "pipeline": {
+      "2": {
+       "pairs": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+        "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+       }
+      },
+      "3": {
+       "pairs": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+        "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+       }
+      },
+      "5": {
+       "pairs": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+        "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+       }
+      },
+      "11": {
+       "pairs": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+        "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+       }
+      },
+      "46337": {
+       "pairs": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+        "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+       }
+      }
+     },
+     "pipelineWithSimplices": {
+      "pairs": {
+       "count": 42,
+       "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+       "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+       "byDim": {
+        "0": {
+         "count": 20,
+         "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+        },
+        "1": {
+         "count": 18,
+         "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+        }
+       }
+      },
+      "complexSet": "37e9274d9e0badd9646cb6c9676bc1ba96e5e90361ef1d40071dbb60903b2f3c"
+     },
+     "handle": {
+      "numSimplices": 299,
+      "simplicesSet": "37e9274d9e0badd9646cb6c9676bc1ba96e5e90361ef1d40071dbb60903b2f3c",
+      "simplicesOrdered": "1ebd7ee46cdac8bf286998cb4f9f9955603cd13fe30fbb57754551183f7985d5",
+      "extras": {
+       "mosaicVertices": "3a1fb2840bfa86d253ceda70f1dafa1e72b2fcff8f2c0122a8016a82ee6c2c34",
+       "diagnostics": "327bc86742fd3726bf21c8882de1a4d16f06b47f6d6a8871494b9cffa0e1505b"
+      },
+      "persistence": {
+       "2": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "3": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "5": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "11": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       },
+       "46337": {
+        "count": 42,
+        "ordered": "ee512971e2fde84c529d528fec2899a1ffca8f86be28e58b0ad49065284ccd53",
+        "multiset": "d1f664384c413b94e4d83112b0f8946b4bb9d2c92e29a19f97d9556c52959aad",
+        "byDim": {
+         "0": {
+          "count": 20,
+          "multiset": "c2c5b46aaa0ce04476faebcad2384a2633c29190e8d57c708f1dc3bc0b6db845"
+         },
+         "1": {
+          "count": 18,
+          "multiset": "a5b413f0e634a85d611625db521b992fd26eaf6832ca4fd2811cdeb401fde95a"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "4fe3c0bf98960b9279385c23fbc08d372f0c44e78f075396c6459298598416a7"
+         }
+        }
+       }
+      },
+      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     }
     }
    }
   },
@@ -787,8 +1172,8 @@
    ],
    "complex": {
     "count": 1441,
-    "set": "d403222b32dc0a9cb325995fa761b9eacd09535504f95d0a5ea466360c773917",
-    "ordered": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
+    "set": "48bb87d1408aed915f30bbf15c617ebdb586ec49df5f4101a20c6c3b0dd0b7a5",
+    "ordered": "2a8c44a71eb2163d4417a818980e752b4e974633a31f7cd26db5f2b6d8400f33",
     "byDim": {
      "0": 76,
      "1": 416,
@@ -800,7 +1185,7 @@
    },
    "extras": {
     "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
-    "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+    "diagnostics": "78879fc1f29b068cf553c83aac284eb6570baeb6eec5dd02e48c2c26c08ed50a"
    },
    "twoCall": {
     "2": {
@@ -1046,7 +1431,7 @@
       }
      }
     },
-    "complexSet": "d403222b32dc0a9cb325995fa761b9eacd09535504f95d0a5ea466360c773917"
+    "complexSet": "48bb87d1408aed915f30bbf15c617ebdb586ec49df5f4101a20c6c3b0dd0b7a5"
    },
    "handle": {
     "numSimplices": 1441,
@@ -1157,8 +1542,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained."
    },
    "before": {
     "builder": "kfold",
@@ -1171,7 +1556,7 @@
     ],
     "complex": {
      "count": 1441,
-     "set": "ba1a60f0df7816a8dfeb3288e31e23850558770bb3b2db583e0bf716b5ebda16",
+     "set": "d403222b32dc0a9cb325995fa761b9eacd09535504f95d0a5ea466360c773917",
      "ordered": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
      "byDim": {
       "0": 76,
@@ -1189,96 +1574,96 @@
     "twoCall": {
      "2": {
       "count": 102,
-      "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-      "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+      "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+      "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
       "byDim": {
        "0": {
         "count": 43,
-        "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
        },
        "1": {
         "count": 46,
-        "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
        },
        "2": {
         "count": 13,
-        "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
        }
       }
      },
      "3": {
       "count": 102,
-      "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-      "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+      "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+      "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
       "byDim": {
        "0": {
         "count": 43,
-        "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
        },
        "1": {
         "count": 46,
-        "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
        },
        "2": {
         "count": 13,
-        "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
        }
       }
      },
      "5": {
       "count": 102,
-      "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-      "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+      "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+      "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
       "byDim": {
        "0": {
         "count": 43,
-        "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
        },
        "1": {
         "count": 46,
-        "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
        },
        "2": {
         "count": 13,
-        "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
        }
       }
      },
      "11": {
       "count": 102,
-      "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-      "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+      "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+      "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
       "byDim": {
        "0": {
         "count": 43,
-        "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
        },
        "1": {
         "count": 46,
-        "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
        },
        "2": {
         "count": 13,
-        "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
        }
       }
      },
      "46337": {
       "count": 102,
-      "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-      "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+      "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+      "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
       "byDim": {
        "0": {
         "count": 43,
-        "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
        },
        "1": {
         "count": 46,
-        "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
        },
        "2": {
         "count": 13,
-        "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
        }
       }
      }
@@ -1287,20 +1672,20 @@
      "2": {
       "pairs": {
        "count": 102,
-       "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
-         "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
         },
         "1": {
          "count": 46,
-         "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
         },
         "2": {
          "count": 13,
-         "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
         }
        }
       },
@@ -1312,20 +1697,20 @@
      "3": {
       "pairs": {
        "count": 102,
-       "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
-         "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
         },
         "1": {
          "count": 46,
-         "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
         },
         "2": {
          "count": 13,
-         "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
         }
        }
       },
@@ -1337,20 +1722,20 @@
      "5": {
       "pairs": {
        "count": 102,
-       "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
-         "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
         },
         "1": {
          "count": 46,
-         "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
         },
         "2": {
          "count": 13,
-         "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
         }
        }
       },
@@ -1362,20 +1747,20 @@
      "11": {
       "pairs": {
        "count": 102,
-       "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
-         "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
         },
         "1": {
          "count": 46,
-         "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
         },
         "2": {
          "count": 13,
-         "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
         }
        }
       },
@@ -1387,20 +1772,20 @@
      "46337": {
       "pairs": {
        "count": 102,
-       "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
        "byDim": {
         "0": {
          "count": 43,
-         "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
         },
         "1": {
          "count": 46,
-         "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
         },
         "2": {
          "count": 13,
-         "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
         }
        }
       },
@@ -1413,34 +1798,164 @@
     "pipelineWithSimplices": {
      "pairs": {
       "count": 102,
-      "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
-      "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+      "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+      "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
       "byDim": {
        "0": {
         "count": 43,
-        "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
        },
        "1": {
         "count": 46,
-        "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
        },
        "2": {
         "count": 13,
-        "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
        }
       }
      },
-     "complexSet": "ba1a60f0df7816a8dfeb3288e31e23850558770bb3b2db583e0bf716b5ebda16"
+     "complexSet": "d403222b32dc0a9cb325995fa761b9eacd09535504f95d0a5ea466360c773917"
     },
     "handle": {
      "numSimplices": 1441,
-     "simplicesSet": "ba1a60f0df7816a8dfeb3288e31e23850558770bb3b2db583e0bf716b5ebda16",
+     "simplicesSet": "d403222b32dc0a9cb325995fa761b9eacd09535504f95d0a5ea466360c773917",
      "simplicesOrdered": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
      "extras": {
       "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
       "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
      },
      "persistence": {
+      "2": {
+       "count": 102,
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
+       "byDim": {
+        "0": {
+         "count": 43,
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
+        },
+        "1": {
+         "count": 46,
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
+        },
+        "2": {
+         "count": 13,
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
+        }
+       }
+      },
+      "3": {
+       "count": 102,
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
+       "byDim": {
+        "0": {
+         "count": 43,
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
+        },
+        "1": {
+         "count": 46,
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
+        },
+        "2": {
+         "count": 13,
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
+        }
+       }
+      },
+      "5": {
+       "count": 102,
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
+       "byDim": {
+        "0": {
+         "count": 43,
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
+        },
+        "1": {
+         "count": 46,
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
+        },
+        "2": {
+         "count": 13,
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
+        }
+       }
+      },
+      "11": {
+       "count": 102,
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
+       "byDim": {
+        "0": {
+         "count": 43,
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
+        },
+        "1": {
+         "count": 46,
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
+        },
+        "2": {
+         "count": 13,
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
+        }
+       }
+      },
+      "46337": {
+       "count": 102,
+       "ordered": "df6b79858589286fc367214f7744b62889f24e85a738ea78c403ba5e25ccc6aa",
+       "multiset": "39c2c5b2f278b2d53ac6eff8f2f26027a74b88cf23737ec14d16af43d655e78d",
+       "byDim": {
+        "0": {
+         "count": 43,
+         "multiset": "fce561358bb4f33a8362fd3cfcbc6111acd853be72a236f81990a8c68bd39988"
+        },
+        "1": {
+         "count": 46,
+         "multiset": "5b0fb3976769d14a9378befa5468ff62424fe6d675a241498982af1501dab8be"
+        },
+        "2": {
+         "count": 13,
+         "multiset": "5777a4f6ce4c4cc23753b4671ec9a4dfe05dac210ba7bdb38510365e1a7fe029"
+        }
+       }
+      }
+     },
+     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    },
+    "before": {
+     "builder": "kfold",
+     "fields": [
+      2,
+      3,
+      5,
+      11,
+      46337
+     ],
+     "complex": {
+      "count": 1441,
+      "set": "ba1a60f0df7816a8dfeb3288e31e23850558770bb3b2db583e0bf716b5ebda16",
+      "ordered": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
+      "byDim": {
+       "0": 76,
+       "1": 416,
+       "2": 645,
+       "3": 304
+      },
+      "missingFacets": 0,
+      "inversions": 0
+     },
+     "extras": {
+      "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+      "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+     },
+     "twoCall": {
       "2": {
        "count": 102,
        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
@@ -1537,8 +2052,263 @@
        }
       }
      },
-     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
-     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     "pipeline": {
+      "2": {
+       "pairs": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+        "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+       }
+      },
+      "3": {
+       "pairs": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+        "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+       }
+      },
+      "5": {
+       "pairs": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+        "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+       }
+      },
+      "11": {
+       "pairs": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+        "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+       }
+      },
+      "46337": {
+       "pairs": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+        "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+       }
+      }
+     },
+     "pipelineWithSimplices": {
+      "pairs": {
+       "count": 102,
+       "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+       "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+       "byDim": {
+        "0": {
+         "count": 43,
+         "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+        },
+        "1": {
+         "count": 46,
+         "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+        },
+        "2": {
+         "count": 13,
+         "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+        }
+       }
+      },
+      "complexSet": "ba1a60f0df7816a8dfeb3288e31e23850558770bb3b2db583e0bf716b5ebda16"
+     },
+     "handle": {
+      "numSimplices": 1441,
+      "simplicesSet": "ba1a60f0df7816a8dfeb3288e31e23850558770bb3b2db583e0bf716b5ebda16",
+      "simplicesOrdered": "6bc6ae84652ad96cbf979126f6adbc5b7d80d6c7e2dc105c70cba876e5fe13a5",
+      "extras": {
+       "mosaicVertices": "3f1d531674356eab1fe6efab2410952cebc6fa9a5ccafcf86a30a2a6ed7468c1",
+       "diagnostics": "379dadce41b35da5f99532d9de5203014908fa5fa9184d288ad1383b3653d465"
+      },
+      "persistence": {
+       "2": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "3": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "5": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "11": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       },
+       "46337": {
+        "count": 102,
+        "ordered": "2f0cc4c0d2dab8f7c9da5e995c697df54a0aa2ccec19b7c9b1e9338d039c6cca",
+        "multiset": "68b47948a420cc8d7de4e9b9d533aca2fac2c12c6512cd8e23036cb21fbfe4e0",
+        "byDim": {
+         "0": {
+          "count": 43,
+          "multiset": "cb7647e6a1fc0ec4b86bdfd9f8635bb21e283d01c67df195a59027bf8468a4af"
+         },
+         "1": {
+          "count": 46,
+          "multiset": "336eb631bd7eda4b97013c37bc703a8662ba080c28f63532da89c429bc7b4d12"
+         },
+         "2": {
+          "count": 13,
+          "multiset": "6c340f64d700683b176d7d2947b579cc355fbdb5b1d6ba46057b7476c0806b82"
+         }
+        }
+       }
+      },
+      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     }
     }
    }
   },
@@ -1554,7 +2324,7 @@
    "complex": {
     "count": 4076,
     "set": "fd6d17d7cd8e1ba0d39a55f0fbc4b6e959ddf21fc512213d59e7660ae8ff0fb3",
-    "ordered": "230c4a09d490f661240c35eebb7eb2ff6266658aa9fb3ccd77aad96197fdbfc5",
+    "ordered": "93cb120ba99c1545ecad9c5d15d2ef2832812b4973e2d586148d90ad970eccd9",
     "byDim": {
      "0": 270,
      "1": 1499,
@@ -1565,7 +2335,7 @@
    },
    "extras": {
     "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
-    "diagnostics": "2cda52d98d1cef704fefb192faa84081fd283755c9c3f3f2f2b2171363d90c5d"
+    "diagnostics": "c18e48f74d8a54b5e85e25aea61e4a8784f406bf8c24d2075e2623d88ab59f2a"
    },
    "twoCall": {
     "2": {
@@ -1922,8 +2692,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "report 36: exact k-fold subset lifts",
-    "reason": "Only diagnostics change; labelled complexes and all recorded persistence bits are unchanged. Exact-reference and rhomboidtiling checks accompany Fixes #77."
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained."
    },
    "before": {
     "builder": "kfold",
@@ -1948,7 +2718,7 @@
     },
     "extras": {
      "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
-     "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+     "diagnostics": "2cda52d98d1cef704fefb192faa84081fd283755c9c3f3f2f2b2171363d90c5d"
     },
     "twoCall": {
      "2": {
@@ -2305,8 +3075,8 @@
      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+     "from": "report 36: exact k-fold subset lifts",
+     "reason": "Only diagnostics change; labelled complexes and all recorded persistence bits are unchanged. Exact-reference and rhomboidtiling checks accompany Fixes #77."
     },
     "before": {
      "builder": "kfold",
@@ -2319,7 +3089,7 @@
      ],
      "complex": {
       "count": 4076,
-      "set": "9acf660ec422455bdf8125353fcb36de22bf031655f9a5f19fc4026c4558c724",
+      "set": "fd6d17d7cd8e1ba0d39a55f0fbc4b6e959ddf21fc512213d59e7660ae8ff0fb3",
       "ordered": "230c4a09d490f661240c35eebb7eb2ff6266658aa9fb3ccd77aad96197fdbfc5",
       "byDim": {
        "0": 270,
@@ -2336,96 +3106,96 @@
      "twoCall": {
       "2": {
        "count": 1350,
-       "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-       "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+       "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+       "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
        "byDim": {
         "0": {
          "count": 118,
-         "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
         },
         "1": {
          "count": 155,
-         "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
         },
         "2": {
          "count": 1077,
-         "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
         }
        }
       },
       "3": {
        "count": 1350,
-       "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-       "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+       "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+       "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
        "byDim": {
         "0": {
          "count": 118,
-         "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
         },
         "1": {
          "count": 155,
-         "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
         },
         "2": {
          "count": 1077,
-         "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
         }
        }
       },
       "5": {
        "count": 1350,
-       "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-       "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+       "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+       "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
        "byDim": {
         "0": {
          "count": 118,
-         "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
         },
         "1": {
          "count": 155,
-         "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
         },
         "2": {
          "count": 1077,
-         "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
         }
        }
       },
       "11": {
        "count": 1350,
-       "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-       "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+       "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+       "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
        "byDim": {
         "0": {
          "count": 118,
-         "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
         },
         "1": {
          "count": 155,
-         "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
         },
         "2": {
          "count": 1077,
-         "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
         }
        }
       },
       "46337": {
        "count": 1350,
-       "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-       "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+       "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+       "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
        "byDim": {
         "0": {
          "count": 118,
-         "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
         },
         "1": {
          "count": 155,
-         "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
         },
         "2": {
          "count": 1077,
-         "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
         }
        }
       }
@@ -2434,20 +3204,20 @@
       "2": {
        "pairs": {
         "count": 1350,
-        "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-        "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
         "byDim": {
          "0": {
           "count": 118,
-          "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
          },
          "1": {
           "count": 155,
-          "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
          },
          "2": {
           "count": 1077,
-          "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
          }
         }
        },
@@ -2459,20 +3229,20 @@
       "3": {
        "pairs": {
         "count": 1350,
-        "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-        "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
         "byDim": {
          "0": {
           "count": 118,
-          "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
          },
          "1": {
           "count": 155,
-          "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
          },
          "2": {
           "count": 1077,
-          "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
          }
         }
        },
@@ -2484,20 +3254,20 @@
       "5": {
        "pairs": {
         "count": 1350,
-        "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-        "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
         "byDim": {
          "0": {
           "count": 118,
-          "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
          },
          "1": {
           "count": 155,
-          "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
          },
          "2": {
           "count": 1077,
-          "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
          }
         }
        },
@@ -2509,20 +3279,20 @@
       "11": {
        "pairs": {
         "count": 1350,
-        "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-        "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
         "byDim": {
          "0": {
           "count": 118,
-          "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
          },
          "1": {
           "count": 155,
-          "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
          },
          "2": {
           "count": 1077,
-          "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
          }
         }
        },
@@ -2534,20 +3304,20 @@
       "46337": {
        "pairs": {
         "count": 1350,
-        "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-        "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
         "byDim": {
          "0": {
           "count": 118,
-          "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
          },
          "1": {
           "count": 155,
-          "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
          },
          "2": {
           "count": 1077,
-          "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
          }
         }
        },
@@ -2560,34 +3330,163 @@
      "pipelineWithSimplices": {
       "pairs": {
        "count": 1350,
-       "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
-       "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+       "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+       "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
        "byDim": {
         "0": {
          "count": 118,
-         "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
         },
         "1": {
          "count": 155,
-         "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
         },
         "2": {
          "count": 1077,
-         "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
         }
        }
       },
-      "complexSet": "9acf660ec422455bdf8125353fcb36de22bf031655f9a5f19fc4026c4558c724"
+      "complexSet": "fd6d17d7cd8e1ba0d39a55f0fbc4b6e959ddf21fc512213d59e7660ae8ff0fb3"
      },
      "handle": {
       "numSimplices": 4076,
-      "simplicesSet": "9acf660ec422455bdf8125353fcb36de22bf031655f9a5f19fc4026c4558c724",
+      "simplicesSet": "fd6d17d7cd8e1ba0d39a55f0fbc4b6e959ddf21fc512213d59e7660ae8ff0fb3",
       "simplicesOrdered": "230c4a09d490f661240c35eebb7eb2ff6266658aa9fb3ccd77aad96197fdbfc5",
       "extras": {
        "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
        "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
       },
       "persistence": {
+       "2": {
+        "count": 1350,
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
+        "byDim": {
+         "0": {
+          "count": 118,
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
+         },
+         "1": {
+          "count": 155,
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
+         },
+         "2": {
+          "count": 1077,
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
+         }
+        }
+       },
+       "3": {
+        "count": 1350,
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
+        "byDim": {
+         "0": {
+          "count": 118,
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
+         },
+         "1": {
+          "count": 155,
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
+         },
+         "2": {
+          "count": 1077,
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
+         }
+        }
+       },
+       "5": {
+        "count": 1350,
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
+        "byDim": {
+         "0": {
+          "count": 118,
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
+         },
+         "1": {
+          "count": 155,
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
+         },
+         "2": {
+          "count": 1077,
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
+         }
+        }
+       },
+       "11": {
+        "count": 1350,
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
+        "byDim": {
+         "0": {
+          "count": 118,
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
+         },
+         "1": {
+          "count": 155,
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
+         },
+         "2": {
+          "count": 1077,
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
+         }
+        }
+       },
+       "46337": {
+        "count": 1350,
+        "ordered": "0821b268d306c17fc1ee22179cb11cacef58a162cecb53c2c9dd4bec4069595e",
+        "multiset": "0c038f3f8f238b06c4cbd26406e825fe4a3a3125b57b6657e27e22bae4fa1eaa",
+        "byDim": {
+         "0": {
+          "count": 118,
+          "multiset": "b331bed13dd6bd662930203f873159409bcccee40bc9e7700fa917cdb9c13f22"
+         },
+         "1": {
+          "count": 155,
+          "multiset": "3182df85ee29ea37b10f3f4e0a573697131ffd15db91e242f61df3f912e032a1"
+         },
+         "2": {
+          "count": 1077,
+          "multiset": "7ff297df8fc447db2c35b7b78ec3c14de81505b588a78c9c6619e8f5d3e9920c"
+         }
+        }
+       }
+      },
+      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+     },
+     "before": {
+      "builder": "kfold",
+      "fields": [
+       2,
+       3,
+       5,
+       11,
+       46337
+      ],
+      "complex": {
+       "count": 4076,
+       "set": "9acf660ec422455bdf8125353fcb36de22bf031655f9a5f19fc4026c4558c724",
+       "ordered": "230c4a09d490f661240c35eebb7eb2ff6266658aa9fb3ccd77aad96197fdbfc5",
+       "byDim": {
+        "0": 270,
+        "1": 1499,
+        "2": 2307
+       },
+       "missingFacets": 0,
+       "inversions": 0
+      },
+      "extras": {
+       "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+       "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+      },
+      "twoCall": {
        "2": {
         "count": 1350,
         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
@@ -2684,8 +3583,263 @@
         }
        }
       },
-      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
-      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+      "pipeline": {
+       "2": {
+        "pairs": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+         "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+        }
+       },
+       "3": {
+        "pairs": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+         "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+        }
+       },
+       "5": {
+        "pairs": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+         "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+        }
+       },
+       "11": {
+        "pairs": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+         "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+        }
+       },
+       "46337": {
+        "pairs": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+         "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+        }
+       }
+      },
+      "pipelineWithSimplices": {
+       "pairs": {
+        "count": 1350,
+        "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+        "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+        "byDim": {
+         "0": {
+          "count": 118,
+          "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+         },
+         "1": {
+          "count": 155,
+          "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+         },
+         "2": {
+          "count": 1077,
+          "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+         }
+        }
+       },
+       "complexSet": "9acf660ec422455bdf8125353fcb36de22bf031655f9a5f19fc4026c4558c724"
+      },
+      "handle": {
+       "numSimplices": 4076,
+       "simplicesSet": "9acf660ec422455bdf8125353fcb36de22bf031655f9a5f19fc4026c4558c724",
+       "simplicesOrdered": "230c4a09d490f661240c35eebb7eb2ff6266658aa9fb3ccd77aad96197fdbfc5",
+       "extras": {
+        "mosaicVertices": "208341f740b89f9eeaf7cf6aa1c25abb033fdc72a39b691c9f672d532654991d",
+        "diagnostics": "8e4d7eb8cd9f84fcc45a679932122cfa4a983fe45f12c0d0e27f821d6c4e553a"
+       },
+       "persistence": {
+        "2": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "3": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "5": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "11": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        },
+        "46337": {
+         "count": 1350,
+         "ordered": "6512b6f6b4544e1069f1168a56755489035e86df3232638550fbd107d3992335",
+         "multiset": "0fe7d680269b0065fa854b0a171c7fc5cadc1b3e31b72fab5ebb70ac4b4e474e",
+         "byDim": {
+          "0": {
+           "count": 118,
+           "multiset": "2e16a4684f0f9af4593057e65d2c21330cccf9c39b82557b57fd73caaa26efc4"
+          },
+          "1": {
+           "count": 155,
+           "multiset": "d2bfb8fc11531c31495950f961bb379da180a40e0f91ef623eeb6b8856772f8a"
+          },
+          "2": {
+           "count": 1077,
+           "multiset": "aab012e123b5ea012ac3761faf7f94b1d80ad93ee385ee568c1596ba575a6939"
+          }
+         }
+        }
+       },
+       "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+       "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+      }
      }
     }
    }
@@ -2701,8 +3855,8 @@
    ],
    "complex": {
     "count": 3273,
-    "set": "2f666ad6d1f463c6b969fc880dfcb941fafeb073daead72e30d1b81cb873ad40",
-    "ordered": "2a320303587fc725445928464ea2db97bc769a3b82baf9e3d4986910a02253b2",
+    "set": "abad17016b5e09fa87a425376c97c0f3b3feb110fbac4a4c32220c8ead3cf8db",
+    "ordered": "f47fc37972f93df47444e5e09dc8b665d4f03ccf771aad13942b72af31154b86",
     "byDim": {
      "0": 177,
      "1": 962,
@@ -2714,7 +3868,7 @@
    },
    "extras": {
     "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
-    "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+    "diagnostics": "cab1e41a7d53fcbac25c39cadb7cd1d43a30dacd480eff2be5d377f77f97551b"
    },
    "twoCall": {
     "2": {
@@ -2960,7 +4114,7 @@
       }
      }
     },
-    "complexSet": "2f666ad6d1f463c6b969fc880dfcb941fafeb073daead72e30d1b81cb873ad40"
+    "complexSet": "abad17016b5e09fa87a425376c97c0f3b3feb110fbac4a4c32220c8ead3cf8db"
    },
    "handle": {
     "numSimplices": 3273,
@@ -3071,8 +4225,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained."
    },
    "before": {
     "builder": "kfold",
@@ -3085,7 +4239,7 @@
     ],
     "complex": {
      "count": 3273,
-     "set": "e5b7163da02ada08fca139612bf0970da08ff1549f048b38f5da1e4ee589057c",
+     "set": "2f666ad6d1f463c6b969fc880dfcb941fafeb073daead72e30d1b81cb873ad40",
      "ordered": "2a320303587fc725445928464ea2db97bc769a3b82baf9e3d4986910a02253b2",
      "byDim": {
       "0": 177,
@@ -3103,96 +4257,96 @@
     "twoCall": {
      "2": {
       "count": 178,
-      "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-      "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+      "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+      "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
       "byDim": {
        "0": {
         "count": 104,
-        "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
        },
        "1": {
         "count": 70,
-        "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
        },
        "2": {
         "count": 4,
-        "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
        }
       }
      },
      "3": {
       "count": 178,
-      "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-      "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+      "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+      "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
       "byDim": {
        "0": {
         "count": 104,
-        "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
        },
        "1": {
         "count": 70,
-        "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
        },
        "2": {
         "count": 4,
-        "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
        }
       }
      },
      "5": {
       "count": 178,
-      "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-      "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+      "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+      "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
       "byDim": {
        "0": {
         "count": 104,
-        "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
        },
        "1": {
         "count": 70,
-        "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
        },
        "2": {
         "count": 4,
-        "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
        }
       }
      },
      "11": {
       "count": 178,
-      "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-      "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+      "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+      "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
       "byDim": {
        "0": {
         "count": 104,
-        "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
        },
        "1": {
         "count": 70,
-        "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
        },
        "2": {
         "count": 4,
-        "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
        }
       }
      },
      "46337": {
       "count": 178,
-      "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-      "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+      "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+      "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
       "byDim": {
        "0": {
         "count": 104,
-        "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
        },
        "1": {
         "count": 70,
-        "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
        },
        "2": {
         "count": 4,
-        "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
        }
       }
      }
@@ -3201,20 +4355,20 @@
      "2": {
       "pairs": {
        "count": 178,
-       "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-       "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
        "byDim": {
         "0": {
          "count": 104,
-         "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
         },
         "1": {
          "count": 70,
-         "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
         },
         "2": {
          "count": 4,
-         "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
         }
        }
       },
@@ -3226,20 +4380,20 @@
      "3": {
       "pairs": {
        "count": 178,
-       "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-       "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
        "byDim": {
         "0": {
          "count": 104,
-         "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
         },
         "1": {
          "count": 70,
-         "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
         },
         "2": {
          "count": 4,
-         "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
         }
        }
       },
@@ -3251,20 +4405,20 @@
      "5": {
       "pairs": {
        "count": 178,
-       "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-       "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
        "byDim": {
         "0": {
          "count": 104,
-         "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
         },
         "1": {
          "count": 70,
-         "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
         },
         "2": {
          "count": 4,
-         "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
         }
        }
       },
@@ -3276,20 +4430,20 @@
      "11": {
       "pairs": {
        "count": 178,
-       "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-       "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
        "byDim": {
         "0": {
          "count": 104,
-         "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
         },
         "1": {
          "count": 70,
-         "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
         },
         "2": {
          "count": 4,
-         "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
         }
        }
       },
@@ -3301,20 +4455,20 @@
      "46337": {
       "pairs": {
        "count": 178,
-       "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-       "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
        "byDim": {
         "0": {
          "count": 104,
-         "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
         },
         "1": {
          "count": 70,
-         "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
         },
         "2": {
          "count": 4,
-         "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
         }
        }
       },
@@ -3327,34 +4481,164 @@
     "pipelineWithSimplices": {
      "pairs": {
       "count": 178,
-      "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
-      "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+      "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+      "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
       "byDim": {
        "0": {
         "count": 104,
-        "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
        },
        "1": {
         "count": 70,
-        "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
        },
        "2": {
         "count": 4,
-        "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
        }
       }
      },
-     "complexSet": "e5b7163da02ada08fca139612bf0970da08ff1549f048b38f5da1e4ee589057c"
+     "complexSet": "2f666ad6d1f463c6b969fc880dfcb941fafeb073daead72e30d1b81cb873ad40"
     },
     "handle": {
      "numSimplices": 3273,
-     "simplicesSet": "e5b7163da02ada08fca139612bf0970da08ff1549f048b38f5da1e4ee589057c",
+     "simplicesSet": "2f666ad6d1f463c6b969fc880dfcb941fafeb073daead72e30d1b81cb873ad40",
      "simplicesOrdered": "2a320303587fc725445928464ea2db97bc769a3b82baf9e3d4986910a02253b2",
      "extras": {
       "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
       "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
      },
      "persistence": {
+      "2": {
+       "count": 178,
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
+       "byDim": {
+        "0": {
+         "count": 104,
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
+        },
+        "1": {
+         "count": 70,
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
+        }
+       }
+      },
+      "3": {
+       "count": 178,
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
+       "byDim": {
+        "0": {
+         "count": 104,
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
+        },
+        "1": {
+         "count": 70,
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
+        }
+       }
+      },
+      "5": {
+       "count": 178,
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
+       "byDim": {
+        "0": {
+         "count": 104,
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
+        },
+        "1": {
+         "count": 70,
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
+        }
+       }
+      },
+      "11": {
+       "count": 178,
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
+       "byDim": {
+        "0": {
+         "count": 104,
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
+        },
+        "1": {
+         "count": 70,
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
+        }
+       }
+      },
+      "46337": {
+       "count": 178,
+       "ordered": "13730d18e2809c1e5576e02b4a3a7daec62f80e199b93f344dcc3d9c6fff1c58",
+       "multiset": "613b82f387d5498c1be99394c0b4c3a7fb82cbe71a5e99badab60a37d66187c5",
+       "byDim": {
+        "0": {
+         "count": 104,
+         "multiset": "92cf7cda7fa2d21d14430d7bfaeb06d13b8d2aeeaa6d4d17cc5955d3639ef780"
+        },
+        "1": {
+         "count": 70,
+         "multiset": "765f4d9e38f1e07cdeaf93e3d17510ba9bcf43ea4e134f4c1c024e58b3a693d7"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "050cbf8d37684d554fa81e001b44da2425a19da114be615b383103c0f170d7a8"
+        }
+       }
+      }
+     },
+     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    },
+    "before": {
+     "builder": "kfold",
+     "fields": [
+      2,
+      3,
+      5,
+      11,
+      46337
+     ],
+     "complex": {
+      "count": 3273,
+      "set": "e5b7163da02ada08fca139612bf0970da08ff1549f048b38f5da1e4ee589057c",
+      "ordered": "2a320303587fc725445928464ea2db97bc769a3b82baf9e3d4986910a02253b2",
+      "byDim": {
+       "0": 177,
+       "1": 962,
+       "2": 1460,
+       "3": 674
+      },
+      "missingFacets": 0,
+      "inversions": 0
+     },
+     "extras": {
+      "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+      "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+     },
+     "twoCall": {
       "2": {
        "count": 178,
        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
@@ -3451,8 +4735,263 @@
        }
       }
      },
-     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
-     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     "pipeline": {
+      "2": {
+       "pairs": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+        "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+       }
+      },
+      "3": {
+       "pairs": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+        "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+       }
+      },
+      "5": {
+       "pairs": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+        "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+       }
+      },
+      "11": {
+       "pairs": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+        "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+       }
+      },
+      "46337": {
+       "pairs": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+        "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+       }
+      }
+     },
+     "pipelineWithSimplices": {
+      "pairs": {
+       "count": 178,
+       "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+       "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+       "byDim": {
+        "0": {
+         "count": 104,
+         "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+        },
+        "1": {
+         "count": 70,
+         "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+        },
+        "2": {
+         "count": 4,
+         "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+        }
+       }
+      },
+      "complexSet": "e5b7163da02ada08fca139612bf0970da08ff1549f048b38f5da1e4ee589057c"
+     },
+     "handle": {
+      "numSimplices": 3273,
+      "simplicesSet": "e5b7163da02ada08fca139612bf0970da08ff1549f048b38f5da1e4ee589057c",
+      "simplicesOrdered": "2a320303587fc725445928464ea2db97bc769a3b82baf9e3d4986910a02253b2",
+      "extras": {
+       "mosaicVertices": "b12f3fa650ab36056ba904cc1579ad806fc108ef685dd543f752469145735c79",
+       "diagnostics": "d376233b264f6cba41f671ce29f21ff815641b1f45d5330a9e5e37b8a65dfb51"
+      },
+      "persistence": {
+       "2": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "3": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "5": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "11": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       },
+       "46337": {
+        "count": 178,
+        "ordered": "219f632c894914bf8c3445c3d0baf743d1f528e8723cf265d117c04e2e147997",
+        "multiset": "08bcb009f86cc2cfd6f57529507b3a48554259656978510878206263708e8a2f",
+        "byDim": {
+         "0": {
+          "count": 104,
+          "multiset": "dcf6749fcf3a6dcfa4550dee97fe330778c3e1b86f935d3f2a59bb7ab6d724d2"
+         },
+         "1": {
+          "count": 70,
+          "multiset": "a78c017cf001338760701bf6ee4dce390550d0950b2a1d989e31e7626eca68ef"
+         },
+         "2": {
+          "count": 4,
+          "multiset": "ef918a558a0032ed390164666a81205ea00a195288317f28c36111f2164f70a7"
+         }
+        }
+       }
+      },
+      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     }
     }
    }
   },
@@ -3467,8 +5006,8 @@
    ],
    "complex": {
     "count": 427,
-    "set": "ce0092ac328e3cb483831454f3e50be53fd435bb83428777a25c78df155fda59",
-    "ordered": "f62ecec07bfe232bf38146c89fa5921f6ae4fedb33625bc82b96e75d255d4b96",
+    "set": "0e7947a3d13611089bdbf5c1c748737719c163ae3a201af2145217a8b5ecdc5a",
+    "ordered": "f5a19b51527c3ee0fd7e19c15e7f549aa3adb2bcb3546cab10e6f95abf12614f",
     "byDim": {
      "0": 66,
      "1": 361
@@ -3478,13 +5017,13 @@
    },
    "extras": {
     "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
-    "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+    "diagnostics": "6e3639e0b98152edd0565f473f29f41049c317b138b605f81bd6cf7aae79eec3"
    },
    "twoCall": {
     "2": {
      "count": 327,
-     "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-     "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+     "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+     "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
      "byDim": {
       "0": {
        "count": 31,
@@ -3492,14 +5031,14 @@
       },
       "1": {
        "count": 296,
-       "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+       "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
       }
      }
     },
     "3": {
      "count": 327,
-     "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-     "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+     "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+     "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
      "byDim": {
       "0": {
        "count": 31,
@@ -3507,14 +5046,14 @@
       },
       "1": {
        "count": 296,
-       "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+       "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
       }
      }
     },
     "5": {
      "count": 327,
-     "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-     "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+     "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+     "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
      "byDim": {
       "0": {
        "count": 31,
@@ -3522,14 +5061,14 @@
       },
       "1": {
        "count": 296,
-       "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+       "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
       }
      }
     },
     "11": {
      "count": 327,
-     "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-     "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+     "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+     "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
      "byDim": {
       "0": {
        "count": 31,
@@ -3537,14 +5076,14 @@
       },
       "1": {
        "count": 296,
-       "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+       "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
       }
      }
     },
     "46337": {
      "count": 327,
-     "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-     "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+     "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+     "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
      "byDim": {
       "0": {
        "count": 31,
@@ -3552,7 +5091,7 @@
       },
       "1": {
        "count": 296,
-       "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+       "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
       }
      }
     }
@@ -3561,8 +5100,8 @@
     "2": {
      "pairs": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3570,7 +5109,7 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
@@ -3582,8 +5121,8 @@
     "3": {
      "pairs": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3591,7 +5130,7 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
@@ -3603,8 +5142,8 @@
     "5": {
      "pairs": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3612,7 +5151,7 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
@@ -3624,8 +5163,8 @@
     "11": {
      "pairs": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3633,7 +5172,7 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
@@ -3645,8 +5184,8 @@
     "46337": {
      "pairs": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3654,7 +5193,7 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
@@ -3667,8 +5206,8 @@
    "pipelineWithSimplices": {
     "pairs": {
      "count": 327,
-     "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-     "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+     "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+     "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
      "byDim": {
       "0": {
        "count": 31,
@@ -3676,11 +5215,11 @@
       },
       "1": {
        "count": 296,
-       "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+       "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
       }
      }
     },
-    "complexSet": "ce0092ac328e3cb483831454f3e50be53fd435bb83428777a25c78df155fda59"
+    "complexSet": "0e7947a3d13611089bdbf5c1c748737719c163ae3a201af2145217a8b5ecdc5a"
    },
    "handle": {
     "numSimplices": 427,
@@ -3693,8 +5232,8 @@
     "persistence": {
      "2": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3702,14 +5241,14 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
      "3": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3717,14 +5256,14 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
      "5": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3732,14 +5271,14 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
      "11": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3747,14 +5286,14 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      },
      "46337": {
       "count": 327,
-      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
-      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+      "ordered": "6a2ba4ec4cb0f83d7a1fb316007137c0655ad3a9ba15490916151056a0547b77",
+      "multiset": "e29ebf1719c05268cb7e98c007c73e00dc3c9e76387b5f21a7f2947201254f2e",
       "byDim": {
        "0": {
         "count": 31,
@@ -3762,7 +5301,7 @@
        },
        "1": {
         "count": 296,
-        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        "multiset": "00362c29508eb6f7a6b563707f32654a5d66a7bfa22a113c262e7b5c3ab784a5"
        }
       }
      }
@@ -3771,8 +5310,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained."
    },
    "before": {
     "builder": "kfold",
@@ -3785,7 +5324,7 @@
     ],
     "complex": {
      "count": 427,
-     "set": "305039579e1ace378101febcdc88621a162a36f4c94d8b67dc96e8760d60e146",
+     "set": "ce0092ac328e3cb483831454f3e50be53fd435bb83428777a25c78df155fda59",
      "ordered": "f62ecec07bfe232bf38146c89fa5921f6ae4fedb33625bc82b96e75d255d4b96",
      "byDim": {
       "0": 66,
@@ -3801,76 +5340,76 @@
     "twoCall": {
      "2": {
       "count": 327,
-      "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-      "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
       "byDim": {
        "0": {
         "count": 31,
-        "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
        },
        "1": {
         "count": 296,
-        "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
        }
       }
      },
      "3": {
       "count": 327,
-      "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-      "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
       "byDim": {
        "0": {
         "count": 31,
-        "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
        },
        "1": {
         "count": 296,
-        "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
        }
       }
      },
      "5": {
       "count": 327,
-      "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-      "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
       "byDim": {
        "0": {
         "count": 31,
-        "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
        },
        "1": {
         "count": 296,
-        "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
        }
       }
      },
      "11": {
       "count": 327,
-      "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-      "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
       "byDim": {
        "0": {
         "count": 31,
-        "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
        },
        "1": {
         "count": 296,
-        "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
        }
       }
      },
      "46337": {
       "count": 327,
-      "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-      "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
       "byDim": {
        "0": {
         "count": 31,
-        "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
        },
        "1": {
         "count": 296,
-        "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
        }
       }
      }
@@ -3879,16 +5418,16 @@
      "2": {
       "pairs": {
        "count": 327,
-       "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-       "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
        "byDim": {
         "0": {
          "count": 31,
-         "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
         },
         "1": {
          "count": 296,
-         "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
         }
        }
       },
@@ -3900,16 +5439,16 @@
      "3": {
       "pairs": {
        "count": 327,
-       "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-       "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
        "byDim": {
         "0": {
          "count": 31,
-         "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
         },
         "1": {
          "count": 296,
-         "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
         }
        }
       },
@@ -3921,16 +5460,16 @@
      "5": {
       "pairs": {
        "count": 327,
-       "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-       "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
        "byDim": {
         "0": {
          "count": 31,
-         "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
         },
         "1": {
          "count": 296,
-         "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
         }
        }
       },
@@ -3942,16 +5481,16 @@
      "11": {
       "pairs": {
        "count": 327,
-       "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-       "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
        "byDim": {
         "0": {
          "count": 31,
-         "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
         },
         "1": {
          "count": 296,
-         "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
         }
        }
       },
@@ -3963,16 +5502,16 @@
      "46337": {
       "pairs": {
        "count": 327,
-       "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-       "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
        "byDim": {
         "0": {
          "count": 31,
-         "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
         },
         "1": {
          "count": 296,
-         "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
         }
        }
       },
@@ -3985,30 +5524,138 @@
     "pipelineWithSimplices": {
      "pairs": {
       "count": 327,
-      "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
-      "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+      "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+      "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
       "byDim": {
        "0": {
         "count": 31,
-        "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
        },
        "1": {
         "count": 296,
-        "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
        }
       }
      },
-     "complexSet": "305039579e1ace378101febcdc88621a162a36f4c94d8b67dc96e8760d60e146"
+     "complexSet": "ce0092ac328e3cb483831454f3e50be53fd435bb83428777a25c78df155fda59"
     },
     "handle": {
      "numSimplices": 427,
-     "simplicesSet": "305039579e1ace378101febcdc88621a162a36f4c94d8b67dc96e8760d60e146",
+     "simplicesSet": "ce0092ac328e3cb483831454f3e50be53fd435bb83428777a25c78df155fda59",
      "simplicesOrdered": "f62ecec07bfe232bf38146c89fa5921f6ae4fedb33625bc82b96e75d255d4b96",
      "extras": {
       "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
       "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
      },
      "persistence": {
+      "2": {
+       "count": 327,
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+       "byDim": {
+        "0": {
+         "count": 31,
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
+        },
+        "1": {
+         "count": 296,
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        }
+       }
+      },
+      "3": {
+       "count": 327,
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+       "byDim": {
+        "0": {
+         "count": 31,
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
+        },
+        "1": {
+         "count": 296,
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        }
+       }
+      },
+      "5": {
+       "count": 327,
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+       "byDim": {
+        "0": {
+         "count": 31,
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
+        },
+        "1": {
+         "count": 296,
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        }
+       }
+      },
+      "11": {
+       "count": 327,
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+       "byDim": {
+        "0": {
+         "count": 31,
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
+        },
+        "1": {
+         "count": 296,
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        }
+       }
+      },
+      "46337": {
+       "count": 327,
+       "ordered": "93c6730977dd648404f5973f170ecc94904a60f7af3f97d618ae443d0620af92",
+       "multiset": "6495f6794f690a53befcf728acb3a8b2d5ff426a660c0027065634f76f29c84b",
+       "byDim": {
+        "0": {
+         "count": 31,
+         "multiset": "816e3ac5eed3a165310487329a2713f12e3cbbd61c34265d8f4885f180ff5a4d"
+        },
+        "1": {
+         "count": 296,
+         "multiset": "1632f46414a0e8beea5b5f23934edef3383bbbc7a69d68092f536318db725ce4"
+        }
+       }
+      }
+     },
+     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    },
+    "before": {
+     "builder": "kfold",
+     "fields": [
+      2,
+      3,
+      5,
+      11,
+      46337
+     ],
+     "complex": {
+      "count": 427,
+      "set": "305039579e1ace378101febcdc88621a162a36f4c94d8b67dc96e8760d60e146",
+      "ordered": "f62ecec07bfe232bf38146c89fa5921f6ae4fedb33625bc82b96e75d255d4b96",
+      "byDim": {
+       "0": 66,
+       "1": 361
+      },
+      "missingFacets": 0,
+      "inversions": 0
+     },
+     "extras": {
+      "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+      "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+     },
+     "twoCall": {
       "2": {
        "count": 327,
        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
@@ -4085,8 +5732,219 @@
        }
       }
      },
-     "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
-     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     "pipeline": {
+      "2": {
+       "pairs": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+        "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+       }
+      },
+      "3": {
+       "pairs": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+        "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+       }
+      },
+      "5": {
+       "pairs": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+        "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+       }
+      },
+      "11": {
+       "pairs": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+        "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+       }
+      },
+      "46337": {
+       "pairs": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "extras": {
+        "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+        "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+       }
+      }
+     },
+     "pipelineWithSimplices": {
+      "pairs": {
+       "count": 327,
+       "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+       "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+       "byDim": {
+        "0": {
+         "count": 31,
+         "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+        },
+        "1": {
+         "count": 296,
+         "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+        }
+       }
+      },
+      "complexSet": "305039579e1ace378101febcdc88621a162a36f4c94d8b67dc96e8760d60e146"
+     },
+     "handle": {
+      "numSimplices": 427,
+      "simplicesSet": "305039579e1ace378101febcdc88621a162a36f4c94d8b67dc96e8760d60e146",
+      "simplicesOrdered": "f62ecec07bfe232bf38146c89fa5921f6ae4fedb33625bc82b96e75d255d4b96",
+      "extras": {
+       "mosaicVertices": "8fb1210825646f3fb8fb4e0379b6e9922775dce322fafa121e7005315568ad1c",
+       "diagnostics": "69e7fe6039d8521451eaf40936432d0197836a781b5a32ece7ce5bc3a18f17b7"
+      },
+      "persistence": {
+       "2": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "3": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "5": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "11": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       },
+       "46337": {
+        "count": 327,
+        "ordered": "f12cd87f89353a8e4de3cfc29f90c11c71f302d2b0105ba172627d5a3a98ab4c",
+        "multiset": "ef87d609ce275193e4bd700f1182586e727bddf39f4a2cc4a469cfa8f6e2f2eb",
+        "byDim": {
+         "0": {
+          "count": 31,
+          "multiset": "4d8d89781a392e68cfea9911e8bca3720b3a6cc609d2cde7f1ac12c91a744094"
+         },
+         "1": {
+          "count": 296,
+          "multiset": "843af4a3765ab953f5915d616b65db46de341e5ed1cd69fcd4cc9cd0e47e920f"
+         }
+        }
+       }
+      },
+      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     }
     }
    }
   },
@@ -4099,7 +5957,7 @@
    "complex": {
     "count": 6047,
     "set": "facbc4c5b4fbe6ebbae52cddcc72fc15fec2ee6239bcc4e54c843c14d252e653",
-    "ordered": "cc867316601270abb8c9e4325332a78238e6e0bdcc731758fdc8ed16a760ace2",
+    "ordered": "c16a0d38ee56581b9aea63e03a56bc2afa144800f07554f1d6e0722037f2d2b0",
     "byDim": {
      "0": 302,
      "1": 1739,
@@ -4111,7 +5969,7 @@
    },
    "extras": {
     "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
-    "diagnostics": "9fd8b3f54eb26e44d9ec455922e302834ba11201e2ede2f59a20b7e0a8b31cd6"
+    "diagnostics": "020549b55b9883dab7a0b5372f91fcaf0748176cea560a988f189c88d54bb378"
    },
    "twoCall": {
     "2": {
@@ -4279,8 +6137,8 @@
     "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
    },
    "rerecorded": {
-    "from": "report 36: exact k-fold subset lifts",
-    "reason": "Only diagnostics change; labelled complexes and all recorded persistence bits are unchanged. Exact-reference and rhomboidtiling checks accompany Fixes #77."
+    "from": "375dcda2",
+    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained."
    },
    "before": {
     "builder": "kfold",
@@ -4303,7 +6161,7 @@
     },
     "extras": {
      "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
-     "diagnostics": "d4d3e5703c5a9367e8682ba35d71dea0574c2093b0cf58f05b3da8a2cdbe2467"
+     "diagnostics": "9fd8b3f54eb26e44d9ec455922e302834ba11201e2ede2f59a20b7e0a8b31cd6"
     },
     "twoCall": {
      "2": {
@@ -4471,8 +6329,8 @@
      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+     "from": "report 36: exact k-fold subset lifts",
+     "reason": "Only diagnostics change; labelled complexes and all recorded persistence bits are unchanged. Exact-reference and rhomboidtiling checks accompany Fixes #77."
     },
     "before": {
      "builder": "kfold",
@@ -4482,7 +6340,7 @@
      ],
      "complex": {
       "count": 6047,
-      "set": "7744bde114a1c8c0d37291c1795fe0fc9d45051150606bf0c15612fc82f4bd11",
+      "set": "facbc4c5b4fbe6ebbae52cddcc72fc15fec2ee6239bcc4e54c843c14d252e653",
       "ordered": "cc867316601270abb8c9e4325332a78238e6e0bdcc731758fdc8ed16a760ace2",
       "byDim": {
        "0": 302,
@@ -4500,39 +6358,39 @@
      "twoCall": {
       "2": {
        "count": 291,
-       "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
-       "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+       "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+       "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
        "byDim": {
         "0": {
          "count": 109,
-         "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+         "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
         },
         "1": {
          "count": 143,
-         "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+         "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
         },
         "2": {
          "count": 39,
-         "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+         "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
         }
        }
       },
       "3": {
        "count": 291,
-       "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
-       "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+       "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+       "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
        "byDim": {
         "0": {
          "count": 109,
-         "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+         "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
         },
         "1": {
          "count": 143,
-         "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+         "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
         },
         "2": {
          "count": 39,
-         "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+         "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
         }
        }
       }
@@ -4541,20 +6399,20 @@
       "2": {
        "pairs": {
         "count": 291,
-        "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
-        "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+        "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+        "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
         "byDim": {
          "0": {
           "count": 109,
-          "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+          "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
          },
          "1": {
           "count": 143,
-          "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+          "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
          },
          "2": {
           "count": 39,
-          "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+          "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
          }
         }
        },
@@ -4566,20 +6424,20 @@
       "3": {
        "pairs": {
         "count": 291,
-        "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
-        "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+        "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+        "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
         "byDim": {
          "0": {
           "count": 109,
-          "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+          "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
          },
          "1": {
           "count": 143,
-          "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+          "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
          },
          "2": {
           "count": 39,
-          "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+          "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
          }
         }
        },
@@ -4592,34 +6450,104 @@
      "pipelineWithSimplices": {
       "pairs": {
        "count": 291,
-       "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
-       "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+       "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+       "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
        "byDim": {
         "0": {
          "count": 109,
-         "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+         "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
         },
         "1": {
          "count": 143,
-         "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+         "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
         },
         "2": {
          "count": 39,
-         "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+         "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
         }
        }
       },
-      "complexSet": "7744bde114a1c8c0d37291c1795fe0fc9d45051150606bf0c15612fc82f4bd11"
+      "complexSet": "facbc4c5b4fbe6ebbae52cddcc72fc15fec2ee6239bcc4e54c843c14d252e653"
      },
      "handle": {
       "numSimplices": 6047,
-      "simplicesSet": "7744bde114a1c8c0d37291c1795fe0fc9d45051150606bf0c15612fc82f4bd11",
+      "simplicesSet": "facbc4c5b4fbe6ebbae52cddcc72fc15fec2ee6239bcc4e54c843c14d252e653",
       "simplicesOrdered": "cc867316601270abb8c9e4325332a78238e6e0bdcc731758fdc8ed16a760ace2",
       "extras": {
        "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
        "diagnostics": "d4d3e5703c5a9367e8682ba35d71dea0574c2093b0cf58f05b3da8a2cdbe2467"
       },
       "persistence": {
+       "2": {
+        "count": 291,
+        "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+        "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
+        "byDim": {
+         "0": {
+          "count": 109,
+          "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
+         },
+         "1": {
+          "count": 143,
+          "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
+         },
+         "2": {
+          "count": 39,
+          "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
+         }
+        }
+       },
+       "3": {
+        "count": 291,
+        "ordered": "dcd2b1f662cd8a697bedd898c301f3f728053bdf39004d4b6b8091983639d666",
+        "multiset": "652b87ce6c45f489f7857b22861a6651dc704514106c322922a37c55dcf3dedb",
+        "byDim": {
+         "0": {
+          "count": 109,
+          "multiset": "a737cfbac71c34bc8ab8fe859f8938b47bc25e26d8a0b77537c010b88940857f"
+         },
+         "1": {
+          "count": 143,
+          "multiset": "d66fe5bffd59b3ca6ead74966df87f9823f7093a9281733abda7bd0f0ca98bbd"
+         },
+         "2": {
+          "count": 39,
+          "multiset": "c4bdde58e16a2cc7a0432fcb89124260132da009347522c2cce720750df4dd8e"
+         }
+        }
+       }
+      },
+      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy badaa1ef",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+     },
+     "before": {
+      "builder": "kfold",
+      "fields": [
+       2,
+       3
+      ],
+      "complex": {
+       "count": 6047,
+       "set": "7744bde114a1c8c0d37291c1795fe0fc9d45051150606bf0c15612fc82f4bd11",
+       "ordered": "cc867316601270abb8c9e4325332a78238e6e0bdcc731758fdc8ed16a760ace2",
+       "byDim": {
+        "0": 302,
+        "1": 1739,
+        "2": 2722,
+        "3": 1284
+       },
+       "missingFacets": 0,
+       "inversions": 0
+      },
+      "extras": {
+       "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
+       "diagnostics": "d4d3e5703c5a9367e8682ba35d71dea0574c2093b0cf58f05b3da8a2cdbe2467"
+      },
+      "twoCall": {
        "2": {
         "count": 291,
         "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
@@ -4659,8 +6587,131 @@
         }
        }
       },
-      "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
-      "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+      "pipeline": {
+       "2": {
+        "pairs": {
+         "count": 291,
+         "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
+         "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+         "byDim": {
+          "0": {
+           "count": 109,
+           "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+          },
+          "1": {
+           "count": 143,
+           "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+          },
+          "2": {
+           "count": 39,
+           "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
+         "diagnostics": "d4d3e5703c5a9367e8682ba35d71dea0574c2093b0cf58f05b3da8a2cdbe2467"
+        }
+       },
+       "3": {
+        "pairs": {
+         "count": 291,
+         "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
+         "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+         "byDim": {
+          "0": {
+           "count": 109,
+           "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+          },
+          "1": {
+           "count": 143,
+           "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+          },
+          "2": {
+           "count": 39,
+           "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+          }
+         }
+        },
+        "extras": {
+         "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
+         "diagnostics": "d4d3e5703c5a9367e8682ba35d71dea0574c2093b0cf58f05b3da8a2cdbe2467"
+        }
+       }
+      },
+      "pipelineWithSimplices": {
+       "pairs": {
+        "count": 291,
+        "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
+        "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+        "byDim": {
+         "0": {
+          "count": 109,
+          "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+         },
+         "1": {
+          "count": 143,
+          "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+         },
+         "2": {
+          "count": 39,
+          "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+         }
+        }
+       },
+       "complexSet": "7744bde114a1c8c0d37291c1795fe0fc9d45051150606bf0c15612fc82f4bd11"
+      },
+      "handle": {
+       "numSimplices": 6047,
+       "simplicesSet": "7744bde114a1c8c0d37291c1795fe0fc9d45051150606bf0c15612fc82f4bd11",
+       "simplicesOrdered": "cc867316601270abb8c9e4325332a78238e6e0bdcc731758fdc8ed16a760ace2",
+       "extras": {
+        "mosaicVertices": "72b3d5bb03ba99ae9e518034a944fc9a402ada2ba2375f38000e77f89897d6cb",
+        "diagnostics": "d4d3e5703c5a9367e8682ba35d71dea0574c2093b0cf58f05b3da8a2cdbe2467"
+       },
+       "persistence": {
+        "2": {
+         "count": 291,
+         "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
+         "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+         "byDim": {
+          "0": {
+           "count": 109,
+           "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+          },
+          "1": {
+           "count": 143,
+           "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+          },
+          "2": {
+           "count": 39,
+           "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+          }
+         }
+        },
+        "3": {
+         "count": 291,
+         "ordered": "f31a2713ea7f9c381824dc6cf985797c869b9bc13c6697064eaaa47eec7233ff",
+         "multiset": "5a38f7eb5cd81e5990e7ebc6da01e97c803071586322d302a95836aba8b95b87",
+         "byDim": {
+          "0": {
+           "count": 109,
+           "multiset": "1c829ca2f09996241d3a69832fa6ebddc626688c27c2fe230c1d86479634b9be"
+          },
+          "1": {
+           "count": 143,
+           "multiset": "619bb1fddad1a339bfe2a096a5a6a57616e08b104b84143237db93dff75cfe75"
+          },
+          "2": {
+           "count": 39,
+           "multiset": "92a9f7cb24b5940abe12ba2621dd4750d27460ca292bff9fcd32dbb400978a94"
+          }
+         }
+        }
+       },
+       "invalidField_4": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 4",
+       "invalidField_2.5": "coeffField must be a prime integer in [2, 46337] (the characteristic of the coefficient field), got 2.5"
+      }
      }
     }
    }
