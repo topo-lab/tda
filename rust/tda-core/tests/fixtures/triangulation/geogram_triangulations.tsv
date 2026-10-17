@@ -1,303 +1,535 @@
 # family	path	index	sites	cells	fnv1a64 (written by benchmarks/triangulation/record_geogram.cpp from the vendored Geogram PSM, 2026-10-15)
-lattice 4^3 subsets, unweighted	dcech	0	45	120	6dc44738dbee37dc
-lattice 4^3 subsets, unweighted	dcech	1	18	40	eccd58a2aac18f02
+# before lattice 4^3 subsets, unweighted	dcech	0	45	120	6dc44738dbee37dc
+lattice 4^3 subsets, unweighted	dcech	0	45	118	11c76fe531a50c5c
+# before lattice 4^3 subsets, unweighted	dcech	1	18	40	eccd58a2aac18f02
+lattice 4^3 subsets, unweighted	dcech	1	18	39	b5466af8e62c8be7
 lattice 4^3 subsets, unweighted	dcech	2	5	3	48ca756fe6035639
-lattice 4^3 subsets, unweighted	dcech	3	26	59	c69af4a9812de8e1
-lattice 4^3 subsets, unweighted	dcech	4	15	30	642315ca830def3a
-lattice 4^3 subsets, unweighted	dcech	5	40	104	4b10b1a22b2a14a4
+# before lattice 4^3 subsets, unweighted	dcech	3	26	59	c69af4a9812de8e1
+lattice 4^3 subsets, unweighted	dcech	3	26	60	02e28bbb01730a33
+# before lattice 4^3 subsets, unweighted	dcech	4	15	30	642315ca830def3a
+lattice 4^3 subsets, unweighted	dcech	4	15	29	c4d2f0b6e6f9812a
+# before lattice 4^3 subsets, unweighted	dcech	5	40	104	4b10b1a22b2a14a4
+lattice 4^3 subsets, unweighted	dcech	5	40	104	53d7e0b08e2e020a
 lattice 4^3 subsets, unweighted	dcech	6	6	4	fded18585a534eed
 lattice 4^3 subsets, unweighted	dcech	7	6	4	0466c8672bfe81ad
-lattice 4^3 subsets, unweighted	dcech	8	53	138	dc7aaddd608ff6cc
-lattice 4^3 subsets, unweighted	dcech	9	57	136	bcc045147c082650
-lattice 4^3 subsets, unweighted	dcech	10	41	112	ac852431704ecd0f
-lattice 4^3 subsets, unweighted	dcech	11	21	47	90d78997610438f5
-lattice 4^3 subsets, unweighted	dcech	12	40	112	e822aa8fbc4d646c
+# before lattice 4^3 subsets, unweighted	dcech	8	53	138	dc7aaddd608ff6cc
+lattice 4^3 subsets, unweighted	dcech	8	53	138	a373247cf1816734
+# before lattice 4^3 subsets, unweighted	dcech	9	57	136	bcc045147c082650
+lattice 4^3 subsets, unweighted	dcech	9	57	139	60514531a576f6dc
+# before lattice 4^3 subsets, unweighted	dcech	10	41	112	ac852431704ecd0f
+lattice 4^3 subsets, unweighted	dcech	10	41	111	89db3c1e9118dc52
+# before lattice 4^3 subsets, unweighted	dcech	11	21	47	90d78997610438f5
+lattice 4^3 subsets, unweighted	dcech	11	21	44	04435974ecf709b5
+# before lattice 4^3 subsets, unweighted	dcech	12	40	112	e822aa8fbc4d646c
+lattice 4^3 subsets, unweighted	dcech	12	40	109	c2a2f8062c6cb784
 lattice 4^3 subsets, unweighted	dcech	13	16	28	6828065abef96362
-lattice 4^3 subsets, unweighted	dcech	14	25	51	cdd23f255c05c5f5
-lattice 4^3 subsets, unweighted	dcech	15	55	135	380c386826eb3d12
-lattice 4^3 subsets, unweighted	dcech	16	40	108	60aab3a797a934c6
+# before lattice 4^3 subsets, unweighted	dcech	14	25	51	cdd23f255c05c5f5
+lattice 4^3 subsets, unweighted	dcech	14	25	51	59b7f9d442789070
+# before lattice 4^3 subsets, unweighted	dcech	15	55	135	380c386826eb3d12
+lattice 4^3 subsets, unweighted	dcech	15	55	136	695c57677ea625a8
+# before lattice 4^3 subsets, unweighted	dcech	16	40	108	60aab3a797a934c6
+lattice 4^3 subsets, unweighted	dcech	16	40	107	1daf85c8cd83a436
 lattice 4^3 subsets, unweighted	dcech	17	5	3	94702385ac846bc2
-lattice 4^3 subsets, unweighted	dcech	18	51	132	d86b120b7cf1d4c9
-lattice 4^3 subsets, unweighted	dcech	19	43	109	9ed89d4306c18114
+# before lattice 4^3 subsets, unweighted	dcech	18	51	132	d86b120b7cf1d4c9
+lattice 4^3 subsets, unweighted	dcech	18	51	136	550c9d62ef1a459b
+# before lattice 4^3 subsets, unweighted	dcech	19	43	109	9ed89d4306c18114
+lattice 4^3 subsets, unweighted	dcech	19	43	109	e036b6334331c53f
 lattice 4^3 subsets, unweighted	dcech	20	16	34	50ffe461a9349473
-lattice 4^3 subsets, unweighted	dcech	21	51	136	91c451d1fc859588
-lattice 4^3 subsets, unweighted	dcech	22	25	69	e0f99096ae44585c
-lattice 4^3 subsets, unweighted	dcech	23	41	105	29b6fbb30fa399e9
-lattice 4^3 subsets, unweighted	dcech	24	44	112	38efcfafacfbd4e9
-lattice 4^3 subsets, unweighted	dcech	25	20	44	09ce77d2b976b811
-lattice 4^3 subsets, unweighted	dcech	26	13	21	1467a269114e499a
-lattice 4^3 subsets, unweighted	dcech	27	29	79	de16029185d34d92
-lattice 4^3 subsets, unweighted	dcech	28	33	86	12b60d63202244b5
-lattice 4^3 subsets, unweighted	dcech	29	19	46	aef76e67289fe2a0
-lattice 4^3 subsets, unweighted	dcech	30	25	66	32f1b79c08499342
-lattice 4^3 subsets, unweighted	dcech	31	20	47	3eec68e85065f630
-lattice 4^3 subsets, unweighted	dcech	32	41	105	e119a31aa456d2b9
-lattice 4^3 subsets, unweighted	dcech	33	51	132	bb797925cf98bf30
-lattice 4^3 subsets, unweighted	dcech	34	53	137	9e578bf67d13c8c4
-lattice 4^3 subsets, unweighted	dcech	35	34	87	acf5c6500729d97e
-lattice 4^3 subsets, unweighted	dcech	36	28	75	4be479aa58376a61
-lattice 4^3 subsets, unweighted	dcech	37	43	107	a443970992a09973
-lattice 4^3 subsets, unweighted	dcech	38	45	114	289d324f47e8810d
-lattice 4^3 subsets, unweighted	dcech	39	60	147	8d30ada325b4eaa9
-lattice 4^3 subsets, unweighted	dcech	40	30	61	5d330c7e42022a04
-lattice 4^3 subsets, unweighted	dcech	41	10	15	5c23264609e62f09
-lattice 4^3 subsets, unweighted	dcech	42	60	152	c24f82283e326a89
-lattice 4^3 subsets, unweighted	dcech	43	17	40	998f621960077ed3
-lattice 4^3 subsets, unweighted	dcech	44	27	57	a0d835b6320c2d0a
-lattice 4^3 subsets, unweighted	dcech	45	55	142	f2496d42caee30f2
-lattice 4^3 subsets, unweighted	dcech	46	48	123	18664e6b5211b7a3
-lattice 4^3 subsets, unweighted	dcech	47	21	45	fc3bc6e73b26fed6
-lattice 4^3 subsets, unweighted	dcech	48	15	26	8548325cdccab924
-lattice 4^3 subsets, unweighted	dcech	49	50	138	f510d3c88660e9ea
-lattice 4^3 subsets, unweighted	dcech	50	58	154	ac7043462031cb3b
-lattice 4^3 subsets, unweighted	dcech	51	30	75	9a6a049663ff0a25
-lattice 4^3 subsets, unweighted	dcech	52	13	22	b38cd4743b068bd1
+# before lattice 4^3 subsets, unweighted	dcech	21	51	136	91c451d1fc859588
+lattice 4^3 subsets, unweighted	dcech	21	51	137	e5fa81d9d4d10e3b
+# before lattice 4^3 subsets, unweighted	dcech	22	25	69	e0f99096ae44585c
+lattice 4^3 subsets, unweighted	dcech	22	25	67	e2b6caeb750a6ce9
+# before lattice 4^3 subsets, unweighted	dcech	23	41	105	29b6fbb30fa399e9
+lattice 4^3 subsets, unweighted	dcech	23	41	104	5017580d562c5f99
+# before lattice 4^3 subsets, unweighted	dcech	24	44	112	38efcfafacfbd4e9
+lattice 4^3 subsets, unweighted	dcech	24	44	113	17e1b464363331b9
+# before lattice 4^3 subsets, unweighted	dcech	25	20	44	09ce77d2b976b811
+lattice 4^3 subsets, unweighted	dcech	25	20	46	dc0daa6daee682a1
+# before lattice 4^3 subsets, unweighted	dcech	26	13	21	1467a269114e499a
+lattice 4^3 subsets, unweighted	dcech	26	13	21	f14fe6c64314c422
+# before lattice 4^3 subsets, unweighted	dcech	27	29	79	de16029185d34d92
+lattice 4^3 subsets, unweighted	dcech	27	29	79	b033bdb07b5d9422
+# before lattice 4^3 subsets, unweighted	dcech	28	33	86	12b60d63202244b5
+lattice 4^3 subsets, unweighted	dcech	28	33	87	ae514d84e8e42dc3
+# before lattice 4^3 subsets, unweighted	dcech	29	19	46	aef76e67289fe2a0
+lattice 4^3 subsets, unweighted	dcech	29	19	48	e10ec34bee29e4b0
+# before lattice 4^3 subsets, unweighted	dcech	30	25	66	32f1b79c08499342
+lattice 4^3 subsets, unweighted	dcech	30	25	66	722f73974bccd8f2
+# before lattice 4^3 subsets, unweighted	dcech	31	20	47	3eec68e85065f630
+lattice 4^3 subsets, unweighted	dcech	31	20	46	699943b0bb8a7b20
+# before lattice 4^3 subsets, unweighted	dcech	32	41	105	e119a31aa456d2b9
+lattice 4^3 subsets, unweighted	dcech	32	41	103	33b557b1bfe8149c
+# before lattice 4^3 subsets, unweighted	dcech	33	51	132	bb797925cf98bf30
+lattice 4^3 subsets, unweighted	dcech	33	51	132	340ec9a5d697952a
+# before lattice 4^3 subsets, unweighted	dcech	34	53	137	9e578bf67d13c8c4
+lattice 4^3 subsets, unweighted	dcech	34	53	137	351049fcacc8dc10
+# before lattice 4^3 subsets, unweighted	dcech	35	34	87	acf5c6500729d97e
+lattice 4^3 subsets, unweighted	dcech	35	34	85	26608f0b64841f2c
+# before lattice 4^3 subsets, unweighted	dcech	36	28	75	4be479aa58376a61
+lattice 4^3 subsets, unweighted	dcech	36	28	74	7e0d459c511efa51
+# before lattice 4^3 subsets, unweighted	dcech	37	43	107	a443970992a09973
+lattice 4^3 subsets, unweighted	dcech	37	43	107	60b31b52dc5a132c
+# before lattice 4^3 subsets, unweighted	dcech	38	45	114	289d324f47e8810d
+lattice 4^3 subsets, unweighted	dcech	38	45	115	617075c6adc8fe25
+# before lattice 4^3 subsets, unweighted	dcech	39	60	147	8d30ada325b4eaa9
+lattice 4^3 subsets, unweighted	dcech	39	60	147	8406d316833993df
+# before lattice 4^3 subsets, unweighted	dcech	40	30	61	5d330c7e42022a04
+lattice 4^3 subsets, unweighted	dcech	40	30	62	ee3648a1dafa0a38
+# before lattice 4^3 subsets, unweighted	dcech	41	10	15	5c23264609e62f09
+lattice 4^3 subsets, unweighted	dcech	41	10	14	3e72d8e360576769
+# before lattice 4^3 subsets, unweighted	dcech	42	60	152	c24f82283e326a89
+lattice 4^3 subsets, unweighted	dcech	42	60	151	8e034d356c31edf2
+# before lattice 4^3 subsets, unweighted	dcech	43	17	40	998f621960077ed3
+lattice 4^3 subsets, unweighted	dcech	43	17	39	9043757ac056f306
+# before lattice 4^3 subsets, unweighted	dcech	44	27	57	a0d835b6320c2d0a
+lattice 4^3 subsets, unweighted	dcech	44	27	54	8fa5f33d12335e02
+# before lattice 4^3 subsets, unweighted	dcech	45	55	142	f2496d42caee30f2
+lattice 4^3 subsets, unweighted	dcech	45	55	142	a08cb5948f43d236
+# before lattice 4^3 subsets, unweighted	dcech	46	48	123	18664e6b5211b7a3
+lattice 4^3 subsets, unweighted	dcech	46	48	123	83927eb5a9a0ebc4
+# before lattice 4^3 subsets, unweighted	dcech	47	21	45	fc3bc6e73b26fed6
+lattice 4^3 subsets, unweighted	dcech	47	21	44	0b449b4ccd7d3576
+# before lattice 4^3 subsets, unweighted	dcech	48	15	26	8548325cdccab924
+lattice 4^3 subsets, unweighted	dcech	48	15	27	419e29264a9a67e4
+# before lattice 4^3 subsets, unweighted	dcech	49	50	138	f510d3c88660e9ea
+lattice 4^3 subsets, unweighted	dcech	49	50	135	4eca1acb9b09a892
+# before lattice 4^3 subsets, unweighted	dcech	50	58	154	ac7043462031cb3b
+lattice 4^3 subsets, unweighted	dcech	50	58	153	6ef11c50b1b76f6e
+# before lattice 4^3 subsets, unweighted	dcech	51	30	75	9a6a049663ff0a25
+lattice 4^3 subsets, unweighted	dcech	51	30	74	cff74a96895b1d85
+# before lattice 4^3 subsets, unweighted	dcech	52	13	22	b38cd4743b068bd1
+lattice 4^3 subsets, unweighted	dcech	52	13	24	8f85acf549055561
 lattice 4^3 subsets, unweighted	dcech	53	14	21	bd7964f04bd47b17
-lattice 4^3 subsets, unweighted	dcech	54	54	136	0a6dada2f13a346a
-lattice 4^3 subsets, unweighted	dcech	55	49	128	07d011f440f0a9f9
-lattice 4^3 subsets, unweighted	dcech	56	39	98	bebbfe4f4fc62fb5
-lattice 4^3 subsets, unweighted	dcech	57	12	22	dd0f2233ae03d126
-lattice 4^3 subsets, unweighted	dcech	58	48	130	ce8f43151c4649ea
-lattice 4^3 subsets, unweighted	dcech	59	15	30	c33bd2570fe1aee2
-lattice 4^3 subsets, unweighted	dcech	60	50	142	99b94cfaeb64094e
+# before lattice 4^3 subsets, unweighted	dcech	54	54	136	0a6dada2f13a346a
+lattice 4^3 subsets, unweighted	dcech	54	54	132	fc5d8e8ea475a734
+# before lattice 4^3 subsets, unweighted	dcech	55	49	128	07d011f440f0a9f9
+lattice 4^3 subsets, unweighted	dcech	55	49	125	418a55d9fb22a109
+# before lattice 4^3 subsets, unweighted	dcech	56	39	98	bebbfe4f4fc62fb5
+lattice 4^3 subsets, unweighted	dcech	56	39	98	550ee57f12bfbdc0
+# before lattice 4^3 subsets, unweighted	dcech	57	12	22	dd0f2233ae03d126
+lattice 4^3 subsets, unweighted	dcech	57	12	20	033410a586035626
+# before lattice 4^3 subsets, unweighted	dcech	58	48	130	ce8f43151c4649ea
+lattice 4^3 subsets, unweighted	dcech	58	48	128	2852618a6252c8f1
+# before lattice 4^3 subsets, unweighted	dcech	59	15	30	c33bd2570fe1aee2
+lattice 4^3 subsets, unweighted	dcech	59	15	30	886083a4bfb4015b
+# before lattice 4^3 subsets, unweighted	dcech	60	50	142	99b94cfaeb64094e
+lattice 4^3 subsets, unweighted	dcech	60	50	141	41e0278265ee3b0c
 lattice 4^3 subsets, unweighted	dcech	61	5	2	b9022904445350a2
-lattice 4^3 subsets, unweighted	dcech	62	25	66	18b3f242c32bae24
+# before lattice 4^3 subsets, unweighted	dcech	62	25	66	18b3f242c32bae24
+lattice 4^3 subsets, unweighted	dcech	62	25	65	aa974c12e48e21c4
 lattice 4^3 subsets, unweighted	dcech	63	32	74	c3e800cbec1df754
-lattice 4^3 subsets, unweighted	dcech	64	63	160	718b5b2a8098a4f3
+# before lattice 4^3 subsets, unweighted	dcech	64	63	160	718b5b2a8098a4f3
+lattice 4^3 subsets, unweighted	dcech	64	63	161	46ce105e63b3fed3
 lattice 4^3 subsets, unweighted	dcech	65	24	63	e78626bdf2f2e260
-lattice 4^3 subsets, unweighted	dcech	66	37	89	1aa8660643242ef2
-lattice 4^3 subsets, unweighted	dcech	67	46	125	b663088e2808af03
-lattice 4^3 subsets, unweighted	dcech	68	18	35	c92fd982cf182bae
-lattice 4^3 subsets, unweighted	dcech	69	27	67	db7e1aec3f2627c6
-lattice 4^3 subsets, unweighted	dcech	70	13	26	62ea97db7aadb788
+# before lattice 4^3 subsets, unweighted	dcech	66	37	89	1aa8660643242ef2
+lattice 4^3 subsets, unweighted	dcech	66	37	88	b9978d80f9aa14cf
+# before lattice 4^3 subsets, unweighted	dcech	67	46	125	b663088e2808af03
+lattice 4^3 subsets, unweighted	dcech	67	46	125	f53b0faaf2ccb909
+# before lattice 4^3 subsets, unweighted	dcech	68	18	35	c92fd982cf182bae
+lattice 4^3 subsets, unweighted	dcech	68	18	36	9b69aac7a0a2db8e
+# before lattice 4^3 subsets, unweighted	dcech	69	27	67	db7e1aec3f2627c6
+lattice 4^3 subsets, unweighted	dcech	69	27	67	f3b78c72a435c186
+# before lattice 4^3 subsets, unweighted	dcech	70	13	26	62ea97db7aadb788
+lattice 4^3 subsets, unweighted	dcech	70	13	27	46930a65e0937f5f
 lattice 4^3 subsets, unweighted	dcech	71	32	91	78f5168afc3a9697
-lattice 4^3 subsets, unweighted	dcech	72	59	148	37fa02347a46a9ab
+# before lattice 4^3 subsets, unweighted	dcech	72	59	148	37fa02347a46a9ab
+lattice 4^3 subsets, unweighted	dcech	72	59	147	6a04353ab8271535
 lattice 4^3 subsets, unweighted	dcech	73	33	82	908ed3200cba92ca
-lattice 4^3 subsets, unweighted	dcech	74	29	80	125138112596b8ed
-lattice 4^3 subsets, unweighted	dcech	75	48	131	5557e862ce522477
-lattice 4^3 subsets, unweighted	dcech	76	30	82	2f895571dec0e5a8
-lattice 4^3 subsets, unweighted	dcech	77	56	145	55993ab3fbbe3bce
-lattice 4^3 subsets, unweighted	dcech	78	35	92	37ad42911d14434c
-lattice 4^3 subsets, unweighted	dcech	79	33	80	574dc2cdd7042170
-lattice 4^3 subsets, unweighted	dcech	80	24	59	5d51b24299ac2cdb
-lattice 4^3 subsets, unweighted	dcech	81	41	92	47c9473440106875
-lattice 4^3 subsets, unweighted	dcech	82	33	84	ff15fb63e6a77321
-lattice 4^3 subsets, unweighted	dcech	83	23	56	c197b712d53fcba8
-lattice 4^3 subsets, unweighted	dcech	84	34	83	b46a5499dc26ace1
-lattice 4^3 subsets, unweighted	dcech	85	53	139	48055e9e2745d974
+# before lattice 4^3 subsets, unweighted	dcech	74	29	80	125138112596b8ed
+lattice 4^3 subsets, unweighted	dcech	74	29	79	65541abb821f942d
+# before lattice 4^3 subsets, unweighted	dcech	75	48	131	5557e862ce522477
+lattice 4^3 subsets, unweighted	dcech	75	48	133	56bfbbb456bfdeae
+# before lattice 4^3 subsets, unweighted	dcech	76	30	82	2f895571dec0e5a8
+lattice 4^3 subsets, unweighted	dcech	76	30	83	f08f21171e5c4312
+# before lattice 4^3 subsets, unweighted	dcech	77	56	145	55993ab3fbbe3bce
+lattice 4^3 subsets, unweighted	dcech	77	56	145	2eb0511d223a02a4
+# before lattice 4^3 subsets, unweighted	dcech	78	35	92	37ad42911d14434c
+lattice 4^3 subsets, unweighted	dcech	78	35	90	9e979008094b770c
+# before lattice 4^3 subsets, unweighted	dcech	79	33	80	574dc2cdd7042170
+lattice 4^3 subsets, unweighted	dcech	79	33	79	8aee61fad51e5f83
+# before lattice 4^3 subsets, unweighted	dcech	80	24	59	5d51b24299ac2cdb
+lattice 4^3 subsets, unweighted	dcech	80	24	57	7f41212dcb5d0cca
+# before lattice 4^3 subsets, unweighted	dcech	81	41	92	47c9473440106875
+lattice 4^3 subsets, unweighted	dcech	81	41	95	53751f264ce76cf2
+# before lattice 4^3 subsets, unweighted	dcech	82	33	84	ff15fb63e6a77321
+lattice 4^3 subsets, unweighted	dcech	82	33	80	e685633247fc6d83
+# before lattice 4^3 subsets, unweighted	dcech	83	23	56	c197b712d53fcba8
+lattice 4^3 subsets, unweighted	dcech	83	23	55	0f128030b1e36ba5
+# before lattice 4^3 subsets, unweighted	dcech	84	34	83	b46a5499dc26ace1
+lattice 4^3 subsets, unweighted	dcech	84	34	83	49aad45a0b4439df
+# before lattice 4^3 subsets, unweighted	dcech	85	53	139	48055e9e2745d974
+lattice 4^3 subsets, unweighted	dcech	85	53	138	9e37ed4dce12b1e7
 lattice 4^3 subsets, unweighted	dcech	86	5	2	4f68cbae86e5af05
-lattice 4^3 subsets, unweighted	dcech	87	20	50	8dcfa4fa75584d69
-lattice 4^3 subsets, unweighted	dcech	88	62	159	f96e0b9d020a2f1d
-lattice 4^3 subsets, unweighted	dcech	89	14	30	ece8be43c4290d33
-lattice 4^3 subsets, unweighted	dcech	90	46	119	391dceb9fa74af60
-lattice 4^3 subsets, unweighted	dcech	91	10	15	3d9bd9a3fa498005
-lattice 4^3 subsets, unweighted	dcech	92	17	32	0b2f55eb2dd3d481
-lattice 4^3 subsets, unweighted	dcech	93	50	130	ff4810bf6829b2be
-lattice 4^3 subsets, unweighted	dcech	94	18	34	6122d3160c8d94af
-lattice 4^3 subsets, unweighted	dcech	95	22	58	d3742ca693357dc2
-lattice 4^3 subsets, unweighted	dcech	96	35	86	44ac1cb72c2fcbf1
-lattice 4^3 subsets, unweighted	dcech	97	61	156	aab5ceeb389edeeb
-lattice 4^3 subsets, unweighted	dcech	98	58	147	2cac31255ba7f696
-lattice 4^3 subsets, unweighted	dcech	99	50	142	c480f0f013f6bafd
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	0	24	54	567f748be9c9e88e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	1	12	22	cc3be5306f5c7168
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	2	25	59	b6ef4f5bc969b646
+# before lattice 4^3 subsets, unweighted	dcech	87	20	50	8dcfa4fa75584d69
+lattice 4^3 subsets, unweighted	dcech	87	20	49	e0c95e5c49259d43
+# before lattice 4^3 subsets, unweighted	dcech	88	62	159	f96e0b9d020a2f1d
+lattice 4^3 subsets, unweighted	dcech	88	62	158	d6f4378fcebecc0d
+# before lattice 4^3 subsets, unweighted	dcech	89	14	30	ece8be43c4290d33
+lattice 4^3 subsets, unweighted	dcech	89	14	31	af854750356be993
+# before lattice 4^3 subsets, unweighted	dcech	90	46	119	391dceb9fa74af60
+lattice 4^3 subsets, unweighted	dcech	90	46	117	edc22ad2def2dda8
+# before lattice 4^3 subsets, unweighted	dcech	91	10	15	3d9bd9a3fa498005
+lattice 4^3 subsets, unweighted	dcech	91	10	16	ff7db8810dcdeec5
+# before lattice 4^3 subsets, unweighted	dcech	92	17	32	0b2f55eb2dd3d481
+lattice 4^3 subsets, unweighted	dcech	92	17	33	67c6cb1670f6c701
+# before lattice 4^3 subsets, unweighted	dcech	93	50	130	ff4810bf6829b2be
+lattice 4^3 subsets, unweighted	dcech	93	50	132	bd93d2ee846f1ce0
+# before lattice 4^3 subsets, unweighted	dcech	94	18	34	6122d3160c8d94af
+lattice 4^3 subsets, unweighted	dcech	94	18	36	b85eb3b429841eaf
+# before lattice 4^3 subsets, unweighted	dcech	95	22	58	d3742ca693357dc2
+lattice 4^3 subsets, unweighted	dcech	95	22	58	c70efdbf99c5d0b8
+# before lattice 4^3 subsets, unweighted	dcech	96	35	86	44ac1cb72c2fcbf1
+lattice 4^3 subsets, unweighted	dcech	96	35	83	8e5f3bdf7a3fb05f
+# before lattice 4^3 subsets, unweighted	dcech	97	61	156	aab5ceeb389edeeb
+lattice 4^3 subsets, unweighted	dcech	97	61	156	4acaa58b0c514e33
+# before lattice 4^3 subsets, unweighted	dcech	98	58	147	2cac31255ba7f696
+lattice 4^3 subsets, unweighted	dcech	98	58	147	ce77cd24a83ea886
+# before lattice 4^3 subsets, unweighted	dcech	99	50	142	c480f0f013f6bafd
+lattice 4^3 subsets, unweighted	dcech	99	50	142	7fff69c2e8c6b45e
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	0	24	54	567f748be9c9e88e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	0	24	53	b1290bd066ee9a1e
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	1	12	22	cc3be5306f5c7168
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	1	12	23	fae5847c892df728
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	2	25	59	b6ef4f5bc969b646
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	2	25	58	fda8f08cc9fd6f5d
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	3	64	160	dce1f5120a3d58e0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	4	50	120	20e5f657c26a43cb
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	5	45	118	767843497ffeb33b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	6	42	109	54329b5409e0d333
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	7	22	51	b0cd184518f782bd
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	8	53	143	9ead15f196ae45fc
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	9	42	110	d4ee5a35013661f5
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	10	22	47	5abc733799d3cae6
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	11	28	73	2793fb830a1254ef
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	12	21	61	492ab4da06af7f83
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	13	17	43	89c919fc8acc544b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	14	50	132	0eba241f7a461c7e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	15	23	54	9afe588a3c675c01
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	16	45	111	8923658e432f596a
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	4	50	120	20e5f657c26a43cb
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	4	50	118	6cb91476fe471cd2
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	5	45	118	767843497ffeb33b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	5	45	118	8bf537cd919a4a95
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	6	42	109	54329b5409e0d333
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	6	42	110	944993f919eaeed3
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	7	22	51	b0cd184518f782bd
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	7	22	51	5cbd26d1126623af
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	8	53	143	9ead15f196ae45fc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	8	53	143	0d71db22aacd270c
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	9	42	110	d4ee5a35013661f5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	9	42	109	f619d9b710903025
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	10	22	47	5abc733799d3cae6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	10	22	47	73ee69806c01a836
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	11	28	73	2793fb830a1254ef
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	11	28	72	39b7bb673221f91f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	12	21	61	492ab4da06af7f83
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	12	21	60	61db2819a6101b43
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	13	17	43	89c919fc8acc544b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	13	17	43	69761a65e1c49582
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	14	50	132	0eba241f7a461c7e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	14	50	132	eafcf1d1ed61ba8e
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	15	23	54	9afe588a3c675c01
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	15	23	54	ac506953902b9661
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	16	45	111	8923658e432f596a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	16	45	111	b47f8dc8accd848a
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	17	8	11	e351906f94e31ad6
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	18	51	133	e2561c3e11ec5253
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	19	47	134	778974f48331fb70
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	20	13	25	7f5ee40c7c7d7e75
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	21	51	124	99935ad7ecf7a68a
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	18	51	133	e2561c3e11ec5253
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	18	51	133	605e5ed3468bdce9
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	19	47	134	778974f48331fb70
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	19	47	133	203bdb5364bfac60
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	20	13	25	7f5ee40c7c7d7e75
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	20	13	25	1f85bcbdc6db147f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	21	51	124	99935ad7ecf7a68a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	21	51	123	b9b577cdaae6367a
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	22	31	79	6a251f1c1e29e5d0
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	23	20	41	5b25cb402de150cc
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	24	52	132	10918cb14ffd7682
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	24	52	132	10918cb14ffd7682
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	24	52	132	de0f31aaae8ee706
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	25	19	38	570f52fedc092380
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	26	55	143	c6514f6ffff258ad
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	26	55	143	c6514f6ffff258ad
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	26	55	143	2c0927dfb16c0dea
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	27	5	2	ccac38d383a5a56c
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	28	49	137	ff536d146f25bbd0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	29	22	52	1696b3106974f7c4
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	28	49	137	ff536d146f25bbd0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	28	49	136	029759208e5b1e00
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	29	22	52	1696b3106974f7c4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	29	22	51	7d08aa28056d53a4
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	30	7	9	903f9c7aa2e53577
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	31	17	37	fa21bd31c0190ddf
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	31	17	37	fa21bd31c0190ddf
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	31	17	37	6382559f92cc5aaf
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	32	14	26	409b16236c5d05c6
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	33	20	51	b0beea2b063e6258
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	33	20	51	b0beea2b063e6258
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	33	20	51	c43700e064f53bf8
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	34	10	15	b441a234ac510092
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	35	42	110	0bca044bf28535be
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	36	26	62	477db3cab47880f3
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	37	29	68	ec1c8fac18e06b69
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	38	13	21	b5f177a25d7c190a
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	39	38	97	a2d85fbe7f3f3e30
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	40	43	116	5e8b2ba007e002ed
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	41	19	45	524fc527da9adf77
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	42	14	27	aba678a17327f5a5
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	43	53	145	75d79cbac90ba6df
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	44	63	160	cf011fe6d540ad8e
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	35	42	110	0bca044bf28535be
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	35	42	110	287705cbefd7c1f2
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	36	26	62	477db3cab47880f3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	36	26	62	d19f88b99246dc93
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	37	29	68	ec1c8fac18e06b69
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	37	29	65	f721f157a0bd46c9
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	38	13	21	b5f177a25d7c190a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	38	13	21	0e062b3d3e183ab0
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	39	38	97	a2d85fbe7f3f3e30
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	39	38	98	492afd467ffe8227
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	40	43	116	5e8b2ba007e002ed
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	40	43	115	404202127d79ef6d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	41	19	45	524fc527da9adf77
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	41	19	45	05a5a0fdd87f0327
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	42	14	27	aba678a17327f5a5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	42	14	27	512b4da8c3009005
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	43	53	145	75d79cbac90ba6df
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	43	53	144	81fd5fea25f69c44
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	44	63	160	cf011fe6d540ad8e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	44	63	159	6d77aa6046938fae
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	45	28	76	46c6549c49d9aec7
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	46	23	58	4d3361f17a505bbe
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	47	35	95	689c461dc18c0933
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	46	23	58	4d3361f17a505bbe
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	46	23	58	76800e5aaea9f1a7
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	47	35	95	689c461dc18c0933
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	47	35	95	17af3a3419f1a6e8
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	48	10	13	e039a26055ef9984
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	49	62	158	f5cd57304d4450e6
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	49	62	158	f5cd57304d4450e6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	49	62	156	24e4e2b124e55fc6
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	50	25	53	e48af9440da22867
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	51	8	9	b3f5c9506cd700e2
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	52	38	94	dc96016f4b9b7ae2
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	53	56	141	1c88c741ecf458a8
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	52	38	94	dc96016f4b9b7ae2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	52	38	94	23c7efd01b359e4c
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	53	56	141	1c88c741ecf458a8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	53	56	139	43ffb64e1ca4dcf0
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	54	7	6	3c2bb4848497c612
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	55	15	30	3f74349c9217c3d4
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	56	63	159	e89af33be6d477f3
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	57	59	147	759bfae4440af9a9
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	58	35	90	8bd89509f6097f6e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	59	50	125	2f3b37d04b7a754f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	60	58	151	9b39a4dfd0ef828b
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	56	63	159	e89af33be6d477f3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	56	63	159	55018dba54ccf899
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	57	59	147	759bfae4440af9a9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	57	59	147	30100939b3e16057
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	58	35	90	8bd89509f6097f6e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	58	35	90	e2135fe6568c1443
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	59	50	125	2f3b37d04b7a754f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	59	50	124	b12e801b81933c34
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	60	58	151	9b39a4dfd0ef828b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	60	58	150	67cf528bf6b9d506
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	61	21	46	766e976b7a832cda
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	62	34	85	38bcae76f77e8e0b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	63	37	97	bbe82d033c026455
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	64	56	143	215506cf39d78b6e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	65	15	24	09fe2bcab8c61c80
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	66	32	82	3453c067bcf3285e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	67	37	97	b869646d4c767b61
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	62	34	85	38bcae76f77e8e0b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	62	34	86	02fe80f065fe51ec
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	63	37	97	bbe82d033c026455
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	63	37	97	d7d7239d77ba2085
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	64	56	143	215506cf39d78b6e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	64	56	144	5896a5e882179c9f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	65	15	24	09fe2bcab8c61c80
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	65	15	24	17fe34ceb518cdc0
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	66	32	82	3453c067bcf3285e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	66	32	81	59b11f02cfe8ceae
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	67	37	97	b869646d4c767b61
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	67	37	97	3a51c70c110a343b
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	68	11	16	63efc3973eabe2f8
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	69	15	35	83697a783ef11446
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	70	48	125	b293904a0f92fa07
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	69	15	35	83697a783ef11446
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	69	15	35	141087e7bb005efc
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	70	48	125	b293904a0f92fa07
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	70	48	125	752c6359c422c3c6
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	71	12	23	2be17414bf89e5d2
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	72	46	120	6277f1d5e79c2c1d
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	73	17	39	b8d6f5527decc58c
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	74	29	82	8646ad6a8bfee3d3
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	72	46	120	6277f1d5e79c2c1d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	72	46	120	7cc242a2f9d36b0d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	73	17	39	b8d6f5527decc58c
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	73	17	39	ca6efa4e152b1c0c
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	74	29	82	8646ad6a8bfee3d3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	74	29	81	370cf51d1ca01a23
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	75	6	4	1980f65e190f5cbd
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	76	21	50	cee6903eee2ed7b8
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	77	45	117	d3bb66ffa7020373
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	76	21	50	cee6903eee2ed7b8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	76	21	51	5f95667207cd3bf8
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	77	45	117	d3bb66ffa7020373
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	77	45	118	0d4a39459b53d12d
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	78	10	11	beaf0907a7acc2a1
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	79	16	33	4872e1f413a2639c
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	80	53	136	d9a534fbb7879c0f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	81	43	113	0a5182ad990eaffc
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	82	47	125	b852e9106df16b43
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	80	53	136	d9a534fbb7879c0f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	80	53	137	b35fa30d0f0c2020
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	81	43	113	0a5182ad990eaffc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	81	43	112	6217691c9de65379
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	82	47	125	b852e9106df16b43
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	82	47	127	9765e595418427e3
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	83	11	15	f01c26b8b7ed7e01
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	84	54	135	11ea847e7d65df1a
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	85	48	129	48393fed1e4aa15f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	86	62	153	dfc0d7025c49df69
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	84	54	135	11ea847e7d65df1a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	84	54	134	7ead6951f0af0d1d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	85	48	129	48393fed1e4aa15f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	85	48	128	f93b8eb356d75421
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	86	62	153	dfc0d7025c49df69
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	86	62	153	679b64347200fc49
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	87	24	51	3b99c8835752d0e8
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	88	18	36	bbc98b1f44294ec2
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	89	8	13	20d568ba93a49964
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	90	33	82	5b13809ec676c35d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	90	33	82	5b13809ec676c35d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	90	33	80	890b6f98a8eb9ccd
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	91	33	89	4021ae15a719aaff
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	92	15	26	f62e6d66673d2d2d
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	93	40	91	26d0e3a5fe6f8de0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	94	31	80	9af6727ffd89ca8d
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	95	39	97	534c1eb52f2ed407
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	96	61	150	defaa77594a3c49b
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	94	31	80	9af6727ffd89ca8d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	94	31	80	b5aef2199cf4606d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	95	39	97	534c1eb52f2ed407
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	95	39	97	ece896bf6e3ca39a
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	96	61	150	defaa77594a3c49b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	96	61	150	05fbda414490b4ed
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	97	5	2	4d5a3942dfd1fd59
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	98	45	117	cd4021ca0c7401c7
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	99	52	135	304e9fb687dc13a8
-lattice 7^3 subsets (<= 300), unweighted	dcech	0	201	805	becdae71122423c7
-lattice 7^3 subsets (<= 300), unweighted	dcech	1	251	980	1c27ae5f61cdf5e5
-lattice 7^3 subsets (<= 300), unweighted	dcech	2	106	418	35ff6795451ea9a9
-lattice 7^3 subsets (<= 300), unweighted	dcech	3	132	519	d655c752ad47714c
-lattice 7^3 subsets (<= 300), unweighted	dcech	4	112	439	85ad0c9d52802acb
-lattice 7^3 subsets (<= 300), unweighted	dcech	5	251	999	0c14ed855ce9889d
-lattice 7^3 subsets (<= 300), unweighted	dcech	6	58	228	a2d80b0a479fa157
-lattice 7^3 subsets (<= 300), unweighted	dcech	7	271	1060	34cc4f8161881391
-lattice 7^3 subsets (<= 300), unweighted	dcech	8	100	403	fd2ebef1a98cc448
-lattice 7^3 subsets (<= 300), unweighted	dcech	9	188	757	416eff9fdcfd6d08
-lattice 7^3 subsets (<= 300), unweighted	dcech	10	135	556	530e7d5f16a8a1e7
-lattice 7^3 subsets (<= 300), unweighted	dcech	11	102	418	9a52ddccb90afa6a
-lattice 7^3 subsets (<= 300), unweighted	dcech	12	127	493	88f281a8c30a243a
-lattice 7^3 subsets (<= 300), unweighted	dcech	13	153	618	a138fe90465990a8
-lattice 7^3 subsets (<= 300), unweighted	dcech	14	294	1116	add22234f4d95bcd
-lattice 7^3 subsets (<= 300), unweighted	dcech	15	135	522	724a30f5a83a80df
-lattice 7^3 subsets (<= 300), unweighted	dcech	16	242	939	ca7ce789b9791fe2
-lattice 7^3 subsets (<= 300), unweighted	dcech	17	198	760	e4fdcb0e56da2678
-lattice 7^3 subsets (<= 300), unweighted	dcech	18	60	237	d8862b667582f32d
-lattice 7^3 subsets (<= 300), unweighted	dcech	19	131	507	e78e27860cf53570
-lattice 7^3 subsets (<= 300), unweighted	dcech	20	239	961	329d6425b3c887f1
-lattice 7^3 subsets (<= 300), unweighted	dcech	21	125	488	14c3bf289d8b3187
-lattice 7^3 subsets (<= 300), unweighted	dcech	22	78	312	056644fd9e4d0e80
-lattice 7^3 subsets (<= 300), unweighted	dcech	23	214	882	f34ef674295068f2
-lattice 7^3 subsets (<= 300), unweighted	dcech	24	61	244	1a5dde214a382145
-lattice 7^3 subsets (<= 300), weighted	dcech	0	196	776	0b5df0e3d143baef
-lattice 7^3 subsets (<= 300), weighted	dcech	1	77	285	20430c2cdb5d436c
-lattice 7^3 subsets (<= 300), weighted	dcech	2	293	1120	afa1c58f10620bb7
-lattice 7^3 subsets (<= 300), weighted	dcech	3	89	355	8cccec6e6b1666b7
-lattice 7^3 subsets (<= 300), weighted	dcech	4	74	302	616ecfb1a809c301
-lattice 7^3 subsets (<= 300), weighted	dcech	5	127	493	cc14cb9c7893c599
-lattice 7^3 subsets (<= 300), weighted	dcech	6	221	879	c7e1131c57be5002
-lattice 7^3 subsets (<= 300), weighted	dcech	7	183	723	35c3995602b994bc
-lattice 7^3 subsets (<= 300), weighted	dcech	8	190	805	91629aab8e728216
-lattice 7^3 subsets (<= 300), weighted	dcech	9	122	490	4c6cdac53c6c8b0e
-lattice 7^3 subsets (<= 300), weighted	dcech	10	67	283	ed367b1fa184a54a
-lattice 7^3 subsets (<= 300), weighted	dcech	11	181	712	b3f1c7fce2954cee
-lattice 7^3 subsets (<= 300), weighted	dcech	12	108	437	c23815fc240a6df2
-lattice 7^3 subsets (<= 300), weighted	dcech	13	268	1058	2c8b299433e9dfdd
-lattice 7^3 subsets (<= 300), weighted	dcech	14	259	985	61b7647d1b6f6bbf
-lattice 7^3 subsets (<= 300), weighted	dcech	15	296	1139	091b97ab10f499f8
-lattice 7^3 subsets (<= 300), weighted	dcech	16	150	571	bfdecc73ab62bcf3
-lattice 7^3 subsets (<= 300), weighted	dcech	17	100	419	7d445d3a6a01ad3e
-lattice 7^3 subsets (<= 300), weighted	dcech	18	167	647	6f39491d774fdbd5
-lattice 7^3 subsets (<= 300), weighted	dcech	19	153	610	f1744155bce7033a
-lattice 7^3 subsets (<= 300), weighted	dcech	20	229	884	3d643311e3f7895f
-lattice 7^3 subsets (<= 300), weighted	dcech	21	157	653	e11c8356dae54e6f
-lattice 7^3 subsets (<= 300), weighted	dcech	22	211	859	f3b6737ad88c66ae
-lattice 7^3 subsets (<= 300), weighted	dcech	23	129	514	83e83df1eff2ee54
-lattice 7^3 subsets (<= 300), weighted	dcech	24	54	193	27753617159f4572
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	98	45	117	cd4021ca0c7401c7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	98	45	118	c6276a0cc83986a5
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	99	52	135	304e9fb687dc13a8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	dcech	99	52	135	ecd4204ff43a2e28
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	0	201	805	becdae71122423c7
+lattice 7^3 subsets (<= 300), unweighted	dcech	0	201	798	c9a07a0af60a954d
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	1	251	980	1c27ae5f61cdf5e5
+lattice 7^3 subsets (<= 300), unweighted	dcech	1	251	982	d5703ceb7581e607
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	2	106	418	35ff6795451ea9a9
+lattice 7^3 subsets (<= 300), unweighted	dcech	2	106	410	c0fd06b5dde97efb
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	3	132	519	d655c752ad47714c
+lattice 7^3 subsets (<= 300), unweighted	dcech	3	132	515	2b9860894eda8edb
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	4	112	439	85ad0c9d52802acb
+lattice 7^3 subsets (<= 300), unweighted	dcech	4	112	432	7e4aee6da3d9aafe
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	5	251	999	0c14ed855ce9889d
+lattice 7^3 subsets (<= 300), unweighted	dcech	5	251	1001	6a5743338d8a27ad
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	6	58	228	a2d80b0a479fa157
+lattice 7^3 subsets (<= 300), unweighted	dcech	6	58	227	44941c9f855524c0
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	7	271	1060	34cc4f8161881391
+lattice 7^3 subsets (<= 300), unweighted	dcech	7	271	1046	e6a94c50c1133b30
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	8	100	403	fd2ebef1a98cc448
+lattice 7^3 subsets (<= 300), unweighted	dcech	8	100	405	875419716edcad95
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	9	188	757	416eff9fdcfd6d08
+lattice 7^3 subsets (<= 300), unweighted	dcech	9	188	753	fd67c0d96206fe3e
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	10	135	556	530e7d5f16a8a1e7
+lattice 7^3 subsets (<= 300), unweighted	dcech	10	135	554	939775adb7bac913
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	11	102	418	9a52ddccb90afa6a
+lattice 7^3 subsets (<= 300), unweighted	dcech	11	102	411	850975277931d5ed
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	12	127	493	88f281a8c30a243a
+lattice 7^3 subsets (<= 300), unweighted	dcech	12	127	487	5ca9cef8032273db
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	13	153	618	a138fe90465990a8
+lattice 7^3 subsets (<= 300), unweighted	dcech	13	153	604	86c452983358766e
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	14	294	1116	add22234f4d95bcd
+lattice 7^3 subsets (<= 300), unweighted	dcech	14	294	1122	9c6d66761e7d8684
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	15	135	522	724a30f5a83a80df
+lattice 7^3 subsets (<= 300), unweighted	dcech	15	135	515	59533f57aa025c2d
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	16	242	939	ca7ce789b9791fe2
+lattice 7^3 subsets (<= 300), unweighted	dcech	16	242	926	597b289a26a1aa91
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	17	198	760	e4fdcb0e56da2678
+lattice 7^3 subsets (<= 300), unweighted	dcech	17	198	751	635676f371f0439a
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	18	60	237	d8862b667582f32d
+lattice 7^3 subsets (<= 300), unweighted	dcech	18	60	230	8c6173cafbb048f2
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	19	131	507	e78e27860cf53570
+lattice 7^3 subsets (<= 300), unweighted	dcech	19	131	505	7875a9ca1996a9e2
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	20	239	961	329d6425b3c887f1
+lattice 7^3 subsets (<= 300), unweighted	dcech	20	239	950	f006ea4c8c822500
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	21	125	488	14c3bf289d8b3187
+lattice 7^3 subsets (<= 300), unweighted	dcech	21	125	480	22661d2ad616b726
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	22	78	312	056644fd9e4d0e80
+lattice 7^3 subsets (<= 300), unweighted	dcech	22	78	311	3ca50797b19c1d30
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	23	214	882	f34ef674295068f2
+lattice 7^3 subsets (<= 300), unweighted	dcech	23	214	881	57c5f0e148800c9a
+# before lattice 7^3 subsets (<= 300), unweighted	dcech	24	61	244	1a5dde214a382145
+lattice 7^3 subsets (<= 300), unweighted	dcech	24	61	242	445943172bed740e
+# before lattice 7^3 subsets (<= 300), weighted	dcech	0	196	776	0b5df0e3d143baef
+lattice 7^3 subsets (<= 300), weighted	dcech	0	196	777	4b87a30ad77d9138
+# before lattice 7^3 subsets (<= 300), weighted	dcech	1	77	285	20430c2cdb5d436c
+lattice 7^3 subsets (<= 300), weighted	dcech	1	77	286	c19c111af41de7cc
+# before lattice 7^3 subsets (<= 300), weighted	dcech	2	293	1120	afa1c58f10620bb7
+lattice 7^3 subsets (<= 300), weighted	dcech	2	293	1118	7759f368e965e965
+# before lattice 7^3 subsets (<= 300), weighted	dcech	3	89	355	8cccec6e6b1666b7
+lattice 7^3 subsets (<= 300), weighted	dcech	3	89	357	715e37639254230d
+# before lattice 7^3 subsets (<= 300), weighted	dcech	4	74	302	616ecfb1a809c301
+lattice 7^3 subsets (<= 300), weighted	dcech	4	74	302	cf8d9a1e919ce181
+# before lattice 7^3 subsets (<= 300), weighted	dcech	5	127	493	cc14cb9c7893c599
+lattice 7^3 subsets (<= 300), weighted	dcech	5	127	491	a3f78210f38bb56f
+# before lattice 7^3 subsets (<= 300), weighted	dcech	6	221	879	c7e1131c57be5002
+lattice 7^3 subsets (<= 300), weighted	dcech	6	221	876	fe2a0469ae008629
+# before lattice 7^3 subsets (<= 300), weighted	dcech	7	183	723	35c3995602b994bc
+lattice 7^3 subsets (<= 300), weighted	dcech	7	183	724	094a6571b3b3e57a
+# before lattice 7^3 subsets (<= 300), weighted	dcech	8	190	805	91629aab8e728216
+lattice 7^3 subsets (<= 300), weighted	dcech	8	190	801	25d423ffe3c93898
+# before lattice 7^3 subsets (<= 300), weighted	dcech	9	122	490	4c6cdac53c6c8b0e
+lattice 7^3 subsets (<= 300), weighted	dcech	9	122	488	1d3babd491ba2c6f
+# before lattice 7^3 subsets (<= 300), weighted	dcech	10	67	283	ed367b1fa184a54a
+lattice 7^3 subsets (<= 300), weighted	dcech	10	67	283	3dd9ffeb3b10695a
+# before lattice 7^3 subsets (<= 300), weighted	dcech	11	181	712	b3f1c7fce2954cee
+lattice 7^3 subsets (<= 300), weighted	dcech	11	181	709	b9265db2d2bfc318
+# before lattice 7^3 subsets (<= 300), weighted	dcech	12	108	437	c23815fc240a6df2
+lattice 7^3 subsets (<= 300), weighted	dcech	12	108	437	7bc197ce7d623b67
+# before lattice 7^3 subsets (<= 300), weighted	dcech	13	268	1058	2c8b299433e9dfdd
+lattice 7^3 subsets (<= 300), weighted	dcech	13	268	1059	26a3bd59310b73ad
+# before lattice 7^3 subsets (<= 300), weighted	dcech	14	259	985	61b7647d1b6f6bbf
+lattice 7^3 subsets (<= 300), weighted	dcech	14	259	986	8a7a46bc2b38d092
+# before lattice 7^3 subsets (<= 300), weighted	dcech	15	296	1139	091b97ab10f499f8
+lattice 7^3 subsets (<= 300), weighted	dcech	15	296	1138	a760d1ef699d72c0
+# before lattice 7^3 subsets (<= 300), weighted	dcech	16	150	571	bfdecc73ab62bcf3
+lattice 7^3 subsets (<= 300), weighted	dcech	16	150	572	3a8f9122c9549913
+# before lattice 7^3 subsets (<= 300), weighted	dcech	17	100	419	7d445d3a6a01ad3e
+lattice 7^3 subsets (<= 300), weighted	dcech	17	100	418	aa8bcc82bdc919ae
+# before lattice 7^3 subsets (<= 300), weighted	dcech	18	167	647	6f39491d774fdbd5
+lattice 7^3 subsets (<= 300), weighted	dcech	18	167	648	7b46d22508b8b551
+# before lattice 7^3 subsets (<= 300), weighted	dcech	19	153	610	f1744155bce7033a
+lattice 7^3 subsets (<= 300), weighted	dcech	19	153	609	9a2d0680a27bbf8a
+# before lattice 7^3 subsets (<= 300), weighted	dcech	20	229	884	3d643311e3f7895f
+lattice 7^3 subsets (<= 300), weighted	dcech	20	229	883	e96d2948115f1855
+# before lattice 7^3 subsets (<= 300), weighted	dcech	21	157	653	e11c8356dae54e6f
+lattice 7^3 subsets (<= 300), weighted	dcech	21	157	654	8a6050711ac7005f
+# before lattice 7^3 subsets (<= 300), weighted	dcech	22	211	859	f3b6737ad88c66ae
+lattice 7^3 subsets (<= 300), weighted	dcech	22	211	853	7167bd4d8da6d960
+# before lattice 7^3 subsets (<= 300), weighted	dcech	23	129	514	83e83df1eff2ee54
+lattice 7^3 subsets (<= 300), weighted	dcech	23	129	515	7b9b375929f78e98
+# before lattice 7^3 subsets (<= 300), weighted	dcech	24	54	193	27753617159f4572
+lattice 7^3 subsets (<= 300), weighted	dcech	24	54	194	4c1e2235c869e862
 lattice 5^3 + 1e-13 jitter	dcech	0	96	494	78994134f75b2b5d
 lattice 5^3 + 1e-13 jitter	dcech	1	65	304	a709565588b1c879
-lattice 5^3 + 1e-13 jitter	dcech	2	124	695	6016188a94cd9568
-lattice 5^3 + 1e-13 jitter	dcech	3	101	514	502b6bae47f0b75c
-lattice 5^3 + 1e-13 jitter	dcech	4	85	419	0913d883dfe8cf03
-lattice 5^3 + 1e-13 jitter	dcech	5	123	692	c6e08fb748ab1c23
-lattice 5^3 + 1e-13 jitter	dcech	6	112	592	d749f36acec98d4b
+# before lattice 5^3 + 1e-13 jitter	dcech	2	124	695	6016188a94cd9568
+lattice 5^3 + 1e-13 jitter	dcech	2	124	698	8295ea5f6bb49cc8
+# before lattice 5^3 + 1e-13 jitter	dcech	3	101	514	502b6bae47f0b75c
+lattice 5^3 + 1e-13 jitter	dcech	3	101	515	32e757d7672dc27c
+# before lattice 5^3 + 1e-13 jitter	dcech	4	85	419	0913d883dfe8cf03
+lattice 5^3 + 1e-13 jitter	dcech	4	85	419	a08c5edd853d4173
+# before lattice 5^3 + 1e-13 jitter	dcech	5	123	692	c6e08fb748ab1c23
+lattice 5^3 + 1e-13 jitter	dcech	5	123	691	48591c6db8f12733
+# before lattice 5^3 + 1e-13 jitter	dcech	6	112	592	d749f36acec98d4b
+lattice 5^3 + 1e-13 jitter	dcech	6	112	592	6e2749f610cb4285
 lattice 5^3 + 1e-13 jitter	dcech	7	99	524	837e3a2687cf56b0
 lattice 5^3 + 1e-13 jitter	dcech	8	119	632	27f5656b48d92f1a
-lattice 5^3 + 1e-13 jitter	dcech	9	39	149	ff181692285dc42e
+# before lattice 5^3 + 1e-13 jitter	dcech	9	39	149	ff181692285dc42e
+lattice 5^3 + 1e-13 jitter	dcech	9	39	148	223313f905ebd26e
 lattice 5^3 + 1e-13 jitter	dcech	10	49	209	cb9ac68687306346
 lattice 5^3 + 1e-13 jitter	dcech	11	22	66	eda568c64a6f0478
-lattice 5^3 + 1e-13 jitter	dcech	12	81	404	7053757f3e213cd6
-lattice 5^3 + 1e-13 jitter	dcech	13	89	439	d75aab9cf1433d3a
-lattice 5^3 + 1e-13 jitter	dcech	14	125	697	efdb0e378f0ba0c3
+# before lattice 5^3 + 1e-13 jitter	dcech	12	81	404	7053757f3e213cd6
+lattice 5^3 + 1e-13 jitter	dcech	12	81	404	bb25ec2a6a876176
+# before lattice 5^3 + 1e-13 jitter	dcech	13	89	439	d75aab9cf1433d3a
+lattice 5^3 + 1e-13 jitter	dcech	13	89	438	0cc1cc2efcf31f1a
+# before lattice 5^3 + 1e-13 jitter	dcech	14	125	697	efdb0e378f0ba0c3
+lattice 5^3 + 1e-13 jitter	dcech	14	125	698	9cbe5d4844739523
 lattice 5^3 + 1e-13 jitter	dcech	15	33	117	a374abbffa88f51c
 lattice 5^3 + 1e-13 jitter	dcech	16	58	272	1173b087dadde3b5
 lattice 5^3 + 1e-13 jitter	dcech	17	32	126	ad150f2f3359664f
-lattice 5^3 + 1e-13 jitter	dcech	18	105	557	17efe37a96ae2299
+# before lattice 5^3 + 1e-13 jitter	dcech	18	105	557	17efe37a96ae2299
+lattice 5^3 + 1e-13 jitter	dcech	18	105	558	5c908a374df15beb
 lattice 5^3 + 1e-13 jitter	dcech	19	38	134	32572dbb1fb0b9a4
-lattice 5^3 + 1e-13 jitter	dcech	20	99	535	efb7a7485cc4bfed
-lattice 5^3 + 1e-13 jitter	dcech	21	94	471	3846727e240c972c
-lattice 5^3 + 1e-13 jitter	dcech	22	44	186	c5f7438e63fcd0b5
-lattice 5^3 + 1e-13 jitter	dcech	23	78	394	33cf8ff251d961ac
+# before lattice 5^3 + 1e-13 jitter	dcech	20	99	535	efb7a7485cc4bfed
+lattice 5^3 + 1e-13 jitter	dcech	20	99	534	d993a1447e5cb1dd
+# before lattice 5^3 + 1e-13 jitter	dcech	21	94	471	3846727e240c972c
+lattice 5^3 + 1e-13 jitter	dcech	21	94	471	1acfba17ec88a3ec
+# before lattice 5^3 + 1e-13 jitter	dcech	22	44	186	c5f7438e63fcd0b5
+lattice 5^3 + 1e-13 jitter	dcech	22	44	187	b8296b23c3d4cfb3
+# before lattice 5^3 + 1e-13 jitter	dcech	23	78	394	33cf8ff251d961ac
+lattice 5^3 + 1e-13 jitter	dcech	23	78	395	5d0897946c40a39c
 lattice 5^3 + 1e-13 jitter	dcech	24	93	450	0d618d3db81db2b7
 lattice 5^3 + 1e-13 jitter	dcech	25	110	597	91b60bfe00390e1f
-lattice 5^3 + 1e-13 jitter	dcech	26	122	653	3d05f627ed222fe5
-lattice 5^3 + 1e-13 jitter	dcech	27	93	464	fc534788d124eb07
-lattice 5^3 + 1e-13 jitter	dcech	28	56	260	9041b1f079798722
+# before lattice 5^3 + 1e-13 jitter	dcech	26	122	653	3d05f627ed222fe5
+lattice 5^3 + 1e-13 jitter	dcech	26	122	652	5e9a582e5ebb8ac5
+# before lattice 5^3 + 1e-13 jitter	dcech	27	93	464	fc534788d124eb07
+lattice 5^3 + 1e-13 jitter	dcech	27	93	465	bd832551b6f25627
+# before lattice 5^3 + 1e-13 jitter	dcech	28	56	260	9041b1f079798722
+lattice 5^3 + 1e-13 jitter	dcech	28	56	261	36128bca11181122
 lattice 5^3 + 1e-13 jitter	dcech	29	21	60	90977d0234a37a1e
-lattice 5^3 + 1e-13 jitter	dcech	30	115	596	d81773c9c6ca4f4a
+# before lattice 5^3 + 1e-13 jitter	dcech	30	115	596	d81773c9c6ca4f4a
+lattice 5^3 + 1e-13 jitter	dcech	30	115	596	1fafba29bccb198a
 lattice 5^3 + 1e-13 jitter	dcech	31	101	521	c77a61bd52537e54
 lattice 5^3 + 1e-13 jitter	dcech	32	39	159	f82ef6ca5a557468
 lattice 5^3 + 1e-13 jitter	dcech	33	76	367	551d3e8bde9076d0
 lattice 5^3 + 1e-13 jitter	dcech	34	40	157	c7b49b7866e7a06a
 lattice 5^3 + 1e-13 jitter	dcech	35	29	102	d6bc590cc20f2b15
-lattice 5^3 + 1e-13 jitter	dcech	36	83	404	bafe8c9890dcd082
+# before lattice 5^3 + 1e-13 jitter	dcech	36	83	404	bafe8c9890dcd082
+lattice 5^3 + 1e-13 jitter	dcech	36	83	402	136df87020af7ca2
 lattice 5^3 + 1e-13 jitter	dcech	37	103	544	84c5eb52cc7f7a73
-lattice 5^3 + 1e-13 jitter	dcech	38	54	246	adbb2134e4c04e90
+# before lattice 5^3 + 1e-13 jitter	dcech	38	54	246	adbb2134e4c04e90
+lattice 5^3 + 1e-13 jitter	dcech	38	54	247	49a641ab4a3a80d0
 lattice 5^3 + 1e-13 jitter	dcech	39	33	121	846b86f1bea69efb
-lattice 5^3 + 1e-13 jitter	dcech	40	98	509	bd9fc20fdb44aa08
-lattice 5^3 + 1e-13 jitter	dcech	41	91	470	e9b0c4441ebf7593
+# before lattice 5^3 + 1e-13 jitter	dcech	40	98	509	bd9fc20fdb44aa08
+lattice 5^3 + 1e-13 jitter	dcech	40	98	509	9a1f685313a7f868
+# before lattice 5^3 + 1e-13 jitter	dcech	41	91	470	e9b0c4441ebf7593
+lattice 5^3 + 1e-13 jitter	dcech	41	91	469	b515a78fbebf3463
 lattice 5^3 + 1e-13 jitter	dcech	42	97	513	5c7f6cdbb5e7e7c7
 lattice 5^3 + 1e-13 jitter	dcech	43	40	167	491586b4f1b57d1b
-lattice 5^3 + 1e-13 jitter	dcech	44	125	689	838312742760d8e4
+# before lattice 5^3 + 1e-13 jitter	dcech	44	125	689	838312742760d8e4
+lattice 5^3 + 1e-13 jitter	dcech	44	125	690	8afc508d5b4e6e0d
 lattice 5^3 + 1e-13 jitter	dcech	45	37	149	cb5d2f48930aee51
 lattice 5^3 + 1e-13 jitter	dcech	46	95	484	326dd9423965b1e9
 lattice 5^3 + 1e-13 jitter	dcech	47	34	122	6c59bdb3736ea02b
-lattice 5^3 + 1e-13 jitter	dcech	48	87	450	12c60f1646e120d8
+# before lattice 5^3 + 1e-13 jitter	dcech	48	87	450	12c60f1646e120d8
+lattice 5^3 + 1e-13 jitter	dcech	48	87	449	cda8b21a1bd0a938
 lattice 5^3 + 1e-13 jitter	dcech	49	28	106	a829f8c791f7a5a8
 uniform n <= 400, weights in [0, 0.02]	dcech	0	189	1046	f48a57e6d37649f4
 uniform n <= 400, weights in [0, 0.02]	dcech	1	247	1431	9bbbc1a52e547c43
@@ -349,302 +581,546 @@ uniform n <= 400, weights in [0, 0.02]	dcech	46	39	160	93aaa50cf5079e3a
 uniform n <= 400, weights in [0, 0.02]	dcech	47	82	410	78132773bcf4aa75
 uniform n <= 400, weights in [0, 0.02]	dcech	48	22	68	ff87d4924ccd4ff5
 uniform n <= 400, weights in [0, 0.02]	dcech	49	241	1307	fd78013bb04b533c
-order-2 sites of 8..20 points (weights <= 0)	kfold	0	190	399	1846961711defbb9
-order-2 sites of 8..20 points (weights <= 0)	kfold	1	36	90	a557999615f0e57e
-order-2 sites of 8..20 points (weights <= 0)	kfold	2	120	260	e54d6af16b81a598
-order-2 sites of 8..20 points (weights <= 0)	kfold	3	190	387	5032dfd7e1507622
-order-2 sites of 8..20 points (weights <= 0)	kfold	4	190	387	7e622b1c1fc4afc9
-order-2 sites of 8..20 points (weights <= 0)	kfold	5	171	376	5e2b6cd7817d0c15
-order-2 sites of 8..20 points (weights <= 0)	kfold	6	78	186	be14ff084fb6355b
-order-2 sites of 8..20 points (weights <= 0)	kfold	7	153	330	721f31e62b41a8fa
-order-2 sites of 8..20 points (weights <= 0)	kfold	8	55	150	e3dace7d8bd919e6
-order-2 sites of 8..20 points (weights <= 0)	kfold	9	190	372	20bade6438043028
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	0	190	399	1846961711defbb9
+order-2 sites of 8..20 points (weights <= 0)	kfold	0	190	399	23e77e5927181559
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	1	36	90	a557999615f0e57e
+order-2 sites of 8..20 points (weights <= 0)	kfold	1	36	90	1215b27509cf94de
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	2	120	260	e54d6af16b81a598
+order-2 sites of 8..20 points (weights <= 0)	kfold	2	120	260	ee7f964d10625c38
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	3	190	387	5032dfd7e1507622
+order-2 sites of 8..20 points (weights <= 0)	kfold	3	190	387	8b3188e106c18222
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	4	190	387	7e622b1c1fc4afc9
+order-2 sites of 8..20 points (weights <= 0)	kfold	4	190	387	6577b65a532fc689
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	5	171	376	5e2b6cd7817d0c15
+order-2 sites of 8..20 points (weights <= 0)	kfold	5	171	376	d0ad28128a672255
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	6	78	186	be14ff084fb6355b
+order-2 sites of 8..20 points (weights <= 0)	kfold	6	78	186	39f39bda4653159b
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	7	153	330	721f31e62b41a8fa
+order-2 sites of 8..20 points (weights <= 0)	kfold	7	153	330	7e1e645b15c1351a
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	8	55	150	e3dace7d8bd919e6
+order-2 sites of 8..20 points (weights <= 0)	kfold	8	55	150	5f7c0723fccb4046
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	9	190	372	20bade6438043028
+order-2 sites of 8..20 points (weights <= 0)	kfold	9	190	372	39ce58a33b6c23c8
 order-2 sites of 8..20 points (weights <= 0)	kfold	10	28	67	d429c3128fea3787
-order-2 sites of 8..20 points (weights <= 0)	kfold	11	171	361	8f394ae78369c686
-order-2 sites of 8..20 points (weights <= 0)	kfold	12	36	103	73e5b43ec8013a81
-order-2 sites of 8..20 points (weights <= 0)	kfold	13	105	203	10280885916e7cbe
-order-2 sites of 8..20 points (weights <= 0)	kfold	14	45	100	06551202ff79448a
-order-2 sites of 8..20 points (weights <= 0)	kfold	15	78	171	2df9b3483e4500d4
-order-2 sites of 8..20 points (weights <= 0)	kfold	16	136	274	ab78fba5cbc8bdee
-order-2 sites of 8..20 points (weights <= 0)	kfold	17	91	205	a6eb992819a27f80
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	11	171	361	8f394ae78369c686
+order-2 sites of 8..20 points (weights <= 0)	kfold	11	171	361	31c86c8c981b6586
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	12	36	103	73e5b43ec8013a81
+order-2 sites of 8..20 points (weights <= 0)	kfold	12	36	103	739dff6630315701
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	13	105	203	10280885916e7cbe
+order-2 sites of 8..20 points (weights <= 0)	kfold	13	105	203	c03c15d3083df43e
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	14	45	100	06551202ff79448a
+order-2 sites of 8..20 points (weights <= 0)	kfold	14	45	100	af1bd66488bc47aa
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	15	78	171	2df9b3483e4500d4
+order-2 sites of 8..20 points (weights <= 0)	kfold	15	78	171	5a8c20f6f1689b14
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	16	136	274	ab78fba5cbc8bdee
+order-2 sites of 8..20 points (weights <= 0)	kfold	16	136	274	fe8e3141bad8f6ee
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	17	91	205	a6eb992819a27f80
+order-2 sites of 8..20 points (weights <= 0)	kfold	17	91	205	9e8eb55026634e60
 order-2 sites of 8..20 points (weights <= 0)	kfold	18	36	66	7fcadaa51b13f59b
-order-2 sites of 8..20 points (weights <= 0)	kfold	19	105	244	928721795ebdef3a
-order-2 sites of 8..20 points (weights <= 0)	kfold	20	91	213	a9688b4236dc79c9
-order-2 sites of 8..20 points (weights <= 0)	kfold	21	91	250	7a4352f2ee9e426f
-order-2 sites of 8..20 points (weights <= 0)	kfold	22	136	282	d0e094462c92e25d
-order-2 sites of 8..20 points (weights <= 0)	kfold	23	120	233	6d3d676105b5037e
-order-2 sites of 8..20 points (weights <= 0)	kfold	24	136	271	74a45e8fa1dc9e04
-lattice 4^3 subsets, unweighted	alpha	0	45	118	8768e6d9037636cf
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	19	105	244	928721795ebdef3a
+order-2 sites of 8..20 points (weights <= 0)	kfold	19	105	244	3afbda83e20af75a
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	20	91	213	a9688b4236dc79c9
+order-2 sites of 8..20 points (weights <= 0)	kfold	20	91	213	c7b9d24526d4f909
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	21	91	250	7a4352f2ee9e426f
+order-2 sites of 8..20 points (weights <= 0)	kfold	21	91	250	effe3c145ecbcd2f
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	22	136	282	d0e094462c92e25d
+order-2 sites of 8..20 points (weights <= 0)	kfold	22	136	282	9acbaa60d58e115d
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	23	120	233	6d3d676105b5037e
+order-2 sites of 8..20 points (weights <= 0)	kfold	23	120	233	39a99db1408602be
+# before order-2 sites of 8..20 points (weights <= 0)	kfold	24	136	271	74a45e8fa1dc9e04
+order-2 sites of 8..20 points (weights <= 0)	kfold	24	136	271	1f97db6a356866a4
+# before lattice 4^3 subsets, unweighted	alpha	0	45	118	8768e6d9037636cf
+lattice 4^3 subsets, unweighted	alpha	0	45	119	3462394770adf446
 lattice 4^3 subsets, unweighted	alpha	1	14	26	ebdaecadfe0fa71e
-lattice 4^3 subsets, unweighted	alpha	2	36	87	e7c27e38d5bc24de
-lattice 4^3 subsets, unweighted	alpha	3	20	40	a086a17174af4e25
-lattice 4^3 subsets, unweighted	alpha	4	21	50	2ea4da81fea8eb93
-lattice 4^3 subsets, unweighted	alpha	5	38	98	47be802715073c4a
-lattice 4^3 subsets, unweighted	alpha	6	61	158	8b2cf95699638b53
-lattice 4^3 subsets, unweighted	alpha	7	54	135	7f2fcbb39fc70818
+# before lattice 4^3 subsets, unweighted	alpha	2	36	87	e7c27e38d5bc24de
+lattice 4^3 subsets, unweighted	alpha	2	36	86	90ab402c36d99e9f
+# before lattice 4^3 subsets, unweighted	alpha	3	20	40	a086a17174af4e25
+lattice 4^3 subsets, unweighted	alpha	3	20	41	f0e8953fe8e58bda
+# before lattice 4^3 subsets, unweighted	alpha	4	21	50	2ea4da81fea8eb93
+lattice 4^3 subsets, unweighted	alpha	4	21	50	c10d018571500713
+# before lattice 4^3 subsets, unweighted	alpha	5	38	98	47be802715073c4a
+lattice 4^3 subsets, unweighted	alpha	5	38	100	7c410f5682b72060
+# before lattice 4^3 subsets, unweighted	alpha	6	61	158	8b2cf95699638b53
+lattice 4^3 subsets, unweighted	alpha	6	61	158	17a2fbf1ecdf19f0
+# before lattice 4^3 subsets, unweighted	alpha	7	54	135	7f2fcbb39fc70818
+lattice 4^3 subsets, unweighted	alpha	7	54	135	3e211aab8d98b1b3
 lattice 4^3 subsets, unweighted	alpha	8	7	8	d17432316d67ebc7
-lattice 4^3 subsets, unweighted	alpha	9	36	93	aea6c8cf95f25584
+# before lattice 4^3 subsets, unweighted	alpha	9	36	93	aea6c8cf95f25584
+lattice 4^3 subsets, unweighted	alpha	9	36	93	58a76afe4990394e
 lattice 4^3 subsets, unweighted	alpha	10	7	8	40e7f77304ab0ef2
-lattice 4^3 subsets, unweighted	alpha	11	30	72	cba4ad21e079fc4f
-lattice 4^3 subsets, unweighted	alpha	12	56	150	6baaf9c1b6763a5b
-lattice 4^3 subsets, unweighted	alpha	13	15	37	27d0c3a19619beb3
+# before lattice 4^3 subsets, unweighted	alpha	11	30	72	cba4ad21e079fc4f
+lattice 4^3 subsets, unweighted	alpha	11	30	72	e97b2d1b727b1b2e
+# before lattice 4^3 subsets, unweighted	alpha	12	56	150	6baaf9c1b6763a5b
+lattice 4^3 subsets, unweighted	alpha	12	56	152	fcf6d8779c4c36af
+# before lattice 4^3 subsets, unweighted	alpha	13	15	37	27d0c3a19619beb3
+lattice 4^3 subsets, unweighted	alpha	13	15	36	45888896a786c333
 lattice 4^3 subsets, unweighted	alpha	14	5	2	cb7de74cba01d302
-lattice 4^3 subsets, unweighted	alpha	15	31	82	83f51d9f8f33cd06
-lattice 4^3 subsets, unweighted	alpha	16	38	99	8ba5e499d960dec0
+# before lattice 4^3 subsets, unweighted	alpha	15	31	82	83f51d9f8f33cd06
+lattice 4^3 subsets, unweighted	alpha	15	31	81	1fb1a46f954fa177
+# before lattice 4^3 subsets, unweighted	alpha	16	38	99	8ba5e499d960dec0
+lattice 4^3 subsets, unweighted	alpha	16	38	102	b0e1e513cbd65e26
 lattice 4^3 subsets, unweighted	alpha	17	4	0	b5d0e0774c7d7499
-lattice 4^3 subsets, unweighted	alpha	18	49	127	a71be01936d56dd1
-lattice 4^3 subsets, unweighted	alpha	19	15	30	ada5d9bd51520069
-lattice 4^3 subsets, unweighted	alpha	20	24	60	17e2b367727ed9cd
-lattice 4^3 subsets, unweighted	alpha	21	46	113	357dc5c275d8a180
-lattice 4^3 subsets, unweighted	alpha	22	36	91	5e86f6bfdf071730
-lattice 4^3 subsets, unweighted	alpha	23	29	68	74d5b7b2abd9d535
-lattice 4^3 subsets, unweighted	alpha	24	60	149	b96c6e2970f7d4db
-lattice 4^3 subsets, unweighted	alpha	25	8	8	d6fcf6bacffdf0a4
-lattice 4^3 subsets, unweighted	alpha	26	19	45	73371e6a922aa7cb
-lattice 4^3 subsets, unweighted	alpha	27	47	124	0651ad52c314a3d7
-lattice 4^3 subsets, unweighted	alpha	28	61	151	608449605d134579
-lattice 4^3 subsets, unweighted	alpha	29	57	143	5bf6cfe4fbead110
-lattice 4^3 subsets, unweighted	alpha	30	46	124	ca147c82d08312cd
-lattice 4^3 subsets, unweighted	alpha	31	46	107	565b094c9f660c96
-lattice 4^3 subsets, unweighted	alpha	32	29	75	d40ff9144548d2a6
+# before lattice 4^3 subsets, unweighted	alpha	18	49	127	a71be01936d56dd1
+lattice 4^3 subsets, unweighted	alpha	18	49	127	3a8097c297647794
+# before lattice 4^3 subsets, unweighted	alpha	19	15	30	ada5d9bd51520069
+lattice 4^3 subsets, unweighted	alpha	19	15	32	b30c3bfcf3489781
+# before lattice 4^3 subsets, unweighted	alpha	20	24	60	17e2b367727ed9cd
+lattice 4^3 subsets, unweighted	alpha	20	24	65	d0bfe538bbef326e
+# before lattice 4^3 subsets, unweighted	alpha	21	46	113	357dc5c275d8a180
+lattice 4^3 subsets, unweighted	alpha	21	46	115	bd4adb036d3db6ba
+# before lattice 4^3 subsets, unweighted	alpha	22	36	91	5e86f6bfdf071730
+lattice 4^3 subsets, unweighted	alpha	22	36	90	76271f1c212be690
+# before lattice 4^3 subsets, unweighted	alpha	23	29	68	74d5b7b2abd9d535
+lattice 4^3 subsets, unweighted	alpha	23	29	67	80d3bde70e1b87b7
+# before lattice 4^3 subsets, unweighted	alpha	24	60	149	b96c6e2970f7d4db
+lattice 4^3 subsets, unweighted	alpha	24	60	152	566ae9e9f851564a
+# before lattice 4^3 subsets, unweighted	alpha	25	8	8	d6fcf6bacffdf0a4
+lattice 4^3 subsets, unweighted	alpha	25	8	9	6ac1afc4bb41de14
+# before lattice 4^3 subsets, unweighted	alpha	26	19	45	73371e6a922aa7cb
+lattice 4^3 subsets, unweighted	alpha	26	19	44	71fab693228fb3fc
+# before lattice 4^3 subsets, unweighted	alpha	27	47	124	0651ad52c314a3d7
+lattice 4^3 subsets, unweighted	alpha	27	47	125	2b019f80985f12ec
+# before lattice 4^3 subsets, unweighted	alpha	28	61	151	608449605d134579
+lattice 4^3 subsets, unweighted	alpha	28	61	155	e2dc2570762512b9
+# before lattice 4^3 subsets, unweighted	alpha	29	57	143	5bf6cfe4fbead110
+lattice 4^3 subsets, unweighted	alpha	29	57	149	d6e53cd240a04753
+# before lattice 4^3 subsets, unweighted	alpha	30	46	124	ca147c82d08312cd
+lattice 4^3 subsets, unweighted	alpha	30	46	123	98e930a8e8b02807
+# before lattice 4^3 subsets, unweighted	alpha	31	46	107	565b094c9f660c96
+lattice 4^3 subsets, unweighted	alpha	31	46	108	7a07bd303674e5ca
+# before lattice 4^3 subsets, unweighted	alpha	32	29	75	d40ff9144548d2a6
+lattice 4^3 subsets, unweighted	alpha	32	29	77	f8c1040f84982a8e
 lattice 4^3 subsets, unweighted	alpha	33	7	6	53c2186d0c77a14b
-lattice 4^3 subsets, unweighted	alpha	34	49	131	298b2addb1245d85
-lattice 4^3 subsets, unweighted	alpha	35	41	105	3e18d7d8f50d089a
-lattice 4^3 subsets, unweighted	alpha	36	62	158	3889a7ac4e984c0e
-lattice 4^3 subsets, unweighted	alpha	37	38	95	db8975633a84cb84
+# before lattice 4^3 subsets, unweighted	alpha	34	49	131	298b2addb1245d85
+lattice 4^3 subsets, unweighted	alpha	34	49	132	3a743b47072402cb
+# before lattice 4^3 subsets, unweighted	alpha	35	41	105	3e18d7d8f50d089a
+lattice 4^3 subsets, unweighted	alpha	35	41	106	1c76c7a954ddf284
+# before lattice 4^3 subsets, unweighted	alpha	36	62	158	3889a7ac4e984c0e
+lattice 4^3 subsets, unweighted	alpha	36	62	159	e8aaffbccdfc304b
+# before lattice 4^3 subsets, unweighted	alpha	37	38	95	db8975633a84cb84
+lattice 4^3 subsets, unweighted	alpha	37	38	92	145f05769898aeef
 lattice 4^3 subsets, unweighted	alpha	38	5	3	c18de3a851f91e36
-lattice 4^3 subsets, unweighted	alpha	39	5	2	bd68dec89367a896
-lattice 4^3 subsets, unweighted	alpha	40	58	147	36675cd6865ce11a
-lattice 4^3 subsets, unweighted	alpha	41	49	119	1495d72e9a1cf4c3
-lattice 4^3 subsets, unweighted	alpha	42	33	87	88a6017c4181da1d
-lattice 4^3 subsets, unweighted	alpha	43	54	139	e2787761f11b3ff5
-lattice 4^3 subsets, unweighted	alpha	44	40	103	d4e7645062344902
-lattice 4^3 subsets, unweighted	alpha	45	22	49	43090d161aed4844
-lattice 4^3 subsets, unweighted	alpha	46	46	118	e1a53d764da440ce
-lattice 4^3 subsets, unweighted	alpha	47	19	39	5a543acdd10fd81e
-lattice 4^3 subsets, unweighted	alpha	48	21	46	03ed4fc85dcdec90
-lattice 4^3 subsets, unweighted	alpha	49	38	107	3786d279fd499341
-lattice 4^3 subsets, unweighted	alpha	50	51	133	a7b841dc032051d6
-lattice 4^3 subsets, unweighted	alpha	51	41	118	0af7629208a8195f
-lattice 4^3 subsets, unweighted	alpha	52	31	74	ad82d5a9bdedc0df
-lattice 4^3 subsets, unweighted	alpha	53	10	13	34c76632154eb34c
+# before lattice 4^3 subsets, unweighted	alpha	39	5	2	bd68dec89367a896
+lattice 4^3 subsets, unweighted	alpha	39	5	2	ccac38d383a5a56c
+# before lattice 4^3 subsets, unweighted	alpha	40	58	147	36675cd6865ce11a
+lattice 4^3 subsets, unweighted	alpha	40	58	150	a550498b01509204
+# before lattice 4^3 subsets, unweighted	alpha	41	49	119	1495d72e9a1cf4c3
+lattice 4^3 subsets, unweighted	alpha	41	49	122	eb9d6decf905561a
+# before lattice 4^3 subsets, unweighted	alpha	42	33	87	88a6017c4181da1d
+lattice 4^3 subsets, unweighted	alpha	42	33	89	915a94c8fdd5c6a0
+# before lattice 4^3 subsets, unweighted	alpha	43	54	139	e2787761f11b3ff5
+lattice 4^3 subsets, unweighted	alpha	43	54	142	7766d7b95a5033ac
+# before lattice 4^3 subsets, unweighted	alpha	44	40	103	d4e7645062344902
+lattice 4^3 subsets, unweighted	alpha	44	40	103	0042410cc6b31c03
+# before lattice 4^3 subsets, unweighted	alpha	45	22	49	43090d161aed4844
+lattice 4^3 subsets, unweighted	alpha	45	22	52	a64da4420e8670bb
+# before lattice 4^3 subsets, unweighted	alpha	46	46	118	e1a53d764da440ce
+lattice 4^3 subsets, unweighted	alpha	46	46	118	f80b891b75c63dec
+# before lattice 4^3 subsets, unweighted	alpha	47	19	39	5a543acdd10fd81e
+lattice 4^3 subsets, unweighted	alpha	47	19	39	b618ac8d6ce73bc2
+# before lattice 4^3 subsets, unweighted	alpha	48	21	46	03ed4fc85dcdec90
+lattice 4^3 subsets, unweighted	alpha	48	21	50	04aecd2ae782f60f
+# before lattice 4^3 subsets, unweighted	alpha	49	38	107	3786d279fd499341
+lattice 4^3 subsets, unweighted	alpha	49	38	105	75a1330cee320e8d
+# before lattice 4^3 subsets, unweighted	alpha	50	51	133	a7b841dc032051d6
+lattice 4^3 subsets, unweighted	alpha	50	51	139	03e693a5ed1d8afa
+# before lattice 4^3 subsets, unweighted	alpha	51	41	118	0af7629208a8195f
+lattice 4^3 subsets, unweighted	alpha	51	41	120	2aacbb6e6169e05d
+# before lattice 4^3 subsets, unweighted	alpha	52	31	74	ad82d5a9bdedc0df
+lattice 4^3 subsets, unweighted	alpha	52	31	75	8ae81be56d7d13a7
+# before lattice 4^3 subsets, unweighted	alpha	53	10	13	34c76632154eb34c
+lattice 4^3 subsets, unweighted	alpha	53	10	14	569442dfd427717c
 lattice 4^3 subsets, unweighted	alpha	54	7	8	fd0d904ccabd4161
-lattice 4^3 subsets, unweighted	alpha	55	46	120	22adcf73277b6c31
-lattice 4^3 subsets, unweighted	alpha	56	23	48	9213462e8eec4455
-lattice 4^3 subsets, unweighted	alpha	57	56	142	0b0b425e604bbcf2
-lattice 4^3 subsets, unweighted	alpha	58	38	99	8e99f771427cb0df
-lattice 4^3 subsets, unweighted	alpha	59	54	126	60a3b61999778737
-lattice 4^3 subsets, unweighted	alpha	60	35	94	3bbaee81fa6d083d
-lattice 4^3 subsets, unweighted	alpha	61	53	137	58df814ea9469f74
-lattice 4^3 subsets, unweighted	alpha	62	21	52	cbd30ff27d01ab71
-lattice 4^3 subsets, unweighted	alpha	63	12	18	9f3562ca089ea4d4
-lattice 4^3 subsets, unweighted	alpha	64	56	136	f8009896632550fd
-lattice 4^3 subsets, unweighted	alpha	65	44	117	ae78e94c0b064b21
-lattice 4^3 subsets, unweighted	alpha	66	41	113	43e53c0ee447db20
+# before lattice 4^3 subsets, unweighted	alpha	55	46	120	22adcf73277b6c31
+lattice 4^3 subsets, unweighted	alpha	55	46	119	588591d621e62012
+# before lattice 4^3 subsets, unweighted	alpha	56	23	48	9213462e8eec4455
+lattice 4^3 subsets, unweighted	alpha	56	23	48	c396350a68b3d27c
+# before lattice 4^3 subsets, unweighted	alpha	57	56	142	0b0b425e604bbcf2
+lattice 4^3 subsets, unweighted	alpha	57	56	143	a37e001e90bb2745
+# before lattice 4^3 subsets, unweighted	alpha	58	38	99	8e99f771427cb0df
+lattice 4^3 subsets, unweighted	alpha	58	38	99	8ad9d1750217d71a
+# before lattice 4^3 subsets, unweighted	alpha	59	54	126	60a3b61999778737
+lattice 4^3 subsets, unweighted	alpha	59	54	129	f6dfbe2e769add8f
+# before lattice 4^3 subsets, unweighted	alpha	60	35	94	3bbaee81fa6d083d
+lattice 4^3 subsets, unweighted	alpha	60	35	95	ade97a32ddb1ae08
+# before lattice 4^3 subsets, unweighted	alpha	61	53	137	58df814ea9469f74
+lattice 4^3 subsets, unweighted	alpha	61	53	139	e7d16df7fcb75639
+# before lattice 4^3 subsets, unweighted	alpha	62	21	52	cbd30ff27d01ab71
+lattice 4^3 subsets, unweighted	alpha	62	21	53	96922f57861e3285
+# before lattice 4^3 subsets, unweighted	alpha	63	12	18	9f3562ca089ea4d4
+lattice 4^3 subsets, unweighted	alpha	63	12	18	8cfb6ae950826224
+# before lattice 4^3 subsets, unweighted	alpha	64	56	136	f8009896632550fd
+lattice 4^3 subsets, unweighted	alpha	64	56	139	d373a123ca2ca1d9
+# before lattice 4^3 subsets, unweighted	alpha	65	44	117	ae78e94c0b064b21
+lattice 4^3 subsets, unweighted	alpha	65	44	121	d20baf6937994840
+# before lattice 4^3 subsets, unweighted	alpha	66	41	113	43e53c0ee447db20
+lattice 4^3 subsets, unweighted	alpha	66	41	113	f914ab375c9ed6e1
 lattice 4^3 subsets, unweighted	alpha	67	14	24	96982ae26b635202
-lattice 4^3 subsets, unweighted	alpha	68	42	103	122448218158aa69
-lattice 4^3 subsets, unweighted	alpha	69	22	58	1346e606d9b13d13
-lattice 4^3 subsets, unweighted	alpha	70	59	143	d61789ff08b38f1f
-lattice 4^3 subsets, unweighted	alpha	71	61	157	6407be43d4b323c8
-lattice 4^3 subsets, unweighted	alpha	72	24	52	4f8bdf94076d8aba
-lattice 4^3 subsets, unweighted	alpha	73	20	44	da0c7cfe8142a889
-lattice 4^3 subsets, unweighted	alpha	74	26	64	7b00b419b9e41945
-lattice 4^3 subsets, unweighted	alpha	75	56	148	6b6358cf1106add1
-lattice 4^3 subsets, unweighted	alpha	76	14	25	b4bc3c9beecc2829
-lattice 4^3 subsets, unweighted	alpha	77	25	66	27db564178b42de8
-lattice 4^3 subsets, unweighted	alpha	78	45	115	c82a0230c0819445
-lattice 4^3 subsets, unweighted	alpha	79	31	77	15848fed8bc853f8
-lattice 4^3 subsets, unweighted	alpha	80	12	25	c1f3444663e4dc4a
-lattice 4^3 subsets, unweighted	alpha	81	6	6	a896a45bd1c43242
-lattice 4^3 subsets, unweighted	alpha	82	33	86	8e7d76741a43c9b6
-lattice 4^3 subsets, unweighted	alpha	83	29	73	8901f9a17a759b08
-lattice 4^3 subsets, unweighted	alpha	84	56	142	9c3b7f2dcec530db
-lattice 4^3 subsets, unweighted	alpha	85	16	34	c8a11f4905c02504
-lattice 4^3 subsets, unweighted	alpha	86	30	80	6481d3c60ba5acf0
-lattice 4^3 subsets, unweighted	alpha	87	55	144	68dc09b63ac5ce74
-lattice 4^3 subsets, unweighted	alpha	88	22	49	2895048c882c2621
-lattice 4^3 subsets, unweighted	alpha	89	42	115	1f8fc9cd4673e301
-lattice 4^3 subsets, unweighted	alpha	90	47	125	17271a9e8100c47a
-lattice 4^3 subsets, unweighted	alpha	91	51	141	ea0829032ae6c691
-lattice 4^3 subsets, unweighted	alpha	92	32	89	434b6da0ddc5a47b
+# before lattice 4^3 subsets, unweighted	alpha	68	42	103	122448218158aa69
+lattice 4^3 subsets, unweighted	alpha	68	42	104	28989f545558ec09
+# before lattice 4^3 subsets, unweighted	alpha	69	22	58	1346e606d9b13d13
+lattice 4^3 subsets, unweighted	alpha	69	22	59	c6f8bd9659d27499
+# before lattice 4^3 subsets, unweighted	alpha	70	59	143	d61789ff08b38f1f
+lattice 4^3 subsets, unweighted	alpha	70	59	146	1f3d90fea9f52967
+# before lattice 4^3 subsets, unweighted	alpha	71	61	157	6407be43d4b323c8
+lattice 4^3 subsets, unweighted	alpha	71	61	157	676b347fc18b4f23
+# before lattice 4^3 subsets, unweighted	alpha	72	24	52	4f8bdf94076d8aba
+lattice 4^3 subsets, unweighted	alpha	72	24	53	6568f920637d665e
+# before lattice 4^3 subsets, unweighted	alpha	73	20	44	da0c7cfe8142a889
+lattice 4^3 subsets, unweighted	alpha	73	20	43	60fc5404d156ce30
+# before lattice 4^3 subsets, unweighted	alpha	74	26	64	7b00b419b9e41945
+lattice 4^3 subsets, unweighted	alpha	74	26	65	53714e0a9b45f2c5
+# before lattice 4^3 subsets, unweighted	alpha	75	56	148	6b6358cf1106add1
+lattice 4^3 subsets, unweighted	alpha	75	56	150	2d3389649b69cf1a
+# before lattice 4^3 subsets, unweighted	alpha	76	14	25	b4bc3c9beecc2829
+lattice 4^3 subsets, unweighted	alpha	76	14	26	48961a8d77ccfbf4
+# before lattice 4^3 subsets, unweighted	alpha	77	25	66	27db564178b42de8
+lattice 4^3 subsets, unweighted	alpha	77	25	68	1bffd81a69e600c8
+# before lattice 4^3 subsets, unweighted	alpha	78	45	115	c82a0230c0819445
+lattice 4^3 subsets, unweighted	alpha	78	45	117	24d5a0ca35d95551
+# before lattice 4^3 subsets, unweighted	alpha	79	31	77	15848fed8bc853f8
+lattice 4^3 subsets, unweighted	alpha	79	31	76	e6c7d19a8c73ae44
+# before lattice 4^3 subsets, unweighted	alpha	80	12	25	c1f3444663e4dc4a
+lattice 4^3 subsets, unweighted	alpha	80	12	25	75d92c033788239a
+# before lattice 4^3 subsets, unweighted	alpha	81	6	6	a896a45bd1c43242
+lattice 4^3 subsets, unweighted	alpha	81	6	5	6a0db981f710c31d
+# before lattice 4^3 subsets, unweighted	alpha	82	33	86	8e7d76741a43c9b6
+lattice 4^3 subsets, unweighted	alpha	82	33	88	dfb8eaef0baf2db9
+# before lattice 4^3 subsets, unweighted	alpha	83	29	73	8901f9a17a759b08
+lattice 4^3 subsets, unweighted	alpha	83	29	75	21ffcb9adaf93e3c
+# before lattice 4^3 subsets, unweighted	alpha	84	56	142	9c3b7f2dcec530db
+lattice 4^3 subsets, unweighted	alpha	84	56	144	3d78fdb67b19d97b
+# before lattice 4^3 subsets, unweighted	alpha	85	16	34	c8a11f4905c02504
+lattice 4^3 subsets, unweighted	alpha	85	16	35	132c6edb4362a8fd
+# before lattice 4^3 subsets, unweighted	alpha	86	30	80	6481d3c60ba5acf0
+lattice 4^3 subsets, unweighted	alpha	86	30	81	76426c6fec6e088c
+# before lattice 4^3 subsets, unweighted	alpha	87	55	144	68dc09b63ac5ce74
+lattice 4^3 subsets, unweighted	alpha	87	55	145	8298f12878cf0341
+# before lattice 4^3 subsets, unweighted	alpha	88	22	49	2895048c882c2621
+lattice 4^3 subsets, unweighted	alpha	88	22	49	e2bb96f451478b40
+# before lattice 4^3 subsets, unweighted	alpha	89	42	115	1f8fc9cd4673e301
+lattice 4^3 subsets, unweighted	alpha	89	42	116	aa33151c48e6b97b
+# before lattice 4^3 subsets, unweighted	alpha	90	47	125	17271a9e8100c47a
+lattice 4^3 subsets, unweighted	alpha	90	47	125	a5ba33da0f7d412f
+# before lattice 4^3 subsets, unweighted	alpha	91	51	141	ea0829032ae6c691
+lattice 4^3 subsets, unweighted	alpha	91	51	139	f4568514ae2d7435
+# before lattice 4^3 subsets, unweighted	alpha	92	32	89	434b6da0ddc5a47b
+lattice 4^3 subsets, unweighted	alpha	92	32	91	fd4e48f64153b2ec
 lattice 4^3 subsets, unweighted	alpha	93	11	17	1234b36e04980dbe
-lattice 4^3 subsets, unweighted	alpha	94	30	78	928378220443a616
-lattice 4^3 subsets, unweighted	alpha	95	26	74	909ad7c90f6f96b1
-lattice 4^3 subsets, unweighted	alpha	96	50	112	cb26b246566fb525
-lattice 4^3 subsets, unweighted	alpha	97	17	35	9689e0425afbe083
-lattice 4^3 subsets, unweighted	alpha	98	37	91	ca95c74fe09e7520
-lattice 4^3 subsets, unweighted	alpha	99	35	82	df66abf67767e72c
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	0	24	66	480978aef2185e8b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	1	25	58	029451bf45a008b8
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	2	40	107	ddc9502db50aa9c9
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	3	42	105	e130b737a2cbc572
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	4	42	103	7c93af3aca1ec1d0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	5	61	154	36db6e5d92ad0688
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	6	22	49	3f307e6415e32a0b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	7	46	120	4472654d6644a791
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	8	19	40	2c1190d3e4f0a2d9
+# before lattice 4^3 subsets, unweighted	alpha	94	30	78	928378220443a616
+lattice 4^3 subsets, unweighted	alpha	94	30	79	6534859e2ed584ff
+# before lattice 4^3 subsets, unweighted	alpha	95	26	74	909ad7c90f6f96b1
+lattice 4^3 subsets, unweighted	alpha	95	26	72	21f785a5bfdde2c1
+# before lattice 4^3 subsets, unweighted	alpha	96	50	112	cb26b246566fb525
+lattice 4^3 subsets, unweighted	alpha	96	50	113	b67a9222677357c3
+# before lattice 4^3 subsets, unweighted	alpha	97	17	35	9689e0425afbe083
+lattice 4^3 subsets, unweighted	alpha	97	17	36	b058065da204763b
+# before lattice 4^3 subsets, unweighted	alpha	98	37	91	ca95c74fe09e7520
+lattice 4^3 subsets, unweighted	alpha	98	37	95	4e3ad3643d1dc1e1
+# before lattice 4^3 subsets, unweighted	alpha	99	35	82	df66abf67767e72c
+lattice 4^3 subsets, unweighted	alpha	99	35	82	727e52ab4c1aecea
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	0	24	66	480978aef2185e8b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	0	24	66	d7bbecaeccc715cb
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	1	25	58	029451bf45a008b8
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	1	25	60	475392cb426baf68
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	2	40	107	ddc9502db50aa9c9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	2	40	107	555c11acfa373049
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	3	42	105	e130b737a2cbc572
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	3	42	105	bae53a43d924d570
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	4	42	103	7c93af3aca1ec1d0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	4	42	104	ee1f732f35ece77a
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	5	61	154	36db6e5d92ad0688
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	5	61	155	b08cb2a85e95ebe8
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	6	22	49	3f307e6415e32a0b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	6	22	49	6ff4b3ef4046f523
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	7	46	120	4472654d6644a791
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	7	46	121	8db763659f520af0
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	8	19	40	2c1190d3e4f0a2d9
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	8	19	41	bb9a844f0eaf81a9
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	9	8	12	a94e2a2af54aaa86
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	10	7	8	a62c3ffc4fe54967
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	11	57	149	ab8afe78f5b97c6b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	12	31	79	f68918a38dc60183
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	13	35	87	775f944290fb5efa
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	11	57	149	ab8afe78f5b97c6b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	11	57	149	7f8feb0564c62bbc
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	12	31	79	f68918a38dc60183
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	12	31	77	83b7b09abcbd9c4f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	13	35	87	775f944290fb5efa
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	13	35	87	3eb63020aa50bd3f
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	14	8	8	55194d28f86bd290
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	15	24	64	c3fdc99658aa38d7
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	15	24	64	c3fdc99658aa38d7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	15	24	64	68129b0f014e5ff7
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	16	11	18	4ae7f20bc7fdc0d0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	17	44	124	f9124668242acb61
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	18	52	132	9c084751ec70dce6
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	19	18	39	d449b0871d7825dc
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	17	44	124	f9124668242acb61
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	17	44	125	5269d9fc83cf5631
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	18	52	132	9c084751ec70dce6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	18	52	131	6da66922c485dafb
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	19	18	39	d449b0871d7825dc
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	19	18	39	a083f91a08095946
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	20	9	10	1f977b093f7a3abe
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	21	32	81	c3f7666ae45c2a2f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	22	21	52	b9415729d79cc3e4
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	21	32	81	c3f7666ae45c2a2f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	21	32	82	2a7ab39741b8c5cf
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	22	21	52	b9415729d79cc3e4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	22	21	52	c6c2f5e95a42f344
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	23	10	15	70b65ca93c64def5
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	24	12	22	006f8bbfc236283d
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	25	43	108	1ba0d24f1139947b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	26	62	154	8be83a055c0ce0a4
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	24	12	22	006f8bbfc236283d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	24	12	23	1f70addf14b7108d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	25	43	108	1ba0d24f1139947b
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	25	43	108	7bee770746b887bf
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	26	62	154	8be83a055c0ce0a4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	26	62	154	c006a4ae10700463
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	27	12	18	82cd412a47644d73
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	28	41	102	0bf6964544bbb63a
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	28	41	102	0bf6964544bbb63a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	28	41	101	0f2274d6940aff01
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	29	19	39	806c4322b76fe35a
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	30	20	54	3cb6aacbb1635639
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	31	10	18	8e19030344e9d7d2
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	30	20	54	3cb6aacbb1635639
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	30	20	54	5b8b91ecd3374628
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	31	10	18	8e19030344e9d7d2
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	31	10	18	87679f4b5b0d9d79
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	32	24	53	e30a99fa2c67e741
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	33	27	62	9f04a5771504b5ed
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	34	31	69	087c8640dafba345
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	33	27	62	9f04a5771504b5ed
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	33	27	63	50a72ace9e874b0d
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	34	31	69	087c8640dafba345
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	34	31	69	7c3cf261ba2d7d65
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	35	23	43	a325e1470b62286b
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	36	55	140	1e88b1ba72cbe65d
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	37	41	114	3ae518b82bebb7b3
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	38	25	65	3cf208b0b42ea834
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	39	43	107	4da71f833642e227
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	36	55	140	1e88b1ba72cbe65d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	36	55	142	89b4c723dc8a3f08
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	37	41	114	3ae518b82bebb7b3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	37	41	114	c3274402bcd2e2f0
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	38	25	65	3cf208b0b42ea834
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	38	25	66	c0217d3ce0648db4
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	39	43	107	4da71f833642e227
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	39	43	109	684b65d33f598c85
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	40	20	51	180655838ca38196
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	41	11	19	acffdebea0c53940
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	42	13	20	66b3a5fc649fc670
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	43	58	151	f22a53f40294ce52
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	44	59	152	0c2bf56d62c98a44
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	45	33	80	94cc6ec7b4997399
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	46	47	129	637c7cbce8531337
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	47	59	157	87534cdf26e96410
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	48	45	107	697b32d92684d739
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	49	47	115	994e37e4e6840fe6
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	50	47	130	379e2d98521f15b5
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	51	41	107	fd66f5a2046113d4
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	43	58	151	f22a53f40294ce52
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	43	58	151	c0e82de3e52e56c9
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	44	59	152	0c2bf56d62c98a44
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	44	59	151	07def48374fc2144
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	45	33	80	94cc6ec7b4997399
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	45	33	80	1e967162df348bd6
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	46	47	129	637c7cbce8531337
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	46	47	128	25c1ef76ba086f1b
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	47	59	157	87534cdf26e96410
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	47	59	157	96a205143f8f2304
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	48	45	107	697b32d92684d739
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	48	45	107	08e08472dc519fa9
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	49	47	115	994e37e4e6840fe6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	49	47	114	9e2f9597f1958514
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	50	47	130	379e2d98521f15b5
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	50	47	131	89a6d496904a2f3b
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	51	41	107	fd66f5a2046113d4
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	51	41	107	4d6b952512a06257
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	52	17	42	27aa7b25af28a1cc
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	53	61	153	f2a7b6d57e02b95f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	53	61	153	f2a7b6d57e02b95f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	53	61	153	ee4f0b6ba6a0f124
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	54	14	23	8a7c8cd399a28f75
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	55	41	98	96a6ea626eb02ef6
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	56	51	132	1b2d14c7e67fe7a1
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	57	33	78	9ab501d12f34846e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	58	36	100	374b23155fa123ac
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	59	50	133	9e7bbf050c74d148
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	60	51	128	e679ea33422b1256
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	61	23	53	5509911602948093
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	62	49	131	1ed51b586b5dd55d
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	63	41	98	b8111c220beaecd3
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	64	44	113	6bb95e63edb16251
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	55	41	98	96a6ea626eb02ef6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	55	41	98	cd9066fda69cc1a0
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	56	51	132	1b2d14c7e67fe7a1
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	56	51	132	52281e8a0d3874e7
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	57	33	78	9ab501d12f34846e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	57	33	78	b21b8ce1ad9c49de
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	58	36	100	374b23155fa123ac
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	58	36	100	739301fa92adfcee
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	59	50	133	9e7bbf050c74d148
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	59	50	134	294b2ebbcd44c588
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	60	51	128	e679ea33422b1256
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	60	51	129	b5983dd6215cdb24
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	61	23	53	5509911602948093
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	61	23	55	5716383fa88d22a3
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	62	49	131	1ed51b586b5dd55d
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	62	49	132	32ac9744ffd657fe
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	63	41	98	b8111c220beaecd3
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	63	41	97	dba2931fc8808083
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	64	44	113	6bb95e63edb16251
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	64	44	114	e4b3465327472c6c
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	65	13	29	d8c8b07075abe7a2
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	66	51	131	93fa7e3bfb9a4079
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	67	61	156	fa3301c549ea215e
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	66	51	131	93fa7e3bfb9a4079
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	66	51	130	4be039920ea0f96b
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	67	61	156	fa3301c549ea215e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	67	61	158	65d03db8132c996a
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	68	4	1	6b14256ccce31835
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	69	58	147	4ca1af9fd875a0b1
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	69	58	147	4ca1af9fd875a0b1
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	69	58	149	c9b6a8c2c0e60427
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	70	6	6	bcbd2703ff81c4b9
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	71	17	36	df5ed139fb58f67f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	72	46	121	5be568a33d1e2da0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	73	38	92	88b95466c9007569
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	71	17	36	df5ed139fb58f67f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	71	17	35	b4cc41c0fc4da50f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	72	46	121	5be568a33d1e2da0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	72	46	121	44faa8282cdb371f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	73	38	92	88b95466c9007569
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	73	38	92	a7d235db665bc929
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	74	26	62	be4fb92c01027eb0
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	75	9	12	b998dc456b2c3cf4
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	76	41	104	fcf034d8f56be1a7
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	77	49	122	a89316c4988c018f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	76	41	104	fcf034d8f56be1a7
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	76	41	104	6c9bb04b53e717c4
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	77	49	122	a89316c4988c018f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	77	49	123	36cfd004a5297410
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	78	16	36	6e6c49d5de92d9ce
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	79	5	2	bd68dec89367a896
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	80	34	88	830ac388c8c83409
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	81	29	62	f408035c7f8a6085
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	82	51	135	c695f1c5f06ba901
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	80	34	88	830ac388c8c83409
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	80	34	89	10ee2d8b4abb5d68
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	81	29	62	f408035c7f8a6085
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	81	29	62	16b4cbe787f26c12
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	82	51	135	c695f1c5f06ba901
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	82	51	137	3b2e9f931081835d
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	83	11	16	b7a914f6df7a6b81
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	84	34	83	a1e8e574300e8565
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	84	34	83	a1e8e574300e8565
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	84	34	82	37d3a1bbb97e7d65
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	85	9	13	256327bbbb6f6610
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	86	12	19	875dbfbc99874254
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	87	51	142	3961d291a215dea6
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	87	51	142	3961d291a215dea6
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	87	51	142	f31820a486f0ea96
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	88	7	6	b8f5b71f233aacf0
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	89	32	78	6547dc8890724915
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	90	49	122	823c7741c2412a75
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	91	42	118	e8f5346bf74b160e
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	92	63	151	27f8cf205208434f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	93	31	86	421e5ccaff8ccdc0
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	89	32	78	6547dc8890724915
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	89	32	78	4d7801a22c053a43
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	90	49	122	823c7741c2412a75
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	90	49	123	0fb46ae7f29e386e
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	91	42	118	e8f5346bf74b160e
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	91	42	119	8ab22291311789ae
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	92	63	151	27f8cf205208434f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	92	63	152	482cec06956d5b0f
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	93	31	86	421e5ccaff8ccdc0
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	93	31	86	c6c8a34af40cde00
 lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	94	5	2	b9022904445350a2
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	95	49	128	99430e7473ae9031
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	96	61	153	010f815cee42ef0a
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	97	46	113	3c5bc23d4fae509f
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	98	52	127	306fcbe1bc221146
-lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	99	27	71	d4d80077e4410aa1
-lattice 7^3 subsets (<= 300), unweighted	alpha	0	201	785	70f9bb6009266cb6
-lattice 7^3 subsets (<= 300), unweighted	alpha	1	84	324	591ae57a0cc51acb
-lattice 7^3 subsets (<= 300), unweighted	alpha	2	283	1091	39eb5e1b00071bbc
-lattice 7^3 subsets (<= 300), unweighted	alpha	3	68	280	9766d984d964f3c4
-lattice 7^3 subsets (<= 300), unweighted	alpha	4	217	854	d6ed52da8650bb9a
-lattice 7^3 subsets (<= 300), unweighted	alpha	5	194	779	4d741f47d15b559e
-lattice 7^3 subsets (<= 300), unweighted	alpha	6	191	743	d3ec40b55019efe0
-lattice 7^3 subsets (<= 300), unweighted	alpha	7	248	958	2e2de3ca7feae7e5
-lattice 7^3 subsets (<= 300), unweighted	alpha	8	91	373	b6f28d621cf553c7
-lattice 7^3 subsets (<= 300), unweighted	alpha	9	199	763	b7082a714f107df1
-lattice 7^3 subsets (<= 300), unweighted	alpha	10	272	1049	460bc8bd0571628b
-lattice 7^3 subsets (<= 300), unweighted	alpha	11	277	1053	0d39ae36ec78f00c
-lattice 7^3 subsets (<= 300), unweighted	alpha	12	245	931	96128fadf8409c4b
-lattice 7^3 subsets (<= 300), unweighted	alpha	13	151	615	d0086c4cb0664751
-lattice 7^3 subsets (<= 300), unweighted	alpha	14	276	1065	a6da0b6508b76515
-lattice 7^3 subsets (<= 300), unweighted	alpha	15	205	807	3090f1478635496e
-lattice 7^3 subsets (<= 300), unweighted	alpha	16	269	1035	9f3d030829bc074d
-lattice 7^3 subsets (<= 300), unweighted	alpha	17	255	994	5828695e21eb5418
-lattice 7^3 subsets (<= 300), unweighted	alpha	18	286	1095	c343d042d6e49c95
-lattice 7^3 subsets (<= 300), unweighted	alpha	19	240	941	4572726609d4e451
-lattice 7^3 subsets (<= 300), unweighted	alpha	20	232	923	34407450b99ef7a7
-lattice 7^3 subsets (<= 300), unweighted	alpha	21	235	920	69e1575d35c56470
-lattice 7^3 subsets (<= 300), unweighted	alpha	22	214	833	a066272b21942325
-lattice 7^3 subsets (<= 300), unweighted	alpha	23	211	809	ccae9746ef0de422
-lattice 7^3 subsets (<= 300), unweighted	alpha	24	62	246	681df575c4ad2dc0
-lattice 7^3 subsets (<= 300), weighted	alpha	0	196	750	07bf3a1f91e6da97
-lattice 7^3 subsets (<= 300), weighted	alpha	1	119	468	640d883391999c96
-lattice 7^3 subsets (<= 300), weighted	alpha	2	78	326	54b072a8273ecff0
-lattice 7^3 subsets (<= 300), weighted	alpha	3	279	1081	302177dfc96fbdb1
-lattice 7^3 subsets (<= 300), weighted	alpha	4	139	562	c5001ec845551298
-lattice 7^3 subsets (<= 300), weighted	alpha	5	171	654	7d4ce847e10955bd
-lattice 7^3 subsets (<= 300), weighted	alpha	6	83	342	8d80d76653fccc08
-lattice 7^3 subsets (<= 300), weighted	alpha	7	242	928	53307996ea69ed89
-lattice 7^3 subsets (<= 300), weighted	alpha	8	236	911	7918b93945dc04ba
-lattice 7^3 subsets (<= 300), weighted	alpha	9	84	332	06399d353cbe2ced
-lattice 7^3 subsets (<= 300), weighted	alpha	10	153	644	8947e0f28709b691
-lattice 7^3 subsets (<= 300), weighted	alpha	11	149	573	713e27f29af3383e
-lattice 7^3 subsets (<= 300), weighted	alpha	12	217	850	42d371fb080a2ee0
-lattice 7^3 subsets (<= 300), weighted	alpha	13	256	971	d6d350e900113429
-lattice 7^3 subsets (<= 300), weighted	alpha	14	105	422	37fc1a13f52d572a
-lattice 7^3 subsets (<= 300), weighted	alpha	15	276	1053	7f92c391616998bb
-lattice 7^3 subsets (<= 300), weighted	alpha	16	161	670	6102b3911fcfbdeb
-lattice 7^3 subsets (<= 300), weighted	alpha	17	246	944	7b8da14c58572663
-lattice 7^3 subsets (<= 300), weighted	alpha	18	270	1023	ffa77873839b6105
-lattice 7^3 subsets (<= 300), weighted	alpha	19	259	1014	44ea1919e122ac9d
-lattice 7^3 subsets (<= 300), weighted	alpha	20	76	302	dacb6afcde6e141e
-lattice 7^3 subsets (<= 300), weighted	alpha	21	59	246	d4f51e2152073bce
-lattice 7^3 subsets (<= 300), weighted	alpha	22	228	889	b58b11f34ee2ae99
-lattice 7^3 subsets (<= 300), weighted	alpha	23	147	583	ee541df859331d6b
-lattice 7^3 subsets (<= 300), weighted	alpha	24	206	790	add266d373bd7806
-lattice 5^3 + 1e-13 jitter	alpha	0	96	499	8098cbcc4844ae95
-lattice 5^3 + 1e-13 jitter	alpha	1	119	640	3da642f775c3bfc6
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	95	49	128	99430e7473ae9031
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	95	49	126	1519891512c96a5a
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	96	61	153	010f815cee42ef0a
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	96	61	153	84832415891fc831
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	97	46	113	3c5bc23d4fae509f
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	97	46	112	f0be95786f1bab8b
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	98	52	127	306fcbe1bc221146
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	98	52	126	7a42803585780739
+# before lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	99	27	71	d4d80077e4410aa1
+lattice 4^3 subsets, weights {0,1/4,1/2,3/4}	alpha	99	27	71	66faf6808cc13a01
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	0	201	785	70f9bb6009266cb6
+lattice 7^3 subsets (<= 300), unweighted	alpha	0	201	794	2126659deb89ed33
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	1	84	324	591ae57a0cc51acb
+lattice 7^3 subsets (<= 300), unweighted	alpha	1	84	324	41678e0680e1db76
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	2	283	1091	39eb5e1b00071bbc
+lattice 7^3 subsets (<= 300), unweighted	alpha	2	283	1111	563af535127ece3e
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	3	68	280	9766d984d964f3c4
+lattice 7^3 subsets (<= 300), unweighted	alpha	3	68	281	0bf2ce5a5ec09d00
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	4	217	854	d6ed52da8650bb9a
+lattice 7^3 subsets (<= 300), unweighted	alpha	4	217	860	e2e6d311ef7c5720
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	5	194	779	4d741f47d15b559e
+lattice 7^3 subsets (<= 300), unweighted	alpha	5	194	793	3d52f546360e3d5a
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	6	191	743	d3ec40b55019efe0
+lattice 7^3 subsets (<= 300), unweighted	alpha	6	191	759	eca22885c838cbf3
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	7	248	958	2e2de3ca7feae7e5
+lattice 7^3 subsets (<= 300), unweighted	alpha	7	248	971	0a6392f8e52158b9
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	8	91	373	b6f28d621cf553c7
+lattice 7^3 subsets (<= 300), unweighted	alpha	8	91	373	d2c62228347c2ee7
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	9	199	763	b7082a714f107df1
+lattice 7^3 subsets (<= 300), unweighted	alpha	9	199	772	0dfdab121bd6752c
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	10	272	1049	460bc8bd0571628b
+lattice 7^3 subsets (<= 300), unweighted	alpha	10	272	1066	9ef034b67ec3ebb4
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	11	277	1053	0d39ae36ec78f00c
+lattice 7^3 subsets (<= 300), unweighted	alpha	11	277	1078	e1b5ac01c0c4de8f
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	12	245	931	96128fadf8409c4b
+lattice 7^3 subsets (<= 300), unweighted	alpha	12	245	945	67403a8faa6ba283
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	13	151	615	d0086c4cb0664751
+lattice 7^3 subsets (<= 300), unweighted	alpha	13	151	632	cf727dd75040ede9
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	14	276	1065	a6da0b6508b76515
+lattice 7^3 subsets (<= 300), unweighted	alpha	14	276	1078	8da5d9c7dc9d657c
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	15	205	807	3090f1478635496e
+lattice 7^3 subsets (<= 300), unweighted	alpha	15	205	816	b3059ad1c32fa7ef
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	16	269	1035	9f3d030829bc074d
+lattice 7^3 subsets (<= 300), unweighted	alpha	16	269	1054	06c73107e6316181
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	17	255	994	5828695e21eb5418
+lattice 7^3 subsets (<= 300), unweighted	alpha	17	255	1005	4743759aa659d8b1
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	18	286	1095	c343d042d6e49c95
+lattice 7^3 subsets (<= 300), unweighted	alpha	18	286	1112	62f08b72583945cd
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	19	240	941	4572726609d4e451
+lattice 7^3 subsets (<= 300), unweighted	alpha	19	240	959	a46fbae17b72f632
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	20	232	923	34407450b99ef7a7
+lattice 7^3 subsets (<= 300), unweighted	alpha	20	232	936	cdfb8b824ac38fed
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	21	235	920	69e1575d35c56470
+lattice 7^3 subsets (<= 300), unweighted	alpha	21	235	932	cf01ec583909d684
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	22	214	833	a066272b21942325
+lattice 7^3 subsets (<= 300), unweighted	alpha	22	214	846	efef823e80fef304
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	23	211	809	ccae9746ef0de422
+lattice 7^3 subsets (<= 300), unweighted	alpha	23	211	828	9b6b6a3af9f6da97
+# before lattice 7^3 subsets (<= 300), unweighted	alpha	24	62	246	681df575c4ad2dc0
+lattice 7^3 subsets (<= 300), unweighted	alpha	24	62	251	f851258243978b4a
+# before lattice 7^3 subsets (<= 300), weighted	alpha	0	196	750	07bf3a1f91e6da97
+lattice 7^3 subsets (<= 300), weighted	alpha	0	196	751	88512b518614df2a
+# before lattice 7^3 subsets (<= 300), weighted	alpha	1	119	468	640d883391999c96
+lattice 7^3 subsets (<= 300), weighted	alpha	1	119	470	12b8ca947a40624f
+# before lattice 7^3 subsets (<= 300), weighted	alpha	2	78	326	54b072a8273ecff0
+lattice 7^3 subsets (<= 300), weighted	alpha	2	78	328	06ff51bc7bc0a37a
+# before lattice 7^3 subsets (<= 300), weighted	alpha	3	279	1081	302177dfc96fbdb1
+lattice 7^3 subsets (<= 300), weighted	alpha	3	279	1087	a6a197ecabbe4837
+# before lattice 7^3 subsets (<= 300), weighted	alpha	4	139	562	c5001ec845551298
+lattice 7^3 subsets (<= 300), weighted	alpha	4	139	564	1f4ef81db76ce527
+# before lattice 7^3 subsets (<= 300), weighted	alpha	5	171	654	7d4ce847e10955bd
+lattice 7^3 subsets (<= 300), weighted	alpha	5	171	652	9816e2d4df27f5eb
+# before lattice 7^3 subsets (<= 300), weighted	alpha	6	83	342	8d80d76653fccc08
+lattice 7^3 subsets (<= 300), weighted	alpha	6	83	342	3814186ecfaef9dd
+# before lattice 7^3 subsets (<= 300), weighted	alpha	7	242	928	53307996ea69ed89
+lattice 7^3 subsets (<= 300), weighted	alpha	7	242	935	410a9d128b44a64f
+# before lattice 7^3 subsets (<= 300), weighted	alpha	8	236	911	7918b93945dc04ba
+lattice 7^3 subsets (<= 300), weighted	alpha	8	236	916	902916da3b28dd47
+# before lattice 7^3 subsets (<= 300), weighted	alpha	9	84	332	06399d353cbe2ced
+lattice 7^3 subsets (<= 300), weighted	alpha	9	84	333	5e58949c3a8eddab
+# before lattice 7^3 subsets (<= 300), weighted	alpha	10	153	644	8947e0f28709b691
+lattice 7^3 subsets (<= 300), weighted	alpha	10	153	647	0796b4566e0b0721
+# before lattice 7^3 subsets (<= 300), weighted	alpha	11	149	573	713e27f29af3383e
+lattice 7^3 subsets (<= 300), weighted	alpha	11	149	573	c445618b724b857e
+# before lattice 7^3 subsets (<= 300), weighted	alpha	12	217	850	42d371fb080a2ee0
+lattice 7^3 subsets (<= 300), weighted	alpha	12	217	852	22d48ddd524728ee
+# before lattice 7^3 subsets (<= 300), weighted	alpha	13	256	971	d6d350e900113429
+lattice 7^3 subsets (<= 300), weighted	alpha	13	256	980	12d5f11958d2ada3
+# before lattice 7^3 subsets (<= 300), weighted	alpha	14	105	422	37fc1a13f52d572a
+lattice 7^3 subsets (<= 300), weighted	alpha	14	105	423	86e63f927a51adca
+# before lattice 7^3 subsets (<= 300), weighted	alpha	15	276	1053	7f92c391616998bb
+lattice 7^3 subsets (<= 300), weighted	alpha	15	276	1061	128c13e6be50eb27
+# before lattice 7^3 subsets (<= 300), weighted	alpha	16	161	670	6102b3911fcfbdeb
+lattice 7^3 subsets (<= 300), weighted	alpha	16	161	671	ca24d2efabbc151b
+# before lattice 7^3 subsets (<= 300), weighted	alpha	17	246	944	7b8da14c58572663
+lattice 7^3 subsets (<= 300), weighted	alpha	17	246	946	3e9a5fd0c087d7c1
+# before lattice 7^3 subsets (<= 300), weighted	alpha	18	270	1023	ffa77873839b6105
+lattice 7^3 subsets (<= 300), weighted	alpha	18	270	1028	9f275bcf037684b5
+# before lattice 7^3 subsets (<= 300), weighted	alpha	19	259	1014	44ea1919e122ac9d
+lattice 7^3 subsets (<= 300), weighted	alpha	19	259	1017	0ad5cfcac04da314
+# before lattice 7^3 subsets (<= 300), weighted	alpha	20	76	302	dacb6afcde6e141e
+lattice 7^3 subsets (<= 300), weighted	alpha	20	76	303	9e1222e1ee07d97e
+# before lattice 7^3 subsets (<= 300), weighted	alpha	21	59	246	d4f51e2152073bce
+lattice 7^3 subsets (<= 300), weighted	alpha	21	59	247	4b3e6e8b3d02265e
+# before lattice 7^3 subsets (<= 300), weighted	alpha	22	228	889	b58b11f34ee2ae99
+lattice 7^3 subsets (<= 300), weighted	alpha	22	228	892	32cfcdee92f8e918
+# before lattice 7^3 subsets (<= 300), weighted	alpha	23	147	583	ee541df859331d6b
+lattice 7^3 subsets (<= 300), weighted	alpha	23	147	589	43b09fc380b96602
+# before lattice 7^3 subsets (<= 300), weighted	alpha	24	206	790	add266d373bd7806
+lattice 7^3 subsets (<= 300), weighted	alpha	24	206	795	6d24af2d87a51047
+# before lattice 5^3 + 1e-13 jitter	alpha	0	96	499	8098cbcc4844ae95
+lattice 5^3 + 1e-13 jitter	alpha	0	96	500	052fc25cb3097d45
+# before lattice 5^3 + 1e-13 jitter	alpha	1	119	640	3da642f775c3bfc6
+lattice 5^3 + 1e-13 jitter	alpha	1	119	640	36a081e98db2b2b6
 lattice 5^3 + 1e-13 jitter	alpha	2	32	114	43e12ee9d12e7020
 lattice 5^3 + 1e-13 jitter	alpha	3	53	225	18c65520da8c1ffc
 lattice 5^3 + 1e-13 jitter	alpha	4	45	191	ce7f006383a5fad8
-lattice 5^3 + 1e-13 jitter	alpha	5	118	649	56642116930249d3
+# before lattice 5^3 + 1e-13 jitter	alpha	5	118	649	56642116930249d3
+lattice 5^3 + 1e-13 jitter	alpha	5	118	649	0f4084e4e3218353
 lattice 5^3 + 1e-13 jitter	alpha	6	47	191	fb86af2e40f61534
 lattice 5^3 + 1e-13 jitter	alpha	7	92	465	ef8d3077f558a8cf
-lattice 5^3 + 1e-13 jitter	alpha	8	100	511	8ae22fc2bd803372
+# before lattice 5^3 + 1e-13 jitter	alpha	8	100	511	8ae22fc2bd803372
+lattice 5^3 + 1e-13 jitter	alpha	8	100	510	35ef212821bfd8a2
 lattice 5^3 + 1e-13 jitter	alpha	9	104	541	39745a1ac9dc506a
 lattice 5^3 + 1e-13 jitter	alpha	10	27	91	19c6dbe14e217f9b
 lattice 5^3 + 1e-13 jitter	alpha	11	42	161	175d755934959cc9
-lattice 5^3 + 1e-13 jitter	alpha	12	104	544	16e831353072bc94
+# before lattice 5^3 + 1e-13 jitter	alpha	12	104	544	16e831353072bc94
+lattice 5^3 + 1e-13 jitter	alpha	12	104	543	00a38c00fa73f444
 lattice 5^3 + 1e-13 jitter	alpha	13	95	489	239919483cbcb8fc
-lattice 5^3 + 1e-13 jitter	alpha	14	53	241	cfa0f708db60c544
+# before lattice 5^3 + 1e-13 jitter	alpha	14	53	241	cfa0f708db60c544
+lattice 5^3 + 1e-13 jitter	alpha	14	53	242	7f068b78c0d18a14
 lattice 5^3 + 1e-13 jitter	alpha	15	26	84	bb807303a60a8b94
-lattice 5^3 + 1e-13 jitter	alpha	16	101	519	d1a02af9c56e83f1
+# before lattice 5^3 + 1e-13 jitter	alpha	16	101	519	d1a02af9c56e83f1
+lattice 5^3 + 1e-13 jitter	alpha	16	101	517	78c653c3a369c671
 lattice 5^3 + 1e-13 jitter	alpha	17	71	326	6379e6b3649146bc
 lattice 5^3 + 1e-13 jitter	alpha	18	35	137	d4e0482098e364ba
 lattice 5^3 + 1e-13 jitter	alpha	19	101	520	17d36c00f708452a
-lattice 5^3 + 1e-13 jitter	alpha	20	107	567	95289d0a31079e1b
+# before lattice 5^3 + 1e-13 jitter	alpha	20	107	567	95289d0a31079e1b
+lattice 5^3 + 1e-13 jitter	alpha	20	107	568	749d52b193e767fb
 lattice 5^3 + 1e-13 jitter	alpha	21	90	452	b54dc5ec956df524
 lattice 5^3 + 1e-13 jitter	alpha	22	111	578	ed7f481971c3b247
 lattice 5^3 + 1e-13 jitter	alpha	23	66	291	b1c8fd8b5c73343c
@@ -652,28 +1128,36 @@ lattice 5^3 + 1e-13 jitter	alpha	24	60	278	2cdf64c84f0c5bc2
 lattice 5^3 + 1e-13 jitter	alpha	25	21	67	12005c342d534bcc
 lattice 5^3 + 1e-13 jitter	alpha	26	53	232	7c12a0c497fda127
 lattice 5^3 + 1e-13 jitter	alpha	27	73	351	40e97b353814053d
-lattice 5^3 + 1e-13 jitter	alpha	28	86	427	c844fe559082e8b1
+# before lattice 5^3 + 1e-13 jitter	alpha	28	86	427	c844fe559082e8b1
+lattice 5^3 + 1e-13 jitter	alpha	28	86	426	2dc256747a1d8211
 lattice 5^3 + 1e-13 jitter	alpha	29	121	650	009b2c43a9eaa196
 lattice 5^3 + 1e-13 jitter	alpha	30	40	159	6597336e49f70ebb
 lattice 5^3 + 1e-13 jitter	alpha	31	63	278	ddb44d3423b6709b
 lattice 5^3 + 1e-13 jitter	alpha	32	75	368	49b7919e487397b2
 lattice 5^3 + 1e-13 jitter	alpha	33	21	59	4f1598d6c0569f26
-lattice 5^3 + 1e-13 jitter	alpha	34	54	231	d9958b38e3a8347f
+# before lattice 5^3 + 1e-13 jitter	alpha	34	54	231	d9958b38e3a8347f
+lattice 5^3 + 1e-13 jitter	alpha	34	54	230	9514237a8088b4fc
 lattice 5^3 + 1e-13 jitter	alpha	35	52	222	7a8d5bcc448a3c5a
-lattice 5^3 + 1e-13 jitter	alpha	36	122	669	ce3406a90ef448f0
-lattice 5^3 + 1e-13 jitter	alpha	37	81	377	187b5332ba8d9d32
+# before lattice 5^3 + 1e-13 jitter	alpha	36	122	669	ce3406a90ef448f0
+lattice 5^3 + 1e-13 jitter	alpha	36	122	669	de324daf93d03e30
+# before lattice 5^3 + 1e-13 jitter	alpha	37	81	377	187b5332ba8d9d32
+lattice 5^3 + 1e-13 jitter	alpha	37	81	376	223480ee82b41152
 lattice 5^3 + 1e-13 jitter	alpha	38	70	330	a57a0f058ca4456b
 lattice 5^3 + 1e-13 jitter	alpha	39	74	365	4ecc2c21e79153ff
-lattice 5^3 + 1e-13 jitter	alpha	40	104	566	890f00d530530588
+# before lattice 5^3 + 1e-13 jitter	alpha	40	104	566	890f00d530530588
+lattice 5^3 + 1e-13 jitter	alpha	40	104	568	c5807b5b74172abc
 lattice 5^3 + 1e-13 jitter	alpha	41	23	70	75e2db6bf784a4c2
 lattice 5^3 + 1e-13 jitter	alpha	42	89	460	d19136b798d4edf7
 lattice 5^3 + 1e-13 jitter	alpha	43	37	145	26738b713a73b10d
 lattice 5^3 + 1e-13 jitter	alpha	44	63	304	f8413fd21d99b287
-lattice 5^3 + 1e-13 jitter	alpha	45	124	666	ad2ce8e3a4b9b3cb
-lattice 5^3 + 1e-13 jitter	alpha	46	114	609	fe22817e12bb6d60
+# before lattice 5^3 + 1e-13 jitter	alpha	45	124	666	ad2ce8e3a4b9b3cb
+lattice 5^3 + 1e-13 jitter	alpha	45	124	667	1d598f273121aa8b
+# before lattice 5^3 + 1e-13 jitter	alpha	46	114	609	fe22817e12bb6d60
+lattice 5^3 + 1e-13 jitter	alpha	46	114	611	de5165e78de64af0
 lattice 5^3 + 1e-13 jitter	alpha	47	76	370	c5cb0479bb254c53
 lattice 5^3 + 1e-13 jitter	alpha	48	22	69	2e9ba1a5929c0960
-lattice 5^3 + 1e-13 jitter	alpha	49	75	361	8a3b8380b16e6b44
+# before lattice 5^3 + 1e-13 jitter	alpha	49	75	361	8a3b8380b16e6b44
+lattice 5^3 + 1e-13 jitter	alpha	49	75	363	8f709125cfc3ef44
 uniform n <= 400, weights in [0, 0.02]	alpha	0	189	1051	338f5db091bbb701
 uniform n <= 400, weights in [0, 0.02]	alpha	1	340	1915	4773bace5fd4c794
 uniform n <= 400, weights in [0, 0.02]	alpha	2	186	1066	8217373b598f6d95
@@ -724,131 +1208,232 @@ uniform n <= 400, weights in [0, 0.02]	alpha	46	73	338	9fc71fb2f7ffc83e
 uniform n <= 400, weights in [0, 0.02]	alpha	47	246	1333	bf7b674ee4006041
 uniform n <= 400, weights in [0, 0.02]	alpha	48	166	900	1c43dc75c606ad78
 uniform n <= 400, weights in [0, 0.02]	alpha	49	159	866	9ed2c8d52234b47c
-order-2 sites of 8..20 points (weights <= 0)	real	0	190	383	ff0463faf7d0efd1
-order-2 sites of 8..20 points (weights <= 0)	real	1	120	240	4275e09795d16b6a
+# before order-2 sites of 8..20 points (weights <= 0)	real	0	190	383	ff0463faf7d0efd1
+order-2 sites of 8..20 points (weights <= 0)	real	0	190	383	74ddc08f9e4b8cb1
+# before order-2 sites of 8..20 points (weights <= 0)	real	1	120	240	4275e09795d16b6a
+order-2 sites of 8..20 points (weights <= 0)	real	1	120	240	543e572d1702262a
 order-2 sites of 8..20 points (weights <= 0)	real	2	45	105	6650229868221686
 order-2 sites of 8..20 points (weights <= 0)	real	3	45	116	c52e15a1240aa926
 order-2 sites of 8..20 points (weights <= 0)	real	4	66	140	cffa5f4bf46bd6f4
-order-2 sites of 8..20 points (weights <= 0)	real	5	105	242	7cc423be3d367383
-order-2 sites of 8..20 points (weights <= 0)	real	6	55	117	21e8e66602246703
+# before order-2 sites of 8..20 points (weights <= 0)	real	5	105	242	7cc423be3d367383
+order-2 sites of 8..20 points (weights <= 0)	real	5	105	242	587cd0f2211caa43
+# before order-2 sites of 8..20 points (weights <= 0)	real	6	55	117	21e8e66602246703
+order-2 sites of 8..20 points (weights <= 0)	real	6	55	117	2cae0e8702e4bc03
 order-2 sites of 8..20 points (weights <= 0)	real	7	66	162	0ffe579154bbb2ce
-order-2 sites of 8..20 points (weights <= 0)	real	8	78	186	5d919382fbb093b7
-order-2 sites of 8..20 points (weights <= 0)	real	9	153	304	fb77837aa1c1353b
-order-2 sites of 8..20 points (weights <= 0)	real	10	120	265	ddbc6eb23eaea62f
-order-2 sites of 8..20 points (weights <= 0)	real	11	45	120	2396d4c6dece5fa9
-order-2 sites of 8..20 points (weights <= 0)	real	12	78	189	a9db9d8400ed86f7
+# before order-2 sites of 8..20 points (weights <= 0)	real	8	78	186	5d919382fbb093b7
+order-2 sites of 8..20 points (weights <= 0)	real	8	78	186	45601230dcb4d197
+# before order-2 sites of 8..20 points (weights <= 0)	real	9	153	304	fb77837aa1c1353b
+order-2 sites of 8..20 points (weights <= 0)	real	9	153	304	2c201e964aeae1fb
+# before order-2 sites of 8..20 points (weights <= 0)	real	10	120	265	ddbc6eb23eaea62f
+order-2 sites of 8..20 points (weights <= 0)	real	10	120	265	86c8660b0506f36f
+# before order-2 sites of 8..20 points (weights <= 0)	real	11	45	120	2396d4c6dece5fa9
+order-2 sites of 8..20 points (weights <= 0)	real	11	45	120	1b56be7b691fdd89
+# before order-2 sites of 8..20 points (weights <= 0)	real	12	78	189	a9db9d8400ed86f7
+order-2 sites of 8..20 points (weights <= 0)	real	12	78	189	7bf1c1eebdde5b17
 order-2 sites of 8..20 points (weights <= 0)	real	13	45	115	bf6ad59a548fc868
-order-2 sites of 8..20 points (weights <= 0)	real	14	136	308	083253b83b94c25a
-order-2 sites of 8..20 points (weights <= 0)	real	15	171	359	b2a6a93e0c219a9d
-order-2 sites of 8..20 points (weights <= 0)	real	16	153	327	472cd52346cdc6d6
-order-2 sites of 8..20 points (weights <= 0)	real	17	78	164	c9ea562cd6027406
-order-2 sites of 8..20 points (weights <= 0)	real	18	171	353	e3ab6615ea8165c8
-order-2 sites of 8..20 points (weights <= 0)	real	19	66	176	a4ad4c70c52bb1a1
-order-2 sites of 8..20 points (weights <= 0)	real	20	120	222	113fc020b52734a9
-order-2 sites of 8..20 points (weights <= 0)	real	21	66	142	6adf761c129660cc
-order-2 sites of 8..20 points (weights <= 0)	real	22	105	263	e2443e7c07698647
-order-2 sites of 8..20 points (weights <= 0)	real	23	190	399	7aa877d836e29507
-order-2 sites of 8..20 points (weights <= 0)	real	24	153	345	4b391bac68a5fa03
-lattice 4^3 subsets + repeats (merged)	dcech	0	26	38	7316a33dd20bd765
-lattice 4^3 subsets + repeats (merged)	dcech	1	12	12	6397d8164bda87a4
-lattice 4^3 subsets + repeats (merged)	dcech	2	44	73	8b93ee86bb3b57fb
-lattice 4^3 subsets + repeats (merged)	dcech	3	43	69	b8a246b028731d5c
-lattice 4^3 subsets + repeats (merged)	dcech	4	33	90	7362b44c806e4d43
-lattice 4^3 subsets + repeats (merged)	dcech	5	43	73	52bde9dd9878bd65
-lattice 4^3 subsets + repeats (merged)	dcech	6	50	83	ca11a3152fd3d3c9
-lattice 4^3 subsets + repeats (merged)	dcech	7	51	78	c6554aca1510e8d3
-lattice 4^3 subsets + repeats (merged)	dcech	8	39	90	e175314f26c00321
-lattice 4^3 subsets + repeats (merged)	dcech	9	24	9	e3455174af1989c2
-lattice 4^3 subsets + repeats (merged)	dcech	10	42	73	7886b8cdda751d2a
+# before order-2 sites of 8..20 points (weights <= 0)	real	14	136	308	083253b83b94c25a
+order-2 sites of 8..20 points (weights <= 0)	real	14	136	308	f3d3d90bde3ddd5a
+# before order-2 sites of 8..20 points (weights <= 0)	real	15	171	359	b2a6a93e0c219a9d
+order-2 sites of 8..20 points (weights <= 0)	real	15	171	359	688fbf3b2048a83d
+# before order-2 sites of 8..20 points (weights <= 0)	real	16	153	327	472cd52346cdc6d6
+order-2 sites of 8..20 points (weights <= 0)	real	16	153	327	f2d6e976e18962b6
+# before order-2 sites of 8..20 points (weights <= 0)	real	17	78	164	c9ea562cd6027406
+order-2 sites of 8..20 points (weights <= 0)	real	17	78	164	f72ca544f5f95786
+# before order-2 sites of 8..20 points (weights <= 0)	real	18	171	353	e3ab6615ea8165c8
+order-2 sites of 8..20 points (weights <= 0)	real	18	171	353	2c36d2136442fcc8
+# before order-2 sites of 8..20 points (weights <= 0)	real	19	66	176	a4ad4c70c52bb1a1
+order-2 sites of 8..20 points (weights <= 0)	real	19	66	176	41b8d68907a29da1
+# before order-2 sites of 8..20 points (weights <= 0)	real	20	120	222	113fc020b52734a9
+order-2 sites of 8..20 points (weights <= 0)	real	20	120	222	336f500f764d29c9
+# before order-2 sites of 8..20 points (weights <= 0)	real	21	66	142	6adf761c129660cc
+order-2 sites of 8..20 points (weights <= 0)	real	21	66	142	3c01363c1951030c
+# before order-2 sites of 8..20 points (weights <= 0)	real	22	105	263	e2443e7c07698647
+order-2 sites of 8..20 points (weights <= 0)	real	22	105	263	40ce1d5c035b53a7
+# before order-2 sites of 8..20 points (weights <= 0)	real	23	190	399	7aa877d836e29507
+order-2 sites of 8..20 points (weights <= 0)	real	23	190	399	9bd02928c14fce47
+# before order-2 sites of 8..20 points (weights <= 0)	real	24	153	345	4b391bac68a5fa03
+order-2 sites of 8..20 points (weights <= 0)	real	24	153	345	850cedba7439c323
+# before lattice 4^3 subsets + repeats (merged)	dcech	0	26	38	7316a33dd20bd765
+lattice 4^3 subsets + repeats (merged)	dcech	0	26	38	0d5bee20d70f3d65
+# before lattice 4^3 subsets + repeats (merged)	dcech	1	12	12	6397d8164bda87a4
+lattice 4^3 subsets + repeats (merged)	dcech	1	12	12	e2d2a4ba7a582144
+# before lattice 4^3 subsets + repeats (merged)	dcech	2	44	73	8b93ee86bb3b57fb
+lattice 4^3 subsets + repeats (merged)	dcech	2	44	70	bb2a0fe3a754cd62
+# before lattice 4^3 subsets + repeats (merged)	dcech	3	43	69	b8a246b028731d5c
+lattice 4^3 subsets + repeats (merged)	dcech	3	43	69	a13e14a6ef406616
+# before lattice 4^3 subsets + repeats (merged)	dcech	4	33	90	7362b44c806e4d43
+lattice 4^3 subsets + repeats (merged)	dcech	4	33	85	ac9fceca68bc4a23
+# before lattice 4^3 subsets + repeats (merged)	dcech	5	43	73	52bde9dd9878bd65
+lattice 4^3 subsets + repeats (merged)	dcech	5	43	74	fb7743bd6efc5bd4
+# before lattice 4^3 subsets + repeats (merged)	dcech	6	50	83	ca11a3152fd3d3c9
+lattice 4^3 subsets + repeats (merged)	dcech	6	50	83	8a45540e90911f99
+# before lattice 4^3 subsets + repeats (merged)	dcech	7	51	78	c6554aca1510e8d3
+lattice 4^3 subsets + repeats (merged)	dcech	7	51	78	4f91a8ad8eb275f0
+# before lattice 4^3 subsets + repeats (merged)	dcech	8	39	90	e175314f26c00321
+lattice 4^3 subsets + repeats (merged)	dcech	8	39	89	4e52d24697f90d13
+# before lattice 4^3 subsets + repeats (merged)	dcech	9	24	9	e3455174af1989c2
+lattice 4^3 subsets + repeats (merged)	dcech	9	24	9	3c01bad485def2fe
+# before lattice 4^3 subsets + repeats (merged)	dcech	10	42	73	7886b8cdda751d2a
+lattice 4^3 subsets + repeats (merged)	dcech	10	42	71	389a28b880d98042
 lattice 4^3 subsets + repeats (merged)	dcech	11	35	41	60565012252d47da
-lattice 4^3 subsets + repeats (merged)	dcech	12	20	23	4776a0cb45a305ab
-lattice 4^3 subsets + repeats (merged)	dcech	13	21	14	673598ba96f7511b
+# before lattice 4^3 subsets + repeats (merged)	dcech	12	20	23	4776a0cb45a305ab
+lattice 4^3 subsets + repeats (merged)	dcech	12	20	24	f5a42c9cd24461cb
+# before lattice 4^3 subsets + repeats (merged)	dcech	13	21	14	673598ba96f7511b
+lattice 4^3 subsets + repeats (merged)	dcech	13	21	13	e694f67fd4aec23b
 lattice 4^3 subsets + repeats (merged)	dcech	14	22	1	4621996b2ed643d7
-lattice 4^3 subsets + repeats (merged)	dcech	15	37	33	44a7fc9b46c253b3
-lattice 4^3 subsets + repeats (merged)	dcech	16	46	78	6253b9a7b51fdbb1
-lattice 4^3 subsets + repeats (merged)	dcech	17	49	110	6137ec199b706774
+# before lattice 4^3 subsets + repeats (merged)	dcech	15	37	33	44a7fc9b46c253b3
+lattice 4^3 subsets + repeats (merged)	dcech	15	37	32	e1898309eb4b8313
+# before lattice 4^3 subsets + repeats (merged)	dcech	16	46	78	6253b9a7b51fdbb1
+lattice 4^3 subsets + repeats (merged)	dcech	16	46	76	4ccfc83b3662b7d4
+# before lattice 4^3 subsets + repeats (merged)	dcech	17	49	110	6137ec199b706774
+lattice 4^3 subsets + repeats (merged)	dcech	17	49	109	0b4215613bca1841
 lattice 4^3 subsets + repeats (merged)	dcech	18	8	4	3687ec2502f73376
-lattice 4^3 subsets + repeats (merged)	dcech	19	33	58	6d0a24934302655c
-lattice 4^3 subsets + repeats (merged)	dcech	20	47	89	4c6afe9a2c7e02af
-lattice 4^3 subsets + repeats (merged)	dcech	21	47	64	ec5de147ed7354a8
-lattice 4^3 subsets + repeats (merged)	dcech	22	54	112	80cede9a52850957
-lattice 4^3 subsets + repeats (merged)	dcech	23	37	94	f6087ab9e987ddbc
-lattice 4^3 subsets + repeats (merged)	dcech	24	35	47	a73c42540435e1dd
-lattice 4^3 subsets + repeats (merged)	dcech	25	53	113	c576d47c28532d0d
-lattice 4^3 subsets + repeats (merged)	dcech	26	26	52	7689897aced97bfb
+# before lattice 4^3 subsets + repeats (merged)	dcech	19	33	58	6d0a24934302655c
+lattice 4^3 subsets + repeats (merged)	dcech	19	33	58	b0f7902e9d686c81
+# before lattice 4^3 subsets + repeats (merged)	dcech	20	47	89	4c6afe9a2c7e02af
+lattice 4^3 subsets + repeats (merged)	dcech	20	47	85	fa4013932b17ebda
+# before lattice 4^3 subsets + repeats (merged)	dcech	21	47	64	ec5de147ed7354a8
+lattice 4^3 subsets + repeats (merged)	dcech	21	47	64	f2bd0b8ee1595d15
+# before lattice 4^3 subsets + repeats (merged)	dcech	22	54	112	80cede9a52850957
+lattice 4^3 subsets + repeats (merged)	dcech	22	54	113	db5efaaf844977d2
+# before lattice 4^3 subsets + repeats (merged)	dcech	23	37	94	f6087ab9e987ddbc
+lattice 4^3 subsets + repeats (merged)	dcech	23	37	92	30b68f32653a8d1e
+# before lattice 4^3 subsets + repeats (merged)	dcech	24	35	47	a73c42540435e1dd
+lattice 4^3 subsets + repeats (merged)	dcech	24	35	47	d7bc187ab984f4dc
+# before lattice 4^3 subsets + repeats (merged)	dcech	25	53	113	c576d47c28532d0d
+lattice 4^3 subsets + repeats (merged)	dcech	25	53	113	0937cea734157722
+# before lattice 4^3 subsets + repeats (merged)	dcech	26	26	52	7689897aced97bfb
+lattice 4^3 subsets + repeats (merged)	dcech	26	26	53	35ce1949aa9baf80
 lattice 4^3 subsets + repeats (merged)	dcech	27	11	15	4500c47b4133bb78
-lattice 4^3 subsets + repeats (merged)	dcech	28	52	87	981a240103aa31c3
-lattice 4^3 subsets + repeats (merged)	dcech	29	42	96	7bf6cc327268a5a6
+# before lattice 4^3 subsets + repeats (merged)	dcech	28	52	87	981a240103aa31c3
+lattice 4^3 subsets + repeats (merged)	dcech	28	52	87	f453a87c1a3e4468
+# before lattice 4^3 subsets + repeats (merged)	dcech	29	42	96	7bf6cc327268a5a6
+lattice 4^3 subsets + repeats (merged)	dcech	29	42	94	2f48968b96643d06
 lattice 4^3 subsets + repeats (merged)	dcech	30	24	19	1fc210897dc54c42
 lattice 4^3 subsets + repeats (merged)	dcech	31	24	3	da49be1a60d8ff09
-lattice 4^3 subsets + repeats (merged)	dcech	32	45	71	307505e64544d92f
+# before lattice 4^3 subsets + repeats (merged)	dcech	32	45	71	307505e64544d92f
+lattice 4^3 subsets + repeats (merged)	dcech	32	45	73	25cee71ed96c98c7
 lattice 4^3 subsets + repeats (merged)	dcech	33	18	14	447efec0fab8fe14
-lattice 4^3 subsets + repeats (merged)	dcech	34	22	24	df3018730d1aa647
-lattice 4^3 subsets + repeats (merged)	dcech	35	42	53	9d8b778ae70c97cd
-lattice 4^3 subsets + repeats (merged)	dcech	36	30	36	7e2294ddc4cc7878
+# before lattice 4^3 subsets + repeats (merged)	dcech	34	22	24	df3018730d1aa647
+lattice 4^3 subsets + repeats (merged)	dcech	34	22	24	a6e453477ab7cd57
+# before lattice 4^3 subsets + repeats (merged)	dcech	35	42	53	9d8b778ae70c97cd
+lattice 4^3 subsets + repeats (merged)	dcech	35	42	52	9a33e9dd3c9b9bdd
+# before lattice 4^3 subsets + repeats (merged)	dcech	36	30	36	7e2294ddc4cc7878
+lattice 4^3 subsets + repeats (merged)	dcech	36	30	36	a1a60ee965975274
 lattice 4^3 subsets + repeats (merged)	dcech	37	15	10	6c3a46e2c9dca9f5
-lattice 4^3 subsets + repeats (merged)	dcech	38	48	60	a1946aa62074669f
-lattice 4^3 subsets + repeats (merged)	dcech	39	41	58	74ade880479393d7
-lattice 4^3 subsets + repeats (merged)	dcech	40	44	91	1e3f1cd57fd25c27
-lattice 4^3 subsets + repeats (merged)	dcech	41	13	18	69c703321982d3d2
-lattice 4^3 subsets + repeats (merged)	dcech	42	37	96	139538c293c51ab6
-lattice 4^3 subsets + repeats (merged)	dcech	43	39	67	8dc434944ad3ebd6
+# before lattice 4^3 subsets + repeats (merged)	dcech	38	48	60	a1946aa62074669f
+lattice 4^3 subsets + repeats (merged)	dcech	38	48	60	ffaa50a0468fad4b
+# before lattice 4^3 subsets + repeats (merged)	dcech	39	41	58	74ade880479393d7
+lattice 4^3 subsets + repeats (merged)	dcech	39	41	59	812ab27b92282fe1
+# before lattice 4^3 subsets + repeats (merged)	dcech	40	44	91	1e3f1cd57fd25c27
+lattice 4^3 subsets + repeats (merged)	dcech	40	44	92	b3bd1d3b33863381
+# before lattice 4^3 subsets + repeats (merged)	dcech	41	13	18	69c703321982d3d2
+lattice 4^3 subsets + repeats (merged)	dcech	41	13	18	af2a347ffaf6c232
+# before lattice 4^3 subsets + repeats (merged)	dcech	42	37	96	139538c293c51ab6
+lattice 4^3 subsets + repeats (merged)	dcech	42	37	94	f1fbfa77f9e33323
+# before lattice 4^3 subsets + repeats (merged)	dcech	43	39	67	8dc434944ad3ebd6
+lattice 4^3 subsets + repeats (merged)	dcech	43	39	68	7e4c5765dcf2635e
 lattice 4^3 subsets + repeats (merged)	dcech	44	21	7	c77b85b243af46bc
-lattice 4^3 subsets + repeats (merged)	dcech	45	31	17	19b7dfec1d42ef54
-lattice 4^3 subsets + repeats (merged)	dcech	46	48	77	d714b0eab505be97
+# before lattice 4^3 subsets + repeats (merged)	dcech	45	31	17	19b7dfec1d42ef54
+lattice 4^3 subsets + repeats (merged)	dcech	45	31	16	50d24c5df0e8401c
+# before lattice 4^3 subsets + repeats (merged)	dcech	46	48	77	d714b0eab505be97
+lattice 4^3 subsets + repeats (merged)	dcech	46	48	75	45cd6372a07bf195
 lattice 4^3 subsets + repeats (merged)	dcech	47	20	5	068a169675781ba5
-lattice 4^3 subsets + repeats (merged)	dcech	48	41	104	77089ac02624228f
-lattice 4^3 subsets + repeats (merged)	dcech	49	14	16	b72e3ef1f3fb5dc1
-lattice 4^3 subsets + repeats (merged)	dcech	50	53	110	f3cbcf2ff458246b
-lattice 4^3 subsets + repeats (merged)	dcech	51	11	7	c53290d19161d0b2
-lattice 4^3 subsets + repeats (merged)	dcech	52	28	15	52dbdb19d3279c7c
-lattice 4^3 subsets + repeats (merged)	dcech	53	44	98	e4fe9191221a6bda
+# before lattice 4^3 subsets + repeats (merged)	dcech	48	41	104	77089ac02624228f
+lattice 4^3 subsets + repeats (merged)	dcech	48	41	103	5ec03eaa8993a7e1
+# before lattice 4^3 subsets + repeats (merged)	dcech	49	14	16	b72e3ef1f3fb5dc1
+lattice 4^3 subsets + repeats (merged)	dcech	49	14	15	63a0dd4e721beb31
+# before lattice 4^3 subsets + repeats (merged)	dcech	50	53	110	f3cbcf2ff458246b
+lattice 4^3 subsets + repeats (merged)	dcech	50	53	110	3f1e2445d0d7a116
+# before lattice 4^3 subsets + repeats (merged)	dcech	51	11	7	c53290d19161d0b2
+lattice 4^3 subsets + repeats (merged)	dcech	51	11	8	fa3dc447a7bd54e2
+# before lattice 4^3 subsets + repeats (merged)	dcech	52	28	15	52dbdb19d3279c7c
+lattice 4^3 subsets + repeats (merged)	dcech	52	28	14	fbffe0aa9d22f7dc
+# before lattice 4^3 subsets + repeats (merged)	dcech	53	44	98	e4fe9191221a6bda
+lattice 4^3 subsets + repeats (merged)	dcech	53	44	96	7eec0a4c6d44be8a
 lattice 4^3 subsets + repeats (merged)	dcech	54	18	23	17c253e271b8d8b5
-lattice 4^3 subsets + repeats (merged)	dcech	55	48	93	62f9bc7d6850f4bf
+# before lattice 4^3 subsets + repeats (merged)	dcech	55	48	93	62f9bc7d6850f4bf
+lattice 4^3 subsets + repeats (merged)	dcech	55	48	94	7b9b0e1d4d78ecbd
 lattice 4^3 subsets + repeats (merged)	dcech	56	18	5	461d4167847f3b62
-lattice 4^3 subsets + repeats (merged)	dcech	57	36	91	5b47ee86c9f49922
-lattice 4^3 subsets + repeats (merged)	dcech	58	56	109	4edfea2bb9213a1a
-lattice 4^3 subsets + repeats (merged)	dcech	59	25	38	0c4fc21078e86262
-lattice 4^3 subsets + repeats (merged)	dcech	60	23	21	ef3b904751728d65
-lattice 4^3 subsets + repeats (merged)	dcech	61	35	88	c778ab5c06878d73
-lattice 4^3 subsets + repeats (merged)	dcech	62	39	72	bfb0ee089f471c01
-lattice 4^3 subsets + repeats (merged)	dcech	63	35	60	1b1019c10a0f963a
+# before lattice 4^3 subsets + repeats (merged)	dcech	57	36	91	5b47ee86c9f49922
+lattice 4^3 subsets + repeats (merged)	dcech	57	36	89	840096f04bc13697
+# before lattice 4^3 subsets + repeats (merged)	dcech	58	56	109	4edfea2bb9213a1a
+lattice 4^3 subsets + repeats (merged)	dcech	58	56	109	a168ab00b8ed02fa
+# before lattice 4^3 subsets + repeats (merged)	dcech	59	25	38	0c4fc21078e86262
+lattice 4^3 subsets + repeats (merged)	dcech	59	25	38	76a76c79db84e5a3
+# before lattice 4^3 subsets + repeats (merged)	dcech	60	23	21	ef3b904751728d65
+lattice 4^3 subsets + repeats (merged)	dcech	60	23	21	4bd160adbc051d85
+# before lattice 4^3 subsets + repeats (merged)	dcech	61	35	88	c778ab5c06878d73
+lattice 4^3 subsets + repeats (merged)	dcech	61	35	88	c026123b92b01525
+# before lattice 4^3 subsets + repeats (merged)	dcech	62	39	72	bfb0ee089f471c01
+lattice 4^3 subsets + repeats (merged)	dcech	62	39	73	d458d1c9c431dd92
+# before lattice 4^3 subsets + repeats (merged)	dcech	63	35	60	1b1019c10a0f963a
+lattice 4^3 subsets + repeats (merged)	dcech	63	35	58	5f7c07d5deaadbda
 lattice 4^3 subsets + repeats (merged)	dcech	64	18	3	db307be33424b0ba
 lattice 4^3 subsets + repeats (merged)	dcech	65	13	5	37d8fd5f756d7b49
-lattice 4^3 subsets + repeats (merged)	dcech	66	25	12	24fd14f4f1da7a76
+# before lattice 4^3 subsets + repeats (merged)	dcech	66	25	12	24fd14f4f1da7a76
+lattice 4^3 subsets + repeats (merged)	dcech	66	25	13	e15d9d0dd07789c6
 lattice 4^3 subsets + repeats (merged)	dcech	67	32	59	83d86fc82b02f3a5
-lattice 4^3 subsets + repeats (merged)	dcech	68	35	34	ab87927832e90d93
-lattice 4^3 subsets + repeats (merged)	dcech	69	25	52	d14ff6f57c0b5e4a
-lattice 4^3 subsets + repeats (merged)	dcech	70	20	8	58393d5d55e8e741
-lattice 4^3 subsets + repeats (merged)	dcech	71	53	115	9cb6d38809d623bc
-lattice 4^3 subsets + repeats (merged)	dcech	72	41	84	0d59026ecf22ba55
-lattice 4^3 subsets + repeats (merged)	dcech	73	30	41	ebd0a01d5a6306f9
-lattice 4^3 subsets + repeats (merged)	dcech	74	41	67	2c5dc7b8253cc95c
-lattice 4^3 subsets + repeats (merged)	dcech	75	57	99	f8d898f576106f5b
-lattice 4^3 subsets + repeats (merged)	dcech	76	38	46	51170c1dd078cc43
-lattice 4^3 subsets + repeats (merged)	dcech	77	50	94	7e743a5a745565f4
-lattice 4^3 subsets + repeats (merged)	dcech	78	29	51	e7feddabd8a5988f
-lattice 4^3 subsets + repeats (merged)	dcech	79	45	81	7f4289b04d8c2688
-lattice 4^3 subsets + repeats (merged)	dcech	80	27	60	2ffb0636691521cb
-lattice 4^3 subsets + repeats (merged)	dcech	81	36	46	975c94a65b64bcaa
+# before lattice 4^3 subsets + repeats (merged)	dcech	68	35	34	ab87927832e90d93
+lattice 4^3 subsets + repeats (merged)	dcech	68	35	32	3df915c9079905d1
+# before lattice 4^3 subsets + repeats (merged)	dcech	69	25	52	d14ff6f57c0b5e4a
+lattice 4^3 subsets + repeats (merged)	dcech	69	25	52	e699a9dddda86e3f
+# before lattice 4^3 subsets + repeats (merged)	dcech	70	20	8	58393d5d55e8e741
+lattice 4^3 subsets + repeats (merged)	dcech	70	20	8	52772ada5f082103
+# before lattice 4^3 subsets + repeats (merged)	dcech	71	53	115	9cb6d38809d623bc
+lattice 4^3 subsets + repeats (merged)	dcech	71	53	115	38b9483d8ca006e0
+# before lattice 4^3 subsets + repeats (merged)	dcech	72	41	84	0d59026ecf22ba55
+lattice 4^3 subsets + repeats (merged)	dcech	72	41	83	040a18f9ec1e3725
+# before lattice 4^3 subsets + repeats (merged)	dcech	73	30	41	ebd0a01d5a6306f9
+lattice 4^3 subsets + repeats (merged)	dcech	73	30	42	261600f1f8f7ac29
+# before lattice 4^3 subsets + repeats (merged)	dcech	74	41	67	2c5dc7b8253cc95c
+lattice 4^3 subsets + repeats (merged)	dcech	74	41	65	5eaea00f858e8b25
+# before lattice 4^3 subsets + repeats (merged)	dcech	75	57	99	f8d898f576106f5b
+lattice 4^3 subsets + repeats (merged)	dcech	75	57	99	e9c069f1e15ec3e2
+# before lattice 4^3 subsets + repeats (merged)	dcech	76	38	46	51170c1dd078cc43
+lattice 4^3 subsets + repeats (merged)	dcech	76	38	47	49f8183f71fd6694
+# before lattice 4^3 subsets + repeats (merged)	dcech	77	50	94	7e743a5a745565f4
+lattice 4^3 subsets + repeats (merged)	dcech	77	50	94	7857ccc9664d7a94
+# before lattice 4^3 subsets + repeats (merged)	dcech	78	29	51	e7feddabd8a5988f
+lattice 4^3 subsets + repeats (merged)	dcech	78	29	50	f884a4fdf5a3c421
+# before lattice 4^3 subsets + repeats (merged)	dcech	79	45	81	7f4289b04d8c2688
+lattice 4^3 subsets + repeats (merged)	dcech	79	45	80	c54585fcd855e328
+# before lattice 4^3 subsets + repeats (merged)	dcech	80	27	60	2ffb0636691521cb
+lattice 4^3 subsets + repeats (merged)	dcech	80	27	60	69fac661cb0280b6
+# before lattice 4^3 subsets + repeats (merged)	dcech	81	36	46	975c94a65b64bcaa
+lattice 4^3 subsets + repeats (merged)	dcech	81	36	46	e5d4d4f70cddaaaa
 lattice 4^3 subsets + repeats (merged)	dcech	82	18	15	c3c1e9f0c1f28795
 lattice 4^3 subsets + repeats (merged)	dcech	83	14	0	11c9dca1ca4ef2f3
 lattice 4^3 subsets + repeats (merged)	dcech	84	13	6	5e456d657eab20f7
-lattice 4^3 subsets + repeats (merged)	dcech	85	38	93	d73a7d3a6c43d4bb
-lattice 4^3 subsets + repeats (merged)	dcech	86	38	58	9d052685ee1f00b9
-lattice 4^3 subsets + repeats (merged)	dcech	87	52	95	d81d4e038429ae2d
-lattice 4^3 subsets + repeats (merged)	dcech	88	39	70	bf0a026d846badf9
-lattice 4^3 subsets + repeats (merged)	dcech	89	19	11	5c034e835ab00863
-lattice 4^3 subsets + repeats (merged)	dcech	90	34	45	3ac11c2912e92994
-lattice 4^3 subsets + repeats (merged)	dcech	91	27	54	9e2253027972a6bb
-lattice 4^3 subsets + repeats (merged)	dcech	92	36	38	b3a0ccc5f670748c
-lattice 4^3 subsets + repeats (merged)	dcech	93	46	92	7be13a6dd5d81831
-lattice 4^3 subsets + repeats (merged)	dcech	94	40	96	91ce9dcc79cd12a0
-lattice 4^3 subsets + repeats (merged)	dcech	95	52	85	bdb8f8dfd5599d2c
-lattice 4^3 subsets + repeats (merged)	dcech	96	31	19	149bbb6e7859f7cf
-lattice 4^3 subsets + repeats (merged)	dcech	97	30	70	eef3d3ba8bd7162d
+# before lattice 4^3 subsets + repeats (merged)	dcech	85	38	93	d73a7d3a6c43d4bb
+lattice 4^3 subsets + repeats (merged)	dcech	85	38	92	e0ad68343feb320b
+# before lattice 4^3 subsets + repeats (merged)	dcech	86	38	58	9d052685ee1f00b9
+lattice 4^3 subsets + repeats (merged)	dcech	86	38	59	129b2469eefe5955
+# before lattice 4^3 subsets + repeats (merged)	dcech	87	52	95	d81d4e038429ae2d
+lattice 4^3 subsets + repeats (merged)	dcech	87	52	94	f174effecf2a5e86
+# before lattice 4^3 subsets + repeats (merged)	dcech	88	39	70	bf0a026d846badf9
+lattice 4^3 subsets + repeats (merged)	dcech	88	39	67	36eafe6e441f0c09
+# before lattice 4^3 subsets + repeats (merged)	dcech	89	19	11	5c034e835ab00863
+lattice 4^3 subsets + repeats (merged)	dcech	89	19	11	4ab0b82d90617ca3
+# before lattice 4^3 subsets + repeats (merged)	dcech	90	34	45	3ac11c2912e92994
+lattice 4^3 subsets + repeats (merged)	dcech	90	34	45	5febbf0713fb1874
+# before lattice 4^3 subsets + repeats (merged)	dcech	91	27	54	9e2253027972a6bb
+lattice 4^3 subsets + repeats (merged)	dcech	91	27	52	25499d8184c660a3
+# before lattice 4^3 subsets + repeats (merged)	dcech	92	36	38	b3a0ccc5f670748c
+lattice 4^3 subsets + repeats (merged)	dcech	92	36	38	5ee3cbdebd4920ec
+# before lattice 4^3 subsets + repeats (merged)	dcech	93	46	92	7be13a6dd5d81831
+lattice 4^3 subsets + repeats (merged)	dcech	93	46	92	76b77350ad3d0dc9
+# before lattice 4^3 subsets + repeats (merged)	dcech	94	40	96	91ce9dcc79cd12a0
+lattice 4^3 subsets + repeats (merged)	dcech	94	40	95	cf4add862fb4a7f3
+# before lattice 4^3 subsets + repeats (merged)	dcech	95	52	85	bdb8f8dfd5599d2c
+lattice 4^3 subsets + repeats (merged)	dcech	95	52	84	a156b0992c44bffb
+# before lattice 4^3 subsets + repeats (merged)	dcech	96	31	19	149bbb6e7859f7cf
+lattice 4^3 subsets + repeats (merged)	dcech	96	31	20	7dbf9cfcc4c7749c
+# before lattice 4^3 subsets + repeats (merged)	dcech	97	30	70	eef3d3ba8bd7162d
+lattice 4^3 subsets + repeats (merged)	dcech	97	30	70	bdcf8ba1fc9a3e3c
 lattice 4^3 subsets + repeats (merged)	dcech	98	17	6	32730517d29469dd
-lattice 4^3 subsets + repeats (merged)	dcech	99	45	66	8cbefa506e96a465
+# before lattice 4^3 subsets + repeats (merged)	dcech	99	45	66	8cbefa506e96a465
+lattice 4^3 subsets + repeats (merged)	dcech	99	45	66	bdd989d877c3fd15
 uniform + repeats (merged)	dcech	0	57	105	57902a1ed977c694
 uniform + repeats (merged)	dcech	1	165	753	4210f9759da37808
 uniform + repeats (merged)	dcech	2	158	670	86b1b3c7557e2964
