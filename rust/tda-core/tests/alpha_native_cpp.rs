@@ -94,7 +94,7 @@ const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv")
 
 /// The lines re-recorded on 2026-10-17 by this file (`# before` lines other
 /// than `psphere`).
-const DELIBERATE_LINES: usize = 66 + DELIBERATE_DCECH_BENCH_LINES;
+const DELIBERATE_LINES: usize = 122 + DELIBERATE_DCECH_BENCH_LINES;
 
 /// The Delaunay–Čech `bench` lines re-recorded on 2026-10-17 for the
 /// smallest-ball accuracy contract (report 35): the filtration digests of
