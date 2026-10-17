@@ -391,6 +391,10 @@ pub fn simplex_ball<const D: usize>(
 /// `D + 1` of them), centre in their affine hull. The rule calls it only on
 /// such sets; on any other set (affinely dependent, or more than `D + 1`
 /// points) it returns the smallest enclosing ball, found exactly.
+///
+/// The vertices are taken in lexicographic order of their coordinates (ties
+/// to the smaller id), so that the ball's bits depend on where the vertices
+/// are, not on how they are numbered (an edge's are symmetric already).
 pub fn circumball<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
     let k = s.len() - 1;
     if k == 0 {
@@ -402,10 +406,33 @@ pub fn circumball<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
     if k > D {
         return exact_meb::<D>(points, s);
     }
+    let mut ids = [0u32; SUPPORT_CAP];
+    ids[..=k].copy_from_slice(s);
+    let before = |a: u32, b: u32| {
+        let (pa, pb) = (pt::<D>(points, a), pt::<D>(points, b));
+        for c in 0..D {
+            if pa[c] != pb[c] {
+                return pa[c] < pb[c];
+            }
+        }
+        a < b
+    };
+    for i in 1..=k {
+        let v = ids[i];
+        let mut j = i;
+        while j > 0 && before(v, ids[j - 1]) {
+            ids[j] = ids[j - 1];
+            j -= 1;
+        }
+        ids[j] = v;
+    }
+    let s = &ids[..=k];
+    // The guards are constants: no code for k > D.
     match k {
-        2 => tiered::<D, 2>(points, s),
-        3 => tiered::<D, 3>(points, s),
-        _ => tiered::<D, 4>(points, s),
+        2 if D >= 2 => tiered::<D, 2>(points, s),
+        3 if D >= 3 => tiered::<D, 3>(points, s),
+        4 if D >= 4 => tiered::<D, 4>(points, s),
+        _ => exact_meb::<D>(points, s),
     }
 }
 
@@ -575,11 +602,7 @@ fn bits(mask: u8) -> ([usize; 4], usize) {
 /// `det V[rows, cols]` (`rows` and `cols` of the same length, 1 to 3),
 /// Laplace along the first row.
 #[inline(always)]
-fn minor<N: Num, const D: usize, const K: usize>(
-    v: &[[N; D]; K],
-    rows: &[usize],
-    cols: &[usize],
-) -> N {
+fn minor<N: Num>(v: &[[N; MAX_DIM]; MAX_DIM], rows: &[usize], cols: &[usize]) -> N {
     match rows.len() {
         1 => v[rows[0]][cols[0]],
         2 => v[rows[0]][cols[0]]
@@ -598,9 +621,111 @@ fn minor<N: Num, const D: usize, const K: usize>(
     }
 }
 
-/// `y_S`, `w_{S,c}` and `D_T` of the module documentation for `K` rows in
-/// R^D (`2 <= K <= D`), the `S` in the order of `subsets(D, K - 1)`.
-struct Terms<N, const D: usize> {
+/// `y_S`, `w_{S,c}` and `D_T` of the module documentation for `k` rows in
+/// R^d (`2 <= k <= d <= 4`), the `S` in the order of `subsets(d, k - 1)`.
+struct Terms<N> {
+    /// `y_S`.
+    y: [N; 6],
+    /// `w_{S,c}` (zero when `c` is in `S`).
+    w: [[N; MAX_DIM]; 6],
+    /// `D_T = w_{T - max T, max T}`, `T` in the order of `subsets(d, k)`.
+    dt: [N; 6],
+}
+
+/// [`Terms`] of the rows `v` (the first `k` rows, the first `d` columns
+/// used). Always inlined, so that constant `d` and `k` unroll it (tier 1);
+/// the rare paths call it through [`terms_cold`].
+#[inline(always)]
+fn terms<N: Num>(v: &[[N; MAX_DIM]; MAX_DIM], d: usize, k: usize) -> Terms<N> {
+    let mut b = [N::zero(); MAX_DIM];
+    for i in 0..k {
+        let mut s = v[i][0].mul(v[i][0]);
+        for c in 1..d {
+            s = s.add(v[i][c].mul(v[i][c]));
+        }
+        b[i] = s;
+    }
+    let mut out = Terms {
+        y: [N::zero(); 6],
+        w: [[N::zero(); MAX_DIM]; 6],
+        dt: [N::zero(); 6],
+    };
+    let ss = subsets(d, k - 1);
+    for (si, &smask) in ss.iter().enumerate() {
+        let (cols, _) = bits(smask);
+        let cols = &cols[..k - 1];
+        let mut m = [N::zero(); MAX_DIM];
+        for i in 0..k {
+            let mut rows = [0usize; 3];
+            let mut at = 0;
+            for r in 0..k {
+                if r != i {
+                    rows[at] = r;
+                    at += 1;
+                }
+            }
+            m[i] = minor(v, &rows[..k - 1], cols);
+        }
+        let mut y = b[0].mul(m[0]);
+        for i in 1..k {
+            let t = b[i].mul(m[i]);
+            y = if i % 2 == 1 { y.sub(t) } else { y.add(t) };
+        }
+        out.y[si] = y;
+        for c in 0..d {
+            if smask >> c & 1 == 1 {
+                continue;
+            }
+            let mut w = v[0][c].mul(m[0]);
+            for i in 1..k {
+                let t = v[i][c].mul(m[i]);
+                w = if i % 2 == 1 { w.sub(t) } else { w.add(t) };
+            }
+            out.w[si][c] = w;
+        }
+    }
+    for (ti, &tmask) in subsets(d, k).iter().enumerate() {
+        let c = 7 - tmask.leading_zeros() as usize; // max T
+        let smask = tmask & !(1u8 << c);
+        let si = ss.iter().position(|&x| x == smask).unwrap_or(0);
+        out.dt[ti] = out.w[si][c];
+    }
+    out
+}
+
+/// [`terms`] as one function per number type (runtime `d` and `k`).
+#[inline(never)]
+fn terms_cold<N: Num>(v: &[[N; MAX_DIM]; MAX_DIM], d: usize, k: usize) -> Terms<N> {
+    terms(v, d, k)
+}
+
+/// [`minor`] on rows of constant size (tier 1).
+#[inline(always)]
+fn minor_k<N: Num, const D: usize, const K: usize>(
+    v: &[[N; D]; K],
+    rows: &[usize],
+    cols: &[usize],
+) -> N {
+    match rows.len() {
+        1 => v[rows[0]][cols[0]],
+        2 => v[rows[0]][cols[0]]
+            .mul(v[rows[1]][cols[1]])
+            .sub(v[rows[0]][cols[1]].mul(v[rows[1]][cols[0]])),
+        _ => {
+            let (r0, r) = (rows[0], &rows[1..3]);
+            let m0 = minor_k(v, r, &[cols[1], cols[2]]);
+            let m1 = minor_k(v, r, &[cols[0], cols[2]]);
+            let m2 = minor_k(v, r, &[cols[0], cols[1]]);
+            v[r0][cols[0]]
+                .mul(m0)
+                .sub(v[r0][cols[1]].mul(m1))
+                .add(v[r0][cols[2]].mul(m2))
+        }
+    }
+}
+
+/// [`Terms`] on arrays of constant size (tier 1, unrolled).
+struct TermsK<N, const D: usize> {
     /// `y_S`.
     y: [N; 6],
     /// `w_{S,c}` (zero when `c` is in `S`).
@@ -610,7 +735,7 @@ struct Terms<N, const D: usize> {
 }
 
 #[inline(always)]
-fn terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K]) -> Terms<N, D> {
+fn terms_k<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K]) -> TermsK<N, D> {
     let mut b = [N::zero(); K];
     for i in 0..K {
         let mut s = v[i][0].mul(v[i][0]);
@@ -619,7 +744,7 @@ fn terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K]) -> Terms<N, D>
         }
         b[i] = s;
     }
-    let mut out = Terms {
+    let mut out = TermsK {
         y: [N::zero(); 6],
         w: [[N::zero(); D]; 6],
         dt: [N::zero(); 6],
@@ -638,7 +763,7 @@ fn terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K]) -> Terms<N, D>
                     at += 1;
                 }
             }
-            m[i] = minor(v, &rows[..K - 1], cols);
+            m[i] = minor_k(v, &rows[..K - 1], cols);
         }
         let mut y = b[0].mul(m[0]);
         for i in 1..K {
@@ -691,28 +816,28 @@ const fn depths(d: usize, k: usize, dv: usize) -> (f64, f64, f64) {
 }
 
 /// Tier 1 or 2's result in scaled units, before the radius is taken.
-struct Scaled<const D: usize> {
+struct Scaled {
     /// `r^2` in scaled units and its relative bound.
     r2: f64,
     delta: f64,
     /// The centre offset in scaled units and its absolute bound per
     /// coordinate.
-    x: [f64; D],
-    ex: [f64; D],
+    x: [f64; MAX_DIM],
+    ex: [f64; MAX_DIM],
 }
 
 /// Tier 1 on the scaled differences `v` (`None` when it certifies
 /// nothing).
 #[inline(always)]
-fn tier1<const D: usize, const K: usize>(v: &[[f64; D]; K]) -> Option<Scaled<D>> {
+fn tier1<const D: usize, const K: usize>(v: &[[f64; D]; K]) -> Option<Scaled> {
     let mut a = [[Abs(0.0); D]; K];
     for i in 0..K {
         for c in 0..D {
             a[i][c] = Abs(v[i][c].abs());
         }
     }
-    let t = terms::<f64, D, K>(v);
-    let ta = terms::<Abs, D, K>(&a);
+    let t = terms_k::<f64, D, K>(v);
+    let ta = terms_k::<Abs, D, K>(&a);
     let (dy, dw, dx) = depths(D, K, 1);
     let (gy, gw, gx) = (gamma(dy), gamma(dw), gamma(dx));
     let ns = choose(D, K - 1);
@@ -744,8 +869,8 @@ fn tier1<const D: usize, const K: usize>(v: &[[f64; D]; K]) -> Option<Scaled<D>>
     }
     let r2 = n / (4.0 * den);
     let two_den = 2.0 * den;
-    let mut x = [0.0f64; D];
-    let mut ex = [0.0f64; D];
+    let mut x = [0.0f64; MAX_DIM];
+    let mut ex = [0.0f64; MAX_DIM];
     for c in 0..D {
         let (mut xc, mut xa) = (0.0f64, 0.0f64);
         for (s, &smask) in subsets(D, K - 1).iter().enumerate() {
@@ -761,23 +886,26 @@ fn tier1<const D: usize, const K: usize>(v: &[[f64; D]; K]) -> Option<Scaled<D>>
     Some(Scaled { r2, delta, x, ex })
 }
 
-/// Tier 2 on the exact scaled differences `hi + lo`.
+/// Tier 2 on the exact scaled differences `hi + lo` (`k` rows, `d`
+/// columns).
 #[inline(never)]
-fn tier2<const D: usize, const K: usize>(
-    hi: &[[f64; D]; K],
-    lo: &[[f64; D]; K],
-) -> Option<Scaled<D>> {
-    let mut v = [[Dd(0.0, 0.0); D]; K];
-    let mut a = [[Abs(0.0); D]; K];
-    for i in 0..K {
-        for c in 0..D {
+fn tier2(
+    hi: &[[f64; MAX_DIM]; MAX_DIM],
+    lo: &[[f64; MAX_DIM]; MAX_DIM],
+    d: usize,
+    k: usize,
+) -> Option<Scaled> {
+    let mut v = [[Dd(0.0, 0.0); MAX_DIM]; MAX_DIM];
+    let mut a = [[Abs(0.0); MAX_DIM]; MAX_DIM];
+    for i in 0..k {
+        for c in 0..d {
             v[i][c] = fast_two_sum(hi[i][c], lo[i][c]);
             a[i][c] = Abs(hi[i][c].abs() * (1.0 + 2.0 * U));
         }
     }
-    let t = terms::<Dd, D, K>(&v);
-    let ta = terms::<Abs, D, K>(&a);
-    let (dy, dw, dx) = depths(D, K, 0);
+    let t = terms_cold::<Dd>(&v, d, k);
+    let ta = terms_cold::<Abs>(&a, d, k);
+    let (dy, dw, dx) = depths(d, k, 0);
     // The magnitudes of the absolute-value program are themselves rounded
     // (tier 1's arithmetic): within a factor 1 + 2^-40.
     let (gy, gw, gx) = (
@@ -785,8 +913,8 @@ fn tier2<const D: usize, const K: usize>(
         gamma_dd(dw) * INFLATE,
         gamma_dd(dx) * INFLATE,
     );
-    let ns = choose(D, K - 1);
-    let nt = choose(D, K);
+    let ns = choose(d, k - 1);
+    let nt = choose(d, k);
     let (mut n, mut en) = (Dd(0.0, 0.0), 0.0f64);
     for s in 0..ns {
         let e = gy * ta.y[s].0 + ABS_UNIT;
@@ -816,11 +944,11 @@ fn tier2<const D: usize, const K: usize>(
         return None;
     }
     let two_den = den.mul(Dd(2.0, 0.0));
-    let mut x = [0.0f64; D];
-    let mut ex = [0.0f64; D];
-    for c in 0..D {
+    let mut x = [0.0f64; MAX_DIM];
+    let mut ex = [0.0f64; MAX_DIM];
+    for c in 0..d {
         let (mut xc, mut xa) = (Dd(0.0, 0.0), 0.0f64);
-        for (s, &smask) in subsets(D, K - 1).iter().enumerate() {
+        for (s, &smask) in subsets(d, k - 1).iter().enumerate() {
             if smask >> c & 1 == 0 {
                 xc = xc.add(t.y[s].mul(t.w[s][c]));
                 xa += ta.y[s].0 * ta.w[s][c].0;
@@ -846,12 +974,7 @@ fn tier2<const D: usize, const K: usize>(
 /// is in [2^-1021, 2^1023), else `None` (the exact tier gives the nearest
 /// double there).
 #[inline(always)]
-fn finish<const D: usize>(
-    sc: &Scaled<D>,
-    s: i32,
-    p0: &[f64; D],
-    support: &[u32],
-) -> Option<Ball<D>> {
+fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -> Option<Ball<D>> {
     let radius = scale2(sc.r2.sqrt(), s);
     if !(SAFE_LO..SAFE_HI).contains(&radius) {
         return None;
@@ -923,7 +1046,13 @@ fn tiered<const D: usize, const K: usize>(points: &[f64], s: &[u32]) -> Ball<D> 
             }
         }
         if exact {
-            if let Some(sc) = tier2::<D, K>(&hi, &lo) {
+            let mut h4 = [[0.0f64; MAX_DIM]; MAX_DIM];
+            let mut l4 = [[0.0f64; MAX_DIM]; MAX_DIM];
+            for i in 0..K {
+                h4[i][..D].copy_from_slice(&hi[i]);
+                l4[i][..D].copy_from_slice(&lo[i]);
+            }
+            if let Some(sc) = tier2(&h4, &l4, D, K) {
                 if let Some(b) = finish(&sc, sh, &p0, s) {
                     return b;
                 }
@@ -938,10 +1067,10 @@ fn tiered<const D: usize, const K: usize>(points: &[f64], s: &[u32]) -> Ball<D> 
 // ---------------------------------------------------------------------------
 
 /// The grid exponent of the coordinates of the given points.
-fn grid<const D: usize>(points: &[f64], ids: &[u32]) -> i64 {
+fn grid(points: &[f64], d: usize, ids: &[u32]) -> i64 {
     let mut e = i64::MAX;
     for &v in ids {
-        for x in pt::<D>(points, v) {
+        for &x in ptd(points, d, v) {
             e = e.min(low_exponent(x));
         }
     }
@@ -952,8 +1081,14 @@ fn grid<const D: usize>(points: &[f64], ids: &[u32]) -> i64 {
     }
 }
 
-fn int_point<const D: usize>(points: &[f64], v: u32, e: i64) -> Vec<Int> {
-    pt::<D>(points, v)
+/// The point `v` of `points` in dimension `d`.
+#[inline(always)]
+fn ptd(points: &[f64], d: usize, v: u32) -> &[f64] {
+    &points[v as usize * d..(v as usize + 1) * d]
+}
+
+fn int_point(points: &[f64], d: usize, v: u32, e: i64) -> Vec<Int> {
+    ptd(points, d, v)
         .iter()
         .map(|&x| Int::from_f64_at(x, e))
         .collect()
@@ -1034,12 +1169,12 @@ struct IBall {
     det: Int,
 }
 
-fn iball<const D: usize>(points: &[f64], ids: &[u32], e: i64) -> IBall {
-    let p0 = int_point::<D>(points, ids[0], e);
+fn iball(points: &[f64], d: usize, ids: &[u32], e: i64) -> IBall {
+    let p0 = int_point(points, d, ids[0], e);
     let v: Vec<Vec<Int>> = ids[1..]
         .iter()
         .map(|&q| {
-            int_point::<D>(points, q, e)
+            int_point(points, d, q, e)
                 .iter()
                 .zip(&p0)
                 .map(|(x, y)| x.sub(y))
@@ -1062,12 +1197,12 @@ fn iball<const D: usize>(points: &[f64], ids: &[u32], e: i64) -> IBall {
 /// y_S(a) y_S(b)`, for the support's differences `v` (`K` rows) and `u = q -
 /// p_0`. Degree `2 K + 2` in the coordinates.
 #[inline(always)]
-fn q_terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K], u: &[N; D]) -> N {
-    let mut b = [N::zero(); K];
-    let mut a = [N::zero(); K];
-    for i in 0..K {
+fn q_terms<N: Num>(v: &[[N; MAX_DIM]; MAX_DIM], u: &[N; MAX_DIM], d: usize, k: usize) -> N {
+    let mut b = [N::zero(); MAX_DIM];
+    let mut a = [N::zero(); MAX_DIM];
+    for i in 0..k {
         let (mut bb, mut aa) = (v[i][0].mul(v[i][0]), v[i][0].mul(u[0]));
-        for c in 1..D {
+        for c in 1..d {
             bb = bb.add(v[i][c].mul(v[i][c]));
             aa = aa.add(v[i][c].mul(u[c]));
         }
@@ -1075,32 +1210,32 @@ fn q_terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K], u: &[N; D]) 
         a[i] = aa;
     }
     let mut uu = u[0].mul(u[0]);
-    for c in 1..D {
+    for c in 1..d {
         uu = uu.add(u[c].mul(u[c]));
     }
-    if K == 1 {
+    if k == 1 {
         // det M = |v|^2 = b, adj M = 1.
         return b[0].mul(uu).sub(a[0].mul(b[0]));
     }
     let mut cross = N::zero();
     let mut den = N::zero();
-    for &smask in subsets(D, K - 1) {
+    for &smask in subsets(d, k - 1) {
         let (cols, _) = bits(smask);
-        let cols = &cols[..K - 1];
-        let mut m = [N::zero(); K];
-        for i in 0..K {
+        let cols = &cols[..k - 1];
+        let mut m = [N::zero(); MAX_DIM];
+        for i in 0..k {
             let mut rows = [0usize; 3];
             let mut at = 0;
-            for r in 0..K {
+            for r in 0..k {
                 if r != i {
                     rows[at] = r;
                     at += 1;
                 }
             }
-            m[i] = minor(v, &rows[..K - 1], cols);
+            m[i] = minor(v, &rows[..k - 1], cols);
         }
         let (mut yb, mut ya) = (b[0].mul(m[0]), a[0].mul(m[0]));
-        for i in 1..K {
+        for i in 1..k {
             let (tb, ta) = (b[i].mul(m[i]), a[i].mul(m[i]));
             if i % 2 == 1 {
                 yb = yb.sub(tb);
@@ -1117,9 +1252,9 @@ fn q_terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K], u: &[N; D]) 
         } else {
             8 - smask.leading_zeros() as usize
         };
-        for c in top..D {
+        for c in top..d {
             let mut w = v[0][c].mul(m[0]);
-            for i in 1..K {
+            for i in 1..k {
                 let t = v[i][c].mul(m[i]);
                 w = if i % 2 == 1 { w.sub(t) } else { w.add(t) };
             }
@@ -1304,25 +1439,22 @@ impl Num for Wide {
 /// exact and, on their grid, integers whose test (and every intermediate,
 /// which its absolute-value program bounds) stays below 2^53. `None`
 /// otherwise.
-#[inline]
-fn small_contains<const D: usize, const K: usize>(
-    points: &[f64],
-    support: &[u32],
-    q: u32,
-) -> Option<bool> {
-    let p0 = pt::<D>(points, support[0]);
-    let mut v = [[0.0f64; D]; K];
-    let mut u = [0.0f64; D];
+#[inline(never)]
+fn small_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> Option<bool> {
+    let k = support.len() - 1;
+    let p0 = ptd(points, d, support[0]);
+    let mut v = [[0.0f64; MAX_DIM]; MAX_DIM];
+    let mut u = [0.0f64; MAX_DIM];
     let mut e = i64::MAX;
-    for i in 0..=K {
-        let p = pt::<D>(points, if i < K { support[i + 1] } else { q });
-        for c in 0..D {
+    for i in 0..=k {
+        let p = ptd(points, d, if i < k { support[i + 1] } else { q });
+        for c in 0..d {
             let (h, l) = two_diff(p[c], p0[c]);
             if l != 0.0 || !h.is_finite() {
                 return None;
             }
             e = e.min(low_exponent(h));
-            if i < K {
+            if i < k {
                 v[i][c] = h;
             } else {
                 u[c] = h;
@@ -1337,10 +1469,10 @@ fn small_contains<const D: usize, const K: usize>(
         return None;
     }
     let f = pow2(-e as i32);
-    let mut a = [[AbsMax(0.0, 0.0); D]; K];
-    let mut ua = [AbsMax(0.0, 0.0); D];
-    for c in 0..D {
-        for i in 0..K {
+    let mut a = [[AbsMax(0.0, 0.0); MAX_DIM]; MAX_DIM];
+    let mut ua = [AbsMax(0.0, 0.0); MAX_DIM];
+    for c in 0..d {
+        for i in 0..k {
             v[i][c] *= f;
             a[i][c] = AbsMax(v[i][c].abs(), v[i][c].abs());
         }
@@ -1349,26 +1481,23 @@ fn small_contains<const D: usize, const K: usize>(
     }
     // Every intermediate's magnitude is at most its absolute-value
     // program, whose largest value AbsMax keeps.
-    let bound = q_terms::<AbsMax, D, K>(&a, &ua).1;
+    let bound = q_terms::<AbsMax>(&a, &ua, d, k).1;
     if !(bound < 9.007_199_254_740_992e15) {
         return None;
     }
-    Some(q_terms::<f64, D, K>(&v, &u) <= 0.0)
+    Some(q_terms::<f64>(&v, &u, d, k) <= 0.0)
 }
 
 /// The containment test in [`Wide`] integers: the coordinates on their
 /// common grid, each below 2^62 there after removing the support's first
 /// point; `None` when they are not or a result does not fit.
 #[inline(never)]
-fn wide_contains<const D: usize, const K: usize>(
-    points: &[f64],
-    support: &[u32],
-    q: u32,
-) -> Option<bool> {
+fn wide_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> Option<bool> {
+    let k = support.len() - 1;
     let mut ids = [0u32; SUPPORT_CAP + 1];
-    ids[..=K].copy_from_slice(&support[..=K]);
-    ids[K + 1] = q;
-    let e = grid::<D>(points, &ids[..K + 2]);
+    ids[..=k].copy_from_slice(support);
+    ids[k + 1] = q;
+    let e = grid(points, d, &ids[..k + 2]);
     // Integer coordinates x / 2^e as i128 (each below 2^62).
     let int = |x: f64| -> Option<i128> {
         if x == 0.0 {
@@ -1377,29 +1506,28 @@ fn wide_contains<const D: usize, const K: usize>(
         let (m, xe) = mant_exp(x.abs());
         let tz = m.trailing_zeros();
         let (m, xe) = (m >> tz, xe + i64::from(tz));
-        let k = xe - e; // >= 0: e is at or below every lowest set bit
-        if 64 - i64::from(m.leading_zeros()) + k > 62 {
+        let sh = xe - e; // >= 0: e is at or below every lowest set bit
+        if 64 - i64::from(m.leading_zeros()) + sh > 62 {
             return None;
         }
-        let mag = i128::from(m) << k;
+        let mag = i128::from(m) << sh;
         Some(if x < 0.0 { -mag } else { mag })
     };
-    let p0 = pt::<D>(points, support[0]);
-    let mut v = [[Wide::zero(); D]; K];
-    let mut u = [Wide::zero(); D];
-    for i in 0..=K {
-        let p = pt::<D>(points, if i < K { support[i + 1] } else { q });
-        for c in 0..D {
-            let d = int(p[c])? - int(p0[c])?;
-            let w = Wide::from_i128(d);
-            if i < K {
+    let p0 = ptd(points, d, support[0]);
+    let mut v = [[Wide::zero(); MAX_DIM]; MAX_DIM];
+    let mut u = [Wide::zero(); MAX_DIM];
+    for i in 0..=k {
+        let p = ptd(points, d, if i < k { support[i + 1] } else { q });
+        for c in 0..d {
+            let w = Wide::from_i128(int(p[c])? - int(p0[c])?);
+            if i < k {
                 v[i][c] = w;
             } else {
                 u[c] = w;
             }
         }
     }
-    let qv = q_terms::<Wide, D, K>(&v, &u);
+    let qv = q_terms::<Wide>(&v, &u, d, k);
     if qv.over {
         return None;
     }
@@ -1409,34 +1537,33 @@ fn wide_contains<const D: usize, const K: usize>(
 /// Whether `q` lies in the closed circumscribed ball of the affinely
 /// independent points `support` (1 to `D + 1`), exactly: in double where
 /// that is exact, in [`Wide`] integers where they suffice, else in [`Int`].
+#[inline]
 pub fn exact_contains<const D: usize>(points: &[f64], support: &[u32], q: u32) -> bool {
+    exact_contains_in(points, D, support, q)
+}
+
+/// [`exact_contains`] in dimension `d` (one function for every dimension).
+#[inline(never)]
+fn exact_contains_in(points: &[f64], d: usize, support: &[u32], q: u32) -> bool {
     if support.len() == 1 {
-        return pt::<D>(points, q) == pt::<D>(points, support[0]);
+        return ptd(points, d, q) == ptd(points, d, support[0]);
     }
-    let fast = match (support.len() - 1).min(D) {
-        1 => small_contains::<D, 1>(points, support, q)
-            .or_else(|| wide_contains::<D, 1>(points, support, q)),
-        2 => small_contains::<D, 2>(points, support, q)
-            .or_else(|| wide_contains::<D, 2>(points, support, q)),
-        3 => small_contains::<D, 3>(points, support, q)
-            .or_else(|| wide_contains::<D, 3>(points, support, q)),
-        _ => small_contains::<D, 4>(points, support, q)
-            .or_else(|| wide_contains::<D, 4>(points, support, q)),
-    };
-    if let Some(inside) = fast {
+    if let Some(inside) =
+        small_contains(points, d, support, q).or_else(|| wide_contains(points, d, support, q))
+    {
         return inside;
     }
-    int_contains::<D>(points, support, q)
+    int_contains(points, d, support, q)
 }
 
 /// [`exact_contains`] in [`Int`] (any input).
 #[inline(never)]
-fn int_contains<const D: usize>(points: &[f64], support: &[u32], q: u32) -> bool {
+fn int_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> bool {
     let mut ids = support.to_vec();
     ids.push(q);
-    let e = grid::<D>(points, &ids);
-    let ib = iball::<D>(points, support, e);
-    let u: Vec<Int> = int_point::<D>(points, q, e)
+    let e = grid(points, d, &ids);
+    let ib = iball(points, d, support, e);
+    let u: Vec<Int> = int_point(points, d, q, e)
         .iter()
         .zip(&ib.p0)
         .map(|(x, y)| x.sub(y))
@@ -1540,25 +1667,58 @@ pub fn round_sqrt_quotient(num: &Int, den: &Int, e: i64) -> f64 {
     }
 }
 
+/// A ball in dimension at most 4 (the first `d` centre coordinates used):
+/// the exact tier's result, one function for every dimension.
+struct RawBall {
+    radius: f64,
+    center: [f64; MAX_DIM],
+    r2: f64,
+    ec: f64,
+    er: f64,
+    support: [u32; SUPPORT_CAP],
+    len: usize,
+}
+
+impl<const D: usize> From<RawBall> for Ball<D> {
+    fn from(r: RawBall) -> Ball<D> {
+        let mut center = [0.0; D];
+        center.copy_from_slice(&r.center[..D]);
+        Ball {
+            radius: r.radius,
+            center,
+            r2: r.r2,
+            ec: r.ec,
+            er: r.er,
+            support: r.support,
+            len: r.len,
+        }
+        .checked()
+    }
+}
+
 /// The diametral ball of `{a, b}` (distinct points) in exact integers.
 #[inline(never)]
 fn exact_edge<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
-    exact_ball::<D>(points, &[a, b])
+    exact_ball_in(points, D, &[a, b]).into()
 }
 
 /// Tier 3: the circumscribed ball of the affinely independent points `s`
 /// in exact integers; [`exact_meb`] when they are dependent.
 #[inline(never)]
 fn exact_ball<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
-    let e = grid::<D>(points, s);
-    let ib = iball::<D>(points, s, e);
-    if ib.det.is_zero() {
-        return exact_meb::<D>(points, s);
-    }
-    ball_of_iball::<D>(points, s, &ib, e)
+    exact_ball_in(points, D, s).into()
 }
 
-fn ball_of_iball<const D: usize>(points: &[f64], s: &[u32], ib: &IBall, e: i64) -> Ball<D> {
+fn exact_ball_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
+    let e = grid(points, d, s);
+    let ib = iball(points, d, s, e);
+    if ib.det.is_zero() {
+        return exact_meb_in(points, d, s);
+    }
+    ball_of_iball(points, d, s, &ib, e)
+}
+
+fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> RawBall {
     let n = idot(&ib.b, &ib.w);
     let four_det = ib.det.shl(2);
     let r2 = round_quotient(&n, &four_det, 2 * e);
@@ -1569,11 +1729,11 @@ fn ball_of_iball<const D: usize>(points: &[f64], s: &[u32], ib: &IBall, e: i64) 
     } else {
         round_sqrt_quotient(&n, &four_det, 2 * e)
     };
-    let p0 = pt::<D>(points, s[0]);
+    let p0 = ptd(points, d, s[0]);
     let two_det = ib.det.shl(1);
-    let mut center = [0.0f64; D];
+    let mut center = [0.0f64; MAX_DIM];
     let mut ec = 0.0f64;
-    for c in 0..D {
+    for c in 0..d {
         let mut xc = Int::zero();
         for i in 0..ib.v.len() {
             xc = xc.add(&ib.v[i][c].mul(&ib.w[i]));
@@ -1584,7 +1744,7 @@ fn ball_of_iball<const D: usize>(points: &[f64], s: &[u32], ib: &IBall, e: i64) 
     }
     let mut sup = [0u32; SUPPORT_CAP];
     sup[..s.len()].copy_from_slice(s);
-    Ball {
+    RawBall {
         radius,
         center,
         r2,
@@ -1593,7 +1753,6 @@ fn ball_of_iball<const D: usize>(points: &[f64], s: &[u32], ib: &IBall, e: i64) 
         support: sup,
         len: s.len(),
     }
-    .checked()
 }
 
 /// The smallest ball enclosing the points `s` by brute force over their
@@ -1604,20 +1763,34 @@ fn ball_of_iball<const D: usize>(points: &[f64], s: &[u32], ib: &IBall, e: i64) 
 /// [`circumball`] on sets that are not independent.
 #[inline(never)]
 fn exact_meb<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
+    exact_meb_in(points, D, s).into()
+}
+
+fn exact_meb_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
     let m = s.len();
-    let e = grid::<D>(points, s);
-    if s.iter()
-        .all(|&q| pt::<D>(points, q) == pt::<D>(points, s[0]))
-    {
-        return vertex_ball(points, s[0]);
+    let e = grid(points, d, s);
+    if s.iter().all(|&q| ptd(points, d, q) == ptd(points, d, s[0])) {
+        let mut center = [0.0f64; MAX_DIM];
+        center[..d].copy_from_slice(ptd(points, d, s[0]));
+        let mut support = [0u32; SUPPORT_CAP];
+        support[0] = s[0];
+        return RawBall {
+            radius: 0.0,
+            center,
+            r2: 0.0,
+            ec: f64::INFINITY,
+            er: 0.0,
+            support,
+            len: 1,
+        };
     }
     let mut best: Option<(Vec<u32>, IBall, Int, Int)> = None;
-    for size in 2..=(D + 1).min(m) {
+    for size in 2..=(d + 1).min(m) {
         // The size-subsets of positions, lexicographically.
         let mut idx: Vec<usize> = (0..size).collect();
         loop {
             let sub: Vec<u32> = idx.iter().map(|&i| s[i]).collect();
-            let ib = iball::<D>(points, &sub, e);
+            let ib = iball(points, d, &sub, e);
             if !ib.det.is_zero() {
                 let n = idot(&ib.b, &ib.w);
                 let den = ib.det.clone();
@@ -1625,7 +1798,7 @@ fn exact_meb<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
                     Some((_, _, bn, bd)) => n.mul(bd).compare(&bn.mul(&den)) == Ordering::Less,
                     None => true,
                 };
-                if smaller && s.iter().all(|&q| exact_contains::<D>(points, &sub, q)) {
+                if smaller && s.iter().all(|&q| exact_contains_in(points, d, &sub, q)) {
                     best = Some((sub, ib, n, den));
                 }
             }
@@ -1644,7 +1817,7 @@ fn exact_meb<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
         }
     }
     let (sub, ib, _, _) = best.expect("some subset's ball encloses every point");
-    ball_of_iball::<D>(points, &sub, &ib, e)
+    ball_of_iball(points, d, &sub, &ib, e)
 }
 
 #[cfg(test)]

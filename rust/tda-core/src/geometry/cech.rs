@@ -118,7 +118,9 @@ fn ball_from_scratch(
     for &v in ids.iter() {
         scratch.points.extend_from_slice(point(v));
     }
-    ball::min_enclosing_ball(&scratch.points, dim, center)
+    // Dimension 5 and up only (1 to 4 take `circumball`), where
+    // `min_enclosing_ball` runs this same vector form.
+    ball::min_enclosing_ball_generic(&scratch.points, dim, center)
 }
 
 /// `detail_cech::simplex_ball` on the simplex `s` (ascending, at least 3

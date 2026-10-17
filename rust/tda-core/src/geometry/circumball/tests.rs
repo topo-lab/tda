@@ -60,12 +60,12 @@ fn corpus<const D: usize>(seed: u64, count: usize) -> Vec<(usize, Vec<f64>)> {
 fn check_dim<const D: usize>() {
     for (k, p) in corpus::<D>(D as u64, 3000) {
         let s: Vec<u32> = (0..=k as u32).collect();
-        let e = grid::<D>(&p, &s);
-        let ib = iball::<D>(&p, &s, e);
+        let e = grid(&p, D, &s);
+        let ib = iball(&p, D, &s, e);
         if ib.det.is_zero() {
             continue;
         }
-        let exact = ball_of_iball::<D>(&p, &s, &ib, e);
+        let exact: Ball<D> = ball_of_iball(&p, D, &s, &ib, e).into();
         let b = circumball::<D>(&p, &s);
         assert!(
             rel(b.radius, exact.radius) <= RADIUS_RELATIVE_BOUND,
@@ -219,30 +219,16 @@ fn exact_containment_paths_agree() {
                 .collect();
             let support: Vec<u32> = (0..=k as u32).collect();
             // Only independent supports.
-            let e = grid::<D>(&p, &support);
-            if iball::<D>(&p, &support, e).det.is_zero() {
+            let e = grid(&p, D, &support);
+            if iball(&p, D, &support, e).det.is_zero() {
                 continue;
             }
             let q = k as u32 + 1;
-            let want = int_contains::<D>(&p, &support, q);
-            let (small, wide) = match k {
-                1 => (
-                    small_contains::<D, 1>(&p, &support, q),
-                    wide_contains::<D, 1>(&p, &support, q),
-                ),
-                2 => (
-                    small_contains::<D, 2>(&p, &support, q),
-                    wide_contains::<D, 2>(&p, &support, q),
-                ),
-                3 => (
-                    small_contains::<D, 3>(&p, &support, q),
-                    wide_contains::<D, 3>(&p, &support, q),
-                ),
-                _ => (
-                    small_contains::<D, 4>(&p, &support, q),
-                    wide_contains::<D, 4>(&p, &support, q),
-                ),
-            };
+            let want = int_contains(&p, D, &support, q);
+            let (small, wide) = (
+                small_contains(&p, D, &support, q),
+                wide_contains(&p, D, &support, q),
+            );
             if let Some(x) = small {
                 assert_eq!(x, want, "D {D} trial {trial}: double");
                 decided[0] += 1;
@@ -263,4 +249,24 @@ fn exact_containment_paths_agree() {
     check::<2>(21);
     check::<3>(22);
     check::<4>(23);
+}
+
+/// A ball's bits do not depend on how its vertices are numbered.
+#[test]
+fn balls_do_not_depend_on_the_numbering() {
+    let mut rng = Rng(5);
+    for _ in 0..500 {
+        let p: Vec<f64> = (0..12).map(|_| rng.unit()).collect();
+        let want = circumball::<3>(&p, &[0, 1, 2, 3]);
+        for perm in [[1, 0, 2, 3], [3, 2, 1, 0], [2, 3, 0, 1], [0, 3, 1, 2]] {
+            // The same points under other ids.
+            let q: Vec<f64> = perm
+                .iter()
+                .flat_map(|&i| p[3 * i..3 * i + 3].to_vec())
+                .collect();
+            let got = circumball::<3>(&q, &[0, 1, 2, 3]);
+            assert_eq!(got.radius.to_bits(), want.radius.to_bits());
+            assert_eq!(got.r2.to_bits(), want.r2.to_bits());
+        }
+    }
 }
