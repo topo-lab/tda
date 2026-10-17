@@ -117,13 +117,13 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
 
 /// The alpha lines re-recorded on 2026-10-17 (see the module
 /// documentation): every `# before alpha` line of the fixture (1,330 for
-/// report 33, 680 more for report 34).
-const DELIBERATE_ALPHA_ROWS: usize = 1330;
+/// report 33, 680 more after rebasing report 34 onto report 35).
+const DELIBERATE_ALPHA_ROWS: usize = 2010;
 
 /// The Delaunay–Čech lines re-recorded on 2026-10-17 for the smallest-ball
 /// accuracy contract (report 35), then for the radii's refinement: every
 /// `# before dcech` line of the fixture.
-const DELIBERATE_DCECH_ROWS: usize = 608 + 563;
+const DELIBERATE_DCECH_ROWS: usize = 1549;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
 /// exact values. 179 until the triangulation took the input exactly
