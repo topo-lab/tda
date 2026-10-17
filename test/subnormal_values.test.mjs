@@ -46,16 +46,19 @@ test('no value of either complex is NaN', () => {
 
 test('no value is NaN on the inputs that were refused for NaN values until 2026-10-17', () => {
   // Coordinates near 1e154 (squared distances beyond the double range) and
-  // one weight near the largest double: the power sphere's arithmetic
+  // one heavy weight (3.9 * 2^1022 on a unit cloud, 1e200 on one of extent
+  // 1e-100, WASM_HONESTY's example): the power sphere's arithmetic
   // overflowed to NaN and every alpha entry point refused the input. The
   // values are now the nearest doubles of the exact ones (+-Infinity
   // beyond the range); F16 of alpha_oracle.test.mjs checks its own cases.
   let x = 0x2545f491;
   const unit = () => ((x = (x * 1103515245 + 12345) >>> 0) / 2 ** 32);
-  for (const [scale, heavy] of [[1e154, false], [3e153, false], [1, true], [1e-100, true]]) {
+  for (const [scale, heavy] of [[1e154, 0], [3e153, 0], [1, 3.9 * 2 ** 1022], [1e-100, 1e200]]) {
     const n = 30;
-    const coords = Float64Array.from({ length: 3 * n }, () => scale * unit());
-    const weights = Float64Array.from({ length: n }, (_, i) => (heavy && i === 0 ? 3.9 * 2 ** 1022 : 0));
+    // With a heavy weight the triangulation's exact predicates need short
+    // coordinates (it refuses fine bits below such a weight): an 1/8 grid.
+    const coords = Float64Array.from({ length: 3 * n }, () => scale * (heavy ? Math.floor(64 * unit()) / 8 : unit()));
+    const weights = Float64Array.from({ length: n }, (_, i) => (i === 0 ? heavy : 0));
     const cloudN = { coords, d: 3 };
     const cx = tda.alphaComplex(cloudN, { weights });
     assert.ok(cx.filtrations.length > 0);
