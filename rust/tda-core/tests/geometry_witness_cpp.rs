@@ -63,8 +63,12 @@ use tda_core::Error;
 /// squared radius now has the accuracy contract
 /// ([`e_power_spheres_are_within_the_contract`]) and its centre is the closed
 /// form's, so the digests of the C++'s elimination changed; each new line
-/// follows the C++'s, kept as a `# before` comment.
-const E_DELIBERATE_LINES: usize = 2789;
+/// follows the C++'s, kept as a `# before` comment. Five more (205, 565,
+/// 1466, 3698, 3986) changed again the same day, the line before kept as
+/// one more `# before`: their squared radii (9.2e307 to 1.7e308) are at or
+/// above 2^1023, which tiers 1 and 2 no longer return; the exact tier
+/// rounds them once, and gives the exact centre.
+const E_DELIBERATE_LINES: usize = 2794;
 
 const DIR: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
