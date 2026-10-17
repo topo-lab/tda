@@ -23,6 +23,16 @@ lifted heights. Near-degenerate inputs no longer silently acquire the mosaic
 of rounded coordinates. The 2^-44 filtration-value contract is unchanged.
 Re-recorded native and WASM fixtures keep their old outcomes under `before`;
 exact-reference, exact-enumeration and rhomboidtiling checks accompany them.
+### Added: upstream test harvest across 9 TDA libraries (2026-10-17)
+
+Harvested independent golden test cases, sample datasets, and benchmarks from
+9 upstream TDA packages (Ripser, CubicalRipser, PHAT, Dionysus 2, Hera, persim,
+rhomboidtiling, HomCloud, giotto-tda) under `test/fixtures/upstream/<package>/`
+with corresponding test suites in `test/upstream_<package>.test.mjs`. All tests
+verify agreement with `tda-wasm` public APIs (exact where mathematical
+definitions permit, or within declared numerical tolerance). One mathematical
+disagreement in `persim` duplicate bar persistence landscapes was identified,
+proven, and documented in `test/fixtures/upstream/persim/DISAGREEMENTS.md`.
 
 ### Fixed: exact collinear alpha hull at extreme scales (2026-10-17)
 
