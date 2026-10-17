@@ -641,16 +641,6 @@ pub fn check_alpha_values(
     }
 }
 
-/// The sign of det[b - a; c - a; d - a] (3D) in integer units.
-fn orient3(a: &[BigInt; 3], b: &[BigInt; 3], c: &[BigInt; 3], d: &[BigInt; 3]) -> i32 {
-    let m = [sub3(b, a), sub3(c, a), sub3(d, a)];
-    let s = det3(&m);
-    match s.sign() {
-        num_bigint::Sign::Minus => -1,
-        num_bigint::Sign::NoSign => 0,
-        num_bigint::Sign::Plus => 1,
-    }
-}
 
 /// Whether `cells` (`dim + 1` vertex ids each; `dim` 2 or 3) and the
 /// `hidden` flags are a regular (weighted Delaunay) triangulation of
@@ -679,35 +669,58 @@ pub fn check_regular(
     cells: &[u32],
     hidden: &[bool],
 ) -> Result<(), String> {
-    use std::collections::HashMap;
     let stride = dim + 1;
-    let n = rows.len() / stride;
-    let r4: Vec<[f64; 4]> = rows
+    let r4: Vec<f64> = rows
         .chunks_exact(stride)
-        .map(|r| {
+        .flat_map(|r| {
             let mut x = [0.0; 4];
             x[..dim].copy_from_slice(&r[..dim]);
             x[3] = r[dim];
             x
         })
         .collect();
+    let axes: Vec<usize> = (0..dim).collect();
+    check_regular_in(&r4, &axes, cells, hidden)
+}
+
+/// [`check_regular`] for points of space `coords` (`[x, y, z, w]` rows)
+/// of affine rank `axes.len()` (1 to 3), whose cells are triangulated in the
+/// coordinates `axes` (each projection one to one on the affine hull): the
+/// orientations are those of the projections, the spheres and power
+/// distances those of the points in space. This is the lower-rank alpha and
+/// Delaunay–Čech builders' setting (`alpha::frame::exact_frame`).
+pub fn check_regular_in(
+    coords: &[f64],
+    axes: &[usize],
+    cells: &[u32],
+    hidden: &[bool],
+) -> Result<(), String> {
+    use std::collections::HashMap;
+    let dim = axes.len();
+    let n = coords.len() / 4;
+    let r4: Vec<[f64; 4]> = coords
+        .chunks_exact(4)
+        .map(|r| [r[0], r[1], r[2], r[3]])
+        .collect();
     let e = grid_of(&r4);
     let pts: Vec<IPt> = r4.iter().map(|r| ipt(r, e)).collect();
     let m = dim + 1;
-    // 2D orientation as a 3D one against a point above the plane.
-    let apex: [BigInt; 3] = [BigInt::zero(), BigInt::zero(), BigInt::one()];
+    // The orientation of dim + 1 points in the coordinates `axes`.
     let orient = |ids: &[u32]| -> i32 {
-        if dim == 3 {
-            orient3(
-                &pts[ids[0] as usize].p,
-                &pts[ids[1] as usize].p,
-                &pts[ids[2] as usize].p,
-                &pts[ids[3] as usize].p,
-            )
-        } else {
-            let a = &pts[ids[0] as usize].p;
-            let up = [&a[0] + &apex[0], &a[1] + &apex[1], &a[2] + &apex[2]];
-            orient3(a, &pts[ids[1] as usize].p, &pts[ids[2] as usize].p, &up)
+        let q = |k: usize, a: usize| &pts[ids[k] as usize].p[axes[a]] - &pts[ids[0] as usize].p[axes[a]];
+        let det = match dim {
+            1 => q(1, 0),
+            2 => det2(&q(1, 0), &q(1, 1), &q(2, 0), &q(2, 1)),
+            _ => det3(&[
+                [q(1, 0), q(1, 1), q(1, 2)],
+                [q(2, 0), q(2, 1), q(2, 2)],
+                [q(3, 0), q(3, 1), q(3, 2)],
+            ]),
+        };
+        match det.sign() {
+            num_bigint::Sign::Minus => -1,
+            num_bigint::Sign::NoSign => 0,
+            num_bigint::Sign::Plus => 1,
         }
     };
     let ncells = cells.len() / m;
