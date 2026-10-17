@@ -779,7 +779,8 @@ const TIE_LATTICE: [f64; 90] = [
 /// 34) both readings give this complex, here and on 6,000 lattice, FCC and
 /// integer-sphere clouds at k = 1 to 3 (and on the perturbed exact
 /// enumeration's rhomboids of this lattice and of `M1_ANOMALIES`): no input
-/// is known that tells them apart, so M18 survives. For |A_on| = 3 it
+/// is known that tells them apart on lattices; off them,
+/// `side_test_ties_four_off_the_lattice` kills M18. For |A_on| = 3 it
 /// assigns the same radius from another circumsphere through the same
 /// points; until 2026-10-17 that moved 5 values here by up to 4 ulps (mutant
 /// M19), and since the power sphere's accuracy contract (report 33) both
@@ -910,6 +911,82 @@ fn side_test_ties_three_off_the_lattice() {
         .filter(|(a, b)| a.to_bits() != b.to_bits())
         .count();
     assert_eq!(moved, 3);
+}
+
+/// Kills mutant M18 of report 13 (the `|A_on| = 4` side test made strict)
+/// on exact triangulations (report 34). The points are `c + v`, `c - v`,
+/// `c + (v_y, v_z, v_x)` and `c + (v_z, v_x, v_y)` for integers `c` and `v`
+/// of 27 bits: all four lie on the sphere about `c` of squared radius `|v|^2`,
+/// and `c` is the midpoint of points 0 and 1, so the circumcentre of the
+/// tetrahedron lies exactly on the planes of faces 012 and 013 (the two
+/// zero side signs, exact fallbacks). Both readings give the same complex
+/// and the same exact values, but edge 01 takes its value from another
+/// sphere computation: the include reading leaves it out of the
+/// tetrahedron's interval, so it is a maximum of its own (its diametral
+/// sphere, which gives the exact value 2624835332451330), the strict reading
+/// puts it in the tetrahedron's interval (its four-point circumsphere,
+/// 2624835332451330.5, one ulp above, as are the triangles 012 and 013 and
+/// the tetrahedron under both readings). The recorded values are the include
+/// reading's, the builder's rule.
+const M18_RIGHT_ANGLES: [f64; 12] = [
+    -10258948.0,
+    -74611695.0,
+    -29656176.0,
+    -60072830.0,
+    -6779831.0,
+    -88109206.0,
+    -69081821.0,
+    -11469248.0,
+    -33975750.0,
+    -5939374.0,
+    -15788822.0,
+    -92798623.0,
+];
+
+#[test]
+fn side_test_ties_four_off_the_lattice() {
+    let p = |i: usize| -> [i64; 3] { [0, 1, 2].map(|d| M18_RIGHT_ANGLES[3 * i + d] as i64) };
+    let c: [i64; 3] = [0, 1, 2].map(|d| (p(0)[d] + p(1)[d]) / 2);
+    let r2 = |i: usize| -> i64 { (0..3).map(|d| (p(i)[d] - c[d]).pow(2)).sum() };
+    assert!((0..3).all(|d| (p(0)[d] + p(1)[d]) % 2 == 0));
+    assert!((1..4).all(|i| r2(i) == r2(0)) && r2(0) == 2624835332451330);
+
+    let built = kfold_cover_complex_3d(&M18_RIGHT_ANGLES, 1, f64::INFINITY, 3).unwrap();
+    assert_eq!(built.diagnostics.exact_sign_fallbacks, 2);
+    assert_eq!(built.diagnostics.interval_anomalies, 0);
+    let strict4 = kfold_cover_complex_3d_with_ties(
+        &M18_RIGHT_ANGLES,
+        1,
+        f64::INFINITY,
+        3,
+        Ties {
+            three: true,
+            four: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        (&strict4.vertices, &strict4.offsets),
+        (&built.vertices, &built.offsets)
+    );
+    let value = |c: &KFoldCover, e: &[i32]| {
+        let s = (0..c.len())
+            .find(|&s| &c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == e)
+            .unwrap();
+        c.values[s]
+    };
+    assert_eq!(value(&built, &[0, 1]), 2624835332451330.0);
+    assert_eq!(value(&strict4, &[0, 1]), 2624835332451330.5);
+    for s in [&[0, 1, 2][..], &[0, 1, 3], &[0, 1, 2, 3]] {
+        assert_eq!(value(&built, s), 2624835332451330.5, "{s:?}");
+    }
+    let moved = built
+        .values
+        .iter()
+        .zip(&strict4.values)
+        .filter(|(a, b)| a.to_bits() != b.to_bits())
+        .count();
+    assert_eq!(moved, 1);
 }
 
 /// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. Points 1, 2,
