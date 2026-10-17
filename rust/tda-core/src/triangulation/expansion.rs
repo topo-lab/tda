@@ -359,6 +359,71 @@ pub(crate) mod fixed {
         }
     }
 
+    /// h = e * f for an expansion `f` of any length: the sum over the
+    /// components f_j of `scale(e, f_j)` (each is strongly nonoverlapping,
+    /// so `sum` applies). `h` and `acc` must each hold `2 e.len() f.len()`
+    /// doubles, `tmp` `2 e.len()`.
+    pub fn mul(e: &[f64], f: &[f64], h: &mut [f64], acc: &mut [f64], tmp: &mut [f64]) -> usize {
+        if f.is_empty() || e.is_empty() {
+            return 0;
+        }
+        // Alternate between `h` and `acc` so that the result ends in `h`.
+        let mut n = if f.len() % 2 == 1 {
+            scale(e, f[0], h)
+        } else {
+            scale(e, f[0], acc)
+        };
+        for (j, &fj) in f.iter().enumerate().skip(1) {
+            let t = scale(e, fj, tmp);
+            // After component j the running sum is in `h` iff
+            // (f.len() - 1 - j) is even.
+            if (f.len() - 1 - j) % 2 == 0 {
+                n = sum(&acc[..n], &tmp[..t], h);
+            } else {
+                n = sum(&h[..n], &tmp[..t], acc);
+            }
+        }
+        n
+    }
+
+    /// The expansion `e` with fewer components (Shewchuk's COMPRESS), the
+    /// same value; zero is the empty expansion. `e` must be nonoverlapping
+    /// with increasing magnitudes; `h` must hold `e.len()` doubles.
+    pub fn compress(e: &[f64], h: &mut [f64]) -> usize {
+        if e.is_empty() {
+            return 0;
+        }
+        let m = e.len();
+        let mut bottom = m - 1;
+        let mut q = e[m - 1];
+        for i in (0..m - 1).rev() {
+            let x = q + e[i];
+            let small = e[i] - (x - q);
+            if small != 0.0 {
+                h[bottom] = x;
+                bottom -= 1;
+                q = small;
+            } else {
+                q = x;
+            }
+        }
+        let mut top = 0;
+        for i in bottom + 1..m {
+            let x = h[i] + q;
+            let small = q - (x - h[i]);
+            if small != 0.0 {
+                h[top] = small;
+                top += 1;
+            }
+            q = x;
+        }
+        if q != 0.0 {
+            h[top] = q;
+            top += 1;
+        }
+        top
+    }
+
     /// The difference `a - b` as an expansion of at most 2 components.
     #[inline]
     pub fn diff(a: f64, b: f64, h: &mut [f64; 2]) -> usize {

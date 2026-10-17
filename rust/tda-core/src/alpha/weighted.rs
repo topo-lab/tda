@@ -46,12 +46,13 @@
 //! here.
 
 use super::faces::{faces_from_cells, Cells};
-use super::frame::affine_frame;
+use super::frame::exact_frame;
 use super::Filtration;
 use crate::geometry::power_sphere::{alpha_kernels, has_orthogonal_sphere, WeightedPoint};
 use crate::geometry::{cpp_max, cpp_min};
+use crate::triangulation::expansion::Expansion;
 use crate::triangulation::{
-    regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
+    regular_triangulation_3d, regular_triangulation_coplanar, Options2, Options3,
 };
 use crate::Error;
 
@@ -67,35 +68,47 @@ pub(crate) fn sort_key(v: f64) -> u64 {
     }
 }
 
-/// 1D weighted regular triangulation: indices of surviving (non-hidden)
-/// points in line order, via the lower convex hull of `(t, t^2 - w)`. A
-/// point below the hull chord of its neighbours has an empty power cell.
+/// 1D weighted regular triangulation of collinear `[x, y, z, w]` rows:
+/// indices of surviving (non-hidden) points in line order, via the lower
+/// convex hull of `(t, |p|^2 - w)` with `t` the coordinate `axis` (a
+/// monotone affine parameter of the line, [`super::frame::ExactFrame`]) and
+/// the exact heights of the points in space. A point on or above the hull
+/// chord of its neighbours has an empty power cell (on it: a tie, hidden as
+/// before). Every test is exact (expansion arithmetic; until 2026-10-17 the
+/// parameter was a rounded projection and the test was in doubles).
 ///
 /// Points are sorted by `t`, then by decreasing weight, then by index, so of
 /// points equal in both the smallest index is kept (the rule of the 2D and
-/// 3D paths). The keys order doubles by value, `-0` equal to `+0` and NaN
-/// last (a NaN `t` comes from coordinates whose centroid overflows).
-pub(crate) fn regular_1d(t: &[f64], w: &[f64]) -> Vec<u32> {
-    let n = t.len();
+/// 3D paths). The keys order doubles by value, `-0` equal to `+0`.
+pub(crate) fn regular_1d(coords: &[f64], axis: usize) -> Vec<u32> {
+    let n = coords.len() / 4;
+    let t = |i: u32| coords[4 * i as usize + axis];
+    let w = |i: u32| coords[4 * i as usize + 3];
     let mut order: Vec<u32> = (0..n as u32).collect();
-    order.sort_unstable_by_key(|&i| {
-        let i = i as usize;
-        (sort_key(t[i]), !sort_key(w[i]), i)
-    });
-    let h = |i: u32| t[i as usize] * t[i as usize] - w[i as usize];
+    order.sort_unstable_by_key(|&i| (sort_key(t(i)), !sort_key(w(i)), i));
+    let height = |i: u32| {
+        let p = &coords[4 * i as usize..4 * i as usize + 3];
+        Expansion::product(p[0], p[0])
+            .add(&Expansion::product(p[1], p[1]))
+            .add(&Expansion::product(p[2], p[2]))
+            .sub(&Expansion::from_f64(w(i)))
+    };
+    let h: Vec<Expansion> = (0..n as u32).map(height).collect();
+    let hd = |a: u32, b: u32| h[a as usize].sub(&h[b as usize]);
     let mut hull: Vec<u32> = Vec::new();
     for &i in &order {
         if let Some(&b) = hull.last() {
-            if t[b as usize] == t[i as usize] {
+            if t(b) == t(i) {
                 continue; // dominated tie
             }
         }
         while hull.len() >= 2 {
             let o = hull[hull.len() - 2];
             let a = hull[hull.len() - 1];
-            let (to, ta, ti) = (t[o as usize], t[a as usize], t[i as usize]);
-            let cross = (ta - to) * (h(i) - h(o)) - (h(a) - h(o)) * (ti - to);
-            if cross <= 0.0 {
+            let cross = Expansion::diff(t(a), t(o))
+                .mul(&hd(i, o))
+                .sub(&hd(a, o).mul(&Expansion::diff(t(i), t(o))));
+            if cross.sign() <= 0 {
                 hull.pop(); // a lies on or above chord o->i: hidden
             } else {
                 break;
@@ -127,7 +140,7 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             "weighted_alpha_complex_3d: coordinates and weights must be finite".into(),
         ));
     }
-    let frame = affine_frame(coords)?;
+    let frame = exact_frame(coords);
     let mut out = Cells {
         rank: frame.rank,
         ..Cells::default()
@@ -170,14 +183,9 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             }
         }
         2 => {
-            let mut uvw = vec![0.0f64; 3 * n];
-            for i in 0..n {
-                uvw[3 * i] = frame.along_e1(coords, i);
-                uvw[3 * i + 1] = frame.along_e2(coords, i);
-                uvw[3 * i + 2] = coords[4 * i + 3];
-            }
-            let rt = regular_triangulation_2d(
-                &uvw,
+            let rt = regular_triangulation_coplanar(
+                coords,
+                frame.axes,
                 Options2 {
                     deterministic_order: false,
                 },
@@ -189,13 +197,7 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             }
         }
         _ => {
-            let mut t = vec![0.0f64; n];
-            let mut w = vec![0.0f64; n];
-            for i in 0..n {
-                t[i] = frame.along_e1(coords, i);
-                w[i] = coords[4 * i + 3];
-            }
-            let hull = regular_1d(&t, &w);
+            let hull = regular_1d(coords, frame.axes[0]);
             let mut on_hull = vec![false; n];
             for &i in &hull {
                 on_hull[i as usize] = true;

@@ -241,7 +241,7 @@ fn triangulations_3d_are_regular_on_degenerate_input() {
     let mut checked = 0;
     let mut irregular = Vec::new();
     for (name, gen) in families_3d() {
-        let mut r = Rng(0x5eed_0034 ^ name.len() as u64 * 0x9e37_79b9);
+        let mut r = Rng(0x5eed_0034 ^ (name.len() as u64 * 0x9e37_79b9));
         for i in 0..12 {
             let rows = gen(&mut r, i);
             for (path, opts) in OPTIONS_3D {
@@ -272,7 +272,7 @@ fn triangulations_2d_are_regular_on_degenerate_input() {
     let mut checked = 0;
     let mut irregular = Vec::new();
     for (name, gen) in families_2d() {
-        let mut r = Rng(0x5eed_0002 ^ name.len() as u64 * 0x9e37_79b9);
+        let mut r = Rng(0x5eed_0002 ^ (name.len() as u64 * 0x9e37_79b9));
         for i in 0..12 {
             let rows = gen(&mut r, i);
             for det in [false, true] {

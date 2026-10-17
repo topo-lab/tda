@@ -13,14 +13,16 @@
 //! Geogram's: Geogram's 2D rule is not a consistent perturbation, this one
 //! is (`predicates2.rs` has the proof), so the result is the regular
 //! triangulation of the perturbed sites and does not depend on the insertion
-//! order (the tests check this on lattices with random orders). As in 3D, on
-//! exactly given lattices it produced no zero-area triangles (full 4^2 to
-//! 12^2 grids, 4,000 random 6^2 subsets); triangles flat in the caller's
-//! coordinates come from the rounding of the coordinates the C++ wrapper
-//! passes (centred, and projected onto the plane it computes: a
-//! frame that is not axis-aligned can round even integer grids).
+//! order (the tests check this on lattices with random orders). The sites
+//! are points of space in a plane, triangulated in two of their coordinates
+//! with their heights in space (`mod.rs`, `regular_triangulation_coplanar`;
+//! planar input is the plane z = 0). Since 2026-10-17 nothing is rounded on
+//! the way: until then the builders projected coplanar clouds onto rounded
+//! directions about a rounded centroid, and the wrapper centred again, which
+//! could round even integer grids.
 
 use super::glue::FacePairs;
+use super::predicates::{Lift, Tie};
 use super::predicates2::{orient2d, orient2d_inexact, side3h_sos, TieRule};
 
 /// The vertex at infinity.
@@ -53,8 +55,13 @@ pub(crate) struct Flat;
 
 struct Tds<'a> {
     pts: &'a [[f64; 2]],
-    h: &'a [f64],
+    /// Per site the point of space (`[x, y, z, w]`) whose height the lifted
+    /// test reads; `pts` are two of its coordinates.
+    q: &'a [[f64; 4]],
     rule: TieRule,
+    lift: Lift,
+    /// Per site its perturbation priority, when it is not its index.
+    prio: Option<&'a [u32]>,
     v: Vec<[u32; 3]>,
     n: Vec<[u32; 3]>,
     alive: Vec<bool>,
@@ -284,17 +291,19 @@ impl<'a> Tds<'a> {
                 return self.is_conflict(t2, pi);
             }
         }
-        let h = self.h;
+        let q = self.q;
         side3h_sos(
             [self.p(vt[0]), self.p(vt[1]), self.p(vt[2]), p],
             [
-                h[vt[0] as usize],
-                h[vt[1] as usize],
-                h[vt[2] as usize],
-                h[pi as usize],
+                &q[vt[0] as usize],
+                &q[vt[1] as usize],
+                &q[vt[2] as usize],
+                &q[pi as usize],
             ],
             [vt[0], vt[1], vt[2], pi],
+            self.prio,
             self.rule,
+            self.lift,
         ) > 0
     }
 
@@ -431,32 +440,59 @@ impl<'a> Tds<'a> {
     }
 }
 
-/// Regular triangulation of `pts` with lifted heights `h` (h_i = |p_i|^2 -
-/// w_i), inserting in `order` (a permutation of 0..n; speed only). The
-/// perturbation priorities are the indices into `pts`. Every coordinate and
-/// height must be finite and `n < u32::MAX - 1` (the wrapper checks both).
+/// Regular triangulation of `pts` (two coordinates of the coplanar sites
+/// `q`, `[x, y, z, w]`) with the exact lifted heights h_i = |q_i|^2 - w_i,
+/// inserting in `order` (a permutation of 0..n; speed only). The
+/// perturbation priorities are `prio` (a permutation of 0..n), or the
+/// indices into `pts` when it is `None`, ties broken by `tie`; with
+/// `expansions` false the exact lifted test uses integers. Every
+/// coordinate and weight must be finite and in the range `mod.rs`
+/// establishes, and `n < u32::MAX - 1` (the wrapper checks all three).
 pub(crate) fn regular_triangulation_2d(
     pts: &[[f64; 2]],
-    h: &[f64],
+    q: &[[f64; 4]],
     order: &[u32],
+    prio: Option<&[u32]>,
+    tie: Tie,
+    expansions: bool,
 ) -> Result<Triangulation2, Flat> {
-    build(pts, h, order, TieRule::Consistent, None)
+    build(
+        pts,
+        q,
+        order,
+        prio,
+        TieRule::Consistent,
+        tie,
+        expansions,
+        None,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn build(
     pts: &[[f64; 2]],
-    h: &[f64],
+    q: &[[f64; 4]],
     order: &[u32],
+    prio: Option<&[u32]>,
     rule: TieRule,
+    tie: Tie,
+    expansions: bool,
     walk_limit: Option<u64>,
 ) -> Result<Triangulation2, Flat> {
     let n = pts.len();
-    debug_assert_eq!(h.len(), n);
+    debug_assert_eq!(q.len(), n);
     debug_assert_eq!(order.len(), n);
+    let weighted = q.first().is_some_and(|s0| q.iter().any(|s| s[3] != s0[3]));
     let mut tds = Tds {
         pts,
-        h,
+        q,
         rule,
+        lift: Lift {
+            weighted,
+            tie,
+            expansions,
+        },
+        prio,
         v: Vec::with_capacity(2 * n + 4),
         n: Vec::with_capacity(2 * n + 4),
         alive: Vec::with_capacity(2 * n + 4),

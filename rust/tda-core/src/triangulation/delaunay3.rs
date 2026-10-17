@@ -17,22 +17,23 @@
 //!
 //! The code is written anew (data structure, walk, cavity), not transcribed.
 //!
-//! Input: per site its coordinates and its lifted height h = |p|^2 - w. The
-//! priorities of the symbolic perturbation are the site indices, so the
-//! result is the regular triangulation of the perturbed input, a function of
-//! the input arrays and not of the insertion order (the tests check this on
-//! lattices with random insertion orders). Two exceptions: which copy of a
-//! repeated position survives depends on the order (the wrapper in `mod.rs`
-//! merges repeated positions first, so none reach this module from the
-//! library). On exactly given lattices this module produced no zero-volume
-//! tetrahedra (probes of 2026-10-16 on full 3^3 to 5^3 grids and 4,000 random
-//! 4^3 subsets). The flat cells callers can see are flat only in their own
-//! coordinates: the wrapper centres by a rounded centroid, which rounds the
-//! coordinates this module triangulates and can break an exact collinearity
-//! (Geogram's wrapper centred the same way).
+//! Input: per site its coordinates and its weight; the lifted height
+//! h = |p|^2 - w is exact in every predicate. The priorities of the symbolic
+//! perturbation are the site indices (or a given permutation of them), so
+//! the result is the regular triangulation of the perturbed input, a
+//! function of the input arrays and not of the insertion order (the tests
+//! check this on lattices with random insertion orders). One exception:
+//! which copy of a repeated position survives depends on the order (the
+//! wrapper in `mod.rs` merges repeated positions first, so none reach this
+//! module from the library). Every cell is positively oriented in exact
+//! arithmetic on the caller's coordinates, so none is flat (until
+//! 2026-10-17 the wrapper passed coordinates centred on a rounded centroid,
+//! whose rounding could break an exact collinearity).
 
 use super::glue::FacePairs;
-use super::predicates::{collinear3d, orient3d, orient3d_inexact, side4h_sos, PredicateStats};
+use super::predicates::{
+    collinear3d, orient3d, orient3d_inexact, side4h_sos, Lift, PredicateStats, Tie,
+};
 
 /// The vertex at infinity.
 const INF: u32 = u32::MAX;
@@ -69,7 +70,7 @@ pub(crate) struct Triangulation3 {
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Flat;
 
-/// A site's coordinates and height, `[x, y, z, h]`, aligned so that they
+/// A site's coordinates and weight, `[x, y, z, w]`, aligned so that they
 /// never straddle two cache lines.
 #[repr(align(32))]
 struct Site([f64; 4]);
@@ -84,9 +85,13 @@ struct Cell {
 }
 
 struct Tds<'a> {
-    /// Per site its coordinates and its height: the four values a predicate
+    /// Per site its coordinates and its weight: the four values a predicate
     /// reads of a site share one cache line.
     site: &'a [Site],
+    /// The lifted test's settings (weights, tie rule, exact arithmetic).
+    lift: Lift,
+    /// Per site its perturbation priority, when it is not its index.
+    prio: Option<&'a [u32]>,
     /// Per tetrahedron its vertices and neighbours, one 32-byte record.
     cells: Vec<Cell>,
     alive: Vec<bool>,
@@ -138,7 +143,7 @@ impl<'a> Tds<'a> {
     }
 
     #[inline]
-    fn h(&self, v: u32) -> f64 {
+    fn w(&self, v: u32) -> f64 {
         self.site[v as usize].0[3]
     }
 
@@ -373,13 +378,15 @@ impl<'a> Tds<'a> {
                 p,
             ],
             [
-                self.h(vt[0]),
-                self.h(vt[1]),
-                self.h(vt[2]),
-                self.h(vt[3]),
-                self.h(pi),
+                self.w(vt[0]),
+                self.w(vt[1]),
+                self.w(vt[2]),
+                self.w(vt[3]),
+                self.w(pi),
             ],
             [vt[0], vt[1], vt[2], vt[3], pi],
+            self.prio,
+            self.lift,
             &mut self.stats.predicates,
             &mut self.scratch,
         );
@@ -532,35 +539,51 @@ impl<'a> Tds<'a> {
     }
 }
 
-/// Regular triangulation of `pts` with lifted heights `h` (h_i = |p_i|^2 -
-/// w_i in any consistent frame), inserting the sites in `order` (a
+/// Regular triangulation of `pts` with weights `w`: the lifted heights are
+/// h_i = |p_i|^2 - w_i, exactly. Inserts the sites in `order` (a
 /// permutation of 0..n; it matters for speed only). The perturbation
-/// priorities are the indices into `pts`. Every coordinate and height must be
-/// finite and `n < u32::MAX - 1` (the wrapper checks both).
+/// priorities are `prio` (a permutation of 0..n), or the indices into
+/// `pts` when it is `None`, ties broken by `tie`; with `expansions` false
+/// the exact lifted test uses integers (see [`Lift::expansions`]). Every
+/// coordinate and weight must be finite and in the range `mod.rs`
+/// establishes, and `n < u32::MAX - 1` (the wrapper checks all three).
 pub(crate) fn regular_triangulation_3d(
     pts: &[[f64; 3]],
-    h: &[f64],
+    w: &[f64],
     order: &[u32],
+    prio: Option<&[u32]>,
+    tie: Tie,
+    expansions: bool,
 ) -> Result<Triangulation3, Flat> {
-    build(pts, h, order, None)
+    build(pts, w, order, prio, tie, expansions, None)
 }
 
 fn build(
     pts: &[[f64; 3]],
-    h: &[f64],
+    w: &[f64],
     order: &[u32],
+    prio: Option<&[u32]>,
+    tie: Tie,
+    expansions: bool,
     walk_limit: Option<u64>,
 ) -> Result<Triangulation3, Flat> {
     let n = pts.len();
-    debug_assert_eq!(h.len(), n);
+    debug_assert_eq!(w.len(), n);
     debug_assert_eq!(order.len(), n);
     let site: Vec<Site> = pts
         .iter()
-        .zip(h)
-        .map(|(p, &h)| Site([p[0], p[1], p[2], h]))
+        .zip(w)
+        .map(|(p, &w)| Site([p[0], p[1], p[2], w]))
         .collect();
+    let weighted = w.first().is_some_and(|&w0| w.iter().any(|&x| x != w0));
     let mut tds = Tds {
         site: &site,
+        lift: Lift {
+            weighted,
+            tie,
+            expansions,
+        },
+        prio,
         cells: Vec::with_capacity(7 * n),
         alive: Vec::with_capacity(7 * n),
         mark: Vec::with_capacity(7 * n),
@@ -608,9 +631,9 @@ fn build(
 #[cfg(test)]
 pub(crate) fn regular_triangulation_3d_walk_limit(
     pts: &[[f64; 3]],
-    h: &[f64],
+    w: &[f64],
     order: &[u32],
     walk_limit: u64,
 ) -> Result<Triangulation3, Flat> {
-    build(pts, h, order, Some(walk_limit))
+    build(pts, w, order, None, Tie::Lower, true, Some(walk_limit))
 }
