@@ -107,11 +107,11 @@ const DELIBERATE_ALPHA_ROWS: usize = 1330;
 const DELIBERATE_DCECH_ROWS: usize = 608 + 563;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
-/// exact values: the builder's triangulation is not the regular
-/// triangulation of the input there (near-cospherical, near-degenerate and
-/// coplanar clouds; report 33, open risk). 180 before the second
-/// re-record of 2026-10-17 (one case fewer since).
-const ALPHA_CASES_REPAIRED: usize = 179;
+/// exact values. 179 until the triangulation took the input exactly
+/// (report 34: the triangulation was not the regular triangulation of the
+/// input on near-cospherical, near-degenerate and coplanar clouds); on a
+/// regular triangulation the sweep is monotone.
+const ALPHA_CASES_REPAIRED: usize = 0;
 
 fn rank_fixed(family: &str, case: usize) -> bool {
     RANK_FIXED
@@ -772,6 +772,52 @@ fn check_dcech_values(p: &[f64], dim: usize, f: &Filtration) -> Result<(), Strin
     } else {
         Err(format!("{outside} values outside the contract"))
     }
+}
+
+/// The alpha inputs' 3D triangulations (the alpha path's options) are
+/// regular triangulations of the input in exact arithmetic
+/// (`exact_reference::check_regular`): until 2026-10-17 the predicates read
+/// coordinates centred on a rounded centroid and heights rounded to
+/// doubles, so near-cospherical and lattice inputs whose centroid is not a
+/// short binary fraction were triangulated for slightly different sites
+/// (report 34). Inputs the triangulation refuses or finds flat are left
+/// out.
+#[test]
+fn alpha_corpus_triangulations_are_regular() {
+    use tda_core::triangulation::{regular_triangulation_3d, Options3};
+    let want = oracle();
+    let mut u = Rng(0xa1fa_0f1c5);
+    let (mut checked, mut irregular) = (0usize, Vec::new());
+    for case in 0.. {
+        let Some((kind, _, _)) = want.get(&("alpha".to_string(), case)) else {
+            break;
+        };
+        let (coords, _) = alpha_input(&mut u, *kind);
+        let Ok(t) = regular_triangulation_3d(
+            &coords,
+            Options3 {
+                require_non_negative_weights: true,
+                deterministic_order: false,
+            },
+        ) else {
+            continue;
+        };
+        if t.tets.is_empty() {
+            continue;
+        }
+        let cells: Vec<u32> = t.tets.iter().flatten().copied().collect();
+        if let Err(e) = exact_reference::check_regular(&coords, 3, &cells, &t.hidden) {
+            irregular.push(format!("alpha case {case} (kind {kind}): {e}"));
+        }
+        checked += 1;
+    }
+    assert!(checked > 900, "{checked} triangulations checked");
+    assert!(
+        irregular.is_empty(),
+        "{} of {checked} are not regular:\n{}",
+        irregular.len(),
+        irregular.join("\n")
+    );
 }
 
 #[test]
