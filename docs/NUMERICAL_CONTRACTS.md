@@ -374,3 +374,9 @@ Essential-only and one-sided diagrams do not allocate that matrix and are
 not subject to this dense limit. Exactness is unchanged for accepted inputs.
 This is a fixed memory budget, not a promise that all accepted inputs fit on
 every device; use `unload()` to release an instance's high-water memory.
+
+The rank-one weighted alpha lower hull uses expansions only in a conservative
+safe range and exact integers otherwise. Values still use the original inputs
+and the power-sphere accuracy contract; no rounded coordinate normalization
+is introduced. Nonzero weights scaled by s squared must themselves remain
+representable for a homogeneous scaling comparison to describe the same input.

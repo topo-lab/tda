@@ -3174,3 +3174,6 @@ on this package's own code. The diagram distances (`rust/ot-diagram`) are
 ot-wasm's MIT code, whose network simplex pivot (`rust/ot-diagram/src/emd.rs`)
 is derived from LEMON 1.3.1 (Boost Software License 1.0). Full attribution
 for all bundled libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+Collinear alpha inputs use exact integer hull predicates outside the safe
+expansion range, including extreme finite coordinate scales.

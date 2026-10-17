@@ -164,3 +164,21 @@ fn invalid_tolerances_are_refused() {
         );
     }
 }
+
+#[test]
+fn extreme_scale_projection_stays_on_the_scaled_path() {
+    let c = decimal_plane(20, 0.0);
+    let p = project(&c, 3, 1e-6).unwrap();
+    for k in [600, -537, -600, -1000] {
+        let s = 2f64.powi(k);
+        let scaled: Vec<_> = c.iter().map(|x| x * s).collect();
+        let q = project(&scaled, 3, 1e-6).unwrap();
+        assert_eq!(q.rank, p.rank);
+        assert_eq!(q.coords, p.coords.iter().map(|x| x * s).collect::<Vec<_>>());
+        let rows = q.rows(&scaled);
+        assert_eq!(
+            alpha_bulk_flat(&scaled, 0.0, Some(1e-6)).unwrap().0,
+            alpha_bulk(&rows, 0.0).unwrap()
+        );
+    }
+}

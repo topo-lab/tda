@@ -226,3 +226,7 @@ same results, and refuses the same inputs with the same class and message
 | WebAssembly features the module needs | SIMD and exception handling | SIMD, bulk memory and reference types; no exception handling |
 | Initial memory of a loaded module | 16.2 MiB (259 pages) | 1.1 MiB (18 pages); both grow on demand up to 2 GiB |
 | A raw call outside the API (`module()` of `dist/load.js`, internal) that is refused | a `WebAssembly.Exception` | the `RangeError` or `Error` itself |
+
+Collinear alpha inputs at extreme finite scales now retain their exact hull
+vertices and edges instead of silently dropping interior sites in release
+builds (or panicking in debug builds). The API is unchanged.

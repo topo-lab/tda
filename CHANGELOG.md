@@ -4,6 +4,13 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: exact collinear alpha hull at extreme scales (2026-10-17)
+
+Rank-one weighted alpha hull predicates use exact integers outside the safe
+expansion range. This prevents debug panics and release simplex loss at
+large, tiny, or mixed coordinate scales; filtration values retain the
+power-sphere one-rounding fallback. Unit-scale expansion operations are unchanged.
+
 ### Changed: combined exact triangulation and smallest-ball build (2026-10-17)
 
 The exact lifted-height, affine-rank and opt-in `flatTolerance` changes now

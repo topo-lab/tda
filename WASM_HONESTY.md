@@ -587,3 +587,7 @@ convex-embedding preconditions, and numerical-geometry caveats still apply.
   `globalThis` (row "Loading").
 
 When in doubt, this file wins over marketing copy in README.
+
+Collinear alpha hull predicates now fall back to exact integers outside
+the safe expansion range (Gemini finding 1, report 34). Regression tests
+cover debug panics and release WASM simplex loss at extreme scales.

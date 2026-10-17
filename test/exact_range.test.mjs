@@ -94,7 +94,7 @@ for (const k of [600, -537, -600, -1000]) {
       assert.deepEqual(got.vertices, base.vertices);
       assert.deepEqual(got.offsets, base.offsets);
       const scaled = (v) => k === 600 ? v * 2 ** 600 * 2 ** 600
-        : k <= -600 ? 0 : v * 2 ** -1022 * 2 ** -52;
+        : k <= -600 ? v * 0 : v * 2 ** -1022 * 2 ** -52;
       assert.deepEqual(Array.from(got.filtrations), Array.from(base.filtrations, scaled));
       assert.ok(Array.from(got.filtrations).every((v) => !Number.isNaN(v)));
     });
