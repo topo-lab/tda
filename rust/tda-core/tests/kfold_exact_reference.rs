@@ -1535,7 +1535,6 @@ fn overlapping_tetrahedra_are_rejected() {
 /// times 9 (exact centring) give the mosaic. The planned fix is exact
 /// centring; this test is its red test. Run with `--ignored`.
 #[test]
-#[ignore = "issue #77: the k-fold builder centres on a rounded centroid"]
 fn rounded_centring_is_not_the_mosaic() {
     let rows: [[i32; 3]; 18] = [
         [-3, 6, -6],
@@ -1558,10 +1557,18 @@ fn rounded_centring_is_not_the_mosaic() {
         [-6, 7, -3],
     ];
     let coords: Vec<f64> = rows.iter().flat_map(|r| r.map(f64::from)).collect();
+    let mut cases = vec![("issue 77", coords.clone())];
+    // Translated and anisotropically scaled near-degenerate clouds: the
+    // rational reference checks the input, independently of centring.
+    for (name, shift, scale) in [("translated", 16.0, 1.0), ("half scale", 0.0, 0.5), ("far translated", 1024.0, 2.0)] {
+        cases.push((name, coords.iter().map(|x| x * scale + shift).collect()));
+    }
+    for (name, coords) in cases {
     let cloud = integer_cloud(&coords);
     for k in [3usize, 4] {
         let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
         let o = compare_built(&cloud, k, &built);
-        assert!(o.structural_ok(), "{}", describe("issue 77", k, &o));
+        assert!(o.structural_ok(), "{}", describe(name, k, &o));
+    }
     }
 }
