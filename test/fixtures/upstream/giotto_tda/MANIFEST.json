@@ -1,0 +1,58 @@
+{
+  "package": "giotto-tda",
+  "repository": "https://github.com/giotto-ai/giotto-tda",
+  "commit": "6f896531b7c59216fd292018bf73728dea40b7e6",
+  "license": "AGPL-3.0",
+  "sources": [
+    "gtda/homology/tests/test_simplicial.py",
+    "gtda/homology/tests/test_cubical.py",
+    "gtda/diagrams/tests/test_diagrams_features_representations.py",
+    "gtda/diagrams/tests/test_diagrams_distance.py"
+  ],
+  "cases": {
+    "simplicial_vrp": {
+      "file": "simplicial_vrp.json",
+      "count": 2,
+      "description": "Vietoris-Rips persistence diagram cases (5-point set and 8-point noisy circle)"
+    },
+    "cubical": {
+      "file": "cubical.json",
+      "count": 1,
+      "description": "Cubical persistent homology on 2D grids (5x2 grid)"
+    },
+    "diagram_representations": {
+      "file": "diagram_representations.json",
+      "count": 2,
+      "description": "Betti curve and persistence landscape functional representations evaluated across homological dimensions"
+    },
+    "distances": {
+      "file": "distances.json",
+      "count": 5,
+      "description": "Diagram bottleneck amplitudes across homology dimensions"
+    }
+  },
+  "tolerances": {
+    "vrp_diagrams": "1e-6 relative / absolute tolerance due to single-precision float32 in upstream Ripser engine",
+    "cubical_exact": "1e-8 for cubical grid persistence",
+    "representations_exact": "Exact equality for Betti curves, 1e-12 for persistence landscapes",
+    "bottleneck_exact": "1e-12 for bottleneck amplitudes"
+  },
+  "out_of_scope": [
+    {
+      "feature": "Periodic cubical complexes (periodic_dimensions=[True, True])",
+      "reason": "Periodic boundary conditions on cubical complexes are not exposed in the standard tda-wasm cubicalPersistence API"
+    },
+    {
+      "feature": "Graph geodesic distance and transition matrices (gtda/graphs)",
+      "reason": "Graph-based preprocessing transformers are scikit-learn pipeline utilities outside the core TDA engine"
+    },
+    {
+      "feature": "Time series Takens embedding (gtda/time_series)",
+      "reason": "Delay coordinate embedding estimators are preprocessing steps outside tda-wasm"
+    },
+    {
+      "feature": "Complex polynomials / Silhouettes / Heat kernel representations",
+      "reason": "giotto-tda specific diagram feature transformers not part of tda-wasm functional representations"
+    }
+  ]
+}
