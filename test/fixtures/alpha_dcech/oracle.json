@@ -2550,12 +2550,12 @@
    "n": 25,
    "covers": "rank 2, cocircular",
    "complex": {
-    "sha256": "218f96cb915d5433ce55fd1ee4db4212b494efd791fe74c103d8a63a640849ca",
-    "count": 129,
+    "sha256": "3a1ef6cb0ec9940b87b20ce42a386694f296d10d11d38717dee0507e4404deeb",
+    "count": 113,
     "counts": {
      "0": 25,
-     "1": 64,
-     "2": 40
+     "1": 56,
+     "2": 32
     }
    },
    "z2": {
@@ -2575,8 +2575,8 @@
     }
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    "from": "wasm-bindgen build of fix/filtration-accuracy 14993c8e",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33, after Codex's review of c757fd1a): values at or above 2^1023 or just under 2^-1021 now come from the power sphere's exact tier, rounded once; the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
    },
    "before": {
     "fn": "alpha",
@@ -2584,7 +2584,7 @@
     "n": 25,
     "covers": "rank 2, cocircular",
     "complex": {
-     "sha256": "d188ebe84257585cc1ab9443392733e64ab9d4fb50d90af4f6f988e39d04879b",
+     "sha256": "218f96cb915d5433ce55fd1ee4db4212b494efd791fe74c103d8a63a640849ca",
      "count": 129,
      "counts": {
       "0": 25,
@@ -2606,6 +2606,41 @@
      "pairs": {
       "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
       "count": 41
+     }
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    },
+    "before": {
+     "fn": "alpha",
+     "d": 3,
+     "n": 25,
+     "covers": "rank 2, cocircular",
+     "complex": {
+      "sha256": "d188ebe84257585cc1ab9443392733e64ab9d4fb50d90af4f6f988e39d04879b",
+      "count": 129,
+      "counts": {
+       "0": 25,
+       "1": 64,
+       "2": 40
+      }
+     },
+     "z2": {
+      "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
+      "count": 41,
+      "complexIsTheBuilders": true
+     },
+     "z3": {
+      "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
+      "count": 41
+     },
+     "raw": {
+      "empty": false,
+      "pairs": {
+       "sha256": "9ec9045e3b199d8214e42b88912645e193df9bf7c8104827f5ac4fea61444a22",
+       "count": 41
+      }
      }
     }
    }
@@ -9481,7 +9516,7 @@
   "alpha flat: coordinates 1e154 (NaN values)": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "refusal: NaN values",
-   "sha256": "b9d5dd9ba8b5ed195a5d7fe46025816899d352f838ec89782ef28a86a4cfe9bc",
+   "sha256": "5a19cde6daf16bb8a6ee99732375575ae2cf7a3c0995ebda268a531f613411cc",
    "count": 133,
    "counts": {
     "0": 12,
@@ -9490,13 +9525,29 @@
     "3": 23
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    "from": "wasm-bindgen build of fix/filtration-accuracy 14993c8e",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33, after Codex's review of c757fd1a): values at or above 2^1023 or just under 2^-1021 now come from the power sphere's exact tier, rounded once; the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
    },
    "before": {
     "fn": "weightedAlphaComplexFlat",
     "covers": "refusal: NaN values",
-    "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+    "sha256": "b9d5dd9ba8b5ed195a5d7fe46025816899d352f838ec89782ef28a86a4cfe9bc",
+    "count": 133,
+    "counts": {
+     "0": 12,
+     "1": 43,
+     "2": 55,
+     "3": 23
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    },
+    "before": {
+     "fn": "weightedAlphaComplexFlat",
+     "covers": "refusal: NaN values",
+     "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+    }
    }
   },
   "alpha flat: coordinates 1e154 cutoff 1": {
@@ -9534,7 +9585,7 @@
   "alpha flat: coordinates 3e153 weighted": {
    "fn": "weightedAlphaComplexFlat",
    "covers": "refusal: NaN values",
-   "sha256": "d1982ac7f5adc60a9e90d92a75f0402420c42f6b66899c335a6b2310b1e7b777",
+   "sha256": "85875c958dcfe88cdac1402b102918a510cbb0b1b3fe2ef7b40c80e317896f91",
    "count": 107,
    "counts": {
     "0": 11,
@@ -9543,13 +9594,29 @@
     "3": 17
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    "from": "wasm-bindgen build of fix/filtration-accuracy 14993c8e",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33, after Codex's review of c757fd1a): values at or above 2^1023 or just under 2^-1021 now come from the power sphere's exact tier, rounded once; the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
    },
    "before": {
     "fn": "weightedAlphaComplexFlat",
     "covers": "refusal: NaN values",
-    "error": "RangeError: weighted alpha complex: 5 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+    "sha256": "d1982ac7f5adc60a9e90d92a75f0402420c42f6b66899c335a6b2310b1e7b777",
+    "count": 107,
+    "counts": {
+     "0": 11,
+     "1": 36,
+     "2": 43,
+     "3": 17
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    },
+    "before": {
+     "fn": "weightedAlphaComplexFlat",
+     "covers": "refusal: NaN values",
+     "error": "RangeError: weighted alpha complex: 5 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+    }
    }
   },
   "alpha flat: coordinates 3e153": {
@@ -9589,7 +9656,7 @@
     "count": 24
    },
    "simplices": {
-    "sha256": "b9d5dd9ba8b5ed195a5d7fe46025816899d352f838ec89782ef28a86a4cfe9bc",
+    "sha256": "5a19cde6daf16bb8a6ee99732375575ae2cf7a3c0995ebda268a531f613411cc",
     "count": 133,
     "counts": {
      "0": 12,
@@ -9599,13 +9666,36 @@
     }
    },
    "rerecorded": {
-    "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    "from": "wasm-bindgen build of fix/filtration-accuracy 14993c8e",
+    "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33, after Codex's review of c757fd1a): values at or above 2^1023 or just under 2^-1021 now come from the power sphere's exact tier, rounded once; the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
    },
    "before": {
     "fn": "weightedAlphaPipeline",
     "covers": "refusal: NaN values",
-    "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+    "empty": false,
+    "pairs": {
+     "sha256": "e407e9e46e43374b7ad73b81f12b889d182b73675bb87930c75f06ccd36eaf09",
+     "count": 24
+    },
+    "simplices": {
+     "sha256": "b9d5dd9ba8b5ed195a5d7fe46025816899d352f838ec89782ef28a86a4cfe9bc",
+     "count": 133,
+     "counts": {
+      "0": 12,
+      "1": 43,
+      "2": 55,
+      "3": 23
+     }
+    },
+    "rerecorded": {
+     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN"
+    },
+    "before": {
+     "fn": "weightedAlphaPipeline",
+     "covers": "refusal: NaN values",
+     "error": "RangeError: weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
+    }
    }
   },
   "alpha flat: coplanar 1e200": {
