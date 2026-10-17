@@ -18,6 +18,16 @@
 //! are IEEE bits in hex. Every comparison with the C++ is on the bits; the
 //! CGAL values are compared at the native test's tolerance (1e-9 relative).
 //!
+//! Re-recorded on 2026-10-17 for the accuracy contract of report 35
+//! (rust-port-2026-10): the full Čech values in dimensions 1 to 4 and the
+//! Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of
+//! the exact ones, no longer the C++ bits. Every replaced line is kept above
+//! its replacement as a `# before` comment; the frozen builder's
+//! differences (`moved`) were carried over to the new values, so the frozen
+//! values and `refdigest` are unchanged. `rerecord_for_the_accuracy_contract`
+//! (ignored) wrote it; `recorded_values_are_within_the_contract_of_the_exact_radii`
+//! checks every value against the exact radii.
+//!
 //! Besides the recorded outputs, this file runs the property checks of those
 //! native tests on the Rust (they ran on the C++ before): the Delaunay–Čech
 //! filtration is a Delaunay triangulation (empty spheres, closed, Euler
@@ -31,6 +41,9 @@
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
 //! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
 //! which this file checks.
+
+mod exact_ball;
+mod exact_reference;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -1504,4 +1517,219 @@ fn farthest_point_sampling_refusals_and_one_landmark() {
         choose_n_farthest_points(&[0.0, 0.0, 0.0, 1.0, 0.0, 0.0], 3, 1, 1).unwrap(),
         vec![1]
     );
+}
+
+/// Every recorded full Čech complex and Delaunay–Čech filtration has values
+/// within the accuracy contract of report 35 (2^-44 of the exact smallest
+/// enclosing ball radius, its nearest double outside [2^-1021, 2^1023)),
+/// against the exact reference of `tests/exact_ball/`.
+#[test]
+fn recorded_values_are_within_the_contract_of_the_exact_radii() {
+    let mut checked = 0;
+    let mut it = lines();
+    while let Some(line) = it.next() {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f[0] != "cech" {
+            continue;
+        }
+        let dim: usize = f[2].parse().unwrap();
+        let budget = match f[5].parse::<usize>().unwrap() {
+            0 => usize::MAX,
+            b => b,
+        };
+        let pts = points_of(it.next().unwrap());
+        if let Ok(got) = rust_cech(&pts, dim, hex(f[3]), f[4].parse().unwrap(), budget) {
+            let (n, outside, _) = against_exact(&pts, dim, &got);
+            assert_eq!(outside, 0, "{}: {outside} of {n} values outside", f[1]);
+            checked += n;
+        }
+    }
+    for (name, (p, dim)) in dc_inputs() {
+        if let Ok(g) = delaunay_cech_filtration(&p, dim) {
+            let (n, outside, _) = against_exact(&p, dim, &all_simplices(&g.filtration));
+            assert_eq!(outside, 0, "{name}: {outside} of {n} values outside");
+            checked += n;
+        }
+    }
+    assert!(checked > 100_000, "{checked}");
+}
+
+// ---- re-recording (rust-port-2026-10, report 35) ------------------------------------------
+
+/// How a builder's values compare with the exact smallest enclosing ball
+/// radii: `(values, outside the contract, largest distance in ulps to the
+/// exact radius's nearest double)`.
+fn against_exact(p: &[f64], dim: usize, m: &SimplexMap) -> (usize, usize, u64) {
+    let (mut outside, mut worst) = (0, 0);
+    for (key, &v) in m {
+        let q = exact_ball::simplex_r2(p, dim, key);
+        if !exact_ball::radius_within_contract(&q, v) {
+            outside += 1;
+        }
+        worst = worst.max(exact_reference::ulps(v, exact_ball::round_sqrt(&q)));
+    }
+    (m.len(), outside, worst)
+}
+
+/// Writes the fixture re-recorded for the values of report 35 to
+/// `CECH_RERECORD_OUT`: every changed value, digest and Delaunay–Čech line
+/// takes this build's result, with the replaced line kept above it as a
+/// `# before` comment; the frozen builder's differences (`moved`) are
+/// carried over to the new values, so the frozen values (and `refdigest`)
+/// stay what they were. The C++ values of the digest-only blocks are read
+/// from `CECH_RERECORD_OLD` (`name key hex` per simplex, printed by the
+/// d95f2220 builder, which gave the C++ bits). Prints the comparison of the
+/// old and new values with the exact radii.
+#[test]
+#[ignore = "re-records tests/fixtures/cech_dcech/cpp_oracle.txt (report 35)"]
+fn rerecord_for_the_accuracy_contract() {
+    let out_path = std::env::var("CECH_RERECORD_OUT").expect("CECH_RERECORD_OUT");
+    let old_path = std::env::var("CECH_RERECORD_OLD").expect("CECH_RERECORD_OLD");
+    let mut old: HashMap<String, SimplexMap> = HashMap::new();
+    for l in std::fs::read_to_string(old_path).unwrap().lines() {
+        let f: Vec<&str> = l.split(' ').collect();
+        old.entry(f[0].to_string())
+            .or_default()
+            .insert(key_of(f[1]), hex(f[2]));
+    }
+    let inputs = dc_inputs();
+    let all: Vec<&str> = FIXTURE.lines().collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < all.len() {
+        let line = all[i];
+        i += 1;
+        if line.starts_with("dc ") {
+            let f: Vec<&str> = line.splitn(6, ' ').collect();
+            let (p, dim) = &inputs[f[1]];
+            if f[4] == "ok" {
+                let g = dc(p, *dim);
+                let rest: Vec<&str> = f[5].split(' ').collect();
+                let new = format!(
+                    "dc {} {} {} ok {} {} {} {}",
+                    f[1],
+                    f[2],
+                    f[3],
+                    dc_digest(&g),
+                    g.filtration.dimension,
+                    g.repairs,
+                    g.merged_points
+                );
+                let (n, outside, worst) = against_exact(p, *dim, &all_simplices(&g.filtration));
+                println!(
+                    "dc {}: {n} values, {outside} outside the contract, worst {worst} ulps; repairs {} -> {}",
+                    f[1], rest[2], g.repairs
+                );
+                if new != line {
+                    out.push(format!("# before {line}"));
+                }
+                out.push(new);
+            } else {
+                out.push(line.to_string());
+            }
+            continue;
+        }
+        if !line.starts_with("cech ") {
+            out.push(line.to_string());
+            continue;
+        }
+        // A full Čech block: header, points, records up to "end".
+        out.push(line.to_string());
+        let f: Vec<&str> = line.split_whitespace().collect();
+        let name = f[1];
+        let dim: usize = f[2].parse().unwrap();
+        let r = hex(f[3]);
+        let k: i32 = f[4].parse().unwrap();
+        let budget = match f[5].parse::<usize>().unwrap() {
+            0 => usize::MAX,
+            b => b,
+        };
+        let pts = points_of(all[i]);
+        out.push(all[i].to_string());
+        i += 1;
+        let got = rust_cech(&pts, dim, r, k, budget);
+        let mut block: Vec<&str> = Vec::new();
+        while !all[i].starts_with("end") {
+            block.push(all[i]);
+            i += 1;
+        }
+        let end = all[i];
+        i += 1;
+        let Ok(got) = got else {
+            out.extend(block.iter().map(|l| l.to_string()));
+            out.push(end.to_string());
+            continue;
+        };
+        let (n, outside, worst) = against_exact(&pts, dim, &got);
+        let mut changed = 0usize;
+        let has_digest = block.iter().any(|l| l.starts_with("digest "));
+        if has_digest {
+            let cpp = &old[name];
+            assert_eq!(cpp.len(), got.len(), "{name}: the simplices changed");
+            let (_, old_outside, old_worst) = against_exact(&pts, dim, cpp);
+            // The frozen values: the C++ values moved by the recorded deltas.
+            let mut moved: HashMap<Vec<u32>, i64> = HashMap::new();
+            for l in block.iter().filter(|l| l.starts_with("moved ")) {
+                let h: Vec<&str> = l[6..].split(' ').collect();
+                moved.insert(key_of(h[0]), h[1].parse().unwrap());
+            }
+            for l in &block {
+                if l.starts_with("digest ") {
+                    let new = format!("digest {} {}", got.len(), digest_of(&got));
+                    if new != *l {
+                        out.push(format!("# before {l}"));
+                    }
+                    out.push(new);
+                } else if l.starts_with("refdigest ") {
+                    out.push(l.to_string());
+                }
+            }
+            for (key, &v) in &got {
+                let c = cpp[key];
+                if c.to_bits() != v.to_bits() {
+                    changed += 1;
+                }
+                let frozen = (c.to_bits() as i64 + moved.get(key).copied().unwrap_or(0)) as u64;
+                let delta = frozen as i64 - v.to_bits() as i64;
+                if delta != 0 {
+                    let ks: Vec<String> = key.iter().map(|x| x.to_string()).collect();
+                    out.push(format!("moved {} {delta}", ks.join(",")));
+                }
+            }
+            println!(
+                "cech {name}: {n} values, {changed} changed; before: {old_outside} outside the contract, worst {old_worst} ulps; after: {outside} outside, worst {worst} ulps"
+            );
+        } else {
+            let mut old_map = SimplexMap::new();
+            for l in &block {
+                if let Some(rest) = l.strip_prefix("s ") {
+                    let h: Vec<&str> = rest.split(' ').collect();
+                    let key = key_of(h[0]);
+                    let v = got[&key];
+                    old_map.insert(key.clone(), hex(h[1]));
+                    let mut new = format!("s {} {:016x}", h[0], v.to_bits());
+                    for extra in &h[2..] {
+                        new.push(' ');
+                        new.push_str(extra);
+                    }
+                    if new != *l {
+                        changed += 1;
+                        out.push(format!("# before {l}"));
+                    }
+                    out.push(new);
+                } else {
+                    out.push(l.to_string());
+                }
+            }
+            assert_eq!(old_map.len(), got.len(), "{name}: the simplices changed");
+            let (_, old_outside, old_worst) = against_exact(&pts, dim, &old_map);
+            println!(
+                "cech {name}: {n} values, {changed} changed; before: {old_outside} outside the contract, worst {old_worst} ulps; after: {outside} outside, worst {worst} ulps"
+            );
+        }
+        out.push(end.to_string());
+    }
+    let mut text = out.join("\n");
+    text.push('\n');
+    std::fs::write(out_path, text).unwrap();
 }
