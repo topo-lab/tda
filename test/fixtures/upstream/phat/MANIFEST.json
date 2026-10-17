@@ -1,0 +1,30 @@
+{
+  "package": "phat",
+  "sources": [
+    {
+      "name": "phat",
+      "url": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0"
+    }
+  ],
+  "cases": [
+    "single_triangle",
+    "simple_example",
+    "tetrahedron_boundary"
+  ],
+  "out_of_scope": [
+    {
+      "name": "relative_persistence",
+      "source_file": "src/relative_example.cpp",
+      "source_test": "compute_relative_persistence_pairs",
+      "reason": "Relative persistence modulo a subcomplex L is outside tda-wasm public API (which computes absolute persistent homology of filtered complexes and zigzags)."
+    },
+    {
+      "name": "arbitrary_boundary_matrices",
+      "source_file": "include/phat/boundary_matrix.h",
+      "source_test": "boundary_matrix",
+      "reason": "PHAT operates on arbitrary algebraic boundary matrices with d^2=0; tda-wasm persistence operates on filtered geometric simplicial and cubical complexes."
+    }
+  ]
+}
