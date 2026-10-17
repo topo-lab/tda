@@ -5,7 +5,7 @@
  * webpack. Every page runs the calls of checks.mjs and the runner compares
  * each result exactly with the same calls in Node (encode.mjs).
  *
- *   node test/browser/run.mjs [--browsers chrome,webkit,firefox] [--targets a,b] [--keep] [--chrome-path PATH]
+ *   node test/browser/run.mjs [--browsers chrome,webkit,firefox,edge|safari,ios] [--targets a,b] [--keep] [--chrome-path PATH]
  *
  * Needs the built package (npm run build) and a Chrome (/Applications/Google
  * Chrome.app, /usr/bin/google-chrome or chromium, or CHROME_PATH /
@@ -24,6 +24,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browserDisposition } from './availability.mjs';
 import { firstDifference } from './encode.mjs';
 import { serve } from './server.mjs';
 import { builders } from './build.mjs';
@@ -34,7 +35,7 @@ const NPM = process.env.npm_execpath ?? resolve(dirname(process.execPath), '../l
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args[i + 1]; };
-const wantBrowsers = opt('--browsers', 'chrome,webkit,firefox').split(',');
+const wantBrowsers = opt('--browsers', 'chrome,webkit,firefox,edge').split(',');
 const keep = args.includes('--keep');
 const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -86,7 +87,7 @@ try {
   const apps = join(consumer, 'apps');
   await mkdir(apps, { recursive: true });
   for (const f of ['checks.mjs', 'encode.mjs']) await cp(join(HERE, f), join(apps, f));
-  for (const f of ['main.js', 'negative.js', 'direct.html']) await cp(join(HERE, 'app', f), join(apps, f));
+  for (const f of ['main.js', 'negative.js', 'direct.html', 'report.js']) await cp(join(HERE, 'app', f), join(apps, f));
   await cp(join(HERE, 'node-reference.mjs'), join(consumer, 'node-reference.mjs'));
   for (const f of ['checks.mjs', 'encode.mjs']) await cp(join(HERE, f), join(consumer, f));
 
@@ -106,6 +107,7 @@ try {
       await mkdir(dir, { recursive: true });
       await cp(join(apps, 'direct.html'), join(dir, 'index.html'));
       await cp(join(apps, 'main.js'), join(dir, 'main.js'));
+      await cp(join(apps, 'report.js'), join(dir, 'report.js'));
       await cp(join(apps, 'checks.mjs'), join(dir, 'checks.mjs'));
       await cp(join(apps, 'encode.mjs'), join(dir, 'encode.mjs'));
       built[name] = { bundler: 'none', files: ['index.html', 'main.js'] };
@@ -131,7 +133,17 @@ try {
 
   // 4. The browsers.
   const { chromium, webkit, firefox } = await import('playwright');
+  const edgePath = opt('--edge-path', process.env.EDGE_PATH ?? [
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable'
+  ].find(existsSync) ?? '');
   const launchers = {
+    edge: { label: 'Microsoft Edge (installed)', launch: () => chromium.launch({ executablePath: edgePath, headless: true }), available: () => existsSync(edgePath) },
+    safari: { label: 'Safari (POST-back)', gui: true, available: () => existsSync('/Applications/Safari.app'),
+      open: (url) => execFileSync('open', ['-a', 'Safari', url]) },
+    ios: { label: 'iOS Simulator Safari (POST-back)', gui: true,
+      available: () => process.platform === 'darwin' && existsSync('/usr/bin/xcrun'),
+      open: (url) => execFileSync('xcrun', ['simctl', 'openurl', process.env.TDA_IOS_DEVICE ?? 'booted', url]) },
     chrome: { label: 'Chrome (installed, via Playwright)', launch: () => chromium.launch({ executablePath: chromePath, headless: true }), available: () => existsSync(chromePath) },
     firefox: { label: 'Playwright Firefox', launch: () => firefox.launch({ headless: true }), available: () => existsSync(firefox.executablePath()) },
     webkit: { label: 'Playwright WebKit (not Safari)', launch: () => webkit.launch({ headless: true }), available: () => existsSync(webkit.executablePath()) }
@@ -140,35 +152,44 @@ try {
   for (const b of wantBrowsers) {
     const L = launchers[b];
     if (!L) { console.error(`unknown browser ${b}`); process.exit(2); }
-    if (!L.available()) {
-      if (wantBrowsers.length === 1 || b === 'chrome') { fail(b, `${L.label} is not installed`); } else log(`SKIP ${b}: not installed (npx playwright install ${b})`);
+    const disposition = browserDisposition(L.available(), wantBrowsers.length === 1 || b === 'chrome' || L.gui);
+    if (disposition !== 'RUN') {
+      if (disposition === 'FAIL') { fail(b, `${L.label} is not installed`); } else log(`SKIP ${b}: not installed`);
       summary.push({ browser: b, skipped: true });
       continue;
     }
-    const browser = await L.launch();
-    log(`\n${b}: ${L.label} ${browser.version()}`);
+    const browser = L.gui ? null : await L.launch();
+    log(`\n${b}: ${L.label} ${browser?.version() ?? ''}`);
     for (const name of wantTargets) {
       const t = TARGETS[name];
       if (!built[name]) { log(`FAIL ${`${b}/${name}`.padEnd(28)} not built`); summary.push({ browser: b, target: name, ok: false }); continue; }
       const server = await serve(consumer, { wasmType: t.wasmType });
-      const context = await browser.newContext();
-      const page = await context.newPage();
+      const context = browser ? await browser.newContext() : null;
+      const page = context ? await context.newPage() : null;
       const problems = [];
       const consoleErrors = [];
-      page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
-      page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+      page?.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+      page?.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
       const started = Date.now();
       let outcome = null;
       try {
+        if (L.gui) {
+          const waiting = server.waitForResult(Number(process.env.TDA_BROWSER_TIMEOUT_MS ?? 120000));
+          try { L.open(`${server.url}/site/${name}/?postback`); } catch (e) { await server.close(); await waiting.catch(() => {}); throw e; }
+          outcome = await waiting;
+          log(`  user agent: ${outcome.userAgent}`);
+        } else {
         await page.goto(`${server.url}/site/${name}/`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__tda && window.__tda.done, null, { timeout: Number(process.env.TDA_BROWSER_TIMEOUT_MS ?? 120000), polling: 100 });
         outcome = await page.evaluate(() => window.__tda);
+        }
       } catch (e) {
         problems.push(`no result: ${e.message.split('\n')[0]}`);
       }
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
       const where = `${b}/${name}`;
       const before = failures.length;
+      if (!outcome?.done) fail(where, 'page did not return a completed result');
       if (t.negative) {
         const r = outcome?.result;
         const ok = r && r.rejected === true && /^fetching the WebAssembly module failed: 404/.test(r.message) && r.isLoaded === false && r.notLoadedError === '@topolab/tda-wasm is not loaded: await load() first';
@@ -195,6 +216,8 @@ try {
         const unexpected404 = server.log.filter((e) => e.status === 404 && !e.path.endsWith('/does-not-exist.wasm') && !e.path.endsWith('/favicon.ico'));
         if (unexpected404.length) fail(where, `404 for ${unexpected404.map((e) => e.path).join(', ')}`);
         if (!outcome.wasm || outcome.wasm.length < 2) fail(where, `the page fetched fewer than two wasm files: ${JSON.stringify(outcome.wasm)}`);
+      } else {
+        fail(where, 'page returned no result');
       }
       // The only console errors allowed: the browser's note about the one URL the checks fetch on purpose.
       const stray = consoleErrors.filter((m) => !(/404|Not Found/.test(m) && (/does-not-exist|Failed to load resource/.test(m))));
@@ -203,10 +226,16 @@ try {
       for (const p of problems) fail(where, p);
       log(`${failures.length === before ? 'ok  ' : 'FAIL'} ${where.padEnd(28)} ${t.title} (${seconds}s)`);
       summary.push({ browser: b, target: name, ok: failures.length === before, seconds });
-      await context.close();
+      if (L.gui && process.env.TDA_BROWSER_EVIDENCE_DIR) {
+        await mkdir(process.env.TDA_BROWSER_EVIDENCE_DIR, { recursive: true });
+        const file = join(process.env.TDA_BROWSER_EVIDENCE_DIR, `${b}-${name}.png`);
+        if (b === 'ios') execFileSync('xcrun', ['simctl', 'io', process.env.TDA_IOS_DEVICE ?? 'booted', 'screenshot', file]);
+        else execFileSync('screencapture', ['-x', file]);
+      }
+      await context?.close();
       await server.close();
     }
-    await browser.close();
+    await browser?.close();
   }
   log(`\n${failures.length ? `${failures.length} failure(s)` : 'all pages agree with Node'}; ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   exitCode = failures.length ? 1 : 0;
