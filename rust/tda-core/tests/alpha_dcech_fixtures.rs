@@ -876,7 +876,9 @@ fn delaunay_cech_corpus_triangulations_are_regular() {
         for i in 0..n {
             coords[4 * i..4 * i + dim].copy_from_slice(&p[i * dim..(i + 1) * dim]);
         }
-        if let Some(r) = cells_are_regular("dcech", case, &coords, delaunay_cells(&coords, dim), dim) {
+        if let Some(r) =
+            cells_are_regular("dcech", case, &coords, delaunay_cells(&coords, dim), dim)
+        {
             checked += 1;
             if let Err(e) = r {
                 irregular.push(e);

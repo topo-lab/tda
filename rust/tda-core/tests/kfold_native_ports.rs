@@ -24,7 +24,12 @@
 //!   the power sphere's accuracy contract since, so every value digest
 //!   changed (the same simplex counts); the C++'s lines are kept as `#
 //!   before` comments, and the same evidence as in `kfold_cpp_builder.rs`
-//!   applies;
+//!   applies. One more re-record the same day (report 34, the triangulation
+//!   takes its sites exactly): the 40 near-spherical points at k = 3, whose
+//!   complex and values are unchanged (both the perturbed exact
+//!   enumeration's) but whose level sweep now finds 43 redundant sites, not
+//!   50 (`hidden_level_vertices`), the line before kept as one more
+//!   `# before`;
 //! * run the properties those C++ tests checked, on the same clouds, against
 //!   the Rust builder, the Rust weighted alpha complex, the Rust regular
 //!   triangulation and the Rust exact signs: k = 1 is the alpha complex
@@ -297,7 +302,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
         text.lines()
             .filter(|l| l.starts_with("# before build\t"))
             .count(),
-        25
+        26
     );
     assert_eq!(fx.clouds.len(), 10);
     assert_eq!(fx.builds.len(), 25);

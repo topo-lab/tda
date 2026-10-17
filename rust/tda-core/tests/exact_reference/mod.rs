@@ -641,7 +641,6 @@ pub fn check_alpha_values(
     }
 }
 
-
 /// Whether `cells` (`dim + 1` vertex ids each; `dim` 2 or 3) and the
 /// `hidden` flags are a regular (weighted Delaunay) triangulation of
 /// `rows` (`dim` coordinates and a weight per site) in exact arithmetic:
@@ -709,7 +708,9 @@ pub fn check_regular_in(
     let m = dim + 1;
     // The orientation of dim + 1 points in the coordinates `axes`.
     let orient = |ids: &[u32]| -> i32 {
-        let q = |k: usize, a: usize| &pts[ids[k] as usize].p[axes[a]] - &pts[ids[0] as usize].p[axes[a]];
+        let q = |k: usize, a: usize| {
+            &pts[ids[k] as usize].p[axes[a]] - &pts[ids[0] as usize].p[axes[a]]
+        };
         let det = match dim {
             1 => q(1, 0),
             2 => det2(&q(1, 0), &q(1, 1), &q(2, 0), &q(2, 1)),
@@ -789,7 +790,12 @@ pub fn check_regular_in(
     let mut ridges: HashMap<Vec<u32>, Vec<usize>> = HashMap::new();
     for (b, (f, _)) in boundary.iter().enumerate() {
         for k in 0..f.len() {
-            let r: Vec<u32> = f.iter().enumerate().filter(|&(j, _)| j != k).map(|(_, &v)| v).collect();
+            let r: Vec<u32> = f
+                .iter()
+                .enumerate()
+                .filter(|&(j, _)| j != k)
+                .map(|(_, &v)| v)
+                .collect();
             ridges.entry(r).or_default().push(b);
         }
     }
@@ -799,7 +805,9 @@ pub fn check_regular_in(
                 let (f, s) = &boundary[b1];
                 for &q in &boundary[b2].0 {
                     if !r.contains(&q) && side(f, q) * s < 0 {
-                        return Err(format!("the boundary is not convex at facet {f:?}: site {q}"));
+                        return Err(format!(
+                            "the boundary is not convex at facet {f:?}: site {q}"
+                        ));
                     }
                 }
             }

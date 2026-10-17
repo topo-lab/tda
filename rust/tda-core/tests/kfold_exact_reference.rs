@@ -1213,9 +1213,10 @@ fn five_cospherical_points_at_k_2() {
 }
 
 /// A collinear triple: the sweep's order-2 complex had two tetrahedra of zero
-/// volume and eight simplices spanning no cell. Now the exact enumeration
-/// answers (no five of the points are cospherical) with the definition's
-/// mosaic.
+/// volume and eight simplices spanning no cell. From 2026-10-16 the exact
+/// enumeration answered (no five of the points are cospherical) with the
+/// definition's mosaic; since 2026-10-17 (exact lifted heights, report 34)
+/// the level sweep's own triangulations give it.
 #[test]
 fn a_collinear_triple_at_k_2() {
     let o = assert_exact(
@@ -1224,24 +1225,31 @@ fn a_collinear_triple_at_k_2() {
         2,
         &[(450, 11, 1), (625, 12, 2), (750, 11, 1), (3825, 4, 19)],
     );
-    assert!(o.exact_fallback);
+    assert!(!o.exact_fallback);
 }
 
 /// The sweep's order-2 complex had a vertex {0,3}, no 2-subset with a
 /// 3-dimensional order-2 Voronoi domain, and Euler characteristic 2: a
-/// spurious 2-cycle that never dies. Now refused (five cospherical points).
+/// spurious 2-cycle that never dies. Now refused (five cospherical points):
+/// from 2026-10-16 by the sweep's check of neighbouring cells (point 5 on
+/// the sphere through points {0,2,3,4}); since 2026-10-17 (exact lifted
+/// heights, report 34) the level-2 triangulation itself finds the order-2
+/// site {0,3} redundant first, and the exact signs meet the zero.
 #[test]
 fn a_non_vertex_at_k_2() {
     let m = refused("non-vertex", &points(&NON_VERTEX), 2);
     assert!(
-        m.contains("point 5 lies on the sphere through points {0,2,3,4}"),
+        m.contains("1 of 13 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3})")
+            && m.contains("an exact zero in-sphere sign"),
         "{m}"
     );
 }
 
 /// Four coplanar points: the sweep's order-2 complex had a tetrahedron of
-/// zero volume and four simplices spanning no cell. Now the exact
-/// enumeration answers with the definition's mosaic.
+/// zero volume and four simplices spanning no cell. From 2026-10-16 the
+/// exact enumeration answered with the definition's mosaic; since
+/// 2026-10-17 (exact lifted heights, report 34) the level sweep's own
+/// triangulations give it.
 #[test]
 fn four_coplanar_points_at_k_2() {
     let o = assert_exact(
@@ -1250,7 +1258,7 @@ fn four_coplanar_points_at_k_2() {
         2,
         &[(825, 4, 2), (875, 4, 2), (1375, 12, 4), (2475, 32, 1)],
     );
-    assert!(o.exact_fallback);
+    assert!(!o.exact_fallback);
 }
 
 fn corpus(seeds: u64) -> Vec<(String, Vec<f64>)> {
