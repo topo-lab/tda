@@ -250,15 +250,6 @@ fn integer_cloud(coords: &[f64]) -> Cloud {
     Cloud { pts, shift }
 }
 
-/// The builder centres the cloud in double (sum, then divide by n); the
-/// reference is translation-invariant, so the comparison is exact only when
-/// that centring is. Every case below is checked to have an exact centring.
-fn centring_is_exact(c: &Cloud) -> bool {
-    let n = c.pts.len() as i128;
-    let odd = n >> n.trailing_zeros();
-    (0..3).all(|d| c.pts.iter().map(|p| p[d]).sum::<i128>() % odd == 0)
-}
-
 // ------------------------------------------------------- candidate spheres
 
 /// A candidate sphere: the points strictly inside and on it, its squared
@@ -673,10 +664,6 @@ impl Outcome {
 
 fn compare(coords: &[f64], k: usize) -> Outcome {
     let cloud = integer_cloud(coords);
-    assert!(
-        centring_is_exact(&cloud),
-        "the builder's centring would round"
-    );
     let built = match kfold_cover_complex_3d(coords, k as i32, f64::INFINITY, 3) {
         Ok(c) => c,
         Err(e) => {
@@ -1558,17 +1545,38 @@ fn rounded_centring_is_not_the_mosaic() {
     ];
     let coords: Vec<f64> = rows.iter().flat_map(|r| r.map(f64::from)).collect();
     let mut cases = vec![("issue 77", coords.clone())];
+    // Found by checking each one-point deletion with this exact reference
+    // on 5cbd4c5e: these all silently produce out-of-cell or flat simplices.
+    for drop in [0usize, 3, 16] {
+        cases.push((
+            "one-point deletion",
+            coords
+                .chunks_exact(3)
+                .enumerate()
+                .filter(|(i, _)| *i != drop)
+                .flat_map(|(_, p)| p.iter().copied())
+                .collect(),
+        ));
+    }
     // Translated and anisotropically scaled near-degenerate clouds: the
     // rational reference checks the input, independently of centring.
-    for (name, shift, scale) in [("translated", 16.0, 1.0), ("half scale", 0.0, 0.5), ("far translated", 1024.0, 2.0)] {
+    for (name, shift, scale) in [
+        ("translated", 16.0, 1.0),
+        ("half scale", 0.0, 0.5),
+        ("far translated", 1024.0, 2.0),
+    ] {
         cases.push((name, coords.iter().map(|x| x * scale + shift).collect()));
     }
     for (name, coords) in cases {
-    let cloud = integer_cloud(&coords);
-    for k in [3usize, 4] {
-        let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
-        let o = compare_built(&cloud, k, &built);
-        assert!(o.structural_ok(), "{}", describe(name, k, &o));
-    }
+        let cloud = integer_cloud(&coords);
+        for k in [3usize, 4] {
+            let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+            let o = compare_built(&cloud, k, &built);
+            assert!(
+                o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+                "{}",
+                describe(name, k, &o)
+            );
+        }
     }
 }
