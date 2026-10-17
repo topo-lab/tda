@@ -1611,3 +1611,73 @@ fn rerecorded_integer_clouds_are_the_exact_mosaic() {
         );
     }
 }
+
+/// Arbitrary binary64 coordinates need BigInt rather than the lattice
+/// checker's i128. Enumerate the same candidate spheres and exact signs.
+fn check_binary64_radii(coords: &[f64], k: usize) {
+    let rows: Vec<[f64; 4]> = coords
+        .chunks_exact(3)
+        .map(|p| [p[0], p[1], p[2], 0.0])
+        .collect();
+    let e = exact_reference::grid_of(&rows);
+    let p: Vec<_> = rows.iter().map(|r| exact_reference::ipt(r, e)).collect();
+    let mut spheres = Vec::new();
+    for mask in 1u128..1u128 << p.len() {
+        if mask.count_ones() > 4 {
+            continue;
+        }
+        let active: Vec<_> = bits(mask).iter().map(|&i| &p[i]).collect();
+        if let Some(s) = exact_reference::sphere(&active) {
+            let (mut inside, mut on) = (0u128, 0u128);
+            for (i, q) in p.iter().enumerate() {
+                match s.power_sign(q) {
+                    -1 => inside |= 1 << i,
+                    0 => on |= 1 << i,
+                    _ => {}
+                }
+            }
+            spheres.push((inside, on, s.value().times_pow2(2 * e)));
+        }
+    }
+    let built = kfold_cover_complex_3d(coords, k as i32, f64::INFINITY, 3).unwrap();
+    for s in 0..built.len() {
+        let mut intersection = (1u128 << p.len()) - 1;
+        let mut union = 0;
+        for &v in &built.vertices[built.offsets[s] as usize..built.offsets[s + 1] as usize] {
+            let mask = built.mosaic_vertices[v as usize * k..(v as usize + 1) * k]
+                .iter()
+                .fold(0u128, |a, &i| a | 1 << i);
+            intersection &= mask;
+            union |= mask;
+        }
+        let exact = spheres
+            .iter()
+            .filter(|(i, o, _)| i & !intersection == 0 && union & !(i | o) == 0)
+            .map(|(_, _, r)| r)
+            .min_by(|a, b| a.cmp(b))
+            .expect("feasible exact sphere");
+        assert!(
+            exact_reference::within_contract(exact, built.values[s]),
+            "k={k} simplex {s}: {} versus {}",
+            built.values[s],
+            exact.round()
+        );
+    }
+}
+
+fn nonconvex_upstream_cluster(k: usize) {
+    let coords = [
+        0., 0., 3., 0., -1.5, -1.8, -0.07, 3.67, -2.03, -2.37, 3.08, 2.49, 2.32, 4.37, 0.4, 0.,
+        -1.5, 0.,
+    ];
+    check_binary64_radii(&coords, k);
+}
+
+#[test]
+fn nonconvex_upstream_k2() {
+    nonconvex_upstream_cluster(2);
+}
+#[test]
+fn nonconvex_upstream_k3() {
+    nonconvex_upstream_cluster(3);
+}
