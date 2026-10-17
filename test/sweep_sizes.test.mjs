@@ -225,8 +225,9 @@ function withoutOrderChecks(form) {
 }
 
 /** Keys of an oracle entry that are not forms: its name, and since
- * 2026-10-17 the deliberate re-record's `rerecorded` and `before` (report
- * 33: the alpha values changed with the power sphere's accuracy contract). */
+ * 2026-10-17 the deliberate re-records' `rerecorded` and `before` (report
+ * 33: the alpha values changed with the power sphere's accuracy contract;
+ * report 35: the Delaunay–Čech values with the smallest ball's). */
 const NOT_FORMS = new Set(['name', 'rerecorded', 'before']);
 
 function compareForms(name, got, want) {
