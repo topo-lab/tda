@@ -705,3 +705,44 @@ fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
         .collect();
     assert!(matches_stable_sort(&keys));
 }
+
+#[test]
+fn collinear_extreme_scales_preserve_all_simplices_and_values() {
+    use crate::geometry::exact_int::{low_exponent, round_quotient, Int};
+    for direction in [[1.0, 1.0, 1.0], [1.0, 0.0, 0.0]] {
+        for weighted in [false, true] {
+            for k in [600, -537, -600, -1000] {
+                // Equal finite weights also exercise negative values. Nonzero
+                // homogeneous weights are representable only at k = -537.
+                let base_w = if weighted { 1.0 } else { 0.0 };
+                let w = if weighted && k == -537 {
+                    f64::from_bits(1)
+                } else {
+                    0.0
+                };
+                let base_w = if w == 0.0 { 0.0 } else { base_w };
+                let points: Vec<[f64; 3]> =
+                    (0..4).map(|i| direction.map(|x| x * i as f64)).collect();
+                let base = weighted_alpha_filtration(&rows(&points, &[base_w; 4])).unwrap();
+                let points: Vec<_> = points.iter().map(|p| p.map(|x| x * 2f64.powi(k))).collect();
+                let got = weighted_alpha_filtration(&rows(&points, &[w; 4])).unwrap();
+                assert_eq!(got.simplices, base.simplices, "k={k}");
+                for d in 0..=1 {
+                    for (&a, &b) in got.values[d].iter().zip(&base.values[d]) {
+                        let e = if b == 0.0 { 0 } else { low_exponent(b) };
+                        let want = round_quotient(
+                            &Int::from_f64_at(b, e),
+                            &Int::from_u64(1),
+                            e + 2 * i64::from(k),
+                        );
+                        assert!(!a.is_nan());
+                        assert_eq!(a, want, "k={k}, d={d}");
+                    }
+                }
+                let xyz: Vec<_> = points.iter().flatten().copied().collect();
+                let dc = delaunay_cech_filtration(&xyz, 3).unwrap();
+                assert_eq!(dc.filtration.simplices, base.simplices);
+            }
+        }
+    }
+}

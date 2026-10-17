@@ -81,3 +81,21 @@ test('k-fold cover: a coordinate below the range of its exact signs is refused',
   points.push([2 ** -600, 0.5, 0.25]);
   assert.throws(() => kFoldCoverComplex(cloud(points), { k: 1 }), refused);
 });
+
+// Gemini finding 1: release builds silently discarded the interior vertices.
+for (const k of [600, -537, -600, -1000]) {
+  for (const weighted of [false, true]) {
+    test(`collinear exact hull and values: 2^${k}, weighted=${weighted}`, () => {
+      const points = [0, 1, 2, 3].map((i) => [i, i, i]);
+      const w = weighted && k === -537 ? Number.MIN_VALUE : 0;
+      const base = alphaComplex(cloud(points), { weights: points.map(() => w ? 1 : 0) });
+      const got = alphaComplex(cloud(points.map((p) => p.map((x) => x * 2 ** k))), { weights: points.map(() => w) });
+      assert.deepEqual(got.vertices, base.vertices);
+      assert.deepEqual(got.offsets, base.offsets);
+      const scaled = (v) => k === 600 ? (v === 0 ? 0 : Math.sign(v) * Infinity)
+        : k <= -600 ? 0 : v * 2 ** -1022 * 2 ** -52;
+      assert.deepEqual(Array.from(got.filtrations), Array.from(base.filtrations, scaled));
+      assert.ok(Array.from(got.filtrations).every((v) => !Number.isNaN(v)));
+    });
+  }
+}
