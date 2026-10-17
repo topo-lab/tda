@@ -33,6 +33,16 @@
 //!
 //! Each ball keeps its support (vertex ids), which the exact test reads.
 //!
+//! One choice among the values the contract allows: in case 2, when the
+//! circumscribed radius exceeds the largest facet value by no more than
+//! their two error bounds (the arithmetic cannot resolve the exact gap) and
+//! the facet value is provably within 2^-44 of the exact radius, the
+//! simplex takes that facet value ([`snap_to_facet`]). An exact tie of the
+//! ideal configuration that the input's rounding split (a symmetric
+//! polytope, a decimal lattice) then stays a tie instead of a class of an
+//! ulp or two in the diagram. The ball itself (centre, support) stays the
+//! simplex's, so the containment decisions remain exact.
+//!
 //! # The circumscribed ball
 //!
 //! With `v_i = p_i - p_0` (`i = 1..K`) the rows of a `K x D` matrix `V`,
@@ -156,6 +166,9 @@ const TINY: f64 = f64::from_bits(1); // 2^-1074
 pub struct Ball<const D: usize> {
     /// The radius (the filtration value; see the module's contract).
     pub radius: f64,
+    /// A bound on the distance of `radius` to the exact radius of the
+    /// simplex's smallest enclosing ball.
+    pub erad: f64,
     /// The centre, a double near the exact one.
     pub center: [f64; D],
     /// The squared radius, a double near the exact one.
@@ -174,11 +187,11 @@ pub struct Ball<const D: usize> {
 
 impl<const D: usize> Ball<D> {
     /// Doubles per ball in a flat witness buffer ([`Ball::write`]).
-    pub const WITNESS_LEN: usize = 5 + D + SUPPORT_CAP;
+    pub const WITNESS_LEN: usize = 6 + D + SUPPORT_CAP;
 
     /// Writes the ball into `w` ([`Ball::WITNESS_LEN`] doubles): radius,
-    /// `r2`, `ec`, `er`, the support length, the centre, the support ids
-    /// (exact as doubles).
+    /// `r2`, `ec`, `er`, the support length, `erad`, the centre, the support
+    /// ids (exact as doubles).
     #[inline(always)]
     pub fn write(&self, w: &mut [f64]) {
         w[0] = self.radius;
@@ -186,8 +199,9 @@ impl<const D: usize> Ball<D> {
         w[2] = self.ec;
         w[3] = self.er;
         w[4] = self.len as f64;
-        w[5..5 + D].copy_from_slice(&self.center);
-        for (o, &s) in w[5 + D..5 + D + SUPPORT_CAP].iter_mut().zip(&self.support) {
+        w[5] = self.erad;
+        w[6..6 + D].copy_from_slice(&self.center);
+        for (o, &s) in w[6 + D..6 + D + SUPPORT_CAP].iter_mut().zip(&self.support) {
             *o = f64::from(s);
         }
     }
@@ -196,13 +210,14 @@ impl<const D: usize> Ball<D> {
     #[inline(always)]
     pub fn read(w: &[f64]) -> Self {
         let mut center = [0.0; D];
-        center.copy_from_slice(&w[5..5 + D]);
+        center.copy_from_slice(&w[6..6 + D]);
         let mut support = [0u32; SUPPORT_CAP];
-        for (s, &x) in support.iter_mut().zip(&w[5 + D..5 + D + SUPPORT_CAP]) {
+        for (s, &x) in support.iter_mut().zip(&w[6 + D..6 + D + SUPPORT_CAP]) {
             *s = x as u32;
         }
         Ball {
             radius: w[0],
+            erad: w[5],
             center,
             r2: w[1],
             ec: w[2],
@@ -287,6 +302,7 @@ pub fn vertex_ball<const D: usize>(points: &[f64], v: u32) -> Ball<D> {
     support[0] = v;
     Ball {
         radius: 0.0,
+        erad: 0.0,
         center: pt::<D>(points, v),
         r2: 0.0,
         ec: f64::INFINITY,
@@ -323,8 +339,12 @@ pub fn edge_ball<const D: usize>(points: &[f64], a: u32, b: u32) -> Ball<D> {
     // D - 1 more (gamma_(D+1)); squares that underflow are off by at most
     // 2^-1074 each. r2 = d2 / 4 is exact (d2 >= 2^-1000).
     let r2 = d2 / 4.0;
+    let radius = 0.5 * d2.sqrt();
     Ball {
-        radius: 0.5 * d2.sqrt(),
+        radius,
+        // d2 within gamma_(D+1) (plus D 2^-1074, below 2^-74 of it); its
+        // square root within half that, plus one rounding.
+        erad: (0.5 * gamma((D + 1) as f64) + U) * radius * INFLATE + TINY,
         center,
         r2,
         ec: cm * U * INFLATE + 2.0 * TINY,
@@ -378,13 +398,49 @@ pub fn simplex_ball<const D: usize>(
     s: &[u32],
     mut facet_ball: impl FnMut(usize) -> Ball<D>,
 ) -> Ball<D> {
+    let (mut top, mut top_err) = (f64::NEG_INFINITY, 0.0);
     for j in (0..s.len()).rev() {
         let f = facet_ball(j);
         if contains(points, &f, s[j]) {
             return f;
         }
+        if f.radius > top {
+            (top, top_err) = (f.radius, f.erad);
+        }
     }
-    circumball(points, s)
+    let mut b = circumball(points, s);
+    snap_to_facet(&mut b, top, top_err);
+    b
+}
+
+/// Rule 2's value when the gap to the largest facet value `top` (known
+/// within `top_err`) is within the two error bounds, so that the arithmetic
+/// cannot tell the exact radius from the facet's: `top` itself, so that a
+/// simplex whose exact radius exceeds a facet's by less than the
+/// arithmetic's error (an exact tie of the ideal configuration that the
+/// input's rounding split) gets its facet's value, not one a few units in
+/// the last place above it (a class of that length in the diagram). With
+/// `r` the exact radius and `r_f <= r` the facet's, `|top - r| <= top_err +
+/// (r - r_f) <= (b - top) + e_b + 2 top_err`; the value moves only when that
+/// is within 2^-44 of `r` too, and the ball (centre, support) stays the
+/// simplex's for the containment tests.
+#[inline]
+pub fn snap_to_facet<const D: usize>(b: &mut Ball<D>, top: f64, top_err: f64) {
+    const LO: f64 = f64::from_bits(0x0030_0000_0000_0000); // 2^-1020
+    const HI: f64 = f64::from_bits(0x7FD0_0000_0000_0000); // 2^1022
+    if !(b.radius > top) || !(LO..=HI).contains(&top) || !(b.radius <= HI) {
+        return;
+    }
+    // Only a gap the arithmetic cannot resolve: within the two error bounds.
+    let gap = b.radius - top;
+    if gap > b.erad + top_err {
+        return;
+    }
+    let err = (gap + b.erad + 2.0 * top_err) * INFLATE;
+    if err <= RADIUS_RELATIVE_BOUND * (b.radius - b.erad) * (1.0 - 1.0 / 1_099_511_627_776.0) {
+        b.radius = top;
+        b.erad = err;
+    }
 }
 
 /// The circumscribed ball of the affinely independent vertices `s` (2 to
@@ -991,6 +1047,12 @@ fn finish<const D: usize>(sc: &Scaled, s: i32, p0: &[f64; D], support: &[u32]) -
     Some(
         Ball {
             radius,
+            // r2 within delta: its square root within delta / 2 (1 + delta),
+            // plus one rounding (the scaling is exact here).
+            erad: (0.5 * sc.delta * (1.0 + sc.delta) + U)
+                * radius
+                * (1.0 + 2.0 * sc.delta)
+                * INFLATE,
             center,
             r2,
             ec: ec * INFLATE + 4.0 * TINY,
@@ -1671,6 +1733,7 @@ pub fn round_sqrt_quotient(num: &Int, den: &Int, e: i64) -> f64 {
 /// the exact tier's result, one function for every dimension.
 struct RawBall {
     radius: f64,
+    erad: f64,
     center: [f64; MAX_DIM],
     r2: f64,
     ec: f64,
@@ -1685,6 +1748,7 @@ impl<const D: usize> From<RawBall> for Ball<D> {
         center.copy_from_slice(&r.center[..D]);
         Ball {
             radius: r.radius,
+            erad: r.erad,
             center,
             r2: r.r2,
             ec: r.ec,
@@ -1746,6 +1810,9 @@ fn ball_of_iball(points: &[f64], d: usize, s: &[u32], ib: &IBall, e: i64) -> Raw
     sup[..s.len()].copy_from_slice(s);
     RawBall {
         radius,
+        // A correctly rounded r2's square root, or the radius's nearest
+        // double: within u (and half the subnormal spacing).
+        erad: 2.0 * U * radius + TINY,
         center,
         r2,
         ec: ec * INFLATE + 4.0 * TINY,
@@ -1776,6 +1843,7 @@ fn exact_meb_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
         support[0] = s[0];
         return RawBall {
             radius: 0.0,
+            erad: 0.0,
             center,
             r2: 0.0,
             ec: f64::INFINITY,

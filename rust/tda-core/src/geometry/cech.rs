@@ -195,6 +195,10 @@ impl NerveRule for CechRule<'_> {
 /// of a simplex is its [`Ball`].
 struct ExactRule<'a, const D: usize> {
     points: &'a [f64],
+    /// The largest facet radius among the facets tried for the current
+    /// candidate, and its error bound (for [`circumball::snap_to_facet`]).
+    top: f64,
+    top_err: f64,
 }
 
 impl<const D: usize> NerveRule for ExactRule<'_, D> {
@@ -204,11 +208,16 @@ impl<const D: usize> NerveRule for ExactRule<'_, D> {
 
     #[inline]
     fn covers(&mut self, facet: &Facet<'_>, opposite: u32) -> bool {
-        circumball::contains(self.points, &Ball::<D>::read(facet.witness), opposite)
+        let b = Ball::<D>::read(facet.witness);
+        if b.radius > self.top {
+            (self.top, self.top_err) = (b.radius, b.erad);
+        }
+        circumball::contains(self.points, &b, opposite)
     }
 
     #[inline]
     fn inherit(&mut self, facet: &Facet<'_>, witness: &mut [f64]) -> Certificate {
+        self.top = f64::NEG_INFINITY;
         witness.copy_from_slice(facet.witness);
         let radius = Ball::<D>::read(facet.witness).radius;
         Certificate {
@@ -217,8 +226,12 @@ impl<const D: usize> NerveRule for ExactRule<'_, D> {
         }
     }
 
+    /// Called after every facet was tried (`InheritFrom::Facets` with
+    /// `Closure::BeforeValue`): `top` is the largest facet radius.
     fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
-        let b = circumball::circumball::<D>(self.points, simplex);
+        let mut b = circumball::circumball::<D>(self.points, simplex);
+        circumball::snap_to_facet(&mut b, self.top, self.top_err);
+        self.top = f64::NEG_INFINITY;
         b.write(witness);
         Certificate {
             value: b.radius,
@@ -269,7 +282,11 @@ fn exact_nerve<const D: usize>(
         uppers: &values,
         witnesses: &witnesses,
     };
-    let mut rule = ExactRule::<D> { points };
+    let mut rule = ExactRule::<D> {
+        points,
+        top: f64::NEG_INFINITY,
+        top_err: 0.0,
+    };
     let opts = NerveOptions {
         max_dimension,
         max_simplices,
