@@ -20,7 +20,9 @@ a double filter with proved bounds, then an exact sign (in double where that
 is exact, in 768-bit stack integers, else in exact integers); the ball
 through the vertices is the circumscribed ball, whose squared radius is a
 quotient of sums of squared minors (Cauchy–Binet), computed in double with
-an a-priori bound, in double-double, or in exact integers rounded once.
+an a-priori bound and one step of iterative refinement (the centre's exact
+residual, a correction, the radius in double-double rounded once), in
+double-double, or in exact integers rounded once.
 Until now the test had a relative slack of 1e-10 and the ball came from
 Welzl's algorithm with an elimination that dropped points at a relative
 pivot of 1e-12. Against an exact rational reference
@@ -28,8 +30,12 @@ pivot of 1e-12. Against an exact rational reference
 `rust/tda-core/tests/cech_accuracy.rs`: before, values outside the bound on
 30 of 83 complexes (acute needle triangles 8,192 ulps off, a tetrahedron at
 1e12 off by 1.5e-8, radii of 0 or `+Infinity` once squared lengths left the
-double range); after, none, at most 7 ulps from the exact radius's nearest
-double (32 on the 1,391,127 values of 50,000 uniform points in 3D).
+double range); after, none, at most 2 ulps from the exact radius's nearest
+double (at most 1 on the 1,919,522 values of the Delaunay–Čech benchmark
+inputs, 90% of them that nearest double; the C++-derived values were at
+most 4 ulps there). `typical_values_are_within_an_ulp_or_so` requires a
+median of at most 1 ulp and a worst of at most 4 on uniform clouds and tori
+in 1D to 4D (measured: median 0, worst 2).
 
 Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
 after 0.3.0"):
@@ -39,9 +45,11 @@ after 0.3.0"):
   rounding order and gave other pairs (an integer 2^4 lattice in 4D, a
   0.1-spaced 3^3 lattice, 12 points within 1e-15 of a sphere); now the pairs
   are those of the exact radii's nearest doubles except where exact radii
-  are closer than the bound, and there the diagram is within the bound.
+  are closer than an ulp or so (the 0.1-spaced 3^3 lattice), and there the
+  diagram is within the bound. The README's eight points on a circle die at
+  exactly 1 in both complexes (0.9999999999999999 in the full one before).
 - A simplex whose circumscribed radius exceeds its largest facet value by
-  no more than the arithmetic's error bounds takes that facet value (one of
+  no more than the arithmetic's error bounds and two ulps takes that facet value (one of
   the values the contract allows), so a tie of an ideal configuration that
   the input's rounding split stays a tie instead of a class an ulp long
   (the icosahedron of `test/delaunay_cech.test.mjs`, E4).
@@ -62,12 +70,12 @@ for the Rust fixtures, checked against the exact reference (two of them live
 in their tests). Native instructions retired against d95f2220
 (`/usr/bin/time -l`, input reading subtracted, best of 3, the noisy tori of
 `benchmarks/python_comparison`): `cechComplex` at radius 0.35 on 200 points
-and 0.15 on 2,000 0.984 / 0.989 of before, `delaunayCechComplex` 0.951 /
-0.957, `cechPersistence` 0.953 / 0.962; a 10^3 integer grid (full Čech,
-radius 1) 1.050, the same grid at step 0.1 1.716 (its ties go to the exact
+and 0.15 on 2,000 0.998 / 1.001 of before, `delaunayCechComplex` 0.987 /
+0.986, `cechPersistence` 0.983 / 0.990; a 10^3 integer grid (full Čech,
+radius 1) 1.071, the same grid at step 0.1 1.736 (its ties go to the exact
 containment test), a 20^3 grid (Delaunay–Čech) 1.085, 300 uniform points in
-4D 0.998. Times: not measured. `dist/tda.wasm` is 1,423,613 bytes (gzip -9
-531,057; brotli -q 11 408,230), 107,578 more than d95f2220's build; the
+4D 1.009. Times: not measured. `dist/tda.wasm` is 1,438,014 bytes (gzip -9
+536,107; brotli -q 11 411,917), 121,979 more than d95f2220's build; the
 README now says about 1.4 MB. Report:
 `research/rust-port-2026-10/35-cech-accuracy.md` of the TopoLab workspace.
 

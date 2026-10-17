@@ -126,16 +126,22 @@ vertices all lie on their smallest ball, whose radius is the circumscribed
 radius: `r^2 = N / (4 den)` with `den` the sum of the squared maximal minors
 of the differences `v_i = p_i - p_0` and `N` a sum of squares of minors
 weighted by `|v_i|^2` (Cauchy–Binet; no Gram elimination). It is computed in
-double with an a-priori bound (Higham, Lemma 3.3), in double-double when the
+double with an a-priori bound (Higham, Lemma 3.3), then refined once (the
+residual of the centre's equations on the exact differences with error-free
+products and sums, a correction through the same minors, `|x|^2` and its
+square root in double-double, rounded once; the refined radius is certified
+by the a-priori bound plus its distance to the unrefined one), in
+double-double (its square root rounded once) when the
 bound does not certify 1.5 2^-44 for `r^2`, and in exact integers with one
-rounding (and the exact square root's nearest double where `r^2` is far
-outside [2^-1000, 2^1000]) when that does not either. An edge is `0.5 *
+rounding of the radius (the exact square root's nearest double) when that
+does not either. An edge is `0.5 *
 sqrt(|a - b|^2)`, its old value bit for bit, certified while `|a - b|^2` is in
 [2^-1000, 2^1000], exact otherwise. The circumscribed ball takes its vertices
 in lexicographic order of their coordinates, so values do not depend on the
 numbering. One choice among the values the contract allows: where the
 circumscribed radius exceeds the largest facet value by no more than their
-two error bounds and that facet value is provably within 2^-44 of `r`, the
+two error bounds and two ulps, and that facet value is provably within
+2^-44 of `r`, the
 simplex takes the facet value, so an exact tie of an ideal configuration
 that the input's rounding split by less than the arithmetic's error stays a
 tie (no class of an ulp or two in the diagram; the ball and its support stay
@@ -166,12 +172,18 @@ in the bottleneck distance of the logarithms of the values where the pairs
 differ from those of the exact values' nearest doubles (the stability
 theorem's guarantee). `cech_dcech_cpp_oracle.rs` (every recorded full Čech
 and Delaunay–Čech value, 171,319) and `alpha_dcech_fixtures.rs`
-(1,650 Delaunay–Čech cases) check against the reference live. Measured: at
-most 7 ulps from the exact radius's nearest double over the corpus and its
-larger clouds, at most 32 ulps on the 1,391,127 values of 50,000 uniform
-points in 3D (one-off run); the pairs equal those of the exact values'
-nearest doubles on every corpus cloud but one (12 points within 1e-15 of a
-sphere, where exact radii are closer than the bound). Until 2026-10-17 the
+(1,650 Delaunay–Čech cases) check against the reference live.
+`typical_values_are_within_an_ulp_or_so` requires, on uniform clouds in 1D
+to 4D and noisy tori in 3D and 4D through both builders, a median of at most
+1 ulp from the exact radius's nearest double and a worst of at most 4, and
+`the_readme_circle_dies_at_one` the README's circle example. Measured: at
+most 2 ulps over the corpus and its larger clouds, at most 1 ulp on the
+1,919,522 Delaunay–Čech values of the benchmark inputs of
+`cpp_alpha_native.tsv` (90% of them the nearest double itself; the C++
+values at most 4 ulps); the pairs equal those of the exact values' nearest
+doubles on every corpus cloud but one (the 0.1-spaced 3^3 lattice, full
+Čech, where exact radii are closer than an ulp; its diagram is within the
+bound). Until 2026-10-17 the
 same corpus had values outside the bound on 30 of 83 complexes: radii of 0
 or `+Infinity` once `|a - b|^2` left the double range (from about 2^-511 or
 2^511 in the differences: the full Čech complex then kept every simplex or
