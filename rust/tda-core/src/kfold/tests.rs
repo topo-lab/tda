@@ -777,7 +777,9 @@ const TIE_LATTICE: [f64; 90] = [
 /// assigns the same radius from another circumsphere through the same
 /// points; until 2026-10-17 that moved 5 values here by up to 4 ulps (mutant
 /// M19), and since the power sphere's accuracy contract (report 33) both
-/// readings give the same values on this lattice.
+/// readings give the same values on this lattice (integer coordinates:
+/// both computations round once). Off the lattices they need not:
+/// `side_test_ties_three_off_the_lattice` kills M19.
 #[test]
 fn side_test_ties() {
     let full =
@@ -832,6 +834,78 @@ fn side_test_ties() {
         .map(|(&a, &b)| (a, b))
         .collect();
     assert_eq!(moved.len(), 0, "{moved:?}");
+}
+
+/// Kills mutant M19 of report 13 (the `|A_on| = 3` side test made strict)
+/// off the lattices (report 33). Points 1, 2 and 3 are point 0 moved along
+/// the x, y and z axes, so each triangle 0ij has an exact right angle at 0
+/// and the sign of `(p_i - p_0) . (p_j - p_0)` is exactly 0. Both readings
+/// give the same mosaic and the same exact radii (the circumsphere of a
+/// right triangle is the diametral sphere of its hypotenuse), but from
+/// another sphere computation: the include reading takes edge ij's value
+/// from the triangle 0ij, the strict one from the edge, and the doubles
+/// differ by one ulp (both within the contract: the exact values round to
+/// 0.4624212592526208, 0.3507575936535902 and 0.40800369064428077). The
+/// recorded values are the include reading's, the builder's rule.
+#[test]
+fn side_test_ties_three_off_the_lattice() {
+    let pts = [
+        0.9941414234139935,
+        0.11290774160688077,
+        0.8545104687794864,
+        1.89433602711025,
+        0.11290774160688077,
+        0.8545104687794864,
+        0.9941414234139935,
+        1.1323854081041036,
+        0.8545104687794864,
+        0.9941414234139935,
+        0.11290774160688077,
+        1.6243676309144506,
+        0.6536916666326196,
+        0.19665669634973137,
+        0.268309853705049,
+        1.4636906774689555,
+        1.4175745404582378,
+        0.9801358942234351,
+    ];
+    let built = kfold_cover_complex_3d(&pts, 1, f64::INFINITY, 3).unwrap();
+    let strict3 = kfold_cover_complex_3d_with_ties(
+        &pts,
+        1,
+        f64::INFINITY,
+        3,
+        Ties {
+            three: false,
+            four: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        (&strict3.vertices, &strict3.offsets),
+        (&built.vertices, &built.offsets)
+    );
+    let value = |c: &KFoldCover, e: [i32; 2]| {
+        let s = (0..c.len())
+            .find(|&s| c.vertices[c.offsets[s] as usize..c.offsets[s + 1] as usize] == e)
+            .unwrap();
+        c.values[s]
+    };
+    for (e, include, strict) in [
+        ([1, 2], 0.4624212592526209, 0.46242125925262095),
+        ([1, 3], 0.35075759365359027, 0.3507575936535903),
+        ([2, 3], 0.4080036906442809, 0.408003690644281),
+    ] {
+        assert_eq!(value(&built, e).to_bits(), f64::to_bits(include), "{e:?}");
+        assert_eq!(value(&strict3, e).to_bits(), f64::to_bits(strict), "{e:?}");
+    }
+    let moved = built
+        .values
+        .iter()
+        .zip(&strict3.values)
+        .filter(|(a, b)| a.to_bits() != b.to_bits())
+        .count();
+    assert_eq!(moved, 3);
 }
 
 /// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. Points 1, 2,
