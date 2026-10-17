@@ -19,6 +19,60 @@ raise). A consumer gets exact values whenever the geometry decides them: a
 simplex whose minimal ball is a face's ball takes that face's value bit for
 bit (`rust/tda-core/src/geometry/cech.rs`, the value rule).
 
+## Alpha and k-fold filtration values
+
+Since 2026-10-17 (report 33 of `research/rust-port-2026-10` in the TopoLab
+workspace) every filtration value of the alpha complex (weighted or not, every
+affine rank) and of the k-fold cover is:
+
+- within 2^-44 relatively (at most 512 ulps) of the exact value the
+  definition gives on the builder's simplices: the squared radius of the
+  power sphere of the simplex's weighted vertices (`r2 + w0 = N / (4 den)`
+  in the closed forms of `rust/tda-core/src/geometry/power_sphere.rs`), or
+  the value a coface copies to a facet that is not Gabriel, the minimum over
+  cofaces and the monotonicity repair applied to those exact values;
+- the nearest double when that value is outside the normal range,
+  `+Infinity` or `-Infinity` beyond the double range, and `+Infinity` when
+  dependent points (collinear, coplanar) have no orthogonal sphere;
+- never NaN.
+
+How. Each squared radius is computed in double from the closed forms with an
+a-priori error bound (the absolute-value programs of Higham, *Accuracy and
+Stability of Numerical Algorithms*, Lemma 3.3, plus an absolute term for
+underflow); when the bound does not certify 2^-44, in double-double
+(Joldes, Muller, Popescu, *ACM TOMS* 44 (2017), unit 2^-100); when that does
+not either, in exact integer arithmetic with a correctly rounded quotient
+(`rust/tda-core/src/geometry/exact_int.rs`). Every Gabriel test (the sign of
+a power distance) is a double filter with a proved bound, decided exactly
+when the filter cannot. The k-fold radii are computed from the input points
+(not the centred ones), scaled by a power of two, so they do not depend on
+the scale.
+
+What it covers. The contract is relative to the builder's triangulation. That
+triangulation is regular for the lifted heights rounded to doubles; on
+near-cospherical input it can differ from the exact Delaunay triangulation,
+and the values are then those of the definition on the triangulation built.
+It does not cover the Delaunay–Čech, Čech, Rips, witness, ellipsoid or other
+builders' values.
+
+Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
+in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's
+rule on the Gram system, exact Gabriel tests, the sweep and the repair.
+`rust/tda-core/tests/filtration_accuracy.rs` checks 4,000 power spheres of 1
+to 4 points (uniform, near-flat, far from the origin, lattice, weighted,
+heavy weights, scaled by 2^-600 and 2^500, exactly dependent, clustered)
+and 12 alpha clouds (uniform, a near-flat sheet, far from the origin, a
+lattice subset, FCC, coplanar, collinear weighted, weighted, a thin shell,
+scaled by 2^-600 and 2^500) against it, and its ignored `survey` test
+reports the error distribution on larger inputs.
+`alpha_dcech_fixtures.rs`, `alpha_native_cpp.rs`, `alpha_native_gudhi.rs`,
+`spheres_native.rs` and `geometry_witness_cpp.rs` check every recorded input
+against the reference, and `kfold_exact_reference.rs` the k-fold values.
+Measured worst errors against the correctly rounded exact value: 37 ulps
+(5.3e-15) on 10,000 uniform points, 55 ulps (7.4e-15) on 100,000, 59 ulps
+weighted, 0 on lattices and on the k-fold survey; the filtration order and
+the persistence pairs equal those of the exact values on every corpus input.
+
 ## Persistence and pair identity
 
 The module's `getPersistentPairs` binding (internal, not part of the public

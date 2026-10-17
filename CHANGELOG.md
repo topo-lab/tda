@@ -4,6 +4,55 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: alpha and k-fold values have a stated accuracy (2026-10-17)
+
+Every filtration value of the alpha complex (weighted or not) and of the
+k-fold cover is now within 2^-44 relatively (at most 512 ulps) of the exact
+value of the definition on the builder's simplices, the nearest double
+outside the normal range, `+-Infinity` beyond the double range, and never
+NaN (`docs/NUMERICAL_CONTRACTS.md`, "Alpha and k-fold filtration values").
+The power sphere (`rust/tda-core/src/geometry/power_sphere.rs`) computes
+each squared radius from closed forms in double with a proved error bound,
+in double-double when the bound is not met, and in exact integer arithmetic
+with a correctly rounded quotient when that is not met either; the Gabriel
+tests are exact signs. Until now the radii came from an elimination on the
+Gram system, ported from the C++: against an exact rational reference
+(`rust/tda-core/tests/exact_reference`, test-only `num-bigint`) they were
+off by up to 1.1e-6 relatively on 10,000 uniform points and 3.0e-5 on
+100,000 (near-flat tetrahedra of the hull), and the k-fold radii by up to
+2.9e-10 (33,010 ulps on lattices). Now: 37 and 55 ulps at most, 59
+weighted, 0 on lattices and on the k-fold survey.
+
+What changes for users:
+- Values change in their last bits on general input, more on near-flat,
+  collinear or coplanar input. Diagrams of uniform clouds have the same
+  pairs; on a 1e-6-thick sheet of 2,000 points the old values gave 3,903
+  pairs where the exact values give 3,872, and the new ones give the exact
+  pairs on every corpus input (`rust/tda-core/tests/filtration_accuracy.rs`).
+- Input whose values were NaN (huge weights on a tiny cloud) is built
+  instead of refused; values beyond the double range are `+-Infinity`.
+- Affinely dependent points with no common orthogonal sphere (three
+  collinear points with weights 0; the zero-area border triangles of a
+  coplanar input's 2D triangulation) have squared radius `+Infinity`;
+  before, the elimination dropped a point as dependent and gave the
+  sphere of the others, on which the dropped point does not lie.
+- The k-fold radii are computed from the input points, not the centred
+  ones; the mosaics are unchanged.
+
+Every recorded fixture whose values changed was re-recorded in its own
+commit, with the old value kept (`before` in JSON, `# before` in TSV) and
+checked against the exact reference. Native instructions retired against
+54c731cd (`/usr/bin/time -l`, input reading subtracted): alpha on 1,000 /
+10,000 / 100,000 uniform points 0.9965 / 0.9983 / 0.9986 of before; weighted
+10,000 (weights up to 1e-3) 1.1236, where 19,657 radii cancel against the
+weights and need double-double; a 20^3 grid 1.0385; k-fold on 100 and 1,000
+points, k = 1 to 3, 1.0085 to 1.0303. Times: not measured. `dist/tda.wasm`
+grew by 64,214 bytes on 54c731cd (1,244,365 to 1,308,579; gzip -9 463,556
+to 489,421) and is 1,308,567 bytes on this release line; the README now
+says about 1.3 MB. Report:
+`research/rust-port-2026-10/33-filtration-accuracy.md` of the TopoLab
+workspace.
+
 ### Performance: zigzag flat-record parsing (2026-10-17)
 
 Reserve the five operation columns once instead of growing each as records

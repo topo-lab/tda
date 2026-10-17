@@ -84,7 +84,7 @@ npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
 npm test
 ```
 
-This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.25 MB,
+This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.3 MB,
 and its wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
 [WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
 and the TypeScript API into `dist/`.
@@ -158,12 +158,12 @@ import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNum
 
 await load();
 
-// The four vertices of a regular tetrahedron with edges of length 1.
+// The four vertices of a regular tetrahedron with edges of length 2 sqrt(2).
 const points = pointCloud([
-  [0, 0, 0],
-  [1, 0, 0],
-  [0.5, Math.sqrt(3) / 2, 0],
-  [0.5, Math.sqrt(3) / 6, Math.sqrt(2 / 3)]
+  [1, 1, 1],
+  [1, -1, -1],
+  [-1, 1, -1],
+  [-1, -1, 1]
 ]);
 
 const complex = alphaComplex(points);           // { vertices, offsets, filtrations, scale }
@@ -172,12 +172,12 @@ console.log(complex.scale);                     // 'squaredRadius'
 
 const diagram = persistence(complex);           // { pairs, scale, coeff }
 console.log(diagram.pairs.map((p) => p.length / 2)); // [4, 3, 1, 0]
-// H2: the four triangles close a cavity at squared radius 1/3, the solid fills it at 3/8.
-console.log(Array.from(diagram.pairs[2]));      // [0.3333333333333333, 0.375]
-console.log(Array.from(bettiNumbers(diagram, 0.35))); // [1, 0, 1, 0]
+// H2: the four triangles close a cavity at squared radius 8/3, the solid fills it at 3.
+console.log(Array.from(diagram.pairs[2]));      // [2.6666666666666665, 3]
+console.log(Array.from(bettiNumbers(diagram, 2.8))); // [1, 0, 1, 0]
 
 // The same diagram in one call; the complex stays in WebAssembly.
-console.log(Array.from(alphaPersistence(points).pairs[2])); // [0.3333333333333333, 0.375]
+console.log(Array.from(alphaPersistence(points).pairs[2])); // [2.6666666666666665, 3]
 ```
 
 The comment after each `console.log` is the value it prints, written as
@@ -600,7 +600,7 @@ console.log(complex.filtrations[0]);            // -4
 
 const D = alphaPersistence(points, { weights });
 console.log(Array.from(bettiNumbers(D, -2)));   // [1, 3, 0, 0]
-console.log(Array.from(D.pairs[2]));            // [-1.333333333333333, -1]
+console.log(Array.from(D.pairs[2]));            // [-1.3333333333333333, -1]
 ```
 
 Without a cutoff, near-degenerate input can end with very large values for
@@ -1303,10 +1303,10 @@ import { load, pointCloud, alphaComplex, volumeOptimalCycles, materialize } from
 
 await load();
 
-// A regular tetrahedron: its four faces close a cavity at squared radius 1/3, the solid fills it at 3/8.
-const points = pointCloud([[0, 0, 0], [1, 0, 0], [0.5, Math.sqrt(3) / 2, 0], [0.5, Math.sqrt(3) / 6, Math.sqrt(2 / 3)]]);
+// A regular tetrahedron: its four faces close a cavity at squared radius 8/3, the solid fills it at 3.
+const points = pointCloud([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]);
 const cycles = volumeOptimalCycles(alphaComplex(points), { dim: 2 });
-console.log(Array.from(cycles.births), Array.from(cycles.deaths)); // [0.3333333333333333], [0.375]
+console.log(Array.from(cycles.births), Array.from(cycles.deaths)); // [2.6666666666666665], [3]
 // One row of dim + 2 = 4 vertex ids per volume simplex.
 console.log(Array.from(cycles.volumeVertices)); // [0, 1, 2, 3]
 console.log(materialize(cycles)[0].volumeSimplices); // [[0, 1, 2, 3]]
@@ -2625,6 +2625,12 @@ has the cause). A test that fails if one returns is in
 
 ### WASM module size
 
+- **The filtration accuracy contract (2026-10-17):** `dist/tda.wasm` is
+  1,308,567 bytes (gzip -9 489,478; brotli -q 11 377,340). On 54c731cd the
+  change added 64,214 bytes (1,244,365 to 1,308,579; gzip -9 463,556 to
+  489,421; brotli -q 11 357,837 to 377,131): the power sphere's
+  double-double and exact integer tiers and the exact Gabriel tests of the
+  alpha sweep (CHANGELOG, 2026-10-17). The glue is unchanged.
 - **The wasm-bindgen module (2026-10-16, release mode, wasm-opt -O3
   --low-memory-unused):** `dist/tda.wasm` is 1,244,000 bytes (gzip -9
   463,570; brotli -q 11 357,611), its glue `dist/pkg/tda_wasm.js` 37,870
