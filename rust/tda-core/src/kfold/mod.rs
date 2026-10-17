@@ -79,9 +79,9 @@
 //! 3. Radii are the power sphere's ([`crate::geometry::power_sphere`]) of the
 //!    input points (not the centred ones), in the units of the scaled cloud,
 //!    within 2^-44 of the exact squared radius relatively (since
-//!    2026-10-17; report 33), then scaled back and rounded once. Squared
-//!    radii above `4 (bounding-box diagonal)^2` become `+inf`: beyond
-//!    `2 diam(X)` the cover is one contractible blob.
+//!    2026-10-17; report 33), then scaled back and rounded once. Finite radii are retained even
+//!    above `4 (bounding-box diagonal)^2`: eventual contractibility does
+//!    not bound the radii of individual mosaic cells.
 //!
 //! # Equality with the C++ it replaced
 //!
@@ -138,7 +138,7 @@ pub struct Diagnostics {
     /// 4-rhomboids found (by the level sweep or the exact enumeration).
     pub num_top_rhomboids: usize,
     /// Mosaic cells (vertices included) whose squared radius is `+inf`
-    /// because it exceeded the bound, over all radii.
+    /// from overflow or a dependent support, over all radii.
     pub clamped_cells: usize,
     /// `A_I` side tests redone in exact arithmetic.
     pub exact_sign_fallbacks: usize,
@@ -152,7 +152,8 @@ pub struct Diagnostics {
     pub used_exact_fallback: bool,
     /// Simplices emitted more than once (0).
     pub duplicate_simplices: usize,
-    /// `4 (bounding-box diagonal)^2`, or `+inf` for a zero diagonal.
+    /// Historical clipping threshold, `4 (bounding-box diagonal)^2`
+    /// (or `+inf` for a zero diagonal); informational only.
     pub squared_radius_bound: f64,
 }
 
@@ -165,8 +166,8 @@ pub struct KFoldCover {
     /// increasing lexicographic order.
     pub mosaic_vertices: Vec<i32>,
     /// Simplex `s` is `vertices[offsets[s]..offsets[s + 1]]` (mosaic vertex
-    /// ids, increasing), valued `values[s]` (squared radius, `+inf` beyond
-    /// the bound); simplices by dimension, then lexicographically.
+    /// ids, increasing), valued `values[s]` (squared radius); simplices by
+    /// dimension, then lexicographically.
     pub vertices: Vec<i32>,
     /// CSR offsets into `vertices` (one per simplex, plus one).
     pub offsets: Vec<u32>,

@@ -24,6 +24,9 @@ that decides it is exact since 2026-10-17).
 
 ## Alpha and k-fold filtration values
 
+K-fold finite radii are never clipped to the historical bounding-box threshold.
+
+
 Since 2026-10-17 (report 33 of `research/rust-port-2026-10` in the TopoLab
 workspace) every filtration value of the alpha complex (weighted or not, every
 affine rank) and of the k-fold cover is:

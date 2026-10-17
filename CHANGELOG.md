@@ -4,6 +4,8 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Fix k-fold cover complex and persistence replacing large finite squared radii with Infinity. Retain certified radii above the historical bounding-box threshold; the non-convex upstream cluster now agrees with exact rational values at orders 2 and 3.
+
 ### Added: expanded upstream TDA numerical fixtures (2026-10-17)
 
 Expand all nine upstream-library manifests with per-case provenance, installed

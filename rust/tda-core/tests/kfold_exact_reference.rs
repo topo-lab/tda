@@ -1681,3 +1681,49 @@ fn nonconvex_upstream_k2() {
 fn nonconvex_upstream_k3() {
     nonconvex_upstream_cluster(3);
 }
+
+#[test]
+fn random_nonconvex_small_clusters_match_exact_mosaics() {
+    let (mut answered, mut formerly_clipped, mut affected_builds) = (0, 0, 0);
+    for seed in 1..=100u64 {
+        let mut state = seed;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % 15) as f64 - 7.
+        };
+        let mut coords = vec![
+            -32., 0., 0., 32., 0., 0., 0., -32., 0., 0., 32., 0., 0., 0., -32., 0., 0., 32.,
+        ];
+        for x in &mut coords {
+            *x += next();
+        }
+        coords.extend([next(), next(), next()]);
+        for k in 2..=4 {
+            let o = compare(&coords, k);
+            if o.refused.is_none() {
+                answered += 1;
+                assert!(
+                    o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+                    "{}",
+                    describe(&format!("nonconvex {seed}"), k, &o)
+                );
+                let c = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+                let clipped = c
+                    .values
+                    .iter()
+                    .filter(|&&v| v.is_finite() && v > c.diagnostics.squared_radius_bound)
+                    .count();
+                if clipped > 0 {
+                    affected_builds += 1;
+                    formerly_clipped += clipped;
+                    println!("formerly clipped seed={seed} k={k} values={clipped}");
+                }
+            }
+        }
+    }
+    println!("nonconvex random: answered={answered}/300 affected_builds={affected_builds} formerly_clipped_values={formerly_clipped}");
+    assert!(answered > 250);
+    assert!(formerly_clipped > 0);
+}

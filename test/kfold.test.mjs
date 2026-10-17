@@ -167,9 +167,9 @@ test('kFoldCoverComplex - maxSquaredRadius: omitted means unbounded, 0 throws', 
     .filter(Number.isFinite)
     .reduce((m, f) => (f > m ? f : m), -Infinity);
   const bounded = kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: finiteMax });
-  // The clamped (+Infinity) cells are the only ones a finite cutoff removes.
+  // Every radius on this cloud is finite, so its maximum retains all cells.
   const infCount = Array.from(omitted.filtrations).filter((f) => !Number.isFinite(f)).length;
-  assert.ok(infCount > 0, 'expected some clamped cells on this cloud');
+  assert.strictEqual(infCount, 0);
   assert.strictEqual(bounded.filtrations.length, omitted.filtrations.length - infCount);
   // A tiny positive cutoff is a real cutoff, not "everything".
   const tiny = kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: 1e-9 });
@@ -194,13 +194,14 @@ test('kFoldCoverComplex - output is reproducible bit for bit', () => {
   assert.deepStrictEqual(b.diagnostics, a.diagnostics);
 });
 
-test('kFoldCoverComplex - clampedCells counts the cells that come out +Infinity', () => {
+test('kFoldCoverComplex - finite radii above the historical bound are retained', () => {
   // At k = 1 every mosaic cell is a simplex (octahedra appear only for
   // k >= 2), so the diagnostic must equal the number of non-finite simplices.
   const points = cloud(50, 987654);
   const r = kFoldCoverComplex(pc(points), { k: 1 });
   const infinite = Array.from(r.filtrations).filter((f) => !Number.isFinite(f));
-  assert.ok(infinite.length > 0, 'expected the degeneracy clamp to fire');
+  assert.strictEqual(infinite.length, 0);
+  assert.ok(Array.from(r.filtrations).some(f => f > r.diagnostics.squaredRadiusBound));
   assert.strictEqual(r.diagnostics.clampedCells, infinite.length);
   assert.ok(r.diagnostics.squaredRadiusBound > 0);
   assert.strictEqual(r.diagnostics.intervalAnomalies, 0);

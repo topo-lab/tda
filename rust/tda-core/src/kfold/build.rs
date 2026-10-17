@@ -177,10 +177,6 @@ pub(super) fn from_top_rhomboids(
                 diag.interval_anomalies += 1;
                 continue;
             };
-            // Cells beyond the bound are counted where they are emitted.
-            if !(r2 <= radius_bound) {
-                r2 = f64::INFINITY;
-            }
             // The emitted value is r2 2^value_exp. Where that leaves
             // [2^-1021, 2^1023), the scaling could round a second time (a
             // subnormal, or an overflow the exact value does not reach): the
