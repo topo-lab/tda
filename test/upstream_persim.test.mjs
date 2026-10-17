@@ -107,3 +107,6 @@ test('persim upstream - persistence image empty diagram', () => {
     assert.strictEqual(v, 0);
   }
 });
+
+import { registerObservations } from './upstream_observed_helpers.mjs';
+registerObservations('persim');

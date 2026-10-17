@@ -46,3 +46,96 @@ for _ in range(duplicate):
 When `duplicate > 0`, persim simply duplicates the entire critical-pair piecewise-linear curve `L[-1]`. However, `L[-1]` incorporates future non-duplicate bars that appeared in layer 1 (here, $(3, 6)$). Duplicating the entire layer erroneously copies subsequent unique bars into lower layers.
 
 Therefore, `tda-wasm` correctly matches the mathematical definition.
+
+
+## observed-landscape-94f0d9fb71e7
+
+Input:
+```json
+{
+  "pairs": [
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      3,
+      6
+    ]
+  ],
+  "grid": [
+    1.0,
+    2.0,
+    3.0,
+    3.5,
+    4.0,
+    4.25,
+    4.5,
+    4.75,
+    5.0,
+    5.5,
+    6.0
+  ],
+  "layers": 3
+}
+```
+
+Upstream output:
+```json
+[[0.0, 1.0, 2.0, 1.5, 1.0, 1.25, 1.5, 1.25, 1.0, 0.5, 0.0], [0.0, 1.0, 2.0, 1.5, 1.0, 1.25, 1.5, 1.25, 1.0, 0.5, 0.0], [0.0, 0.0, 0.0, 0.5, 1.0, 0.75, 0.5, 0.25, 0.0, 0.0, 0.0]]
+```
+
+Our current output:
+```json
+[[0, 1, 2, 1.5, 1, 1.25, 1.5, 1.25, 1, 0.5, 0], [0, 1, 2, 1.5, 1, 0.75, 0.5, 0.25, 0, 0, 0], [0, 0, 0, 0.5, 1, 0.75, 0.5, 0.25, 0, 0, 0]]
+```
+
+Duplicate bars: the kth landscape is the kth largest of the tent values max(0,min(t-b,d-t)), counting multiplicity. Fraction evaluation of every grid point gives the certificate below and agrees with our current output. Persim duplicates a previous critical curve and is incorrect on the overlapping tail.
+
+{
+  "pointwiseTentOrderStatistics": [
+    [
+      "0",
+      "1",
+      "2",
+      "3/2",
+      "1",
+      "5/4",
+      "3/2",
+      "5/4",
+      "1",
+      "1/2",
+      "0"
+    ],
+    [
+      "0",
+      "1",
+      "2",
+      "3/2",
+      "1",
+      "3/4",
+      "1/2",
+      "1/4",
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "0",
+      "0",
+      "0",
+      "1/2",
+      "1",
+      "3/4",
+      "1/2",
+      "1/4",
+      "0",
+      "0",
+      "0"
+    ]
+  ]
+}

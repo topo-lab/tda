@@ -126,3 +126,6 @@ test('Hera upstream - wasserstein file benchmark cases', () => {
     }
   }
 });
+
+import { registerObservations } from './upstream_observed_helpers.mjs';
+registerObservations('hera');
