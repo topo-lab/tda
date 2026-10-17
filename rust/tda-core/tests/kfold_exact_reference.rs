@@ -1525,3 +1525,43 @@ fn overlapping_tetrahedra_are_rejected() {
         );
     }
 }
+
+/// Known issue (GitHub issue #77, report 34 of rust-port-2026-10): the
+/// builder centres the cloud on a rounded centroid. These 18 integer points
+/// (centroid (-20, 3, -25) / 18, not a double) give at k = 3 and k = 4 a
+/// complex that is not the input's order-k mosaic, with no refusal: at
+/// k = 4, 5 vertices that are not the mosaic's, 190 simplices outside every
+/// cell and 48 flat ones; at k = 3, 12 outside and 4 flat. The same points
+/// times 9 (exact centring) give the mosaic. The planned fix is exact
+/// centring; this test is its red test. Run with `--ignored`.
+#[test]
+#[ignore = "issue #77: the k-fold builder centres on a rounded centroid"]
+fn rounded_centring_is_not_the_mosaic() {
+    let rows: [[i32; 3]; 18] = [
+        [-3, 6, -6],
+        [4, 1, 8],
+        [-3, -6, 6],
+        [4, -7, -4],
+        [7, 4, -4],
+        [-4, 1, -8],
+        [-4, 8, -1],
+        [-1, -4, 8],
+        [1, -4, 5],
+        [1, 2, 3],
+        [-6, 4, -5],
+        [-3, -6, -5],
+        [-6, -11, -19],
+        [13, -14, 4],
+        [-5, 6, -3],
+        [-3, 10, 1],
+        [-6, 6, -2],
+        [-6, 7, -3],
+    ];
+    let coords: Vec<f64> = rows.iter().flat_map(|r| r.map(f64::from)).collect();
+    let cloud = integer_cloud(&coords);
+    for k in [3usize, 4] {
+        let built = kfold_cover_complex_3d(&coords, k as i32, f64::INFINITY, 3).unwrap();
+        let o = compare_built(&cloud, k, &built);
+        assert!(o.structural_ok(), "{}", describe("issue 77", k, &o));
+    }
+}

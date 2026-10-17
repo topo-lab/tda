@@ -4,6 +4,16 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Known issue: the k-fold cover on some near-degenerate input (2026-10-17)
+
+The k-fold builder centres the cloud on a rounded centroid. On some
+near-degenerate input the complex is then not the input's order-k mosaic,
+with no refusal: seen at k = 3 and 4 on 18 integer points (GitHub issue #77;
+the ignored test `rounded_centring_is_not_the_mosaic` in
+`rust/tda-core/tests/kfold_exact_reference.rs`), not at k = 1 or 2, not on
+general-position input. The planned fix is exact centring. Documented in
+WASM_HONESTY.md and docs/NUMERICAL_CONTRACTS.md.
+
 ### Added: `flatTolerance`, opt-in flattening of nearly flat clouds (2026-10-17)
 
 `alphaComplex`, `alphaPersistence` and `delaunayCechComplex` take

@@ -103,6 +103,18 @@ that was always on before report 34, not its values (another frame).
 Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
 exact complex of the projected rows, regular in exact arithmetic).
 
+Known issue, k-fold cover (GitHub issue #77). The builder centres the cloud
+on a rounded centroid before the level sweep. On some near-degenerate input
+the complex is then not the input's order-k mosaic, and nothing is refused:
+the 18 integer points of `kfold::tests::m1_rhomboids_reached_through_the_rounded_centring`
+give, at k = 3 and k = 4, simplices outside every cell of the mosaic, flat
+simplices and (k = 4) vertices that are not the mosaic's, checked against
+`rust/tda-core/tests/kfold_exact_reference.rs` (the ignored test
+`rounded_centring_is_not_the_mosaic` is the reproducer; report 34 of
+rust-port-2026-10 has the details). It was not seen at k = 1 or 2, on
+general-position input, or when the centring is exact (the same points
+times 9). The planned fix is exact centring.
+
 Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
 in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's
 rule on the Gram system, exact Gabriel tests, the sweep and the repair.
