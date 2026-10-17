@@ -96,6 +96,64 @@ impl Points {
         }
     }
 
+    /// Whether some point is off the plane through points i, j, k (not
+    /// collinear). In doubles: the filtered orientation decides most points
+    /// off the plane at once; for the others (all of them on a coplanar
+    /// cloud) the exact sign of n . (p - p_i), with the normal
+    /// n = (p_j - p_i) x (p_k - p_i) computed once as expansions, which costs
+    /// less than an exact orientation per point.
+    fn off_plane(&self, i: usize, j: usize, k: usize, n: usize) -> bool {
+        use crate::triangulation::expansion::fixed::{diff, mul2, negate, sign, sum};
+        let Points::Scaled(p) = self else {
+            return (0..n).any(|l| self.orient3(i, j, k, l) != 0);
+        };
+        let d = |q: usize, c: usize| {
+            let mut e = [0.0; 2];
+            let m = diff(p[q][c], p[i][c], &mut e);
+            (e, m)
+        };
+        // n_c = u_a v_b - u_b v_a for (a, b) the other two axes, in cyclic order.
+        let mut normal = [([0.0f64; 16], 0usize); 3];
+        for (c, &(x, y)) in [(1usize, 2usize), (2, 0), (0, 1)].iter().enumerate() {
+            let (ux, nux) = d(j, x);
+            let (uy, nuy) = d(j, y);
+            let (vx, nvx) = d(k, x);
+            let (vy, nvy) = d(k, y);
+            let (mut t1, mut t2, mut tmp) = ([0.0; 8], [0.0; 8], [0.0; 8]);
+            let a = mul2(&ux[..nux], &vy[..nvy], &mut t1, &mut tmp);
+            let b = mul2(&uy[..nuy], &vx[..nvx], &mut t2, &mut tmp);
+            negate(&mut t2[..b]);
+            normal[c].1 = sum(&t1[..a], &t2[..b], &mut normal[c].0);
+        }
+        (0..n).any(|l| {
+            if let Some(s) =
+                crate::triangulation::predicates::orient3d_filter(&p[i], &p[j], &p[k], &p[l])
+            {
+                return s != 0;
+            }
+            let mut terms = [([0.0f64; 64], 0usize); 3];
+            let mut tmp = [0.0f64; 64];
+            for c in 0..3 {
+                let (e, m) = d(l, c);
+                terms[c].1 = mul2(
+                    &normal[c].0[..normal[c].1],
+                    &e[..m],
+                    &mut terms[c].0,
+                    &mut tmp,
+                );
+            }
+            let mut s12 = [0.0f64; 128];
+            let n12 = sum(
+                &terms[0].0[..terms[0].1],
+                &terms[1].0[..terms[1].1],
+                &mut s12,
+            );
+            let mut all = [0.0f64; 192];
+            let na = sum(&s12[..n12], &terms[2].0[..terms[2].1], &mut all);
+            sign(&all[..na]) != 0
+        })
+    }
+
     /// The sign of the 3D orientation of points i, j, k, l.
     fn orient3(&self, i: usize, j: usize, k: usize, l: usize) -> i32 {
         match self {
@@ -148,7 +206,7 @@ pub fn exact_frame(coords: &[f64]) -> ExactFrame {
             axes: [axis, (axis + 1) % 3],
         };
     };
-    if (1..n).any(|k| pts.orient3(0, a, b, k) != 0) {
+    if pts.off_plane(0, a, b, n) {
         return ExactFrame {
             rank: 3,
             axes: [0, 1],

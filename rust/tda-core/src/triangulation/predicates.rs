@@ -86,6 +86,38 @@ pub struct PredicateStats {
     pub side4h_sos: u64,
 }
 
+/// The filter of [`orient3d`]: `Some(sign)` when Shewchuk's stage-A bound
+/// certifies it (never 0).
+#[inline]
+pub(crate) fn orient3d_filter(
+    p0: &[f64; 3],
+    p1: &[f64; 3],
+    p2: &[f64; 3],
+    p3: &[f64; 3],
+) -> Option<i32> {
+    let a11 = p1[0] - p0[0];
+    let a12 = p1[1] - p0[1];
+    let a13 = p1[2] - p0[2];
+    let a21 = p2[0] - p0[0];
+    let a22 = p2[1] - p0[1];
+    let a23 = p2[2] - p0[2];
+    let a31 = p3[0] - p0[0];
+    let a32 = p3[1] - p0[1];
+    let a33 = p3[2] - p0[2];
+    let m1 = a22 * a33 - a23 * a32;
+    let m2 = a12 * a33 - a13 * a32;
+    let m3 = a12 * a23 - a13 * a22;
+    let det = a11 * m1 - a21 * m2 + a31 * m3;
+    let perm = a11.abs() * ((a22 * a33).abs() + (a23 * a32).abs())
+        + a21.abs() * ((a12 * a33).abs() + (a13 * a32).abs())
+        + a31.abs() * ((a12 * a23).abs() + (a13 * a22).abs());
+    let bound = O3D_ERRBOUND * perm;
+    if perm > TINY && perm.is_finite() && (det > bound || -det > bound) {
+        return Some(sgn(det));
+    }
+    None
+}
+
 /// Sign of det[p1 - p0; p2 - p0; p3 - p0], exact.
 #[inline]
 pub fn orient3d(p0: &[f64; 3], p1: &[f64; 3], p2: &[f64; 3], p3: &[f64; 3]) -> i32 {
