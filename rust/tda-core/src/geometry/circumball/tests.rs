@@ -191,3 +191,76 @@ fn edges_keep_their_bits_and_handle_the_range() {
     let tiny2 = [0.0, 0.0, 1e-323, 0.0];
     assert_eq!(edge_ball::<2>(&tiny2, 0, 1).radius, 5e-324);
 }
+
+/// The three exact containment tests agree, on lattices (ties: points on
+/// the sphere), scaled lattices with inexact steps, and random points.
+#[test]
+fn exact_containment_paths_agree() {
+    fn check<const D: usize>(seed: u64) {
+        let mut rng = Rng(seed);
+        let mut decided = [0usize; 3];
+        for trial in 0..3000 {
+            let k = 1 + trial % D;
+            let step = match trial % 4 {
+                0 => 1.0,
+                1 => 0.1,
+                2 => 0.25,
+                _ => 1e-3 * rng.unit(),
+            };
+            let p: Vec<f64> = (0..(k + 2) * D)
+                .map(|_| {
+                    let x = (rng.unit() * 4.0).floor();
+                    if trial % 8 == 7 {
+                        rng.unit()
+                    } else {
+                        x * step
+                    }
+                })
+                .collect();
+            let support: Vec<u32> = (0..=k as u32).collect();
+            // Only independent supports.
+            let e = grid::<D>(&p, &support);
+            if iball::<D>(&p, &support, e).det.is_zero() {
+                continue;
+            }
+            let q = k as u32 + 1;
+            let want = int_contains::<D>(&p, &support, q);
+            let (small, wide) = match k {
+                1 => (
+                    small_contains::<D, 1>(&p, &support, q),
+                    wide_contains::<D, 1>(&p, &support, q),
+                ),
+                2 => (
+                    small_contains::<D, 2>(&p, &support, q),
+                    wide_contains::<D, 2>(&p, &support, q),
+                ),
+                3 => (
+                    small_contains::<D, 3>(&p, &support, q),
+                    wide_contains::<D, 3>(&p, &support, q),
+                ),
+                _ => (
+                    small_contains::<D, 4>(&p, &support, q),
+                    wide_contains::<D, 4>(&p, &support, q),
+                ),
+            };
+            if let Some(x) = small {
+                assert_eq!(x, want, "D {D} trial {trial}: double");
+                decided[0] += 1;
+            }
+            if let Some(x) = wide {
+                assert_eq!(x, want, "D {D} trial {trial}: wide");
+                decided[1] += 1;
+            }
+            decided[2] += 1;
+            assert_eq!(exact_contains::<D>(&p, &support, q), want);
+        }
+        // Each path decided a share of the cases.
+        assert!(
+            decided[0] > decided[2] / 4 && decided[1] > decided[2] / 2,
+            "{decided:?}"
+        );
+    }
+    check::<2>(21);
+    check::<3>(22);
+    check::<4>(23);
+}

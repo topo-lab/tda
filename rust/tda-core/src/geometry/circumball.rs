@@ -464,6 +464,32 @@ impl Num for Abs {
     }
 }
 
+/// The absolute-value program and the largest value it takes at any step
+/// (operands and results).
+#[derive(Clone, Copy, Debug)]
+struct AbsMax(f64, f64);
+
+impl Num for AbsMax {
+    #[inline(always)]
+    fn zero() -> Self {
+        AbsMax(0.0, 0.0)
+    }
+    #[inline(always)]
+    fn add(self, o: Self) -> Self {
+        let r = self.0 + o.0;
+        AbsMax(r, fmax(fmax(self.1, o.1), r))
+    }
+    #[inline(always)]
+    fn sub(self, o: Self) -> Self {
+        self.add(o)
+    }
+    #[inline(always)]
+    fn mul(self, o: Self) -> Self {
+        let r = self.0 * o.0;
+        AbsMax(r, fmax(fmax(self.1, o.1), r))
+    }
+}
+
 /// A double-double `hi + lo` with `hi = fl(hi + lo)` (the operations of
 /// `geometry::power_sphere`'s tier 2).
 #[derive(Clone, Copy, Debug, Default)]
@@ -1031,12 +1057,381 @@ fn iball<const D: usize>(points: &[f64], ids: &[u32], e: i64) -> IBall {
     IBall { p0, v, w, b, det }
 }
 
+/// `Q = det(M) |u|^2 - a^T adj(M) b` of the module documentation by the
+/// minors (Cauchy–Binet): `det M = sum_T D_T^2` and `a^T adj(M) b = sum_S
+/// y_S(a) y_S(b)`, for the support's differences `v` (`K` rows) and `u = q -
+/// p_0`. Degree `2 K + 2` in the coordinates.
+#[inline(always)]
+fn q_terms<N: Num, const D: usize, const K: usize>(v: &[[N; D]; K], u: &[N; D]) -> N {
+    let mut b = [N::zero(); K];
+    let mut a = [N::zero(); K];
+    for i in 0..K {
+        let (mut bb, mut aa) = (v[i][0].mul(v[i][0]), v[i][0].mul(u[0]));
+        for c in 1..D {
+            bb = bb.add(v[i][c].mul(v[i][c]));
+            aa = aa.add(v[i][c].mul(u[c]));
+        }
+        b[i] = bb;
+        a[i] = aa;
+    }
+    let mut uu = u[0].mul(u[0]);
+    for c in 1..D {
+        uu = uu.add(u[c].mul(u[c]));
+    }
+    if K == 1 {
+        // det M = |v|^2 = b, adj M = 1.
+        return b[0].mul(uu).sub(a[0].mul(b[0]));
+    }
+    let mut cross = N::zero();
+    let mut den = N::zero();
+    for &smask in subsets(D, K - 1) {
+        let (cols, _) = bits(smask);
+        let cols = &cols[..K - 1];
+        let mut m = [N::zero(); K];
+        for i in 0..K {
+            let mut rows = [0usize; 3];
+            let mut at = 0;
+            for r in 0..K {
+                if r != i {
+                    rows[at] = r;
+                    at += 1;
+                }
+            }
+            m[i] = minor(v, &rows[..K - 1], cols);
+        }
+        let (mut yb, mut ya) = (b[0].mul(m[0]), a[0].mul(m[0]));
+        for i in 1..K {
+            let (tb, ta) = (b[i].mul(m[i]), a[i].mul(m[i]));
+            if i % 2 == 1 {
+                yb = yb.sub(tb);
+                ya = ya.sub(ta);
+            } else {
+                yb = yb.add(tb);
+                ya = ya.add(ta);
+            }
+        }
+        cross = cross.add(ya.mul(yb));
+        // D_T for T = S + c, c above every column of S (each T once).
+        let top = if smask == 0 {
+            0
+        } else {
+            8 - smask.leading_zeros() as usize
+        };
+        for c in top..D {
+            let mut w = v[0][c].mul(m[0]);
+            for i in 1..K {
+                let t = v[i][c].mul(m[i]);
+                w = if i % 2 == 1 { w.sub(t) } else { w.add(t) };
+            }
+            den = den.add(w.mul(w));
+        }
+    }
+    den.mul(uu).sub(cross)
+}
+
+/// A signed integer of at most `WIDE_LIMBS` 64-bit limbs on the stack, for
+/// the exact containment test of inputs whose coordinates span at most 62
+/// bits on their grid: sign and magnitude, `n` limbs used; an operation
+/// whose result does not fit sets `over` (then the caller takes [`Int`]).
+#[derive(Clone, Copy, Debug)]
+struct Wide {
+    neg: bool,
+    over: bool,
+    n: usize,
+    mag: [u64; WIDE_LIMBS],
+}
+
+/// 768 bits: the test's degree is at most 10 in coordinates below 2^63.
+const WIDE_LIMBS: usize = 12;
+
+impl Wide {
+    fn from_i128(x: i128) -> Wide {
+        let m = x.unsigned_abs();
+        let mut w = Wide {
+            neg: x < 0,
+            over: false,
+            n: 0,
+            mag: [0; WIDE_LIMBS],
+        };
+        w.mag[0] = m as u64;
+        w.mag[1] = (m >> 64) as u64;
+        w.n = if w.mag[1] != 0 {
+            2
+        } else if w.mag[0] != 0 {
+            1
+        } else {
+            0
+        };
+        if w.n == 0 {
+            w.neg = false;
+        }
+        w
+    }
+
+    fn trim(mut self) -> Wide {
+        while self.n > 0 && self.mag[self.n - 1] == 0 {
+            self.n -= 1;
+        }
+        if self.n == 0 {
+            self.neg = false;
+        }
+        self
+    }
+
+    fn cmp_mag(&self, o: &Wide) -> Ordering {
+        if self.n != o.n {
+            return self.n.cmp(&o.n);
+        }
+        for i in (0..self.n).rev() {
+            if self.mag[i] != o.mag[i] {
+                return self.mag[i].cmp(&o.mag[i]);
+            }
+        }
+        Ordering::Equal
+    }
+
+    fn signum(&self) -> i32 {
+        if self.n == 0 {
+            0
+        } else if self.neg {
+            -1
+        } else {
+            1
+        }
+    }
+}
+
+impl Num for Wide {
+    #[inline(always)]
+    fn zero() -> Self {
+        Wide::from_i128(0)
+    }
+
+    fn add(self, o: Wide) -> Wide {
+        let over = self.over || o.over;
+        if self.neg == o.neg {
+            let n = self.n.max(o.n);
+            let mut out = Wide {
+                neg: self.neg,
+                over,
+                n,
+                mag: [0; WIDE_LIMBS],
+            };
+            let mut carry = 0u64;
+            for i in 0..n {
+                let (s1, c1) = self.mag[i].overflowing_add(o.mag[i]);
+                let (s2, c2) = s1.overflowing_add(carry);
+                out.mag[i] = s2;
+                carry = u64::from(c1) + u64::from(c2);
+            }
+            if carry != 0 {
+                if n == WIDE_LIMBS {
+                    out.over = true;
+                } else {
+                    out.mag[n] = carry;
+                    out.n = n + 1;
+                }
+            }
+            return out.trim();
+        }
+        // Opposite signs: the larger magnitude minus the smaller.
+        let (big, small) = match self.cmp_mag(&o) {
+            Ordering::Equal => {
+                let mut z = Wide::zero();
+                z.over = over;
+                return z;
+            }
+            Ordering::Greater => (self, o),
+            Ordering::Less => (o, self),
+        };
+        let mut out = Wide {
+            neg: big.neg,
+            over,
+            n: big.n,
+            mag: [0; WIDE_LIMBS],
+        };
+        let mut borrow = 0u64;
+        for i in 0..big.n {
+            let (d1, b1) = big.mag[i].overflowing_sub(small.mag[i]);
+            let (d2, b2) = d1.overflowing_sub(borrow);
+            out.mag[i] = d2;
+            borrow = u64::from(b1) + u64::from(b2);
+        }
+        out.trim()
+    }
+
+    #[inline(always)]
+    fn sub(self, o: Wide) -> Wide {
+        let mut n = o;
+        if n.n != 0 {
+            n.neg = !n.neg;
+        }
+        self.add(n)
+    }
+
+    fn mul(self, o: Wide) -> Wide {
+        let mut out = Wide {
+            neg: self.neg != o.neg,
+            over: self.over || o.over,
+            n: 0,
+            mag: [0; WIDE_LIMBS],
+        };
+        if self.n == 0 || o.n == 0 {
+            out.neg = false;
+            return out;
+        }
+        if self.n + o.n > WIDE_LIMBS {
+            out.over = true;
+            return out;
+        }
+        for i in 0..self.n {
+            let mut carry = 0u128;
+            for j in 0..o.n {
+                let t = u128::from(self.mag[i]) * u128::from(o.mag[j])
+                    + u128::from(out.mag[i + j])
+                    + carry;
+                out.mag[i + j] = t as u64;
+                carry = t >> 64;
+            }
+            out.mag[i + o.n] = carry as u64;
+        }
+        out.n = self.n + o.n;
+        out.trim()
+    }
+}
+
+/// The containment test in double when it is exact: the differences are
+/// exact and, on their grid, integers whose test (and every intermediate,
+/// which its absolute-value program bounds) stays below 2^53. `None`
+/// otherwise.
+#[inline]
+fn small_contains<const D: usize, const K: usize>(
+    points: &[f64],
+    support: &[u32],
+    q: u32,
+) -> Option<bool> {
+    let p0 = pt::<D>(points, support[0]);
+    let mut v = [[0.0f64; D]; K];
+    let mut u = [0.0f64; D];
+    let mut e = i64::MAX;
+    for i in 0..=K {
+        let p = pt::<D>(points, if i < K { support[i + 1] } else { q });
+        for c in 0..D {
+            let (h, l) = two_diff(p[c], p0[c]);
+            if l != 0.0 || !h.is_finite() {
+                return None;
+            }
+            e = e.min(low_exponent(h));
+            if i < K {
+                v[i][c] = h;
+            } else {
+                u[c] = h;
+            }
+        }
+    }
+    if e == i64::MAX {
+        // u = 0: q is p_0, on the sphere.
+        return Some(true);
+    }
+    if !(-1000..=1000).contains(&e) {
+        return None;
+    }
+    let f = pow2(-e as i32);
+    let mut a = [[AbsMax(0.0, 0.0); D]; K];
+    let mut ua = [AbsMax(0.0, 0.0); D];
+    for c in 0..D {
+        for i in 0..K {
+            v[i][c] *= f;
+            a[i][c] = AbsMax(v[i][c].abs(), v[i][c].abs());
+        }
+        u[c] *= f;
+        ua[c] = AbsMax(u[c].abs(), u[c].abs());
+    }
+    // Every intermediate's magnitude is at most its absolute-value
+    // program, whose largest value AbsMax keeps.
+    let bound = q_terms::<AbsMax, D, K>(&a, &ua).1;
+    if !(bound < 9.007_199_254_740_992e15) {
+        return None;
+    }
+    Some(q_terms::<f64, D, K>(&v, &u) <= 0.0)
+}
+
+/// The containment test in [`Wide`] integers: the coordinates on their
+/// common grid, each below 2^62 there after removing the support's first
+/// point; `None` when they are not or a result does not fit.
+#[inline(never)]
+fn wide_contains<const D: usize, const K: usize>(
+    points: &[f64],
+    support: &[u32],
+    q: u32,
+) -> Option<bool> {
+    let mut ids = [0u32; SUPPORT_CAP + 1];
+    ids[..=K].copy_from_slice(&support[..=K]);
+    ids[K + 1] = q;
+    let e = grid::<D>(points, &ids[..K + 2]);
+    // Integer coordinates x / 2^e as i128 (each below 2^62).
+    let int = |x: f64| -> Option<i128> {
+        if x == 0.0 {
+            return Some(0);
+        }
+        let (m, xe) = mant_exp(x.abs());
+        let tz = m.trailing_zeros();
+        let (m, xe) = (m >> tz, xe + i64::from(tz));
+        let k = xe - e; // >= 0: e is at or below every lowest set bit
+        if 64 - i64::from(m.leading_zeros()) + k > 62 {
+            return None;
+        }
+        let mag = i128::from(m) << k;
+        Some(if x < 0.0 { -mag } else { mag })
+    };
+    let p0 = pt::<D>(points, support[0]);
+    let mut v = [[Wide::zero(); D]; K];
+    let mut u = [Wide::zero(); D];
+    for i in 0..=K {
+        let p = pt::<D>(points, if i < K { support[i + 1] } else { q });
+        for c in 0..D {
+            let d = int(p[c])? - int(p0[c])?;
+            let w = Wide::from_i128(d);
+            if i < K {
+                v[i][c] = w;
+            } else {
+                u[c] = w;
+            }
+        }
+    }
+    let qv = q_terms::<Wide, D, K>(&v, &u);
+    if qv.over {
+        return None;
+    }
+    Some(qv.signum() <= 0)
+}
+
 /// Whether `q` lies in the closed circumscribed ball of the affinely
-/// independent points `support` (1 to `D + 1`), in exact integers.
+/// independent points `support` (1 to `D + 1`), exactly: in double where
+/// that is exact, in [`Wide`] integers where they suffice, else in [`Int`].
 pub fn exact_contains<const D: usize>(points: &[f64], support: &[u32], q: u32) -> bool {
     if support.len() == 1 {
         return pt::<D>(points, q) == pt::<D>(points, support[0]);
     }
+    let fast = match (support.len() - 1).min(D) {
+        1 => small_contains::<D, 1>(points, support, q)
+            .or_else(|| wide_contains::<D, 1>(points, support, q)),
+        2 => small_contains::<D, 2>(points, support, q)
+            .or_else(|| wide_contains::<D, 2>(points, support, q)),
+        3 => small_contains::<D, 3>(points, support, q)
+            .or_else(|| wide_contains::<D, 3>(points, support, q)),
+        _ => small_contains::<D, 4>(points, support, q)
+            .or_else(|| wide_contains::<D, 4>(points, support, q)),
+    };
+    if let Some(inside) = fast {
+        return inside;
+    }
+    int_contains::<D>(points, support, q)
+}
+
+/// [`exact_contains`] in [`Int`] (any input).
+#[inline(never)]
+fn int_contains<const D: usize>(points: &[f64], support: &[u32], q: u32) -> bool {
     let mut ids = support.to_vec();
     ids.push(q);
     let e = grid::<D>(points, &ids);
