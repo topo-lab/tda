@@ -173,10 +173,14 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
 /// 2^±900 and the two degenerate clouds did not.
 /// The build lines re-recorded on 2026-10-17 (the `# before build` lines):
 /// 413 for report 33, 37 for report 34.
-const RERECORDED: usize = 450;
+// Report 36: exact translations and subset lifts. Every changed line
+// retains its previous outcome; exact enumeration and rational mosaic
+// evidence is recorded in research report 36.
+const RERECORDED: usize = 551;
 
 const DELIBERATE: &[(usize, i32, &str)] = &[
-    (45, 2, "ok\t3397\tdb282c925ee2d04f"), // before: 64aa99d343df2b2e
+    // before (report 36): ok\t3397\tdb282c925ee2d04f
+    (45, 2, "ok\t3397\t8fc121abe1422d47"), // before: 64aa99d343df2b2e
     // Since report 34 the level-2 triangulation finds a redundant site
     // first; before: "the order-1 cell {} + {23,24,35,39} and its neighbour
     // are exactly cospherical: point 34 lies on the sphere through points
@@ -184,24 +188,38 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
     (
         49,
         2,
-        "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: 1 of 227 order-2 sites are \
-         redundant in the lifted weighted Delaunay (first: {23,34}). The input contains exactly \
+        // before report 36: 1 redundant site, first {23,34}.
+        "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: 3 of 227 order-2 sites are \
+         redundant in the lifted weighted Delaunay (first: {2,41}). The input contains exactly \
          cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; \
          perturb the points (the flagship lattice inputs are jittered for exactly this reason)",
     ),
-    (8, 1, "ok\t961\ted65be3b86a4663c"), // diff/scaled; before: d4a189214aa2a04a
-    (12, 3, "ok\t15457\t1fdc867eb2545000"), // diff/scaled; before: 1782b6a625d03b79
-    (17, 1, "ok\t763\tad1ae48b67257733"), // diff/scaled; before: 4a8857682aaab0b0
-    (21, 3, "ok\t12063\t5b3ffaa05a614f5f"), // diff/scaled; before: d60f3724dcfb791c
-    (21, 4, "ok\t20705\t75ae339534df6414"), // diff/scaled; before: d95fd5a38d5e0228
-    (436, 2, "ok\t1235\t144310bde6edb891"), // near-sphere times 2^400; before: 89f0e4ce7ba68d44
-    (436, 3, "ok\t2859\t7634c63bd7edf3a2"), // near-sphere times 2^400; before: 4914a2839e118d31
-    (437, 2, "ok\t1235\tf3de5673a48d3cd5"), // range/near-sphere times 2^900
-    (437, 3, "ok\t2859\t4e9c8a1b02f59bf5"), // range/near-sphere times 2^900
-    (438, 2, "ok\t1235\t3418e0e12d9b2c3d"), // near-sphere times 2^-300; before: 1a770eb276840e4c
-    (438, 3, "ok\t2859\t32493b87c526f583"), // near-sphere times 2^-300; before: 032892af0b815760
-    (439, 2, "ok\t1235\t984bc87113f94ef1"), // range/near-sphere times 2^-900
-    (439, 3, "ok\t2859\t85eb76b46890b855"), // range/near-sphere times 2^-900
+    // before (report 36): ok\t961\ted65be3b86a4663c
+    (8, 1, "ok\t961\t83213c671f6b36af"), // diff/scaled; before: d4a189214aa2a04a
+    // before (report 36): ok\t15457\t1fdc867eb2545000
+    (12, 3, "ok\t15457\td023d126fced591b"), // diff/scaled; before: 1782b6a625d03b79
+    // before (report 36): ok\t763\tad1ae48b67257733
+    (17, 1, "ok\t763\t579006a81374d7a1"), // diff/scaled; before: 4a8857682aaab0b0
+    // before (report 36): ok\t12063\t5b3ffaa05a614f5f
+    (21, 3, "ok\t12063\t0009810ea08ed9ee"), // diff/scaled; before: d60f3724dcfb791c
+    // before (report 36): ok\t20705\t75ae339534df6414
+    (21, 4, "ok\t20705\t5f4e8dda036f48bd"), // diff/scaled; before: d95fd5a38d5e0228
+    // before (report 36): ok\t1235\t144310bde6edb891
+    (436, 2, "ok\t1233\ta2e7adc97d18d338"), // near-sphere times 2^400; before: 89f0e4ce7ba68d44
+    // before (report 36): ok\t2859\t7634c63bd7edf3a2
+    (436, 3, "ok\t2927\t318b4ea93cce885c"), // near-sphere times 2^400; before: 4914a2839e118d31
+    // before (report 36): ok\t1235\tf3de5673a48d3cd5
+    (437, 2, "ok\t1233\t2d9aa5504ae51e42"), // range/near-sphere times 2^900
+    // before (report 36): ok\t2859\t4e9c8a1b02f59bf5
+    (437, 3, "ok\t2927\t7a5f05b28491693b"), // range/near-sphere times 2^900
+    // before (report 36): ok\t1235\t3418e0e12d9b2c3d
+    (438, 2, "ok\t1233\tbf8fb8dc13d90984"), // near-sphere times 2^-300; before: 1a770eb276840e4c
+    // before (report 36): ok\t2859\t32493b87c526f583
+    (438, 3, "ok\t2927\tb807bd09cf8aa1a1"), // near-sphere times 2^-300; before: 032892af0b815760
+    // before (report 36): ok\t1235\t984bc87113f94ef1
+    (439, 2, "ok\t1233\t7f3a3eb1fefe3e4e"), // range/near-sphere times 2^-900
+    // before (report 36): ok\t2859\t85eb76b46890b855
+    (439, 3, "ok\t2927\teaf930c1dfc5bc07"), // range/near-sphere times 2^-900
 ];
 
 fn hex(s: &str) -> u64 {
@@ -294,7 +312,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
     );
     // The corpus is the one recorded (and covers what it says it covers).
     assert_eq!(builds, 1398);
-    assert_eq!(refusals, 898);
+    assert_eq!(refusals, 891); // before: 898
     assert_eq!(deliberate, DELIBERATE.len());
     assert_eq!(
         text.lines()

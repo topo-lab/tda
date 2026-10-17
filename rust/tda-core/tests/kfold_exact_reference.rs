@@ -1580,3 +1580,30 @@ fn rounded_centring_is_not_the_mosaic() {
         }
     }
 }
+
+/// Report 36 re-records: exact enumeration chooses another triangulation
+/// on these degenerate k=1 clouds. Check the whole mosaic and each radius
+/// with the rational definition, rather than comparing tie diagonals.
+#[test]
+fn rerecorded_integer_clouds_are_the_exact_mosaic() {
+    let text = include_str!("fixtures/kfold/cpp_builder.tsv");
+    for cloud in [29usize, 46] {
+        let line = text
+            .lines()
+            .find(|l| l.starts_with(&format!("cloud\t{cloud}\t")))
+            .unwrap();
+        let coords: Vec<f64> = line
+            .splitn(4, '\t')
+            .nth(3)
+            .unwrap()
+            .split_whitespace()
+            .map(|s| f64::from_bits(u64::from_str_radix(s, 16).unwrap()))
+            .collect();
+        let o = compare(&coords, 1);
+        assert!(
+            o.refused.is_none() && o.structural_ok() && o.max_ulps() <= CORPUS_MAX_ULPS,
+            "{}",
+            describe(&format!("recorded {cloud}"), 1, &o)
+        );
+    }
+}
