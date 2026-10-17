@@ -202,7 +202,8 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
     (8, 1, "ok\t961\tdc29afe818fe8f07"), // diff/scaled; before: d4a189214aa2a04a
     // before (report 36): ok\t15457\t1fdc867eb2545000
     // before (report 39): ok\t15457\td023d126fced591b
-    (12, 3, "ok\t15457\t9ef5359e6585cf53"), // diff/scaled; before: 1782b6a625d03b79
+    // before Gemini review: ok\t15457\t9ef5359e6585cf53
+    (12, 3, "ok\t15457\t9e564364262cb71f"), // diff/scaled; before: 1782b6a625d03b79
     // before (report 36): ok\t763\tad1ae48b67257733
     // before (report 39): ok\t763\t579006a81374d7a1
     (17, 1, "ok\t763\t0ad90028350c4f89"), // diff/scaled; before: 4a8857682aaab0b0
@@ -217,9 +218,11 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
     // before (report 36): ok\t2859\t7634c63bd7edf3a2
     (436, 3, "ok\t2927\t318b4ea93cce885c"), // near-sphere times 2^400; before: 4914a2839e118d31
     // before (report 36): ok\t1235\tf3de5673a48d3cd5
-    (437, 2, "ok\t1233\t2d9aa5504ae51e42"), // range/near-sphere times 2^900
+    // before Gemini review: ok\t1233\t2d9aa5504ae51e42
+    (437, 2, "ok\t1233\t5a1f2d7100e78f17"), // range/near-sphere times 2^900
     // before (report 36): ok\t2859\t4e9c8a1b02f59bf5
-    (437, 3, "ok\t2927\t7a5f05b28491693b"), // range/near-sphere times 2^900
+    // before Gemini review: ok\t2927\t7a5f05b28491693b
+    (437, 3, "ok\t2927\t80ff4f2e9658e595"), // range/near-sphere times 2^900
     // before (report 36): ok\t1235\t3418e0e12d9b2c3d
     (438, 2, "ok\t1233\tbf8fb8dc13d90984"), // near-sphere times 2^-300; before: 1a770eb276840e4c
     // before (report 36): ok\t2859\t32493b87c526f583
