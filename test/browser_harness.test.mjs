@@ -109,3 +109,35 @@ test('the built code names no module of Node: no import, require or dynamic impo
   }
   assert.deepEqual(found, []);
 });
+
+// POST transport must preserve the existing canonical encoding without rounding.
+const { serve } = await import('./browser/server.mjs');
+const { browserDisposition } = await import('./browser/availability.mjs');
+test('missing optional browser is SKIP; explicit selection is required', () => {
+  assert.equal(browserDisposition(false, false), 'SKIP');
+  assert.equal(browserDisposition(false, true), 'FAIL');
+  assert.equal(browserDisposition(true, false), 'RUN');
+});
+test('POST-back preserves exact encoding and detects one ulp', async () => {
+  const server = await serve(process.cwd());
+  try {
+    const expected = encode({ values: new Float64Array([-0, NaN, Infinity, 1]) });
+    const waiting = server.waitForResult(1000);
+    const response = await fetch(`${server.url}/__tda_result`, { method: 'POST', body: JSON.stringify(expected) });
+    assert.equal(response.status, 204);
+    const actual = await waiting;
+    assert.equal(firstDifference(expected, actual), null);
+    const mutant = encode({ values: new Float64Array([-0, NaN, Infinity, 1 + Number.EPSILON]) });
+    const next = server.waitForResult(1000);
+    await fetch(`${server.url}/__tda_result`, { method: 'POST', body: JSON.stringify(mutant) });
+    assert.equal(firstDifference(expected, await next), '$.values[3]');
+  } finally { await server.close(); }
+});
+test('POST-back timeout rejects and late results cannot satisfy another wait', async () => {
+  const server = await serve(process.cwd());
+  try {
+    await assert.rejects(server.waitForResult(10), /timed out/);
+    const late = await fetch(`${server.url}/__tda_result`, { method: 'POST', body: '{}' });
+    assert.equal(late.status, 409);
+  } finally { await server.close(); }
+});

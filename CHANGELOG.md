@@ -4,6 +4,16 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Added: Edge and on-demand Safari browser checks (2026-10-17)
+
+The default packed-package browser test includes installed Microsoft Edge
+(optional, like Playwright WebKit and Firefox). `npm run test:browser:apple`
+opens real Safari and iOS 27.1 Simulator Safari. Each of the same six pages
+POSTs its encoded results for exact comparison with Node; no WebDriver is
+required. The GUI command stays outside ci-local and cleans up its simulator.
+The harness tests cover POST encoding, timeout/late results, missing-browser
+SKIP policy, and detection of a deliberate one-ulp difference.
+
 - Expand the GUDHI data-only harvest to 3,059 public API cases (2,048 new), with 222 pinned known differences and independently checked bottleneck/duplicate-label analyses. Store lossless gzip case arrays with deduplicated inputs; retain SHA-256 provenance for external original observations. Source coverage remains partial; engine code is unchanged.
 
 - Correct the 4D CubicalRipser harvest adapter to compare H3 instead of masking it. Both zigzag and cubical engines already return the exact bar; add independent F2 regressions for higher-dimensional classes and reject fixture selections that hide expected bars. No engine behavior changes.

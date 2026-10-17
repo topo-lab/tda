@@ -87,10 +87,14 @@ A previous pass confirmed these facts but failed to write them. This file record
   unchanged. The public API is unchanged. Not checked at the switch: browsers, bundlers
   and iOS (the module was tested in Node 22 and 24 only); checked afterwards in
   headless Chrome and Playwright's WebKit, direct and bundled (report 26,
-  `npm run test:browser`). The harness also includes optional Playwright Firefox;
-  its first restricted-sandbox run aborted at launch, before page checks.
-  Firefox, Safari and iOS remain unchecked. Report: `research/rust-port-2026-10/19-switch-to-bindgen.md` of
-  the TopoLab workspace.
+  `npm run test:browser`). The default harness also includes installed Edge and
+  Playwright Firefox (optional installations print SKIP). Real Safari and iOS
+  27.1 Simulator Safari use the separate on-demand `npm run test:browser:apple`:
+  the same six pages POST encoded results and every result must match Node.
+  It opens GUI apps, owns and shuts down a temporary simulator, and is not in
+  ci-local. No WebDriver or remote automation is used. GUI coverage does not
+  include DevTools console/pageerror collection or physical iOS hardware.
+  Report: `research/rust-port-2026-10/41-safari-ios-edge.md` in the TopoLab workspace.
 - Landscapes, images and Betti numbers and curves by the Rust core
   (2026-10-15, feat/rust-diagram-representations): `persistenceLandscape`,
   `persistenceImage`, `bettiNumbers` and `bettiCurve` run

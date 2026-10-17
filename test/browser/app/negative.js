@@ -1,3 +1,4 @@
+import { report } from './report.js';
 // A bundle whose wasm file was not put next to it: load() must reject with
 // the fetch failure and leave nothing loaded.
 import * as tda from '@topolab/tda-wasm';
@@ -7,7 +8,7 @@ window.__tda = { done: false };
   let error = null;
   try { await tda.load(); } catch (e) { error = e; }
   const again = (() => { try { tda.version(); return null; } catch (e) { return e; } })();
-  window.__tda = {
+  report({
     done: true,
     result: {
       rejected: error instanceof Error,
@@ -15,5 +16,5 @@ window.__tda = { done: false };
       isLoaded: tda.isLoaded(),
       notLoadedError: again ? again.message : null
     }
-  };
-})().catch((e) => { window.__tda = { done: true, error: String(e && e.stack ? e.stack : e) }; });
+  });
+})().catch((e) => { report({ done: true, error: String(e && e.stack ? e.stack : e) }); });

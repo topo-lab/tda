@@ -2973,14 +2973,16 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
   reads; the module avoids both since 2026-10-17 (before, 4D Čech values
   came out wrong there), and `npm run test:rosetta` checks it in such a
   container. x86-64 Node on macOS (Rosetta 2 of macOS) was not affected.
-  Tested (`npm run test:browser`, 2026-10-16): headless Chrome
-  155 and Playwright's WebKit 27.2 (WebKit, not Safari), on macOS, with the
-  packed package loaded directly and bundled by Vite 8, esbuild 0.28 and
-  webpack 5, every result equal to Node's. Not tested: Safari itself, iOS,
-  Firefox, Edge; the version numbers above are the floor of the features
-  used, not tested. The harness also runs Playwright Firefox when installed
-  (`npx playwright install firefox`); its first run in the restricted sandbox
-  aborted at browser launch, before any page ran.
+  `npm run test:browser` tests the packed package in installed Chrome and Edge,
+  Playwright WebKit (not Safari), and Playwright Firefox. Missing Edge, WebKit
+  or Firefox prints `SKIP`; Chrome is required. Selecting one browser requires it.
+  `npm run test:browser:apple` opens real Safari and Safari in an iOS 27.1 Xcode
+  Simulator, tests the same six direct/bundled pages against Node, then shuts down
+  and deletes its temporary simulator. This on-demand GUI script uses HTTP
+  POST-back results, requires no WebDriver or Safari remote automation, and is
+  excluded from local CI. Run `npm run build` first. Both commands require every
+  encoded numerical result to match Node exactly; tested versions describe
+  coverage, not minimum supported versions.
 
 ### Architecture
 

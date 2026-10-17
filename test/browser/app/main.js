@@ -1,3 +1,4 @@
+import { report } from './report.js';
 // The page every target runs: the package imported by name, bundled (or, for
 // the "direct" targets, resolved by the browser through an import map), then
 // the shared checks. The result is left in window.__tda for the runner.
@@ -22,6 +23,6 @@ const env = {
 
 window.__tda = { done: false };
 runChecks(tda, experimental, ladder, env).then(
-  (result) => { window.__tda = { done: true, result, wasm: wasmEntries() }; },
-  (error) => { window.__tda = { done: true, error: `at stage ${env.stage} (wasm entries ${JSON.stringify(wasmEntries())}): ${String(error && error.stack ? error.stack : error)}` }; }
+  (result) => { report({ done: true, result, wasm: wasmEntries() }); },
+  (error) => { report({ done: true, error: `at stage ${env.stage} (wasm entries ${JSON.stringify(wasmEntries())}): ${String(error && error.stack ? error.stack : error)}` }); }
 );
