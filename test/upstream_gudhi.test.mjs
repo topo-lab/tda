@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import * as tda from '@topolab/tda-wasm';
 
 const revive = x => Array.isArray(x) ? x.map(revive) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k,v])=>[k,revive(v)])) : x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x === 'nan' ? NaN : x;
@@ -44,8 +46,20 @@ function compare(a,b,relative,path='',absolute=0) {
 }
 
 const root=new URL('./fixtures/upstream/gudhi/',import.meta.url);
-const cases=JSON.parse(readFileSync(new URL('cases.json',root)));
 const manifest=JSON.parse(readFileSync(new URL('MANIFEST.json',root)));
+const readGzip = file => JSON.parse(gunzipSync(readFileSync(new URL(file,root))),(_key,value)=>value==='__negative_zero__'?-0:value);
+const inputPool=readGzip(manifest.inputPoolFile);
+const cases=manifest.caseFiles.flatMap(file=>{
+ const {columns,rows,present}=readGzip(file);
+ return rows.map((row,j)=>{
+  const c={};
+  columns.forEach((key,k)=>{
+   if(present[j][k])c[key]=key==='input'
+    ? Object.fromEntries(row[k].map(([name,index])=>[name,inputPool[index]])) : row[k];
+  });
+  return c;
+ });
+});
 function checkSourceAssertions(c,got){
  const a=revive(c.assertions);
  if(!a)return;
@@ -66,6 +80,16 @@ function checkSourceAssertions(c,got){
 await tda.load();
 test('GUDHI manifest covers every runnable case exactly once',()=>{
  assert.equal(new Set(manifest.cases.map(e=>e.id)).size,manifest.cases.length);
+ const observations=new Map((manifest.round3ObservationFiles??[]).map(f=>[f.path,f]));
+ for(const file of manifest.fixtureFiles){
+  const bytes=readFileSync(new URL(file.path,root));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256,`${file.path}: compact fixture data changed`);
+ }
+ // Original observation hashes are provenance for external audit files; runtime needs only compact fixtures.
+ for(const file of observations.values())assert.ok(manifest.externalAudit.files.some(f=>f.path===file.path&&f.sha256===file.sha256));
+ const recorded=cases.filter(c=>c.observation);
+ assert.equal(recorded.length,[...observations.values()].reduce((n,f)=>n+f.count,0));
+ for(const c of recorded){assert.equal(c.observation.id,c.id);assert.ok(observations.has(c.observation.file));}
  assert.deepEqual(cases.map(c=>c.id).sort(),manifest.cases.filter(e=>e.status!=='out of scope').map(e=>e.id).sort());
  for(const e of manifest.cases){assert.ok(e.sources.length);assert.ok(e.sources.every(s=>s.url&&s.commit&&s.path&&s.test));assert.ok(e.expectedObtained);assert.ok(e.tolerance.reason);}
  for(const e of manifest.cases.filter(e=>e.status==='out of scope'))assert.ok(e.reason);
