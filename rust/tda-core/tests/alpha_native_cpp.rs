@@ -25,6 +25,20 @@
 //!
 //! Every comparison with the recording is on the bits.
 //!
+//! **Deliberate re-record (2026-10-17, report 33).** The `filt`, `props`,
+//! `shared`, `order`, `sorder` and alpha `bench` lines whose outcome changed
+//! with the power sphere's accuracy contract were re-recorded from the Rust
+//! ([`DELIBERATE_LINES`] of them), each after the C++'s line kept as a `#
+//! before` comment; `spheres_native.rs` re-records the `psphere` lines. The
+//! evidence, checked live by [`recorded_inputs_are_within_the_contract`]:
+//! every value of every recorded alpha input is within 2^-44 of the exact
+//! reference (`tests/exact_reference/`). Seven lines of `coplanar_grid_9x9`
+//! (`filt` and six `order`) were re-recorded once more the same day, the
+//! line before kept as one more `# before`: the 2D path's zero-area border
+//! triangles and their long edges, valued `+inf`, are left out since they
+//! are not in the alpha complex (`tests/alpha_coplanar_gudhi.rs`), which
+//! renumbers the simplices the orders list.
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -35,6 +49,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 mod alpha_native_common;
+mod exact_reference;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,6 +62,10 @@ use tda_core::alpha::{alpha_bulk, Filtration};
 use tda_core::triangulation::{regular_triangulation_3d, Options3};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv");
+
+/// The lines re-recorded on 2026-10-17 by this file (`# before` lines other
+/// than `psphere`).
+const DELIBERATE_LINES: usize = 66;
 const CGAL: &str = include_str!("fixtures/alpha_native/cgal_alpha.tsv");
 
 fn fixture() -> Vec<Vec<&'static str>> {
@@ -353,10 +372,7 @@ fn extreme_scales_are_triangulated_like_the_unit_scale() {
 /// archive/cpp:benchmarks/alpha_dcech/bench.cpp check mode: the large inputs
 /// (up to 50,000 points in 3D, 100,000 in 1D, a 20^3 grid, 20,000 coplanar
 /// points), the whole filtration and the unbounded order.
-#[test]
-fn benchmark_inputs_reproduce_the_recorded_cpp() {
-    let recorded: Vec<_> = fixture().into_iter().filter(|r| r[0] == "bench").collect();
-    assert_eq!(recorded.len(), 12);
+fn bench_data(name: &str) -> Vec<f64> {
     let uniform = |n: usize, d: usize, seed: u64, wmax: f64| {
         let mut u = SplitMix(seed);
         let mut c = Vec::new();
@@ -370,47 +386,54 @@ fn benchmark_inputs_reproduce_the_recorded_cpp() {
         }
         c
     };
+    match name {
+        "alpha_uniform_100" => uniform(100, 3, 111, 0.0),
+        "alpha_uniform_1000" => uniform(1000, 3, 1011, 0.0),
+        "alpha_uniform_10000" => uniform(10000, 3, 10011, 0.0),
+        "alpha_uniform_50000" => uniform(50000, 3, 50011, 0.0),
+        "alpha_weighted_10000" => uniform(10000, 3, 12, 1e-3),
+        "alpha_grid_20" => {
+            let mut g = Vec::new();
+            for x in 0..20 {
+                for y in 0..20 {
+                    for z in 0..20 {
+                        g.extend_from_slice(&[x as f64, y as f64, z as f64, 0.0]);
+                    }
+                }
+            }
+            g
+        }
+        "alpha_coplanar_20000" => {
+            let mut u = SplitMix(13);
+            let (o, a, b) = ([0.3, -0.2, 0.5], [0.6, 0.48, 0.0], [-0.36, 0.48, 0.8]);
+            let mut p = Vec::new();
+            for _ in 0..20000 {
+                let s = u.next();
+                let t = u.next();
+                for d in 0..3 {
+                    p.push(o[d] + s * a[d] + t * b[d]);
+                }
+                p.push(0.0);
+            }
+            p
+        }
+        "dcech_1d_100000" => uniform(100000, 1, 21, -1.0),
+        "dcech_2d_50000" => uniform(50000, 2, 22, -1.0),
+        "dcech_3d_100" => uniform(100, 3, 23, -1.0),
+        "dcech_3d_10000" => uniform(10000, 3, 24, -1.0),
+        "dcech_3d_50000" => uniform(50000, 3, 25, -1.0),
+        other => panic!("unknown benchmark input {other}"),
+    }
+}
+
+#[test]
+fn benchmark_inputs_reproduce_the_recorded_cpp() {
+    let recorded: Vec<_> = fixture().into_iter().filter(|r| r[0] == "bench").collect();
+    assert_eq!(recorded.len(), 12);
     for r in &recorded {
         let name = r[1];
         let dim: usize = r[3].parse().unwrap();
-        let data = match name {
-            "alpha_uniform_100" => uniform(100, 3, 111, 0.0),
-            "alpha_uniform_1000" => uniform(1000, 3, 1011, 0.0),
-            "alpha_uniform_10000" => uniform(10000, 3, 10011, 0.0),
-            "alpha_uniform_50000" => uniform(50000, 3, 50011, 0.0),
-            "alpha_weighted_10000" => uniform(10000, 3, 12, 1e-3),
-            "alpha_grid_20" => {
-                let mut g = Vec::new();
-                for x in 0..20 {
-                    for y in 0..20 {
-                        for z in 0..20 {
-                            g.extend_from_slice(&[x as f64, y as f64, z as f64, 0.0]);
-                        }
-                    }
-                }
-                g
-            }
-            "alpha_coplanar_20000" => {
-                let mut u = SplitMix(13);
-                let (o, a, b) = ([0.3, -0.2, 0.5], [0.6, 0.48, 0.0], [-0.36, 0.48, 0.8]);
-                let mut p = Vec::new();
-                for _ in 0..20000 {
-                    let s = u.next();
-                    let t = u.next();
-                    for d in 0..3 {
-                        p.push(o[d] + s * a[d] + t * b[d]);
-                    }
-                    p.push(0.0);
-                }
-                p
-            }
-            "dcech_1d_100000" => uniform(100000, 1, 21, -1.0),
-            "dcech_2d_50000" => uniform(50000, 2, 22, -1.0),
-            "dcech_3d_100" => uniform(100, 3, 23, -1.0),
-            "dcech_3d_10000" => uniform(10000, 3, 24, -1.0),
-            "dcech_3d_50000" => uniform(50000, 3, 25, -1.0),
-            other => panic!("unknown benchmark input {other}"),
-        };
+        let data = bench_data(name);
         assert_eq!(
             coords_digest(&data),
             hex64(r[4]),
@@ -802,13 +825,18 @@ fn filtration_order_is_the_documented_order() {
     }
 }
 
-/// nan_values_are_refused_by_the_ordering.
+/// archive/cpp:test/native/test_alpha_fast.cpp's
+/// nan_values_are_refused_by_the_ordering: weights near 1e200 on coordinates
+/// near 1e-100 made the C++ power spheres NaN, and the order refused them.
+/// Since 2026-10-17 (report 33) the power sphere computes every squared
+/// radius (exactly where double arithmetic cannot), so there is no NaN; the
+/// order accepts the complex (the recorded `order` lines of
+/// `huge_weights_nan` were re-recorded for the same reason).
 #[test]
-fn nan_values_are_refused_by_the_ordering() {
+fn huge_weights_give_no_nan_values() {
     let f = weighted_alpha_filtration(&cube(30, 31, 1e200, 1e-100, 0.0)).unwrap();
-    assert!(f.values.iter().flatten().any(|v| v.is_nan()));
-    let e = filtration_order(&f, f64::INFINITY, 3).unwrap_err();
-    assert!(message(&e).contains("NaN"), "{e:?}");
+    assert!(f.values.iter().flatten().all(|v| !v.is_nan()));
+    assert!(filtration_order(&f, f64::INFINITY, 3).is_ok());
 }
 
 /// The duplicates on the shared triangulation keep every distinct position
@@ -836,4 +864,144 @@ fn shared_triangulation_hides_every_extra_copy() {
         let shown = c.hidden.iter().filter(|&&h| !h).count();
         assert!(shown <= distinct.len() && shown < n, "{}", input.name);
     }
+}
+
+// ---- re-record helper (report 33) ---------------------------------------------
+
+/// The lines of `cpp_alpha_native.tsv` that depend on the alpha values, as
+/// the Rust builds them now, in the fixture's format: `filt`, `props`,
+/// `shared` and the `order`/`sorder` lines at the recorded cutoffs, and the
+/// alpha `bench` lines. For the deliberate re-record of 2026-10-17.
+#[test]
+#[ignore = "re-record helper: prints the alpha lines"]
+fn print_alpha_lines() {
+    let rows = fixture();
+    let m = by_tag_and_name(&rows);
+    let orders = |tag: &str, name: &str, f: &Filtration| {
+        for r in &m[&(tag, name)] {
+            let cut = bits_f64(r[2]);
+            match filtration_order(f, cut, 3) {
+                Ok(o) => println!(
+                    "{tag}\t{name}\t{}\tok\t{:016x}\t{}",
+                    r[2],
+                    order_digest(&o),
+                    o.order.len()
+                ),
+                Err(e) => println!("{tag}\t{name}\t{}\terr\t{}", r[2], message(&e)),
+            }
+        }
+    };
+    let filt = |tag: &str, name: &str, coords: &[f64]| {
+        if let Ok(f) = weighted_alpha_filtration(coords) {
+            println!(
+                "{tag}\t{name}\t{:016x}\t{}",
+                filtration_digest(&f),
+                simplex_count(&f)
+            );
+            orders("order", name, &f);
+        }
+    };
+    for input in &fast_inputs(&sphere()) {
+        filt("filt", input.name, &input.coords);
+        if input.kind == Kind::Duplicates {
+            let f = filtration_from_cells(&input.coords, duplicate_cells(&input.coords));
+            println!(
+                "shared\t{}\t{:016x}\t{}",
+                input.name,
+                filtration_digest(&f),
+                simplex_count(&f)
+            );
+            orders("sorder", input.name, &f);
+        }
+    }
+    let gabriel = [
+        0., 0., 0., 0.1, 1., 0., 0., 0.0, 0., 1., 0., 0.2, 0., 0., 1., 0.05,
+    ];
+    let props: [(&str, Vec<f64>); 6] = [
+        ("gabriel_tetra", gabriel.to_vec()),
+        ("xorshift_999983", xorshift_cloud(999983, 30, 3.0, 0.2)),
+        ("xorshift_5550123", xorshift_cloud(5550123, 35, 2.0, 0.25)),
+        ("xorshift_778899", xorshift_cloud(778899, 30, 2.0, 0.2)),
+        ("grid_3x3", grid_3x3()),
+        (
+            "coincident_three",
+            vec![1., 1., 1., 0.1, 1., 1., 1., 0.3, 1., 1., 1., 0.2],
+        ),
+    ];
+    for (name, coords) in &props {
+        filt("props", name, coords);
+    }
+    for r in rows.iter().filter(|r| r[0] == "bench" && r[2] == "alpha") {
+        let f = weighted_alpha_filtration(&bench_data(r[1])).unwrap();
+        let o = filtration_order(&f, f64::INFINITY, 3).unwrap();
+        println!(
+            "bench\t{}\talpha\t{}\t{}\t{:016x}\t{:016x}\t{}\t0\t0",
+            r[1],
+            r[3],
+            r[4],
+            filtration_digest(&f),
+            order_digest(&o),
+            o.order.len()
+        );
+    }
+}
+
+/// The evidence of the re-record: the alpha values of every recorded input
+/// (the native tests' inputs, their clouds and the benchmark inputs up to
+/// 10,000 points) within the contract of the exact reference, and the count
+/// of re-recorded lines.
+#[test]
+fn recorded_inputs_are_within_the_contract() {
+    let check = |name: &str, coords: &[f64]| {
+        let Ok(f) = weighted_alpha_filtration(coords) else {
+            return 0;
+        };
+        let cx = exact_reference::Complex {
+            top: f.dimension as usize,
+            simplices: [
+                &f.simplices[0],
+                &f.simplices[1],
+                &f.simplices[2],
+                &f.simplices[3],
+            ],
+            facets: [&f.facets[0], &f.facets[1], &f.facets[2], &f.facets[3]],
+        };
+        match exact_reference::check_alpha_values(
+            coords,
+            &cx,
+            [&f.values[0], &f.values[1], &f.values[2], &f.values[3]],
+        ) {
+            Ok(repairs) => repairs,
+            Err(e) => panic!("{name}: {e}"),
+        }
+    };
+    let mut repaired = Vec::new();
+    for input in &fast_inputs(&sphere()) {
+        if check(input.name, &input.coords) > 0 {
+            repaired.push(input.name.to_string());
+        }
+    }
+    for name in [
+        "alpha_uniform_100",
+        "alpha_uniform_1000",
+        "alpha_uniform_10000",
+        "alpha_weighted_10000",
+        "alpha_grid_20",
+    ] {
+        if check(name, &bench_data(name)) > 0 {
+            repaired.push(name.to_string());
+        }
+    }
+    // On these inputs the exact sweep is monotone (no repair needed).
+    assert!(
+        repaired.is_empty(),
+        "the exact sweep needs the repair: {repaired:?}"
+    );
+    assert_eq!(
+        FIXTURE
+            .lines()
+            .filter(|l| l.starts_with("# before ") && !l.starts_with("# before psphere"))
+            .count(),
+        DELIBERATE_LINES
+    );
 }

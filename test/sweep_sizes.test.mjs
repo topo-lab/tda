@@ -224,9 +224,14 @@ function withoutOrderChecks(form) {
   return out;
 }
 
+/** Keys of an oracle entry that are not forms: its name, and since
+ * 2026-10-17 the deliberate re-record's `rerecorded` and `before` (report
+ * 33: the alpha values changed with the power sphere's accuracy contract). */
+const NOT_FORMS = new Set(['name', 'rerecorded', 'before']);
+
 function compareForms(name, got, want) {
   for (const form of Object.keys(want)) {
-    if (form === 'name') continue;
+    if (NOT_FORMS.has(form)) continue;
     for (const [where, summary] of complexesOf(got[form], [form])) {
       assert.equal(summary.documentedOrder, null, `${name}: ${where} is not in the documented order`);
       report.checks++;
@@ -234,7 +239,7 @@ function compareForms(name, got, want) {
     assert.deepEqual(withoutOrderChecks(got[form]), want[form], `${name}: ${form}`);
     report.checks++;
   }
-  assert.deepEqual(Object.keys(got).sort(), Object.keys(want).filter((k) => k !== 'name').sort(), `${name}: forms`);
+  assert.deepEqual(Object.keys(got).sort(), Object.keys(want).filter((k) => !NOT_FORMS.has(k)).sort(), `${name}: forms`);
   report.cases.push({ name, forms: Object.keys(got) });
 }
 

@@ -383,7 +383,7 @@
     [
      "0000000000000000",
      {
-      "sha256": "245adc75af16830e647f4ba94b362193bd1551ddda68ff9f0ccbe7664d74d79d",
+      "sha256": "73d7ab40294e0052739903fa6fe3bc38d387128a771b27a13bd7217cf07bc4d6",
       "counts": [
        12,
        13,
@@ -395,7 +395,7 @@
     [
      "3d719799812dea11",
      {
-      "sha256": "245adc75af16830e647f4ba94b362193bd1551ddda68ff9f0ccbe7664d74d79d",
+      "sha256": "73d7ab40294e0052739903fa6fe3bc38d387128a771b27a13bd7217cf07bc4d6",
       "counts": [
        12,
        13,
@@ -419,7 +419,7 @@
     [
      "3f6d026923ad2ee0",
      {
-      "sha256": "a5fa47eac5ee787cf92bb48da3610d3a4958ba8bba548e2559814c9eda2c78e9",
+      "sha256": "5ff926ee4c8aa77785b03b398918b5e3dfc43c678b331c1b4371459b0d79cd7c",
       "counts": [
        11,
        2,
@@ -440,7 +440,76 @@
       ]
      }
     ]
-   ]
+   ],
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "name": "alpha_12",
+    "calls": [
+     [
+      "0000000000000000",
+      {
+       "sha256": "245adc75af16830e647f4ba94b362193bd1551ddda68ff9f0ccbe7664d74d79d",
+       "counts": [
+        12,
+        13,
+        1,
+        0
+       ]
+      }
+     ],
+     [
+      "3d719799812dea11",
+      {
+       "sha256": "245adc75af16830e647f4ba94b362193bd1551ddda68ff9f0ccbe7664d74d79d",
+       "counts": [
+        12,
+        13,
+        1,
+        0
+       ]
+      }
+     ],
+     [
+      "3f847ae147ae147b",
+      {
+       "sha256": "83605475ce30962d044e9792412e4fd1732543c5fc3db4a2e8e5a742a7065299",
+       "counts": [
+        9,
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f6d026923ad2ee0",
+      {
+       "sha256": "a5fa47eac5ee787cf92bb48da3610d3a4958ba8bba548e2559814c9eda2c78e9",
+       "counts": [
+        11,
+        2,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3ff115afff1afcb2",
+      {
+       "sha256": "093a0527962c9443d302634f6c5ba138f8e9debf4bb54323280b773dfab94625",
+       "counts": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ]
+   }
   },
   {
    "name": "cech_12",
@@ -888,7 +957,7 @@
     [
      "0000000000000000",
      {
-      "sha256": "313a764023d730706c2800edccf24febcde8f9235091e9f743e89f9f924b7f8e",
+      "sha256": "8192b6d330fc6a87c8ae5363f5d7ee623b687075a735b50dc9fe82ff4adf4a14",
       "counts": [
        40,
        58,
@@ -900,7 +969,7 @@
     [
      "3d719799812dea11",
      {
-      "sha256": "313a764023d730706c2800edccf24febcde8f9235091e9f743e89f9f924b7f8e",
+      "sha256": "8192b6d330fc6a87c8ae5363f5d7ee623b687075a735b50dc9fe82ff4adf4a14",
       "counts": [
        40,
        58,
@@ -912,7 +981,7 @@
     [
      "3f847ae147ae147b",
      {
-      "sha256": "e2f78db0d5fd7af2b0c25dfb833880ed482c2731da4698956a27cf15ce14372d",
+      "sha256": "e5c479c3d4ea47e8bd0d02ad67a3fb8084f6e9ee3b7353c000a299cdca367714",
       "counts": [
        23,
        8,
@@ -924,7 +993,7 @@
     [
      "3f697ca4b43ede60",
      {
-      "sha256": "d7949bb3e1c4a7272c56eb670863070a17ebb4d6ff38aeaf6e9239423a26c6a9",
+      "sha256": "f7a3850ccb73811809d3158f2efa021edd3e5ed52bbf4c86348aa5c43f300e21",
       "counts": [
        36,
        21,
@@ -945,7 +1014,76 @@
       ]
      }
     ]
-   ]
+   ],
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "name": "alpha_40",
+    "calls": [
+     [
+      "0000000000000000",
+      {
+       "sha256": "313a764023d730706c2800edccf24febcde8f9235091e9f743e89f9f924b7f8e",
+       "counts": [
+        40,
+        58,
+        29,
+        0
+       ]
+      }
+     ],
+     [
+      "3d719799812dea11",
+      {
+       "sha256": "313a764023d730706c2800edccf24febcde8f9235091e9f743e89f9f924b7f8e",
+       "counts": [
+        40,
+        58,
+        29,
+        0
+       ]
+      }
+     ],
+     [
+      "3f847ae147ae147b",
+      {
+       "sha256": "e2f78db0d5fd7af2b0c25dfb833880ed482c2731da4698956a27cf15ce14372d",
+       "counts": [
+        23,
+        8,
+        0,
+        0
+       ]
+      }
+     ],
+     [
+      "3f697ca4b43ede60",
+      {
+       "sha256": "d7949bb3e1c4a7272c56eb670863070a17ebb4d6ff38aeaf6e9239423a26c6a9",
+       "counts": [
+        36,
+        21,
+        6,
+        0
+       ]
+      }
+     ],
+     [
+      "3ff088da4477ff51",
+      {
+       "sha256": "093a0527962c9443d302634f6c5ba138f8e9debf4bb54323280b773dfab94625",
+       "counts": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ]
+   }
   },
   {
    "name": "cech_40",
@@ -1393,7 +1531,7 @@
     [
      "0000000000000000",
      {
-      "sha256": "9e15eb182ce87f0fe2ba6727f99afeaa36ae058403df03c9adc8cd25772da094",
+      "sha256": "5f392cb2ad6c888252d6a8555857ee8dacf4eb652935cefd28b21a27f8fc639c",
       "counts": [
        80,
        121,
@@ -1405,7 +1543,7 @@
     [
      "3d719799812dea11",
      {
-      "sha256": "9e15eb182ce87f0fe2ba6727f99afeaa36ae058403df03c9adc8cd25772da094",
+      "sha256": "5f392cb2ad6c888252d6a8555857ee8dacf4eb652935cefd28b21a27f8fc639c",
       "counts": [
        80,
        121,
@@ -1417,7 +1555,7 @@
     [
      "3f847ae147ae147b",
      {
-      "sha256": "3f831760ce3f687c48ca33a8da5e85c74e22feb9332311839ad86b397b315b45",
+      "sha256": "3ccd4a7695c0cbceb75e9e4bd29d6e92831db28680b09350fd52377c3788bc0d",
       "counts": [
        21,
        9,
@@ -1429,7 +1567,7 @@
     [
      "3f5b846d9b97519f",
      {
-      "sha256": "817f41aab6315758bee945bc2d73bcb0073f522b1a646eb0309af0f897e26cc3",
+      "sha256": "1325af0f895a0aaa94cc717bf567f94651d6ed3d2b0afac2e2f9bed4d3c30e0e",
       "counts": [
        69,
        46,
@@ -1450,7 +1588,76 @@
       ]
      }
     ]
-   ]
+   ],
+   "rerecorded": {
+    "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
+    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+   },
+   "before": {
+    "name": "alpha_80",
+    "calls": [
+     [
+      "0000000000000000",
+      {
+       "sha256": "9e15eb182ce87f0fe2ba6727f99afeaa36ae058403df03c9adc8cd25772da094",
+       "counts": [
+        80,
+        121,
+        37,
+        0
+       ]
+      }
+     ],
+     [
+      "3d719799812dea11",
+      {
+       "sha256": "9e15eb182ce87f0fe2ba6727f99afeaa36ae058403df03c9adc8cd25772da094",
+       "counts": [
+        80,
+        121,
+        37,
+        0
+       ]
+      }
+     ],
+     [
+      "3f847ae147ae147b",
+      {
+       "sha256": "3f831760ce3f687c48ca33a8da5e85c74e22feb9332311839ad86b397b315b45",
+       "counts": [
+        21,
+        9,
+        1,
+        0
+       ]
+      }
+     ],
+     [
+      "3f5b846d9b97519f",
+      {
+       "sha256": "817f41aab6315758bee945bc2d73bcb0073f522b1a646eb0309af0f897e26cc3",
+       "counts": [
+        69,
+        46,
+        4,
+        0
+       ]
+      }
+     ],
+     [
+      "3ff0a23d575a9de4",
+      {
+       "sha256": "093a0527962c9443d302634f6c5ba138f8e9debf4bb54323280b773dfab94625",
+       "counts": [
+        1,
+        0,
+        0,
+        0
+       ]
+      }
+     ]
+    ]
+   }
   },
   {
    "name": "cech_80",

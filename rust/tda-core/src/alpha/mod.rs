@@ -4,11 +4,13 @@
 //! from `archive/cpp:test/native/alpha_complex.hpp` and
 //! `archive/cpp:test/native/delaunay_cech.hpp` (test/native's oracles from
 //! 2026-10-15, `archive/cpp:test/native/` since 2026-10-16), so every value,
-//! simplex and order is the C++'s bit for bit:
-//! `tests/alpha_dcech_fixtures.rs`, `tests/alpha_native_cpp.rs` and
-//! `tests/cech_dcech_cpp_oracle.rs` check the fixtures recorded from that
-//! C++.
-//!
+//! simplex and order was the C++'s bit for bit (the fixtures recorded from
+//! that C++: `tests/alpha_dcech_fixtures.rs`, `tests/alpha_native_cpp.rs`,
+//! `tests/cech_dcech_cpp_oracle.rs`). Since 2026-10-17 the weighted alpha
+//! values have a stated accuracy instead (within 2^-44 of the definition's
+//! exact values, [`weighted`]; report 33), and the recordings of the alpha
+//! values were re-recorded deliberately, the C++'s kept under `before`.
+
 //! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
 //!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;
 //!   Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans.

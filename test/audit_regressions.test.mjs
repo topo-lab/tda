@@ -49,14 +49,15 @@ test('a C++ exception reaches the caller with its own message, not "undefined"',
     name: 'RangeError',
     message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
-  // Weights beyond the range of the power-sphere arithmetic: the C++ alpha
-  // builder throws std::domain_error. (A negative weight, the 0.2 example,
-  // is refused by the TypeScript check now, before the engine.)
+  // Weights beyond the range of the power-sphere arithmetic: until
+  // 2026-10-17 the alpha builder refused them ("6 filtration value(s) are
+  // NaN"); since the power sphere's accuracy contract (report 33) their
+  // values are computed (+-Infinity beyond the double range). (A negative
+  // weight, the 0.2 example, is refused by the TypeScript check, before the
+  // engine.)
   const six = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0.3, 0.6, 0.2], 3);
-  assert.throws(() => tda.alphaComplex(six, { weights: [1.7e308, 0, 1.7e308, 0, 1.7e308, 0] }), {
-    name: 'RangeError',
-    message: 'weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order',
-  });
+  const huge = tda.alphaComplex(six, { weights: [1.7e308, 0, 1.7e308, 0, 1.7e308, 0] }).filtrations;
+  assert.ok(huge.every((v) => !Number.isNaN(v)));
   assert.throws(() => tda.alphaComplex(tetra, { weights: [-0.1, 0, 0, 0] }), { name: 'RangeError', message: 'weights[0] must be finite and non-negative, got -0.1' });
 });
 

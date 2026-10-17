@@ -34,6 +34,19 @@
 //! finding K1b, the finest-bit bound, a coordinate near the largest double,
 //! near-spheres scaled by 2^±300..900).
 //!
+//! **Deliberate re-record (2026-10-17, report 33).** The radii of the
+//! k-fold cover are the power sphere's, which since then has an accuracy
+//! contract (within 2^-44 of the exact squared radius, relatively; before,
+//! the Gram elimination of the C++, off by up to 2.9e-10 relatively on these
+//! clouds) and takes the input points rather than the centred, rounded ones.
+//! [`RERECORDED`] build lines changed only in their value bits (the same
+//! simplex counts; the digest hashes every value) and were re-recorded from
+//! the Rust, each after the C++'s line kept as a `# before` comment. The
+//! evidence: `tests/kfold_exact_reference.rs` (every value of its lattice
+//! builds within the contract of the definition's exact radii; its survey,
+//! 40 seeds: 162,498 values, all the nearest double) and
+//! `tests/filtration_accuracy.rs` (the power sphere itself).
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -134,8 +147,16 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
 /// * The near-spheres times 2^900 and 2^-900 were refused as rank 1 and rank 0
 ///   (squares overflowed or underflowed); now they give the 1,235 and 2,859
 ///   simplices of the same cloud at the other scales.
+///
+/// Since 2026-10-17 (report 33) the radii are the power sphere's within its
+/// accuracy contract, so the Rust outcomes of ten of these entries changed
+/// in their value bits (the old ones follow `before:`); the near-spheres at
+/// 2^±900 and the two degenerate clouds did not.
+/// The build lines re-recorded on 2026-10-17 (the `# before build` lines).
+const RERECORDED: usize = 413;
+
 const DELIBERATE: &[(usize, i32, &str)] = &[
-    (45, 2, "ok\t3397\t64aa99d343df2b2e"),
+    (45, 2, "ok\t3397\tdb282c925ee2d04f"), // before: 64aa99d343df2b2e
     (
         49,
         2,
@@ -145,17 +166,17 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
          in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship \
          lattice inputs are jittered for exactly this reason)",
     ),
-    (8, 1, "ok\t961\td4a189214aa2a04a"),    // diff/scaled
-    (12, 3, "ok\t15457\t1782b6a625d03b79"), // diff/scaled
-    (17, 1, "ok\t763\t4a8857682aaab0b0"),   // diff/scaled
-    (21, 3, "ok\t12063\td60f3724dcfb791c"), // diff/scaled
-    (21, 4, "ok\t20705\td95fd5a38d5e0228"), // diff/scaled
-    (436, 2, "ok\t1235\t89f0e4ce7ba68d44"), // range/near-sphere times 2^400
-    (436, 3, "ok\t2859\t4914a2839e118d31"), // range/near-sphere times 2^400
+    (8, 1, "ok\t961\ted65be3b86a4663c"), // diff/scaled; before: d4a189214aa2a04a
+    (12, 3, "ok\t15457\t1fdc867eb2545000"), // diff/scaled; before: 1782b6a625d03b79
+    (17, 1, "ok\t763\tad1ae48b67257733"), // diff/scaled; before: 4a8857682aaab0b0
+    (21, 3, "ok\t12063\t5b3ffaa05a614f5f"), // diff/scaled; before: d60f3724dcfb791c
+    (21, 4, "ok\t20705\t75ae339534df6414"), // diff/scaled; before: d95fd5a38d5e0228
+    (436, 2, "ok\t1235\t144310bde6edb891"), // near-sphere times 2^400; before: 89f0e4ce7ba68d44
+    (436, 3, "ok\t2859\t7634c63bd7edf3a2"), // near-sphere times 2^400; before: 4914a2839e118d31
     (437, 2, "ok\t1235\tf3de5673a48d3cd5"), // range/near-sphere times 2^900
     (437, 3, "ok\t2859\t4e9c8a1b02f59bf5"), // range/near-sphere times 2^900
-    (438, 2, "ok\t1235\t1a770eb276840e4c"), // range/near-sphere times 2^-300
-    (438, 3, "ok\t2859\t032892af0b815760"), // range/near-sphere times 2^-300
+    (438, 2, "ok\t1235\t3418e0e12d9b2c3d"), // near-sphere times 2^-300; before: 1a770eb276840e4c
+    (438, 3, "ok\t2859\t32493b87c526f583"), // near-sphere times 2^-300; before: 032892af0b815760
     (439, 2, "ok\t1235\t984bc87113f94ef1"), // range/near-sphere times 2^-900
     (439, 3, "ok\t2859\t85eb76b46890b855"), // range/near-sphere times 2^-900
 ];
@@ -252,4 +273,59 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
     assert_eq!(builds, 1398);
     assert_eq!(refusals, 898);
     assert_eq!(deliberate, DELIBERATE.len());
+    assert_eq!(
+        text.lines()
+            .filter(|l| l.starts_with("# before build\t"))
+            .count(),
+        RERECORDED
+    );
+}
+
+/// Prints every `build` line with the Rust's outcome now (for the deliberate
+/// re-record of 2026-10-17), and the `DELIBERATE` builds as `deliberate`
+/// lines.
+#[test]
+#[ignore = "re-record helper: prints the build lines"]
+fn print_build_lines() {
+    let path = format!(
+        "{}/tests/fixtures/kfold/cpp_builder.tsv",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut clouds: HashMap<usize, Vec<f64>> = HashMap::new();
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = line.splitn(10, '\t').collect();
+        match f[0] {
+            "cloud" => {
+                let coords: Vec<f64> = f
+                    .get(3)
+                    .map_or("", |s| s)
+                    .split(' ')
+                    .filter(|s| !s.is_empty())
+                    .map(|s| f64::from_bits(hex(s)))
+                    .collect();
+                clouds.insert(f[1].parse().unwrap(), coords);
+            }
+            "build" => {
+                let coords = &clouds[&f[1].parse::<usize>().unwrap()];
+                let k: i32 = f[2].parse().unwrap();
+                let cutoff = f64::from_bits(hex(f[3]));
+                let cap: i32 = f[4].parse().unwrap();
+                let fallback_cap: usize = f[6].parse().unwrap();
+                let got = outcome(if f[5] == "1" {
+                    kfold_cover_complex_3d_brute_force(coords, k, cutoff, cap)
+                } else {
+                    kfold_cover_complex_3d_with_cap(coords, k, cutoff, cap, fallback_cap)
+                });
+                let cloud: usize = f[1].parse().unwrap();
+                let tag = if DELIBERATE.iter().any(|d| d.0 == cloud && d.1 == k) {
+                    "deliberate"
+                } else {
+                    "build"
+                };
+                println!("{tag}\t{}\t{got}", f[..8].join("\t"));
+            }
+            _ => {}
+        }
+    }
 }

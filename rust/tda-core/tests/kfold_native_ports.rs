@@ -19,7 +19,12 @@
 //! and the C++ builder's outcome on 25 builds of them. The tests here:
 //!
 //! * replay the 25 builds bit for bit (every mosaic label, simplex, value bit
-//!   and diagnostic, through the digest of `kfold_cpp_builder.rs`);
+//!   and diagnostic, through the digest of `kfold_cpp_builder.rs`). All 25
+//!   were re-recorded deliberately on 2026-10-17 (report 33): the radii have
+//!   the power sphere's accuracy contract since, so every value digest
+//!   changed (the same simplex counts); the C++'s lines are kept as `#
+//!   before` comments, and the same evidence as in `kfold_cpp_builder.rs`
+//!   applies;
 //! * run the properties those C++ tests checked, on the same clouds, against
 //!   the Rust builder, the Rust weighted alpha complex, the Rust regular
 //!   triangulation and the Rust exact signs: k = 1 is the alpha complex
@@ -283,6 +288,17 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
         }
     }
     assert!(differ.is_empty(), "{differ:#?}");
+    let text = std::fs::read_to_string(format!(
+        "{}/tests/fixtures/kfold/cpp_native_extra.tsv",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    assert_eq!(
+        text.lines()
+            .filter(|l| l.starts_with("# before build\t"))
+            .count(),
+        25
+    );
     assert_eq!(fx.clouds.len(), 10);
     assert_eq!(fx.builds.len(), 25);
     assert!(fx.builds.iter().all(|b| b.want.starts_with("ok\t")));
@@ -521,4 +537,30 @@ fn the_exact_side_signs_of_the_ties() {
     assert_eq!(dot_diff_sign(&o, &x, &y), 0);
     assert_eq!(dot_diff_sign(&x, &o, &y), 1);
     assert_eq!(dot_diff_sign(&x, &o, &far), -1);
+}
+
+/// Prints the 25 build lines with the Rust's outcome now (for the deliberate
+/// re-record of 2026-10-17).
+#[test]
+#[ignore = "re-record helper: prints the build lines"]
+fn print_build_lines() {
+    let fx = fixture();
+    for b in &fx.builds {
+        let coords = &fx.clouds[&b.cloud];
+        let got = outcome(if b.brute {
+            kfold_cover_complex_3d_brute_force(coords, b.k, b.cutoff, b.cap)
+        } else {
+            kfold_cover_complex_3d_with_cap(coords, b.k, b.cutoff, b.cap, b.fallback_cap)
+        });
+        println!(
+            "build\t{}\t{}\t{:016x}\t{}\t{}\t{}\t{}\t{got}",
+            b.cloud,
+            b.k,
+            b.cutoff.to_bits(),
+            b.cap,
+            u8::from(b.brute),
+            b.fallback_cap,
+            b.label
+        );
+    }
 }

@@ -47,6 +47,14 @@ for (const group of ['cech', 'cechErrors', 'raw', 'rawErrors', 'cechPersistence'
     const want = ORACLE[group];
     const got = now[group];
     assert.deepEqual(Object.keys(got).sort(), Object.keys(want).sort(), `${group}: the case list changed; re-record`);
-    for (const name of Object.keys(want)) assert.deepEqual(got[name], want[name], `${group}/${name}`);
+    // A deliberately re-recorded entry keeps its old value under `before` and
+    // the reason under `rerecorded` (2026-10-17: alpha and k-fold, report 33).
+    for (const name of Object.keys(want)) {
+      const entry = want[name];
+      const recorded = entry && typeof entry === 'object' && 'rerecorded' in entry
+        ? Object.fromEntries(Object.entries(entry).filter(([k]) => k !== 'before' && k !== 'rerecorded'))
+        : entry;
+      assert.deepEqual(got[name], recorded, `${group}/${name}`);
+    }
   });
 }

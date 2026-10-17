@@ -4,8 +4,15 @@
 //! these tests pin it across the double range.
 //!
 //! * Power-of-two scales `2^j`: the same mosaic and simplices, and every value
-//!   is the unit-scale value times `2^(2j)` rounded once (exact while it is a
-//!   normal double; `+inf` past the range, a subnormal or 0 below it).
+//!   is the unit-scale value times `2^(2j)`, exactly while that is in
+//!   [2^-1021, 2^1023). Outside, the builder rounds the exact radius once in
+//!   the input's units (the accuracy contract, report 33), which can differ
+//!   from rounding the unit-scale value again: a value below that range is
+//!   within one subnormal step (2^-1074) of the unit-scale value times
+//!   `2^(2j)`, one above it within 2^-43 relatively (or `+inf` when that
+//!   product is that close to the largest double). Until 2026-10-17 the
+//!   test asked for the second rounding, `scaled(u, 2j)`, which turned an
+//!   edge of (1/2 + 2^-56) 2^-1074 into 0 (Codex's review of c757fd1a).
 //! * Decimal scales (the inputs round): the same mosaic and simplices.
 //!
 //! Until 2026-10-16 the builder squared and summed unscaled coordinates: at
@@ -80,6 +87,30 @@ fn scaled(x: f64, n: i32) -> f64 {
     f64::from_bits(sign | q)
 }
 
+/// See the module documentation: `v` (the value at scale `2^(n / 2)`)
+/// against `u` (at scale 1).
+fn scaled_value_ok(u: f64, v: f64, n: i32) -> bool {
+    let want = scaled(u, n);
+    if !u.is_finite() || u == 0.0 {
+        return v.to_bits() == want.to_bits();
+    }
+    let lo = f64::from_bits(0x0020_0000_0000_0000); // 2^-1021
+    let hi = f64::from_bits(0x7FE0_0000_0000_0000); // 2^1023
+    if (lo..hi).contains(&want.abs()) {
+        return v.to_bits() == want.to_bits();
+    }
+    // Compare at scale 1, where both are normal: v 2^-n is exact for a
+    // finite v (a subnormal scaled up, or a large value scaled down).
+    if want.abs() < lo {
+        let step = scaled(f64::from_bits(1), -n); // 2^-1074 at scale 1
+        return v.is_finite() && (scaled(v, -n) - u).abs() <= step * (1.0 + 1e-12);
+    }
+    if v == f64::INFINITY {
+        return scaled(f64::MAX, -n) * (1.0 - 2.3e-13) <= u;
+    }
+    ((scaled(v, -n) - u) / u).abs() <= 2.3e-13
+}
+
 fn same_complex(a: &KFoldCover, b: &KFoldCover) -> bool {
     a.mosaic_vertices == b.mosaic_vertices && a.vertices == b.vertices && a.offsets == b.offsets
 }
@@ -98,10 +129,10 @@ fn power_of_two_scales_give_the_same_mosaic_and_scaled_values() {
                 "seed {seed}, k {k}, 2^{j}: another complex"
             );
             for (i, (&u, &v)) in unit.values.iter().zip(&s.values).enumerate() {
-                let want = scaled(u, 2 * j);
                 assert!(
-                    v.to_bits() == want.to_bits(),
-                    "seed {seed}, k {k}, 2^{j}, simplex {i}: {v:e}, want {want:e} ({u:e} at scale 1)"
+                    scaled_value_ok(u, v, 2 * j),
+                    "seed {seed}, k {k}, 2^{j}, simplex {i}: {v:e}, want {:e} ({u:e} at scale 1)",
+                    scaled(u, 2 * j)
                 );
             }
             let mut d = s.diagnostics.clone();

@@ -19,6 +19,77 @@ raise). A consumer gets exact values whenever the geometry decides them: a
 simplex whose minimal ball is a face's ball takes that face's value bit for
 bit (`rust/tda-core/src/geometry/cech.rs`, the value rule).
 
+## Alpha and k-fold filtration values
+
+Since 2026-10-17 (report 33 of `research/rust-port-2026-10` in the TopoLab
+workspace) every filtration value of the alpha complex (weighted or not, every
+affine rank) and of the k-fold cover is:
+
+- within 2^-44 relatively (at most 512 ulps) of the exact value the
+  definition gives on the builder's simplices: the squared radius of the
+  power sphere of the simplex's weighted vertices (`r2 + w0 = N / (4 den)`
+  in the closed forms of `rust/tda-core/src/geometry/power_sphere.rs`), or
+  the value a coface copies to a facet that is not Gabriel, the minimum over
+  cofaces and the monotonicity repair applied to those exact values;
+- the nearest double, rounded once, when that value is outside the normal
+  range (subnormals and zero of either sign included), `+Infinity` or
+  `-Infinity` beyond the double range;
+- never NaN.
+
+Simplices whose points have no common orthogonal sphere (affinely dependent
+with inconsistent weights, as three collinear points of weight 0), and
+those all of whose cofaces are such simplices, are not in the alpha complex
+and are left out (the 2D path's triangulation has them where collinear
+points lie on the border of the hull).
+
+How. Each squared radius is computed in double from the closed forms with an
+a-priori error bound (the absolute-value programs of Higham, *Accuracy and
+Stability of Numerical Algorithms*, Lemma 3.3, plus an absolute term for
+underflow); when the bound does not certify 2^-44, in double-double
+(Joldes, Muller, Popescu, *ACM TOMS* 44 (2017), unit 2^-100); when that does
+not either, in exact integer arithmetic with a correctly rounded quotient
+(`rust/tda-core/src/geometry/exact_int.rs`). Every Gabriel test (the sign of
+a power distance) is a double filter with a proved bound, decided exactly
+when the filter cannot. Tiers 1 and 2 return a value only in [2^-1021,
+2^1023), where the relative bound implies that the exact value is in the
+normal range; the exact tier rounds the rest once. The k-fold radii are
+computed from the input points (not the centred ones), scaled by a power of
+two; a value that leaves [2^-1021, 2^1023) in the input's units is computed
+again in those units, so it is not rounded a second time when scaled back.
+
+What it covers. The contract is relative to the builder's triangulation. That
+triangulation is regular for the lifted heights rounded to doubles; on
+near-cospherical input it can differ from the exact Delaunay triangulation,
+and the values are then those of the definition on the triangulation built.
+It does not cover the Delaunay–Čech, Čech, Rips, witness, ellipsoid or other
+builders' values.
+
+Tests. `rust/tda-core/tests/exact_reference/mod.rs` computes the definition
+in rational arithmetic (`num-bigint`, test-only): power spheres by Cramer's
+rule on the Gram system, exact Gabriel tests, the sweep and the repair.
+`rust/tda-core/tests/filtration_accuracy.rs` checks 4,000 power spheres of 1
+to 4 points (uniform, near-flat, far from the origin, lattice, weighted,
+heavy weights, scaled by 2^-600 and 2^500, exactly dependent, clustered)
+and 12 alpha clouds (uniform, a near-flat sheet, far from the origin, a
+lattice subset, FCC, coplanar, collinear weighted, weighted, a thin shell,
+scaled by 2^-600 and 2^500) against it, and its ignored `survey` test
+reports the error distribution on larger inputs.
+`rust/tda-core/tests/subnormal_values.rs` checks the range where the
+contract is the nearest double: 3,000 power spheres at scales 2^-545 to
+2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
+on them, an edge at (1/2 + 2^-56) 2^-1074 (Codex's review), and no NaN on
+400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
+`kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
+subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
+clouds with GUDHI's exact alpha complex.
+`alpha_dcech_fixtures.rs`, `alpha_native_cpp.rs`, `alpha_native_gudhi.rs`,
+`spheres_native.rs` and `geometry_witness_cpp.rs` check every recorded input
+against the reference, and `kfold_exact_reference.rs` the k-fold values.
+Measured worst errors against the correctly rounded exact value: 37 ulps
+(5.3e-15) on 10,000 uniform points, 55 ulps (7.4e-15) on 100,000, 59 ulps
+weighted, 0 on lattices and on the k-fold survey; the filtration order and
+the persistence pairs equal those of the exact values on every corpus input.
+
 ## Persistence and pair identity
 
 The module's `getPersistentPairs` binding (internal, not part of the public

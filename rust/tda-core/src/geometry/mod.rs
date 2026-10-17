@@ -4,8 +4,12 @@
 //! * [`ball`]: the smallest enclosing ball in any dimension (Welzl), from
 //!   `archive/cpp:test/native/spheres_nd.hpp`;
 //! * [`power_sphere`]: the sphere orthogonal to 1 to 4 weighted points in 3D,
-//!   from `archive/cpp:test/native/spheres.hpp`, which the C++ weighted alpha
-//!   and k-fold builders call through the C ABI;
+//!   for the weighted alpha and k-fold builders: ported from
+//!   `archive/cpp:test/native/spheres.hpp`, and since 2026-10-17 closed forms
+//!   with a stated accuracy (squared radius within 2^-44, exact signs) and an
+//!   exact fallback on [`exact_int`] (not operation for operation any more);
+//! * [`exact_int`]: integers of any size and the correctly rounded quotient,
+//!   for that fallback;
 //! * [`nerve`]: clique expansion of a pairwise graph into a nerve, with a
 //!   value rule per candidate, shared by the full Čech complex and (later)
 //!   the ellipsoidal Čech complex;
@@ -38,6 +42,7 @@
 
 pub mod ball;
 pub mod cech;
+pub mod exact_int;
 pub mod kdtree;
 pub mod nerve;
 pub mod power_sphere;

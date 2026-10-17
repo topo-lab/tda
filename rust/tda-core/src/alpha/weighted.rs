@@ -1,6 +1,7 @@
-//! The weighted alpha filtration
-//! (`archive/cpp:test/native/alpha_complex.hpp`'s `alpha_cells`, `regular_1d`
-//! and `filtration_from_cells`, operation for operation).
+//! The weighted alpha filtration (`archive/cpp:test/native/alpha_complex.hpp`'s
+//! `alpha_cells`, `regular_1d` and `filtration_from_cells`, ported operation
+//! for operation; since 2026-10-17 the radii and the Gabriel tests have a
+//! stated accuracy instead, report 33).
 //!
 //! Sweep, per simplex σ by decreasing dimension, and within a dimension in
 //! lexicographic order of the (ascending) vertex tuples:
@@ -14,21 +15,40 @@
 //! ```
 //!
 //! where "τ not Gabriel" means the vertex of σ opposite τ has negative power
-//! distance to τ's orthogonal sphere. The order matters: a facet that is
-//! Gabriel for one coface and not for a later one only takes the later
-//! coface's value. A final ascending repair sweep enforces monotonicity
-//! against rounding, so every face's value is <= every coface's, exactly.
+//! distance to τ's orthogonal sphere. A final ascending repair sweep enforces
+//! monotonicity against rounding, so every face's value is <= every
+//! coface's, exactly.
 //!
-//! "Unassigned" is NaN, as in the C++: a value that overflowed to NaN counts
-//! as unassigned when a later coface or the simplex's own turn comes, and
-//! `std::min`/`std::max` keep their C++ semantics on NaN ([`cpp_min`],
-//! [`cpp_max`]), so NaN values come out where the C++ gave them (and are then
-//! refused by the order, as before).
+//! **Accuracy (since 2026-10-17).** Every squared radius is the power
+//! sphere's ([`crate::geometry::power_sphere`]): within 2^-44 of the exact
+//! value, relatively (the nearest double outside the normal range). Every
+//! Gabriel test is exact: a filter in double with a proved bound, exact
+//! integer arithmetic when it cannot decide. So every value is within 2^-44
+//! of the definition's exact value for the builder's triangulation (the
+//! minimum, the copy and the repair keep that bound), and on a Delaunay
+//! triangulation that value is the alpha value
+//! (`tests/filtration_accuracy.rs`). Until then the radii came from an
+//! elimination on the Gram system, off by up to 3e-5 relatively on
+//! near-flat hull tetrahedra, and the Gabriel tests were in double.
+//!
+//! The sweep takes each tetrahedron's radius and the four Gabriel tests of
+//! its facets from one computation (the signs of the orthogonal centre's
+//! barycentric coordinates), with or without weights; without weights an
+//! edge's test is the sign of `(a - q) . (b - q)` and a vertex is never
+//! attached. Without weights, undecided signs on small integer coordinates
+//! (lattices) are computed exactly in double before the arbitrary-precision
+//! fallback.
+//!
+//! "Unassigned" is NaN, as in the C++, and `std::min`/`std::max` keep their
+//! C++ semantics on NaN ([`cpp_min`], [`cpp_max`]). No value is NaN since
+//! 2026-10-17 (the exact path computes every radius; beyond the double range
+//! it is `+-inf`), so the order's NaN refusal is no longer reached from
+//! here.
 
 use super::faces::{faces_from_cells, Cells};
 use super::frame::affine_frame;
 use super::Filtration;
-use crate::geometry::power_sphere::{sphere as power_sphere_unchecked, Sphere, WeightedPoint};
+use crate::geometry::power_sphere::{alpha_kernels, has_orthogonal_sphere, WeightedPoint};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
@@ -192,6 +212,16 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
     Ok(out)
 }
 
+/// Point `v` of `coords` (`[x, y, z, w]` per point).
+#[inline(always)]
+fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
+    let v = v as usize;
+    WeightedPoint {
+        p: [coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]],
+        w: coords[4 * v + 3],
+    }
+}
+
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
 pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     let mut f = Filtration::default();
@@ -205,94 +235,31 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     let top = tri.rank as usize;
     faces_from_cells(n, &mut tri, &mut f);
 
-    let wpoint = |v: u32| {
-        let v = v as usize;
-        WeightedPoint {
-            p: [coords[4 * v], coords[4 * v + 1], coords[4 * v + 2]],
-            w: coords[4 * v + 3],
-        }
-    };
-    let power_distance = |s: &Sphere, v: u32| {
-        let wp = wpoint(v);
-        let dx = wp.p[0] - s.center[0];
-        let dy = wp.p[1] - s.center[1];
-        let dz = wp.p[2] - s.center[2];
-        dx * dx + dy * dy + dz * dz - s.r2 - wp.w
-    };
-    let sphere_of = |simplices: &[u32], d: usize, i: usize| {
-        let m = d + 1;
-        let mut wps = [WeightedPoint::default(); 4];
-        for j in 0..m {
-            wps[j] = wpoint(simplices[i * m + j]);
-        }
-        power_sphere_unchecked(&wps[..m])
-    };
+    // When simplices are left out, again on what is left, so that no value
+    // depends on a simplex left out (it could have attached a face that
+    // stays); the second pass leaves out nothing more.
+    if sweep_and_repair(&mut f, coords, top) && leave_out_non_nerve(&mut f, coords, top) {
+        sweep_and_repair(&mut f, coords, top);
+    }
+    f
+}
 
+/// The sweep, then the ascending repair (rounding-safe monotonicity).
+/// Returns whether some simplex's own squared radius was `+inf` (the only
+/// way a simplex without an orthogonal sphere gets its value).
+fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
     const UNASSIGNED: f64 = f64::NAN;
     for d in 0..=top {
         let count = f.count(d);
         f.values[d] = vec![UNASSIGNED; count];
     }
 
-    // Spheres are memoized for the dimension being swept (`own`, filled
-    // while its cofaces were swept) and the one below (`lower`). A
-    // top-dimensional simplex is nobody's facet, so it needs no cache.
-    let mut own_sphere: Vec<Sphere> = Vec::new();
-    let mut own_has: Vec<bool> = Vec::new();
-    let mut lower_sphere: Vec<Sphere> = Vec::new();
-    let mut lower_has: Vec<bool> = Vec::new();
-    for d in (0..=top).rev() {
-        let m = d + 1;
-        if d >= 1 {
-            let below = f.count(d - 1);
-            lower_sphere.clear();
-            lower_sphere.resize(below, Sphere::default());
-            lower_has.clear();
-            lower_has.resize(below, false);
-        }
-        let count = f.count(d);
-        let (lower_values, rest) = f.values.split_at_mut(d);
-        let value = &mut rest[0];
-        for i in 0..count {
-            if value[i].is_nan() {
-                if d == top {
-                    value[i] = sphere_of(&f.simplices[d], d, i).r2;
-                } else {
-                    if !own_has[i] {
-                        own_sphere[i] = sphere_of(&f.simplices[d], d, i);
-                        own_has[i] = true;
-                    }
-                    value[i] = own_sphere[i].r2;
-                }
-            }
-            if d == 0 {
-                continue;
-            }
-            let f_i = value[i];
-            let s = &f.simplices[d][i * m..i * m + m];
-            let target_values = &mut lower_values[d - 1];
-            for skip in 0..m {
-                let fj = f.facets[d][i * m + skip] as usize;
-                let target = &mut target_values[fj];
-                if !target.is_nan() {
-                    *target = cpp_min(*target, f_i);
-                } else {
-                    if !lower_has[fj] {
-                        lower_sphere[fj] = sphere_of(&f.simplices[d - 1], d - 1, fj);
-                        lower_has[fj] = true;
-                    }
-                    let gabriel = power_distance(&lower_sphere[fj], s[skip]) >= 0.0;
-                    if !gabriel {
-                        *target = f_i;
-                    }
-                }
-            }
-        }
-        core::mem::swap(&mut own_sphere, &mut lower_sphere);
-        core::mem::swap(&mut own_has, &mut lower_has);
-    }
+    let own_inf = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
+        sweep::<true>(f, coords, top)
+    } else {
+        sweep::<false>(f, coords, top)
+    };
 
-    // Ascending repair sweep (rounding-safe monotonicity).
     for d in 1..=top {
         let m = d + 1;
         let (lower, rest) = f.values.split_at_mut(d);
@@ -305,7 +272,187 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
             }
         }
     }
-    f
+    own_inf
+}
+
+/// Leaves out the simplices of the triangulation that are not in the alpha
+/// complex (the nerve of the balls clipped to the power cells): those whose
+/// points have no common orthogonal sphere (affinely dependent with
+/// inconsistent weights, valued `+inf`: no point has the same power to all
+/// of them, so their cells share none), and then, from the top dimension
+/// down, every simplex all of whose cofaces were left out. The 2D path's
+/// triangulation has zero-area triangles on the border of the hull where
+/// three or more points are collinear: such a triangle abc (b between a and
+/// c) and its edge ac are not in the nerve (b's cell separates a's from
+/// c's), and GUDHI's exact alpha complex does not list them
+/// (`tests/alpha_coplanar_gudhi.rs`). A superset of points without an
+/// orthogonal sphere has none either, so the result is closed. Every such
+/// simplex is valued `+inf` (its own radius, and its cofaces have no sphere
+/// either), so the values select the candidates. Returns whether any was
+/// left out (the caller then sweeps again).
+fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+    // Candidates first, without allocating: a +inf value is rare.
+    let mut left_out: Vec<(usize, usize)> = Vec::new();
+    for d in 1..=top {
+        let m = d + 1;
+        for (i, &v) in f.values[d].iter().enumerate() {
+            if v == f64::INFINITY {
+                let wps: Vec<WeightedPoint> = f.simplices[d][i * m..i * m + m]
+                    .iter()
+                    .map(|&v| point_of(coords, v))
+                    .collect();
+                if !has_orthogonal_sphere(&wps) {
+                    left_out.push((d, i));
+                }
+            }
+        }
+    }
+    if left_out.is_empty() {
+        return false;
+    }
+    let mut keep: [Vec<bool>; 4] = Default::default();
+    for d in 0..=top {
+        keep[d] = vec![true; f.count(d)];
+    }
+    for &(d, i) in &left_out {
+        keep[d][i] = false;
+    }
+    for d in (2..=top).rev() {
+        let m = d + 1;
+        let mut cofaces = vec![(0u32, 0u32); f.count(d - 1)];
+        for i in 0..f.count(d) {
+            for skip in 0..m {
+                let c = &mut cofaces[f.facets[d][i * m + skip] as usize];
+                c.0 += 1;
+                c.1 += keep[d][i] as u32;
+            }
+        }
+        for (j, &(all, kept)) in cofaces.iter().enumerate() {
+            if all > 0 && kept == 0 {
+                keep[d - 1][j] = false;
+            }
+        }
+    }
+    // Compact, keeping the lexicographic order, and renumber the facets.
+    let mut new_index: [Vec<u32>; 4] = Default::default();
+    for d in 0..=top {
+        let m = d + 1;
+        let mut next = 0u32;
+        new_index[d] = keep[d]
+            .iter()
+            .map(|&k| {
+                let id = next;
+                next += k as u32;
+                if k {
+                    id
+                } else {
+                    u32::MAX
+                }
+            })
+            .collect();
+        let mut w = 0usize;
+        for i in 0..f.count(d) {
+            if !keep[d][i] {
+                continue;
+            }
+            f.simplices[d].copy_within(i * m..i * m + m, w * m);
+            f.values[d][w] = f.values[d][i];
+            if d > 0 {
+                for skip in 0..m {
+                    let old = f.facets[d][i * m + skip] as usize;
+                    let new = new_index[d - 1][old];
+                    debug_assert_ne!(new, u32::MAX, "a kept simplex has a left-out facet");
+                    f.facets[d][w * m + skip] = new;
+                }
+            }
+            w += 1;
+        }
+        f.simplices[d].truncate(w * m);
+        f.values[d].truncate(w);
+        if d > 0 {
+            f.facets[d].truncate(w * m);
+        }
+    }
+    true
+}
+
+/// The sweep: a tetrahedron's squared radius and the Gabriel tests of its
+/// facets come from one computation ([`alpha_kernels::tetrahedron`]); a
+/// triangle's and an edge's own radius are computed at their turn when they
+/// are still unassigned; an edge's Gabriel test in a triangle and a
+/// vertex's in an edge are exact signs ([`alpha_kernels::edge_side`],
+/// [`alpha_kernels::vertex_side`]). Without weights a vertex is never
+/// attached (its power distance to another vertex is a squared distance).
+///
+/// `W`: whether some weight is nonzero (`false` leaves the weight terms
+/// out).
+fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+    let wpoint = |v: u32| point_of(coords, v);
+    let mut own_inf = false;
+    for d in (0..=top).rev() {
+        let m = d + 1;
+        let count = f.count(d);
+        let (lower_values, rest) = f.values.split_at_mut(d);
+        let value = &mut rest[0];
+        let simplices = &f.simplices[d];
+        for i in 0..count {
+            let s = &simplices[i * m..i * m + m];
+            let mut sides = [1i32; 4];
+            if d == 3 {
+                let wps = [wpoint(s[0]), wpoint(s[1]), wpoint(s[2]), wpoint(s[3])];
+                let (r2, sd) = alpha_kernels::tetrahedron::<W>(&wps);
+                if value[i].is_nan() {
+                    value[i] = r2;
+                }
+                own_inf |= r2 == f64::INFINITY;
+                sides = sd;
+            } else if value[i].is_nan() {
+                value[i] = match d {
+                    2 => {
+                        alpha_kernels::triangle_r2::<W>(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])])
+                    }
+                    1 => alpha_kernels::edge_r2::<W>(&[wpoint(s[0]), wpoint(s[1])]),
+                    // A vertex's own value is -w (-0 for w = 0).
+                    _ => -coords[4 * s[0] as usize + 3],
+                };
+                own_inf |= value[i] == f64::INFINITY;
+            }
+            if d == 0 {
+                continue;
+            }
+            let f_i = value[i];
+            let target_values = &mut lower_values[d - 1];
+            for skip in 0..m {
+                let fj = f.facets[d][i * m + skip] as usize;
+                let target = &mut target_values[fj];
+                if !target.is_nan() {
+                    *target = cpp_min(*target, f_i);
+                    continue;
+                }
+                let side = match d {
+                    3 => sides[skip],
+                    2 => {
+                        let (a, b) = match skip {
+                            0 => (s[1], s[2]),
+                            1 => (s[0], s[2]),
+                            _ => (s[0], s[1]),
+                        };
+                        alpha_kernels::edge_side::<W>(&wpoint(a), &wpoint(b), &wpoint(s[skip]))
+                    }
+                    _ if W => {
+                        let a = if skip == 0 { s[1] } else { s[0] };
+                        alpha_kernels::vertex_side(&wpoint(a), &wpoint(s[skip]))
+                    }
+                    _ => 1,
+                };
+                if side < 0 {
+                    // Not Gabriel: attached by this coface.
+                    *target = f_i;
+                }
+            }
+        }
+    }
+    own_inf
 }
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.

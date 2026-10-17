@@ -16,7 +16,10 @@
 //!   `archive/cpp:test/native/record_alpha_family.cpp` in
 //!   `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines; the
 //!   recorder checked both C++ forms against the frozen copy of that test
-//!   first). The Rust must give the same bits.
+//!   first). The Rust gave the same bits until 2026-10-17; since the power
+//!   sphere's accuracy contract (report 33) 24 of the 32 lines were
+//!   re-recorded deliberately (`# before` keeps the C++'s), and every
+//!   squared radius is checked against the exact reference instead.
 //!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
@@ -25,12 +28,20 @@
 //! which this file checks.
 
 mod alpha_native_common;
+mod exact_reference;
 
 use alpha_native_common::*;
 use tda_core::geometry::ball::min_enclosing_ball;
 use tda_core::geometry::power_sphere::{power_sphere, Sphere, WeightedPoint};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv");
+
+/// The `psphere` lines re-recorded on 2026-10-17 (report 33): the power
+/// sphere is no longer the C++'s elimination; its squared radius is within
+/// 2^-44 of the exact one ([`power_spheres_are_within_the_contract`]) and its
+/// centre is the closed form's. Each new line follows the C++'s, kept as a
+/// `# before` comment.
+const DELIBERATE_PSPHERE_LINES: usize = 24;
 
 fn meb(points: &[[f64; 3]]) -> ([f64; 3], f64) {
     let flat: Vec<f64> = points.iter().flatten().copied().collect();
@@ -266,16 +277,10 @@ fn power_sphere_refuses_no_point() {
 
 // ---- archive/cpp:test/native/test_power_sphere_fast.cpp, recorded -----------------------------------
 
-#[test]
-fn power_spheres_are_the_recorded_cpp_bits() {
-    let recorded: Vec<Vec<&str>> = rows(FIXTURE)
-        .into_iter()
-        .filter(|r| r[0] == "psphere")
-        .collect();
-    assert_eq!(recorded.len(), 32);
-    let mut in_h: Vec<Fnv> = (0..32).map(|_| Fnv::new()).collect();
-    let mut out_h: Vec<Fnv> = (0..32).map(|_| Fnv::new()).collect();
-    let mut counts = [0usize; 32];
+/// The 60,000 inputs of `archive/cpp:test/native/test_power_sphere_fast.cpp`
+/// as `(count, kind, points)`.
+fn psphere_trials() -> Vec<(usize, usize, Vec<WeightedPoint>)> {
+    let mut out = Vec::with_capacity(60000);
     let mut rng = Mt64::new(20261005);
     for trial in 0..60000usize {
         let count = 1 + trial % 4;
@@ -325,6 +330,17 @@ fn power_spheres_are_the_recorded_cpp_bits() {
                 }
             }
         }
+        out.push((count, kind, w));
+    }
+    out
+}
+
+/// `(inputs digest, outputs digest, count)` per `(count - 1) * 8 + kind`.
+fn psphere_digests() -> Vec<(u64, u64, usize)> {
+    let mut in_h: Vec<Fnv> = (0..32).map(|_| Fnv::new()).collect();
+    let mut out_h: Vec<Fnv> = (0..32).map(|_| Fnv::new()).collect();
+    let mut counts = [0usize; 32];
+    for (count, kind, w) in psphere_trials() {
         let s = ps(&w);
         let b = (count - 1) * 8 + kind;
         for q in &w {
@@ -339,20 +355,70 @@ fn power_spheres_are_the_recorded_cpp_bits() {
         out_h[b].f64(s.r2);
         counts[b] += 1;
     }
+    (0..32)
+        .map(|b| (in_h[b].0, out_h[b].0, counts[b]))
+        .collect()
+}
+
+#[test]
+fn power_spheres_are_the_recorded_cpp_bits() {
+    let recorded: Vec<Vec<&str>> = rows(FIXTURE)
+        .into_iter()
+        .filter(|r| r[0] == "psphere")
+        .collect();
+    assert_eq!(recorded.len(), 32);
+    let digests = psphere_digests();
     for r in &recorded {
         let count: usize = r[1].parse().unwrap();
         let kind: usize = r[2].parse().unwrap();
-        let b = (count - 1) * 8 + kind;
-        assert_eq!(counts[b], r[3].parse::<usize>().unwrap());
+        let (in_h, out_h, n) = digests[(count - 1) * 8 + kind];
+        assert_eq!(n, r[3].parse::<usize>().unwrap());
         assert_eq!(
-            in_h[b].0,
+            in_h,
             hex64(r[4]),
             "count {count} kind {kind}: the input generator drifted"
         );
         assert_eq!(
-            out_h[b].0,
+            out_h,
             hex64(r[5]),
             "count {count} kind {kind}: the power spheres differ"
         );
+    }
+    assert_eq!(
+        FIXTURE
+            .lines()
+            .filter(|l| l.starts_with("# before psphere"))
+            .count(),
+        DELIBERATE_PSPHERE_LINES
+    );
+}
+
+/// The evidence of the re-record: every squared radius of the 60,000 inputs
+/// within the contract of the exact reference.
+#[test]
+fn power_spheres_are_within_the_contract() {
+    for (count, kind, w) in psphere_trials() {
+        let rows: Vec<[f64; 4]> = w.iter().map(|q| [q.p[0], q.p[1], q.p[2], q.w]).collect();
+        let exact = exact_reference::squared_radius(&rows);
+        let got = ps(&w).r2;
+        assert!(
+            exact_reference::within_contract(&exact, got),
+            "count {count} kind {kind}: {got:e}, exact {:e}",
+            exact.round()
+        );
+    }
+}
+
+/// Prints the `psphere` lines as the Rust computes them now (for the
+/// deliberate re-record of 2026-10-17).
+#[test]
+#[ignore = "re-record helper: prints the psphere lines"]
+fn print_psphere_lines() {
+    let digests = psphere_digests();
+    for count in 1..=4 {
+        for kind in 0..8 {
+            let (in_h, out_h, n) = digests[(count - 1) * 8 + kind];
+            println!("psphere\t{count}\t{kind}\t{n}\t{in_h:016x}\t{out_h:016x}");
+        }
     }
 }

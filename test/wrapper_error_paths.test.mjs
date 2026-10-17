@@ -69,11 +69,19 @@ const REFUSED = [
     'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
   ['C++ std::invalid_argument: a zigzag that removes a cell not in the complex', () => tda.zigzagPersistence(removesUnknown()),
     'zigzag: operation 1 removes cell 3, which is not in the complex'],
-  ['C++ std::domain_error: alpha weights beyond the range of a double', () => tda.alphaComplex(sixPoints, { weights: hugeWeights }),
-    'weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order'],
-  ['C++ std::domain_error, through xPersistence', () => tda.alphaPersistence(sixPoints, { weights: hugeWeights }),
-    'weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order'],
 ];
+
+// Until 2026-10-17 the weighted alpha builder refused weights beyond the
+// range of a double ("N filtration value(s) are NaN"); since the power
+// sphere's accuracy contract (research/rust-port-2026-10, report 33) it
+// computes those values (+-Infinity beyond the range), so that refusal is
+// gone from these lists and is checked as a result instead.
+test('E1: huge alpha weights are computed, not refused', () => {
+  const values = tda.alphaComplex(sixPoints, { weights: hugeWeights }).filtrations;
+  assert.ok(values.length > 0 && values.every((v) => !Number.isNaN(v)));
+  assert.ok(values.includes(Infinity));
+  assert.ok(tda.alphaPersistence(sixPoints, { weights: hugeWeights }).pairs.length > 0);
+});
 
 test('E1: an input the engine refuses is a RangeError with the engine\'s own message, no prefix', () => {
   for (const [what, run, message] of REFUSED) {
@@ -116,7 +124,6 @@ const FAILING = [
   [() => tda.persistence(notClosed), { name: 'RangeError', message: REFUSED[0][2] }],
   [() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: REFUSED[1][2] }],
   [() => tda.zigzagPersistence(removesUnknown()), { name: 'RangeError', message: REFUSED[3][2] }],
-  [() => tda.alphaComplex(sixPoints, { weights: hugeWeights }), { name: 'RangeError', message: REFUSED[4][2] }],
 ];
 
 test('E3: call() hands on the very error the module threw', () => {

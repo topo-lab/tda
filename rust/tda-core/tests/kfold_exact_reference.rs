@@ -62,6 +62,8 @@
 //! so overlapping tetrahedra with compensating holes passed:
 //! `overlapping_tetrahedra_are_rejected`.)
 
+mod exact_reference;
+
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use tda_core::kfold::{kfold_cover_complex_3d, KFoldCover};
@@ -1320,14 +1322,89 @@ fn lattice_subsets_are_refused_or_the_definitions_mosaic() {
     println!("answered by k: {answered:?}");
 }
 
-/// The largest distance of a value from the double nearest to its `R_k` on
-/// the corpus, measured 2026-10-16: 33,010 ulps (relative 4.8e-12), the edge
-/// [4, 14] of `8^3 subset 32 seed 15` at k = 1, valued 98.7500000004691 where
-/// `R_1 = 395/4`. The radius of an interval maximum is the power sphere of
-/// its `A_on` solved in double (`geometry::power_sphere`); on these lattices
-/// that tetrahedron is often thin with a large circumsphere, and the
-/// elimination loses digits in proportion.
-const CORPUS_MAX_ULPS: u64 = 33_010;
+/// The largest distance allowed between a value and the double nearest to
+/// its `R_k` on the corpus: the power sphere's accuracy contract (relative
+/// `2^-44`, at most 512 ulps; report 33). Measured on 2026-10-16, before
+/// that contract: 33,010 ulps (relative 4.8e-12), the edge [4, 14] of `8^3
+/// subset 32 seed 15` at k = 1, valued 98.7500000004691 where `R_1 = 395/4`
+/// (the Gram-system elimination of the power sphere lost digits on thin
+/// tetrahedra).
+const CORPUS_MAX_ULPS: u64 = 512;
+
+/// `R_k` of every simplex of `built` in the input's units (`None` when the
+/// sphere program is infeasible), as in [`compare_built`].
+fn reference_radii(cloud: &Cloud, k: usize, built: &KFoldCover) -> Vec<Option<Frac>> {
+    let p = &cloud.pts;
+    let spheres = candidate_spheres(p);
+    let mask: Vec<u128> = built
+        .mosaic_vertices
+        .chunks(k)
+        .map(|q| q.iter().fold(0u128, |m, &i| m | 1 << i))
+        .collect();
+    (0..built.len())
+        .map(|s| {
+            let v = &built.vertices[built.offsets[s] as usize..built.offsets[s + 1] as usize];
+            let (i, u) = v.iter().fold((u128::MAX, 0u128), |(i, u), &x| {
+                (i & mask[x as usize], u | mask[x as usize])
+            });
+            radius(&spheres, i, u).map(|r| {
+                Frac::new(
+                    r.num,
+                    mul(r.den as i128, 1i128 << (2 * cloud.shift)) as u128,
+                )
+            })
+        })
+        .collect()
+}
+
+/// The cases of the k = 1 and k = 2 tests scaled by `2^-t` so that their
+/// values fall in the subnormal range (or round to 0): the same mosaic, and
+/// every value whose unit-scale value is the nearest double of `R_k` is the
+/// nearest double of `R_k 2^-2t` (rounded once; report 33 and Codex's review
+/// of c757fd1a, where the builder rounded twice).
+#[test]
+#[allow(clippy::needless_range_loop)]
+fn scaled_into_the_subnormal_range_values_are_the_nearest_doubles() {
+    use num_bigint::BigInt;
+    let mut cases: Vec<(&str, Vec<f64>, usize)> =
+        named_k1().into_iter().map(|(n, p)| (n, p, 1)).collect();
+    cases.push(("circle + apexes", circle_with_apexes(), 2));
+    let (mut checked, mut subnormal) = (0usize, 0usize);
+    for (name, pts, k) in cases {
+        let cloud = integer_cloud(&pts);
+        let unit = kfold_cover_complex_3d(&pts, k as i32, f64::INFINITY, 3).unwrap();
+        let radii = reference_radii(&cloud, k, &unit);
+        for t in [508u32, 512, 515, 518, 521, 524, 527, 530, 534, 538] {
+            let c = (0..t).fold(1.0f64, |x, _| x * 0.5);
+            let scaled: Vec<f64> = pts.iter().map(|x| x * c).collect();
+            let b = kfold_cover_complex_3d(&scaled, k as i32, f64::INFINITY, 3).unwrap();
+            assert_eq!(
+                (&b.mosaic_vertices, &b.vertices, &b.offsets),
+                (&unit.mosaic_vertices, &unit.vertices, &unit.offsets),
+                "{name} k={k} 2^-{t}: another complex"
+            );
+            for s in 0..unit.len() {
+                let Some(r) = radii[s] else { continue };
+                if unit.values[s].is_infinite() || unit.values[s] != round_frac(r).0 {
+                    continue;
+                }
+                let want = exact_reference::round_frac(
+                    &BigInt::from(r.num),
+                    &(BigInt::from(r.den) << (2 * t as usize)),
+                );
+                subnormal += (want != 0.0 && want < f64::MIN_POSITIVE) as usize;
+                checked += 1;
+                // (A zero of either sign: the vertices are -0, R_k = 0.)
+                assert!(
+                    b.values[s].to_bits() == want.to_bits() || (want == 0.0 && b.values[s] == 0.0),
+                    "{name} k={k} 2^-{t}: simplex {s} is {:e}, R_k 2^-2t rounds to {want:e}",
+                    b.values[s]
+                );
+            }
+        }
+    }
+    assert!(subnormal > 200, "{subnormal} subnormal values of {checked}");
+}
 
 #[test]
 #[ignore = "survey: prints the comparison on a larger corpus (SEEDS, default 40)"]

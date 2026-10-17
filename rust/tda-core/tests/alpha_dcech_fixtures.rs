@@ -37,11 +37,35 @@
 //! (`exact_affine_rank`, exact predicates), the recording being the C++'s
 //! "(unexpected)" refusal or another filtration. The fixture is unchanged.
 //!
+//! **Deliberate re-record (2026-10-17, report 33).** The C++ power sphere
+//! solved the Gram system by elimination and its Gabriel tests were plain
+//! doubles; the alpha values carried that error (up to 3e-5 relatively on
+//! near-flat hull tetrahedra of uniform clouds, more on near-flat input).
+//! Since the power sphere's accuracy contract the alpha rows whose outcome
+//! changed were re-recorded from the Rust ([`DELIBERATE_ALPHA_ROWS`] of
+//! them): each new line follows its old one, kept as a `# before` comment.
+//! The evidence is checked here, live: every value of every alpha case is
+//! within the contract of the exact reference (`tests/exact_reference/`,
+//! the definition's sweep in exact arithmetic on the builder's simplices,
+//! then the builder's repair). The rank-fixed cases keep their C++ lines.
+//!
+//! **Second deliberate re-record (2026-10-17, report 33, after Codex's
+//! review of c757fd1a).** 41 alpha rows changed again, each keeping the
+//! line before it as one more `# before` comment: 28 coplanar clouds (kind
+//! 5) and 2 lattice subsets (kind 2) where the 2D path's zero-area border
+//! triangles and their long edges, valued `+inf`, are now left out (they
+//! are not in the alpha complex; `tests/alpha_coplanar_gudhi.rs`), and 11
+//! clouds at extreme scales (kind 8) with values in [2^-1022, 2^-1021) or
+//! [2^1023, max]: tiers 1 and 2 no longer return those, and the exact tier
+//! rounds them once. Same evidence, checked live.
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
 //! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
 //! which this file checks.
+
+mod exact_reference;
 
 use std::collections::HashMap;
 
@@ -58,6 +82,17 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
     ("alpha", &[230, 292, 468, 570, 774, 887, 995, 1097, 1284]),
     ("dcech", &[206, 469, 798, 847, 946, 1111, 1145, 1177]),
 ];
+
+/// The alpha lines re-recorded on 2026-10-17 (see the module
+/// documentation): every `# before alpha` line of the fixture.
+const DELIBERATE_ALPHA_ROWS: usize = 1330;
+
+/// Alpha cases whose exact sweep is not monotone, so that the repair raises
+/// exact values: the builder's triangulation is not the regular
+/// triangulation of the input there (near-cospherical, near-degenerate and
+/// coplanar clouds; report 33, open risk). 180 before the second
+/// re-record of 2026-10-17 (one case fewer since).
+const ALPHA_CASES_REPAIRED: usize = 179;
 
 fn rank_fixed(family: &str, case: usize) -> bool {
     RANK_FIXED
@@ -628,7 +663,7 @@ fn oracle() -> HashMap<(String, usize), (usize, String, String)> {
 fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
     let want = oracle();
     let mut u = Rng(0xa1fa_0f1c5);
-    let (mut cases, mut differ, mut fixed) = (0, Vec::new(), 0);
+    let (mut cases, mut differ, mut fixed, mut repaired) = (0, Vec::new(), 0, 0);
     for case in 0.. {
         let Some((kind, input, rest)) = want.get(&("alpha".to_string(), case)) else {
             break;
@@ -645,6 +680,27 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
             Ok((Bulk { filtration, order }, 0, 0))
         });
         let dimension = built.as_ref().ok().map(|b| b.0.filtration.dimension);
+        if let Ok((b, _, _)) = &built {
+            let f = &b.filtration;
+            let cx = exact_reference::Complex {
+                top: f.dimension as usize,
+                simplices: [
+                    &f.simplices[0],
+                    &f.simplices[1],
+                    &f.simplices[2],
+                    &f.simplices[3],
+                ],
+                facets: [&f.facets[0], &f.facets[1], &f.facets[2], &f.facets[3]],
+            };
+            match exact_reference::check_alpha_values(
+                &coords,
+                &cx,
+                [&f.values[0], &f.values[1], &f.values[2], &f.values[3]],
+            ) {
+                Ok(r) => repaired += (r > 0) as usize,
+                Err(e) => differ.push(format!("alpha case {case}: exact reference: {e}")),
+            }
+        }
         let got = outcome(built, case);
         if rank_fixed("alpha", case) {
             assert_ne!(
@@ -662,6 +718,14 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
     }
     assert_eq!(cases, 1700);
     assert_eq!(fixed, 9);
+    let text = include_str!("fixtures/alpha_dcech/cpp_oracle.tsv");
+    assert_eq!(
+        text.lines()
+            .filter(|l| l.starts_with("# before alpha "))
+            .count(),
+        DELIBERATE_ALPHA_ROWS
+    );
+    assert_eq!(repaired, ALPHA_CASES_REPAIRED);
     assert!(
         differ.is_empty(),
         "{} of {cases} differ:\n{}",
@@ -731,4 +795,50 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
         differ.len(),
         differ.join("\n")
     );
+}
+
+/// Prints the alpha outcomes in the fixture's format (for a deliberate
+/// re-record) and checks every value against the exact reference.
+#[test]
+#[ignore = "re-record helper: prints the alpha lines"]
+fn print_alpha_outcomes() {
+    let want = oracle();
+    let mut u = Rng(0xa1fa_0f1c5);
+    for case in 0.. {
+        let Some((kind, input, _)) = want.get(&("alpha".to_string(), case)) else {
+            break;
+        };
+        let (coords, max_value) = alpha_input(&mut u, *kind);
+        if let Ok(dir) = std::env::var("DUMP_ALPHA_CASES") {
+            let bytes: Vec<u8> = coords.iter().flat_map(|x| x.to_le_bytes()).collect();
+            std::fs::write(format!("{dir}/alpha_case_{case}.bin"), bytes).unwrap();
+        }
+        let built = weighted_alpha_filtration(&coords).and_then(|filtration| {
+            let order = filtration_order(&filtration, max_value, 3)?;
+            Ok((Bulk { filtration, order }, 0, 0))
+        });
+        if let Ok((b, _, _)) = &built {
+            let f = &b.filtration;
+            let cx = exact_reference::Complex {
+                top: f.dimension as usize,
+                simplices: [
+                    &f.simplices[0],
+                    &f.simplices[1],
+                    &f.simplices[2],
+                    &f.simplices[3],
+                ],
+                facets: [&f.facets[0], &f.facets[1], &f.facets[2], &f.facets[3]],
+            };
+            match exact_reference::check_alpha_values(
+                &coords,
+                &cx,
+                [&f.values[0], &f.values[1], &f.values[2], &f.values[3]],
+            ) {
+                Err(e) => println!("EXACT case {case}: {e}"),
+                Ok(0) => {}
+                Ok(r) => println!("REPAIRED case {case}: {r}"),
+            }
+        }
+        println!("alpha {case} {kind} {input} {}", outcome(built, case));
+    }
 }

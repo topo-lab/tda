@@ -11,35 +11,49 @@ pub fn uniform(n: usize) -> Vec<f64> {
         .collect()
 }
 
+/// The input of size `n` (4 to 64) and family `family` (0 to 4).
+pub fn input(n: usize, family: usize) -> Vec<f64> {
+    let mut c = uniform(n);
+    for i in 0..n {
+        match family {
+            1 => {
+                // Exactly cospherical integer cube corners, including repeats.
+                c[4 * i] = (i & 1) as f64;
+                c[4 * i + 1] = ((i >> 1) & 1) as f64;
+                c[4 * i + 2] = ((i >> 2) & 1) as f64;
+                c[4 * i + 3] = 0.0;
+            }
+            2 => c[4 * i + 2] = 0.0,
+            3 if i % 3 == 0 && i > 0 => {
+                for d in 0..3 {
+                    c[4 * i + d] = c[4 * (i - 1) + d];
+                }
+            }
+            4 => {
+                c[4 * i + 1] = 0.0;
+                c[4 * i + 2] = 0.0;
+            }
+            _ => {}
+        }
+    }
+    c
+}
+
+/// Every input of the snapshot.
+#[allow(dead_code)]
+pub fn alpha_inputs() -> Vec<Vec<f64>> {
+    (4..=64)
+        .flat_map(|n| (0..5).map(move |family| input(n, family)))
+        .collect()
+}
+
 pub fn snapshot() -> String {
     use std::fmt::Write;
     use tda_core::triangulation::{regular_triangulation_3d, Options3};
     let mut out = String::new();
     for n in 4..=64 {
         for family in 0..5 {
-            let mut c = uniform(n);
-            for i in 0..n {
-                match family {
-                    1 => {
-                        // Exactly cospherical integer cube corners, including repeats.
-                        c[4 * i] = (i & 1) as f64;
-                        c[4 * i + 1] = ((i >> 1) & 1) as f64;
-                        c[4 * i + 2] = ((i >> 2) & 1) as f64;
-                        c[4 * i + 3] = 0.0;
-                    }
-                    2 => c[4 * i + 2] = 0.0,
-                    3 if i % 3 == 0 && i > 0 => {
-                        for d in 0..3 {
-                            c[4 * i + d] = c[4 * (i - 1) + d];
-                        }
-                    }
-                    4 => {
-                        c[4 * i + 1] = 0.0;
-                        c[4 * i + 2] = 0.0;
-                    }
-                    _ => {}
-                }
-            }
+            let c = input(n, family);
             for deterministic_order in [false, true] {
                 let r = regular_triangulation_3d(
                     &c,

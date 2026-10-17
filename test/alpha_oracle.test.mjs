@@ -61,7 +61,9 @@
  * non-finite VALUES from finite input: +Infinity orders like any value; NaN
  * has no order (the old path ran it through std::stable_sort with a
  * comparator that is then not a strict weak order: undefined behaviour) and
- * is refused on every path . oracle (inf), this file (NaN) F17 builder errors
+ * was refused on every path; since 2026-10-17 the power sphere computes
+ * every value (report 33), so no value is NaN and those inputs are
+ * computed ......................... oracle (inf), this file (NaN) F17 builder errors
  * (Geogram returning no tetrahedra) keep the engine's text on every path
  * ........................................... oracle, native (unreachable
  * since the Rust triangulation of 2026-10-15, whose exact predicates do not
@@ -498,15 +500,22 @@ describe('weighted alpha against the recorded oracle', () => {
     assert.deepEqual(Object.keys(oracle.fieldErrors).map(Number).filter((f) => INVALID_FIELDS.includes(f)).sort(), [...INVALID_FIELDS].sort());
   });
 
-  test('F16: a filtration with NaN values is refused on every path', () => {
+  test('F16: the inputs whose values were NaN are computed (since 2026-10-17)', () => {
+    // Until 2026-10-17 huge weights made the power sphere's arithmetic
+    // overflow to NaN and every path refused the complex ("N filtration
+    // value(s) are NaN"). The power sphere now falls back to exact
+    // arithmetic (research/rust-port-2026-10, report 33): no value is NaN,
+    // a squared radius beyond the double range is +-Infinity (the nearest
+    // double), and the complex is returned.
     for (const c of nanValueCases()) {
-      const expected = { name: 'RangeError', message: /^weighted alpha complex: \d+ filtration value\(s\) are NaN/ };
       const opts = optionsOf(c.points);
-      assert.throws(() => alphaComplex(cloudOf(c.points), opts), expected);
-      assert.throws(() => alphaPersistence(cloudOf(c.points), opts), expected);
-      assert.throws(() => alphaPersistence(cloudOf(c.points), { ...opts, complex: true }), expected);
-      assert.match(errorMessage(raw, () => raw.weightedAlphaComplexFlat(Float64Array.from(coordsOf(c.points)), 0)), expected.message);
-      report.cases[c.name] = { refused: errorMessage(raw, () => alphaPersistence(cloudOf(c.points), opts)) };
+      const cx = alphaComplex(cloudOf(c.points), opts);
+      assert.ok(cx.filtrations.length > 0, c.name);
+      assert.ok(cx.filtrations.every((v) => !Number.isNaN(v)), `${c.name}: no NaN`);
+      assertDocumentedOrder(cx, c.name);
+      const p = alphaPersistence(cloudOf(c.points), { ...opts, complex: true });
+      assert.ok(p.complex.filtrations.every((v) => !Number.isNaN(v)), `${c.name}: no NaN in alphaPersistence's complex`);
+      report.cases[c.name] = { computed: cx.filtrations.length };
     }
   });
 

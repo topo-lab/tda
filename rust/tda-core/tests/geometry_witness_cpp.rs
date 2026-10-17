@@ -48,6 +48,8 @@
 // (index loops), and `!(a < 0.5)` is the C++ test's NaN-inclusive test.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
+mod exact_reference;
+
 use std::collections::HashMap;
 
 use tda_core::geometry::kdtree::{KdTree, Neighbor};
@@ -56,6 +58,17 @@ use tda_core::geometry::sampling::{choose_n_farthest_points, nearest_landmark_ta
 use tda_core::geometry::witness::{witness_complex, WitnessComplex};
 use tda_core::geometry::{ball, cech};
 use tda_core::Error;
+
+/// Section E lines re-recorded on 2026-10-17 (report 33): the power sphere's
+/// squared radius now has the accuracy contract
+/// ([`e_power_spheres_are_within_the_contract`]) and its centre is the closed
+/// form's, so the digests of the C++'s elimination changed; each new line
+/// follows the C++'s, kept as a `# before` comment. Five more (205, 565,
+/// 1466, 3698, 3986) changed again the same day, the line before kept as
+/// one more `# before`: their squared radii (9.2e307 to 1.7e308) are at or
+/// above 2^1023, which tiers 1 and 2 no longer return; the exact tier
+/// rounds them once, and gives the exact centre.
+const E_DELIBERATE_LINES: usize = 2794;
 
 const DIR: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -663,13 +676,12 @@ fn d_simplex_ball_same_bits_as_the_cpp() {
     compare("D", &rec, &got, inputs);
 }
 
-#[test]
-fn e_power_sphere_same_bits_as_the_cpp() {
-    let lines = read("differential.txt");
-    let rec = section(&lines, "E");
+/// The 4,000 inputs of section E (the recorder's generator) and their
+/// digest.
+fn e_trials() -> (Vec<Vec<WeightedPoint>>, Fnv) {
+    let mut trials = Vec::new();
     let mut u = Rng(31337);
     let mut inputs = Fnv::new();
-    let mut got = Vec::new();
     for trial in 0..4000usize {
         let count = 1 + trial % 4;
         let kind = (trial / 4) % 9;
@@ -748,11 +760,59 @@ fn e_power_sphere_same_bits_as_the_cpp() {
             }
             inputs.f64(w);
         }
-        let s = power_sphere(&wp[..count]).expect("1 to 4 points");
-        got.push(ball_digest(s.r2, &s.center));
+        trials.push(wp[..count].to_vec());
     }
+    (trials, inputs)
+}
+
+#[test]
+fn e_power_sphere_same_bits_as_the_cpp() {
+    let lines = read("differential.txt");
+    let rec = section(&lines, "E");
+    let (trials, inputs) = e_trials();
+    let got: Vec<String> = trials
+        .iter()
+        .map(|wp| {
+            let s = power_sphere(wp).expect("1 to 4 points");
+            ball_digest(s.r2, &s.center)
+        })
+        .collect();
     assert!(power_sphere(&[]).is_err());
     compare("E", &rec, &got, inputs);
+    let text = std::fs::read_to_string(format!("{DIR}differential.txt")).unwrap();
+    assert_eq!(
+        text.lines()
+            .filter(|l| l.starts_with("# before E "))
+            .count(),
+        E_DELIBERATE_LINES
+    );
+}
+
+/// The evidence of the re-record of section E: every squared radius of the
+/// 4,000 inputs within the contract of the exact reference.
+#[test]
+fn e_power_spheres_are_within_the_contract() {
+    for (t, wp) in e_trials().0.iter().enumerate() {
+        let rows: Vec<[f64; 4]> = wp.iter().map(|q| [q.p[0], q.p[1], q.p[2], q.w]).collect();
+        let exact = exact_reference::squared_radius(&rows);
+        let got = power_sphere(wp).unwrap().r2;
+        assert!(
+            exact_reference::within_contract(&exact, got),
+            "trial {t}: {got:e}, exact {:e}",
+            exact.round()
+        );
+    }
+}
+
+/// Prints section E as the Rust computes it now (for the deliberate
+/// re-record of 2026-10-17).
+#[test]
+#[ignore = "re-record helper: prints section E"]
+fn print_e_lines() {
+    for (t, wp) in e_trials().0.iter().enumerate() {
+        let s = power_sphere(wp).unwrap();
+        println!("E {t} {}", ball_digest(s.r2, &s.center));
+    }
 }
 
 #[test]
