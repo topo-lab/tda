@@ -1,3 +1,5 @@
+//! Gemini review re-record: diagnostic counts only; full native outputs compared
+//! with d288ebf2 after zeroing only exact_sign_fallbacks and clamped_cells.
 //! The Rust k-fold cover builder against what the C++ builder it replaced
 //! returned, without the C++.
 //!
@@ -176,7 +178,7 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
 // Report 36: exact translations and subset lifts. Every changed line
 // retains its previous outcome; exact enumeration and rational mosaic
 // evidence is recorded in research report 36.
-const RERECORDED: usize = 1001;
+const RERECORDED: usize = 1048;
 
 const DELIBERATE: &[(usize, i32, &str)] = &[
     // before (report 36): ok\t3397\tdb282c925ee2d04f

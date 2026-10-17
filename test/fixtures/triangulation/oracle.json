@@ -10711,7 +10711,7 @@
      "octahedra": 89,
      "topRhomboids": 298,
      "clampedCells": 0,
-     "exactSignFallbacks": 36,
+     "exactSignFallbacks": 392,
      "intervalAnomalies": 0,
      "usedExactFallback": false,
      "squaredRadiusBound": 48.00000003740475
@@ -10722,9 +10722,8 @@
     "count": 150
    },
    "rerecorded": {
-    "from": "375dcda2",
-    "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
-    "diagramUnchanged": true
+    "from": "72d2feff",
+    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "fn": "kfold",
@@ -10736,7 +10735,7 @@
     "covers": "near-degenerate (exact fallback)",
     "stable": true,
     "complex": {
-     "sha256": "e62ac4bf04b1c86acc348b74a0580058a215a0d9fbdb868492cb52b7d7297e28",
+     "sha256": "9c462b451cba870f9f3e8b811e928841e5cf642ceef809497ac680631b18e2d7",
      "count": 2649,
      "counts": {
       "0": 135,
@@ -10749,8 +10748,8 @@
       "mosaicCells": 1937,
       "octahedra": 89,
       "topRhomboids": 298,
-      "clampedCells": 440,
-      "exactSignFallbacks": 4,
+      "clampedCells": 0,
+      "exactSignFallbacks": 36,
       "intervalAnomalies": 0,
       "usedExactFallback": false,
       "squaredRadiusBound": 48.00000003740475
@@ -10761,9 +10760,9 @@
      "count": 150
     },
     "rerecorded": {
-     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
-     "diagramUnchanged": false
+     "from": "375dcda2",
+     "reason": "Report 39: retain finite k-fold radii and correct large-radius interval signs. Exact feasible active-sphere certificates verify restored values; previous record retained.",
+     "diagramUnchanged": true
     },
     "before": {
      "fn": "kfold",
@@ -10775,7 +10774,7 @@
      "covers": "near-degenerate (exact fallback)",
      "stable": true,
      "complex": {
-      "sha256": "0f3c8f50eb37da3f90f19b7d6dc428f7917b14f5b1a4ba9061201b19acf0f1bb",
+      "sha256": "e62ac4bf04b1c86acc348b74a0580058a215a0d9fbdb868492cb52b7d7297e28",
       "count": 2649,
       "counts": {
        "0": 135,
@@ -10788,7 +10787,7 @@
        "mosaicCells": 1937,
        "octahedra": 89,
        "topRhomboids": 298,
-       "clampedCells": 370,
+       "clampedCells": 440,
        "exactSignFallbacks": 4,
        "intervalAnomalies": 0,
        "usedExactFallback": false,
@@ -10796,8 +10795,48 @@
       }
      },
      "pairs": {
-      "sha256": "aa4be7452bc9d44c709435b827ceb7003e623cf0672d4861bf8e759a8eeade97",
-      "count": 166
+      "sha256": "b30f9f1f5befa7b4864f5bbe941ff1ebe019dd4566fca56d8d685fd5d6e7f17d",
+      "count": 150
+     },
+     "rerecorded": {
+      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
+      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+      "diagramUnchanged": false
+     },
+     "before": {
+      "fn": "kfold",
+      "d": 3,
+      "n": 27,
+      "opts": [
+       "k"
+      ],
+      "covers": "near-degenerate (exact fallback)",
+      "stable": true,
+      "complex": {
+       "sha256": "0f3c8f50eb37da3f90f19b7d6dc428f7917b14f5b1a4ba9061201b19acf0f1bb",
+       "count": 2649,
+       "counts": {
+        "0": 135,
+        "1": 759,
+        "2": 1190,
+        "3": 565
+       },
+       "mosaicVertices": 988,
+       "diagnostics": {
+        "mosaicCells": 1937,
+        "octahedra": 89,
+        "topRhomboids": 298,
+        "clampedCells": 370,
+        "exactSignFallbacks": 4,
+        "intervalAnomalies": 0,
+        "usedExactFallback": false,
+        "squaredRadiusBound": 48.00000003740475
+       }
+      },
+      "pairs": {
+       "sha256": "aa4be7452bc9d44c709435b827ceb7003e623cf0672d4861bf8e759a8eeade97",
+       "count": 166
+      }
      }
     }
    }
