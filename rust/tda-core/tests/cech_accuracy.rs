@@ -852,3 +852,92 @@ fn survey() {
         }
     }
 }
+
+/// Classes of a few ulps (at most 8, more than 0) in a Delaunay–Čech
+/// diagram, by dimension, birth and death.
+fn ulp_classes(b: &tda_core::alpha::Bulk, value: &dyn Fn(usize, usize) -> f64) -> usize {
+    let dg = b.persistence(2).unwrap();
+    dg.pairs()
+        .iter()
+        .filter(|p| {
+            let Some(dc) = p.death_cell else { return false };
+            let (bd, bi) = b.order.locate(b.order.order[p.birth_cell as usize]);
+            let (dd, di) = b.order.locate(b.order.order[dc as usize]);
+            let u = ulps(value(bd, bi), value(dd, di));
+            u > 0 && u <= 8
+        })
+        .count()
+}
+
+/// Inputs whose ideal configuration has exact ties that their rounding
+/// splits by less than the arithmetic's error (a symmetric polytope, decimal
+/// and rotated lattices): the Delaunay–Čech diagram has no class of a few
+/// ulps that the diagram of the exact radii's nearest doubles lacks. The
+/// value rule gives a simplex its largest facet's value where its exact
+/// radius is provably within 2^-44 of it (`circumball::snap_to_facet`);
+/// without that, the icosahedron's tetrahedron [2, 4, 5, 14] came out one
+/// ulp above its facet and made an H2 class of that length.
+#[test]
+fn delaunay_cech_has_no_ulp_classes_the_exact_values_lack() {
+    use tda_core::alpha::order::filtration_order;
+    use tda_core::alpha::{delaunay_cech_bulk, Bulk};
+    let gr = (1.0 + 5f64.sqrt()) / 2.0;
+    let mut ico: Vec<f64> = [
+        [0.0, 1.0, gr],
+        [0.0, -1.0, gr],
+        [0.0, 1.0, -gr],
+        [0.0, -1.0, -gr],
+        [1.0, gr, 0.0],
+        [-1.0, gr, 0.0],
+        [1.0, -gr, 0.0],
+        [-1.0, -gr, 0.0],
+        [gr, 0.0, 1.0],
+        [-gr, 0.0, 1.0],
+        [gr, 0.0, -1.0],
+        [-gr, 0.0, -1.0],
+    ]
+    .iter()
+    .flatten()
+    .copied()
+    .collect();
+    for i in 0..8 {
+        let s = |b: i32| if i & b != 0 { 1.0 } else { -1.0 };
+        ico.extend([s(1), s(2), s(4)]);
+    }
+    // A rotation by an angle whose sine and cosine are exact rationals
+    // (3/5, 4/5) rounded: the same bits on every platform.
+    let rot: Vec<f64> = lattice(2, 9, 0.1)
+        .chunks_exact(2)
+        .flat_map(|p| [0.8 * p[0] - 0.6 * p[1], 0.6 * p[0] + 0.8 * p[1]])
+        .collect();
+    let cases: Vec<(&str, Vec<f64>, usize, Vec<f64>)> = vec![
+        ("icosahedron and cube", ico, 3, vec![1.2, 2.0]),
+        ("grid 9x9 step 0.1 rotated", rot, 2, vec![0.06, 0.12]),
+        ("grid 9x9 step 0.1", lattice(2, 9, 0.1), 2, vec![0.06, 0.12]),
+        ("grid 4^3 step 0.1", lattice(3, 4, 0.1), 3, vec![0.06, 0.1]),
+    ];
+    for (name, p, dim, radii) in cases {
+        for r in radii {
+            let b = delaunay_cech_bulk(&p, dim as i32, r, dim as i32, false).unwrap();
+            let f = &b.filtration;
+            let ours = ulp_classes(&b, &|d, i| f.values[d][i]);
+            let mut ex = f.clone();
+            for d in 1..=f.dimension as usize {
+                for i in 0..f.count(d) {
+                    let s = &f.simplices[d][i * (d + 1)..(i + 1) * (d + 1)];
+                    ex.values[d][i] = round_sqrt(&simplex_r2(&p, dim, s));
+                }
+            }
+            let order = filtration_order(&ex, r, dim).unwrap();
+            let exact_bulk = Bulk {
+                filtration: ex.clone(),
+                order,
+            };
+            let exact = ulp_classes(&exact_bulk, &|d, i| ex.values[d][i]);
+            assert!(
+                ours <= exact,
+                "{name} r={r}: {ours} classes of a few ulps, the exact values' nearest doubles {exact}"
+            );
+        }
+    }
+}
