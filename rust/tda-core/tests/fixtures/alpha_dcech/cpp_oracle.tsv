@@ -11,7 +11,8 @@ alpha 3 3 5b1bdcdf0cdaff9d ok 61509374a0190384 d7babaac45c16209 d7babaac45c16209
 # before alpha 4 4 192a3d676f48fd1d ok 296a576f1e78d6ec dfacac5a54321ed5 -
 alpha 4 4 192a3d676f48fd1d ok 198ea60b2c6686ec dfacac5a54321ed5 -
 # before alpha 5 5 0d27b3fd3c0b73d5 ok 9b8596f94d976ef9 3f5f4e60cb0dac11 -
-alpha 5 5 0d27b3fd3c0b73d5 ok 92b95905b47ebf35 1b4cda63a71e8fc5 -
+# before alpha 5 5 0d27b3fd3c0b73d5 ok 92b95905b47ebf35 1b4cda63a71e8fc5 -
+alpha 5 5 0d27b3fd3c0b73d5 ok eae88688d309b8ab b4c6aa82759a7e1e -
 # before alpha 6 6 a38904f3ee6c68e8 ok 820261611e897f52 8e0cb8b5554b2623 8e0cb8b5554b2623
 alpha 6 6 a38904f3ee6c68e8 ok 37860f03884db0c0 e55d5315fbe3dd65 e55d5315fbe3dd65
 alpha 7 7 f0c51d3463b615e1 ok 1a7e95666ec43c2e baa297a5e344915c -
@@ -41,7 +42,8 @@ alpha 20 3 dcff9db7080dfba8 ok c0730ab5ed8de055 589918066eab7eff -
 # before alpha 21 4 66ff6734c790c9cb ok fa969d3f11d6439c 2ece9d143614bef5 2ece9d143614bef5
 alpha 21 4 66ff6734c790c9cb ok a689e5b8d631a669 cc4493351611df28 cc4493351611df28
 # before alpha 22 5 8405497c3573bf59 ok 933bcb2132356b23 9057f9cac7c6725d -
-alpha 22 5 8405497c3573bf59 ok 39a4054f06a9f3f7 48a67f6d52ec6c11 -
+# before alpha 22 5 8405497c3573bf59 ok 39a4054f06a9f3f7 48a67f6d52ec6c11 -
+alpha 22 5 8405497c3573bf59 ok fa9a4a14258d5876 64504ba32a3d080c -
 # before alpha 23 6 66cb19a43c391fb4 ok 2256a7121797afb4 c13f3014b2a9108f -
 alpha 23 6 66cb19a43c391fb4 ok abf6044c7ec89a4d e221af02c9a382a2 -
 alpha 24 7 f2cf640c8980c79e ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
@@ -216,7 +218,8 @@ alpha 122 3 877216e5c4b9f1be ok 660a454dd251397c 908c12d2256217b1 -
 # before alpha 123 4 07b6ddb4fb420865 ok 6ba6d518070d9d8e c37a36153d0c0550 c37a36153d0c0550
 alpha 123 4 07b6ddb4fb420865 ok 4785650be87d573a 23d0764c3d4b715c 23d0764c3d4b715c
 # before alpha 124 5 b7c3d94bbe11d88b ok 83dc15c0d2fc1a38 140fee327ba14adb -
-alpha 124 5 b7c3d94bbe11d88b ok 9d6d28ee1c1a3ade 773512b0dc5fecfb -
+# before alpha 124 5 b7c3d94bbe11d88b ok 9d6d28ee1c1a3ade 773512b0dc5fecfb -
+alpha 124 5 b7c3d94bbe11d88b ok 198218f479ebd9db 773512b0dc5fecfb -
 # before alpha 125 6 d07882c6375a9613 ok 6b580dcfaa693da4 976d3aff8e1f96a6 -
 alpha 125 6 d07882c6375a9613 ok 26ae1c65d177f4e1 0e2c6d066966d15f -
 alpha 126 7 c9990737cd176b30 ok 078941c191500a21 baa297a5e344915c baa297a5e344915c
@@ -273,12 +276,14 @@ alpha 156 3 543a8c2e484fd9c1 ok 1a931dd66d9cdd37 5f310af24a98a069 5f310af24a98a0
 # before alpha 157 4 70298399e7da19c5 ok 1cb515f9f1a85b78 b45b5614fa713ac3 -
 alpha 157 4 70298399e7da19c5 ok 9ba9e59e31cc8d6c 2a179875f8d95eff -
 # before alpha 158 5 930534d0bf49c730 ok b39b7c02f881a6dc 0849b6cfb2bc820f -
-alpha 158 5 930534d0bf49c730 ok 4401e924dfbde7aa c2a155ba5de53fd9 -
+# before alpha 158 5 930534d0bf49c730 ok 4401e924dfbde7aa c2a155ba5de53fd9 -
+alpha 158 5 930534d0bf49c730 ok 2a590d0bc1dcb88e c2a155ba5de53fd9 -
 # before alpha 159 6 87313aef0077d2ca ok bbef8c144bbe902b b8bf7428e7844082 b8bf7428e7844082
 alpha 159 6 87313aef0077d2ca ok d7013a403312be6d 62f65a698f998b78 62f65a698f998b78
 alpha 160 7 b3e83edbe006b4fe ok 43fec02bf6bbbcf4 baa297a5e344915c -
 # before alpha 161 8 23ca4196308e42b6 err 1 weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 161 8 23ca4196308e42b6 ok 185b22a2d2fe6bbd 752b9cf683fd5b05 -
+# before alpha 161 8 23ca4196308e42b6 ok 185b22a2d2fe6bbd 752b9cf683fd5b05 -
+alpha 161 8 23ca4196308e42b6 ok dd174f024ff9876d 752b9cf683fd5b05 -
 # before alpha 162 9 837e2b6d00db0f3d ok ad8f7f6443f53473 ed8effef16e223a5 ed8effef16e223a5
 alpha 162 9 837e2b6d00db0f3d ok 32812d40fac0a33c 87b7240b6c599ac2 87b7240b6c599ac2
 # before alpha 163 10 bb3ae7f836740072 ok 6a31693c3b03c2b4 8d11926d30996e05 -
@@ -304,7 +309,8 @@ alpha 173 3 756cb8df972cd65f ok 52b6610b5c46b0f4 7a08d20492dda4ff -
 # before alpha 174 4 8cfcd1d743af5c2a ok d3036ef5a9cdd928 b87277010516672c b87277010516672c
 alpha 174 4 8cfcd1d743af5c2a ok b93ff28319b28175 d1dda512a5f6eae5 d1dda512a5f6eae5
 # before alpha 175 5 fc8b0e72f191d7be ok 7d2c704f45d7a95a 609decde55adebf4 -
-alpha 175 5 fc8b0e72f191d7be ok 3962eae0909f79e3 56f0360bc9775aa7 -
+# before alpha 175 5 fc8b0e72f191d7be ok 3962eae0909f79e3 56f0360bc9775aa7 -
+alpha 175 5 fc8b0e72f191d7be ok 72e530dc67e713b3 56f0360bc9775aa7 -
 # before alpha 176 6 da70b30f112bcaa4 ok 593e398c4c85cc44 5dbd8535839b14f2 -
 alpha 176 6 da70b30f112bcaa4 ok 1e23634c3b067f79 58f12ecb5a01f77b -
 alpha 177 7 e2c10ef9f2e8d8e3 ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
@@ -392,7 +398,8 @@ alpha 224 3 e920cb954e2e7f01 ok f4c18ef6dbc184ec 43d6198ee43af401 -
 # before alpha 225 4 6d191580291934a4 ok 9758bf54ab0a5d7d b5185f4c1a5cf846 b5185f4c1a5cf846
 alpha 225 4 6d191580291934a4 ok 84ee863495095b53 87fd7b62f3b24180 87fd7b62f3b24180
 # before alpha 226 5 593e0f25d5d8a7ea ok 90631cd1deee374c 777f3cde15317830 -
-alpha 226 5 593e0f25d5d8a7ea ok 4b581a6465eba2de 0d13faecbc001d4e -
+# before alpha 226 5 593e0f25d5d8a7ea ok 4b581a6465eba2de 0d13faecbc001d4e -
+alpha 226 5 593e0f25d5d8a7ea ok 60f6f33f02c733e4 1a6d7c29979dfa93 -
 # before alpha 227 6 7dff6cf043634d59 ok 45741fa65ec06743 072b0101bcfdbecd -
 alpha 227 6 7dff6cf043634d59 ok d3a1de45e5671ed7 072b0101bcfdbecd -
 alpha 228 7 68e88e757a663544 ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
@@ -426,7 +433,8 @@ alpha 243 5 eb195a271c0f31fe ok 36df64a54af1267d 70847aa48274b203 70847aa48274b2
 alpha 244 6 40f2642cb5d8fc43 ok 2b93f5109f5c4c4c cf53f9753fa91331 -
 alpha 245 7 125183f791b02f7f ok 078941c191500a21 baa297a5e344915c -
 # before alpha 246 8 236033ec029aa6bc err 1 weighted alpha complex: 1 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 246 8 236033ec029aa6bc ok 8d5feace73695396 dfacac5a54321ed5 dfacac5a54321ed5
+# before alpha 246 8 236033ec029aa6bc ok 8d5feace73695396 dfacac5a54321ed5 dfacac5a54321ed5
+alpha 246 8 236033ec029aa6bc ok 0032666ff66c65b6 dfacac5a54321ed5 dfacac5a54321ed5
 # before alpha 247 9 60bdab76ea560b50 ok b9436dfdbce5cc7d 2ddec64af9b0809d -
 alpha 247 9 60bdab76ea560b50 ok 34772efdee4f038e fa340eb979a0b0e2 -
 # before alpha 248 10 c2a1a15ef34e922a ok 0dc7fbb994934195 fe753f54d35968d6 -
@@ -456,7 +464,8 @@ alpha 260 5 4edaf098c3bd3a5a ok 5c19b75ae2834f62 73ca153b087950b5 -
 alpha 261 6 ca5024e91c399879 ok 013480ea517c547d 6cc816e1e60e2f68 6cc816e1e60e2f68
 alpha 262 7 eb73a5dba7df8354 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 263 8 9553ec257cc71608 err 1 weighted alpha complex: 18 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 263 8 9553ec257cc71608 ok 67881cbb52ed5a5f 91ad5b8a2a4c3b0a -
+# before alpha 263 8 9553ec257cc71608 ok 67881cbb52ed5a5f 91ad5b8a2a4c3b0a -
+alpha 263 8 9553ec257cc71608 ok 7e52f57bfe1f0b53 91ad5b8a2a4c3b0a -
 # before alpha 264 9 99bfdc1fa69ad0ef ok 413adbad31ab6691 b6a9867beddec2e8 b6a9867beddec2e8
 alpha 264 9 99bfdc1fa69ad0ef ok 963a31d5e760a6da 0d720c0d6df9f2d9 0d720c0d6df9f2d9
 # before alpha 265 10 df4d9d41f09ec1fe ok 3287e50993255586 920c57f366356724 -
@@ -510,12 +519,14 @@ alpha 292 3 fe4ddc72104fde1a ok 6e47c365cac45084 552e95c75fcf1ab9 -
 # before alpha 293 4 b97f24816e590567 ok e0750b8eec1d2bde 54596114e236a8c6 -
 alpha 293 4 b97f24816e590567 ok 9a0c76f3f8a01fbd bacdf0862694657a -
 # before alpha 294 5 5ff969f629cebf78 ok 7bf1b38fd680a29b c1e9abf89fcf4491 c1e9abf89fcf4491
-alpha 294 5 5ff969f629cebf78 ok 4f0b38c00836dfbc c1e9abf89fcf4491 c1e9abf89fcf4491
+# before alpha 294 5 5ff969f629cebf78 ok 4f0b38c00836dfbc c1e9abf89fcf4491 c1e9abf89fcf4491
+alpha 294 5 5ff969f629cebf78 ok 912af0cebb27865d c1e9abf89fcf4491 c1e9abf89fcf4491
 # before alpha 295 6 c64e7721f07b5ef8 ok 8e5c596e750b53cf 4677be512764a45b -
 alpha 295 6 c64e7721f07b5ef8 ok e4545099a1c1dc12 4677be512764a45b -
 alpha 296 7 3c33f10cd656f64d ok 1a7e95666ec43c2e baa297a5e344915c -
 # before alpha 297 8 dc5d6724c415f8cc err 1 weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 297 8 dc5d6724c415f8cc ok ced762bc1df97c7e f6d080a059322704 f6d080a059322704
+# before alpha 297 8 dc5d6724c415f8cc ok ced762bc1df97c7e f6d080a059322704 f6d080a059322704
+alpha 297 8 dc5d6724c415f8cc ok fc7ae96ddbe4ba5e f6d080a059322704 f6d080a059322704
 # before alpha 298 9 d5c93897fab86e4f ok c3bebf093984898c 638cf6a7d89f1ccf -
 alpha 298 9 d5c93897fab86e4f ok b61862a79ce15877 48f282be1cf9a6e4 -
 # before alpha 299 10 2ef325615e8819f3 ok 9b1dbeb5ce3feb79 5ed3b8693164714c -
@@ -545,7 +556,8 @@ alpha 311 5 263f413acd066c00 ok 9eabc1a2c00d054e 896a617e0b098290 -
 alpha 312 6 d3d41ac1d23b0ec6 ok d3b6d0fdfcf8b66a 087acc490bb2b07e 087acc490bb2b07e
 alpha 313 7 466b0662605872f2 ok 1a7e95666ec43c2e baa297a5e344915c -
 # before alpha 314 8 14e1850d51a90e52 err 1 weighted alpha complex: 11 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 314 8 14e1850d51a90e52 ok f6bd1569d30e9918 345fb484d750a487 -
+# before alpha 314 8 14e1850d51a90e52 ok f6bd1569d30e9918 345fb484d750a487 -
+alpha 314 8 14e1850d51a90e52 ok b2dbd40d92bc2f0c 345fb484d750a487 -
 # before alpha 315 9 6f1d2793fcdc09f8 ok ac540e73c3aca6e7 6c1eb24edb77bb34 6c1eb24edb77bb34
 alpha 315 9 6f1d2793fcdc09f8 ok 0e6b22e4879cfe30 6c1eb24edb77bb34 6c1eb24edb77bb34
 # before alpha 316 10 0d7019b9aa81440f ok 883747dd9a15f103 7106e039459a2641 -
@@ -600,7 +612,8 @@ alpha 343 3 8a633a74273beed2 ok d2191a2cd7b8d4eb 9e9ed4389a6eae2c -
 # before alpha 344 4 449e992ae3613b60 ok 7032d9488dc689f0 328338a3a0051865 -
 alpha 344 4 449e992ae3613b60 ok 4853f469e425c728 05cba6da0941e9e3 -
 # before alpha 345 5 be0c678a0b956b73 ok 7ffe4a9f2e6ce011 69f4799bfe2fab7a 69f4799bfe2fab7a
-alpha 345 5 be0c678a0b956b73 ok 31ce9f07c39b2a39 829d17dc7025b54c 829d17dc7025b54c
+# before alpha 345 5 be0c678a0b956b73 ok 31ce9f07c39b2a39 829d17dc7025b54c 829d17dc7025b54c
+alpha 345 5 be0c678a0b956b73 ok 187e748851921cb7 ff26f83309da4dd3 ff26f83309da4dd3
 # before alpha 346 6 d61e354315664a91 ok 5a738e733f4b1d75 cd44887cd400aa46 -
 alpha 346 6 d61e354315664a91 ok 6b0d1cafb92c53d6 b9d14903e2c32c09 -
 alpha 347 7 a87de8e90f855846 ok 9ecb4bb5e221cde8 e738b24b5ade51b4 -
@@ -635,7 +648,8 @@ alpha 362 5 fb89fc60fe06a3e0 ok 9d7064dabfca89f4 43d6198ee43af401 -
 alpha 363 6 6e52d66aa33f602f ok f36ad436b5855062 0e2c6d066966d15f 0e2c6d066966d15f
 alpha 364 7 9466fbac92a614d6 ok a469ed6f5fd3edb0 baa297a5e344915c -
 # before alpha 365 8 7d9e8ad73c93307b err 1 weighted alpha complex: 11 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 365 8 7d9e8ad73c93307b ok 0276034e47dfc003 e71043ccc3b9a05e -
+# before alpha 365 8 7d9e8ad73c93307b ok 0276034e47dfc003 e71043ccc3b9a05e -
+alpha 365 8 7d9e8ad73c93307b ok d7bdd20f87101d7f e71043ccc3b9a05e -
 # before alpha 366 9 842d362d7b70027b ok b479f719538c7be5 02e9d5c18803775e 02e9d5c18803775e
 alpha 366 9 842d362d7b70027b ok 4902a7476dac6fae dc76c7c4a3d3cce5 dc76c7c4a3d3cce5
 # before alpha 367 10 5226c760a5bfd294 ok d3e6523b52aed961 a6b3ab1faeb6e348 -
@@ -659,7 +673,8 @@ alpha 377 3 8aed5dac205991ff ok 549279b73a96905d c3dd1b4bce22a28c -
 # before alpha 378 4 91eb0d42eed5b3c2 ok 488f4fc194e6ec91 b886274e868805a7 b886274e868805a7
 alpha 378 4 91eb0d42eed5b3c2 ok 31b4ed5383ce1c27 efa25f019fda2970 efa25f019fda2970
 # before alpha 379 5 b2446c2aade43df0 ok 66dba5c022fa264d 479447dd962ff1c9 -
-alpha 379 5 b2446c2aade43df0 ok 6750b7b0ecfe125d 741c055c266cd959 -
+# before alpha 379 5 b2446c2aade43df0 ok 6750b7b0ecfe125d 741c055c266cd959 -
+alpha 379 5 b2446c2aade43df0 ok fd196011c3771e60 741c055c266cd959 -
 # before alpha 380 6 028d52f01097091b ok 758af6c4509bee42 ad1feda16e1da36b -
 alpha 380 6 028d52f01097091b ok adfc59f8d98b038c a3bbc1ce35c63eb9 -
 alpha 381 7 7ad64dfa04f394eb ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
@@ -689,7 +704,8 @@ alpha 394 3 e470078c79994ee5 ok 3a611021cbb5cc1a ed85aeb8d5a3e14c -
 # before alpha 395 4 d725d366f276711b ok 711de9071df330fa 130b13dc1869ca63 -
 alpha 395 4 d725d366f276711b ok c2218ac1ac38a43c 192ec217ee947c65 -
 # before alpha 396 5 61b851a2880c5610 ok d1efc7ec7de0e9e0 01e6ce4a4884211f 01e6ce4a4884211f
-alpha 396 5 61b851a2880c5610 ok 10fd57ecedad2aa2 01e6ce4a4884211f 01e6ce4a4884211f
+# before alpha 396 5 61b851a2880c5610 ok 10fd57ecedad2aa2 01e6ce4a4884211f 01e6ce4a4884211f
+alpha 396 5 61b851a2880c5610 ok 5eb956425ffb555c 01e6ce4a4884211f 01e6ce4a4884211f
 # before alpha 397 6 1a10d7287b2688e1 ok 4b2ee5fe95763d4d b686d7b58884f37a -
 alpha 397 6 1a10d7287b2688e1 ok 955dd811f7319a9b 719dff9806e85eb8 -
 alpha 398 7 3e559fca4b7036fa ok dccc6033e5c2c369 e738b24b5ade51b4 -
@@ -719,7 +735,8 @@ alpha 411 3 256ad155748508ab ok 740ed29bcfc09647 de3a33f9b689c5cf de3a33f9b689c5
 # before alpha 412 4 e5e26945ecb3e0a5 ok 27ae31975b6c700a 369bae6cfa7cf413 -
 alpha 412 4 e5e26945ecb3e0a5 ok b95d412803d41673 f3cbf2ac2b2d44b6 -
 # before alpha 413 5 c287f5af80c7102c ok 7bf1b38fd680a29b c1e9abf89fcf4491 -
-alpha 413 5 c287f5af80c7102c ok 4f0b38c00836dfbc c1e9abf89fcf4491 -
+# before alpha 413 5 c287f5af80c7102c ok 4f0b38c00836dfbc c1e9abf89fcf4491 -
+alpha 413 5 c287f5af80c7102c ok 912af0cebb27865d c1e9abf89fcf4491 -
 # before alpha 414 6 f3bac7f13f576021 ok 3372466faf6a26f3 0265ec0d6477daf7 0265ec0d6477daf7
 alpha 414 6 f3bac7f13f576021 ok 66a8ddfc8015d537 0265ec0d6477daf7 0265ec0d6477daf7
 alpha 415 7 9c99cd47fc86b6d7 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
@@ -808,7 +825,8 @@ alpha 462 3 383de93c71a79db4 ok e9f3e7c776aa693d 091b081cce66c387 091b081cce66c3
 # before alpha 463 4 93e57e415add9e5b ok 1edae136be0a02eb 48435e3d4113054c -
 alpha 463 4 93e57e415add9e5b ok 659da182b87370e3 a41bde314576b7f0 -
 # before alpha 464 5 40c12ccc6f7d09cc ok 01fdaf8e7eb8cd7c 199c38df915100a5 -
-alpha 464 5 40c12ccc6f7d09cc ok fca109ac016c3f3b 298891397ebe04d8 -
+# before alpha 464 5 40c12ccc6f7d09cc ok fca109ac016c3f3b 298891397ebe04d8 -
+alpha 464 5 40c12ccc6f7d09cc ok e27ebb6a37fb72f7 298891397ebe04d8 -
 # before alpha 465 6 2b6284c743526ca3 ok 4d0e2365f52afac9 84ca92792f70f363 84ca92792f70f363
 alpha 465 6 2b6284c743526ca3 ok 272ffebaf5ab5451 060d2451f9f38edf 060d2451f9f38edf
 alpha 466 7 8e5af6baee4c472f ok 078941c191500a21 baa297a5e344915c -
@@ -869,7 +887,8 @@ alpha 496 3 b6b37c7380bc0044 ok ddffdf0c5903a6c4 1e5543005587a7d7 -
 # before alpha 497 4 2fb3e81442a1ee33 ok 157843ec22bfb75e a45c5ccfec8ff52e -
 alpha 497 4 2fb3e81442a1ee33 ok 2971fd7fdb895219 942a9b71bc55c30d -
 # before alpha 498 5 56eff67cb7b4beff ok 1c779385d92d2f5d a5005daeaac555b5 a5005daeaac555b5
-alpha 498 5 56eff67cb7b4beff ok 2ffd742d252b320e 0cf378bbe730b5ce 0cf378bbe730b5ce
+# before alpha 498 5 56eff67cb7b4beff ok 2ffd742d252b320e 0cf378bbe730b5ce 0cf378bbe730b5ce
+alpha 498 5 56eff67cb7b4beff ok be5e252981378d99 f1d0ff67a35fe110 f1d0ff67a35fe110
 # before alpha 499 6 758182afe171176d ok c43cefa0e44f8681 072b0101bcfdbecd -
 alpha 499 6 758182afe171176d ok 30d023eb7b1a0eb8 072b0101bcfdbecd -
 alpha 500 7 07c5d02635f2c693 ok 078941c191500a21 baa297a5e344915c -
@@ -927,7 +946,8 @@ alpha 530 3 ba85d1ed6469bfe8 ok 5a33a6f284fc15ab 2532870a61e0df27 -
 # before alpha 531 4 a71460a5bedde556 ok 57f08afa7110ca18 05c43b2d0b5c7f21 05c43b2d0b5c7f21
 alpha 531 4 a71460a5bedde556 ok 587ff9dbe2cf4f68 e67879d09bae2deb e67879d09bae2deb
 # before alpha 532 5 ea4415455c6605f0 ok 22e659e893f62ff5 8a755e1f4103759b -
-alpha 532 5 ea4415455c6605f0 ok 34dde535934a6b5b 8a755e1f4103759b -
+# before alpha 532 5 ea4415455c6605f0 ok 34dde535934a6b5b 8a755e1f4103759b -
+alpha 532 5 ea4415455c6605f0 ok 67b7a5ace3ad0c4a 8a755e1f4103759b -
 # before alpha 533 6 30088b383e2de089 ok c1278b6c7a5ea42e 795f954c70601cc1 -
 alpha 533 6 30088b383e2de089 ok 21a30f982cfa6d66 7d24b9a63876c659 -
 alpha 534 7 9a1b76c79755b58e ok 1d6dbf3569557c27 e738b24b5ade51b4 e738b24b5ade51b4
@@ -958,7 +978,8 @@ alpha 547 3 d82054b7f3396ace ok 8ecbb9a513943638 b3e4f7e9f04a64a4 -
 # before alpha 548 4 79089601e1157f77 ok 95f0f9143324ed8e df47bf2794a2219f -
 alpha 548 4 79089601e1157f77 ok 2e5b14946852ae63 b1834d3a7bf9e30e -
 # before alpha 549 5 434179180fe2951d ok 802d1c8ef707eb51 066bb2b4f2e39a4a 066bb2b4f2e39a4a
-alpha 549 5 434179180fe2951d ok a617b26403130f74 f405f1ce68e499c9 f405f1ce68e499c9
+# before alpha 549 5 434179180fe2951d ok a617b26403130f74 f405f1ce68e499c9 f405f1ce68e499c9
+alpha 549 5 434179180fe2951d ok 335ea99ffaccc248 f405f1ce68e499c9 f405f1ce68e499c9
 # before alpha 550 6 de61b40b75c4960b ok 0fc3b521762be958 41c77cb3668d4e2f -
 alpha 550 6 de61b40b75c4960b ok 4ad9327e4c0a231c dde1c66dd591865f -
 alpha 551 7 23b4867e4ff07e7f ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
@@ -983,7 +1004,8 @@ alpha 561 0 0a83da92e2e48934 ok 7ad87facb5f9063f b8136b990334285d b8136b99033428
 # before alpha 562 1 f54f8f3799bde5c9 ok 4a1c0450f4ff552d c8ec4c5e685bf50e -
 alpha 562 1 f54f8f3799bde5c9 ok 48b6e91df09e6497 2b521ec77e95ac44 -
 # before alpha 563 2 4aca117fddf9b4e5 ok ce2ef286c47af439 4677be512764a45b -
-alpha 563 2 4aca117fddf9b4e5 ok e4b0d04c264f6a56 4677be512764a45b -
+# before alpha 563 2 4aca117fddf9b4e5 ok e4b0d04c264f6a56 4677be512764a45b -
+alpha 563 2 4aca117fddf9b4e5 ok 38574f4cc9e4f765 4677be512764a45b -
 # before alpha 564 3 3ef4b6b527eaa6f7 ok 679c7f8bd775efaa d35aff916f06c341 d35aff916f06c341
 alpha 564 3 3ef4b6b527eaa6f7 ok 2e53228cb87763af 7bb935149e39b1f4 7bb935149e39b1f4
 # before alpha 565 4 0950fc85ee90243a ok fa5b443bb1019a71 531813f7f84bf069 -
@@ -1080,7 +1102,8 @@ alpha 615 3 634729ba6f89c37b ok 1869a15264431da1 84ad8a09b4e4cba5 84ad8a09b4e4cb
 # before alpha 616 4 0ea767be18648081 ok 56ff849f411c1d65 da8eb8b84262cca9 -
 alpha 616 4 0ea767be18648081 ok 22ae4dd5996eb7b3 d2d6c26d2556d9a3 -
 # before alpha 617 5 9e4ac0be0696524d ok 5542b5c4aa8d7aaa 6f193bebb26e824f -
-alpha 617 5 9e4ac0be0696524d ok d892e8ae41fe430e 6f193bebb26e824f -
+# before alpha 617 5 9e4ac0be0696524d ok d892e8ae41fe430e 6f193bebb26e824f -
+alpha 617 5 9e4ac0be0696524d ok 8c6ea8c1faa37c3b 6f193bebb26e824f -
 # before alpha 618 6 52ba33dfdf8c13b4 ok ec6c2f2a34ea3c94 0ab08befaebd6e0b 0ab08befaebd6e0b
 alpha 618 6 52ba33dfdf8c13b4 ok a4c2a43c5ae7e348 dd4dd04c0614e107 dd4dd04c0614e107
 alpha 619 7 f2230489e654ef55 ok 078941c191500a21 baa297a5e344915c -
@@ -1111,7 +1134,8 @@ alpha 632 3 dcf5e363bf576db2 ok 9b7dba5a31839956 07bc70f3f7359cd8 -
 # before alpha 633 4 384f2c801c591cd6 ok 63f4519dfce1d4ed 85c3981f32b7a74f 85c3981f32b7a74f
 alpha 633 4 384f2c801c591cd6 ok a995f8a73f9f94c7 42c57507162ca879 42c57507162ca879
 # before alpha 634 5 a95e8d115d63a5d6 ok e3ac41393c2e3815 a99788fd3246d095 -
-alpha 634 5 a95e8d115d63a5d6 ok eab889f2dbd62130 a99788fd3246d095 -
+# before alpha 634 5 a95e8d115d63a5d6 ok eab889f2dbd62130 a99788fd3246d095 -
+alpha 634 5 a95e8d115d63a5d6 ok 7cae14ed186ce9ea a99788fd3246d095 -
 # before alpha 635 6 883d7169bf87cfba ok ce445b52f947f0e8 68c1bcc4d7ea1eaa -
 alpha 635 6 883d7169bf87cfba ok ca244d5169a6b3d6 db40275930e14834 -
 alpha 636 7 9466fbac92a614d6 ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
@@ -1411,7 +1435,8 @@ alpha 802 3 2b64020caaa91ed3 ok d4077ac2bd83580d 2549b4ad5bf2c13d -
 # before alpha 803 4 1813141e2fb9bbbe ok 8f400310fefdb92a 33fa851248bba222 -
 alpha 803 4 1813141e2fb9bbbe ok f0646dcdd6cf19a1 ec7df9e8dff9c5a1 -
 # before alpha 804 5 d347920e295af7c3 ok d723589c13e1f333 56727d36f9dec2cc 56727d36f9dec2cc
-alpha 804 5 d347920e295af7c3 ok 11a14ca503ed4954 adfbd57c889403dd adfbd57c889403dd
+# before alpha 804 5 d347920e295af7c3 ok 11a14ca503ed4954 adfbd57c889403dd adfbd57c889403dd
+alpha 804 5 d347920e295af7c3 ok 85104ab24e761983 adfbd57c889403dd adfbd57c889403dd
 # before alpha 805 6 332b3253804cc570 ok 544f33018a54a1bc e05e75c144ef9676 -
 alpha 805 6 332b3253804cc570 ok 927a8aba94b1519b f9392984627b5cdd -
 alpha 806 7 5f68a132fa6f000c ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
@@ -1500,12 +1525,14 @@ alpha 853 3 b07f5f843f8c6ff3 ok 6890b8d0c19eea7a e7224d33489ff971 -
 # before alpha 854 4 6e5d0ba24e2a3d40 ok c5d0499b961ddc80 0b21ab33cdc762e9 -
 alpha 854 4 6e5d0ba24e2a3d40 ok cd1210f8daebb874 19f44029b366ace1 -
 # before alpha 855 5 7e3b1090563437e8 ok 509d3d13de5cc749 ca034b078cfd1623 ca034b078cfd1623
-alpha 855 5 7e3b1090563437e8 ok ff8c53599414eb39 3e068161a67d8607 3e068161a67d8607
+# before alpha 855 5 7e3b1090563437e8 ok ff8c53599414eb39 3e068161a67d8607 3e068161a67d8607
+alpha 855 5 7e3b1090563437e8 ok 4ad9a51eda462cad 3e068161a67d8607 3e068161a67d8607
 # before alpha 856 6 731420d12028f418 ok 5e645d8de225a18f 072b0101bcfdbecd -
 alpha 856 6 731420d12028f418 ok 604ce5d94f28709f 072b0101bcfdbecd -
 alpha 857 7 33b1168dd0fdb11b ok a469ed6f5fd3edb0 baa297a5e344915c -
 # before alpha 858 8 6ed7dc00ff7a32b7 err 1 weighted alpha complex: 34 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 858 8 6ed7dc00ff7a32b7 ok db44678734ade098 3f64d752b48aa5d9 3f64d752b48aa5d9
+# before alpha 858 8 6ed7dc00ff7a32b7 ok db44678734ade098 3f64d752b48aa5d9 3f64d752b48aa5d9
+alpha 858 8 6ed7dc00ff7a32b7 ok 2bb220ecf5862b4c 3f64d752b48aa5d9 3f64d752b48aa5d9
 # before alpha 859 9 f62a5b717ec3f551 ok d9a9c7240b280386 a89f6cb830536b98 -
 alpha 859 9 f62a5b717ec3f551 ok 8013d19c3e796f02 ed646b80745f0a04 -
 # before alpha 860 10 3c87759c6b9d4257 ok fccdecc6f8bb08c2 8a12c095dfdb950c -
@@ -1524,13 +1551,15 @@ alpha 867 0 4749816b5361aefc ok 2775c787064bba74 43d6198ee43af401 43d6198ee43af4
 # before alpha 868 1 8e876a4434f04431 ok 2dcb05832faef7c7 119485685644f33d -
 alpha 868 1 8e876a4434f04431 ok 5ac95b1ac94cf1f9 1332d42f06d84987 -
 # before alpha 869 2 3553fa43f30b2e34 ok 44e8e52b446f4159 b7e1f92d15d826ef -
-alpha 869 2 3553fa43f30b2e34 ok 448faa561688fb78 b7e1f92d15d826ef -
+# before alpha 869 2 3553fa43f30b2e34 ok 448faa561688fb78 b7e1f92d15d826ef -
+alpha 869 2 3553fa43f30b2e34 ok 0f4913f87fbe5984 b7e1f92d15d826ef -
 # before alpha 870 3 e5a42277058dbf0c ok 65eebecfa974506c 6ec711901b897597 6ec711901b897597
 alpha 870 3 e5a42277058dbf0c ok a222d9d29068fe16 0197535d996b549f 0197535d996b549f
 # before alpha 871 4 249c5582533a3ab6 ok 22a82e06bff1d46b 3d1a090a82984c1f -
 alpha 871 4 249c5582533a3ab6 ok ffb1cc1de05b0039 2589059249d3f0c5 -
 # before alpha 872 5 ea4415455c6605f0 ok 22e659e893f62ff5 8a755e1f4103759b -
-alpha 872 5 ea4415455c6605f0 ok 34dde535934a6b5b 8a755e1f4103759b -
+# before alpha 872 5 ea4415455c6605f0 ok 34dde535934a6b5b 8a755e1f4103759b -
+alpha 872 5 ea4415455c6605f0 ok 67b7a5ace3ad0c4a 8a755e1f4103759b -
 # before alpha 873 6 839459804fbb4dc2 ok bf44ee46bd359f4b 75d7e10bbe4546ab 75d7e10bbe4546ab
 alpha 873 6 839459804fbb4dc2 ok df543233a415cb17 543bc5396d65c89b 543bc5396d65c89b
 alpha 874 7 c4ae532e21211827 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
@@ -1588,7 +1617,8 @@ alpha 904 3 7cfe3b4de53a245e ok effb1cb00d37c46b c5f1f0492cc6d357 -
 # before alpha 905 4 933b4e8007fbebf7 ok 62523770b4a64878 c66b2b8fe3db80d3 -
 alpha 905 4 933b4e8007fbebf7 ok 24b834bd353047b0 09cc75d58fa1bc93 -
 # before alpha 906 5 434179180fe2951d ok 802d1c8ef707eb51 066bb2b4f2e39a4a 066bb2b4f2e39a4a
-alpha 906 5 434179180fe2951d ok a617b26403130f74 f405f1ce68e499c9 f405f1ce68e499c9
+# before alpha 906 5 434179180fe2951d ok a617b26403130f74 f405f1ce68e499c9 f405f1ce68e499c9
+alpha 906 5 434179180fe2951d ok 335ea99ffaccc248 f405f1ce68e499c9 f405f1ce68e499c9
 # before alpha 907 6 75178d2a711617a8 ok 232264d94b46e408 dc364e5fa39010f6 -
 alpha 907 6 75178d2a711617a8 ok 4505843d36d7e7e5 dc364e5fa39010f6 -
 alpha 908 7 e7a846ed432056a6 ok a469ed6f5fd3edb0 baa297a5e344915c -
@@ -1653,7 +1683,8 @@ alpha 940 5 ad9515c159b6a254 ok 19a495814b3b6536 dfacac5a54321ed5 -
 alpha 941 6 1354fb9f83b9a7ac ok 0f06858f24060529 55c97df3c809e6e7 -
 alpha 942 7 8bebe0de64b92bcd ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
 # before alpha 943 8 a57c6d2779a201a4 err 1 weighted alpha complex: 12 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 943 8 a57c6d2779a201a4 ok 77f909e24198dc41 1f56221ae4330ac6 -
+# before alpha 943 8 a57c6d2779a201a4 ok 77f909e24198dc41 1f56221ae4330ac6 -
+alpha 943 8 a57c6d2779a201a4 ok d9de96fe0e540d55 1f56221ae4330ac6 -
 # before alpha 944 9 7e8c31d910ea1f2f ok 6f3fa2be23ff1c66 7125c5aa831ce78f -
 alpha 944 9 7e8c31d910ea1f2f ok 4fd5d513e6067e4c 7125c5aa831ce78f -
 # before alpha 945 10 a0aab34e30905327 ok 230ebe51dff542ec f5c01a0f40d1f7e5 f5c01a0f40d1f7e5
@@ -1772,7 +1803,8 @@ alpha 1008 5 4bf226f371db1a94 ok 1d54e6a5974415bc dcf42650be08352b dcf42650be083
 alpha 1009 6 c329ec2c98f8cb95 ok 8d4d30e6223f5a47 ccc4f759a7f76385 -
 alpha 1010 7 18781f79e4b25a2f ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1011 8 55e8f58dce014d48 err 1 weighted alpha complex: 24 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1011 8 55e8f58dce014d48 ok 3b5a7814bd4b45a6 6f193bebb26e824f 6f193bebb26e824f
+# before alpha 1011 8 55e8f58dce014d48 ok 3b5a7814bd4b45a6 6f193bebb26e824f 6f193bebb26e824f
+alpha 1011 8 55e8f58dce014d48 ok a7b169762b795702 6f193bebb26e824f 6f193bebb26e824f
 # before alpha 1012 9 ef18747363c48b27 ok b8684ae2b1454335 eba08d68a48afc4a -
 alpha 1012 9 ef18747363c48b27 ok 7a8fb42416796b59 6f7e6ed4d0d73bf6 -
 # before alpha 1013 10 3b2cb886690d44f2 ok b4f4c841120fe17f a0001ad5f44ac560 -
@@ -1798,7 +1830,8 @@ alpha 1023 3 a6633b772f8e49d5 ok bd136e4d9125152d 9414dad5ec6fb777 9414dad5ec6fb
 # before alpha 1024 4 6faffcdb21627447 ok 66ab963a151874dc b2a84d74803646b1 -
 alpha 1024 4 6faffcdb21627447 ok a338787452604df1 f62e8822598817dc -
 # before alpha 1025 5 ba58b73f960223aa ok 3e4251a836a51de3 b0d0cd0fa8f3066d -
-alpha 1025 5 ba58b73f960223aa ok 47159b39ee747111 53f27247f018922b -
+# before alpha 1025 5 ba58b73f960223aa ok 47159b39ee747111 53f27247f018922b -
+alpha 1025 5 ba58b73f960223aa ok 9c27f3cfc5a976cd 7dde62c5f3fceeea -
 # before alpha 1026 6 68e015e4590333d3 ok 5844086d66c7f926 fd01f5847f942fbe fd01f5847f942fbe
 alpha 1026 6 68e015e4590333d3 ok 42a814e9fa89a991 73c4f39ceed604dd 73c4f39ceed604dd
 alpha 1027 7 23b4867e4ff07e7f ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
@@ -1829,7 +1862,8 @@ alpha 1040 3 fb76e527863d884b ok 85cbddf77c30c30c 935fcacb63915ada -
 # before alpha 1041 4 fce2ff6b6386db99 ok 42afcda6c24175c5 20ce3d0be8d3ab93 20ce3d0be8d3ab93
 alpha 1041 4 fce2ff6b6386db99 ok f2ca4cbdc911fbee a68c375f62ee2a3b a68c375f62ee2a3b
 # before alpha 1042 5 823ee774045edb02 ok fb2c2dd68ad43186 6bdfb74b10028d7a -
-alpha 1042 5 823ee774045edb02 ok 6cd580f7a6a531eb dfb8a3b2df7fe8a7 -
+# before alpha 1042 5 823ee774045edb02 ok 6cd580f7a6a531eb dfb8a3b2df7fe8a7 -
+alpha 1042 5 823ee774045edb02 ok 32f64eb34f0795af dfb8a3b2df7fe8a7 -
 # before alpha 1043 6 51ab6777c7cde38d ok 93c6c1ecddb2da0e d297a6c44101d209 -
 alpha 1043 6 51ab6777c7cde38d ok de49e3e00f435779 d1fbecfadb4547b2 -
 alpha 1044 7 402ccaf94563fad4 ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
@@ -1860,7 +1894,8 @@ alpha 1057 3 6f96f27d0262ee8a ok cc7c17ccbe202a91 b953e8ba171af9ee -
 # before alpha 1058 4 703c5f2b519cebea ok 4c8a07e0ffa54d63 aea732bb925d99a5 -
 alpha 1058 4 703c5f2b519cebea ok c305aadec6b0fce0 92fd1718c7092a82 -
 # before alpha 1059 5 8a9dcd3afdbf54e2 ok 601c07acdd05954a f046bfbfd1eb2422 f046bfbfd1eb2422
-alpha 1059 5 8a9dcd3afdbf54e2 ok 0e84aad38d6dcfcb 6283ebd1d4489c5e 6283ebd1d4489c5e
+# before alpha 1059 5 8a9dcd3afdbf54e2 ok 0e84aad38d6dcfcb 6283ebd1d4489c5e 6283ebd1d4489c5e
+alpha 1059 5 8a9dcd3afdbf54e2 ok 109bddf6297c0b82 6283ebd1d4489c5e 6283ebd1d4489c5e
 # before alpha 1060 6 ca5de556ec347ae1 ok df5d4ef274c5511e 864f5f17cdfffceb -
 alpha 1060 6 ca5de556ec347ae1 ok bebfb41eb045efda 864f5f17cdfffceb -
 alpha 1061 7 fbae3fd8a9466362 ok 078941c191500a21 baa297a5e344915c -
@@ -1891,7 +1926,8 @@ alpha 1074 3 3caf1b7786fb6e82 ok 6880726228420f1f 27c37a9f8ea02b23 27c37a9f8ea02
 # before alpha 1075 4 5ebc28fe834cfdfe ok 32a65f9b30cea238 4a71d15bb2362622 -
 alpha 1075 4 5ebc28fe834cfdfe ok 137c003f7fc25f14 a57a6178b18b7fca -
 # before alpha 1076 5 c844f39f506fc246 ok 492ba04fee90a5d3 059d8d19d9b0f344 -
-alpha 1076 5 c844f39f506fc246 ok 9813e121bcf85e9f 6b65dc276652e384 -
+# before alpha 1076 5 c844f39f506fc246 ok 9813e121bcf85e9f 6b65dc276652e384 -
+alpha 1076 5 c844f39f506fc246 ok fb417100871cd0cb 6b65dc276652e384 -
 # before alpha 1077 6 62761f6cd55e15cc ok 60f653eef826b269 b4c332a29edc5dff b4c332a29edc5dff
 alpha 1077 6 62761f6cd55e15cc ok 9ec1cb9680a61711 0e2c6d066966d15f 0e2c6d066966d15f
 alpha 1078 7 6c3058560dd9a8da ok 078941c191500a21 baa297a5e344915c -
@@ -2070,7 +2106,8 @@ alpha 1176 3 45d61d0eff134b5c ok 94072966949cad61 3aeb129cc5d90348 3aeb129cc5d90
 # before alpha 1177 4 0cf2af5e2634741a ok c740bead127144eb e101bbc41909ce7f -
 alpha 1177 4 0cf2af5e2634741a ok 6bcdf9ad5a39c4a2 5fc8ac8500a0a48e -
 # before alpha 1178 5 b423d582c4f8dc40 ok c3f376b5b16bbf7e 2b4243309882e193 -
-alpha 1178 5 b423d582c4f8dc40 ok 58bb98e4636907ea 033d34230065039a -
+# before alpha 1178 5 b423d582c4f8dc40 ok 58bb98e4636907ea 033d34230065039a -
+alpha 1178 5 b423d582c4f8dc40 ok 0925cc374c517114 033d34230065039a -
 # before alpha 1179 6 df3ad31e3080cc2b ok 2b926c90d2ab052e f294966095031ec4 f294966095031ec4
 alpha 1179 6 df3ad31e3080cc2b ok 186300d89ce8f452 f294966095031ec4 f294966095031ec4
 alpha 1180 7 fdeb1c47494f17d7 ok 9ecb4bb5e221cde8 e738b24b5ade51b4 -
@@ -2314,7 +2351,8 @@ alpha 1314 5 77295b152e81d434 ok 7800aeafafde1de4 b13e52638c5ec587 b13e52638c5ec
 alpha 1315 6 74e7d5d390831a35 ok 3ee56286e58b23e5 0e2c6d066966d15f -
 alpha 1316 7 5c81b6ecd5d41d7f ok a469ed6f5fd3edb0 baa297a5e344915c -
 # before alpha 1317 8 6de745e19984992d err 1 weighted alpha complex: 4 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1317 8 6de745e19984992d ok 63c071081f23e3ca 6e6c2af82895e546 6e6c2af82895e546
+# before alpha 1317 8 6de745e19984992d ok 63c071081f23e3ca 6e6c2af82895e546 6e6c2af82895e546
+alpha 1317 8 6de745e19984992d ok b19126d5d4df22d2 6e6c2af82895e546 6e6c2af82895e546
 # before alpha 1318 9 73638e71c64def01 ok 0644a8dbc008277b 70ce3ce9f43a1bfa -
 alpha 1318 9 73638e71c64def01 ok 800627e8f56cdbde fc7ebadc7a33507b -
 # before alpha 1319 10 f5b23f0e34c05792 ok 9e85d14e9586759e c7d3b7c709367145 -
@@ -2854,7 +2892,8 @@ alpha 1618 3 7a7bf99157f8da68 ok 7b1f7919dbe85c8b 209804dcce7c30e4 -
 # before alpha 1619 4 8dfbfdba47123f0c ok 54bf649d6a1cad60 78963a38405c644e -
 alpha 1619 4 8dfbfdba47123f0c ok 1f6b7264c8b576c1 2f3e116b9a5323c3 -
 # before alpha 1620 5 7078480329c56a8d ok d5e46969c34f22f2 3cda8715c05b8152 3cda8715c05b8152
-alpha 1620 5 7078480329c56a8d ok 2c43e803767f5c38 ae30377440575210 ae30377440575210
+# before alpha 1620 5 7078480329c56a8d ok 2c43e803767f5c38 ae30377440575210 ae30377440575210
+alpha 1620 5 7078480329c56a8d ok fbdcb451b5012888 dc68495e038e2270 dc68495e038e2270
 alpha 1621 6 3465b340079d6bbd ok bd91ad70b8f62586 e578b83545406341 -
 alpha 1622 7 6afec0757cafb3dc ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1623 8 5b541bd237bc751a err 1 weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
@@ -2912,12 +2951,14 @@ alpha 1652 3 afe94bffd64208a0 ok ac76f01936538083 f71c9f038606243e -
 # before alpha 1653 4 e78b45fc68889b4e ok 5aa92b0bf7d1bb69 0e78e5829f2430ae 0e78e5829f2430ae
 alpha 1653 4 e78b45fc68889b4e ok 630887e705177992 1effe1685f7f0765 1effe1685f7f0765
 # before alpha 1654 5 915220a884d50775 ok 5c13f5a68ab67e4a 5bd40d0f546da739 -
-alpha 1654 5 915220a884d50775 ok bd46709018695d84 59dd42289fe05ea1 -
+# before alpha 1654 5 915220a884d50775 ok bd46709018695d84 59dd42289fe05ea1 -
+alpha 1654 5 915220a884d50775 ok 75c8c3395bde170c 7104ad5feed53bfc -
 # before alpha 1655 6 f451c20ab897c654 ok 64ddf1eb17c7a833 ab8f2fcfde397973 -
 alpha 1655 6 f451c20ab897c654 ok f924f2fe650b6048 5f4489a8809e19e4 -
 alpha 1656 7 94f33826465e03db ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
 # before alpha 1657 8 a890714f9d57e3df err 1 weighted alpha complex: 2 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1657 8 a890714f9d57e3df ok 53f7663ab3e224c0 84ad8a09b4e4cba5 -
+# before alpha 1657 8 a890714f9d57e3df ok 53f7663ab3e224c0 84ad8a09b4e4cba5 -
+alpha 1657 8 a890714f9d57e3df ok 9948a18a10de1a5c 84ad8a09b4e4cba5 -
 # before alpha 1658 9 21f73b1daacb25e5 ok 0e1d3abbe805510e 30a6ca15cf975c93 -
 alpha 1658 9 21f73b1daacb25e5 ok dabd845c667f478a 96a19dcefd79591b -
 # before alpha 1659 10 6e2d3979de1a0c5e ok 91a1100f9fad7e91 e73590165a6e283f e73590165a6e283f

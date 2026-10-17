@@ -49,6 +49,16 @@
 //! the definition's sweep in exact arithmetic on the builder's simplices,
 //! then the builder's repair). The rank-fixed cases keep their C++ lines.
 //!
+//! **Second deliberate re-record (2026-10-17, report 33, after Codex's
+//! review of c757fd1a).** 41 alpha rows changed again, each keeping the
+//! line before it as one more `# before` comment: 28 coplanar clouds (kind
+//! 5) and 2 lattice subsets (kind 2) where the 2D path's zero-area border
+//! triangles and their long edges, valued `+inf`, are now left out (they
+//! are not in the alpha complex; `tests/alpha_coplanar_gudhi.rs`), and 11
+//! clouds at extreme scales (kind 8) with values in [2^-1022, 2^-1021) or
+//! [2^1023, max]: tiers 1 and 2 no longer return those, and the exact tier
+//! rounds them once. Same evidence, checked live.
+//!
 //! The C and C++ named here (`archive/cpp:test/native/…`,
 //! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
 //! on 2026-10-16 and are on the branch `archive/cpp` (tag
@@ -75,13 +85,14 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
 
 /// The alpha lines re-recorded on 2026-10-17 (see the module
 /// documentation): every `# before alpha` line of the fixture.
-const DELIBERATE_ALPHA_ROWS: usize = 1289;
+const DELIBERATE_ALPHA_ROWS: usize = 1330;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
 /// exact values: the builder's triangulation is not the regular
 /// triangulation of the input there (near-cospherical, near-degenerate and
-/// coplanar clouds; report 33, open risk).
-const ALPHA_CASES_REPAIRED: usize = 180;
+/// coplanar clouds; report 33, open risk). 180 before the second
+/// re-record of 2026-10-17 (one case fewer since).
+const ALPHA_CASES_REPAIRED: usize = 179;
 
 fn rank_fixed(family: &str, case: usize) -> bool {
     RANK_FIXED
