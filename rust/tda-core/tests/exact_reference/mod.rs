@@ -651,8 +651,10 @@ pub fn check_alpha_values(
 ///    facet lie on opposite sides of it, and the vertex of each opposite
 ///    the facet has non-negative power distance to the other's orthogonal
 ///    sphere (locally regular);
-/// 3. every site lies on the inner side of every boundary facet, or on it
-///    (the boundary is convex and contains the sites);
+/// 3. the boundary is locally convex (two boundary facets sharing a ridge:
+///    the vertex of one lies on the other's inner side or on it) and, when
+///    the input is small, every site lies on the inner side of every
+///    boundary facet or on it;
 /// 4. the cells are connected through interior facets;
 /// 5. the sites in no cell are exactly the hidden ones, and each lies in
 ///    a cell whose orthogonal sphere it has non-negative power distance to
@@ -778,10 +780,37 @@ pub fn check_regular_in(
             more => return Err(format!("facet {f:?} is in {} cells", more.len())),
         }
     }
-    for (f, s) in &boundary {
-        for q in 0..n as u32 {
-            if side(f, q) * s < 0 {
-                return Err(format!("site {q} lies outside the boundary facet {f:?}"));
+    // The boundary is locally convex: for two boundary facets sharing a
+    // ridge, the vertex of one that is not on the other lies on the
+    // other's inner side or on it. With the cells connected and every
+    // other site located in a cell (below) this makes the boundary the
+    // convex hull's; on small inputs every site is also tested against
+    // every boundary facet directly.
+    let mut ridges: HashMap<Vec<u32>, Vec<usize>> = HashMap::new();
+    for (b, (f, _)) in boundary.iter().enumerate() {
+        for k in 0..f.len() {
+            let r: Vec<u32> = f.iter().enumerate().filter(|&(j, _)| j != k).map(|(_, &v)| v).collect();
+            ridges.entry(r).or_default().push(b);
+        }
+    }
+    for (r, bs) in &ridges {
+        for &b1 in bs {
+            for &b2 in bs {
+                let (f, s) = &boundary[b1];
+                for &q in &boundary[b2].0 {
+                    if !r.contains(&q) && side(f, q) * s < 0 {
+                        return Err(format!("the boundary is not convex at facet {f:?}: site {q}"));
+                    }
+                }
+            }
+        }
+    }
+    if boundary.len() * n <= 4_000_000 {
+        for (f, s) in &boundary {
+            for q in 0..n as u32 {
+                if side(f, q) * s < 0 {
+                    return Err(format!("site {q} lies outside the boundary facet {f:?}"));
+                }
             }
         }
     }
