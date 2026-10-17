@@ -1421,6 +1421,14 @@ pub(crate) fn squared_radius_scaled(wps: &[WeightedPoint], k: i32) -> f64 {
     slow_r2_scaled(wps, k)
 }
 
+/// Whether 1 to 4 weighted points have a common orthogonal sphere, decided
+/// exactly: false only for affinely dependent points that no sphere is
+/// orthogonal to (three collinear unweighted points, for example), whose
+/// squared radius is `+inf`.
+pub(crate) fn has_orthogonal_sphere(wps: &[WeightedPoint]) -> bool {
+    exact::has_sphere(wps)
+}
+
 /// The sign of the power distance of `q` to the power sphere of `facet` (1
 /// to 3 weighted points), exact: `|q - c|^2 - r2 - w_q`. Positive: `q` lies
 /// outside the sphere (or is lighter than its power); 0 on it. When `facet`
@@ -1662,6 +1670,15 @@ mod exact {
             wps[0].p
         };
         Sphere { center, r2 }
+    }
+
+    /// Whether the points have a common orthogonal sphere (always, unless
+    /// they are affinely dependent with inconsistent weights).
+    pub(super) fn has_sphere(wps: &[WeightedPoint]) -> bool {
+        let refs: Vec<&WeightedPoint> = wps.iter().collect();
+        let e = grid(&refs);
+        let pts: Vec<IPoint> = wps.iter().map(|q| ipoint(q, e)).collect();
+        isphere_general(&pts).is_ok()
     }
 
     /// The exact sign of [`super::power_side`].

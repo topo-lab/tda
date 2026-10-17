@@ -48,7 +48,7 @@
 use super::faces::{faces_from_cells, Cells};
 use super::frame::affine_frame;
 use super::Filtration;
-use crate::geometry::power_sphere::{alpha_kernels, WeightedPoint};
+use crate::geometry::power_sphere::{alpha_kernels, has_orthogonal_sphere, WeightedPoint};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
@@ -235,19 +235,31 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     let top = tri.rank as usize;
     faces_from_cells(n, &mut tri, &mut f);
 
+    // When simplices are left out, again on what is left, so that no value
+    // depends on a simplex left out (it could have attached a face that
+    // stays); the second pass leaves out nothing more.
+    if sweep_and_repair(&mut f, coords, top) && leave_out_non_nerve(&mut f, coords, top) {
+        sweep_and_repair(&mut f, coords, top);
+    }
+    f
+}
+
+/// The sweep, then the ascending repair (rounding-safe monotonicity).
+/// Returns whether some simplex's own squared radius was `+inf` (the only
+/// way a simplex without an orthogonal sphere gets its value).
+fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
     const UNASSIGNED: f64 = f64::NAN;
     for d in 0..=top {
         let count = f.count(d);
         f.values[d] = vec![UNASSIGNED; count];
     }
 
-    if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
-        sweep::<true>(&mut f, coords, top);
+    let own_inf = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
+        sweep::<true>(f, coords, top)
     } else {
-        sweep::<false>(&mut f, coords, top);
-    }
+        sweep::<false>(f, coords, top)
+    };
 
-    // Ascending repair sweep (rounding-safe monotonicity).
     for d in 1..=top {
         let m = d + 1;
         let (lower, rest) = f.values.split_at_mut(d);
@@ -260,7 +272,108 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
             }
         }
     }
-    f
+    own_inf
+}
+
+/// Leaves out the simplices of the triangulation that are not in the alpha
+/// complex (the nerve of the balls clipped to the power cells): those whose
+/// points have no common orthogonal sphere (affinely dependent with
+/// inconsistent weights, valued `+inf`: no point has the same power to all
+/// of them, so their cells share none), and then, from the top dimension
+/// down, every simplex all of whose cofaces were left out. The 2D path's
+/// triangulation has zero-area triangles on the border of the hull where
+/// three or more points are collinear: such a triangle abc (b between a and
+/// c) and its edge ac are not in the nerve (b's cell separates a's from
+/// c's), and GUDHI's exact alpha complex does not list them
+/// (`tests/alpha_coplanar_gudhi.rs`). A superset of points without an
+/// orthogonal sphere has none either, so the result is closed. Every such
+/// simplex is valued `+inf` (its own radius, and its cofaces have no sphere
+/// either), so the values select the candidates. Returns whether any was
+/// left out (the caller then sweeps again).
+fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+    // Candidates first, without allocating: a +inf value is rare.
+    let mut left_out: Vec<(usize, usize)> = Vec::new();
+    for d in 1..=top {
+        let m = d + 1;
+        for (i, &v) in f.values[d].iter().enumerate() {
+            if v == f64::INFINITY {
+                let wps: Vec<WeightedPoint> = f.simplices[d][i * m..i * m + m]
+                    .iter()
+                    .map(|&v| point_of(coords, v))
+                    .collect();
+                if !has_orthogonal_sphere(&wps) {
+                    left_out.push((d, i));
+                }
+            }
+        }
+    }
+    if left_out.is_empty() {
+        return false;
+    }
+    let mut keep: [Vec<bool>; 4] = Default::default();
+    for d in 0..=top {
+        keep[d] = vec![true; f.count(d)];
+    }
+    for &(d, i) in &left_out {
+        keep[d][i] = false;
+    }
+    for d in (2..=top).rev() {
+        let m = d + 1;
+        let mut cofaces = vec![(0u32, 0u32); f.count(d - 1)];
+        for i in 0..f.count(d) {
+            for skip in 0..m {
+                let c = &mut cofaces[f.facets[d][i * m + skip] as usize];
+                c.0 += 1;
+                c.1 += keep[d][i] as u32;
+            }
+        }
+        for (j, &(all, kept)) in cofaces.iter().enumerate() {
+            if all > 0 && kept == 0 {
+                keep[d - 1][j] = false;
+            }
+        }
+    }
+    // Compact, keeping the lexicographic order, and renumber the facets.
+    let mut new_index: [Vec<u32>; 4] = Default::default();
+    for d in 0..=top {
+        let m = d + 1;
+        let mut next = 0u32;
+        new_index[d] = keep[d]
+            .iter()
+            .map(|&k| {
+                let id = next;
+                next += k as u32;
+                if k {
+                    id
+                } else {
+                    u32::MAX
+                }
+            })
+            .collect();
+        let mut w = 0usize;
+        for i in 0..f.count(d) {
+            if !keep[d][i] {
+                continue;
+            }
+            f.simplices[d].copy_within(i * m..i * m + m, w * m);
+            f.values[d][w] = f.values[d][i];
+            if d > 0 {
+                for skip in 0..m {
+                    let old = f.facets[d][i * m + skip] as usize;
+                    let new = new_index[d - 1][old];
+                    debug_assert_ne!(new, u32::MAX, "a kept simplex has a left-out facet");
+                    f.facets[d][w * m + skip] = new;
+                }
+            }
+            w += 1;
+        }
+        f.simplices[d].truncate(w * m);
+        f.values[d].truncate(w);
+        if d > 0 {
+            f.facets[d].truncate(w * m);
+        }
+    }
+    true
 }
 
 /// The sweep: a tetrahedron's squared radius and the Gabriel tests of its
@@ -273,8 +386,9 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
 ///
 /// `W`: whether some weight is nonzero (`false` leaves the weight terms
 /// out).
-fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) {
+fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
     let wpoint = |v: u32| point_of(coords, v);
+    let mut own_inf = false;
     for d in (0..=top).rev() {
         let m = d + 1;
         let count = f.count(d);
@@ -290,6 +404,7 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) {
                 if value[i].is_nan() {
                     value[i] = r2;
                 }
+                own_inf |= r2 == f64::INFINITY;
                 sides = sd;
             } else if value[i].is_nan() {
                 value[i] = match d {
@@ -300,6 +415,7 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) {
                     // A vertex's own value is -w (-0 for w = 0).
                     _ => -coords[4 * s[0] as usize + 3],
                 };
+                own_inf |= value[i] == f64::INFINITY;
             }
             if d == 0 {
                 continue;
@@ -336,6 +452,7 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) {
             }
         }
     }
+    own_inf
 }
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
