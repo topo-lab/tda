@@ -1,20 +1,22 @@
 {
   "package": "ripser",
+  "repository": "https://github.com/Ripser/ripser",
+  "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+  "installedVersion": "ripser.py 0.6.15",
+  "licence": "MIT",
   "sources": [
     {
-      "name": "Ripser",
-      "url": "https://github.com/Ripser/ripser",
+      "repository": "https://github.com/Ripser/ripser",
       "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
       "licence": "MIT"
     },
     {
-      "name": "ripser.py",
-      "url": "https://github.com/scikit-tda/ripser.py",
+      "repository": "https://github.com/scikit-tda/ripser.py",
       "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
       "licence": "MIT"
     }
   ],
-  "cases": [
+  "legacyCases": [
     "projective_plane_z2",
     "projective_plane_z3",
     "random16",
@@ -24,24 +26,2011 @@
     "test_circle_40",
     "test_random_100_seed3100"
   ],
-  "out_of_scope": [
+  "cases": [
     {
-      "name": "test_full_nonzerobirths",
-      "source_file": "tests/test_ripser.py",
-      "source_test": "TestParams.test_full_nonzerobirths",
-      "reason": "Non-zero diagonal entries in distance matrix represent lower-star filtration on vertices, outside the standard metric distance matrix Rips complex API."
+      "id": "projective_plane_z2",
+      "status": "converted",
+      "fixture": "projective_plane_z2.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "examples/projective_plane.lower_distance_matrix",
+          "test": "dataset / module",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/examples/projective_plane.lower_distance_matrix"
+        }
+      ],
+      "version": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "licence": "MIT",
+      "expectedObtained": "Run ripser(distance_matrix=True, maxdim=2, coeff=2)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer pairwise distances produce exact rational/integer birth and death values"
+      },
+      "reason": null
     },
     {
-      "name": "test_greedyperm",
-      "source_file": "tests/test_ripser.py",
-      "source_test": "TestParams.test_greedyperm_circlebottleneck",
-      "reason": "Greedy permutation subsampling (n_perm) is a wrapper-level preprocessing heuristic not in our public API."
+      "id": "projective_plane_z3",
+      "status": "converted",
+      "fixture": "projective_plane_z3.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "examples/projective_plane.lower_distance_matrix",
+          "test": "dataset / module",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/examples/projective_plane.lower_distance_matrix"
+        }
+      ],
+      "version": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "licence": "MIT",
+      "expectedObtained": "Run ripser(distance_matrix=True, maxdim=2, coeff=3)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer distances over Z/3 yield exact empty H1 and H2"
+      },
+      "reason": null
     },
     {
-      "name": "test_correlation_to_distance",
-      "source_file": "tests/test_ripser.py",
-      "source_test": "TestCorrelationToDistance",
-      "reason": "Correlation-to-distance matrix conversion is a data preprocessing utility, not a persistent homology algorithm."
+      "id": "random16",
+      "status": "converted",
+      "fixture": "random16.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "examples/random16.lower_distance_matrix",
+          "test": "dataset / module",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/examples/random16.lower_distance_matrix"
+        }
+      ],
+      "version": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "licence": "MIT",
+      "expectedObtained": "Run ripser(distance_matrix=True, maxdim=2)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer distances produce integer filtration values"
+      },
+      "reason": null
+    },
+    {
+      "id": "random20",
+      "status": "converted",
+      "fixture": "random20.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "examples/random20.lower_distance_matrix",
+          "test": "dataset / module",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/examples/random20.lower_distance_matrix"
+        }
+      ],
+      "version": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "licence": "MIT",
+      "expectedObtained": "Run ripser(distance_matrix=True, maxdim=2)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer distances produce integer filtration values"
+      },
+      "reason": null
+    },
+    {
+      "id": "test_sparse_format",
+      "status": "converted",
+      "fixture": "test_sparse_format.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams.test_sparse_format",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "licence": "MIT",
+      "expectedObtained": "Asserted in ripser.py tests and run through ripser(distance_matrix=True)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Small integer distance matrix has exact integer diagram pairs"
+      },
+      "reason": null
+    },
+    {
+      "id": "test_sphere_sparse_H2",
+      "status": "converted",
+      "fixture": "test_sphere_sparse_H2.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams.test_sphere_sparse_H2",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "licence": "MIT",
+      "expectedObtained": "Asserted in test: exactly 1 H2 persistence pair [1.0, 1.0] (or 1.0 birth/death depending on threshold)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-06,
+        "reason": "Upstream Ripser uses 32-bit float (value_t); difference with 64-bit double precision is bounded by 1e-6 (matches exactly under Math.fround)"
+      },
+      "reason": null
+    },
+    {
+      "id": "test_circle_40",
+      "status": "converted",
+      "fixture": "test_circle_40.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams.test_greedyperm_circlebottleneck",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "licence": "MIT",
+      "expectedObtained": "Run ripser on 40 circle points generated with seed 40",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-06,
+        "reason": "Upstream Ripser uses 32-bit float (value_t); difference with 64-bit double precision is bounded by 1e-6 (matches exactly under Math.fround)"
+      },
+      "reason": null
+    },
+    {
+      "id": "test_random_100_seed3100",
+      "status": "converted",
+      "fixture": "test_random_100_seed3100.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/scikit-tda/ripser.py",
+          "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams.test_maxdim",
+          "url": "https://github.com/scikit-tda/ripser.py/blob/505fa1c1817ea2a40909550a43e88dddd511ebb6/tests/test_ripser.py"
+        }
+      ],
+      "version": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "licence": "MIT",
+      "expectedObtained": "Run ripser on 100 uniform random 3D points with seed 3100",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 1e-06,
+        "reason": "Upstream Ripser uses 32-bit float (value_t); difference with 64-bit double precision is bounded by 1e-6 (matches exactly under Math.fround)"
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-aa6606d57280",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestTransform::test_input_warnings",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-955f0aeff3dd",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestTransform::test_input_warnings",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-859d72a3e452",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_defaults",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-dc28f8e6ac3b",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_coeff",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-2e8166deeb32",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_coeff",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        },
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_maxdim",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        },
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_thresh",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-317558aae3cb",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_maxdim",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-194bcf69af91",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_maxdim",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-49cf7038fbfa",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_thresh",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-7338e330c25f",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_sparse",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-4e4048c6089b",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_sparse",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-56debdfd9dd1",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_sphere_sparse_H2",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-bca67b55d1d6",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_circlebottleneck",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-86b656156958",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_cocycle_indices_greedyperm",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-3d3a3e7188ad",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_sparse_format",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-a50148a7dc9f",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+          "test": "cell/block 3",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-65312b631f50",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+          "test": "cell/block 3",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-24383e22e3c5",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-1d0343410484",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-77aab79bf03d",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Representative Cocycles.ipynb",
+          "test": "cell/block 7",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Representative Cocycles.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-cdef3ff98a02",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-08705f314db5",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 8",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        },
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-38fea06a79e9",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 11",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-5e0d487ef240",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-c3df73cf14f7",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 14",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-5498be9e04b5",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 15",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-ripsPersistence-fdf1f04bd195",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 16",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "version": "ripser.py 0.6.15",
+      "licence": "MIT",
+      "expectedObtained": "Executed installed ripser.py 0.6.15 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Drop cocycles and retain complete diagrams. Ripser stores filtration in float32; tolerance is four float32 epsilons relative."
+      ],
+      "tolerance": {
+        "relative": 2.384185791015625e-07,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
     }
-  ]
+  ],
+  "excluded": [
+    {
+      "id": "excluded-legacy-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams.test_full_nonzerobirths",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Non-zero diagonal entries in distance matrix represent lower-star filtration on vertices, outside the standard metric distance matrix Rips complex API.",
+      "legacyRecord": {
+        "name": "test_full_nonzerobirths",
+        "source_file": "tests/test_ripser.py",
+        "source_test": "TestParams.test_full_nonzerobirths",
+        "reason": "Non-zero diagonal entries in distance matrix represent lower-star filtration on vertices, outside the standard metric distance matrix Rips complex API."
+      }
+    },
+    {
+      "id": "excluded-legacy-2",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams.test_greedyperm_circlebottleneck",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Greedy permutation subsampling (n_perm) is a wrapper-level preprocessing heuristic not in our public API.",
+      "legacyRecord": {
+        "name": "test_greedyperm",
+        "source_file": "tests/test_ripser.py",
+        "source_test": "TestParams.test_greedyperm_circlebottleneck",
+        "reason": "Greedy permutation subsampling (n_perm) is a wrapper-level preprocessing heuristic not in our public API."
+      }
+    },
+    {
+      "id": "excluded-legacy-3",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestCorrelationToDistance",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Correlation-to-distance matrix conversion is a data preprocessing utility, not a persistent homology algorithm.",
+      "legacyRecord": {
+        "name": "test_correlation_to_distance",
+        "source_file": "tests/test_ripser.py",
+        "source_test": "TestCorrelationToDistance",
+        "reason": "Correlation-to-distance matrix conversion is a data preprocessing utility, not a persistent homology algorithm."
+      }
+    },
+    {
+      "id": "excluded-observation-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_full_nonzerobirths",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Nonzero vertex births or non-square metric input."
+    },
+    {
+      "id": "excluded-observation-2",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_dm_vs_pc",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Greedy landmark subsampling is not exposed; output not recorded as full-input Rips."
+    },
+    {
+      "id": "excluded-observation-3",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_dm_vs_pc",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Greedy landmark subsampling is not exposed; output not recorded as full-input Rips."
+    },
+    {
+      "id": "excluded-observation-4",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_greedyperm_circlebottleneck",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Greedy landmark subsampling is not exposed; output not recorded as full-input Rips."
+    },
+    {
+      "id": "excluded-observation-5",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "tests/test_ripser.py",
+          "test": "TestParams::test_cocycle_indices_greedyperm",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/tests/test_ripser.py"
+        }
+      ],
+      "reason": "Greedy landmark subsampling is not exposed; output not recorded as full-input Rips."
+    },
+    {
+      "id": "excluded-observation-6",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Lower Star Time Series.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Lower Star Time Series.ipynb"
+        }
+      ],
+      "reason": "Nonzero vertex births or non-square metric input."
+    },
+    {
+      "id": "excluded-observation-7",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+          "test": "cell/block 1",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Sparse Distance Matrices.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'tadasets'\")"
+    },
+    {
+      "id": "excluded-observation-8",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+          "test": "cell/block 5",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Sparse Distance Matrices.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'tadasets' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-9",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Sparse Distance Matrices.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'data' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-10",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+          "test": "cell/block 8",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Sparse Distance Matrices.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'data' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-11",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 10",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "id": "excluded-observation-12",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 11",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'cells_grey' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-13",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'cells_grey' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-14",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 14",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'smoothed' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-15",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+          "test": "cell/block 16",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Lower Star Image Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'cells_original' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-16",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 1",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'tadasets'\")"
+    },
+    {
+      "id": "excluded-observation-17",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 2",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'tadasets' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-18",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 4",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'ripser' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-19",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 6",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'ripser' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-20",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 8",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'X' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-21",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+          "test": "cell/block 10",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'r_cover' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-22",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Basic Usage.ipynb",
+          "test": "cell/block 20",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Basic Usage.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: OSError(\"'seaborn' is not a valid package style, path of style file, URL of style file, or library style name (library styles are listed in `style.available`)\")"
+    },
+    {
+      "id": "excluded-observation-23",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 1",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: ModuleNotFoundError(\"No module named 'tadasets'\")"
+    },
+    {
+      "id": "excluded-observation-24",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 7",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'tadasets' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-25",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 9",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'time' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-26",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 10",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-27",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 12",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'time' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-28",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/Ripser/ripser",
+          "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+          "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+          "test": "cell/block 13",
+          "url": "https://github.com/Ripser/ripser/blob/01add51ff64aaf40889483260cc5c3b7d0f2a1e7/docs/notebooks/Approximate Sparse Filtrations.ipynb"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'plt' is not defined\")"
+    }
+  ],
+  "sourceCoverage": [
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "README.md",
+      "sha256": "ed9b924273e60545956a1c1e84325898ffcc27292a1b37479cb2cfa1c506a1bd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/o3_1024.txt",
+      "sha256": "fe48136f1da0ef449ce2e417ed256144397c5a337187799ab866b2a1234c2f8d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/o3_2048.txt",
+      "sha256": "4f1a9c438ae710a84d12fa3fa9bf2f5bbe0b3a87f0c6aa0dc897712568b1dbd1",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/o3_4096.txt",
+      "sha256": "8052022006685e408669b39bf513cc6737677af01add2694368fbfbe30601a89",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/o3_8192.txt",
+      "sha256": "f9949f817e2aaaec4eeb9743369a43a819fef3c8c7dcda3a43a0c459943af3ac",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/pointsCycloOctane.csv",
+      "sha256": "484e9dbdb8b45204edaba7414a66e21345b13709370126b1635fddfbcc6e7e8d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/projective_plane.csv",
+      "sha256": "e3ba6ca45780178b25c67e5b23a94aa9c238cdf8e3170bc16523d48f72207681",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/projective_plane.dipha",
+      "sha256": "aa5ebf043db5c54feb8e3af2f4be35d98d94579d0ff10c44fcb1c69d314aa331",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/projective_plane.lower_distance_matrix",
+      "sha256": "d345eb9bf3a2fc1ac019f7e4d088f710faee6525e9d26be7aa22ea65a76faa79",
+      "status": "partially converted",
+      "caseIds": [
+        "projective_plane_z2",
+        "projective_plane_z3"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/random16.lower_distance_matrix",
+      "sha256": "bea4cc46a8319a8bc5d0abf015309e8779ffd40eaba6df9344fc0ae0bf5f9b8d",
+      "status": "partially converted",
+      "caseIds": [
+        "random16"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/random20.lower_distance_matrix",
+      "sha256": "48c14fed1eff8919ec1e8e0a07a8cc94583592b1eaf98197e051afb3434fa1f4",
+      "status": "partially converted",
+      "caseIds": [
+        "random20"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/rp2_600.lower_distance_matrix.csv",
+      "sha256": "f5bb781a192300e76cb56316d355b2925ad062f44359b9e2626f3f69815cbdd0",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/Ripser/ripser",
+      "commit": "01add51ff64aaf40889483260cc5c3b7d0f2a1e7",
+      "path": "examples/sphere_3_192.lower_distance_matrix",
+      "sha256": "cd858ae13495cfc402c508fa59e2ea5188cd369f8c4864ed143b71e2e030e033",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": ".github/workflows/python-tests.yml",
+      "sha256": "871c664865da44b0db18e2f751c0c83f8696beddc2d320133c878d38f11a9602",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": ".pytest_cache/.gitignore",
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": ".pytest_cache/CACHEDIR.TAG",
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": ".pytest_cache/README.md",
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": ".pytest_cache/v/cache/nodeids",
+      "sha256": "e305ec01848c669854378b13139e6625a0bc0c0c1be6cd8c645adfbc292ebeff",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "README.md",
+      "sha256": "f48cab97f273f521b25ff3718862697349e6cb24c6043ea36acdf1dcb247032d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/.gitignore",
+      "sha256": "3d9b084374ad08afde8543fe63145f605107eb9fe4f3a67dc6830f4000129b3f",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/Makefile",
+      "sha256": "e3c76fbcb255ecdb57529fb0151fd08e4a2a6ce7778a6c222ca3c9fb736e8f0b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/conf.py",
+      "sha256": "183b18ac4e1f37ff55711a20b20d3c22dff5fa3516bcc99bdbb6567057799fe2",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/index.rst",
+      "sha256": "9ebef9da358933cfec4366fc77e27c03695acaffe2253ad8fb3890ed5e71f1a9",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/logo.png",
+      "sha256": "175128dc90719e476083496f20dcd0964bc7297aee01f73abf23645e74fc969c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/make.bat",
+      "sha256": "a5644c12f7746351942d8f639ea940c1c44b1a7c5710957b07443f43b4732a5c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Approximate Sparse Filtrations.ipynb",
+      "sha256": "6ff29c81f3b9eb900e9a33cfc5ed6bd6daf9927bc62957c5177ddbe48ac555ce",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Basic Usage.ipynb",
+      "sha256": "87a033beda566b53a3b315c009cac1e9a704f602d2568b027093ec5ad2243bd0",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Cells.jpg",
+      "sha256": "4fb05d4cc23cd6f7001c47d9ef63df88151578e524ea2cd55a2754abbbc6380b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Greedy Subsampling for Fast Approximate Computation.ipynb",
+      "sha256": "f40bac84407367f9fbc108e2b8b3900fdf091ffba19d0ef0dd1f0e084568b856",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Lower Star Image Filtrations.ipynb",
+      "sha256": "dfddd38bbf20f126031b9c213b844eaaac5ebd80ae20f2b56bb64df9bd8695c8",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Lower Star Time Series.ipynb",
+      "sha256": "ef22aa3f557e369112207f66b8e92dbe94f12071555e4de94af6bcdbd5612019",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Moebius Strip And The Field of Coefficients.ipynb",
+      "sha256": "2ad13a55eb45950aae13cb763eb6eb1a0057e89b8710d880532f0ef336ba0a2f",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Representative Cocycles.ipynb",
+      "sha256": "47303dfb8e0101046fe37014f1cf7b8227eb0ea1910e745f9bf382425b450bff",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/notebooks/Sparse Distance Matrices.ipynb",
+      "sha256": "98c459a833800f79488697ff53028dd9f7685ecd8b94fd9e52b35ee5545f2b1e",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/reference/index.rst",
+      "sha256": "d63592dc0565885b8d233e525aa57ebc019ffd3b4abadc3203981a712c897994",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/reference/stubs/ripser.Rips.rst",
+      "sha256": "057cff6d5162f5b8d12d5c75fbde700c983e4886c79411b261bb64862b536a03",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/reference/stubs/ripser.ripser.rst",
+      "sha256": "08ca9a65adf4fdad6f7b26d5a28067b4d9eeff81c1ecb567875e85b62701f9fd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "docs/requirements.txt",
+      "sha256": "40b8e1e74e9fe18419531e2c6438370a47f7c6b44e6ae37c4ac17ba6aa225d4c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "paper.bib",
+      "sha256": "338156a4b4f4638813f4f10d248474d98ad2b89fad5f9ee942801b1f96d2deb3",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "paper.md",
+      "sha256": "c9f8c7340c203b0f6449af82cdd15a457377293775c07d6bb983c8c82365b20f",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "tests/__init__.py",
+      "sha256": "e4ecb7cfbba63fb1696311580a536647aa416a707feb9296be7adc636e21b37d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "tests/test_lower_star.py",
+      "sha256": "58bc77dac2159f977fbf747e6f9004c0728aa4b48d3c44d01a8282af222f4c8a",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_returns_dgm",
+          "status": "not converted"
+        },
+        {
+          "name": "test_single_point",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zero_edge_bug",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "tests/test_ripser.py",
+      "sha256": "6314dd2479a18a03a61facbf250063ea57409325f7cd2d34ddf5dea0fbdf86ea",
+      "status": "partially converted",
+      "caseIds": [
+        "test_sparse_format",
+        "test_sphere_sparse_H2",
+        "test_circle_40",
+        "test_random_100_seed3100"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_import",
+          "status": "not converted"
+        },
+        {
+          "name": "test_input_warnings",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_non_square_dist_matrix",
+          "status": "not converted"
+        },
+        {
+          "name": "test_too_many_perm",
+          "status": "not converted"
+        },
+        {
+          "name": "test_too_few_perm",
+          "status": "not converted"
+        },
+        {
+          "name": "test_sparse_greedyperm",
+          "status": "not converted"
+        },
+        {
+          "name": "test_defaults",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_coeff",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_maxdim",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_thresh",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_sparse",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_sphere_sparse_H2",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_full_nonzerobirths",
+          "status": "not converted"
+        },
+        {
+          "name": "test_greedyperm_dm_vs_pc",
+          "status": "not converted"
+        },
+        {
+          "name": "test_greedyperm_circlebottleneck",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_cocycle_indices_greedyperm",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_sparse_format",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_perfect_correlation_mapping",
+          "status": "not converted"
+        },
+        {
+          "name": "test_input_validation_errors",
+          "status": "not converted"
+        },
+        {
+          "name": "test_input_precision_warnings",
+          "status": "not converted"
+        },
+        {
+          "name": "test_check_input_bypass",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/scikit-tda/ripser.py",
+      "commit": "505fa1c1817ea2a40909550a43e88dddd511ebb6",
+      "path": "tests/test_ripser_sklearn.py",
+      "sha256": "1cc15d23351f40d3c1c501b319be4f339d386211d22eb28c074a6155e39c6e74",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_import",
+          "status": "not converted"
+        },
+        {
+          "name": "test_instantiate",
+          "status": "not converted"
+        },
+        {
+          "name": "test_input_warnings",
+          "status": "not converted"
+        },
+        {
+          "name": "test_non_square_dist_matrix",
+          "status": "not converted"
+        },
+        {
+          "name": "test_verbose_true",
+          "status": "not converted"
+        },
+        {
+          "name": "test_verbose_false",
+          "status": "not converted"
+        },
+        {
+          "name": "test_defaults",
+          "status": "not converted"
+        },
+        {
+          "name": "test_coeff",
+          "status": "not converted"
+        },
+        {
+          "name": "test_maxdim",
+          "status": "not converted"
+        },
+        {
+          "name": "test_thresh",
+          "status": "not converted"
+        },
+        {
+          "name": "test_sparse",
+          "status": "not converted"
+        },
+        {
+          "name": "test_greedyperm_circlebottleneck",
+          "status": "not converted"
+        },
+        {
+          "name": "test_plotting_without_errors",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    }
+  ],
+  "coverageLimitations": [
+    "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+  ],
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
 }

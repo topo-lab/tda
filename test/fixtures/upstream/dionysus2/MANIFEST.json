@@ -1,14 +1,17 @@
 {
   "package": "dionysus2",
+  "repository": "https://github.com/mrzv/dionysus",
+  "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+  "installedVersion": "2.2.3",
+  "licence": "BSD-3-Clause",
   "sources": [
     {
-      "name": "dionysus",
-      "url": "https://github.com/mrzv/dionysus",
+      "repository": "https://github.com/mrzv/dionysus",
       "commit": "a1703fe977f85540fa05b56e59192ba936173779",
       "licence": "BSD-3-Clause"
     }
   ],
-  "cases": [
+  "legacyCases": [
     "bottleneck_scalar",
     "bottleneck_point_to_point",
     "bottleneck_diagonal",
@@ -20,24 +23,2813 @@
     "zigzag_removal_reinsertion_2",
     "zigzag_removal_reinsertion_3"
   ],
-  "out_of_scope": [
+  "cases": [
     {
-      "name": "vineyards",
-      "source_file": "tests/test_vineyard.py",
-      "source_test": "test_vineyard",
-      "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; tda-wasm computes static and zigzag persistence."
+      "id": "bottleneck_scalar",
+      "status": "converted",
+      "fixture": "bottleneck_scalar.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_distances.py",
+          "test": "test_bottleneck_distance_returns_scalar_by_default",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_distances.py"
+        }
+      ],
+      "version": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Asserted in test: d.bottleneck_distance(dgm1, dgm2) == 1.0",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer diagram coordinates produce exact integer bottleneck distance"
+      },
+      "reason": null
     },
     {
-      "name": "omnifield_persistence",
-      "source_file": "tests/test_persistence_variants.py",
-      "source_test": "test_omnifield_persistence_basic_columns_and_diagrams",
-      "reason": "Omnifield persistence computes barcode across all prime fields simultaneously, outside standard Z/p persistence."
+      "id": "bottleneck_point_to_point",
+      "status": "converted",
+      "fixture": "bottleneck_point_to_point.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_distances.py",
+          "test": "test_bottleneck_distance_returns_longest_point_to_point_edge",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_distances.py"
+        }
+      ],
+      "version": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Asserted in test: d.bottleneck_distance(dgm1, dgm2, delta=0) == (2.0, (0, 0))",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer diagram coordinates produce exact integer bottleneck distance"
+      },
+      "reason": null
     },
     {
-      "name": "freudenthal_triangulation",
-      "source_file": "tests/test_freudenthal.py",
-      "source_test": "test_freudenthal",
-      "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in tda-wasm public API."
+      "id": "bottleneck_diagonal",
+      "status": "converted",
+      "fixture": "bottleneck_diagonal.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_distances.py",
+          "test": "test_bottleneck_distance_normalizes_diagonal_edge_indices",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_distances.py"
+        }
+      ],
+      "version": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Asserted in test: d.bottleneck_distance(point, empty, delta=0) == (2.0, (0, -1))",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Distance from (0, 4) to diagonal is (4 - 0)/2 = 2.0 exactly"
+      },
+      "reason": null
+    },
+    {
+      "id": "bottleneck_dominating_component",
+      "status": "converted",
+      "fixture": "bottleneck_dominating_component.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_distances.py",
+          "test": "test_bottleneck_distance_selects_edge_from_dominating_component",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_distances.py"
+        }
+      ],
+      "version": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Asserted in test: distance is 2.0 (dominated by diagonal point (0, 4))",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Diagonal distance 2.0 dominates essential distance 1.999"
+      },
+      "reason": null
+    },
+    {
+      "id": "rips_1d_points",
+      "status": "converted",
+      "fixture": "rips_1d_points.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_rips.py",
+          "test": "test_fill_rips_pairwise_points_store_unsquared_distances",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_rips.py"
+        }
+      ],
+      "version": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Asserted simplices in test, persistence computed by ripsPersistence",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Exact integer coordinates produce exact integer persistence pairs"
+      },
+      "reason": null
+    },
+    {
+      "id": "zigzag_cone",
+      "status": "converted",
+      "fixture": "zigzag_cone.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_zigzag.py",
+          "test": "test_init_zigzag_diagrams_classifies_intervals",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_zigzag.py"
+        }
+      ],
+      "version": "a1703fe977f85540fa05b56e59192ba936173779",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Asserted in test: H0 cc bar born at 0, oc bar born at 3",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Index-based zigzag operations with integer values produce exact integer bars"
+      },
+      "reason": null
+    },
+    {
+      "id": "zigzag_removal_reinsertion_0",
+      "status": "converted",
+      "fixture": "zigzag_removal_reinsertion_0.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_zigzag.py",
+          "test": "zigzag_homology_persistence::removal-reinsertion-0",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_zigzag.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Generated with Dionysus 2.2.3 zigzag_homology_persistence oracle",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Index-based filtration and removal sequence produces exact operation-index bars"
+      },
+      "reason": null
+    },
+    {
+      "id": "zigzag_removal_reinsertion_1",
+      "status": "converted",
+      "fixture": "zigzag_removal_reinsertion_1.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_zigzag.py",
+          "test": "zigzag_homology_persistence::removal-reinsertion-1",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_zigzag.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Generated with Dionysus 2.2.3 zigzag_homology_persistence oracle",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Index-based filtration and removal sequence produces exact operation-index bars"
+      },
+      "reason": null
+    },
+    {
+      "id": "zigzag_removal_reinsertion_2",
+      "status": "converted",
+      "fixture": "zigzag_removal_reinsertion_2.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_zigzag.py",
+          "test": "zigzag_homology_persistence::removal-reinsertion-2",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_zigzag.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Generated with Dionysus 2.2.3 zigzag_homology_persistence oracle",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Index-based filtration and removal sequence produces exact operation-index bars"
+      },
+      "reason": null
+    },
+    {
+      "id": "zigzag_removal_reinsertion_3",
+      "status": "converted",
+      "fixture": "zigzag_removal_reinsertion_3.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_zigzag.py",
+          "test": "zigzag_homology_persistence::removal-reinsertion-3",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_zigzag.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Generated with Dionysus 2.2.3 zigzag_homology_persistence oracle",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Index-based filtration and removal sequence produces exact operation-index bars"
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-zigzag-9366be7ec9f1",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_issue72.py",
+          "test": "test_issue72_zigzag_homology_persistence",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_issue72.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-293d98e0342d",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_persistence_variants.py",
+          "test": "test_cohomology_persistence_matches_homology_pairs_and_diagrams",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_persistence_variants.py"
+        },
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_persistence_variants.py",
+          "test": "test_omnifield_persistence_basic_columns_and_diagrams",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_persistence_variants.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-854f551b94d4",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_issue47.py",
+          "test": "test_issue47",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_issue47.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-bottleneck-c7535d2920a5",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_distances.py",
+          "test": "test_bottleneck_distance_returns_scalar_by_default",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_distances.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-184f5b5d0205",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_numeric_policy.py",
+          "test": "test_diagram_coordinates_use_simplex_data_precision",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_numeric_policy.py"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-7ecb6a4f9d1b",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/lower-star.rst",
+          "test": "cell/block 10",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/lower-star.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-473c1240c29a",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 20",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        },
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/cohomology.rst",
+          "test": "cell/block 9",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/cohomology.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-6a143d0a02cc",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 27",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-persistence-1593ad61cbdc",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 37",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "version": "2.2.3",
+      "licence": "BSD-3-Clause",
+      "expectedObtained": "Executed installed 2.2.3 on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Recorded binary64 output; integer combinatorics exact."
+      },
+      "reason": null
     }
-  ]
+  ],
+  "excluded": [
+    {
+      "id": "excluded-legacy-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_vineyard.py",
+          "test": "test_vineyard",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_vineyard.py"
+        }
+      ],
+      "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; tda-wasm computes static and zigzag persistence.",
+      "legacyRecord": {
+        "name": "vineyards",
+        "source_file": "tests/test_vineyard.py",
+        "source_test": "test_vineyard",
+        "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; tda-wasm computes static and zigzag persistence."
+      }
+    },
+    {
+      "id": "excluded-legacy-2",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_persistence_variants.py",
+          "test": "test_omnifield_persistence_basic_columns_and_diagrams",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_persistence_variants.py"
+        }
+      ],
+      "reason": "Omnifield persistence computes barcode across all prime fields simultaneously, outside standard Z/p persistence.",
+      "legacyRecord": {
+        "name": "omnifield_persistence",
+        "source_file": "tests/test_persistence_variants.py",
+        "source_test": "test_omnifield_persistence_basic_columns_and_diagrams",
+        "reason": "Omnifield persistence computes barcode across all prime fields simultaneously, outside standard Z/p persistence."
+      }
+    },
+    {
+      "id": "excluded-legacy-3",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "tests/test_freudenthal.py",
+          "test": "test_freudenthal",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_freudenthal.py"
+        }
+      ],
+      "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in tda-wasm public API.",
+      "legacyRecord": {
+        "name": "freudenthal_triangulation",
+        "source_file": "tests/test_freudenthal.py",
+        "source_test": "test_freudenthal",
+        "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in tda-wasm public API."
+      }
+    },
+    {
+      "id": "excluded-observation-1",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 2",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-2",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 3",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'f' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-3",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 4",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'f' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-4",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 7",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-5",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/rips.rst",
+          "test": "cell/block 8",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/rips.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'f' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-6",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 35",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'np' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-7",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 38",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'np' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-8",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 39",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'f2' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-9",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 40",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'm2' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-10",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 41",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgms2' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-11",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 42",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'wdist' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-12",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 43",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgms2' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-13",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 44",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'bdist' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-14",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 47",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Document execution failed: TypeError('bottleneck_distance(): incompatible function arguments. The following argument types are supported:\\n    1. (dgm1: dionysus._dionysus.Diagram, dgm2: dionysus._dionysus.Diagram, delta: typing.SupportsFloat | typing.SupportsIndex = 0.01) -> float\\n\\nInvoked with: Diagram with 1 points, Diagram with 1 points; kwargs: delta=0, compute_longest_edge=True')"
+    },
+    {
+      "id": "excluded-observation-15",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/cohomology.rst",
+          "test": "cell/block 17",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/cohomology.rst"
+        }
+      ],
+      "reason": "Recording limit: more than 4000 simplices."
+    },
+    {
+      "id": "excluded-observation-16",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 2",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-17",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 3",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-18",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 4",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-19",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 6",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgms' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-20",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 7",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'apex_rep' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-21",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 9",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'pt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-22",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 10",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'pt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-23",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 11",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'pt' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-24",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 12",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-25",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 13",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-26",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 14",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-27",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 15",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'left' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-28",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 16",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'middle' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-29",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/fast-zigzag-apex.rst",
+          "test": "cell/block 17",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/fast-zigzag-apex.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'right' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-30",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 1",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-31",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 2",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'f' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-32",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 3",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-33",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 4",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'ofp' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-34",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 5",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-35",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 6",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgms' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-36",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 7",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-37",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 8",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgms' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-38",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/omni-field.rst",
+          "test": "cell/block 9",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/omni-field.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'ofp' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-39",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/diagnostics.rst",
+          "test": "cell/block 0",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/diagnostics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-40",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/diagnostics.rst",
+          "test": "cell/block 1",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/diagnostics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-41",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/diagnostics.rst",
+          "test": "cell/block 2",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/diagnostics.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-42",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 0",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-43",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 2",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-44",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 3",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'zz' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-45",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 4",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'dgms' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-46",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 5",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'zz' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-47",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 6",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'cells' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-48",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 7",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'zz' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-49",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/zigzags.rst",
+          "test": "cell/block 9",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/zigzags.rst"
+        }
+      ],
+      "reason": "Document execution failed: NameError(\"name 'd' is not defined\")"
+    },
+    {
+      "id": "excluded-observation-50",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/mrzv/dionysus",
+          "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+          "path": "doc/tutorial/basics.rst",
+          "test": "cell/block 33",
+          "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/doc/tutorial/basics.rst"
+        }
+      ],
+      "reason": "Relative persistence modulo triangle boundary is outside absolute persistence public API.",
+      "input": {
+        "simplices": [
+          [
+            [
+              0
+            ],
+            0.0
+          ],
+          [
+            [
+              1
+            ],
+            0.0
+          ],
+          [
+            [
+              2
+            ],
+            0.0
+          ],
+          [
+            [
+              0,
+              1
+            ],
+            0.0
+          ],
+          [
+            [
+              0,
+              2
+            ],
+            0.0
+          ],
+          [
+            [
+              1,
+              2
+            ],
+            0.0
+          ],
+          [
+            [
+              0,
+              1,
+              2
+            ],
+            0.0
+          ]
+        ],
+        "coeff": 2
+      },
+      "upstreamObserved": [
+        [],
+        [],
+        [
+          [
+            0.0,
+            "inf"
+          ]
+        ]
+      ]
+    }
+  ],
+  "sourceCoverage": [
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": ".pytest_cache/.gitignore",
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": ".pytest_cache/CACHEDIR.TAG",
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": ".pytest_cache/README.md",
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": ".pytest_cache/v/cache/lastfailed",
+      "sha256": "8317a7615cb590186a6eb786b80d808ee09889ad07d9a84b0b600499b7d92b45",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": ".pytest_cache/v/cache/nodeids",
+      "sha256": "257fa63398e2f8a7c55a3514b3e95bdbbb963d2029e400b01c58a07122ecd058",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "README.rst",
+      "sha256": "896535ca004d3a6e5309df2378220cc8a7a20114b95dfe591b5d537bdb7dfa48",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "benchmarks/README.md",
+      "sha256": "a36ec6aa3c275fcfa6d8b4355fc16fe7a760a58836c5364370ca7a00cf8b8f67",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/API.rst",
+      "sha256": "31a7496fa7d6251cffeffc2575617ca3d8d9c84d66a42d2d27ba72d3e5166766",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/Makefile",
+      "sha256": "e22cf6a36790985887d66614635fe3fc2e9b341789d02de5bc837ceb8839a728",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/conf.py",
+      "sha256": "7c52d7d4fb87a909f2b5ecc0b202a5282306c85bd5ebd1fb3e6df1f5e8fe31ad",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/index.rst",
+      "sha256": "d4ec2389ad3ca688ca74320fa01242d7d7a609af10db68aa3ab6c2719d9a2853",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/alpha-shapes.rst_",
+      "sha256": "73c21f2e3f4e081647e9eedd655fabe3d4525bcceb1c8765dfae86748092b823",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/basics.rst",
+      "sha256": "1790b90d6e4bbb90f126a49d9919448e8b7915987485f3dc4fdea1f4c1c5ef22",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-persistence-473c1240c29a",
+        "observed-persistence-6a143d0a02cc",
+        "observed-persistence-1593ad61cbdc"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-6",
+        "excluded-observation-7",
+        "excluded-observation-8",
+        "excluded-observation-9",
+        "excluded-observation-10",
+        "excluded-observation-11",
+        "excluded-observation-12",
+        "excluded-observation-13",
+        "excluded-observation-14",
+        "excluded-observation-50"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/cohomology.rst",
+      "sha256": "c4a262686c02d17533b5bab853215000fd9d7b3d64f59c51dee4b110fecde388",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-persistence-473c1240c29a"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-15"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/diagnostics.rst",
+      "sha256": "a56e4d8b2f8d2fe8eba1ffece14876c514942e314dbc0638b5a7987b3f6b3f16",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-39",
+        "excluded-observation-40",
+        "excluded-observation-41"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/fast-zigzag-apex.rst",
+      "sha256": "a9a7b419002ed5ef0b7d6402906643277d885d2db282d0f41aa7c439eea80cfa",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-16",
+        "excluded-observation-17",
+        "excluded-observation-18",
+        "excluded-observation-19",
+        "excluded-observation-20",
+        "excluded-observation-21",
+        "excluded-observation-22",
+        "excluded-observation-23",
+        "excluded-observation-24",
+        "excluded-observation-25",
+        "excluded-observation-26",
+        "excluded-observation-27",
+        "excluded-observation-28",
+        "excluded-observation-29"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/figures/alpha-shape.png",
+      "sha256": "0531509f43181dd7dfd0f4cdbde2f466d2b9198676f05f3e7b7daea7b9b7d63a",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/figures/barcode.png",
+      "sha256": "5f3fcf0f6a5426a66822936a6665a5366169cb6a3bf615ca70a37289df3de7c0",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/figures/filtration.png",
+      "sha256": "7cc3bef6ff7ab1a2954bbedc7d47fc0cd5116d9e2ca0df10fd38d9b9c652df63",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/figures/lower-star.png",
+      "sha256": "3cd1073f140bca3378cc20348e9e796ef73393fce75577f0e003bb8e6b59b580",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/figures/vietoris-rips.png",
+      "sha256": "943011e27acf36362281c22955b31c209e240f2ffd47e210ec5cc1a52936347c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/filtrations.rst",
+      "sha256": "1e307753f97b61d7923360b390d21e8bd0a2da3f4c6c84dbf7ad0c2c8657c262",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/index.rst",
+      "sha256": "9d076ca4ecfa5780842175b03f33549d2fb731415a09ff449a14ec68de2be186",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/lower-star.rst",
+      "sha256": "a1bbf441ef3b9f0fa62cd7a35dbcaa5e6bf62bc6662ce705c3d8ecc5d211ca6a",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-persistence-7ecb6a4f9d1b"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/omni-field.rst",
+      "sha256": "83a6477fd25854057ff19c98351a5f5a047c2e817dd5097033439a072f17317a",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-30",
+        "excluded-observation-31",
+        "excluded-observation-32",
+        "excluded-observation-33",
+        "excluded-observation-34",
+        "excluded-observation-35",
+        "excluded-observation-36",
+        "excluded-observation-37",
+        "excluded-observation-38"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/persistence.rst",
+      "sha256": "7788fd2e0d23c09ba91ee3aa98d8b8e7219b89bad9867fea29d9ff213865f8f4",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/plotting.rst",
+      "sha256": "4a6d30419d9223cec6c220e7ea0fbcda68010c6ccd94e38d5ec245163b5b5e8f",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/rips.rst",
+      "sha256": "612fc5e8c13524b603638fbbae51c9ff09c9b3c2f9848203d3dfe8bc519a5ec7",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-1",
+        "excluded-observation-2",
+        "excluded-observation-3",
+        "excluded-observation-4",
+        "excluded-observation-5"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/vineyards.rst",
+      "sha256": "fc4cb4e9b7b7d7adf9badab89a185f9776ecb38bc84fb8ab0974819d7e5a8a84",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "doc/tutorial/zigzags.rst",
+      "sha256": "6bd1abe385d1d29f90270ec131355c9e269aaeaaf216bf0df217b8d30df9108b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-42",
+        "excluded-observation-43",
+        "excluded-observation-44",
+        "excluded-observation-45",
+        "excluded-observation-46",
+        "excluded-observation-47",
+        "excluded-observation-48",
+        "excluded-observation-49"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/CMakeLists.txt",
+      "sha256": "5dfcd9bf827b55f19c422afc64607ca348c3e14694f6da1dfeda8deeaf947059",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/filtration/CMakeLists.txt",
+      "sha256": "86cb2db7c8ba90dcebd1762fb9ef4f37d181701f5005ec515b08abd77bc4c0c7",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/filtration/filtration-persistence.cpp",
+      "sha256": "304e0bd324e19b5dcaf024d9a376192423245f08d916a5e1bc94261f2dc0a4e4",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/filtration/zigzag-filtration-persistence.cpp",
+      "sha256": "ff5ed5c27ca9712ce470b6ab5aa5c06466e84839d85fc48cab92e3581cacfdd3",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/cnpy.h",
+      "sha256": "76d5ad8393d570a6fa7f19aa57f6e9a082b74b423c9a0452f86d1941215aff14",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/common.h",
+      "sha256": "fb5dc1d2b46be60fa1c2d74d08a31ad448a62002d399bacfca4961cca921e4f5",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/format/format.cc",
+      "sha256": "b95403e8af930202d3d707d74d260fbbbef2d71a8846fa7d35d9d0529bed68cd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/format/format.h",
+      "sha256": "aae4f16ab965d551755358e69c51b0dc750f89da8934cb8b8f7886c51e649379",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/format.h",
+      "sha256": "47a44dc1b3a0cf8004be5b5dfe5f669091be5ab356916458ab2066ee88bc0482",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/grid/box.h",
+      "sha256": "ac77d0620cf45d0b2e426c0d02ad7431e84e75a5fafab9b80971e9275bf085d3",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/grid/box.hpp",
+      "sha256": "cc82866276559ed817134ac7a0f1f36530a0ff19d8553ef9bf2e8d5e46335e8f",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/grid/grid.h",
+      "sha256": "0bff0b27ec3c208369a564926f1df8b6789ae98e521b1079a593aa3881314c6b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/grid/point.h",
+      "sha256": "20bea22c8d0c697374463e91b4ef055853d9bfadf533cf7b7b783a349ba0d5ee",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/grid/vertices.h",
+      "sha256": "ac6430038f333ae04d9a0382fe676da27837d5eebf1e815847f51e166f5fbcc0",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/include/opts/opts.h",
+      "sha256": "2996db1ea95d6eeb8aeb672ce9cbe00c8229b7c809d5261fb9d8e58ffcf74ccc",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/CMakeLists.txt",
+      "sha256": "63506c80bbae1446255e6d7352703e253c55685c941183cf9e67144a3510503c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/extended-persistence.cpp",
+      "sha256": "09eccd722fc80d9763f3e67c55dd28e6634037829f9e847e58062f175b9e45d9",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/grid-topology.h",
+      "sha256": "2fae2e050b0985cf93f824081d53c1fd7763f82e0b1c1840ae4cbd66c7c2f5ae",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/relative-lzz.cpp",
+      "sha256": "d243f61e28d48e1ebcaa6d05fb346ac195f70e6436dd2d5e8cc196f15e7e54fd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/relative-lzz.h",
+      "sha256": "c5aa75649d8f6d4e2eaeea87237630ac99807250c223f75a77f494d8e7a2470d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/relative-lzz.hpp",
+      "sha256": "3edd1456146dfe0dbeef67329347d5640b7a81fa5cba5f9d5caa73bb3d1c3fcf",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/lzz/relative-zz-filtration.cpp",
+      "sha256": "da4d5c0d1c3d0689effe388666f36a4e675f34daa80f49d4984d080e26850b2b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/omni-field/CMakeLists.txt",
+      "sha256": "a0b5032150d1fdeb116a2357c18ce4c43b601bc736e9ad91bcadd8a9cc741b16",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/omni-field/omni-field-persistence.cpp",
+      "sha256": "33b96dd4d9b4332a84210c1fc098f2175283aae03c5434f601d2c07b58291c74",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/python/matrix-v.py",
+      "sha256": "863d4a0f3177fd0b2a88a84cd47724dbbfa1f6550f3914afbd074d8727fe2511",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/python/no-negative.py",
+      "sha256": "08f899e088e9653eaabd4fb8e1c6b122198921a635dc197a291ed1d97ef835e6",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/python/zigzag.py",
+      "sha256": "a596fab8a9052ffaa4777b1633e124adde94e886ae1fadb8c2aa954a86a5fddf",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/rips/CMakeLists.txt",
+      "sha256": "a3cc05b000725d9bb141793b74ae01993b0bcaae826d475e515f97ba0e4c90af",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/rips/rips-basic.cpp",
+      "sha256": "9736e38767cf381e8524638f1b67088c551706de87764174d3c85aabd57a99e3",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/rips/rips-pairwise.cpp",
+      "sha256": "a3ba905f45cb13b4c81059bff0fdb12e7a2501ed2c742391f7d615cb4eb6a20b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/rips/rips-zigzag.cpp",
+      "sha256": "0dccadc4ac424db506d27a2a84a15ecd65ba8c2a87b9976f69b4b29081c7ec8c",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "examples/src/cnpy.cpp",
+      "sha256": "c28b1c7dfc7ec02e5de98442ccd4ce0d4141ae3bd165e1264cd8c207518d9b67",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "ext/hera/bottleneck/README",
+      "sha256": "bdc3c55641aeacb82228d9495c2e380d510e75455a1ad4241b1ddd6b0da0220d",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "ext/hera/wasserstein/README",
+      "sha256": "40a4d620185fa9d0708c7734256590c97ef0dd4f5c07bb7b77b9c7842c46f5aa",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/conftest.py",
+      "sha256": "36e253599a8c81bf66ad6e358b679dd23d143f48aeb96c7037f98fb1bb396cd2",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/cpp/CMakeLists.txt",
+      "sha256": "b96802f929ba86127e1c8e0335ddfcc3bd4cb317c7e7463864a5ea5c13cb0f24",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/cpp/core-tests.cpp",
+      "sha256": "047eff587ee70811cc45277d32c96b1d09ead47755225d32f5272d08591bc9af",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/data/issue39/dgm1.txt",
+      "sha256": "c6a067d62af1290c3fd5d74bfceffede604793ecfb37419aa590e0d314288e46",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/data/issue39/dgm2.txt",
+      "sha256": "ffc02c795211e9ef7ce9a77820ad29172471f90449a974fdde4011f0606a21ac",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_boundary.py",
+      "sha256": "7d450da88f742ec74142e122aa45b58bfab80331eac372f6dae3196bd95b1c62",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_boundary_matrix_from_filtration",
+          "status": "not converted"
+        },
+        {
+          "name": "test_coboundary_matrix_from_filtration",
+          "status": "not converted"
+        },
+        {
+          "name": "test_boundary_matrix_from_multi_filtration",
+          "status": "not converted"
+        },
+        {
+          "name": "test_coboundary_matrix_from_multi_filtration",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_distances.py",
+      "sha256": "e4fce913888992891133fe4895e5ac7341247e60fce762bee785d426d5bc7c09",
+      "status": "partially converted",
+      "caseIds": [
+        "bottleneck_scalar",
+        "bottleneck_point_to_point",
+        "bottleneck_diagonal",
+        "bottleneck_dominating_component",
+        "observed-bottleneck-c7535d2920a5"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_bottleneck_distance_returns_scalar_by_default",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_bottleneck_distance_returns_longest_point_to_point_edge",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_bottleneck_distance_normalizes_diagonal_edge_indices",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_bottleneck_distance_uses_sentinel_edge_for_zero_and_infinity",
+          "status": "not converted"
+        },
+        {
+          "name": "test_bottleneck_distance_returns_longest_edge_in_approximate_mode",
+          "status": "not converted"
+        },
+        {
+          "name": "test_bottleneck_distance_selects_edge_from_dominating_component",
+          "status": "partially converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_filtration.py",
+      "sha256": "24f7eac295ce68dc58e0e56f0d4a2224cb31d49ea9972f9e5dc0b267e122af50",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_filtration_construction_sort_index_contains_and_rearrange",
+          "status": "not converted"
+        },
+        {
+          "name": "test_filtration_keeps_unique_simplices",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multi_filtration_preserves_duplicate_simplices",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multi_filtration_index_respects_search_bound",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multi_filtration_checked_lookup_rejects_missing_predecessor",
+          "status": "not converted"
+        },
+        {
+          "name": "test_multi_filtration_boundary_lookup_uses_latest_duplicate_before_cell",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linked_multi_filtration_sort_rearrange_and_index",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linked_multi_filtration_preserves_duplicate_simplices",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linked_multi_filtration_default_index_uses_duplicate_lookup",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linked_multi_filtration_falls_back_when_link_does_not_match",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linked_multi_filtration_checked_lookup_rejects_missing_predecessor",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linked_multi_filtration_boundary_lookup_uses_latest_duplicate_before_cell",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_freudenthal.py",
+      "sha256": "d2f5cfa2a2fb5e5bf855bb75f71ddcf749d37ed352dc42927000aabec1bc55a0",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_fill_freudenthal_1d_lower_star",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fill_freudenthal_1d_upper_star",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fill_freudenthal_2d_lower_star",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fill_freudenthal_rejects_unknown_dtype",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fill_freudenthal_rejects_negative_strides",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": [
+        "excluded-legacy-3"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_installed_wheel.py",
+      "sha256": "0f48df2992c43a2153e5e42e56b2ccb4c9291a77605c4c75d1fa964d25094585",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_installed_wheel_imports_from_virtualenv",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_issue39.py",
+      "sha256": "1beee9e1a76de17c64c6813bedf78a6b117ae4a67067c6133eb71fecc24eca47",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_issue39",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_issue47.py",
+      "sha256": "c1c8e4ee79cedcfa4aae4358b45c546598a25241bf241340e549657778e541c0",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-persistence-854f551b94d4"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_issue47",
+          "status": "partially converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_issue72.py",
+      "sha256": "57d274b328cad3a4d1fee4b848f41c464525119462b1734628cafbdc7efd4221",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-zigzag-9366be7ec9f1"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_issue72_zigzag_homology_persistence",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_issue72_fast_zigzag_matrix_v",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zigzag_homology_persistence_rejects_mismatched_times_length",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zigzag_homology_persistence_rejects_out_of_order_times",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zigzag_homology_persistence_rejects_equal_remove_readd_time",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zigzag_homology_persistence_requires_active_boundary",
+          "status": "not converted"
+        },
+        {
+          "name": "test_zigzag_homology_persistence_rejects_removing_active_face",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_matrix_u.py",
+      "sha256": "1c832082c378dd6a92feb42b7b4b5679df7ca6eb75a63baf52ee6ccb07e8b4fe",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_matrix_u_reconstructs_boundary_matrix",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_u_is_inverse_of_matrix_v",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_u_matches_column_reduction",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_u_no_negative_matches_column_no_negative",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_u_skipped_columns_match_matrix_v",
+          "status": "not converted"
+        },
+        {
+          "name": "test_reduced_matrix_pickle_roundtrip",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_filtration_validates_sizes",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_filtration_cell_keeps_parent_alive",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_filtration_boundary_keeps_parent_alive",
+          "status": "not converted"
+        },
+        {
+          "name": "test_matrix_filtration_boundary_entry_index_keeps_parent_alive",
+          "status": "not converted"
+        },
+        {
+          "name": "test_python_sequence_bindings_raise_index_error",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_numeric_policy.py",
+      "sha256": "3ef97052ae5ba01fa6d35f01f270be94c0bb4b77729560bfbaa981e4d56716ef",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-persistence-184f5b5d0205"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_simplex_data_uses_float32_precision",
+          "status": "not converted"
+        },
+        {
+          "name": "test_diagram_coordinates_use_simplex_data_precision",
+          "status": "partially converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_persistence_variants.py",
+      "sha256": "fd19461b8d15f00dec0305ab5fdb03bfa001038e3a3d2a08f9ebe1047e6b7f8d",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-persistence-293d98e0342d"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_cohomology_persistence_matches_homology_pairs_and_diagrams",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_cohomology_persistence_exposes_alive_cocycle",
+          "status": "not converted"
+        },
+        {
+          "name": "test_omnifield_persistence_basic_columns_and_diagrams",
+          "status": "partially converted"
+        }
+      ],
+      "exclusionIds": [
+        "excluded-legacy-2"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_plot.py",
+      "sha256": "69cc7df120223e7cb804010d046c5ca6a53a8d9e5436d3ec363fc78d89bab844",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_plot_bars_marks_infinite_interval_beyond_finite_deaths",
+          "status": "not converted"
+        },
+        {
+          "name": "test_plot_bars_infinite_interval_advances_at_large_magnitude",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_rips.py",
+      "sha256": "30001b9ca6ba855ae5ebb38874ad2c8e2b9cae9dd61e80bef75c244a567d61c7",
+      "status": "partially converted",
+      "caseIds": [
+        "rips_1d_points"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_fill_rips_pairwise_points_store_unsquared_distances",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_fill_rips_explicit_distances_use_input_values",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fill_rips_rejects_unknown_dtype",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_simplex.py",
+      "sha256": "769e86cf6c32de7895e05c8719c35111d2d0a9ae6f9b70d3b00e1998ccac20cf",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_simplex_construction_sorts_vertices_and_exposes_sequence_api",
+          "status": "not converted"
+        },
+        {
+          "name": "test_empty_simplex_has_minus_one_dimension",
+          "status": "not converted"
+        },
+        {
+          "name": "test_simplex_boundary_order_and_default_face_data",
+          "status": "not converted"
+        },
+        {
+          "name": "test_simplex_join_returns_new_sorted_simplex_without_mutating_original",
+          "status": "not converted"
+        },
+        {
+          "name": "test_simplex_data_is_mutable_but_not_part_of_identity",
+          "status": "not converted"
+        },
+        {
+          "name": "test_simplex_index_errors_propagate",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_vineyard.py",
+      "sha256": "1204b7d8be5c9f9fffe81df47c26b661ecf87675a2b9442fc8222fa293f387ec",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_vineyard_initializes_from_matrix_v_reduction",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_transpose_repairs_duplicate_low",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_handles_multiple_adjacent_transpositions",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_handles_triangle_vertex_and_edge_transpositions",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_u_initializes_from_matrix_u_reduction",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_u_handles_multiple_adjacent_transpositions",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_u_handles_triangle_vertex_and_edge_transpositions",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_factory_defaults_to_matrix_v",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_factory_supports_matrix_u",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_factory_rejects_unknown_method",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_v_initializes_from_filtration",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_u_factory_initializes_from_filtration",
+          "status": "not converted"
+        },
+        {
+          "name": "test_vineyard_filtration_constructor_rejects_invalid_order",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": [
+        "excluded-legacy-1"
+      ]
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_vineyard_linear_homotopy.py",
+      "sha256": "50baf5e6dbb905879d3f6d78da3247162bda421ad08e5bc1894fe2460eae5195",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_linear_homotopy_records_single_crossing_and_vines",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_continues_vines_through_pairing_switch",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_keeps_diagonal_contact_in_same_vine",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_processes_simultaneous_degenerate_block",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_processes_disjoint_simultaneous_crossings",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_processes_crossing_below_old_epsilon_scale",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_processes_endpoint_tie_order",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_processes_endpoint_pairing_switch",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_processes_initial_equal_value_inversions",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_keeps_equal_slope_ties_stationary",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_preserves_filtration_order_with_dimension_ties",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_supports_matrix_u",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_final_pairs_match_recomputation",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_complete_simplex_2_skeleton_on_50_points",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_matrix_u_preserves_ru_decomposition",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_rejects_non_filtration_endpoint_values",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_equal_endpoint_values_keep_faces_before_cofaces",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_rejects_any_endpoint_filtration_violation",
+          "status": "not converted"
+        },
+        {
+          "name": "test_linear_homotopy_rejects_unknown_method",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_vineyard_matrix.py",
+      "sha256": "d315737cb794c2c448a8c5548c60ee6f9581f67b2c33375356b37c1ea8b54be0",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [
+        {
+          "name": "test_columns_are_stored_by_stable_id",
+          "status": "not converted"
+        },
+        {
+          "name": "test_set_column_rejects_out_of_range_entries",
+          "status": "not converted"
+        },
+        {
+          "name": "test_transpose_updates_order_without_reordering_columns",
+          "status": "not converted"
+        },
+        {
+          "name": "test_transpose_does_not_eagerly_refresh_lows",
+          "status": "not converted"
+        },
+        {
+          "name": "test_refresh_low_updates_pivot_cache_for_one_column",
+          "status": "not converted"
+        },
+        {
+          "name": "test_set_low_updates_pivot_cache_explicitly",
+          "status": "not converted"
+        },
+        {
+          "name": "test_duplicate_lows_are_not_represented_in_global_pivot_map",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/mrzv/dionysus",
+      "commit": "a1703fe977f85540fa05b56e59192ba936173779",
+      "path": "tests/test_zigzag.py",
+      "sha256": "e6abcdbab690b4b035d0908a4a7df1f4e00aa7531b8e10295adf2c91060afd6c",
+      "status": "partially converted",
+      "caseIds": [
+        "zigzag_cone",
+        "zigzag_removal_reinsertion_0",
+        "zigzag_removal_reinsertion_1",
+        "zigzag_removal_reinsertion_2",
+        "zigzag_removal_reinsertion_3"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [
+        {
+          "name": "test_fast_zigzag_builds_ordered_cone",
+          "status": "not converted"
+        },
+        {
+          "name": "test_fast_zigzag_matrix_v_regression",
+          "status": "not converted"
+        },
+        {
+          "name": "test_init_zigzag_diagrams_classifies_intervals",
+          "status": "partially converted"
+        },
+        {
+          "name": "test_init_zigzag_diagrams_can_keep_diagonal_intervals",
+          "status": "not converted"
+        }
+      ],
+      "exclusionIds": []
+    }
+  ],
+  "coverageLimitations": [
+    "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+  ],
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
 }

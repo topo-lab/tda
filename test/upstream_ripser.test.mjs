@@ -59,7 +59,7 @@ function assertDiagramsMatch(actual, expected, tol, name) {
 describe('Upstream Ripser and ripser.py test suite', () => {
   const manifest = JSON.parse(readFileSync(join(FIXTURES_DIR, 'MANIFEST.json'), 'utf8'));
 
-  for (const caseName of manifest.cases) {
+  for (const caseName of manifest.legacyCases) {
     test(`upstream ripser: ${caseName}`, () => {
       const caseData = JSON.parse(readFileSync(join(FIXTURES_DIR, `${caseName}.json`), 'utf8'));
       const input = caseData.input;
@@ -92,3 +92,6 @@ describe('Upstream Ripser and ripser.py test suite', () => {
     });
   }
 });
+
+import { registerObservations } from './upstream_observed_helpers.mjs';
+registerObservations('ripser');

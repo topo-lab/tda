@@ -1,30 +1,548 @@
 {
   "package": "phat",
+  "repository": "https://github.com/blazs/phat",
+  "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+  "installedVersion": "source build",
+  "licence": "LGPL-3.0",
   "sources": [
     {
-      "name": "phat",
-      "url": "https://github.com/blazs/phat",
+      "repository": "https://github.com/blazs/phat",
       "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
       "licence": "LGPL-3.0"
     }
   ],
-  "cases": [
+  "legacyCases": [
     "single_triangle",
     "simple_example",
     "tetrahedron_boundary"
   ],
-  "out_of_scope": [
+  "cases": [
     {
-      "name": "relative_persistence",
-      "source_file": "src/relative_example.cpp",
-      "source_test": "compute_relative_persistence_pairs",
-      "reason": "Relative persistence modulo a subcomplex L is outside tda-wasm public API (which computes absolute persistent homology of filtered complexes and zigzags)."
+      "id": "single_triangle",
+      "status": "converted",
+      "fixture": "single_triangle.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/single_triangle.dat",
+          "test": "examples/single_triangle_persistence_pairs.dat",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/single_triangle.dat"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Asserted in single_triangle_persistence_pairs.dat and confirmed by phat_cli",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Combinatorial boundary matrix index reduction gives exact integer birth/death index pairs"
+      },
+      "reason": null
     },
     {
-      "name": "arbitrary_boundary_matrices",
-      "source_file": "include/phat/boundary_matrix.h",
-      "source_test": "boundary_matrix",
-      "reason": "PHAT operates on arbitrary algebraic boundary matrices with d^2=0; tda-wasm persistence operates on filtered geometric simplicial and cubical complexes."
+      "id": "simple_example",
+      "status": "converted",
+      "fixture": "simple_example.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "src/simple_example.cpp",
+          "test": "main",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/src/simple_example.cpp"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Printed by running compiled simple_example binary (Birth: 1, Death: 2; Birth: 3, Death: 4; Birth: 5, Death: 6)",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Combinatorial boundary matrix index reduction gives exact integer birth/death index pairs"
+      },
+      "reason": null
+    },
+    {
+      "id": "tetrahedron_boundary",
+      "status": "converted",
+      "fixture": "tetrahedron_boundary.json",
+      "selector": null,
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "include/phat/algorithms/twist_reduction.h",
+          "test": "Standard simplicial hollow tetrahedron reduction",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/include/phat/algorithms/twist_reduction.h"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Computed by phat_cli with twist/standard/chunk reduction algorithms",
+      "normalization": [],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Index-based filtration of simplicial boundary matrix yields exact integer pairs"
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-8",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 8 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-16",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 16 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-32",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 32 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-64",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 64 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-128",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 128 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-256",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 256 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-512",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 512 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-1024",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 1024 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-2048",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 2048 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
+    },
+    {
+      "id": "observed-torus-prefix-4096",
+      "status": "converted",
+      "fixture": "observed.json",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "prefix of first 4096 boundary columns",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "version": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "licence": "LGPL-3.0",
+      "expectedObtained": "Executed installed C++ source at ca9dc645221dcdf42ecf7bb171983b6a819a468d on upstream runtime inputs; complete numerical output retained. Original property/container assertions are not implied by output agreement.",
+      "normalization": [
+        "Prefix of bundled filtration, not an original upstream test assertion. Reconstructed simplex vertices from boundary incidences. PHAT reports finite pairs; unpaired positive columns supply essential intervals."
+      ],
+      "tolerance": {
+        "relative": 0,
+        "absolute": 0,
+        "reason": "Integer column indices; exact F2 reduction."
+      },
+      "reason": null
     }
-  ]
+  ],
+  "excluded": [
+    {
+      "id": "excluded-legacy-1",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "src/relative_example.cpp",
+          "test": "compute_relative_persistence_pairs",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/src/relative_example.cpp"
+        }
+      ],
+      "reason": "Relative persistence modulo a subcomplex L is outside tda-wasm public API (which computes absolute persistent homology of filtered complexes and zigzags).",
+      "legacyRecord": {
+        "name": "relative_persistence",
+        "source_file": "src/relative_example.cpp",
+        "source_test": "compute_relative_persistence_pairs",
+        "reason": "Relative persistence modulo a subcomplex L is outside tda-wasm public API (which computes absolute persistent homology of filtered complexes and zigzags)."
+      }
+    },
+    {
+      "id": "excluded-legacy-2",
+      "status": "out of scope",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "include/phat/boundary_matrix.h",
+          "test": "boundary_matrix",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/include/phat/boundary_matrix.h"
+        }
+      ],
+      "reason": "PHAT operates on arbitrary algebraic boundary matrices with d^2=0; tda-wasm persistence operates on filtered geometric simplicial and cubical complexes.",
+      "legacyRecord": {
+        "name": "arbitrary_boundary_matrices",
+        "source_file": "include/phat/boundary_matrix.h",
+        "source_test": "boundary_matrix",
+        "reason": "PHAT operates on arbitrary algebraic boundary matrices with d^2=0; tda-wasm persistence operates on filtered geometric simplicial and cubical complexes."
+      }
+    },
+    {
+      "id": "excluded-observation-1",
+      "status": "not converted",
+      "sources": [
+        {
+          "repository": "https://github.com/blazs/phat",
+          "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+          "path": "examples/torus.bin",
+          "test": "full dataset",
+          "url": "https://github.com/blazs/phat/blob/ca9dc645221dcdf42ecf7bb171983b6a819a468d/examples/torus.bin"
+        }
+      ],
+      "reason": "Full 557727-column complex not converted; tested prefixes retain exact original boundary order."
+    }
+  ],
+  "sourceCoverage": [
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "README.md",
+      "sha256": "6b150d982154949a45f6421ed83f359355fa6c5911d5a79b3c9b5fed49cecd12",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "examples/single_triangle.bin",
+      "sha256": "3f164333f9554fcb1c0cf9579ca5af41136ca89e64c8821ade5ff1fa483f7dbd",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "examples/single_triangle.dat",
+      "sha256": "b6ba94d40148a6595b873d90cf47733f5dd45a3b15c6854e93c5231b132ac0ae",
+      "status": "partially converted",
+      "caseIds": [
+        "single_triangle"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "examples/single_triangle_persistence_pairs.bin",
+      "sha256": "04d162458702145e7656be05d503eac19ab4ff0cf8a5dff80dafb13cbbe84e38",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "examples/single_triangle_persistence_pairs.dat",
+      "sha256": "d3b95aa0a59e4cfdd03bbc9cbc05e231e20a3bf2e15549ce0944fb5016aee62b",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "examples/torus.bin",
+      "sha256": "46747bc3adc42b5a9ca777697f3eab5c09f1271836e8750581f4f43a64de517a",
+      "status": "partially converted",
+      "caseIds": [
+        "observed-torus-prefix-8",
+        "observed-torus-prefix-16",
+        "observed-torus-prefix-32",
+        "observed-torus-prefix-64",
+        "observed-torus-prefix-128",
+        "observed-torus-prefix-256",
+        "observed-torus-prefix-512",
+        "observed-torus-prefix-1024",
+        "observed-torus-prefix-2048",
+        "observed-torus-prefix-4096"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-observation-1"
+      ]
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "simple_example",
+      "sha256": "893171bb275118097958d01c7a16ea0b06600324fa35fdf1d80aa2ecaa038b66",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "src/relative_example.cpp",
+      "sha256": "55236e84c2a30b3c16afe6486d2117981627eb46830b6fbfe2872258734a1303",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": [
+        "excluded-legacy-1"
+      ]
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "src/self_test.cpp",
+      "sha256": "ebf37e4283c473dec233ea264a15163ee96a721020d9fe005e2b893ae0af404a",
+      "status": "not converted",
+      "caseIds": [],
+      "reason": "Inventoried source; no complete numerical conversion. Review assertions, dataset licensing and API applicability before claiming coverage.",
+      "namedTests": [],
+      "exclusionIds": []
+    },
+    {
+      "repository": "https://github.com/blazs/phat",
+      "commit": "ca9dc645221dcdf42ecf7bb171983b6a819a468d",
+      "path": "src/simple_example.cpp",
+      "sha256": "205db3fd329d54573c8edebfe6a263178d754ce11062b9f832ea17ab4c1d15b5",
+      "status": "partially converted",
+      "caseIds": [
+        "simple_example"
+      ],
+      "reason": "Numerical snapshots cover listed inputs; intermediate assertions, other parameters and source remainder still require review.",
+      "namedTests": [],
+      "exclusionIds": []
+    }
+  ],
+  "coverageLimitations": [
+    "Inventory is exhaustive over identified test/example/doc/data paths in the pinned local distribution, excluding third-party dependencies and generated build files. Source dispositions are conservative; no source is claimed fully converted.",
+    "Published paper numbers and remote tutorials beyond the distribution remain unconverted; absence from local sources does not establish absence upstream."
+  ],
+  "dataPolicy": "Numerical inputs and outputs only. No upstream implementation or comments copied. Synthetic literals and repository-owned test data retain upstream source and licence; unreviewed external datasets are not copied."
 }
