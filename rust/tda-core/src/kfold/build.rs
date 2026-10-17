@@ -6,7 +6,9 @@ use super::sides::{circumcentre_side_value, dot_diff_sign, SIGN_GUARD};
 use super::sweep::TopRhomboid;
 use super::table::{insert_sorted, sort_unique, Index};
 use super::{scalbn, Diagnostics, KFoldCover, Ties};
-use crate::geometry::power_sphere::{squared_radius_scaled, WeightedPoint};
+use crate::geometry::power_sphere::{
+    squared_radius_scaled, WeightedPoint, NORMAL_SAFE_HI, NORMAL_SAFE_LO,
+};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::exact;
 
@@ -195,6 +197,27 @@ pub(super) fn from_top_rhomboids(
             // Cells beyond the bound are counted where they are emitted.
             if !(r2 <= radius_bound) {
                 r2 = f64::INFINITY;
+            }
+            // The emitted value is r2 2^value_exp. Where that leaves
+            // [2^-1021, 2^1023), the scaling could round a second time (a
+            // subnormal, or an overflow the exact value does not reach): the
+            // value is then rounded once in the input's units (the nearest
+            // double there) and brought to these units, exactly (Codex's
+            // review of c757fd1a: an edge of (1/2 + 2^-56) 2^-1074 came out
+            // as 0).
+            if r2 != 0.0
+                && r2 != f64::INFINITY
+                && !(NORMAL_SAFE_LO..NORMAL_SAFE_HI).contains(&scalbn(r2, value_exp))
+            {
+                let r2_input = cpp_max(squared_radius_scaled(&wps[..m], 0), 0.0);
+                r2 = if r2_input == f64::INFINITY {
+                    // Overflows when emitted; finite here, so it is not
+                    // counted as clamped (above the bound).
+                    2.0 * scalbn(f64::MAX, -value_exp)
+                } else {
+                    scalbn(r2_input, -value_exp)
+                };
+                debug_assert_eq!(scalbn(r2, value_exp).to_bits(), r2_input.to_bits());
             }
             value[m][i] = r2;
 

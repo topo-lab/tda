@@ -493,8 +493,9 @@ fn huge_weights_give_the_complex_of_the_rescaled_input() {
     // power sphere's squared radius grows like W^2), so the check is: the
     // same simplices and facets as the input rescaled to W = 2^64 (or
     // 3.9 * 2^64), and every value that is finite in both equal, bit for
-    // bit, to the rescaled one times 4^s; an infinite or NaN value only
-    // where the rescaled value times 4^s is not a finite double either.
+    // bit, to the rescaled one times 4^s below 2^1023 (above, see the
+    // comment in the loop); an infinite value only where the rescaled value
+    // times 4^s is not a finite double either, or nearly.
     for case in 0..5 {
         for scale in [1.0, 3.9] {
             for k in [
@@ -510,11 +511,29 @@ fn huge_weights_give_the_complex_of_the_rescaled_input() {
                 for d in 0..4 {
                     for (i, (&x, &y)) in a.values[d].iter().zip(&b.values[d]).enumerate() {
                         let want = y * 2f64.powi(2 * s);
-                        if x.is_finite() || want.is_finite() {
+                        // Bit for bit where `want` is in [2^-1021, 2^1023);
+                        // nearer the top of the range the value is rounded
+                        // once from the exact one (report 33), so within
+                        // 2^-43 of `want` (both within 2^-44 of it), or
+                        // infinite where `want` is that close to the
+                        // largest double.
+                        let hi = f64::from_bits(0x7FE0_0000_0000_0000);
+                        if want.is_finite() && want.abs() < hi {
                             assert_eq!(
                                 x.to_bits(),
                                 want.to_bits(),
                                 "{what}: value {i} of dimension {d}"
+                            );
+                        } else if x.is_finite() && want.is_finite() {
+                            assert!(
+                                ((x - want) / want).abs() <= 1.2e-13,
+                                "{what}: value {i} of dimension {d}: {x:e} vs {want:e}"
+                            );
+                        } else if x.is_finite() != want.is_finite() {
+                            let f = if x.is_finite() { x } else { want };
+                            assert!(
+                                f.abs() >= f64::MAX * (1.0 - 1.2e-13),
+                                "{what}: value {i} of dimension {d}: {x:e} vs {want:e}"
                             );
                         }
                     }

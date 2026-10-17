@@ -179,6 +179,22 @@ fn unit_scale(m: f64) -> Option<(f64, i32)> {
     Some((f64::from_bits(((1023 - s) as u64) << 52), s))
 }
 
+/// 2^-1021 and 2^1023 (see [`certified_range`]).
+pub(crate) const NORMAL_SAFE_LO: f64 = f64::from_bits(0x0020_0000_0000_0000);
+pub(crate) const NORMAL_SAFE_HI: f64 = f64::from_bits(0x7FE0_0000_0000_0000);
+
+/// Whether a result of tiers 1 and 2 (within 2^-44 of the exact value) may
+/// be returned: `|x|` in [2^-1021, 2^1023). Then the exact value is in the
+/// normal range, where the contract is the relative bound; a value near or
+/// beyond the range's ends goes to the exact tier, which returns the nearest
+/// double (a value just below 2^-1022 has subnormal neighbours 2^-1074
+/// apart, finer than 2^-44 of it; one just below the largest double may
+/// round to infinity).
+#[inline(always)]
+fn certified_range(x: f64) -> bool {
+    (NORMAL_SAFE_LO..NORMAL_SAFE_HI).contains(&x.abs())
+}
+
 /// `2^k` for `|k| <= 1022`.
 #[inline(always)]
 fn pow2(k: i32) -> f64 {
@@ -471,9 +487,8 @@ fn finish(
     // Back to the input's units: two exact steps unless the result leaves
     // the normal range (then the next tier rounds once instead).
     let r2 = back2(r2s);
-    let r2_ok = err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * r2s.abs()
-        && r2.abs() >= f64::MIN_POSITIVE
-        && r2.is_finite();
+    let r2_ok =
+        err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * r2s.abs() && certified_range(r2);
     if !(ex < f64::INFINITY) {
         return Fast {
             r2,
@@ -567,7 +582,7 @@ fn fast_edge(wps: &[WeightedPoint]) -> Fast {
     // |v|^2: depth 5 with v rounded, no cancellation, no overflow, and an
     // underflow of a square is negligible beside the largest.
     let r2 = ((0.25 * dot(&v, &v)) * back) * back;
-    if !(f64::MIN_POSITIVE..f64::INFINITY).contains(&r2) {
+    if !certified_range(r2) {
         return Fast {
             center,
             ..Fast::NONE
@@ -958,7 +973,7 @@ pub(crate) mod alpha_kernels {
                 let back = pow2(s);
                 let r2u = (r2s * back) * back;
                 if err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * r2s.abs()
-                    && (f64::MIN_POSITIVE..f64::INFINITY).contains(&r2u.abs())
+                    && certified_range(r2u)
                 {
                     r2 = r2u;
                 }
@@ -1309,10 +1324,7 @@ fn dd_r2<const K: usize>(wps: &[WeightedPoint], k: i32) -> Option<f64> {
         + abs_term)
         * INFLATE;
     let r2u = scale2(r2s, 2 * sc.s + k);
-    if err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * r2s.abs()
-        && r2u.abs() >= f64::MIN_POSITIVE
-        && r2u.is_finite()
-    {
+    if err <= R2_RELATIVE_BOUND * (1.0 - R2_RELATIVE_BOUND) * r2s.abs() && certified_range(r2u) {
         Some(r2u)
     } else {
         None
@@ -1402,7 +1414,7 @@ pub(crate) fn squared_radius_scaled(wps: &[WeightedPoint], k: i32) -> f64 {
     };
     if f.r2_ok {
         let v = scale2(f.r2, k);
-        if v.abs() >= f64::MIN_POSITIVE && v.is_finite() {
+        if certified_range(v) {
             return v;
         }
     }
