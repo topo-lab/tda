@@ -314,6 +314,8 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
 pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let mut f = Filtration::default();
     let n = coords.len() / 4;
     if tri.rank == 0 {

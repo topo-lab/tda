@@ -164,6 +164,8 @@ impl Complex {
         values: &[f64],
         monotonicity: Monotonicity,
     ) -> Result<Complex, Error> {
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(6);
         let n = values.len();
         if offsets.len() != n + 1 || offsets[0] != 0 || offsets[n] as usize != vertices.len() {
             return Err(invalid(format!(

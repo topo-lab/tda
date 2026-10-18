@@ -294,6 +294,8 @@ fn simplex_bound(g: &LowerGraph, max_dim: usize) -> usize {
 }
 
 fn build(g: LowerGraph, max_dim: usize) -> Result<Complex, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let max_dim = max_dim.min(MAX_DIMENSION).min(g.n.saturating_sub(1));
     let mut counts: Option<usize> = None;
     if simplex_bound(&g, max_dim) > MAX_SIMPLICES {

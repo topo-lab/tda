@@ -21,6 +21,7 @@ doctest = false
 bench = false
 
 [dependencies]
+memory-phase = { path = "../memory-phase" }
 # pow with the bits of Emscripten's musl on every target (persistence.rs).
 musl-math = { path = "../musl-math" }
 

@@ -115,6 +115,8 @@ fn sort_unique_rows(
 /// Consumes `tri.cells` (sorted in place, then dropped), so the cells are
 /// not copied.
 pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let top = tri.rank as usize;
     f.dimension = tri.rank as i32;
 

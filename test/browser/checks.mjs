@@ -249,6 +249,10 @@ export async function runChecks(tda, experimental, ladder, env) {
   flags.capacityError = capacity instanceof RangeError && capacity.code === 'TOO_LARGE'
     && capacity.details.requestedBytes > 0 && capacity.details.limitBytes === 64*1024*1024
     && capacity.details.alignment > 0 && capacity.details.recoveryMilliseconds >= 0;
+  flags.capacityPhase = capacity?.details.phase !== 'allocator' && /MiB requested/.test(capacity?.message);
+  const fitShape = capacity?.details.estimatedInputShape;
+  flags.capacityEstimate = capacity?.details.estimatedMaxInput > 0 && !!capacity?.details.estimateMethod
+    && !!fitShape && !!tda.cubicalPersistence({values:new Float64Array(fitShape[0]*fitShape[1]),shape:fitShape});
   flags.capacityRecovery = tda.isLoaded() && tda.cubicalPersistence({values:Float64Array.of(0),shape:[1,1]}).pairs[0].length === 2;
   extra.capacityError = capacity ? {message:capacity.message,details:capacity.details} : null;
   tda.unload();

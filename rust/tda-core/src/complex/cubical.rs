@@ -47,6 +47,8 @@ pub struct CubicalCells {
 /// `shape` (axis 0 fastest), in bitmap order (see the module documentation).
 /// Values must not be NaN.
 pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(8);
     if shape.is_empty() {
         return Err(Error::InvalidInput(
             "the grid needs at least one axis".into(),

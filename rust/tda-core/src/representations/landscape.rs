@@ -80,6 +80,8 @@ pub fn landscape(
     last: usize,
     grid: &[f64],
 ) -> Result<Vec<f64>, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(20);
     check_pairs(pairs)?;
     if let Some(i) = grid.iter().position(|x| !x.is_finite()) {
         return Err(Error::InvalidInput(format!(

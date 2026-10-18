@@ -159,6 +159,8 @@ pub fn filtration_order(
     max_value: f64,
     max_dimension: usize,
 ) -> Result<FiltrationOrder, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let base = bases(f)?;
     let total = base[4] as usize;
     let mut keys: Vec<u64> = Vec::with_capacity(total);

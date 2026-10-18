@@ -276,6 +276,8 @@ pub(super) fn h0_h1(
     modulus: u32,
     out: &mut Vec<Pair>,
 ) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let [w, h, d] = dims;
     let (w2, h2) = (w + 2, h + 2);
     let mut nb = [0isize; 27];
@@ -390,6 +392,8 @@ pub(super) fn h0_h1(
 /// are four faces, so each reduced column is stored explicitly (without its
 /// pivot) rather than re-enumerated from the reduction matrix.
 fn reduce_h1<F: Field>(g: &Grid<'_>, f: &F, cols: &[u64], vals: &[f64], out: &mut Vec<Pair>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let mut pivots = PivotMap::with_capacity(cols.len());
     let mut r_off: Vec<u32> = vec![0];
     let mut r_store: Vec<Entry<F::E>> = Vec::new();

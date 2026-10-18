@@ -13,6 +13,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+memory-phase = { path = "../memory-phase" }
 tda-core = { path = "../tda-core" }
 ot-diagram = { path = "../ot-diagram" }
 wasm-bindgen = "=0.2.128"

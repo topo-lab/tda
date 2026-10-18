@@ -587,6 +587,8 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
 ) -> Result<Diagram, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     let n = cx.num_cells();
     if n == 0 {
         return Ok(Diagram::default());
@@ -758,6 +760,8 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
 ) -> Result<Diagram, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let n = cx.num_cells();
     if n == 0 {
         return Ok(Diagram::default());

@@ -532,6 +532,8 @@ pub(crate) fn run(
     kind: RepresentativeKind,
     dims: &[usize],
 ) -> Result<RipsRepresentatives, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let mut want = vec![false; opts.max_dim + 1];
     for &d in dims {
         if d <= opts.max_dim {

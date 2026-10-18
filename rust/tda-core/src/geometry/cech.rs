@@ -318,6 +318,8 @@ pub fn cech_complex(
     max_simplex_dimension: i32,
     max_simplices: usize,
 ) -> Result<Nerve, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     if dim == 0 {
         return Err(Error::InvalidInput(
             "cech_complex: dim must be positive".into(),

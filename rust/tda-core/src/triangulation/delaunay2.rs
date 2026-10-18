@@ -465,6 +465,8 @@ pub(crate) fn build(
     expansions: bool,
     walk_limit: Option<u64>,
 ) -> Result<Triangulation2, Flat> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let n = pts.len();
     debug_assert_eq!(q.len(), n);
     debug_assert_eq!(order.len(), n);

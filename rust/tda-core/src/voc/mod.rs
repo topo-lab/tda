@@ -212,6 +212,8 @@ pub fn volume_optimal_cycle(
     death: f64,
     time_tol: f64,
 ) -> Result<Cycles, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(19);
     if !birth.is_finite() || !death.is_finite() {
         return Err(refused(
             "target birth/death must be finite (infinite-death pairs have no volume-optimal cycle)",
