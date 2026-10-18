@@ -9,6 +9,23 @@ All notable changes and fixes to this project are documented in this file.
   report-42 references. Exercise each estimate at 64 MiB; retain exact bytes
   and unknown live usage in the typed error details.
 
+### Tested: retain the 2 GiB memory maximum after the 4 GiB browser check (2026-10-18)
+
+An experimental 4 GiB build succeeds in Node 24, installed Chrome/Edge,
+Playwright Firefox/WebKit and macOS Safari 26.6.2. Safari on the iOS 27.1
+Simulator refuses growth of the actual module to 4 GiB, so the main and ladder
+defaults stay at 2 GiB. The cap originated in Emscripten's default and was
+preserved by the wasm-bindgen switch. README and WASM_HONESTY state that history
+and the measured compatibility boundary.
+
+Opt-in Node and direct browser tests exercise the Report-42 alpha workload at
+1,048,576 points, every generated array view/input copy at unsigned high
+addresses, and real 4 GiB allocator exhaustion with correct limit metadata and
+next-call recovery. Run them against the experimental build with
+`TDA_TEST_4GIB=1` or the browser runners' `--memory-4gib --targets direct`.
+Ordinary tests keep their existing small workloads. No numerical fixture,
+production memory default or algorithm changes.
+
 - Record wasm allocator failure without allocating diagnostics; recover every engine call by replacing the instance from the compiled module. Throw typed `TOO_LARGE` details; invalidate old handles and keep the next call usable. Empty-record traps remain internal errors. Restore native algorithms and document OS/native abort behavior.
 
 

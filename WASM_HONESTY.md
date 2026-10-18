@@ -623,6 +623,19 @@ with the original `WebAssembly.RuntimeError` as its cause, after recovery.
 Prepared complexes and all raw instance handles become invalid; old finalizers
 cannot free pointers in the replacement instance. Already copied results survive.
 
+The production main and ladder modules declare **2,147,483,648 bytes (2 GiB)**.
+The cap preserves Emscripten's old default; wasm32 itself allows 4 GiB. The
+2026-10-18 experiment used the existing `WASM_MAX_MEMORY=4294967296` build
+override. Node 24, installed Chrome/Edge, Playwright Firefox/WebKit and macOS
+Safari 26.6.2 passed growth to 4 GiB, signed-i32 pointer representations above
+2 GiB through the generated views/copies, a Report-42 million-point alpha call,
+and `TOO_LARGE` with `limitBytes: 4294967296` followed by a working next call.
+iOS 27.1 Simulator Safari refused the actual module's `memory.grow()` to
+65,536 pages, before those high-address tests could run. The default remains
+2 GiB; this result does not establish the simulator's exact usable ceiling or
+physical-iOS behavior. The experimental opt-in commands are in README's Memory
+section; no 4 GiB capacity claim is made for the supported browser set.
+
 `CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
 `parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes` and
 `allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,

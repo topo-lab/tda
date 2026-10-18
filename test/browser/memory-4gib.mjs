@@ -47,24 +47,29 @@ export async function highAddresses(bytes, source) {
   }
   new Uint8Array(memory.buffer, 0x80003000, 3).set([97, 98, 99]);
   check(helpers.getStringFromWasm0(0x80003000 | 0, 3) === 'abc', 'string pointer is signed');
-  // The real allocator now places buffers in the upper half of the address space.
+  // Use a fresh instance for allocator pressure: external memory.grow() pages
+  // are not registered as free chunks in Rust's allocator.
+  const allocatedGlue = __tda_create();
+  const allocatedInstance = new WebAssembly.Instance(compiled, allocatedGlue.imports());
+  allocatedGlue.finalize(allocatedInstance, compiled);
+  const allocatedMemory = allocatedInstance.exports.memory;
   const held = [];
   while (true) {
-    const ptr = instance.exports.oom_reserve(64 * 1024 * 1024, 1) >>> 0;
+    const ptr = allocatedInstance.exports.oom_reserve(64 * 1024 * 1024, 1) >>> 0;
     check(ptr > 0, 'could not reserve high-address allocator pressure');
     held.push(ptr);
     if (ptr > 2 * GiB) break;
   }
-  const raw = glue.exports;
+  const raw = allocatedGlue.exports;
   const result = raw.ripsPersistenceFlat(Float64Array.of(0, 0, 1, 0), 2, 1, Infinity, 2);
   check(result.length > 0, 'real high-address input/output call failed');
   // Exhaust the 4 GiB allocator, then require report-45 diagnostics and recovery.
-  for (const size of [64*1024*1024, 1048576, 65536, 1024, 16, 1]) while (instance.exports.oom_reserve(size, 1)) {}
+  for (const size of [64*1024*1024, 1048576, 65536, 1024, 16, 1]) while (allocatedInstance.exports.oom_reserve(size, 1)) {}
   let error;
   try { raw.version(); } catch (e) { error = e; }
   check(error instanceof RangeError && error.code === 'TOO_LARGE', 'missing TOO_LARGE at 4 GiB');
   check(error.details.limitBytes === 4 * GiB && error.details.memoryBytes === 4 * GiB, 'incorrect actual limit in OOM diagnostics');
-  check(raw.version() && raw.__oom_status().memory !== memory, 'next call did not recover');
+  check(raw.version() && raw.__oom_status().memory !== allocatedMemory, 'next call did not recover');
   return { bytes: 4 * GiB, checked, highPointer: held.at(-1), limitBytes: error.details.limitBytes, recovered: true };
 }
 

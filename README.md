@@ -3084,6 +3084,28 @@ cospherical and cocircular lattices and duplicate points included
 
 ### Memory
 
+The main and ladder modules declare a **2 GiB** maximum. This was inherited
+from Emscripten's default and preserved by the wasm-bindgen switch, rather than
+being the wasm32 address-space maximum (4 GiB). A 2026-10-18 experimental build
+with a 4 GiB maximum passed Node 24, installed Chrome/Edge, Playwright
+Firefox/WebKit and macOS Safari 26.6.2, including unsigned high-address copies,
+a million-point alpha call and allocation-failure recovery. Safari on the
+iOS 27.1 Simulator refused growth of the actual module to 4 GiB. The default
+therefore remains 2 GiB. A declared maximum does not guarantee that a device
+can supply that memory; Rust's separate single-allocation ceiling is
+2,147,483,647 bytes.
+
+Maintainer acceptance tests for an experimental build (not run by default):
+
+```sh
+WASM_MAX_MEMORY=4294967296 npm run build
+TDA_TEST_4GIB=1 node scripts/run_test_files.mjs test/memory_4gib.test.mjs
+npm run test:browser -- --browsers chrome,firefox,webkit,edge --targets direct --memory-4gib
+npm run test:browser:apple -- --targets direct --memory-4gib
+# Restore the supported default after the experiment:
+npm run build
+```
+
 - Every result is a copy made when the call returns: typed arrays that own no
   wasm memory. Nothing needs to be freed, and the root, `/ladder` and
   `/mapper` entry points return no handles. The one exception is the
