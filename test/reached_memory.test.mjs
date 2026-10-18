@@ -69,3 +69,40 @@ test('ladder uses the reached-memory diagnostic contract too',async()=>{
   assert.equal(exerciseInputCopies(reachedAssert,raw,()=>assert.ok(raw.version())),4);
  } finally {raw.__ladder_unload();}
 });
+
+for(const ladder of [false,true]) test((ladder?'ladder':'main')+' allocator trap below declared maximum replaces the instance',async()=>{
+ const binary=await readFile(new URL(ladder?'../dist/ladder/tda_ladder_bg.wasm':'../dist/tda.wasm',import.meta.url));
+ const compiled=await WebAssembly.compile(smallMemory(binary,1024,4294967296));
+ let raw,instance;
+ if(ladder) {
+  raw=await import('../dist/ladder/tda_ladder.js');
+  // Capture this test's actual instance, so pressure uses its raw fallible
+  // reserve export. No product hook or mocked exception is introduced.
+  const importsFactory=raw.initSync;
+  const NativeInstance=WebAssembly.Instance;
+  WebAssembly.Instance=new Proxy(NativeInstance,{construct(target,args){instance=Reflect.construct(target,args);return instance;}});
+  try {importsFactory({module:compiled});} finally {WebAssembly.Instance=NativeInstance;}
+ } else {
+  const {__tda_create}=await import('../dist/pkg/tda_wasm.js');
+  const glue=__tda_create();instance=new WebAssembly.Instance(compiled,glue.imports());
+  glue.finalize(instance,compiled);raw=glue.exports;
+ }
+ try {
+  assert.ok(raw.version());
+  const memory=instance.exports.memory;
+  const epoch=raw.__oom_status().epoch;
+  for(const size of [1048576,65536,1024,16,1]) while(instance.exports.oom_reserve(size,1)) {}
+  assert.equal(memory.buffer.byteLength,64*1024*1024);
+  assert.throws(()=>raw.version(),e=>{
+   assert.equal(e.code,'TOO_LARGE');
+   assert.equal(e.details.memoryBytes,64*1024*1024);
+   assert.equal(e.details.limitBytes,e.details.memoryBytes);
+   assert.equal(e.details.declaredMaxBytes,4294967296);
+   assert.ok(e.details.recoveryMilliseconds>=0);
+   return true;
+  });
+  assert.ok(raw.version());
+  assert.notEqual(raw.__oom_status().memory,memory);
+  assert.ok(raw.__oom_status().epoch>epoch);
+ } finally {if(ladder)raw.__ladder_unload();}
+});
