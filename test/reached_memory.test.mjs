@@ -27,8 +27,11 @@ test('real 64 MiB growth refusal with 4 GiB declared metadata uses reached size 
   assert.equal(error.details.committedBytes,error.details.memoryBytes);
   assert.match(error.message,/this browser refused to grow WebAssembly memory beyond 64.00 MiB \(declared maximum 4.00 GiB\)/);
   assert.ok(error.details.estimatedMaxInput>0 && error.details.estimatedMaxInput<200000);
-  const shape=error.details.estimatedInputShape;
-  assert.ok(api.cubicalPersistence({values:new Float64Array(shape[0]*shape[1]),shape}));
   assert.ok(api.cubicalPersistence({values:Float64Array.of(0),shape:[1,1]}));
+  // Estimates explicitly describe a fresh allocator: external grow() pages
+  // in this test are not registered as free chunks in Rust's allocator.
+  const shape=error.details.estimatedInputShape;
+  api.unload(); await api.load(smallMemory(bytes,1024,4294967296));
+  assert.ok(api.cubicalPersistence({values:new Float64Array(shape[0]*shape[1]),shape}));
  } finally {api.unload();}
 });

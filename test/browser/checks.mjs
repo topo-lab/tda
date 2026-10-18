@@ -259,11 +259,17 @@ export async function runChecks(tda, experimental, ladder, env) {
   tda.unload();
 
   if (env.memory4gib) {
+    if (env.memoryGrowthRefusal) {
+      env.stage = '9 iOS report-42 workload growth refusal and recovery';
+      extra.memory4gib = await largeWorkload(tda, true);
+      flags.memory4gib = extra.memory4gib.recovered;
+    } else {
     env.stage = '9 unsigned high addresses and full-limit recovery';
     extra.memory4gib = await highAddresses(bytes, await env.fetchGlue());
     flags.memory4gib = extra.memory4gib.recovered;
     env.stage = '10 report-42 alpha-3d at 1048576 points';
     exact.memory4gibWorkload = await largeWorkload(tda);
+    }
   }
 
   const encoded = {};

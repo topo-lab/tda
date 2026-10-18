@@ -178,7 +178,7 @@ try {
       try {
         if (L.gui) {
           const waiting = server.waitForResult(Number(process.env.TDA_BROWSER_TIMEOUT_MS ?? 120000));
-          try { L.open(`${server.url}/site/${name}/?postback${memory4gib ? '&memory4gib' : ''}`); } catch (e) { await server.close(); await waiting.catch(() => {}); throw e; }
+          try { L.open(`${server.url}/site/${name}/?postback${memory4gib ? '&memory4gib='+(b==='ios'?'refusal':'full') : ''}`); } catch (e) { await server.close(); await waiting.catch(() => {}); throw e; }
           outcome = await waiting;
           log(`  user agent: ${outcome.userAgent}`);
         } else {
@@ -203,6 +203,7 @@ try {
         const { exact, flags } = outcome.result;
         if (memory4gib) log(`  4 GiB evidence: ${JSON.stringify(outcome.result.extra.memory4gib)}; workload ${JSON.stringify(exact.memory4gibWorkload)}`);
         for (const k of new Set([...Object.keys(reference.exact), ...Object.keys(exact)])) {
+          if (memory4gib && b==='ios' && k==='memory4gibWorkload') continue; // iOS has its own asserted TOO_LARGE contract in extra.
           if (!(k in exact) || !(k in reference.exact)) { fail(where, `result "${k}" is missing in ${k in exact ? 'Node' : 'the browser'}`); continue; }
           const d = firstDifference(reference.exact[k], exact[k]);
           if (d !== null) fail(where, `result "${k}" differs from Node at ${d}`);

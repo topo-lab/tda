@@ -14,7 +14,10 @@ export interface CapacityDetails {
   readonly inUseBytes: null;
   readonly memoryBytes: number;
   readonly committedBytes: number;
+  /** Reached memory on a host growth refusal; otherwise the declared maximum. */
   readonly limitBytes: number;
+  /** Module maximum, even when the host refuses growth earlier. */
+  readonly declaredMaxBytes: number;
   readonly allocationLimitBytes: number;
   readonly input: Readonly<Record<string, number | readonly number[]>>;
   readonly parameters: Readonly<Record<string, unknown>>;

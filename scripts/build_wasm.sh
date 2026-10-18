@@ -32,9 +32,9 @@ wasm-opt --version 2>/dev/null | grep -qE "version $binaryen([^0-9]|\$)" \
 # SIMD (+simd128); the other features are on by default for
 # wasm32-unknown-unknown in Rust 1.98 (bulk memory, sign extension,
 # non-trapping float-to-int, multivalue, reference types). --max-memory
-# declares a 2 GiB maximum (32,768 pages, the documented limit) instead of
-# the 4 GiB this target declares by default.
-MAX_MEMORY="${WASM_MAX_MEMORY:-2147483648}"
+# explicitly declares the wasm32 target maximum: 4 GiB (65,536 pages).
+# Hosts can refuse growth earlier; allocation diagnostics report reached pages.
+MAX_MEMORY="${WASM_MAX_MEMORY:-4294967296}"
 RUSTFLAGS="-C target-feature=+simd128 -C link-arg=--max-memory=$MAX_MEMORY --remap-path-prefix=$ROOT_DIR=tda-wasm --remap-path-prefix=$HOME=~" \
   cargo build --manifest-path "$ROOT_DIR/rust/Cargo.toml" -p tda-wasm --release \
     --target wasm32-unknown-unknown --locked
@@ -126,7 +126,7 @@ RAW_SIZE=$(wc -c < "$STAGE/pkg/tda_wasm_bg.wasm" | tr -d ' ')
 # wasm-opt fold `load(x + C)` into `load offset=C (x)` when C plus the offset
 # is below 1024 (OptimizeAddedConstants; its only use in binaryen 132). The
 # two differ only when x + C wraps past 2^32, where the folded access traps
-# (its address is above the 2 GiB maximum) and the original reached an
+# (its address is above the 4 GiB address space) and the original reached an
 # address below 1024. Here the stack comes first (Rust's --stack-first: a
 # 1 MiB stack at addresses 0 to 2^20, growing down), so addresses below
 # 1024 are the last KiB of the stack and no data lives there: a folded

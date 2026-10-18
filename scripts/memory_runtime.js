@@ -35,10 +35,18 @@ function __oomBegin() {
     new Uint32Array(wasm.memory.buffer, __oomRecordAddress, 5)[0] = 0;
 }
 function __oomCapacity(context, phase, requestedBytes, extra = {}) {
-    const memoryBytes = wasm.memory.buffer.byteLength;
+    const memoryBytes = extra.memoryBytes ?? wasm.memory.buffer.byteLength;
+    // A recorded allocator failure whose request still fits the declared
+    // remaining address space means the host refused growth before that max.
+    // The reached pages are a conservative retry budget, not a discovered
+    // permanent browser ceiling. Never infer this from a Layout/JS-copy error.
+    const record = new Uint32Array(wasm.memory.buffer, __oomRecordAddress, 5);
+    const growthRefused = phase !== 'output-copy' && record[0] > 0
+        && memoryBytes < __oomLimit && requestedBytes <= __oomLimit - memoryBytes;
+    const limitBytes = growthRefused ? memoryBytes : __oomLimit;
     const details = {...context, phase, requestedBytes, inUseBytes:null,
-        memoryBytes, committedBytes:memoryBytes, limitBytes:__oomLimit,
-        allocationLimitBytes:Math.min(__oomLimit,2147483647), ...extra};
+        memoryBytes, committedBytes:memoryBytes, limitBytes, declaredMaxBytes:__oomLimit,
+        allocationLimitBytes:Math.min(limitBytes,2147483647), ...extra};
     if (extra.elementBytes > 0) details.capacityEstimate = {
         maximumElements: Math.floor(details.allocationLimitBytes / extra.elementBytes),
         method:'Absolute ceiling for this buffer alone; other allocations and fragmentation reduce it. Not a largest-fitting whole-input estimate.'
@@ -48,7 +56,7 @@ function __oomCapacity(context, phase, requestedBytes, extra = {}) {
     // at the original dimension using 75% of fresh-instance headroom.
     if (context.function==='pairwiseCost' && context.input.n===context.input.m && context.input.dimension>0) {
         const linear=8*(3*context.input.dimension+1);
-        const budget=Math.max(0,(__oomLimit-__oomInitialBytes)*0.75);
+        const budget=Math.max(0,(details.limitBytes-__oomInitialBytes)*0.75);
         const samples=Math.floor(2*budget/(Math.sqrt(linear*linear+32*budget)+linear));
         details.capacityEstimate={maximumEqualSamples:samples, failingSamples:context.input.n,
             method:'Fresh-instance pairwise working-set model: 8*n*n + 8*n*(3*d+1) bytes, same dimension, using 75% of headroom after initial memory. Excludes JS heap and fragmentation; estimate, not a guarantee. Discard retained handles first.'};
@@ -57,9 +65,10 @@ function __oomCapacity(context, phase, requestedBytes, extra = {}) {
     const describe = value => JSON.stringify(value,(_key,x)=>typeof x==='number' && !Number.isFinite(x)?String(x):x);
     const remedy = /rips/i.test(context.function) ? 'Use fewer points, a smaller maxEdgeLength or maxDim, or the native build.' : /cubical/i.test(context.function) ? 'Use fewer grid cells, or the native build.' : /alpha|cech|kFold/i.test(context.function) ? 'Use fewer points, a smaller maxRadius/maxSquaredRadius or maxDim, or the native build.' : 'Use fewer points or samples, smaller matrices, or the native build.';
     const ceiling = requestedBytes > 2147483647 ? '; exceeds the wasm32 per-allocation ceiling (just below 2 GiB)' : '';
+    const growth = growthRefused ? '; this browser refused to grow WebAssembly memory beyond '+__oomSize(limitBytes)+' (declared maximum '+__oomSize(__oomLimit)+')' : '';
     const fit = details.estimatedMaxInput;
     const estimate = fit ? '. About '+fit.toLocaleString('en-US')+' '+details.estimateUnit+' should fit with these parameters'+(details.estimatedInputShape ? ' (shape '+details.estimatedInputShape.join(' × ')+')' : '')+' in a fresh instance; estimate, not a guarantee' : '. No whole-input fit estimate is available for this stage';
-    const error = new RangeError(context.function+': input too large for WebAssembly memory while building '+phase+'; '+__oomSize(requestedBytes)+' requested'+ceiling+'; '+__oomSize(details.memoryBytes)+' committed (live usage unknown) of a '+__oomSize(__oomLimit)+' maximum; input '+describe(context.input)+'; parameters '+describe(context.parameters)+estimate+'. '+remedy);
+    const error = new RangeError(context.function+': input too large for WebAssembly memory while building '+phase+'; '+__oomSize(requestedBytes)+' requested'+ceiling+'; '+__oomSize(details.memoryBytes)+' committed (live usage unknown) of a '+__oomSize(__oomLimit)+' maximum'+growth+'; input '+describe(context.input)+'; parameters '+describe(context.parameters)+estimate+'. '+remedy);
     error.code='TOO_LARGE'; error.details=details;
     return error;
 }
