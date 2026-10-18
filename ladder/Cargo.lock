@@ -58,11 +58,15 @@ dependencies = [
 [[package]]
 name = "tda-ladder"
 version = "0.3.0"
+dependencies = [
+ "memory-phase",
+]
 
 [[package]]
 name = "tda-ladder-wasm"
 version = "0.3.0"
 dependencies = [
+ "memory-phase",
  "tda-ladder",
  "wasm-bindgen",
 ]
@@ -117,3 +121,7 @@ checksum = "81941cd78d0c92026c33e5e01312845a4cb1e9af3407f9134b100dd03144103e"
 dependencies = [
  "unicode-ident",
 ]
+
+[[package]]
+name = "memory-phase"
+version = "0.1.0"

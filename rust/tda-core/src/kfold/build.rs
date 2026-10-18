@@ -85,6 +85,8 @@ pub(super) fn from_top_rhomboids(
     ties: Ties,
     value_exp: i32,
 ) -> KFoldCover {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     // Scale-aware bound on squared radii.
     let mut lo = [pts[0], pts[1], pts[2]];
     let mut hi = lo;

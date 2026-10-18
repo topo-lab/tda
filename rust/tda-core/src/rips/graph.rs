@@ -181,6 +181,8 @@ pub(crate) fn check_points(points: &[f64], dim: usize) -> Result<usize, Error> {
 /// Builds the edges of length `<= threshold` (or `<= enclosing radius` when
 /// that is smaller). Returns the edges and the cutoff actually used.
 pub(crate) fn edges_from_points(points: &[f64], dim: usize, threshold: f64) -> (Edges, f64) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(1);
     let n = points.len() / dim;
     let cutoff = if threshold < enclosing_radius_lower_bound(points, dim, n) {
         threshold
@@ -333,6 +335,8 @@ pub(crate) fn check_matrix(matrix: &[f64], n: usize) -> Result<(), Error> {
 /// Edges from the lower triangle of a distance matrix, cut at
 /// `min(threshold, enclosing radius)`. `+inf` entries are not edges.
 pub(crate) fn edges_from_matrix(matrix: &[f64], n: usize, threshold: f64) -> (Edges, f64) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(1);
     // Enclosing radius over the lower triangle; an absent (+inf) edge makes
     // its row's maximum infinite, as it should (no cone through that row).
     let mut row_max = vec![0.0f64; n];

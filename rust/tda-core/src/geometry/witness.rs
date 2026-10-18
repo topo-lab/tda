@@ -541,6 +541,8 @@ pub fn witness_complex(
     max_simplex_dimension: i32,
     max_simplices: usize,
 ) -> Result<WitnessComplex, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(17);
     let invalid = |m: &str| Err(Error::InvalidInput(m.to_string()));
     if dim == 0 {
         return invalid("euclidean_weak_witness_complex: dim must be positive");

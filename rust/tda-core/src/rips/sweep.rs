@@ -63,6 +63,8 @@ impl Bits {
 /// the lens is empty), and the columns to reduce: edges with an empty lens
 /// that are not H0 death edges, in decreasing rank.
 pub(crate) fn sweep_edges(e: &Edges, is_mst: &[bool]) -> (Vec<u32>, Vec<u64>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let m = e.len();
     let mut bits = Bits::new(e.n);
     let mut lens_min = vec![NONE; m];
@@ -174,6 +176,8 @@ impl Assembler<'_> {
 /// pair nor a pivot of the dimension `d - 1` reduction (`prev`), in
 /// decreasing key order.
 pub(crate) fn sweep_simplices(e: &Edges, d: usize, binom: &Binom, prev: &PivotMap) -> Vec<u64> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     debug_assert!(d >= 2);
     let m = e.len();
     let mut bits = Bits::new(e.n);
@@ -224,6 +228,8 @@ pub(crate) fn sweep_edges_lists<A: Adj>(
     adj: &A,
     is_mst: &[bool],
 ) -> (Vec<u32>, Vec<u64>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let m = e.len();
     let mut lens_min = vec![NONE; m];
     let mut cols = Vec::new();
@@ -256,6 +262,8 @@ pub(crate) fn sweep_simplices_lists<A: Adj>(
     binom: &Binom,
     prev: &PivotMap,
 ) -> Vec<u64> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     debug_assert!(d >= 2);
     let mut st = ListAssembler {
         adj,

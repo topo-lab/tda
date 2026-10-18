@@ -36,6 +36,8 @@ fn flag_complex(
     vertex_weight: f64,
     max_dim: usize,
 ) -> (Vec<Vec<u32>>, Vec<f64>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let mut adj: Vec<Vec<u32>> = vec![Vec::new(); m];
     let mut w: HashMap<(u32, u32), f64> = HashMap::with_capacity(edges.len());
     for &(a, b, x) in edges {
@@ -86,6 +88,8 @@ pub fn rips_ladder(
     thresholds: &[f64],
     max_dim: usize,
 ) -> Result<LadderFiltration, LadderError> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(1);
     if dim == 0 || points.len() % dim != 0 {
         return Err(LadderError::invalid("points must be a count × dim array"));
     }

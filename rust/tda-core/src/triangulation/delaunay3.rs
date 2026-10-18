@@ -603,6 +603,8 @@ fn build(
     walk_limit: Option<u64>,
     subsets: Option<&super::subset::SubsetSites>,
 ) -> Result<Triangulation3, Flat> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let n = pts.len();
     debug_assert_eq!(w.len(), n);
     debug_assert_eq!(order.len(), n);

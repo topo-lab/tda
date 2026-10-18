@@ -26,6 +26,8 @@ use super::sweep::Bits;
 /// Collapses the filtration; returns the surviving edges at their new
 /// values, sorted by (new time, old rank).
 pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(3);
     let m = e.len();
     let mut fin = vec![NONE; m];
     // `now`: edges of rank < k (the graph at time k). `kept`: edges of rank

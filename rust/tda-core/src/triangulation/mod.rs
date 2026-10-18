@@ -118,6 +118,8 @@ pub fn regular_triangulation_3d(
     coords: &[f64],
     opts: Options3,
 ) -> Result<RegularTriangulation3, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let result = regular_triangulation_3d_with_order(coords, opts, InsertionOrder::Brio);
     #[cfg(test)]
     insertion_tests::check_3d(coords, opts, &result);
@@ -229,6 +231,8 @@ pub fn regular_triangulation_2d(
     coords: &[f64],
     opts: Options2,
 ) -> Result<RegularTriangulation2, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let result = regular_triangulation_2d_with_order(coords, opts, InsertionOrder::Brio);
     #[cfg(test)]
     insertion_tests::check_2d(coords, opts, &result);
@@ -297,6 +301,8 @@ pub(crate) fn regular_triangulation_coplanar(
     axes: [usize; 2],
     opts: Options2,
 ) -> Result<RegularTriangulation2, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(
             "regular_triangulation_2d: coords must be [x,y,z,w] per point".into(),
@@ -769,6 +775,8 @@ pub(crate) mod subset;
 pub(crate) fn triangulate_subsets(
     sites: &subset::SubsetSites,
 ) -> Result<RegularTriangulation3, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let points = sites.points();
     let n = points.len();
     let mut centre = [0.0; 3];

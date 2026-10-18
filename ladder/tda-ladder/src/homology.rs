@@ -27,6 +27,8 @@ pub(crate) struct VertexHomology {
 }
 
 fn boundary_matrix(lf: &LadderFiltration, field: Field, rows: &[usize], cols: &[usize]) -> Mat {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     let mut pos = std::collections::HashMap::with_capacity(rows.len());
     for (k, &s) in rows.iter().enumerate() {
         pos.insert(s as u32, k);
@@ -44,6 +46,8 @@ fn boundary_matrix(lf: &LadderFiltration, field: Field, rows: &[usize], cols: &[
 }
 
 fn vertex_homology(lf: &LadderFiltration, field: Field, q: u8, v: Vertex) -> VertexHomology {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     subcomplex_homology(lf, field, q, &|s| lf.contains(v, s))
 }
 

@@ -32,6 +32,8 @@ pub(crate) struct DenseAdj {
 
 impl DenseAdj {
     pub fn new(e: &Edges) -> Self {
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(2);
         let n = e.n;
         let mut rm = vec![NONE; n * n];
         for r in 0..e.len() {
@@ -94,6 +96,8 @@ pub(crate) struct SparseAdj {
 
 impl SparseAdj {
     pub fn new(e: &Edges) -> Self {
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(2);
         let n = e.n;
         let m = e.len();
         let mut deg = vec![0u32; n + 1];

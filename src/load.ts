@@ -47,6 +47,13 @@ async function instantiate(module: WebAssembly.Module): Promise<Engine> {
   const glue = __tda_create();
   const instance = await WebAssembly.instantiate(module, glue.imports());
   glue.finalize(instance, module);
+  glue.exports.__oom_on_recover(() => {
+    const cleanups = [...unloadCleanups];
+    unloadCleanups.clear();
+    for (const cleanup of cleanups) {
+      try { cleanup(true); } catch { /* Recovery must invalidate every owner. */ }
+    }
+  });
   return glue.exports;
 }
 
@@ -140,26 +147,7 @@ export function module(): Engine {
   return engine;
 }
 
-/**
- * @internal Run `f` on the loaded module. The module throws the final
- * `RangeError` (an argument the engine refused) or `Error` (a size limit, an
- * engine failure) itself, with the engine's message; it reaches the caller
- * unchanged. A trap (`WebAssembly.RuntimeError`: a Rust panic or an
- * allocation failure, which abort) leaves the instance in an unknown state
- * (the stack pointer, a half-done allocation, wasm-bindgen's borrow flags):
- * the module is dropped without calling into it again, every native handle
- * is marked disposed, and the trap is rethrown as an Error; the next
- * {@link load} instantiates the module afresh.
- */
+/** @internal Every engine export handles traps and recovery in its generated glue. */
 export function call<T>(f: (m: Engine) => T): T {
-  const m = module();
-  try {
-    return f(m);
-  } catch (error) {
-    if (error instanceof WebAssembly.RuntimeError) {
-      drop(true);
-      throw new Error(`@topolab/tda-wasm: the engine trapped (${error.message}); the module was unloaded, call load() again`);
-    }
-    throw error;
-  }
+  return f(module());
 }
