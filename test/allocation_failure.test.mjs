@@ -20,3 +20,26 @@ test('Rips edge construction fails without poisoning the instance', async () => 
   assert.ok(api.ripsPersistence({coords: Float64Array.of(0,0,0), d:3}).pairs[0].length);
   api.unload();
 });
+
+test('input-copy failures are structured and repeated failures do not leak', async () => {
+  await api.load(smallMemory(bytes));
+  const values = new Float64Array(9*1024*1024);
+  for (let i=0;i<12;i++) checkCapacityError(assert, () => api.cubicalPersistence({values, shape:[1,values.length]}));
+  assert.ok(api.cubicalPersistence({ values: Float64Array.of(0), shape: [1,1] }));
+  api.unload();
+});
+
+test('a refused JS result copy frees its Rust result', async () => {
+  await api.load(smallMemory(bytes));
+  const NativeArray = globalThis.Float64Array;
+  globalThis.Float64Array = new Proxy(NativeArray, {
+    construct(target, args, newTarget) {
+      if (args[0] instanceof NativeArray) throw new RangeError('injected JS allocation failure');
+      return Reflect.construct(target, args, newTarget);
+    }
+  });
+  try { checkCapacityError(assert, () => api.cubicalPersistence({ values: Float64Array.of(0), shape: [1,1] })); }
+  finally { globalThis.Float64Array = NativeArray; }
+  assert.ok(api.cubicalPersistence({ values: Float64Array.of(0), shape: [1,1] }));
+  api.unload();
+});
