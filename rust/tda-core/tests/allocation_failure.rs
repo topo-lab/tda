@@ -119,24 +119,59 @@ fn cubical_3d_returns_an_error_at_every_allocation_site() {
 
 #[test]
 fn rips_returns_an_error_at_every_allocation_site() {
-    let _guard=TEST_LOCK.lock().unwrap();
-    let points:Vec<f64>=(0..45).map(|i| ((i*17)%47) as f64/47.0).collect();
-    for collapse in [tda_core::rips::Collapse::Never,tda_core::rips::Collapse::Always] {
-      for modulus in [2,3] {
-        let opts=tda_core::rips::RipsOptions{collapse,modulus,max_dim:2,..Default::default()};
-        let solve=||tda_core::rips::rips_from_points(&points,3,&opts);
-        ALLOCATION_STEP.with(|s|s.set((0,usize::MAX)));
-        let baseline=solve();
-        let count=ALLOCATION_STEP.with(|s|{let(n,_)=s.get();s.set((0,0));n});
-        assert!(baseline.is_ok());
-        for fail in 1..=count {
-          eprintln!("{collapse:?}/{modulus}: refusing allocation {fail}/{count}");
-          ALLOCATION_STEP.with(|s|s.set((0,fail)));
-          let result=solve();
-          ALLOCATION_STEP.with(|s|s.set((0,0)));
-          assert!(matches!(result,Err(tda_core::Error::Allocation(_))),"allocation {fail} must return typed Err");
-          assert!(solve().is_ok());
+    let _guard = TEST_LOCK.lock().unwrap();
+    let points: Vec<f64> = (0..45).map(|i| ((i * 17) % 47) as f64 / 47.0).collect();
+    for collapse in [
+        tda_core::rips::Collapse::Never,
+        tda_core::rips::Collapse::Always,
+    ] {
+        for modulus in [2, 3] {
+            let opts = tda_core::rips::RipsOptions {
+                collapse,
+                modulus,
+                max_dim: 2,
+                ..Default::default()
+            };
+            let solve = || tda_core::rips::rips_from_points(&points, 3, &opts);
+            ALLOCATION_STEP.with(|s| s.set((0, usize::MAX)));
+            let baseline = solve();
+            let count = ALLOCATION_STEP.with(|s| {
+                let (n, _) = s.get();
+                s.set((0, 0));
+                n
+            });
+            assert!(baseline.is_ok());
+            for fail in 1..=count {
+                eprintln!("{collapse:?}/{modulus}: refusing allocation {fail}/{count}");
+                ALLOCATION_STEP.with(|s| s.set((0, fail)));
+                let result = solve();
+                ALLOCATION_STEP.with(|s| s.set((0, 0)));
+                assert!(
+                    matches!(result, Err(tda_core::Error::Allocation(_))),
+                    "allocation {fail} must return typed Err"
+                );
+                assert!(solve().is_ok());
+            }
         }
-      }
+    }
+}
+
+#[test]
+fn alpha_faces_return_an_error_at_each_allocation_site() {
+    use tda_core::alpha::{Filtration,faces::{Cells,faces_from_cells}};
+    let _guard=TEST_LOCK.lock().unwrap();
+    let make=||Cells{rank:3,best:0,cells:vec![3,1,0,2],hidden:vec![false;5]};
+    let mut tri=make();let mut f=Filtration::default();
+    ALLOCATION_STEP.with(|s|s.set((0,usize::MAX)));
+    let baseline=faces_from_cells(5,&mut tri,&mut f);
+    let count=ALLOCATION_STEP.with(|s|{let(n,_)=s.get();s.set((0,0));n});
+    assert!(baseline.is_ok());
+    for fail in 1..=count {
+       let mut tri=make();let mut f=Filtration::default();
+       ALLOCATION_STEP.with(|s|s.set((0,fail)));
+       let result=faces_from_cells(5,&mut tri,&mut f);
+       ALLOCATION_STEP.with(|s|s.set((0,0)));
+       assert!(matches!(result,Err(tda_core::Error::Allocation(_))));
+       assert!(tda_core::cubical::cubical_2d(&[0.0],1,1,Default::default()).is_ok());
     }
 }
