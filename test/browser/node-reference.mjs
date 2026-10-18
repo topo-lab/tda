@@ -14,6 +14,8 @@ const wasm = import.meta.resolve('@topolab/tda-wasm/tda.wasm');
 const ladderWasm = import.meta.resolve('@topolab/tda-wasm/ladder.wasm');
 const env = {
   name: `node ${process.version}`,
+  memory4gib: process.env.TDA_TEST_4GIB === '1',
+  fetchGlue: () => readFile(new URL('pkg/tda_wasm.js', wasm), 'utf8'),
   wasmUrl: () => wasm,
   fetchBytes: async () => {
     const b = await readFile(fileURLToPath(wasm));

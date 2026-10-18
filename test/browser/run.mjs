@@ -37,6 +37,7 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args[i + 1]; };
 const wantBrowsers = opt('--browsers', 'chrome,webkit,firefox,edge').split(',');
 const keep = args.includes('--keep');
+const memory4gib = args.includes('--memory-4gib');
 const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome-stable',
@@ -56,6 +57,7 @@ const TARGETS = {
   'esbuild-no-wasm': { bundler: 'esbuild', title: 'esbuild bundle without the wasm files (must fail cleanly)', negative: true }
 };
 const wantTargets = opt('--targets', Object.keys(TARGETS).join(',')).split(',');
+if (memory4gib && wantTargets.some(t => t !== 'direct' && t !== 'direct-octet-stream')) throw new Error('--memory-4gib requires --targets direct or direct-octet-stream (loads generated glue directly)');
 for (const t of wantTargets) if (!TARGETS[t]) { console.error(`unknown target ${t}`); process.exit(2); }
 
 const sha256 = async (file) => createHash('sha256').update(await readFile(file)).digest('hex');
@@ -86,13 +88,13 @@ try {
   // The app sources, beside the shared checks.
   const apps = join(consumer, 'apps');
   await mkdir(apps, { recursive: true });
-  for (const f of ['checks.mjs', 'encode.mjs']) await cp(join(HERE, f), join(apps, f));
+  for (const f of ['checks.mjs', 'encode.mjs', 'memory-4gib.mjs']) await cp(join(HERE, f), join(apps, f));
   for (const f of ['main.js', 'negative.js', 'direct.html', 'report.js']) await cp(join(HERE, 'app', f), join(apps, f));
   await cp(join(HERE, 'node-reference.mjs'), join(consumer, 'node-reference.mjs'));
-  for (const f of ['checks.mjs', 'encode.mjs']) await cp(join(HERE, f), join(consumer, f));
+  for (const f of ['checks.mjs', 'encode.mjs', 'memory-4gib.mjs']) await cp(join(HERE, f), join(consumer, f));
 
   // 2. The reference: the same checks in Node, importing the package by name.
-  const nodeOut = execFileSync(process.execPath, ['node-reference.mjs'], { cwd: consumer, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const nodeOut = execFileSync(process.execPath, ['node-reference.mjs'], { cwd: consumer, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TDA_TEST_4GIB: memory4gib ? '1' : '0' } });
   const reference = JSON.parse(nodeOut);
   log(`node ${process.version}: reference recorded (${Object.keys(reference.exact).length} results, ${nodeOut.length} bytes)`);
   if (/false/.test(JSON.stringify(reference.flags))) fail('node', `a flag is false: ${JSON.stringify(reference.flags)}`);
@@ -110,6 +112,7 @@ try {
       await cp(join(apps, 'report.js'), join(dir, 'report.js'));
       await cp(join(apps, 'checks.mjs'), join(dir, 'checks.mjs'));
       await cp(join(apps, 'encode.mjs'), join(dir, 'encode.mjs'));
+      await cp(join(apps, 'memory-4gib.mjs'), join(dir, 'memory-4gib.mjs'));
       built[name] = { bundler: 'none', files: ['index.html', 'main.js'] };
     } else {
       const s = Date.now();
@@ -175,11 +178,11 @@ try {
       try {
         if (L.gui) {
           const waiting = server.waitForResult(Number(process.env.TDA_BROWSER_TIMEOUT_MS ?? 120000));
-          try { L.open(`${server.url}/site/${name}/?postback`); } catch (e) { await server.close(); await waiting.catch(() => {}); throw e; }
+          try { L.open(`${server.url}/site/${name}/?postback${memory4gib ? '&memory4gib' : ''}`); } catch (e) { await server.close(); await waiting.catch(() => {}); throw e; }
           outcome = await waiting;
           log(`  user agent: ${outcome.userAgent}`);
         } else {
-        await page.goto(`${server.url}/site/${name}/`, { waitUntil: 'load' });
+        await page.goto(`${server.url}/site/${name}/${memory4gib ? '?memory4gib' : ''}`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__tda && window.__tda.done, null, { timeout: Number(process.env.TDA_BROWSER_TIMEOUT_MS ?? 120000), polling: 100 });
         outcome = await page.evaluate(() => window.__tda);
         }
@@ -198,6 +201,7 @@ try {
         fail(where, `the page threw: ${outcome.error}`);
       } else if (outcome?.result) {
         const { exact, flags } = outcome.result;
+        if (memory4gib) log(`  4 GiB evidence: ${JSON.stringify(outcome.result.extra.memory4gib)}; workload ${JSON.stringify(exact.memory4gibWorkload)}`);
         for (const k of new Set([...Object.keys(reference.exact), ...Object.keys(exact)])) {
           if (!(k in exact) || !(k in reference.exact)) { fail(where, `result "${k}" is missing in ${k in exact ? 'Node' : 'the browser'}`); continue; }
           const d = firstDifference(reference.exact[k], exact[k]);

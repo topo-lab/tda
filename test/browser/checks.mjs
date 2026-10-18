@@ -14,6 +14,7 @@
  * `Request` objects can be given a wasmUrl() }.
  */
 import { encode } from './encode.mjs';
+import { highAddresses, largeWorkload } from './memory-4gib.mjs';
 // A real wasm instance with a 64 MiB maximum, no simulated JS error.
 function smallMemory(bytes, pages = 1024) {
   const read = (a, at) => { let n=0, shift=0, b; do { b=a[at++]; n+=(b&127)*2**shift; shift+=7; } while(b&128); return [n,at]; };
@@ -256,6 +257,14 @@ export async function runChecks(tda, experimental, ladder, env) {
   flags.capacityRecovery = tda.isLoaded() && tda.cubicalPersistence({values:Float64Array.of(0),shape:[1,1]}).pairs[0].length === 2;
   extra.capacityError = capacity ? {message:capacity.message,details:capacity.details} : null;
   tda.unload();
+
+  if (env.memory4gib) {
+    env.stage = '9 unsigned high addresses and full-limit recovery';
+    extra.memory4gib = await highAddresses(bytes, await env.fetchGlue());
+    flags.memory4gib = extra.memory4gib.recovered;
+    env.stage = '10 report-42 alpha-3d at 1048576 points';
+    exact.memory4gibWorkload = await largeWorkload(tda);
+  }
 
   const encoded = {};
   for (const [k, v] of Object.entries(exact)) encoded[k] = encode(v);
