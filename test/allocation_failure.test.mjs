@@ -12,3 +12,11 @@ test('cubical working allocation fails without poisoning the instance', async ()
   assert.ok(api.cubicalPersistence({ values: Float64Array.of(0), shape: [1,1] }).pairs[0].length);
   api.unload();
 });
+test('Rips edge construction fails without poisoning the instance', async () => {
+  await api.load(smallMemory(bytes));
+  const points = {coords: new Float64Array(4096*3), d:3};
+  checkCapacityError(assert, () => api.ripsPersistence(points));
+  assert.equal(api.isLoaded(), true);
+  assert.ok(api.ripsPersistence({coords: Float64Array.of(0,0,0), d:3}).pairs[0].length);
+  api.unload();
+});
