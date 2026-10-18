@@ -3266,3 +3266,56 @@ a JavaScript engine terminating on host heap exhaustion, or failure to allocate
 even the replacement instance and its JavaScript error object. JS-only input
 materialization and GPU device-memory errors retain their existing contracts.
 The wasm allocator record is for single-threaded, unshared-memory builds.
+
+## Input size limits
+
+These are measured largest successful calls, not guaranteed limits. The Report 42 ladder doubled each input size and stopped at the first timeout, trap, throw, or refusal. Native point, sample, and diagram counts stopped at 10,000,000; native RSS was killed above 68,719,476,736 bytes (64 GiB). Each call had a 60 second budget after input generation. Values are the Report 42 measurements (Node v24.4.0, Chrome for Testing, Playwright WebKit, and native Rust on Apple M2 Ultra, macOS arm64). The table gives the generated input parameters and size; `cubicalPersistence` size is side length, and diagram distances size is pairs per diagram.
+
+Report 46 did not remeasure Report 42 capacity rows. Its 1,048,576-point unweighted 3D alpha case is a successful acceptance case, not a new maximum. The candidate 4 GiB build did not replace the 2 GiB default.
+
+| Workload and parameters | Node 24 | Chrome | WebKit | Native Rust |
+|---|---:|---:|---:|---:|
+| ripsPersistence, points uniform in the unit cube [0,1]^3, maxDim 1, maxEdgeLength omitted (Infinity), coeff 2 | 8192 | 8192 | 8192 | 16384 |
+| ripsPersistence, dense Euclidean distance matrix of an independent uniform unit-cube cloud [0,1]^3, maxDim 1, maxEdgeLength omitted (Infinity), coeff 2 | 4096 | 4096 | 4096 | 8192 |
+| ripsPersistence, unit cube [0,1]^3, maxDim 1, maxEdgeLength omitted (Infinity), coeff 2, representatives { kind: 'cocycles' } (dims 0 and 1) | 4096 | 4096 | 4096 | 4096 |
+| alphaPersistence, unweighted, points (x, y, 0) with (x, y) uniform in the unit square, no cutoff, coeff 2. The public function requires dimension 3 | 4194304 | 4194304 | 4194304 | 10000000 |
+| alphaPersistence, weights uniform in [0, 0.01), points (x, y, 0), no cutoff, coeff 2 | 8388608 | 8388608 | 8388608 | 10000000 |
+| alphaPersistence, unweighted, points uniform in the unit cube [0,1]^3, no cutoff, coeff 2 | 524288 | 524288 | 524288 | 2097152 |
+| alphaPersistence, weights uniform in [0, 0.01), points uniform in the unit cube [0,1]^3, no cutoff, coeff 2 | 4194304 | 4194304 | 4194304 | 10000000 |
+| cechPersistence, points uniform in the unit square [0,1]^2, maxRadius Infinity, maxSimplexDim 1, coeff 2. In dimension 2 this is the Delaunay-Cech persistence | 2097152 | 2097152 | 2097152 | 10000000 |
+| cechPersistence, points uniform in the unit cube [0,1]^3, maxRadius Infinity, maxSimplexDim 3, coeff 2. There is no delaunayCechPersistence export; in dimension 3 this call is the Delaunay-Cech persistence of the whole triangulation | 524288 | 524288 | 524288 | 2097152 |
+| kFoldCoverPersistence, points uniform in the unit cube [0,1]^3, k 2, maxSquaredRadius omitted (Infinity), maxSimplexDim 2, coeff 2 | 65536 | 65536 | 65536 | 131072 |
+| cubicalPersistence, construction 'T' (the default), values uniform in [0,1], shape [side, side]. Size is the side length | 4096 | 4096 | 4096 | 16384 |
+| cubicalPersistence, construction 'T' (the default), values uniform in [0,1], shape [side, side, side]. Size is the side length | 128 | 128 | 128 | 256 |
+| witnessComplex, witnesses uniform in the unit cube [0,1]^3, landmarks = max(4, min(n, round(sqrt(n)))), maxSquaredRelaxation 0.05, maxSimplexDim 1 | 524288 | 1048576 | 1048576 | 1048576 |
+| zigzagPersistence, a path on n vertices: insert the vertices, insert the n-1 edges, remove the edges in reverse, remove the vertices in reverse. Every operation has a value equal to its index. Size is n | 2097152 | 2097152 | 2097152 | 10000000 |
+| volumeOptimalCycles, dim 2, the single longest finite H2 pair of the unweighted 3D alpha complex of a unit-cube cloud (ties: smaller birth, then smaller death). Building that complex is setup, outside the 60 s call budget. Size is the number of points | 524288 | 524288 | 524288 | 2097152 |
+| diagramBottleneck of two diagrams, each n finite pairs, birth uniform in [0,1], death = birth + 0.05 + 0.95 * uniform. Size is n | 16384 | 16384 | 16384 | 32768 |
+| diagramWasserstein of the same two-diagram generator, order 2, internalP omitted (Infinity). Size is n pairs on each side | 2048 | 2048 | 2048 | 2048 |
+
+
+Next tested size and stop by runtime (WebAssembly trap on allocation is recovered as Report 45 `TOO_LARGE`; a refusal is returned before an allocator trap):
+
+| Workload | Node next size / stop | Chrome next size / stop | WebKit next size / stop | Native next size / stop |
+|---|---|---|---|---|
+| Rips points | 16384 trap | 16384 trap | 16384 trap | 32768 timeout at 60000 ms |
+| Rips dense distance matrix | 8192 trap | 8192 trap | 8192 trap | 16384 timeout at 60000 ms |
+| Rips cocycles | 8192 refusal: dimension 1 cohomology exceeded 256 MiB | 8192 same refusal | 8192 same refusal | 8192 same refusal |
+| Alpha 2D unweighted | 8388608 trap | 8388608 trap | 8388608 trap | ceiling 10000000; returned ok |
+| Alpha 2D weighted | 16777216 trap | 16777216 trap | 16777216 trap | ceiling 10000000; returned ok |
+| Alpha 3D unweighted | 1048576 trap | 1048576 trap | 1048576 trap | 4194304 timeout at 60000 ms |
+| Alpha 3D weighted | 8388608 trap | 8388608 trap | 8388608 trap | ceiling 10000000; returned ok |
+| Cech 2D | 4194304 trap | 4194304 trap | 4194304 trap | ceiling 10000000; returned ok |
+| Cech 3D | 1048576 trap | 1048576 trap | 1048576 trap | 4194304 timeout at 60000 ms |
+| k-fold cover | 131072 trap | 131072 trap | 131072 trap | 262144 timeout at 60000 ms |
+| Cubical 2D | 8192 trap | 8192 trap | 8192 trap | 32768 timeout at 60000 ms |
+| Cubical 3D | 256 trap | 256 trap | 256 trap | 512 timeout at 60000 ms |
+| Witness complex | 1048576 timeout at 60000 ms | 2097152 trap | 2097152 trap | 2097152 timeout at 60000 ms |
+| Zigzag | 4194304 `TOO_LARGE`: `input too large: out of memory allocating 16777215 elements` | same size and error | same size and error | ceiling 10000000; returned ok |
+| Volume optimal cycles | 1048576 trap during setup | 1048576 trap during setup | 1048576 trap during setup | 4194304 timeout at 60000 ms |
+| Diagram bottleneck | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 65536 timeout at 60000 ms |
+| Diagram Wasserstein | 4096 refusal: `invalid parameter diagramWasserstein cost entries exceed memory budget (16777216)=16785409` | same | same | same |
+
+At the next tested size, most WebAssembly runs trapped when the module reached its memory ceiling; Report 45's wrapper recovers the instance and throws a `RangeError` with `code: "TOO_LARGE"`, the failing function, phase, requested bytes, input, parameters, committed and maximum memory. The next small call works without calling `load()`. This reports an allocation failure; it does not promise that a call will fit. On native Rust, an infallible allocation failure follows the OS and can abort the process. Specific stops: cocycle Rips refused at 8192 because dimension 1 cohomology exceeded 256 MiB; zigzag at 4194304 reported `input too large: out of memory allocating 16777215 elements`; `diagramWasserstein` at 4096 refused because cost entries exceeded memory budget `(16777216)=16785409`; `diagramBottleneck` next size exceeded 60 seconds. Other native next sizes timed out or reached the 10,000,000 ceiling as shown in Report 42.
+
+Run large calls in a Web Worker so a long synchronous computation does not freeze the page. A worker keeps the page responsive; it does not increase the memory available to WebAssembly.
