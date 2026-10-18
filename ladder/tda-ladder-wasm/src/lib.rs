@@ -6,7 +6,11 @@
 //! (natively testable); this file only adapts types. The typed TypeScript
 //! wrapper is `src/ladder.ts` of the tda-wasm package.
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+
+#[cfg(target_arch = "wasm32")]
+#[allow(unsafe_code)]
+mod oom;
 
 pub mod api;
 
@@ -19,6 +23,8 @@ fn err(e: tda_ladder::LadderError) -> JsError {
 /// Crate version.
 #[wasm_bindgen]
 pub fn version() -> String {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(1);
     env!("CARGO_PKG_VERSION").to_string()
 }
 
@@ -35,21 +41,29 @@ impl Approximation {
     /// `[b2,d2]_2 ⊔ [b1,d1]_1`, each lexicographic.
     #[wasm_bindgen(getter)]
     pub fn intervals(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(2);
         self.inner.intervals.clone()
     }
     /// `c^ξss(I)` per interval.
     #[wasm_bindgen(getter)]
     pub fn compressed(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(3);
         self.inner.compressed.clone()
     }
     /// `δ(I)` per interval (may be negative).
     #[wasm_bindgen(getter)]
     pub fn delta(&self) -> Vec<i32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(4);
         self.inner.delta.clone()
     }
     /// `δ̃(I)` per interval (Definition 4.5).
     #[wasm_bindgen(getter, js_name = deltaTilde)]
     pub fn delta_tilde(&self) -> Vec<i32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(5);
         self.inner.delta_tilde.clone()
     }
 }
@@ -67,6 +81,8 @@ pub fn interval_approximation(
     q: u32,
     p: u32,
 ) -> Result<Approximation, JsError> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(6);
     api::interval_approximation(n, offsets, vertices, lower, upper, q, p)
         .map(|inner| Approximation { inner })
         .map_err(err)
@@ -85,11 +101,15 @@ impl Cl4Decomposition {
     /// The 76 course ranks, in the order of `cl4_courses.json`.
     #[wasm_bindgen(getter, js_name = courseRanks)]
     pub fn course_ranks(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(7);
         self.ranks.clone()
     }
     /// The 76 multiplicities: 55 intervals, then N1 … N21.
     #[wasm_bindgen(getter)]
     pub fn multiplicities(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(8);
         self.multiplicities.clone()
     }
 }
@@ -108,6 +128,8 @@ pub fn decompose_cl4(
     q: u32,
     p: u32,
 ) -> Result<Cl4Decomposition, JsError> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(9);
     api::cl4_decompose(n, offsets, vertices, lower, upper, q, p)
         .map(|(ranks, multiplicities)| Cl4Decomposition {
             ranks,
@@ -127,23 +149,31 @@ impl ClnCatalogue {
     /// Index of each among the 76 CL(4) indecomposables.
     #[wasm_bindgen(getter, js_name = cl4Indices)]
     pub fn cl4_indices(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(10);
         self.inner.cl4_indices.clone()
     }
     /// CL(n) names, newline-separated: intervals in CL(n) columns; for
     /// n < 4 a non-interval is `N[upper row/lower row]` by its dimensions.
     #[wasm_bindgen(getter)]
     pub fn names(&self) -> String {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(11);
         self.inner.names.clone()
     }
     /// `2n` per indecomposable, index `(row − 1)·n + column − 1`.
     #[wasm_bindgen(getter, js_name = dimensionVectors)]
     pub fn dimension_vectors(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(12);
         self.inner.dimension_vectors.clone()
     }
 }
 
 #[wasm_bindgen(js_name = clnCatalogue)]
 pub fn cln_catalogue(n: u32) -> Result<ClnCatalogue, JsError> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(13);
     api::cln_catalogue(n)
         .map(|inner| ClnCatalogue { inner })
         .map_err(err)
@@ -163,6 +193,8 @@ pub fn course_rank(
     q: u32,
     p: u32,
 ) -> Result<u32, JsError> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(14);
     api::course_function(n, offsets, vertices, lower, upper, labels, q, p).map_err(err)
 }
 
@@ -177,37 +209,51 @@ impl Cl4Catalogue {
     /// Names of the 76 indecomposables, newline-separated.
     #[wasm_bindgen(getter)]
     pub fn names(&self) -> String {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(15);
         self.inner.names.clone()
     }
     /// 8 per indecomposable, index `(row − 1)·4 + column − 1`.
     #[wasm_bindgen(getter, js_name = dimensionVectors)]
     pub fn dimension_vectors(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(16);
         self.inner.dimension_vectors.clone()
     }
     /// Course `i` has labels `courseLabels[2·courseOffsets[i] ..
     /// 2·courseOffsets[i+1]]` as `column, row` pairs.
     #[wasm_bindgen(getter, js_name = courseOffsets)]
     pub fn course_offsets(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(17);
         self.inner.course_offsets.clone()
     }
     #[wasm_bindgen(getter, js_name = courseLabels)]
     pub fn course_labels(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(18);
         self.inner.course_labels.clone()
     }
     /// Course ids, newline-separated (`c01` … `c76`).
     #[wasm_bindgen(getter, js_name = courseIds)]
     pub fn course_ids(&self) -> String {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(19);
         self.inner.course_ids.clone()
     }
     /// Course remarks of the record, newline-separated.
     #[wasm_bindgen(getter, js_name = courseRemarks)]
     pub fn course_remarks(&self) -> String {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(20);
         self.inner.course_remarks.clone()
     }
 }
 
 #[wasm_bindgen(js_name = cl4Catalogue)]
 pub fn cl4_catalogue() -> Cl4Catalogue {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(21);
     Cl4Catalogue {
         inner: api::cl4_catalogue(),
     }
@@ -223,22 +269,32 @@ pub struct FlatFiltration {
 impl FlatFiltration {
     #[wasm_bindgen(getter)]
     pub fn n(&self) -> u32 {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(22);
         self.inner.n
     }
     #[wasm_bindgen(getter)]
     pub fn offsets(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(23);
         self.inner.offsets.clone()
     }
     #[wasm_bindgen(getter)]
     pub fn vertices(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(24);
         self.inner.vertices.clone()
     }
     #[wasm_bindgen(getter)]
     pub fn lower(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(25);
         self.inner.lower.clone()
     }
     #[wasm_bindgen(getter)]
     pub fn upper(&self) -> Vec<u32> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(26);
         self.inner.upper.clone()
     }
 }
@@ -254,6 +310,8 @@ pub fn rips_thinning_ladder(
     thresholds: &[f64],
     max_dim: u32,
 ) -> Result<FlatFiltration, JsError> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(27);
     api::rips_thinning_ladder(points, dim, in_lower, thresholds, max_dim)
         .map(|inner| FlatFiltration { inner })
         .map_err(err)

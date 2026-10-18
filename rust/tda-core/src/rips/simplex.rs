@@ -21,13 +21,9 @@ pub(crate) struct Binom {
 }
 
 impl Binom {
-    #[cfg(test)]
     pub fn new(n: usize, kmax: usize) -> Self {
-        Self::try_new(n, kmax).expect("binomial table allocation")
-    }
-    pub fn try_new(n: usize, kmax: usize) -> Result<Self, crate::Error> {
         let k1 = kmax + 1;
-        let mut t = crate::memory::filled((n + 1) * k1, 0u64)?;
+        let mut t = vec![0u64; (n + 1) * k1];
         for v in 0..=n {
             t[v * k1] = 1;
             for j in 1..k1 {
@@ -38,7 +34,7 @@ impl Binom {
                 };
             }
         }
-        Ok(Binom { k1, t })
+        Binom { k1, t }
     }
 
     #[inline(always)]

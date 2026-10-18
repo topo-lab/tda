@@ -93,6 +93,8 @@ pub fn weighted_alpha_complex_flat(
     max_squared_radius: f64,
     flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(26);
     alpha::weighted_alpha_complex(coords, max_squared_radius, flat_tolerance)
         .map_err(throw)
         .and_then(|(s, f)| with_extras(s, flattened_extras(f)?))
@@ -106,6 +108,8 @@ pub fn weighted_alpha_pipeline(
     with_simplices: JsValue,
     flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(27);
     alpha::weighted_alpha_pipeline(
         coords,
         max_squared_radius,
@@ -125,6 +129,8 @@ pub fn delaunay_cech_complex_flat(
     max_simplex_dimension: i32,
     flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(28);
     alpha::delaunay_cech_complex(
         points,
         dimension,
@@ -143,6 +149,8 @@ pub fn kfold_cover_complex_flat(
     max_squared_radius: f64,
     max_simplex_dim: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(29);
     kfold::kfold_complex(points, k, max_squared_radius, max_simplex_dim)
         .map_err(throw)
         .and_then(|(s, x)| with_extras(s, kfold_extras(x)?))
@@ -157,6 +165,8 @@ pub fn kfold_cover_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(30);
     kfold::kfold_pipeline(
         points,
         k,
@@ -178,6 +188,8 @@ pub fn ellipsoid_rips_complex_flat(
     max_simplex_dimension: i32,
     max_filtration: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(31);
     ellipsoid::rips_complex(
         points,
         dimension,
@@ -201,6 +213,8 @@ pub fn ellipsoid_rips_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(32);
     ellipsoid::rips_pipeline(
         points,
         dimension,
@@ -224,6 +238,8 @@ pub fn ellipsoid_cech_complex_flat(
     max_simplex_dimension: i32,
     max_radius: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(33);
     ellipsoid::cech_complex(
         points,
         dimension,
@@ -247,6 +263,8 @@ pub fn ellipsoid_cech_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(34);
     ellipsoid::cech_pipeline(
         points,
         dimension,
@@ -268,6 +286,8 @@ pub fn compute_ellipsoid_geometry(
     neighborhood_size: i32,
     axes_ratio: f64,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(35);
     ellipsoid::geometry(points, dimension, neighborhood_size, axes_ratio).map_err(throw)
 }
 
@@ -280,6 +300,8 @@ pub fn wing_complex_flat(
     max_simplex_dimension: i32,
     max_eps: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(36);
     wing::wing_complex(
         points,
         q,
@@ -303,6 +325,8 @@ pub fn wing_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(37);
     wing::wing_pipeline(
         points,
         q,
@@ -324,6 +348,8 @@ pub fn compute_wing_geometry(
     theta: f64,
     normals_or_k: &[f64],
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(38);
     wing::wing_geometry(points, q, theta, normals_or_k).map_err(throw)
 }
 
@@ -337,6 +363,8 @@ pub fn box_filtration_flat(
     max_simplex_dim: i32,
     include_box_extents: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(39);
     boxes::box_complex(
         points,
         dimension,
@@ -362,6 +390,8 @@ pub fn box_filtration_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(40);
     boxes::box_pipeline(
         points,
         dimension,
@@ -385,6 +415,8 @@ pub fn get_persistent_pairs(
     filtrations: &[f64],
     coeff_field: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(41);
     let r = pairs::persistent_pairs(vertices, offsets, filtrations, coeff_field).map_err(throw)?;
     Ok(object(&[
         ("pairs", copy_f64(&r.pairs[..])?),

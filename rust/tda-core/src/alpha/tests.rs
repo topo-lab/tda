@@ -124,7 +124,7 @@ fn faces_of_one_tetrahedron() {
         hidden: vec![false; 5],
     };
     let mut f = Filtration::default();
-    faces_from_cells(5, &mut tri, &mut f).unwrap();
+    faces_from_cells(5, &mut tri, &mut f);
     assert_eq!(f.dimension, 3);
     // Point 4 is in no cell but not hidden: a vertex, as in the C++.
     assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);
@@ -184,7 +184,6 @@ fn weights_hide_sites_and_enter_as_minus_the_weight() {
 #[test]
 fn refusals_carry_the_cpp_texts_in_their_order() {
     let msg = |r: Result<Bulk, Error>| match r {
-        Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
         Err(Error::InvalidInput(m)) => m,
         Err(Error::TooLarge(m)) => format!("too large: {m}"),
         Ok(_) => "ok".into(),

@@ -69,3 +69,12 @@ test('every array-taking main wasm binding refuses an oversized input copy and r
  const count=exerciseInputCopies(assert,factory.exports,()=>assert.equal(factory.exports.cubicalPersistenceFlat(Uint32Array.of(1,1),Float64Array.of(0),2).length,3));
  assert.equal(count,41);
 });
+
+test('every ladder input boundary refuses oversized copies and recovers',async()=>{
+ const raw=await import('../dist/ladder/tda_ladder.js');
+ const ladderBytes=await readFile(new URL('../dist/ladder/tda_ladder_bg.wasm',import.meta.url));
+ raw.initSync({module:smallMemory(ladderBytes)});
+ const count=exerciseInputCopies(assert,raw,()=>assert.ok(raw.version()));
+ assert.equal(count,4);
+ raw.__ladder_unload();
+});

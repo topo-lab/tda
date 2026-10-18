@@ -187,7 +187,7 @@ pub fn delaunay_cech_filtration(
         f.values[0] = vec![0.0];
         return Ok(out);
     }
-    faces_from_cells(n, &mut cells, f)?;
+    faces_from_cells(n, &mut cells, f);
     let top = f.dimension as usize;
 
     // Values by the full Čech builder's rule, dimension by dimension.

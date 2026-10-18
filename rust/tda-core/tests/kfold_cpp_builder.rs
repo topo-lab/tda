@@ -133,7 +133,6 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
             }
             format!("ok\t{}\t{:016x}", c.len(), f.0)
         }
-        Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
         Err(Error::InvalidInput(m)) => format!("refuse\tinvalid\t{m}"),
         Err(Error::TooLarge(m)) => format!("refuse\tlength\t{m}"),
     }

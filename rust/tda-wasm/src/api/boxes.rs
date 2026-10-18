@@ -58,7 +58,6 @@ fn build(
         keep_extents,
     )
     .map_err(|e| match e {
-        Error::Allocation(a) => super::status(tda_core::Error::Allocation(a)),
         Error::Invalid(_) => Failure::range(e.message()),
         Error::TooLarge(_) => Failure::error(e.message()),
     })?;

@@ -61,17 +61,11 @@ impl<E: Copy> Record<E> {
     /// (`None`: a zero-length pair, not reported); `v` is the reduction
     /// column, consolidated: `sigma` plus the later simplices whose
     /// coboundaries were added, i.e. the cocycle.
-    fn pair(
-        &mut self,
-        sigma: u64,
-        tau: Option<u64>,
-        pushed: Option<usize>,
-        v: &[Entry<E>],
-    ) -> Result<(), crate::Error> {
+    fn pair(&mut self, sigma: u64, tau: Option<u64>, pushed: Option<usize>, v: &[Entry<E>]) {
         if self.cocycles {
             if let Some(i) = pushed {
-                crate::memory::push(&mut self.items, (i as u32, self.store.len() as u32))?;
-                crate::memory::extend(&mut self.store, v)?;
+                self.items.push((i as u32, self.store.len() as u32));
+                self.store.extend_from_slice(v);
             }
         }
         if self.cycles {
@@ -80,8 +74,6 @@ impl<E: Copy> Record<E> {
                     .push((t, sigma, pushed.map_or(NONE, |i| i as u32)));
             }
         }
-
-        Ok(())
     }
 }
 
@@ -95,25 +87,6 @@ pub(crate) struct Ctx<'a, A: Adj> {
 }
 
 impl<A: Adj> Ctx<'_, A> {
-    fn try_coboundary(
-        &self,
-        k: u64,
-        d: usize,
-        mut emit: impl FnMut(u64, bool) -> Result<(), crate::Error>,
-    ) -> Result<(), crate::Error> {
-        let mut failure = None;
-        self.coboundary(k, d, |key, neg| {
-            if failure.is_none() {
-                failure = emit(key, neg).err();
-            }
-        });
-        if let Some(e) = failure {
-            Err(e)
-        } else {
-            Ok(())
-        }
-    }
-
     /// Sorted vertices of the `d`-simplex `k`; returns `d + 1`.
     #[inline]
     pub fn verts(&self, k: u64, d: usize, out: &mut [u32; MAX_VERTS]) -> usize {
@@ -420,194 +393,172 @@ pub(crate) fn reduce<A: Adj, F: Field>(
     heap_limit: usize,
     out: &mut Vec<Pair>,
     rec: &mut Record<F::E>,
-) -> Result<Option<PivotMap>, crate::Error> {
-    Ok({
-        let dim = d as u32;
-        let mut pivots = PivotMap::try_with_capacity(columns.len())?;
-        // Reduction matrix V, one slot per pivot: the simplices whose
-        // coboundaries sum to the reduced column, and the pivot coefficient.
-        let mut v_off: Vec<u32> = crate::memory::filled(1, 0)?;
-        let mut v_store: Vec<Entry<F::E>> = Vec::new();
-        let mut piv_coef: Vec<F::E> = Vec::new();
+) -> Option<PivotMap> {
+    let dim = d as u32;
+    let mut pivots = PivotMap::with_capacity(columns.len());
+    // Reduction matrix V, one slot per pivot: the simplices whose
+    // coboundaries sum to the reduced column, and the pivot coefficient.
+    let mut v_off: Vec<u32> = vec![0];
+    let mut v_store: Vec<Entry<F::E>> = Vec::new();
+    let mut piv_coef: Vec<F::E> = Vec::new();
 
-        let mut heap: RadixHeap<F::E> = RadixHeap::new();
-        let mut scratch: Vec<Entry<F::E>> = Vec::new();
-        let mut cof: Vec<Entry<F::E>> = Vec::new();
-        let mut vcol: Vec<Entry<F::E>> = Vec::new();
+    let mut heap: RadixHeap<F::E> = RadixHeap::new();
+    let mut scratch: Vec<Entry<F::E>> = Vec::new();
+    let mut cof: Vec<Entry<F::E>> = Vec::new();
+    let mut vcol: Vec<Entry<F::E>> = Vec::new();
 
-        for &sigma in columns {
-            let birth = ctx.diam(sigma);
-            cof.clear();
-            ctx.try_coboundary(sigma, d, |k, neg| {
-                crate::memory::push(
-                    &mut cof,
-                    Entry {
-                        key: k,
-                        c: f.sign(neg),
-                    },
-                )
-            })?;
-            let Some(&first) = cof.iter().min_by_key(|e| e.key) else {
-                if rec.any() {
-                    let v = [Entry {
-                        key: sigma,
-                        c: f.one(),
-                    }];
-                    rec.pair(sigma, None, Some(out.len()), &v)?;
-                }
-                crate::memory::push(
-                    out,
-                    Pair {
-                        dim,
-                        birth,
-                        death: f64::INFINITY,
-                    },
-                )?;
-                continue;
-            };
-            // Emergent pair: the unreduced pivot is free.
-            if !pivots.contains(first.key) && ctx.apparent_facet(first.key, d + 1).is_none() {
-                let slot = piv_coef.len() as u32;
-                pivots.try_insert(first.key, slot)?;
-                crate::memory::push(
-                    &mut v_store,
-                    Entry {
-                        key: sigma,
-                        c: f.one(),
-                    },
-                )?;
-                crate::memory::push(&mut v_off, v_store.len() as u32)?;
-                crate::memory::push(&mut piv_coef, first.c)?;
-                let death = ctx.diam(first.key);
-                if rec.any() {
-                    let pushed = (death > birth).then_some(out.len());
-                    rec.pair(
-                        sigma,
-                        Some(first.key),
-                        pushed,
-                        &v_store[v_store.len() - 1..],
-                    )?;
-                }
-                if death > birth {
-                    crate::memory::push(out, Pair { dim, birth, death })?;
-                }
-                continue;
-            }
-            heap.clear();
-            for &e in &cof {
-                heap.try_push(e)?;
-            }
-            vcol.clear();
-            crate::memory::push(
-                &mut vcol,
-                Entry {
+    for &sigma in columns {
+        let birth = ctx.diam(sigma);
+        cof.clear();
+        ctx.coboundary(sigma, d, |k, neg| {
+            cof.push(Entry {
+                key: k,
+                c: f.sign(neg),
+            })
+        });
+        let Some(&first) = cof.iter().min_by_key(|e| e.key) else {
+            if rec.any() {
+                let v = [Entry {
                     key: sigma,
                     c: f.one(),
-                },
-            )?;
-            let start = compact_from(heap_limit);
-            let (mut heap_at, mut vcol_at) = (start, start);
-            let mut piv = heap.try_pop_pivot(f)?;
-            loop {
-                if heap.len() > heap_limit {
-                    return Ok(None);
-                }
-                let Some(p) = piv else {
-                    if rec.any() {
-                        consolidate(f, &mut vcol);
-                        rec.pair(sigma, None, Some(out.len()), &vcol)?;
-                    }
-                    crate::memory::push(
-                        out,
-                        Pair {
-                            dim,
-                            birth,
-                            death: f64::INFINITY,
-                        },
-                    )?;
-                    break;
-                };
-                if let Some(slot) = pivots.get(p.key) {
-                    // Add the stored column with pivot p, scaled to cancel p.
-                    let factor = f.neg(f.mul(p.c, f.inv(piv_coef[slot as usize])));
-                    let (s, t) = (
-                        v_off[slot as usize] as usize,
-                        v_off[slot as usize + 1] as usize,
-                    );
-                    for &ve in &v_store[s..t] {
-                        let c = f.mul(factor, ve.c);
-                        crate::memory::push(&mut vcol, Entry { key: ve.key, c })?;
-                        // Entries at or below p cancel in total: skip them.
-                        ctx.try_coboundary(ve.key, d, |k, neg| {
-                            if k > p.key {
-                                heap.try_push(Entry {
-                                    key: k,
-                                    c: f.mul(c, f.sign(neg)),
-                                })?;
-                            }
-                            Ok(())
-                        })?;
-                        // Past half the limit after compacting, give up: the
-                        // next compaction would come too soon to pay off.
-                        if rec.compact && heap.len() > heap_at.min(heap_limit) {
-                            heap.try_compact(f, &mut scratch)?;
-                            heap_at = start.max(2 * heap.len());
-                            if heap.len() > heap_limit / 2 {
-                                return Ok(None);
-                            }
-                        }
-                    }
-                    if rec.compact && vcol.len() > vcol_at.min(heap_limit) {
-                        consolidate(f, &mut vcol);
-                        vcol_at = start.max(2 * vcol.len());
-                        if vcol.len() > heap_limit / 2 {
-                            return Ok(None);
-                        }
-                    }
-                    piv = heap.try_pop_pivot(f)?;
-                } else if let Some((facet, neg)) = ctx.apparent_facet(p.key, d + 1) {
-                    let factor = f.neg(f.mul(p.c, f.inv(f.sign(neg))));
-                    crate::memory::push(
-                        &mut vcol,
-                        Entry {
-                            key: facet,
-                            c: factor,
-                        },
-                    )?;
-                    ctx.try_coboundary(facet, d, |k, neg| {
-                        if k > p.key {
-                            heap.try_push(Entry {
-                                key: k,
-                                c: f.mul(factor, f.sign(neg)),
-                            })?;
-                        }
-                        Ok(())
-                    })?;
-                    piv = heap.try_pop_pivot(f)?;
-                } else {
-                    let slot = piv_coef.len() as u32;
-                    pivots.try_insert(p.key, slot)?;
+                }];
+                rec.pair(sigma, None, Some(out.len()), &v);
+            }
+            out.push(Pair {
+                dim,
+                birth,
+                death: f64::INFINITY,
+            });
+            continue;
+        };
+        // Emergent pair: the unreduced pivot is free.
+        if !pivots.contains(first.key) && ctx.apparent_facet(first.key, d + 1).is_none() {
+            let slot = piv_coef.len() as u32;
+            pivots.insert(first.key, slot);
+            v_store.push(Entry {
+                key: sigma,
+                c: f.one(),
+            });
+            v_off.push(v_store.len() as u32);
+            piv_coef.push(first.c);
+            let death = ctx.diam(first.key);
+            if rec.any() {
+                let pushed = (death > birth).then_some(out.len());
+                rec.pair(
+                    sigma,
+                    Some(first.key),
+                    pushed,
+                    &v_store[v_store.len() - 1..],
+                );
+            }
+            if death > birth {
+                out.push(Pair { dim, birth, death });
+            }
+            continue;
+        }
+        heap.clear();
+        for &e in &cof {
+            heap.push(e);
+        }
+        vcol.clear();
+        vcol.push(Entry {
+            key: sigma,
+            c: f.one(),
+        });
+        let start = compact_from(heap_limit);
+        let (mut heap_at, mut vcol_at) = (start, start);
+        let mut piv = heap.pop_pivot(f);
+        loop {
+            if heap.len() > heap_limit {
+                return None;
+            }
+            let Some(p) = piv else {
+                if rec.any() {
                     consolidate(f, &mut vcol);
-                    crate::memory::extend(&mut v_store, &vcol)?;
-                    if rec.compact && v_store.len() > 2 * heap_limit {
-                        return Ok(None);
-                    }
-                    crate::memory::push(&mut v_off, v_store.len() as u32)?;
-                    crate::memory::push(&mut piv_coef, p.c)?;
-                    let death = ctx.diam(p.key);
-                    if rec.any() {
-                        let pushed = (death > birth).then_some(out.len());
-                        rec.pair(sigma, Some(p.key), pushed, &vcol)?;
-                    }
-                    if death > birth {
-                        crate::memory::push(out, Pair { dim, birth, death })?;
-                    }
-                    break;
+                    rec.pair(sigma, None, Some(out.len()), &vcol);
                 }
+                out.push(Pair {
+                    dim,
+                    birth,
+                    death: f64::INFINITY,
+                });
+                break;
+            };
+            if let Some(slot) = pivots.get(p.key) {
+                // Add the stored column with pivot p, scaled to cancel p.
+                let factor = f.neg(f.mul(p.c, f.inv(piv_coef[slot as usize])));
+                let (s, t) = (
+                    v_off[slot as usize] as usize,
+                    v_off[slot as usize + 1] as usize,
+                );
+                for &ve in &v_store[s..t] {
+                    let c = f.mul(factor, ve.c);
+                    vcol.push(Entry { key: ve.key, c });
+                    // Entries at or below p cancel in total: skip them.
+                    ctx.coboundary(ve.key, d, |k, neg| {
+                        if k > p.key {
+                            heap.push(Entry {
+                                key: k,
+                                c: f.mul(c, f.sign(neg)),
+                            });
+                        }
+                    });
+                    // Past half the limit after compacting, give up: the
+                    // next compaction would come too soon to pay off.
+                    if rec.compact && heap.len() > heap_at.min(heap_limit) {
+                        heap.compact(f, &mut scratch);
+                        heap_at = start.max(2 * heap.len());
+                        if heap.len() > heap_limit / 2 {
+                            return None;
+                        }
+                    }
+                }
+                if rec.compact && vcol.len() > vcol_at.min(heap_limit) {
+                    consolidate(f, &mut vcol);
+                    vcol_at = start.max(2 * vcol.len());
+                    if vcol.len() > heap_limit / 2 {
+                        return None;
+                    }
+                }
+                piv = heap.pop_pivot(f);
+            } else if let Some((facet, neg)) = ctx.apparent_facet(p.key, d + 1) {
+                let factor = f.neg(f.mul(p.c, f.inv(f.sign(neg))));
+                vcol.push(Entry {
+                    key: facet,
+                    c: factor,
+                });
+                ctx.coboundary(facet, d, |k, neg| {
+                    if k > p.key {
+                        heap.push(Entry {
+                            key: k,
+                            c: f.mul(factor, f.sign(neg)),
+                        });
+                    }
+                });
+                piv = heap.pop_pivot(f);
+            } else {
+                let slot = piv_coef.len() as u32;
+                pivots.insert(p.key, slot);
+                consolidate(f, &mut vcol);
+                v_store.extend_from_slice(&vcol);
+                if rec.compact && v_store.len() > 2 * heap_limit {
+                    return None;
+                }
+                v_off.push(v_store.len() as u32);
+                piv_coef.push(p.c);
+                let death = ctx.diam(p.key);
+                if rec.any() {
+                    let pushed = (death > birth).then_some(out.len());
+                    rec.pair(sigma, Some(p.key), pushed, &vcol);
+                }
+                if death > birth {
+                    out.push(Pair { dim, birth, death });
+                }
+                break;
             }
         }
-        Some(pivots)
-    })
+    }
+    Some(pivots)
 }
 
 /// Sorts a V column by key and sums duplicate keys, dropping zeros.

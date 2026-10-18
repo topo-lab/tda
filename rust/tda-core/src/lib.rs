@@ -79,7 +79,6 @@ pub mod geometry;
 mod heap;
 pub mod kfold;
 pub mod mapper;
-mod memory;
 pub mod min_persistence;
 pub mod persistence;
 mod pivots;
@@ -107,21 +106,10 @@ pub struct Pair {
     pub death: f64,
 }
 
-/// Allocation metadata stored without allocating a diagnostic string.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct AllocationFailure {
-    /// Structure being reserved.
-    pub phase: &'static str,
-    /// Requested buffer capacity in bytes, saturated on arithmetic overflow.
-    pub requested_bytes: usize,
-}
-
 /// Errors reported by the engines. All input validation happens up front;
 /// the engines never panic on user input.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// A reservation failed. Constructing this variant allocates nothing.
-    Allocation(AllocationFailure),
     /// The input violates a documented precondition.
     InvalidInput(String),
     /// The input is valid but exceeds an implementation limit.
@@ -131,7 +119,6 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::Allocation(a) => write!(f, "allocation failed: phase={}; requested {} bytes; use fewer points or cells, or a smaller threshold or dimension", a.phase, a.requested_bytes),
             Error::InvalidInput(m) => write!(f, "invalid input: {m}"),
             Error::TooLarge(m) => write!(f, "input too large: {m}"),
         }
@@ -149,15 +136,6 @@ pub fn flatten_pairs(pairs: &[Pair]) -> Vec<f64> {
         out.push(p.death);
     }
     out
-}
-
-/// Fallible form of [`flatten_pairs`], used by the bindings.
-pub fn try_flatten_pairs(pairs: &[Pair]) -> Result<Vec<f64>, Error> {
-    let mut out = memory::capacity(pairs.len().saturating_mul(3))?;
-    for p in pairs {
-        out.extend_from_slice(&[f64::from(p.dim), p.birth, p.death]);
-    }
-    Ok(out)
 }
 
 /// Sorts pairs by (dimension, birth, death), the canonical order used by the

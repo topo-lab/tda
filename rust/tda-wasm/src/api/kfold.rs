@@ -48,7 +48,6 @@ fn build(
 ) -> Out<(Complex, KFoldExtras)> {
     let cover = kfold::kfold_cover(points, k, max_squared_radius, max_simplex_dim).map_err(
         |e| match e {
-            e @ Error::Allocation(_) => super::status(e),
             Error::InvalidInput(m) => Failure::range(m),
             Error::TooLarge(m) => Failure::error(m),
         },

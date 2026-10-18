@@ -100,15 +100,12 @@ fn pow_mod(a: u32, mut e: u32, p: u32) -> u32 {
 impl Zp {
     /// `p` must be an odd prime `<= MAX_MODULUS` (checked by the callers).
     pub(crate) fn new(p: u32) -> Self {
-        Self::try_new(p).expect("field inverse allocation")
-    }
-    pub(crate) fn try_new(p: u32) -> Result<Self, crate::Error> {
         let inverse = if p < INVERSE_TABLE_LIMIT {
-            inverse_table(p)?
+            inverse_table(p)
         } else {
             Vec::new()
         };
-        Ok(Zp { p, inverse })
+        Zp { p, inverse }
     }
 }
 
@@ -118,9 +115,9 @@ impl Zp {
 /// p % i`, so `i^-1 = -(p / i) * (p % i)^-1 (mod p)`, one product per entry
 /// (Fermat's `a^(p - 2)` costs about 2 log2(p) of them). In `u64`: every
 /// product is below `p^2 < 2^32`.
-fn inverse_table(p: u32) -> Result<Vec<u32>, crate::Error> {
+fn inverse_table(p: u32) -> Vec<u32> {
     let q = u64::from(p);
-    let mut t = crate::memory::filled(p as usize, 0u32)?;
+    let mut t = vec![0u32; p as usize];
     if p > 1 {
         t[1] = 1;
     }
@@ -128,7 +125,7 @@ fn inverse_table(p: u32) -> Result<Vec<u32>, crate::Error> {
         let r = u64::from(t[(p % i) as usize]);
         t[i as usize] = ((q - u64::from(p / i) * r % q) % q) as u32;
     }
-    Ok(t)
+    t
 }
 
 impl Field for Zp {

@@ -31,15 +31,15 @@ pub(crate) struct DenseAdj {
 }
 
 impl DenseAdj {
-    pub fn new(e: &Edges) -> Result<Self, crate::Error> {
+    pub fn new(e: &Edges) -> Self {
         let n = e.n;
-        let mut rm = crate::memory::filled(n.saturating_mul(n), NONE)?;
+        let mut rm = vec![NONE; n * n];
         for r in 0..e.len() {
             let (u, v) = (e.u[r] as usize, e.v[r] as usize);
             rm[u * n + v] = r as u32;
             rm[v * n + u] = r as u32;
         }
-        Ok(DenseAdj { n, rm })
+        DenseAdj { n, rm }
     }
 }
 
@@ -93,15 +93,15 @@ pub(crate) struct SparseAdj {
 }
 
 impl SparseAdj {
-    pub fn new(e: &Edges) -> Result<Self, crate::Error> {
+    pub fn new(e: &Edges) -> Self {
         let n = e.n;
         let m = e.len();
-        let mut deg = crate::memory::filled(n + 1, 0u32)?;
+        let mut deg = vec![0u32; n + 1];
         for r in 0..m {
             deg[e.u[r] as usize] += 1;
             deg[e.v[r] as usize] += 1;
         }
-        let mut off = crate::memory::filled(n + 1, 0u32)?;
+        let mut off = vec![0u32; n + 1];
         for i in 0..n {
             off[i + 1] = off[i] + deg[i];
         }
@@ -109,15 +109,14 @@ impl SparseAdj {
         // Vertex w then receives its neighbours v < w (while u == w) before
         // its neighbours u > w (later u), each run ascending: every list
         // comes out sorted without a per-list sort.
-        let mut keys = crate::memory::collect(
-            (0..m).map(|r| (u64::from(e.u[r]) << 32) | u64::from(e.v[r])),
-            m,
-        )?;
-        let mut ranks = crate::memory::collect(0..m as u32, m)?;
-        crate::sort::try_radix_sort(&mut keys, &mut ranks)?;
-        let mut fill: Vec<u32> = crate::memory::copy(&off[..n])?;
-        let mut nbr = crate::memory::filled(2 * m, 0u32)?;
-        let mut rnk = crate::memory::filled(2 * m, 0u32)?;
+        let mut keys: Vec<u64> = (0..m)
+            .map(|r| (u64::from(e.u[r]) << 32) | u64::from(e.v[r]))
+            .collect();
+        let mut ranks: Vec<u32> = (0..m as u32).collect();
+        crate::sort::radix_sort(&mut keys, &mut ranks);
+        let mut fill: Vec<u32> = off[..n].to_vec();
+        let mut nbr = vec![0u32; 2 * m];
+        let mut rnk = vec![0u32; 2 * m];
         for (&k, &r) in keys.iter().zip(&ranks) {
             let (u, v) = ((k >> 32) as usize, (k as u32) as usize);
             let pu = fill[u] as usize;
@@ -129,7 +128,7 @@ impl SparseAdj {
             rnk[pv] = r;
             fill[v] += 1;
         }
-        Ok(SparseAdj { off, nbr, rnk })
+        SparseAdj { off, nbr, rnk }
     }
 
     #[inline(always)]

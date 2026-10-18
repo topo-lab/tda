@@ -116,7 +116,6 @@ fn the_box_filtration_reproduces_the_cpp_builder() {
             }
             (Err(e), Some((class, message))) => {
                 let kind = match e {
-                    Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
                     Error::Invalid(_) => "RangeError",
                     Error::TooLarge(_) => "Error",
                 };

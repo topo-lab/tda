@@ -29,9 +29,8 @@
  * module of its own beside the package root's. Call {@link load} once; the
  * functions are then plain calls. A bad argument throws a `TypeError` (wrong
  * type) or a `RangeError` (out of range) whose message names the parameter;
- * a failure inside the engine throws an `Error`. A trap of the engine (it ran
- * out of memory) unloads it and throws an `Error` saying so; call
- * {@link load} again.
+ * a failure inside the engine throws an `Error`. An allocation trap replaces the instance and throws `TOO_LARGE`; the
+ * next call needs no `load()`. An empty-record trap remains an internal error.
  *
  * @packageDocumentation
  */
@@ -85,6 +84,7 @@ interface RawLadder {
   initSync(input: { module: WebAssembly.Module }): unknown;
   version(): string;
   __ladder_unload(): void;
+  __oom_status(): {epoch:number};
   intervalApproximation(
     n: number,
     offsets: Uint32Array,
@@ -193,18 +193,6 @@ export function unload(): void {
   raw.__ladder_unload();
 }
 
-/**
- * A trap (`WebAssembly.RuntimeError`: an allocation failure or a Rust panic,
- * which abort) leaves the instance in an unknown state (the stack pointer, a
- * half-done allocation, wasm-bindgen's borrow flags): the engine is dropped
- * without calling into it again, and the trap becomes the caller's Error; the
- * next {@link load} instantiates the engine afresh.
- */
-function trapped(e: WebAssembly.RuntimeError): Error {
-  unload();
-  return new Error(`@topolab/tda-wasm/ladder: the engine trapped (${e.message}); the module was unloaded, call load() again`);
-}
-
 /** Whether the engine is loaded (a {@link load} has resolved and no {@link unload} followed). */
 export function isLoaded(): boolean {
   return loaded;
@@ -225,7 +213,6 @@ function run<T>(f: (r: RawLadder) => T): T {
   try {
     return f(r);
   } catch (e) {
-    if (e instanceof WebAssembly.RuntimeError) throw trapped(e);
     if (e instanceof Error && e.message.startsWith('invalid input:')) throw new RangeError(e.message);
     throw e;
   }
@@ -327,12 +314,17 @@ function ladderOptions(opts: LadderOptions): { q: number; p: number } {
  */
 function take<T extends RawObject, R>(obj: T, read: (o: T) => R): R {
   let out: R;
+  const epoch = raw.__oom_status().epoch;
   try {
     out = read(obj);
   } catch (e) {
+    if (raw.__oom_status().epoch !== epoch) {
+      obj.__destroy_into_raw();
+      throw e;
+    }
     if (e instanceof WebAssembly.RuntimeError) {
       obj.__destroy_into_raw();
-      throw trapped(e);
+      throw e;
     }
     obj.free();
     throw e;

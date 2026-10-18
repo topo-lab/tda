@@ -29,22 +29,9 @@ pub(crate) struct FacePairs {
 
 impl FacePairs {
     /// Starts a cavity of `faces` new faces (each key twice).
-    #[cfg(test)]
     pub(crate) fn begin(&mut self, faces: usize) {
-        self.try_begin(faces).unwrap();
-    }
-
-    /// Starts a cavity, returning an allocation error before changing the table.
-    pub(crate) fn try_begin(&mut self, faces: usize) -> Result<(), crate::Error> {
-        let size = faces
-            .checked_mul(2)
-            .and_then(usize::checked_next_power_of_two)
-            .ok_or_else(|| crate::memory::failure::<Slot>(usize::MAX))?
-            .max(16);
+        let size = (2 * faces).next_power_of_two().max(16);
         if self.slots.len() < size {
-            self.slots
-                .try_reserve_exact(size - self.slots.len())
-                .map_err(|_| crate::memory::failure::<Slot>(size))?;
             self.slots.resize(size, Slot::default());
         }
         self.mask = size - 1;
@@ -54,7 +41,6 @@ impl FacePairs {
             self.slots.iter_mut().for_each(|s| s.stamp = 0);
             self.stamp = 1;
         }
-        Ok(())
     }
 
     /// Adds face `face` of cell `cell` under `key`. Returns the cell and face

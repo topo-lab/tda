@@ -30,7 +30,7 @@ use super::OUTSIDE;
 use crate::field::{Field, Zp, Z2};
 use crate::heap::{Entry, MinHeap};
 use crate::pivots::PivotMap;
-use crate::{memory, Error, Pair};
+use crate::Pair;
 
 /// Position `j` in a voxel's 3x3x3 neighbourhood / closure:
 /// `j = (oz + 1) * 9 + (oy + 1) * 3 + (ox + 1)`, offsets in {-1, 0, 1}.
@@ -58,9 +58,9 @@ struct Tables {
     /// containing it (the centre bit 13 excluded).
     contain: [u32; 27],
     /// Edge locals, in increasing local index.
-    edges: [usize; 12],
+    edges: Vec<usize>,
     /// Vertex locals, in increasing local index.
-    verts: [usize; 8],
+    verts: Vec<usize>,
     /// For an edge local: its endpoint vertex locals.
     edge_ends: [[usize; 2]; 27],
     /// For an edge local: the two faces of the voxel containing it, the
@@ -89,8 +89,8 @@ impl Tables {
     fn new() -> Self {
         let mut t = Tables {
             contain: [0; 27],
-            edges: [0; 12],
-            verts: [0; 8],
+            edges: Vec::new(),
+            verts: Vec::new(),
             edge_ends: [[0; 2]; 27],
             edge_faces: [[0; 2]; 27],
             face_edges: [[0; 4]; 27],
@@ -98,7 +98,6 @@ impl Tables {
             edge_cof: [[[0; 4]; 4]; 27],
             edge_cof_neg: [[false; 4]; 27],
         };
-        let (mut edge_count, mut vert_count) = (0, 0);
         for o in 0..27 {
             let c = offs(o);
             let mut mask = 0u32;
@@ -111,34 +110,28 @@ impl Tables {
             }
             t.contain[o] = mask;
             match dim_of(o) {
-                0 => {
-                    t.verts[vert_count] = o;
-                    vert_count += 1;
-                }
+                0 => t.verts.push(o),
                 1 => {
-                    t.edges[edge_count] = o;
-                    edge_count += 1;
+                    t.edges.push(o);
                     let a = (0..3).find(|&a| c[a] == 0).unwrap();
                     let (mut lo, mut hi) = (c, c);
                     lo[a] = -1;
                     hi[a] = 1;
                     t.edge_ends[o] = [local(lo), local(hi)];
-                    let mut f = [0; 2];
-                    let mut fi = 0;
+                    let mut f = Vec::new();
                     for b in 0..3 {
                         if c[b] != 0 {
                             let mut g = c;
                             g[b] = 0;
-                            f[fi] = local(g);
-                            fi += 1;
+                            f.push(local(g));
                         }
                     }
                     f.sort_unstable();
                     t.edge_faces[o] = [f[0], f[1]];
                     // Voxels around the edge: p, p + o_b e_b, p + o_c e_c, both.
                     let (b, cc) = {
-                        let mut nz = (0..3).filter(|&x| c[x] != 0);
-                        (nz.next().unwrap(), nz.next().unwrap())
+                        let nz: Vec<usize> = (0..3).filter(|&x| c[x] != 0).collect();
+                        (nz[0], nz[1])
                     };
                     let mut vb = [0i32; 3];
                     vb[b] = c[b];
@@ -169,15 +162,13 @@ impl Tables {
                     }
                 }
                 2 => {
-                    let mut e = [0; 4];
-                    let mut ei = 0;
+                    let mut e = Vec::new();
                     for a in 0..3 {
                         if c[a] == 0 {
                             for s in [-1, 1] {
                                 let mut g = c;
                                 g[a] = s;
-                                e[ei] = local(g);
-                                ei += 1;
+                                e.push(local(g));
                             }
                         }
                     }
@@ -284,7 +275,7 @@ pub(super) fn h0_h1(
     dims: [usize; 3],
     modulus: u32,
     out: &mut Vec<Pair>,
-) -> Result<(), Error> {
+) {
     let [w, h, d] = dims;
     let (w2, h2) = (w + 2, h + 2);
     let mut nb = [0isize; 27];
@@ -300,7 +291,7 @@ pub(super) fn h0_h1(
         *slot =
             ((dz as isize - 1) * h2 as isize + (dy as isize - 1)) * w2 as isize + (dx as isize - 1);
     }
-    let mut early = memory::filled(rank.len(), 0u32)?;
+    let mut early = vec![0u32; rank.len()];
     for z in 1..=d {
         for y in 1..=h {
             let row = (z * h2 + y) * w2;
@@ -326,8 +317,8 @@ pub(super) fn h0_h1(
     };
     // ---- Pass 1: H0 over vertices and edges, and the H1 columns.
     let nverts = w2 * h2 * (d + 2);
-    let mut parent: Vec<u32> = memory::filled(nverts, 0)?;
-    let mut birth: Vec<u32> = memory::filled(nverts, 0)?; // rank of the owning voxel
+    let mut parent: Vec<u32> = vec![0; nverts];
+    let mut birth: Vec<u32> = vec![0; nverts]; // rank of the owning voxel
     let mut cols: Vec<u64> = Vec::new();
     for (r, &p) in order.iter().enumerate() {
         let r = r as u32;
@@ -355,14 +346,11 @@ pub(super) fn h0_h1(
                 };
                 let bv = vals[birth[young as usize] as usize];
                 if vals[r as usize] > bv {
-                    memory::push(
-                        out,
-                        Pair {
-                            dim: 0,
-                            birth: bv,
-                            death: vals[r as usize],
-                        },
-                    )?;
+                    out.push(Pair {
+                        dim: 0,
+                        birth: bv,
+                        death: vals[r as usize],
+                    });
                 }
                 parent[young as usize] = old;
                 continue;
@@ -376,49 +364,39 @@ pub(super) fn h0_h1(
                 .max()
                 .expect("e itself is owned");
             if latest != o {
-                memory::push_named(&mut cols, key(r, 1, o), "cubical-h1-columns")?;
+                cols.push(key(r, 1, o));
             }
         }
     }
     if !order.is_empty() {
-        memory::push(
-            out,
-            Pair {
-                dim: 0,
-                birth: vals[0],
-                death: f64::INFINITY,
-            },
-        )?;
+        out.push(Pair {
+            dim: 0,
+            birth: vals[0],
+            death: f64::INFINITY,
+        });
     }
     drop(parent);
     drop(birth);
     // ---- Pass 2: reduce the H1 columns, latest first.
     cols.reverse();
     if modulus == 2 {
-        reduce_h1(&g, &Z2, &cols, vals, out)?;
+        reduce_h1(&g, &Z2, &cols, vals, out);
     } else {
-        reduce_h1(&g, &Zp::try_new(modulus)?, &cols, vals, out)?;
+        reduce_h1(&g, &Zp::new(modulus), &cols, vals, out);
     }
-    Ok(())
 }
 
 /// Cohomology reduction of the H1 columns (edges, latest first). Coboundaries
 /// are four faces, so each reduced column is stored explicitly (without its
 /// pivot) rather than re-enumerated from the reduction matrix.
-fn reduce_h1<F: Field>(
-    g: &Grid<'_>,
-    f: &F,
-    cols: &[u64],
-    vals: &[f64],
-    out: &mut Vec<Pair>,
-) -> Result<(), Error> {
-    let mut pivots = PivotMap::try_with_capacity(cols.len())?;
-    let mut r_off: Vec<u32> = memory::filled(1, 0)?;
+fn reduce_h1<F: Field>(g: &Grid<'_>, f: &F, cols: &[u64], vals: &[f64], out: &mut Vec<Pair>) {
+    let mut pivots = PivotMap::with_capacity(cols.len());
+    let mut r_off: Vec<u32> = vec![0];
     let mut r_store: Vec<Entry<F::E>> = Vec::new();
     let mut piv_coef: Vec<F::E> = Vec::new();
     let mut heap: MinHeap<F::E> = MinHeap::new();
     let mut raw = [(0u64, false); 4];
-    let mut cof: Vec<Entry<F::E>> = memory::capacity(4)?;
+    let mut cof: Vec<Entry<F::E>> = Vec::with_capacity(4);
     let value = |k: u64| vals[(k >> 8) as usize];
     for &e in cols {
         let birth_v = value(e);
@@ -430,47 +408,38 @@ fn reduce_h1<F: Field>(
         }));
         cof.sort_unstable_by_key(|x| x.key);
         let Some(&first) = cof.first() else {
-            memory::push(
-                out,
-                Pair {
-                    dim: 1,
-                    birth: birth_v,
-                    death: f64::INFINITY,
-                },
-            )?;
+            out.push(Pair {
+                dim: 1,
+                birth: birth_v,
+                death: f64::INFINITY,
+            });
             continue;
         };
         if !pivots.contains(first.key) && g.apparent_edge(first.key).is_none() {
-            pivots.try_insert(first.key, piv_coef.len() as u32)?;
-            memory::push(&mut piv_coef, first.c)?;
-            memory::extend(&mut r_store, &cof[1..])?;
-            memory::push(&mut r_off, r_store.len() as u32)?;
+            pivots.insert(first.key, piv_coef.len() as u32);
+            piv_coef.push(first.c);
+            r_store.extend_from_slice(&cof[1..]);
+            r_off.push(r_store.len() as u32);
             if value(first.key) > birth_v {
-                memory::push(
-                    out,
-                    Pair {
-                        dim: 1,
-                        birth: birth_v,
-                        death: value(first.key),
-                    },
-                )?;
+                out.push(Pair {
+                    dim: 1,
+                    birth: birth_v,
+                    death: value(first.key),
+                });
             }
             continue;
         }
         heap.clear();
         for &x in &cof {
-            heap.try_push(x)?;
+            heap.push(x);
         }
         loop {
             let Some(p) = heap.pop_pivot(f) else {
-                memory::push(
-                    out,
-                    Pair {
-                        dim: 1,
-                        birth: birth_v,
-                        death: f64::INFINITY,
-                    },
-                )?;
+                out.push(Pair {
+                    dim: 1,
+                    birth: birth_v,
+                    death: f64::INFINITY,
+                });
                 break;
             };
             if let Some(slot) = pivots.get(p.key) {
@@ -480,10 +449,10 @@ fn reduce_h1<F: Field>(
                     r_off[slot as usize + 1] as usize,
                 );
                 for x in &r_store[s..t] {
-                    heap.try_push(Entry {
+                    heap.push(Entry {
                         key: x.key,
                         c: f.mul(factor, x.c),
-                    })?;
+                    });
                 }
             } else if let Some(fe) = g.apparent_edge(p.key) {
                 let n = g.coboundary(fe, &mut raw);
@@ -495,34 +464,30 @@ fn reduce_h1<F: Field>(
                 let factor = f.neg(f.mul(p.c, f.inv(f.sign(neg))));
                 for &(k, ng) in &raw[..n] {
                     if k > p.key {
-                        heap.try_push(Entry {
+                        heap.push(Entry {
                             key: k,
                             c: f.mul(factor, f.sign(ng)),
-                        })?;
+                        });
                     }
                 }
             } else {
-                pivots.try_insert(p.key, piv_coef.len() as u32)?;
-                memory::push(&mut piv_coef, p.c)?;
+                pivots.insert(p.key, piv_coef.len() as u32);
+                piv_coef.push(p.c);
                 while let Some(x) = heap.pop_pivot(f) {
-                    memory::push(&mut r_store, x)?;
+                    r_store.push(x);
                 }
-                memory::push(&mut r_off, r_store.len() as u32)?;
+                r_off.push(r_store.len() as u32);
                 if value(p.key) > birth_v {
-                    memory::push(
-                        out,
-                        Pair {
-                            dim: 1,
-                            birth: birth_v,
-                            death: value(p.key),
-                        },
-                    )?;
+                    out.push(Pair {
+                        dim: 1,
+                        birth: birth_v,
+                        death: value(p.key),
+                    });
                 }
                 break;
             }
         }
     }
-    Ok(())
 }
 
 #[inline(always)]

@@ -214,7 +214,6 @@ fn compare(tag: &str, rec: &Section, got: &[String], inputs: Fnv) {
 
 fn err_text(e: Error) -> String {
     match e {
-        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
         Error::InvalidInput(m) | Error::TooLarge(m) => m,
     }
 }

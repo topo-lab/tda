@@ -32,14 +32,11 @@ const MASK: u64 = (RADIX as u64) - 1;
 
 /// Sorts `keys` ascending and permutes `vals` alongside. Stable: equal keys
 /// keep their input order. Digits on which all keys agree are skipped.
-pub(crate) fn try_radix_sort<T: Copy + Default>(
-    keys: &mut Vec<u64>,
-    vals: &mut Vec<T>,
-) -> Result<(), crate::Error> {
+pub(crate) fn radix_sort<T: Copy + Default>(keys: &mut Vec<u64>, vals: &mut Vec<T>) {
     let n = keys.len();
     debug_assert_eq!(n, vals.len());
     if n < 2 {
-        return Ok(());
+        return;
     }
     if n <= 48 {
         for i in 1..n {
@@ -53,7 +50,7 @@ pub(crate) fn try_radix_sort<T: Copy + Default>(
             keys[j] = k;
             vals[j] = v;
         }
-        return Ok(());
+        return;
     }
     let first = keys[0];
     let mut varying = 0u64;
@@ -61,7 +58,7 @@ pub(crate) fn try_radix_sort<T: Copy + Default>(
         varying |= k ^ first;
     }
     if varying == 0 {
-        return Ok(());
+        return;
     }
     let mut shifts = [0u32; 6];
     let mut passes = 0;
@@ -73,14 +70,14 @@ pub(crate) fn try_radix_sort<T: Copy + Default>(
         }
     }
     let shifts = &shifts[..passes];
-    let mut hist = crate::memory::filled(passes * RADIX, 0u32)?;
+    let mut hist = vec![0u32; passes * RADIX];
     for &k in keys.iter() {
         for (i, &s) in shifts.iter().enumerate() {
             hist[i * RADIX + ((k >> s) & MASK) as usize] += 1;
         }
     }
-    let mut tk = crate::memory::filled(n, 0u64)?;
-    let mut tv = crate::memory::filled(n, T::default())?;
+    let mut tk = vec![0u64; n];
+    let mut tv = vec![T::default(); n];
     for (i, &s) in shifts.iter().enumerate() {
         let h = &mut hist[i * RADIX..(i + 1) * RADIX];
         let mut sum = 0u32;
@@ -99,12 +96,6 @@ pub(crate) fn try_radix_sort<T: Copy + Default>(
         core::mem::swap(keys, &mut tk);
         core::mem::swap(vals, &mut tv);
     }
-    Ok(())
-}
-
-#[cfg(test)]
-pub(crate) fn radix_sort<T: Copy + Default>(keys: &mut Vec<u64>, vals: &mut Vec<T>) {
-    try_radix_sort(keys, vals).unwrap();
 }
 
 #[cfg(test)]

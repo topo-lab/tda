@@ -69,15 +69,7 @@ pub(crate) struct Triangulation3 {
 
 /// Fewer than four affinely independent sites: no tetrahedron.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Flat {
-    Degenerate,
-    Allocation(crate::Error),
-}
-impl From<crate::Error> for Flat {
-    fn from(error: crate::Error) -> Self {
-        Self::Allocation(error)
-    }
-}
+pub(crate) struct Flat;
 
 /// A site's coordinates and its approximate height about the frame's
 /// centre (`Frame::height`), `[x, y, z, ht]`, aligned so that they never
@@ -128,19 +120,19 @@ struct Tds<'a> {
 }
 
 impl<'a> Tds<'a> {
-    fn new_tet(&mut self, v: [u32; 4]) -> Result<u32, Flat> {
+    fn new_tet(&mut self, v: [u32; 4]) -> u32 {
         self.alive_count += 1;
         if let Some(t) = self.free.pop() {
             let i = t as usize;
             self.cells[i] = Cell { v, n: [NONE; 4] };
             self.alive[i] = true;
             self.mark[i] = 0;
-            Ok(t)
+            t
         } else {
-            crate::memory::push(&mut self.cells, Cell { v, n: [NONE; 4] })?;
-            crate::memory::push(&mut self.alive, true)?;
-            crate::memory::push(&mut self.mark, 0)?;
-            Ok((self.cells.len() - 1) as u32)
+            self.cells.push(Cell { v, n: [NONE; 4] });
+            self.alive.push(true);
+            self.mark.push(0);
+            (self.cells.len() - 1) as u32
         }
     }
 
@@ -431,7 +423,7 @@ impl<'a> Tds<'a> {
     fn create_first_tet(&mut self) -> Result<[u32; 4], Flat> {
         let n = self.site.len() as u32;
         if n < 4 {
-            return Err(Flat::Degenerate);
+            return Err(Flat);
         }
         let iv0 = 0u32;
         let mut iv1 = 1u32;
@@ -443,7 +435,7 @@ impl<'a> Tds<'a> {
             iv1 += 1;
         }
         if iv1 == n {
-            return Err(Flat::Degenerate);
+            return Err(Flat);
         }
         let mut iv2 = iv1 + 1;
         while iv2 < n
@@ -455,7 +447,7 @@ impl<'a> Tds<'a> {
             iv2 += 1;
         }
         if iv2 == n {
-            return Err(Flat::Degenerate);
+            return Err(Flat);
         }
         let mut iv3 = iv2 + 1;
         let mut s = 0;
@@ -467,17 +459,17 @@ impl<'a> Tds<'a> {
             iv3 += 1;
         }
         if iv3 == n {
-            return Err(Flat::Degenerate);
+            return Err(Flat);
         }
         let (a, b) = if s < 0 { (iv3, iv2) } else { (iv2, iv3) };
-        let t0 = self.new_tet([iv0, iv1, a, b])?;
+        let t0 = self.new_tet([iv0, iv1, a, b]);
         let v0 = self.cells[t0 as usize].v;
         let mut tv = [0u32; 4];
         for f in 0..4 {
             let f0 = v0[TFV[f][2]];
             let f1 = v0[TFV[f][1]];
             let f2 = v0[TFV[f][0]];
-            tv[f] = self.new_tet([INF, f0, f1, f2])?;
+            tv[f] = self.new_tet([INF, f0, f1, f2]);
         }
         for f in 0..4 {
             self.cells[tv[f] as usize].n[0] = t0;
@@ -493,7 +485,7 @@ impl<'a> Tds<'a> {
 
     /// Inserts site `pi`. Returns a tetrahedron near it (the next hint): a
     /// new one, or the one containing it if the site was a repeat or hidden.
-    fn insert(&mut self, pi: u32, hint: u32) -> Result<u32, Flat> {
+    fn insert(&mut self, pi: u32, hint: u32) -> u32 {
         let p = self.p(pi);
         let (t, orient) = self.locate(p, hint);
         // Even stamps, two marks per insertion.
@@ -505,11 +497,11 @@ impl<'a> Tds<'a> {
         }
         if !self.is_virtual(t) && orient.iter().filter(|&&o| o == 0).count() >= 3 {
             self.stats.repeated += 1;
-            return Ok(t);
+            return t;
         }
         if !self.is_conflict(t, pi) {
             self.stats.hidden_on_insert += 1;
-            return Ok(t);
+            return t;
         }
         // Conflict zone by depth-first search from t.
         let stamp = self.stamp;
@@ -517,8 +509,8 @@ impl<'a> Tds<'a> {
         self.boundary.clear();
         self.stack.clear();
         self.mark[t as usize] = stamp;
-        crate::memory::push(&mut self.conflict, t)?;
-        crate::memory::push(&mut self.stack, t)?;
+        self.conflict.push(t);
+        self.stack.push(t);
         while let Some(c) = self.stack.pop() {
             for lf in 0..4 {
                 let t2 = self.cells[c as usize].n[lf];
@@ -527,29 +519,29 @@ impl<'a> Tds<'a> {
                     continue;
                 }
                 if m == stamp + 1 {
-                    crate::memory::push(&mut self.boundary, (c, lf as u8))?;
+                    self.boundary.push((c, lf as u8));
                     continue;
                 }
                 if self.is_conflict(t2, pi) {
                     self.mark[t2 as usize] = stamp;
-                    crate::memory::push(&mut self.conflict, t2)?;
-                    crate::memory::push(&mut self.stack, t2)?;
+                    self.conflict.push(t2);
+                    self.stack.push(t2);
                 } else {
                     self.mark[t2 as usize] = stamp + 1;
-                    crate::memory::push(&mut self.boundary, (c, lf as u8))?;
+                    self.boundary.push((c, lf as u8));
                 }
             }
         }
         // Stellate: one new tetrahedron per boundary facet.
         let mut last = NONE;
         let boundary = std::mem::take(&mut self.boundary);
-        self.pairs.try_begin(3 * boundary.len())?;
+        self.pairs.begin(3 * boundary.len());
         for &(old, lf) in &boundary {
             let lf = lf as usize;
             let vo = self.cells[old as usize].v;
             let f = [vo[TFV[lf][0]], vo[TFV[lf][1]], vo[TFV[lf][2]]];
             let outside = self.cells[old as usize].n[lf];
-            let nt = self.new_tet([pi, f[0], f[1], f[2]])?;
+            let nt = self.new_tet([pi, f[0], f[1], f[2]]);
             self.cells[nt as usize].n[0] = outside;
             let back = self.find_adjacent(outside, old);
             self.cells[outside as usize].n[back] = nt;
@@ -576,10 +568,10 @@ impl<'a> Tds<'a> {
         for i in 0..self.conflict.len() {
             let c = self.conflict[i];
             self.alive[c as usize] = false;
-            crate::memory::push(&mut self.free, c)?;
+            self.free.push(c);
         }
         self.alive_count -= self.conflict.len();
-        Ok(last)
+        last
     }
 }
 
@@ -615,13 +607,12 @@ fn build(
     debug_assert_eq!(w.len(), n);
     debug_assert_eq!(order.len(), n);
     let weighted = w.first().is_some_and(|&w0| w.iter().any(|&x| x != w0));
-    let (frame, ht) = Frame::try_new(pts, w, weighted)?;
-    let site = crate::memory::collect(
-        pts.iter()
-            .zip(&ht)
-            .map(|(p, &h)| Site([p[0], p[1], p[2], h])),
-        n,
-    )?;
+    let (frame, ht) = Frame::new(pts, w, weighted);
+    let site: Vec<Site> = pts
+        .iter()
+        .zip(&ht)
+        .map(|(p, &h)| Site([p[0], p[1], p[2], h]))
+        .collect();
     drop(ht);
     let mut tds = Tds {
         site: &site,
@@ -633,9 +624,9 @@ fn build(
             tie,
             expansions,
         },
-        cells: crate::memory::capacity(7 * n)?,
-        alive: crate::memory::capacity(7 * n)?,
-        mark: crate::memory::capacity(7 * n)?,
+        cells: Vec::with_capacity(7 * n),
+        alive: Vec::with_capacity(7 * n),
+        mark: Vec::with_capacity(7 * n),
         free: Vec::new(),
         alive_count: 0,
         stamp: 0,
@@ -654,11 +645,11 @@ fn build(
         if first.contains(&v) {
             continue;
         }
-        hint = tds.insert(v, hint)?;
+        hint = tds.insert(v, hint);
     }
     let mut out = Triangulation3 {
         tets: Vec::new(),
-        hidden: crate::memory::filled(n, true)?,
+        hidden: vec![true; n],
         stats: Stats::default(),
     };
     for t in 0..tds.cells.len() {
@@ -667,7 +658,7 @@ fn build(
             for &x in &tv {
                 out.hidden[x as usize] = false;
             }
-            crate::memory::push(&mut out.tets, tv)?;
+            out.tets.push(tv);
         }
     }
     out.stats = tds.stats;

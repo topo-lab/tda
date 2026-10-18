@@ -8,11 +8,16 @@
 //! slices in, typed arrays or plain objects of typed arrays out, a
 //! [`api::Failure`] thrown as a `RangeError` or an `Error`.
 //!
-//! No `unsafe`: wasm-bindgen copies every `&[T]` argument into linear memory
+//! Unsafe code is isolated in the wasm allocator recorder. wasm-bindgen copies
+//! every `&[T]` argument into linear memory
 //! and every returned `Vec<T>` out of it.
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![allow(clippy::too_many_arguments)]
+
+#[cfg(target_arch = "wasm32")]
+#[allow(unsafe_code)]
+mod oom;
 
 pub mod api;
 mod bind_builders;
@@ -29,9 +34,6 @@ use wasm_bindgen::prelude::*;
 // parameter is ToInt32(x) != 0 ('x', 0.5, 2^32, {} and [] differ).
 
 pub(crate) fn throw(f: Failure) -> JsValue {
-    if let Some(a) = f.allocation {
-        return capacity_failure(a.phase, a.requested_bytes);
-    }
     if f.range {
         js_sys::RangeError::new(&f.message).into()
     } else {
@@ -53,7 +55,7 @@ thread_local! {
     /// instance instead of on every call (Embind cached its key strings the
     /// same way). At most a few dozen entries (the literal keys of this
     /// crate).
-    static KEYS: RefCell<[Option<(&'static str, JsValue)>; 128]> = const { RefCell::new([const { None };128]) };
+    static KEYS: RefCell<Vec<(&'static str, JsValue)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// `o[key] = value` on a plain object.
@@ -67,7 +69,6 @@ pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
     let cached = KEYS.with(|keys| {
         keys.borrow()
             .iter()
-            .flatten()
             .find(|(k, _)| same(k))
             .map(|(_, v)| v.clone())
     });
@@ -77,10 +78,8 @@ pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
             let v = JsValue::from_str(key);
             KEYS.with(|keys| {
                 let mut keys = keys.borrow_mut();
-                if !keys.iter().flatten().any(|(k, _)| same(k)) {
-                    if let Some(slot) = keys.iter_mut().find(|slot| slot.is_none()) {
-                        *slot = Some((key, v.clone()));
-                    }
+                if !keys.iter().any(|(k, _)| same(k)) {
+                    keys.push((key, v.clone()));
                 }
             });
             v
@@ -107,12 +106,7 @@ pub(crate) fn pipeline(
     mut entries: Vec<(&'static str, JsValue)>,
     p: api::geometry::Pipeline,
 ) -> Result<JsValue, JsValue> {
-    entries.try_reserve_exact(2).map_err(|_| {
-        capacity_failure(
-            "result-fields",
-            (entries.len() + 2) * core::mem::size_of::<(&str, JsValue)>(),
-        )
-    })?;
+    entries.reserve(2);
     if let Some(s) = p.simplices {
         entries.push(("simplices", simplices(s)?));
     }
@@ -137,6 +131,8 @@ fn representatives(r: api::Representatives) -> Result<JsValue, JsValue> {
 /// The package version this module was built as (package.json's).
 #[wasm_bindgen]
 pub fn version() -> String {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(1);
     env!("TDA_WASM_VERSION").to_string()
 }
 
@@ -149,11 +145,15 @@ pub fn mapper_flat(
     overlap: f64,
     epsilon: f64,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(2);
     api::mapper(points, d, values, intervals, overlap, epsilon).map_err(throw)
 }
 
 #[wasm_bindgen(js_name = longPairsFlat)]
 pub fn long_pairs_flat(flat: &[f64], min_persistence: f64) -> Vec<f64> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(3);
     api::long_pairs(flat, min_persistence)
 }
 
@@ -164,6 +164,8 @@ pub fn rips_complex_flat(
     max_edge_length: f64,
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(4);
     api::rips_complex(points, dimension, max_edge_length, max_simplex_dimension)
         .map_err(throw)
         .and_then(simplices)
@@ -176,6 +178,8 @@ pub fn rips_complex_from_matrix_flat(
     max_edge_length: f64,
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(5);
     api::rips_complex_from_matrix(matrix, num_points, max_edge_length, max_simplex_dimension)
         .map_err(throw)
         .and_then(simplices)
@@ -183,6 +187,8 @@ pub fn rips_complex_from_matrix_flat(
 
 #[wasm_bindgen(js_name = cubicalComplexFlat)]
 pub fn cubical_complex_flat(dimensions: &[u32], values: &[f64]) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(6);
     let c = api::cubical_complex(dimensions, values).map_err(throw)?;
     Ok(object(&[
         ("cells", copy_u32(&c.cells[..])?),
@@ -198,6 +204,8 @@ pub fn persistence_flat(
     filtrations: &[f64],
     coeff_field: i32,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(7);
     api::persistence(vertices, offsets, filtrations, coeff_field).map_err(throw)
 }
 
@@ -218,6 +226,8 @@ impl PreparedComplex {
         offsets: &[u32],
         filtrations: &[f64],
     ) -> Result<PreparedComplex, JsValue> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(8);
         let p = api::Prepared::new(vertices, offsets, filtrations).map_err(throw)?;
         LIVE.fetch_add(1, Ordering::Relaxed);
         Ok(PreparedComplex(p))
@@ -225,16 +235,23 @@ impl PreparedComplex {
 
     #[wasm_bindgen(js_name = liveCount)]
     pub fn live_count() -> usize {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(9);
         LIVE.load(Ordering::Relaxed)
     }
 
     pub fn persistence(&mut self, coeff_field: i32) -> Result<Vec<f64>, JsValue> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(10);
         self.0.persistence(coeff_field).map_err(throw)
     }
 
     /// Frees the object: the Embind class's name for it, which
     /// src/prepared.ts calls.
-    pub fn delete(self) {}
+    pub fn delete(self) {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(11);
+    }
 }
 
 impl Drop for PreparedComplex {
@@ -249,6 +266,8 @@ pub fn cubical_persistence_flat(
     values: &[f64],
     coeff_field: i32,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(12);
     api::cubical_persistence(dimensions, values, coeff_field).map_err(throw)
 }
 
@@ -258,6 +277,8 @@ pub fn cubical_vertex_persistence_flat(
     width: u32,
     height: u32,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(13);
     api::cubical_vertex_persistence(values, width, height).map_err(throw)
 }
 
@@ -269,6 +290,8 @@ pub fn rips_persistence_flat(
     threshold: f64,
     modulus: i32,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(14);
     api::rips_persistence(points, dimension, max_dim, threshold, modulus).map_err(throw)
 }
 
@@ -280,6 +303,8 @@ pub fn rips_persistence_from_distance_matrix_flat(
     threshold: f64,
     modulus: i32,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(15);
     api::rips_persistence_from_matrix(matrix, num_points, max_dim, threshold, modulus)
         .map_err(throw)
 }
@@ -295,6 +320,8 @@ pub fn rips_representatives_flat(
     dims_mask: i32,
     min_persistence: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(16);
     api::rips_representatives(
         points,
         dimension,
@@ -320,6 +347,8 @@ pub fn rips_representatives_from_distance_matrix_flat(
     dims_mask: i32,
     min_persistence: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(17);
     api::rips_representatives_from_matrix(
         matrix,
         num_points,
@@ -336,6 +365,8 @@ pub fn rips_representatives_from_distance_matrix_flat(
 
 #[wasm_bindgen(js_name = zigzagPersistenceFlat)]
 pub fn zigzag_persistence_flat(records: &[f64], with_values: JsValue) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(18);
     let z = api::zigzag(records, with_values.is_truthy()).map_err(throw)?;
     let indices = ("indices", copy_f64(&z.indices[..])?);
     Ok(match z.values {
@@ -355,6 +386,8 @@ pub fn volume_optimal_cycles_flat(
     death: f64,
     min_persistence: f64,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(19);
     api::volume_optimal_cycles(
         vertices,
         offsets,
@@ -370,6 +403,8 @@ pub fn volume_optimal_cycles_flat(
 
 #[wasm_bindgen(js_name = diagramBottleneckFlat)]
 pub fn diagram_bottleneck_flat(d: &[f64], e: &[f64]) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(20);
     api::diagram_bottleneck(d, e).map_err(throw)
 }
 
@@ -380,6 +415,8 @@ pub fn diagram_wasserstein_flat(
     order: f64,
     internal_p: f64,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(21);
     api::diagram_wasserstein(d, e, order, internal_p).map_err(throw)
 }
 
@@ -390,6 +427,8 @@ pub fn persistence_landscape_flat(
     last: i32,
     grid: &[f64],
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(22);
     api::persistence_landscape(pairs, first, last, grid).map_err(throw)
 }
 
@@ -406,6 +445,8 @@ pub fn persistence_image_flat(
     sigma: f64,
     weight_power: f64,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(23);
     api::persistence_image(
         pairs,
         rows,
@@ -423,34 +464,16 @@ pub fn persistence_image_flat(
 
 #[wasm_bindgen(js_name = bettiCurveFlat)]
 pub fn betti_curve_flat(diagram: &[f64], grid: &[f64]) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(24);
     api::betti_curve(diagram, grid).map_err(throw)
 }
 
 #[wasm_bindgen(js_name = bettiNumbersFlat)]
 pub fn betti_numbers_flat(diagram: &[f64], t: f64) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(25);
     api::betti_numbers(diagram, t).map_err(throw)
-}
-
-/// Allocate an uninitialised numerical input buffer without Rust's OOM abort.
-/// The generated shim takes ownership after JS fills it. Its element layout
-/// is identical to this allocation; on an earlier copy failure JS frees it.
-#[wasm_bindgen]
-pub fn oom_reserve(elements: usize, element_bytes: usize) -> usize {
-    fn reserve<T>(n: usize) -> usize {
-        let mut buffer = Vec::<T>::new();
-        if buffer.try_reserve_exact(n).is_err() {
-            return 0;
-        }
-        let ptr = buffer.as_mut_ptr() as usize;
-        core::mem::forget(buffer);
-        ptr
-    }
-    match element_bytes {
-        1 => reserve::<u8>(elements),
-        4 => reserve::<u32>(elements),
-        8 => reserve::<f64>(elements),
-        _ => 0,
-    }
 }
 
 fn capacity_failure(phase: &str, requested_bytes: usize) -> JsValue {
@@ -538,12 +561,5 @@ pub(crate) fn copy_u8(values: &[u8]) -> Result<JsValue, JsValue> {
     })
 }
 pub(crate) fn entries_capacity(n: usize) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
-    let mut entries = Vec::new();
-    entries.try_reserve_exact(n).map_err(|_| {
-        capacity_failure(
-            "result-fields",
-            n.saturating_mul(core::mem::size_of::<(&str, JsValue)>()),
-        )
-    })?;
-    Ok(entries)
+    Ok(Vec::with_capacity(n))
 }

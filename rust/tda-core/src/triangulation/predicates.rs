@@ -298,14 +298,6 @@ impl Frame {
     /// The frame of sites `pts` with weights `w` (`weighted`: not all
     /// equal), and each site's approximate height (see [`Frame::height`]).
     pub fn new(pts: &[[f64; 3]], w: &[f64], weighted: bool) -> (Frame, Vec<f64>) {
-        Self::try_new(pts, w, weighted).expect("small predicate frame")
-    }
-    /// Builds the large height buffer through a fallible reservation.
-    pub fn try_new(
-        pts: &[[f64; 3]],
-        w: &[f64],
-        weighted: bool,
-    ) -> Result<(Frame, Vec<f64>), crate::Error> {
         let n = pts.len().max(1) as f64;
         let mut c = [0.0f64; 3];
         for p in pts {
@@ -321,7 +313,7 @@ impl Frame {
             all_exact: false,
         };
         let mut m = 0.0f64;
-        let mut ht = crate::memory::capacity(pts.len())?;
+        let mut ht = Vec::with_capacity(pts.len());
         for (p, &wi) in pts.iter().zip(w) {
             let (h, mag) = frame.height(p, if weighted { wi } else { 0.0 });
             m = m.max(mag);
@@ -333,7 +325,7 @@ impl Frame {
             .zip(w)
             .zip(&ht)
             .all(|((p, &wi), &h)| frame.height_is_exact(p, if weighted { wi } else { 0.0 }, h));
-        Ok((frame, ht))
+        (frame, ht)
     }
 
     /// The approximate height `fl(fl((dx^2 + dy^2) + dz^2) - w)` of a site,

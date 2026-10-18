@@ -9,7 +9,6 @@ authors.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-fallible-vec = { path = "../fallible-vec" }
 # exp, pow and hypot with the bits of Emscripten's musl on every target.
 musl-math = { path = "../musl-math" }
 # hypot, sin and cos of the ellipsoid and wing builders: a port of musl's, the

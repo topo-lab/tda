@@ -61,8 +61,6 @@ pub struct Failure {
     pub range: bool,
     /// The message, character for character the Emscripten module's.
     pub message: String,
-    /// Allocation metadata; no error string is allocated on this path.
-    pub allocation: Option<tda_core::AllocationFailure>,
 }
 
 impl Failure {
@@ -71,7 +69,6 @@ impl Failure {
         Failure {
             range: true,
             message: message.into(),
-            allocation: None,
         }
     }
 
@@ -80,7 +77,6 @@ impl Failure {
         Failure {
             range: false,
             message: message.into(),
-            allocation: None,
         }
     }
 }
@@ -93,11 +89,6 @@ pub type Out<T> = Result<T, Failure>;
 /// `Error`.
 pub fn status(e: Error) -> Failure {
     match e {
-        Error::Allocation(a) => Failure {
-            range: true,
-            message: String::new(),
-            allocation: Some(a),
-        },
         Error::InvalidInput(_) => Failure::range(e.to_string()),
         Error::TooLarge(_) => Failure::error(e.to_string()),
     }
@@ -109,7 +100,7 @@ pub fn status(e: Error) -> Failure {
 pub fn payload(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
-        e @ (Error::TooLarge(_) | Error::Allocation(_)) => status(e),
+        e @ Error::TooLarge(_) => status(e),
     }
 }
 
@@ -313,17 +304,16 @@ pub struct Zigzag {
 }
 
 fn pairs(r: Result<Vec<Pair>, Error>) -> Out<Vec<f64>> {
-    r.and_then(|p| tda_core::try_flatten_pairs(&p))
-        .map_err(status)
+    r.map(|p| tda_core::flatten_pairs(&p)).map_err(status)
 }
 
 /// `diagram_values(dg, false)` of the archived C ABI.
-pub(crate) fn diagram_values(dg: &Diagram) -> Out<Vec<f64>> {
-    let mut out = result_capacity(dg.len().saturating_mul(3), "persistence-pairs")?;
+pub(crate) fn diagram_values(dg: &Diagram) -> Vec<f64> {
+    let mut out = Vec::with_capacity(dg.len() * 3);
     for p in dg.pairs() {
         out.extend_from_slice(&[f64::from(p.dimension), p.birth, p.death]);
     }
-    Ok(out)
+    out
 }
 
 /// `tda_complex_persistence(c, field, 0)`: the reducer on the complex's own
@@ -331,7 +321,7 @@ pub(crate) fn diagram_values(dg: &Diagram) -> Out<Vec<f64>> {
 pub(crate) fn complex_persistence(c: &mut Complex, coeff_field: i32) -> Out<Vec<f64>> {
     let view = FlatComplex::from_complex(c).map_err(status)?;
     let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
-    diagram_values(&dg)
+    Ok(diagram_values(&dg))
 }
 
 /// `flatabi::simplicesOf(rustcore::Complex&)`: prepared with vertex lists.
@@ -449,7 +439,7 @@ pub fn rips_complex_from_matrix(
 /// `cubicalComplexFlat`: every cell of the T-construction, in the order
 /// (value, dimension, bitmap position).
 pub fn cubical_complex(dimensions: &[u32], values: &[f64]) -> Out<Cells> {
-    let shape = grid_shape(dimensions)?;
+    let shape: Vec<usize> = dimensions.iter().map(|&s| s as usize).collect();
     let c = tda_core::complex::cubical_cells(&shape, values).map_err(status)?;
     Ok(Cells {
         cells: c.cells,
@@ -526,11 +516,11 @@ fn cubical_any_dimension(dims: &[u32], values: &[f64], coeff_field: i32) -> Out<
         )));
     }
     field(coeff_field)?;
-    let shape = grid_shape(dims)?;
+    let shape: Vec<usize> = dims.iter().map(|&s| s as usize).collect();
     let cells = tda_core::complex::cubical_cells(&shape, values).map_err(status)?;
     let view = CubicalView::new(&shape, &cells).map_err(status)?;
     let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
-    diagram_values(&dg)
+    Ok(diagram_values(&dg))
 }
 
 /// `cubicalPersistenceFlat`: 2D and 3D grids by the Rust cubical engines,
@@ -648,7 +638,7 @@ fn reps_result(
         return Err(Failure::error("malformed representative output"));
     }
     Ok(Representatives {
-        pairs: tda_core::try_flatten_pairs(&out.pairs).map_err(status)?,
+        pairs: tda_core::flatten_pairs(&out.pairs),
         pair_index: reps.pair,
         simplex_offsets: reps.simplex_start,
         vertex_offsets: reps.vertex_start,
@@ -791,21 +781,6 @@ fn diagram_name(name: &'static str) -> &'static str {
 /// names and JavaScript's spelling of numbers; a `RangeError` unless the
 /// exact solver itself failed.
 fn diagram_failure(e: OtError) -> Failure {
-    if let OtError::Allocation {
-        phase,
-        requested_bytes,
-        ..
-    } = e
-    {
-        return Failure {
-            range: true,
-            message: String::new(),
-            allocation: Some(tda_core::AllocationFailure {
-                phase,
-                requested_bytes,
-            }),
-        };
-    }
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
     let renamed = match e {
         OtError::Shape {
@@ -826,7 +801,6 @@ fn diagram_failure(e: OtError) -> Failure {
     Failure {
         range,
         message: renamed.message_with(js_number),
-        allocation: None,
     }
 }
 
@@ -948,38 +922,6 @@ pub fn betti_curve(diagram: &[f64], grid: &[f64]) -> Out<Vec<f64>> {
 /// `bettiNumbersFlat`: the curves at the one point `t`.
 pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
     betti_curves(diagram, &[t])
-}
-
-impl core::fmt::Display for Failure {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self.allocation {
-            Some(a) => core::fmt::Display::fmt(&tda_core::Error::Allocation(a), f),
-            None => f.write_str(&self.message),
-        }
-    }
-}
-
-fn grid_shape(dims: &[u32]) -> Out<Vec<usize>> {
-    let mut out = Vec::new();
-    out.try_reserve_exact(dims.len()).map_err(|_| {
-        status(Error::Allocation(tda_core::AllocationFailure {
-            phase: "grid-shape",
-            requested_bytes: dims.len().saturating_mul(core::mem::size_of::<usize>()),
-        }))
-    })?;
-    out.extend(dims.iter().map(|&s| s as usize));
-    Ok(out)
-}
-
-fn result_capacity<T>(n: usize, phase: &'static str) -> Out<Vec<T>> {
-    let mut out = Vec::new();
-    out.try_reserve_exact(n).map_err(|_| {
-        status(Error::Allocation(tda_core::AllocationFailure {
-            phase,
-            requested_bytes: n.saturating_mul(core::mem::size_of::<T>()),
-        }))
-    })?;
-    Ok(out)
 }
 
 #[cfg(test)]

@@ -12,6 +12,8 @@ pub fn cech_complex_flat(
     max_radius: f64,
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(42);
     g::cech_complex(points, dimension, max_radius, max_simplex_dimension)
         .map_err(throw)
         .and_then(simplices)
@@ -29,6 +31,8 @@ pub fn cech_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(43);
     let p = g::cech_pipeline(
         points,
         dimension,
@@ -49,6 +53,8 @@ pub fn euclidean_witness_complex_flat(
     max_alpha_square: f64,
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(44);
     g::witness_complex(
         points,
         dimension,
@@ -67,6 +73,8 @@ pub fn coupled_alpha_complex_2d_flat(
     max_squared_radius: f64,
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(45);
     crate::api::coupled_alpha::coupled_alpha_complex(
         points,
         colors,

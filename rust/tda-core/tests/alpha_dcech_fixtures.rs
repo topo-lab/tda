@@ -677,7 +677,6 @@ fn outcome(r: Result<(Bulk, usize, usize), Error>, case: usize) -> String {
             };
             format!("ok {f} {} {z3}", pairs_digest(&b, 2))
         }
-        Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
         Err(Error::InvalidInput(m)) => format!("err 1 {m}"),
         Err(Error::TooLarge(m)) => format!("err 2 {m}"),
     }

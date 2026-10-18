@@ -77,7 +77,6 @@ fn the_box_filtration_reproduces_the_recorded_differential_cases() {
                     let (kind, message) = rest.split_once(' ').unwrap();
                     let e = r.err().unwrap_or_else(|| panic!("{name}: no refusal"));
                     let got = match e {
-                        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
                         Error::Invalid(_) => "invalid",
                         Error::TooLarge(_) => "toolarge",
                     };

@@ -32,8 +32,7 @@
 
 mod cells3d;
 
-use crate::complex::{alloc, with_capacity};
-use crate::sort::try_radix_sort;
+use crate::sort::radix_sort;
 use crate::{Error, Pair};
 
 /// Which cells carry the input values in 2D.
@@ -116,10 +115,10 @@ fn validate(values: &[f64], dims: &[usize]) -> Result<usize, Error> {
 
 /// Sorts cells of a `dims` grid (x fastest) and lays the ranks out on the
 /// padded grid.
-fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Result<Sorted, Error> {
+fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Sorted {
     let n = values.len();
-    let mut keys = with_capacity(n)?;
-    let mut order = with_capacity(n)?;
+    let mut keys = Vec::with_capacity(n);
+    let mut order = Vec::with_capacity(n);
     let (w, h) = (dims[0], dims.get(1).copied().unwrap_or(1));
     let depth = dims.get(2).copied().unwrap_or(1);
     let (w2, h2) = (w + 2, h + 2);
@@ -139,27 +138,26 @@ fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Result<Sorted, 
             }
         }
     }
-    try_radix_sort(&mut keys, &mut order)?;
-    let mut rank = alloc(padded, OUTSIDE)?;
+    radix_sort(&mut keys, &mut order);
+    let mut rank = vec![OUTSIDE; padded];
     for (r, &p) in order.iter().enumerate() {
         rank[p as usize] = r as u32;
     }
-    let mut vals = with_capacity(n)?;
-    vals.extend(keys.into_iter().map(from_total_key));
-    Ok(Sorted { vals, order, rank })
+    let vals = keys.into_iter().map(from_total_key).collect();
+    Sorted { vals, order, rank }
 }
 
 #[cfg(test)]
 pub(super) fn sort_padded_for_tests(values: &[f64], dims: &[usize]) -> Sorted {
     let padded = validate(values, dims).expect("valid");
-    sort_padded(values, dims, padded).expect("allocation")
+    sort_padded(values, dims, padded)
 }
 
 /// Union-find in decreasing order over the complement, with the padding as
 /// one exterior component: the top-dimensional pairs by duality.
-fn sweep_down(s: &Sorted, offsets: &[isize], dim: u32, out: &mut Vec<Pair>) -> Result<(), Error> {
+fn sweep_down(s: &Sorted, offsets: &[isize], dim: u32, out: &mut Vec<Pair>) {
     // Every padding cell points at padding cell 0, the exterior root.
-    let mut parent = alloc(s.rank.len(), 0u32)?;
+    let mut parent = vec![0u32; s.rank.len()];
     for (r, &p) in s.order.iter().enumerate().rev() {
         let r = r as u32;
         parent[p as usize] = p;
@@ -183,19 +181,15 @@ fn sweep_down(s: &Sorted, offsets: &[isize], dim: u32, out: &mut Vec<Pair>) -> R
             let top = s.vals[s.rank[young as usize] as usize];
             let birth = s.vals[r as usize];
             if top > birth {
-                crate::memory::push(
-                    out,
-                    Pair {
-                        dim,
-                        birth,
-                        death: top,
-                    },
-                )?;
+                out.push(Pair {
+                    dim,
+                    birth,
+                    death: top,
+                });
             }
             parent[young as usize] = old;
         }
     }
-    Ok(())
 }
 
 /// The 8 neighbours of a pixel in ring order (N, NE, E, SE, S, SW, W, NW).
@@ -261,10 +255,10 @@ impl RingTable {
 
 /// Union-find in increasing order (H0), 8- or 4-connectivity, with the ring
 /// shortcut. Roots are the oldest cell of their component (elder rule).
-fn sweep_up_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) -> Result<(), Error> {
+fn sweep_up_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
     let ring = ring_2d(w2);
     let table = RingTable::new(eight);
-    let mut parent = alloc(s.rank.len(), 0u32)?;
+    let mut parent = vec![0u32; s.rank.len()];
     for (r, &p) in s.order.iter().enumerate() {
         let r = r as u32;
         let mut mask = 0usize;
@@ -294,36 +288,29 @@ fn sweep_up_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) -> Resul
             let birth = s.vals[s.rank[young as usize] as usize];
             let death = s.vals[r as usize];
             if death > birth {
-                crate::memory::push(
-                    out,
-                    Pair {
-                        dim: 0,
-                        birth,
-                        death,
-                    },
-                )?;
+                out.push(Pair {
+                    dim: 0,
+                    birth,
+                    death,
+                });
             }
             parent[young as usize] = old;
             root = old;
         }
     }
-    crate::memory::push(
-        out,
-        Pair {
-            dim: 0,
-            birth: s.vals[0],
-            death: f64::INFINITY,
-        },
-    )?;
-    Ok(())
+    out.push(Pair {
+        dim: 0,
+        birth: s.vals[0],
+        death: f64::INFINITY,
+    });
 }
 
 /// Union-find in decreasing order over the complement (H1 by duality), with
 /// the padding as the exterior and the ring shortcut.
-fn sweep_down_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) -> Result<(), Error> {
+fn sweep_down_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
     let ring = ring_2d(w2);
     let table = RingTable::new(eight);
-    let mut parent = alloc(s.rank.len(), 0u32)?;
+    let mut parent = vec![0u32; s.rank.len()];
     for (r, &p) in s.order.iter().enumerate().rev() {
         let r = r as u32;
         let mut mask = 0usize;
@@ -352,20 +339,16 @@ fn sweep_down_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) -> Res
             let top = s.vals[s.rank[young as usize] as usize];
             let birth = s.vals[r as usize];
             if top > birth {
-                crate::memory::push(
-                    out,
-                    Pair {
-                        dim: 1,
-                        birth,
-                        death: top,
-                    },
-                )?;
+                out.push(Pair {
+                    dim: 1,
+                    birth,
+                    death: top,
+                });
             }
             parent[young as usize] = old;
             root = old;
         }
     }
-    Ok(())
 }
 
 /// Persistence of a 2D image (`values` row-major, x fastest). Returns the
@@ -377,17 +360,17 @@ pub fn cubical_2d(
     construction: Construction,
 ) -> Result<Vec<Pair>, Error> {
     let padded = validate(values, &[width, height])?;
-    let s = sort_padded(values, &[width, height], padded)?;
+    let s = sort_padded(values, &[width, height], padded);
     let w2 = (width + 2) as isize;
     let t = construction == Construction::T;
     let mut out = Vec::new();
-    sweep_up_2d(&s, w2, t, &mut out)?;
-    sweep_down_2d(&s, w2, !t, &mut out)?;
+    sweep_up_2d(&s, w2, t, &mut out);
+    sweep_down_2d(&s, w2, !t, &mut out);
     Ok(out)
 }
 
-fn offsets_3d(w2: isize, h2: isize, all: bool) -> Result<Vec<isize>, Error> {
-    let mut v = with_capacity(if all { 26 } else { 6 })?;
+fn offsets_3d(w2: isize, h2: isize, all: bool) -> Vec<isize> {
+    let mut v = Vec::new();
     for dz in -1isize..=1 {
         for dy in -1isize..=1 {
             for dx in -1isize..=1 {
@@ -399,7 +382,7 @@ fn offsets_3d(w2: isize, h2: isize, all: bool) -> Result<Vec<isize>, Error> {
             }
         }
     }
-    Ok(v)
+    v
 }
 
 /// Persistence of a 3D volume, T-construction (values on voxels, x
@@ -415,7 +398,7 @@ pub fn cubical_3d(
 ) -> Result<Vec<Pair>, Error> {
     crate::field::check_modulus(modulus)?;
     let padded = validate(values, &[width, height, depth])?;
-    let s = sort_padded(values, &[width, height, depth], padded)?;
+    let s = sort_padded(values, &[width, height, depth], padded);
     let (w2, h2) = ((width + 2) as isize, (height + 2) as isize);
     let mut out = Vec::new();
     cells3d::h0_h1(
@@ -425,7 +408,7 @@ pub fn cubical_3d(
         [width, height, depth],
         modulus,
         &mut out,
-    )?;
-    sweep_down(&s, &offsets_3d(w2, h2, false)?, 2, &mut out)?;
+    );
+    sweep_down(&s, &offsets_3d(w2, h2, false), 2, &mut out);
     Ok(out)
 }

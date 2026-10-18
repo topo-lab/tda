@@ -29,16 +29,10 @@ impl<E: Copy> MinHeap<E> {
         self.v.clear();
     }
 
-    #[cfg(test)]
     #[inline]
     pub fn push(&mut self, e: Entry<E>) {
-        self.try_push(e).expect("heap allocation");
-    }
-
-    #[inline]
-    pub fn try_push(&mut self, e: Entry<E>) -> Result<(), crate::Error> {
         let mut i = self.v.len();
-        crate::memory::push(&mut self.v, e)?;
+        self.v.push(e);
         while i > 0 {
             let p = (i - 1) / 2;
             if self.v[p].key <= e.key {
@@ -48,7 +42,6 @@ impl<E: Copy> MinHeap<E> {
             i = p;
         }
         self.v[i] = e;
-        Ok(())
     }
 
     #[inline]
@@ -125,7 +118,7 @@ impl<E: Copy> MinHeap<E> {
 /// queue length.
 pub(crate) struct RadixHeap<E> {
     last: u64,
-    buckets: [Vec<Entry<E>>; 65],
+    buckets: Vec<Vec<Entry<E>>>,
     len: usize,
 }
 
@@ -133,7 +126,7 @@ impl<E: Copy> RadixHeap<E> {
     pub fn new() -> Self {
         RadixHeap {
             last: 0,
-            buckets: core::array::from_fn(|_| Vec::new()),
+            buckets: (0..65).map(|_| Vec::new()).collect(),
             len: 0,
         }
     }
@@ -161,39 +154,32 @@ impl<E: Copy> RadixHeap<E> {
 
     #[inline(always)]
     pub fn push(&mut self, e: Entry<E>) {
-        self.try_push(e).expect("radix heap allocation");
-    }
-    #[inline(always)]
-    pub fn try_push(&mut self, e: Entry<E>) -> Result<(), crate::Error> {
         debug_assert!(e.key >= self.last);
-        crate::memory::push(&mut self.buckets[Self::bucket(self.last, e.key)], e)?;
+        self.buckets[Self::bucket(self.last, e.key)].push(e);
         self.len += 1;
-        Ok(())
     }
 
     /// Makes bucket 0 non-empty (holding the minimum), if the queue is.
     #[inline]
-    fn try_settle(&mut self) -> Result<bool, crate::Error> {
-        Ok({
-            if !self.buckets[0].is_empty() {
-                return Ok(true);
-            }
-            if self.len == 0 {
-                return Ok(false);
-            }
-            let i = (1..65)
-                .find(|&i| !self.buckets[i].is_empty())
-                .expect("len > 0");
-            let mut b = core::mem::take(&mut self.buckets[i]);
-            let m = b.iter().map(|e| e.key).min().expect("non-empty");
-            self.last = m;
-            for e in b.drain(..) {
-                crate::memory::push(&mut self.buckets[Self::bucket(m, e.key)], e)?;
-            }
-            // Keep the allocation for reuse.
-            self.buckets[i] = b;
-            true
-        })
+    fn settle(&mut self) -> bool {
+        if !self.buckets[0].is_empty() {
+            return true;
+        }
+        if self.len == 0 {
+            return false;
+        }
+        let i = (1..65)
+            .find(|&i| !self.buckets[i].is_empty())
+            .expect("len > 0");
+        let mut b = core::mem::take(&mut self.buckets[i]);
+        let m = b.iter().map(|e| e.key).min().expect("non-empty");
+        self.last = m;
+        for e in b.drain(..) {
+            self.buckets[Self::bucket(m, e.key)].push(e);
+        }
+        // Keep the allocation for reuse.
+        self.buckets[i] = b;
+        true
     }
 
     /// Sums the entries of equal keys and drops the keys whose total is
@@ -201,18 +187,7 @@ impl<E: Copy> RadixHeap<E> {
     /// not change; its length does, which bounds the memory a working column
     /// takes when most of its entries cancel. `scratch` is reused.
     pub fn compact<F: Field<E = E>>(&mut self, f: &F, scratch: &mut Vec<Entry<E>>) {
-        self.try_compact(f, scratch)
-            .expect("radix heap compaction allocation");
-    }
-    pub fn try_compact<F: Field<E = E>>(
-        &mut self,
-        f: &F,
-        scratch: &mut Vec<Entry<E>>,
-    ) -> Result<(), crate::Error> {
         scratch.clear();
-        scratch
-            .try_reserve_exact(self.len)
-            .map_err(|_| crate::memory::failure::<Entry<E>>(self.len))?;
         for b in &mut self.buckets {
             scratch.append(b);
         }
@@ -233,30 +208,19 @@ impl<E: Copy> RadixHeap<E> {
                 !f.is_zero(c)
             };
             if keep {
-                crate::memory::push(
-                    &mut self.buckets[Self::bucket(self.last, key)],
-                    Entry { key, c },
-                )?;
+                self.buckets[Self::bucket(self.last, key)].push(Entry { key, c });
                 self.len += 1;
             }
             i = j;
         }
         scratch.clear();
-        Ok(())
     }
 
     /// Removes and returns the smallest key with a nonzero total
     /// coefficient; entries with that key are consumed.
     #[inline]
     pub fn pop_pivot<F: Field<E = E>>(&mut self, f: &F) -> Option<Entry<E>> {
-        self.try_pop_pivot(f)
-            .expect("radix heap redistribution allocation")
-    }
-    pub fn try_pop_pivot<F: Field<E = E>>(
-        &mut self,
-        f: &F,
-    ) -> Result<Option<Entry<E>>, crate::Error> {
-        while self.try_settle()? {
+        while self.settle() {
             let b = &mut self.buckets[0];
             let key = self.last;
             let n = b.len();
@@ -265,7 +229,7 @@ impl<E: Copy> RadixHeap<E> {
                 let first = b[0];
                 b.clear();
                 if n % 2 == 1 {
-                    return Ok(Some(first));
+                    return Some(first);
                 }
             } else {
                 let mut c = b[0].c;
@@ -274,11 +238,11 @@ impl<E: Copy> RadixHeap<E> {
                 }
                 b.clear();
                 if !f.is_zero(c) {
-                    return Ok(Some(Entry { key, c }));
+                    return Some(Entry { key, c });
                 }
             }
         }
-        Ok(None)
+        None
     }
 }
 

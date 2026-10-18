@@ -692,7 +692,6 @@ mod tests {
     fn refusals_have_the_cpp_texts() {
         let p = [0.0, 1.0, 2.0, 3.0];
         let msg = |r: Result<Nerve, Error>| match r {
-            Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
             Err(Error::InvalidInput(m)) | Err(Error::TooLarge(m)) => m,
             Ok(_) => "ok".into(),
         };
