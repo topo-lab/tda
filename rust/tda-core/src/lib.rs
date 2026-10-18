@@ -79,6 +79,7 @@ pub mod geometry;
 mod heap;
 pub mod kfold;
 pub mod mapper;
+mod memory;
 pub mod min_persistence;
 pub mod persistence;
 mod pivots;

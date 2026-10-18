@@ -137,7 +137,7 @@ pub(crate) fn regular_triangulation_3d_with_order(
     let n = coords.len() / 4;
     let mut out = RegularTriangulation3 {
         tets: Vec::new(),
-        hidden: vec![false; n],
+        hidden: crate::memory::filled(n, false)?,
     };
     if n < 4 {
         return Ok(out);
@@ -164,11 +164,9 @@ pub(crate) fn regular_triangulation_3d_with_order(
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
-    let (pts, w): (Vec<[f64; 3]>, Vec<f64>) = prep
-        .rows
-        .chunks_exact(4)
-        .map(|r| ([r[0], r[1], r[2]], r[3]))
-        .unzip();
+    let sites = prep.rows.len() / 4;
+    let pts = crate::memory::collect(prep.rows.chunks_exact(4).map(|r| [r[0], r[1], r[2]]), sites)?;
+    let w = crate::memory::collect(prep.rows.chunks_exact(4).map(|r| r[3]), sites)?;
     let tie = if opts.deterministic_order {
         Tie::Lower
     } else {
@@ -177,13 +175,16 @@ pub(crate) fn regular_triangulation_3d_with_order(
     let t = match delaunay3::regular_triangulation_3d(&pts, &w, &prep.insert, tie, prep.expansions)
     {
         Ok(t) => t,
-        Err(delaunay3::Flat) => {
+        Err(delaunay3::Flat::Allocation(error)) => return Err(error),
+        Err(delaunay3::Flat::Degenerate) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
             return Ok(out);
         }
     };
-    let mut in_a_cell = vec![false; n];
-    out.tets.reserve(t.tets.len());
+    let mut in_a_cell = crate::memory::filled(n, false)?;
+    out.tets
+        .try_reserve_exact(t.tets.len())
+        .map_err(|_| crate::memory::failure::<[u32; 4]>(t.tets.len()))?;
     for tet in &t.tets {
         let mapped = tet.map(|v| prep.to_input(v));
         for &v in &mapped {
@@ -248,7 +249,7 @@ pub(crate) fn regular_triangulation_2d_with_order(
     let n = coords.len() / 3;
     let out = RegularTriangulation2 {
         tris: Vec::new(),
-        hidden: vec![false; n],
+        hidden: crate::memory::filled(n, false)?,
     };
     if n < 3 {
         return Ok(out);
@@ -271,10 +272,10 @@ pub(crate) fn regular_triangulation_2d_with_order(
             "regular_triangulation_2d: at most {MAX_SITES} points"
         )));
     }
-    let rows: Vec<f64> = coords
-        .chunks_exact(3)
-        .flat_map(|r| [r[0], r[1], 0.0, r[2]])
-        .collect();
+    let rows = crate::memory::collect(
+        coords.chunks_exact(3).flat_map(|r| [r[0], r[1], 0.0, r[2]]),
+        4 * n,
+    )?;
     triangulate_plane(&rows, [0, 1], opts, insertion, out)
 }
 
@@ -305,7 +306,7 @@ pub(crate) fn regular_triangulation_coplanar(
     let n = coords.len() / 4;
     let out = RegularTriangulation2 {
         tris: Vec::new(),
-        hidden: vec![false; n],
+        hidden: crate::memory::filled(n, false)?,
     };
     if n < 3 {
         return Ok(out);
@@ -344,12 +345,11 @@ fn triangulate_plane(
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
-    let q: Vec<[f64; 4]> = prep
-        .rows
-        .chunks_exact(4)
-        .map(|r| [r[0], r[1], r[2], r[3]])
-        .collect();
-    let pts: Vec<[f64; 2]> = q.iter().map(|r| [r[axes[0]], r[axes[1]]]).collect();
+    let q = crate::memory::collect(
+        prep.rows.chunks_exact(4).map(|r| [r[0], r[1], r[2], r[3]]),
+        prep.rows.len() / 4,
+    )?;
+    let pts = crate::memory::collect(q.iter().map(|r| [r[axes[0]], r[axes[1]]]), q.len())?;
     let tie = if opts.deterministic_order {
         Tie::Lower
     } else {
@@ -358,13 +358,16 @@ fn triangulate_plane(
     let t = match delaunay2::regular_triangulation_2d(&pts, &q, &prep.insert, tie, prep.expansions)
     {
         Ok(t) => t,
-        Err(delaunay2::Flat) => {
+        Err(delaunay2::Flat::Allocation(error)) => return Err(error),
+        Err(delaunay2::Flat::Degenerate) => {
             out.hidden.iter_mut().for_each(|x| *x = true);
             return Ok(out);
         }
     };
-    let mut in_a_cell = vec![false; n];
-    out.tris.reserve(t.tris.len());
+    let mut in_a_cell = crate::memory::filled(n, false)?;
+    out.tris
+        .try_reserve_exact(t.tris.len())
+        .map_err(|_| crate::memory::failure::<[u32; 3]>(t.tris.len()))?;
     for tri in &t.tris {
         let mapped = tri.map(|v| prep.to_input(v));
         for &v in &mapped {
@@ -423,7 +426,7 @@ fn prepare(
     let dim = axes.len();
     // Repeated positions: one row per position, `site[k]` the input index
     // of row k. The rows are the input's coordinates and weights, unchanged.
-    let (site, rows) = merge_repeated_positions(rows4.to_vec(), axes, n);
+    let (site, rows) = merge_repeated_positions(crate::memory::copy(rows4)?, axes, n)?;
     let sites = site.len();
     if sites <= dim {
         return Ok(None);
@@ -451,9 +454,9 @@ fn prepare(
     let offset = if finite { c } else { [0.0; 3] };
     let x = |i: usize, k: usize| rows[4 * i + axes[k]] - offset[k];
     let morton = if dim == 3 {
-        order::morton_order_3d_by(sites, x)
+        order::try_morton_order_3d_by(sites, x)?
     } else {
-        order::morton_order_2d_by(sites, x)
+        order::try_morton_order_2d_by(sites, x)?
     };
     // The priorities. Deterministic paths: the Morton rank, the rows put in
     // Morton order so that a row's index is its priority. Otherwise (the
@@ -463,17 +466,21 @@ fn prepare(
     // the output lists the same cells in the same order wherever no tie is
     // broken.
     let (rows, rank_to_row, insert) = if deterministic {
-        let mut permuted = Vec::with_capacity(4 * sites);
+        let mut permuted = crate::memory::capacity(4 * sites)?;
         for &r in &morton {
             permuted.extend_from_slice(&rows[4 * r as usize..4 * (r as usize + 1)]);
         }
-        (permuted, Some(morton), (0..sites as u32).collect())
+        (
+            permuted,
+            Some(morton),
+            crate::memory::collect(0..sites as u32, sites)?,
+        )
     } else {
         (rows, None, morton)
     };
     let insert = match insertion {
         InsertionOrder::Morton => insert,
-        InsertionOrder::Brio => order::brio_order(insert),
+        InsertionOrder::Brio => order::try_brio_order(insert)?,
     };
     let s = exact_range_scale(&rows);
     // Check the original bits before scaling, so underflow cannot erase
@@ -706,7 +713,11 @@ fn scaled_to_exact_range(rows: &[f64]) -> (Vec<f64>, i32) {
 /// position keeps the site of largest weight, the smallest index on a tie.
 /// Returns the input index of each kept row, in index order, and the kept
 /// rows.
-fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Vec<u32>, Vec<f64>) {
+fn merge_repeated_positions(
+    mut rows: Vec<f64>,
+    axes: &[usize],
+    n: usize,
+) -> Result<(Vec<u32>, Vec<f64>), Error> {
     use std::cmp::Ordering;
     let cmp_f64 = |x: f64, y: f64| {
         if x < y {
@@ -719,8 +730,8 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
     };
     let same =
         |rows: &[f64], a: usize, b: usize| axes.iter().all(|&d| rows[4 * a + d] == rows[4 * b + d]);
-    let mut ord: Vec<usize> = (0..n).collect();
-    ord.sort_by(|&a, &b| {
+    let mut ord = crate::memory::collect(0..n, n)?;
+    ord.sort_unstable_by(|&a, &b| {
         let mut o = Ordering::Equal;
         for &d in axes {
             o = o.then(cmp_f64(rows[4 * a + d], rows[4 * b + d]));
@@ -728,7 +739,7 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
         o.then(cmp_f64(rows[4 * b + 3], rows[4 * a + 3]))
             .then(a.cmp(&b))
     });
-    let mut kept_flag = vec![true; n];
+    let mut kept_flag = crate::memory::filled(n, true)?;
     for k in 1..n {
         if same(&rows, ord[k], ord[k - 1]) {
             kept_flag[ord[k]] = false;
@@ -736,7 +747,7 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
     }
     // Compact in input order in the owned buffer. Most calls have no
     // repeats: those rows are already in place, so do not copy them.
-    let mut kept = Vec::with_capacity(n);
+    let mut kept = crate::memory::capacity(n)?;
     for i in 0..n {
         if kept_flag[i] {
             let dest = kept.len();
@@ -747,7 +758,7 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
         }
     }
     rows.truncate(4 * kept.len());
-    (kept, rows)
+    Ok((kept, rows))
 }
 
 #[cfg(test)]
@@ -777,10 +788,10 @@ pub(crate) fn triangulate_subsets(
             centre[d] += p[d] / n as f64;
         }
     }
-    let order = order::morton_order_3d_by(n, |i, d| points[i][d] - centre[d]);
+    let order = order::try_morton_order_3d_by(n, |i, d| points[i][d] - centre[d])?;
     let exact = sites.reordered(&order);
     let points = exact.points();
-    let insert = order::brio_order((0..n as u32).collect());
+    let insert = order::try_brio_order(crate::memory::collect(0..n as u32, n)?)?;
     let t = delaunay3::regular_triangulation_subsets(&points, &insert, &exact).map_err(|_| {
         Error::InvalidInput(
             "kfold_cover_complex_3d: exact level sites have affine rank below 3".into(),

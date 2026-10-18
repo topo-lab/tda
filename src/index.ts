@@ -138,3 +138,5 @@ export type {
 
 export { pointCloud, materialize, flatten } from './flat.js';
 export type { RipsRepresentative, VolumeOptimalCycle } from './flat.js';
+
+export type { CapacityError, CapacityDetails } from './memory.js';

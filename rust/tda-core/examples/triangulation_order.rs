@@ -9,6 +9,9 @@ use tda_core::Error;
 #[allow(unused_imports)]
 use tda_core::geometry;
 
+#[allow(dead_code)]
+#[path = "../src/memory.rs"]
+mod memory;
 #[allow(dead_code, unused_imports)]
 #[path = "../src/triangulation/mod.rs"]
 mod triangulation;

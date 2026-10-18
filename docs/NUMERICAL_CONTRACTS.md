@@ -382,3 +382,9 @@ safe range and exact integers otherwise. Values still use the original inputs
 and the power-sphere accuracy contract; no rounded coordinate normalization
 is introduced. Nonzero weights scaled by s squared must themselves remain
 representable for a homogeneous scaling comparison to describe the same input.
+
+## Allocation-error scope
+
+The allocation changes do not change accepted numerical results or tolerances.
+Handled capacity refusals may occur before a computation. See the README's
+allocation-refusal section for the converted paths and remaining abort risks.

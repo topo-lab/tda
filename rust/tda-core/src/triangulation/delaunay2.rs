@@ -51,7 +51,15 @@ pub(crate) struct Triangulation2 {
 
 /// Fewer than three non-collinear sites: no triangle.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Flat;
+pub(crate) enum Flat {
+    Degenerate,
+    Allocation(crate::Error),
+}
+impl From<crate::Error> for Flat {
+    fn from(error: crate::Error) -> Self {
+        Self::Allocation(error)
+    }
+}
 
 struct Tds<'a> {
     pts: &'a [[f64; 2]],
@@ -78,7 +86,7 @@ struct Tds<'a> {
 }
 
 impl<'a> Tds<'a> {
-    fn new_tri(&mut self, v: [u32; 3]) -> u32 {
+    fn new_tri(&mut self, v: [u32; 3]) -> Result<u32, Flat> {
         self.alive_count += 1;
         if let Some(t) = self.free.pop() {
             let i = t as usize;
@@ -87,14 +95,14 @@ impl<'a> Tds<'a> {
             self.alive[i] = true;
             self.in_list[i] = 0;
             self.marked[i] = 0;
-            t
+            Ok(t)
         } else {
-            self.v.push(v);
-            self.n.push([NONE; 3]);
-            self.alive.push(true);
-            self.in_list.push(0);
-            self.marked.push(0);
-            (self.v.len() - 1) as u32
+            crate::memory::push(&mut self.v, v)?;
+            crate::memory::push(&mut self.n, [NONE; 3])?;
+            crate::memory::push(&mut self.alive, true)?;
+            crate::memory::push(&mut self.in_list, 0)?;
+            crate::memory::push(&mut self.marked, 0)?;
+            Ok((self.v.len() - 1) as u32)
         }
     }
 
@@ -307,7 +315,7 @@ impl<'a> Tds<'a> {
     fn create_first_triangle(&mut self) -> Result<[u32; 3], Flat> {
         let n = self.pts.len() as u32;
         if n < 3 {
-            return Err(Flat);
+            return Err(Flat::Degenerate);
         }
         let iv0 = 0u32;
         let mut iv1 = 1u32;
@@ -315,7 +323,7 @@ impl<'a> Tds<'a> {
             iv1 += 1;
         }
         if iv1 == n {
-            return Err(Flat);
+            return Err(Flat::Degenerate);
         }
         let mut iv2 = iv1 + 1;
         let mut s = 0;
@@ -327,18 +335,18 @@ impl<'a> Tds<'a> {
             iv2 += 1;
         }
         if iv2 == n {
-            return Err(Flat);
+            return Err(Flat::Degenerate);
         }
         if s < 0 {
             std::mem::swap(&mut iv1, &mut iv2);
         }
-        let t0 = self.new_tri([iv0, iv1, iv2]);
+        let t0 = self.new_tri([iv0, iv1, iv2])?;
         let v0 = self.v[t0 as usize];
         // The virtual triangle across edge e (opposite v0[e]) is
         // (INF, v0[e+2], v0[e+1]), as in Geogram.
         let mut tv = [0u32; 3];
         for e in 0..3 {
-            tv[e] = self.new_tri([INF, v0[(e + 2) % 3], v0[(e + 1) % 3]]);
+            tv[e] = self.new_tri([INF, v0[(e + 2) % 3], v0[(e + 1) % 3]])?;
         }
         for e in 0..3 {
             self.n[tv[e] as usize][0] = t0;
@@ -354,7 +362,7 @@ impl<'a> Tds<'a> {
         Ok([iv0, iv1, iv2])
     }
 
-    fn insert(&mut self, pi: u32, hint: u32) -> u32 {
+    fn insert(&mut self, pi: u32, hint: u32) -> Result<u32, Flat> {
         let p = self.p(pi);
         let (t, orient) = self.locate(p, hint);
         self.stamp = self.stamp.wrapping_add(1);
@@ -365,19 +373,19 @@ impl<'a> Tds<'a> {
         }
         if !self.is_virtual(t) && orient.iter().filter(|&&o| o == 0).count() >= 2 {
             self.stats.repeated += 1;
-            return t;
+            return Ok(t);
         }
         if !self.is_conflict(t, pi) {
             self.stats.hidden_on_insert += 1;
-            return t;
+            return Ok(t);
         }
         let stamp = self.stamp;
         self.conflict.clear();
         self.boundary.clear();
         self.stack.clear();
         self.in_list[t as usize] = stamp;
-        self.conflict.push(t);
-        self.stack.push(t);
+        crate::memory::push(&mut self.conflict, t)?;
+        crate::memory::push(&mut self.stack, t)?;
         while let Some(c) = self.stack.pop() {
             for lf in 0..3 {
                 let t2 = self.n[c as usize][lf];
@@ -385,16 +393,16 @@ impl<'a> Tds<'a> {
                     continue;
                 }
                 if self.marked[t2 as usize] == stamp {
-                    self.boundary.push((c, lf as u8));
+                    crate::memory::push(&mut self.boundary, (c, lf as u8))?;
                     continue;
                 }
                 if self.is_conflict(t2, pi) {
                     self.in_list[t2 as usize] = stamp;
-                    self.conflict.push(t2);
-                    self.stack.push(t2);
+                    crate::memory::push(&mut self.conflict, t2)?;
+                    crate::memory::push(&mut self.stack, t2)?;
                 } else {
                     self.marked[t2 as usize] = stamp;
-                    self.boundary.push((c, lf as u8));
+                    crate::memory::push(&mut self.boundary, (c, lf as u8))?;
                 }
             }
         }
@@ -402,13 +410,13 @@ impl<'a> Tds<'a> {
         // in the old triangle's order.
         let mut last = NONE;
         let boundary = std::mem::take(&mut self.boundary);
-        self.pairs.begin(2 * boundary.len());
+        self.pairs.try_begin(2 * boundary.len())?;
         for &(old, lf) in &boundary {
             let lf = lf as usize;
             let vo = self.v[old as usize];
             let (a, b) = (vo[(lf + 1) % 3], vo[(lf + 2) % 3]);
             let outside = self.n[old as usize][lf];
-            let nt = self.new_tri([pi, a, b]);
+            let nt = self.new_tri([pi, a, b])?;
             self.n[nt as usize][0] = outside;
             let back = self.n[outside as usize]
                 .iter()
@@ -430,10 +438,10 @@ impl<'a> Tds<'a> {
         for i in 0..self.conflict.len() {
             let c = self.conflict[i];
             self.alive[c as usize] = false;
-            self.free.push(c);
+            crate::memory::push(&mut self.free, c)?;
         }
         self.alive_count -= self.conflict.len();
-        last
+        Ok(last)
     }
 }
 
@@ -478,11 +486,11 @@ pub(crate) fn build(
             tie,
             expansions,
         },
-        v: Vec::with_capacity(2 * n + 4),
-        n: Vec::with_capacity(2 * n + 4),
-        alive: Vec::with_capacity(2 * n + 4),
-        in_list: Vec::with_capacity(2 * n + 4),
-        marked: Vec::with_capacity(2 * n + 4),
+        v: crate::memory::capacity(2 * n + 4)?,
+        n: crate::memory::capacity(2 * n + 4)?,
+        alive: crate::memory::capacity(2 * n + 4)?,
+        in_list: crate::memory::capacity(2 * n + 4)?,
+        marked: crate::memory::capacity(2 * n + 4)?,
         free: Vec::new(),
         alive_count: 0,
         stamp: 0,
@@ -500,11 +508,11 @@ pub(crate) fn build(
         if first.contains(&v) {
             continue;
         }
-        hint = tds.insert(v, hint);
+        hint = tds.insert(v, hint)?;
     }
     let mut out = Triangulation2 {
         tris: Vec::new(),
-        hidden: vec![true; n],
+        hidden: crate::memory::filled(n, true)?,
         stats: Stats2::default(),
     };
     for t in 0..tds.v.len() {
@@ -513,7 +521,7 @@ pub(crate) fn build(
             for &x in &tv {
                 out.hidden[x as usize] = false;
             }
-            out.tris.push(tv);
+            crate::memory::push(&mut out.tris, tv)?;
         }
     }
     out.stats = tds.stats;

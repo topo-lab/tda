@@ -108,7 +108,7 @@ pub fn rips_from_points(
 ) -> Result<Vec<Pair>, Error> {
     check_options(opts)?;
     graph::check_points(points, dim)?;
-    let (edges, _) = graph::edges_from_points(points, dim, opts.threshold);
+    let (edges, _) = graph::try_edges_from_points(points, dim, opts.threshold)?;
     run(edges, opts)
 }
 
@@ -121,7 +121,7 @@ pub fn rips_from_distance_matrix(
 ) -> Result<Vec<Pair>, Error> {
     check_options(opts)?;
     graph::check_matrix(matrix, n)?;
-    let (edges, _) = graph::edges_from_matrix(matrix, n, opts.threshold);
+    let (edges, _) = graph::try_edges_from_matrix(matrix, n, opts.threshold)?;
     run(edges, opts)
 }
 
@@ -141,7 +141,7 @@ pub fn rips_representatives_from_points(
 ) -> Result<RipsRepresentatives, Error> {
     check_options(opts)?;
     graph::check_points(points, dim)?;
-    let (edges, _) = graph::edges_from_points(points, dim, opts.threshold);
+    let (edges, _) = graph::try_edges_from_points(points, dim, opts.threshold)?;
     reps::run(edges, opts, kind, dims)
 }
 
@@ -156,16 +156,16 @@ pub fn rips_representatives_from_distance_matrix(
 ) -> Result<RipsRepresentatives, Error> {
     check_options(opts)?;
     graph::check_matrix(matrix, n)?;
-    let (edges, _) = graph::edges_from_matrix(matrix, n, opts.threshold);
+    let (edges, _) = graph::try_edges_from_matrix(matrix, n, opts.threshold)?;
     reps::run(edges, opts, kind, dims)
 }
 
 /// Union-find over the sorted edges. Appends the `H_0` pairs (all births are
 /// 0) and returns, per edge rank, whether the edge merged two components.
-fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
+fn try_h0(e: &Edges, out: &mut Vec<Pair>) -> Result<Vec<bool>, Error> {
     let n = e.n;
-    let mut parent: Vec<u32> = (0..n as u32).collect();
-    let mut size = vec![1u32; n];
+    let mut parent: Vec<u32> = crate::memory::collect(0..n as u32, n)?;
+    let mut size = crate::memory::filled(n, 1u32)?;
     let find = |parent: &mut Vec<u32>, mut x: u32| {
         while parent[x as usize] != x {
             let g = parent[parent[x as usize] as usize];
@@ -174,7 +174,9 @@ fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
         }
         x
     };
-    let mut is_mst = vec![false; e.len()];
+    let mut is_mst = crate::memory::filled(e.len(), false)?;
+    out.try_reserve_exact(n)
+        .map_err(|_| crate::memory::failure::<Pair>(n))?;
     let mut components = n;
     for (r, merged) in is_mst.iter_mut().enumerate() {
         let a = find(&mut parent, e.u[r]);
@@ -206,7 +208,7 @@ fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
             death: f64::INFINITY,
         });
     }
-    is_mst
+    Ok(is_mst)
 }
 
 /// Dense rank matrix (O(n) per coboundary scan, O(1) lookups) when the graph
@@ -220,7 +222,7 @@ fn use_dense(e: &Edges) -> bool {
 
 fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
     let mut out = Vec::new();
-    let is_mst = h0(&edges, &mut out);
+    let is_mst = try_h0(&edges, &mut out)?;
     if opts.max_dim == 0 || edges.len() == 0 {
         return Ok(out);
     }
@@ -255,19 +257,19 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
         } else {
             usize::MAX
         };
-        if higher(&edges, &is_mst, &binom, opts, limit, &mut higher_pairs) {
+        if higher(&edges, &is_mst, &binom, opts, limit, &mut higher_pairs)? {
             out.append(&mut higher_pairs);
             return Ok(out);
         }
         higher_pairs.clear();
     }
     let c = if use_dense(&edges) {
-        collapse::collapse(&edges, &DenseAdj::new(&edges))
+        collapse::collapse(&edges, &DenseAdj::new(&edges)?)
     } else {
-        collapse::collapse(&edges, &SparseAdj::new(&edges))
+        collapse::collapse(&edges, &SparseAdj::new(&edges)?)
     };
-    let mst = h0(&c, &mut Vec::new());
-    let done = higher(&c, &mst, &binom, opts, usize::MAX, &mut higher_pairs);
+    let mst = try_h0(&c, &mut Vec::new())?;
+    let done = higher(&c, &mst, &binom, opts, usize::MAX, &mut higher_pairs)?;
     debug_assert!(done);
     out.append(&mut higher_pairs);
     Ok(out)
@@ -355,19 +357,19 @@ fn higher(
     opts: &RipsOptions,
     limit: usize,
     out: &mut Vec<Pair>,
-) -> bool {
-    match (opts.modulus == 2, use_dense(e)) {
-        (true, true) => higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, &Z2, limit, out),
-        (true, false) => higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, &Z2, limit, out),
+) -> Result<bool, Error> {
+    Ok(match (opts.modulus == 2, use_dense(e)) {
+        (true, true) => higher_with(&DenseAdj::new(e)?, e, is_mst, binom, opts, &Z2, limit, out),
+        (true, false) => higher_with(&SparseAdj::new(e)?, e, is_mst, binom, opts, &Z2, limit, out),
         (false, dense) => {
             let f = Zp::new(opts.modulus);
             if dense {
-                higher_with(&DenseAdj::new(e), e, is_mst, binom, opts, &f, limit, out)
+                higher_with(&DenseAdj::new(e)?, e, is_mst, binom, opts, &f, limit, out)
             } else {
-                higher_with(&SparseAdj::new(e), e, is_mst, binom, opts, &f, limit, out)
+                higher_with(&SparseAdj::new(e)?, e, is_mst, binom, opts, &f, limit, out)
             }
         }
-    }
+    })
 }
 
 #[allow(clippy::too_many_arguments)]

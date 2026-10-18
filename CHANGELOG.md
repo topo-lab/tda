@@ -4,6 +4,13 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Add partial recoverable allocation handling with `RangeError`,
+  `code: 'TOO_LARGE'`, requested bytes, input/parameter details, declared wasm
+  limits and explicitly labelled capacity estimates. Converted failures keep
+  the instance usable. Other internal allocations still need conversion;
+  this change does not establish a package-wide no-crash guarantee.
+
+
 ### Added: Edge and on-demand Safari browser checks (2026-10-17)
 
 The default packed-package browser test includes installed Microsoft Edge

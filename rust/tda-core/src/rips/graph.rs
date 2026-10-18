@@ -6,7 +6,9 @@
 //! `a * b + c` into a fused multiply-add, so the doubles are identical to the
 //! wasm build of the GUDHI path.
 
-use crate::sort::{f64_key, radix_sort};
+use crate::complex::{alloc, with_capacity};
+use crate::sort::f64_key;
+use crate::sort::try_radix_sort;
 use crate::Error;
 
 /// Edges of a flag filtration, by rank: `d` is non-decreasing, ties are in
@@ -61,16 +63,16 @@ fn enclosing_radius_lower_bound(points: &[f64], dim: usize, n: usize) -> f64 {
 /// Rows are abandoned as soon as they exceed the best row found so far; a
 /// few extreme points are probed first so that most rows are abandoned
 /// after a handful of distances.
-fn enclosing_radius_points(points: &[f64], dim: usize, n: usize) -> f64 {
+fn try_enclosing_radius_points(points: &[f64], dim: usize, n: usize) -> Result<f64, Error> {
     if n < 2 {
-        return 0.0;
+        return Ok(0.0);
     }
     let dist = |i: usize, j: usize| {
         let (a, b) = if i < j { (i, j) } else { (j, i) };
         euclidean(point(points, dim, a), point(points, dim, b))
     };
     // Probes: the extreme points along every axis.
-    let mut probes: Vec<usize> = Vec::with_capacity(2 * dim);
+    let mut probes: Vec<usize> = with_capacity(dim.saturating_mul(2))?;
     for k in 0..dim {
         let (mut lo, mut hi) = (0usize, 0usize);
         for i in 1..n {
@@ -87,7 +89,7 @@ fn enclosing_radius_points(points: &[f64], dim: usize, n: usize) -> f64 {
     probes.sort_unstable();
     probes.dedup();
     // Start from the point nearest the bounding-box centre.
-    let mut centre = vec![0.0f64; dim];
+    let mut centre = alloc(dim, 0.0f64)?;
     for (k, c) in centre.iter_mut().enumerate() {
         let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
         for i in 0..n {
@@ -133,17 +135,17 @@ fn enclosing_radius_points(points: &[f64], dim: usize, n: usize) -> f64 {
         }
         best = m;
     }
-    best
+    Ok(best)
 }
 
-fn finish(n: usize, mut keys: Vec<u64>, mut packed: Vec<u64>) -> Edges {
-    radix_sort(&mut keys, &mut packed);
+fn finish(n: usize, mut keys: Vec<u64>, mut packed: Vec<u64>) -> Result<Edges, Error> {
+    try_radix_sort(&mut keys, &mut packed)?;
     let m = keys.len();
     let mut e = Edges {
         n,
-        u: Vec::with_capacity(m),
-        v: Vec::with_capacity(m),
-        d: Vec::with_capacity(m),
+        u: with_capacity(m)?,
+        v: with_capacity(m)?,
+        d: with_capacity(m)?,
     };
     for (&k, &p) in keys.iter().zip(&packed) {
         // Keys of non-negative doubles are `bits | 1 << 63`.
@@ -151,7 +153,7 @@ fn finish(n: usize, mut keys: Vec<u64>, mut packed: Vec<u64>) -> Edges {
         e.u.push((p >> 32) as u32);
         e.v.push(p as u32);
     }
-    e
+    Ok(e)
 }
 
 /// Validates a point cloud and returns the number of points.
@@ -180,31 +182,36 @@ pub(crate) fn check_points(points: &[f64], dim: usize) -> Result<usize, Error> {
 
 /// Builds the edges of length `<= threshold` (or `<= enclosing radius` when
 /// that is smaller). Returns the edges and the cutoff actually used.
-pub(crate) fn edges_from_points(points: &[f64], dim: usize, threshold: f64) -> (Edges, f64) {
+pub(crate) fn try_edges_from_points(
+    points: &[f64],
+    dim: usize,
+    threshold: f64,
+) -> Result<(Edges, f64), Error> {
     let n = points.len() / dim;
     let cutoff = if threshold < enclosing_radius_lower_bound(points, dim, n) {
         threshold
     } else {
-        threshold.min(enclosing_radius_points(points, dim, n))
+        threshold.min(try_enclosing_radius_points(points, dim, n)?)
     };
     let mut keys = Vec::new();
     let mut packed = Vec::new();
-    let mut push = |u: usize, v: usize| {
+    let mut push = |u: usize, v: usize| -> Result<(), Error> {
         // v < u: the point with the smaller index is GUDHI's first operand.
         let d = euclidean(point(points, dim, v), point(points, dim, u));
         if d <= cutoff {
-            keys.push(f64_key(d));
-            packed.push(((u as u64) << 32) | v as u64);
+            crate::memory::push(&mut keys, f64_key(d))?;
+            crate::memory::push(&mut packed, ((u as u64) << 32) | v as u64)?;
         }
+        Ok(())
     };
-    if !grid_pairs(points, dim, n, cutoff, &mut push) {
+    if !grid_pairs(points, dim, n, cutoff, &mut push)? {
         for u in 1..n {
             for v in 0..u {
-                push(u, v);
+                push(u, v)?;
             }
         }
     }
-    (finish(n, keys, packed), cutoff)
+    Ok((finish(n, keys, packed)?, cutoff))
 }
 
 /// Calls `f(u, v)` (`v < u`) for every pair of points in the same or
@@ -219,10 +226,10 @@ pub(crate) fn grid_pairs(
     dim: usize,
     n: usize,
     cutoff: f64,
-    f: &mut impl FnMut(usize, usize),
-) -> bool {
+    f: &mut impl FnMut(usize, usize) -> Result<(), Error>,
+) -> Result<bool, Error> {
     if dim > 3 || n < 64 || !cutoff.is_finite() || cutoff <= 0.0 {
-        return false;
+        return Ok(false);
     }
     let mut lo = [0.0f64; 3];
     let mut ext = [0.0f64; 3];
@@ -247,7 +254,7 @@ pub(crate) fn grid_pairs(
         nc[k] = (ext[k] / cell) as usize + 1;
     }
     if nc[..dim].iter().all(|&c| c < 3) {
-        return false;
+        return Ok(false);
     }
     let cell_of = |i: usize| {
         let mut c = [0usize; 3];
@@ -259,16 +266,18 @@ pub(crate) fn grid_pairs(
     let lin = |c: [usize; 3]| (c[2] * nc[1] + c[1]) * nc[0] + c[0];
     let ncells = nc[0] * nc[1] * nc[2];
     // Counting sort of the points by cell.
-    let mut start = vec![0u32; ncells + 1];
-    let cells: Vec<[usize; 3]> = (0..n).map(cell_of).collect();
+    let mut start = alloc(ncells + 1, 0u32)?;
+    let mut cells = with_capacity(n)?;
+    cells.extend((0..n).map(cell_of));
     for c in &cells {
         start[lin(*c) + 1] += 1;
     }
     for i in 0..ncells {
         start[i + 1] += start[i];
     }
-    let mut fill = start.clone();
-    let mut members = vec![0u32; n];
+    let mut fill = with_capacity(start.len())?;
+    fill.extend_from_slice(&start);
+    let mut members = alloc(n, 0u32)?;
     for (i, c) in cells.iter().enumerate() {
         let l = lin(*c);
         members[fill[l] as usize] = i as u32;
@@ -291,14 +300,14 @@ pub(crate) fn grid_pairs(
                     let l = lin([x, y, z]);
                     for &v in &members[start[l] as usize..start[l + 1] as usize] {
                         if (v as usize) < u {
-                            f(u, v as usize);
+                            f(u, v as usize)?;
                         }
                     }
                 }
             }
         }
     }
-    true
+    Ok(true)
 }
 
 /// Validates a dense `n x n` distance matrix. Only the strict lower triangle
@@ -332,10 +341,14 @@ pub(crate) fn check_matrix(matrix: &[f64], n: usize) -> Result<(), Error> {
 
 /// Edges from the lower triangle of a distance matrix, cut at
 /// `min(threshold, enclosing radius)`. `+inf` entries are not edges.
-pub(crate) fn edges_from_matrix(matrix: &[f64], n: usize, threshold: f64) -> (Edges, f64) {
+pub(crate) fn try_edges_from_matrix(
+    matrix: &[f64],
+    n: usize,
+    threshold: f64,
+) -> Result<(Edges, f64), Error> {
     // Enclosing radius over the lower triangle; an absent (+inf) edge makes
     // its row's maximum infinite, as it should (no cone through that row).
-    let mut row_max = vec![0.0f64; n];
+    let mut row_max = alloc(n, 0.0f64)?;
     for i in 1..n {
         for j in 0..i {
             let x = matrix[i * n + j];
@@ -351,12 +364,21 @@ pub(crate) fn edges_from_matrix(matrix: &[f64], n: usize, threshold: f64) -> (Ed
         for v in 0..u {
             let d = matrix[u * n + v];
             if d <= cutoff && d.is_finite() {
-                keys.push(f64_key(d));
-                packed.push(((u as u64) << 32) | v as u64);
+                crate::memory::push(&mut keys, f64_key(d))?;
+                crate::memory::push(&mut packed, ((u as u64) << 32) | v as u64)?;
             }
         }
     }
-    (finish(n, keys, packed), cutoff)
+    Ok((finish(n, keys, packed)?, cutoff))
+}
+
+#[cfg(test)]
+pub(crate) fn edges_from_points(p: &[f64], d: usize, t: f64) -> (Edges, f64) {
+    try_edges_from_points(p, d, t).unwrap()
+}
+#[cfg(test)]
+fn enclosing_radius_points(p: &[f64], d: usize, n: usize) -> f64 {
+    try_enclosing_radius_points(p, d, n).unwrap()
 }
 
 #[cfg(test)]

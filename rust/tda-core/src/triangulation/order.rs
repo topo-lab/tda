@@ -45,9 +45,12 @@ pub(crate) fn morton_order_3d(rows: &[f64], stride: usize, n: usize) -> Vec<u32>
 }
 
 /// Indices `0..n` in Morton order of the points `x(i, d)` (`d` = 0, 1, 2).
-pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
+pub(crate) fn try_morton_order_3d_by(
+    n: usize,
+    x: impl Fn(usize, usize) -> f64,
+) -> Result<Vec<u32>, crate::Error> {
     if n == 0 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let mut lo = [x(0, 0), x(0, 1), x(0, 2)];
     let mut hi = lo;
@@ -57,8 +60,8 @@ pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> V
             hi[d] = cpp_max(hi[d], x(i, d));
         }
     }
-    let mut keys: Vec<(u64, u32)> = (0..n)
-        .map(|i| {
+    let mut keys = crate::memory::collect(
+        (0..n).map(|i| {
             let mut code = 0u64;
             for d in 0..3 {
                 let span = hi[d] - lo[d];
@@ -70,10 +73,15 @@ pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> V
                 code |= spread3((t * 2_097_151.0) as u64) << d;
             }
             (code, i as u32)
-        })
-        .collect();
+        }),
+        n,
+    )?;
     keys.sort_unstable();
-    keys.into_iter().map(|k| k.1).collect()
+    crate::memory::collect(keys.into_iter().map(|k| k.1), n)
+}
+#[cfg(test)]
+pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
+    try_morton_order_3d_by(n, x).unwrap()
 }
 
 fn spread2(v: u64) -> u64 {
@@ -94,9 +102,12 @@ pub(crate) fn morton_order_2d(rows: &[f64], stride: usize, n: usize) -> Vec<u32>
 }
 
 /// Indices `0..n` in Morton order of the points `x(i, d)` (`d` = 0, 1).
-pub(crate) fn morton_order_2d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
+pub(crate) fn try_morton_order_2d_by(
+    n: usize,
+    x: impl Fn(usize, usize) -> f64,
+) -> Result<Vec<u32>, crate::Error> {
     if n == 0 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let mut lo = [x(0, 0), x(0, 1)];
     let mut hi = lo;
@@ -106,8 +117,8 @@ pub(crate) fn morton_order_2d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> V
             hi[d] = cpp_max(hi[d], x(i, d));
         }
     }
-    let mut keys: Vec<(u64, u32)> = (0..n)
-        .map(|i| {
+    let mut keys = crate::memory::collect(
+        (0..n).map(|i| {
             let mut code = 0u64;
             for d in 0..2 {
                 let span = hi[d] - lo[d];
@@ -119,10 +130,15 @@ pub(crate) fn morton_order_2d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> V
                 code |= spread2((t * 2_147_483_647.0) as u64) << d;
             }
             (code, i as u32)
-        })
-        .collect();
+        }),
+        n,
+    )?;
     keys.sort_unstable();
-    keys.into_iter().map(|k| k.1).collect()
+    crate::memory::collect(keys.into_iter().map(|k| k.1), n)
+}
+#[cfg(test)]
+pub(crate) fn morton_order_2d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> Vec<u32> {
+    try_morton_order_2d_by(n, x).unwrap()
 }
 
 #[cfg(test)]
@@ -170,15 +186,15 @@ mod tests {
 /// SplitMix64 is specified here in wrapping integer operations. Its seed
 /// depends only on the number of kept sites, with no platform RNG or time.
 /// Small calls keep their spatial order and allocate no additional buffer.
-pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
+pub(crate) fn try_brio_order(spatial: Vec<u32>) -> Result<Vec<u32>, crate::Error> {
     let n = spatial.len();
     if n <= 64 {
-        return spatial;
+        return Ok(spatial);
     }
     let rounds = (usize::BITS - (n / 64).leading_zeros()) as usize;
     let mut state = n as u64;
     let mut counts = [0usize; 33];
-    let mut levels = Vec::with_capacity(n);
+    let mut levels = crate::memory::capacity(n)?;
     for _ in 0..n {
         state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = state;
@@ -196,7 +212,7 @@ pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
         end += counts[level];
     }
     let mut cursor = starts;
-    let mut out = vec![0; n];
+    let mut out = crate::memory::filled(n, 0)?;
     for (&site, &level) in spatial.iter().zip(&levels) {
         let level = level as usize;
         out[cursor[level]] = site;
@@ -207,7 +223,11 @@ pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
             out[starts[level]..cursor[level]].reverse();
         }
     }
-    out
+    Ok(out)
+}
+#[cfg(test)]
+pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
+    try_brio_order(spatial).unwrap()
 }
 
 #[cfg(test)]

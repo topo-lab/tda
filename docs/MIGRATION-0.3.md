@@ -232,3 +232,30 @@ same results, and refuses the same inputs with the same class and message
 Collinear alpha inputs at extreme finite scales now retain their exact hull
 vertices and edges instead of silently dropping interior sites in release
 builds (or panicking in debug builds). The API is unchanged.
+
+## Allocation-error fields (unreleased)
+
+Covered allocation failures now throw `RangeError` with `code: 'TOO_LARGE'`
+and `details`, typed by the exported `CapacityError` and `CapacityDetails`
+interfaces. Test the code rather than matching the message. Do not catch
+all `RangeError`s as memory failures: argument checks also use that class.
+
+```ts
+try {
+  // Call a computation.
+} catch (error) {
+  if (error instanceof RangeError && 'code' in error && error.code === 'TOO_LARGE') {
+    const capacity = error as import('@topolab/tda-wasm').CapacityError;
+    console.log(capacity.details.requestedBytes, capacity.details.input);
+  } else {
+    throw error;
+  }
+}
+```
+
+`inUseBytes` is `null`: committed wasm pages do not measure live allocator
+usage. `limitBytes` is the module maximum; `allocationLimitBytes` also accounts
+for Rust's single-vector address limit. `capacityEstimate` explains its own
+method. A buffer-only ceiling is not an estimate of a complete problem's
+capacity. For converted refusals the loaded instance remains usable. Other
+internal allocation failures can still abort; this is a partial migration.

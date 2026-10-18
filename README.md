@@ -1562,6 +1562,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `BoxFiltrationPersistenceOptions` | interface | Options of `boxFiltrationPersistence`. |
 | `BuilderPersistence` | interface | The result of a builder's `…Persistence` function: the diagram, and with `complex: true` the complex it was computed from. |
 | `BuilderPersistenceOptions` | interface | Options every builder's `…Persistence` function takes beside the builder's own. |
+| `CapacityDetails` | interface | Numbers describe the failed reservation, not the host's available RAM. |
+| `CapacityError` | interface | A caught memory-capacity refusal. |
 | `cechComplex` | function | The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). |
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
@@ -3182,3 +3184,45 @@ for all bundled libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.m
 
 Collinear alpha inputs use exact integer hull predicates outside the safe
 expansion range, including extreme finite coordinate scales.
+
+## Allocation refusals under development
+
+Covered allocation failures throw a `RangeError` with `code === 'TOO_LARGE'`
+and `details`. A handled refusal leaves the instance usable: a smaller call
+can succeed immediately, without `load()`.
+
+`details` contains `function`, `phase`, `requestedBytes`, `input`,
+`parameters`, `committedBytes`, `limitBytes`, and `allocationLimitBytes`.
+`requestedBytes` is the capacity requested for the failing buffer, not the
+extra bytes of a realloc. `committedBytes` is the current linear-memory
+buffer size. It includes freed allocator space. It is not live usage;
+`inUseBytes` is therefore `null`. `limitBytes` is the module's declared wasm
+maximum. Rust wasm32 vectors also require each allocation to fit
+`isize::MAX`; `allocationLimitBytes` records that smaller ceiling.
+
+`capacityEstimate.maximumElements`, when present, is the absolute element
+ceiling for one buffer alone. It excludes the other buffers and allocator
+fragmentation; it does not promise that an entire call fits. For equal-sized
+1-D and sliced-OT supports, `maximumEqualSamples` instead gives a fresh-instance
+peak-buffer estimate with its assumptions in `capacityEstimate.method`.
+These estimates concern wasm memory, not the JavaScript heap or available host RAM.
+
+Use fewer points, samples or cells, or lower the filtration threshold or
+dimension. A native Rust build has no wasm32 address-space limit, but can
+still fail an allocation. The new fallible reservations return a Rust error
+on that failure. Error construction still needs a small amount of memory.
+An OS kill or a JavaScript engine terminating the host process is not a
+catchable package error.
+
+This work is incomplete. Internal allocations outside the converted paths
+can still abort. A JavaScript or native allocation failure is not yet
+recoverable through every export. Do not interpret the new error as a
+package-wide no-crash guarantee.
+
+Converted paths: numerical input copies in the main module's generated
+wasm-bindgen glue; returned-vector copies in that glue; Rips edge building,
+radix scratch, H0 and adjacency construction; the 2D cubical sweeps and
+sort; and triangulation preparation, initial storage, cavity growth and
+face-pairing tables. Other Rips reduction buffers, alpha/Čech/k-fold result
+builders, 3D cubical reduction, witness, representations, Mapper, ladder,
+and JavaScript array conversion/materialization still need a complete audit.

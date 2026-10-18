@@ -424,3 +424,25 @@ pub fn betti_curve_flat(diagram: &[f64], grid: &[f64]) -> Result<Vec<f64>, JsVal
 pub fn betti_numbers_flat(diagram: &[f64], t: f64) -> Result<Vec<f64>, JsValue> {
     api::betti_numbers(diagram, t).map_err(throw)
 }
+
+/// Allocate an uninitialised numerical input buffer without Rust's OOM abort.
+/// The generated shim takes ownership after JS fills it. Its element layout
+/// is identical to this allocation; on an earlier copy failure JS frees it.
+#[wasm_bindgen]
+pub fn oom_reserve(elements: usize, element_bytes: usize) -> usize {
+    fn reserve<T>(n: usize) -> usize {
+        let mut buffer = Vec::<T>::new();
+        if buffer.try_reserve_exact(n).is_err() {
+            return 0;
+        }
+        let ptr = buffer.as_mut_ptr() as usize;
+        core::mem::forget(buffer);
+        ptr
+    }
+    match element_bytes {
+        1 => reserve::<u8>(elements),
+        4 => reserve::<u32>(elements),
+        8 => reserve::<f64>(elements),
+        _ => 0,
+    }
+}

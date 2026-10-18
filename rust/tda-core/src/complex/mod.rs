@@ -291,7 +291,8 @@ pub struct Complex {
 /// not there.
 pub(crate) fn alloc<T: Clone>(n: usize, value: T) -> Result<Vec<T>, Error> {
     let mut v = Vec::new();
-    v.try_reserve_exact(n).map_err(|_| out_of_memory(n))?;
+    v.try_reserve_exact(n)
+        .map_err(|_| crate::memory::failure::<T>(n))?;
     v.resize(n, value);
     Ok(v)
 }
@@ -299,7 +300,8 @@ pub(crate) fn alloc<T: Clone>(n: usize, value: T) -> Result<Vec<T>, Error> {
 /// An empty `Vec` with room for `n` elements, or [`Error::TooLarge`].
 pub(crate) fn with_capacity<T>(n: usize) -> Result<Vec<T>, Error> {
     let mut v = Vec::new();
-    v.try_reserve_exact(n).map_err(|_| out_of_memory(n))?;
+    v.try_reserve_exact(n)
+        .map_err(|_| crate::memory::failure::<T>(n))?;
     Ok(v)
 }
 
@@ -597,7 +599,7 @@ impl Complex {
     }
 }
 
-/// [`crate::sort::radix_sort`] with its scratch memory allocated fallibly.
+/// [`crate::sort::try_radix_sort`] with its scratch memory allocated fallibly.
 pub(crate) fn radix_sort_fallible<T: Copy + Default>(
     keys: &mut Vec<u64>,
     vals: &mut Vec<T>,

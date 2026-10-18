@@ -34,7 +34,8 @@ wasm-opt --version 2>/dev/null | grep -qE "version $binaryen([^0-9]|\$)" \
 # non-trapping float-to-int, multivalue, reference types). --max-memory
 # declares a 2 GiB maximum (32,768 pages, the documented limit) instead of
 # the 4 GiB this target declares by default.
-RUSTFLAGS="-C target-feature=+simd128 -C link-arg=--max-memory=2147483648 --remap-path-prefix=$ROOT_DIR=tda-wasm --remap-path-prefix=$HOME=~" \
+MAX_MEMORY="${WASM_MAX_MEMORY:-2147483648}"
+RUSTFLAGS="-C target-feature=+simd128 -C link-arg=--max-memory=$MAX_MEMORY --remap-path-prefix=$ROOT_DIR=tda-wasm --remap-path-prefix=$HOME=~" \
   cargo build --manifest-path "$ROOT_DIR/rust/Cargo.toml" -p tda-wasm --release \
     --target wasm32-unknown-unknown --locked
 WASM="$ROOT_DIR/rust/target/wasm32-unknown-unknown/release/tda_wasm.wasm"
@@ -42,6 +43,8 @@ WASM="$ROOT_DIR/rust/target/wasm32-unknown-unknown/release/tda_wasm.wasm"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/tda-wasm-build.XXXXXX")"
 trap 'rm -rf "$STAGE"' EXIT
 wasm-bindgen --target web --out-dir "$STAGE/pkg" --out-name tda_wasm "$WASM"
+
+node "$ROOT_DIR/scripts/patch_memory_glue.mjs" "$STAGE/pkg/tda_wasm.js" "$STAGE/pkg/tda_wasm_bg.wasm" "$MAX_MEMORY"
 
 # Glue patches, each checked (a changed glue shape stops the build):
 # 1. results leave wasm memory through the typed-array copy constructor

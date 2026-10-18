@@ -378,9 +378,9 @@ impl Complex {
         let mut edges: Vec<(u32, u32, f64)> = Vec::new();
         let overflow = core::cell::Cell::new(false);
         {
-            let mut push = |u: usize, v: usize| {
+            let mut push = |u: usize, v: usize| -> Result<(), Error> {
                 if overflow.get() {
-                    return;
+                    return Ok(());
                 }
                 // v < u: the point with the smaller index is GUDHI's first operand.
                 let d = euclidean(point(points, dim, v), point(points, dim, u));
@@ -389,14 +389,18 @@ impl Complex {
                         overflow.set(true);
                     } else {
                         // Ordinals: n - 1 - v > n - 1 - u.
-                        edges.push(((n - 1 - v) as u32, (n - 1 - u) as u32, d));
+                        crate::memory::push(
+                            &mut edges,
+                            ((n - 1 - v) as u32, (n - 1 - u) as u32, d),
+                        )?;
                     }
                 }
+                Ok(())
             };
-            if max_dim >= 1 && !grid_pairs(points, dim, n, threshold, &mut push) {
+            if max_dim >= 1 && !grid_pairs(points, dim, n, threshold, &mut push)? {
                 'all: for u in 1..n {
                     for v in 0..u {
-                        push(u, v);
+                        push(u, v)?;
                     }
                     if overflow.get() {
                         break 'all;
@@ -447,7 +451,7 @@ impl Complex {
                     if edges.len() >= MAX_SIMPLICES {
                         return Err(too_many("the Rips complex", edges.len() + n));
                     }
-                    edges.push(((n - 1 - v) as u32, (n - 1 - u) as u32, d));
+                    crate::memory::push(&mut edges, ((n - 1 - v) as u32, (n - 1 - u) as u32, d))?;
                 }
             }
         }

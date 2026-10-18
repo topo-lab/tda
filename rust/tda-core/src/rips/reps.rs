@@ -563,10 +563,10 @@ pub(crate) fn run(
                 want: &want,
             };
             match (opts.modulus == 2, use_dense(e)) {
-                (true, true) => higher_with(&DenseAdj::new(e), &Z2, &job, out, r),
-                (true, false) => higher_with(&SparseAdj::new(e), &Z2, &job, out, r),
-                (false, true) => higher_with(&DenseAdj::new(e), &z, &job, out, r),
-                (false, false) => higher_with(&SparseAdj::new(e), &z, &job, out, r),
+                (true, true) => higher_with(&DenseAdj::new(e)?, &Z2, &job, out, r),
+                (true, false) => higher_with(&SparseAdj::new(e)?, &Z2, &job, out, r),
+                (false, true) => higher_with(&DenseAdj::new(e)?, &z, &job, out, r),
+                (false, false) => higher_with(&SparseAdj::new(e)?, &z, &job, out, r),
             }
         };
         let (h0_pairs, h0_reps) = (pairs.len(), reps.mark());
@@ -595,11 +595,11 @@ pub(crate) fn run(
                 pairs.truncate(h0_pairs);
                 reps.rollback(h0_reps);
                 let c = if use_dense(&edges) {
-                    collapse::collapse(&edges, &DenseAdj::new(&edges))
+                    collapse::collapse(&edges, &DenseAdj::new(&edges)?)
                 } else {
-                    collapse::collapse(&edges, &SparseAdj::new(&edges))
+                    collapse::collapse(&edges, &SparseAdj::new(&edges)?)
                 };
-                let mst = super::h0(&c, &mut Vec::new());
+                let mst = super::try_h0(&c, &mut Vec::new())?;
                 higher(&c, &mst, &mut pairs, &mut reps)?;
             }
             other => other?,
