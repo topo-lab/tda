@@ -226,7 +226,7 @@ same results, and refuses the same inputs with the same class and message
 | The built files | `dist/tda.mjs` (Emscripten glue) and `dist/tda.wasm` | `dist/pkg/tda_wasm.js` (wasm-bindgen glue) and `dist/tda.wasm`; neither glue is exported, `@topolab/tda-wasm/tda.wasm` is unchanged |
 | Building from source | Emscripten 4.0.15 and Rust's `wasm32-unknown-emscripten` target | Rust's `wasm32-unknown-unknown` target, wasm-bindgen-cli 0.2.128 and binaryen's `wasm-opt`; no Emscripten |
 | WebAssembly features the module needs | SIMD and exception handling | SIMD, bulk memory and reference types; no exception handling |
-| Initial memory of a loaded module | 16.2 MiB (259 pages) | 1.1 MiB (18 pages); both now declare up to 4 GiB; hosts may refuse growth earlier |
+| Initial memory of a loaded module | 16.2 MiB (259 pages) | 1.1 MiB (18 pages) |
 | A raw call outside the API (`module()` of `dist/load.js`, internal) that is refused | a `WebAssembly.Exception` | the `RangeError` or `Error` itself |
 
 Collinear alpha inputs at extreme finite scales now retain their exact hull
@@ -234,6 +234,11 @@ vertices and edges instead of silently dropping interior sites in release
 builds (or panicking in debug builds). The API is unchanged.
 
 ## Allocation errors (unreleased)
+
+| What changed on 2026-10-19 | Before | Now |
+|---|---|---|
+| Main and ladder declared maximum | 2 GiB | 4 GiB; hosts may refuse growth earlier |
+| `CapacityDetails.limitBytes` on recorded growth refusal below the declaration | Declared module maximum | Reached memory size; fit estimates use it. New `declaredMaxBytes` retains the declared maximum. The message names both limits. |
 
 Catch `error.code === 'TOO_LARGE'` rather than matching text or treating every
 `RangeError` as OOM. Import `CapacityError` and `CapacityDetails` for the typed
