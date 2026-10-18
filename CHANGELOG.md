@@ -23,8 +23,9 @@ Opt-in Node and direct browser tests exercise the Report-42 alpha workload at
 addresses, and real 4 GiB allocator exhaustion with correct limit metadata and
 next-call recovery. Run them against the experimental build with
 `TDA_TEST_4GIB=1` or the browser runners' `--memory-4gib --targets direct`.
-Ordinary tests keep their existing small workloads. No numerical fixture,
-production memory default or algorithm changes.
+Ordinary tests keep their existing small workloads; the experimental data-URL
+import is left to runtime so webpack can still build the ordinary test app.
+No numerical fixture, production memory default or algorithm changes.
 
 - Record wasm allocator failure without allocating diagnostics; recover every engine call by replacing the instance from the compiled module. Throw typed `TOO_LARGE` details; invalidate old handles and keep the next call usable. Empty-record traps remain internal errors. Restore native algorithms and document OS/native abort behavior.
 

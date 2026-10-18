@@ -8,7 +8,8 @@ export async function highAddresses(bytes, source) {
   check(names.length >= 7, 'generated view helper inventory changed');
   check(source.includes('imports: __wbg_get_imports,'), 'factory shape changed');
   const instrumented = source.replace('imports: __wbg_get_imports,', `testHelpers: { ${names.join(',')} }, imports: __wbg_get_imports,`);
-  const { __tda_create } = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(instrumented));
+  const url = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(instrumented);
+  const { __tda_create } = await import(/* webpackIgnore: true */ /* @vite-ignore */ url);
   const glue = __tda_create();
   const compiled = await WebAssembly.compile(bytes);
   const instance = new WebAssembly.Instance(compiled, glue.imports());
