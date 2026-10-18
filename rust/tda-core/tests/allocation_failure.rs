@@ -25,3 +25,13 @@ fn allocation_failure_is_recoverable() {
     assert!(message.contains("bytes"), "{message}");
     assert!(tda_core::cubical::cubical_2d(&[0.0], 1, 1, Default::default()).is_ok());
 }
+
+#[test]
+fn triangulation_preparation_allocation_is_recoverable() {
+    let coords = vec![0.0; 4 * 65536];
+    REJECT_AT.store(1024 * 1024, Ordering::Relaxed);
+    let result = tda_core::triangulation::regular_triangulation_3d(&coords, Default::default());
+    REJECT_AT.store(usize::MAX, Ordering::Relaxed);
+    assert!(result.is_err());
+    assert!(tda_core::triangulation::regular_triangulation_3d(&[0.0; 4], Default::default()).is_ok());
+}
