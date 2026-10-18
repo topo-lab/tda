@@ -74,7 +74,7 @@ export async function highAddresses(bytes, source) {
   return { bytes: 4 * GiB, checked, highPointer: held.at(-1), limitBytes: error.details.limitBytes, recovered: true };
 }
 
-export async function largeWorkload(tda) {
+export async function largeWorkload(tda, expectGrowthRefusal = false) {
   // Report 42: alpha-3d, case index 5, stream 0, exact splitmix64 input.
   const mask = (1n << 64n) - 1n;
   let state = 0x42C0A9AC17n ^ 80n;
@@ -89,7 +89,19 @@ export async function largeWorkload(tda) {
   }
   await tda.load();
   try {
-    const diagram = tda.alphaPersistence({ coords, d: 3 });
+    check(tda.ripsPersistence({coords:Float64Array.of(0,0,1,0),d:2}).pairs[0].length > 0, 'small call before large workload failed');
+    let diagram;
+    try { diagram = tda.alphaPersistence({ coords, d: 3 }); }
+    catch (error) {
+      if (!expectGrowthRefusal) throw error;
+      const d=error.details;
+      check(error instanceof RangeError && error.code==='TOO_LARGE', 'large workload did not give TOO_LARGE');
+      check(d.declaredMaxBytes===4*GiB && d.limitBytes===d.memoryBytes && d.committedBytes===d.memoryBytes && d.limitBytes>0 && d.limitBytes<4*GiB, 'growth refusal reported wrong reached/declared limit');
+      check(error.message.includes('this browser refused to grow WebAssembly memory beyond') && error.message.includes('(declared maximum 4.00 GiB)'), 'missing browser growth-refusal message');
+      check(tda.ripsPersistence({coords:Float64Array.of(0,0,1,0),d:2}).pairs[0].length > 0, 'small call after TOO_LARGE failed');
+      return {points:n,refused:true,recovered:true,message:error.message,details:d};
+    }
+    check(!expectGrowthRefusal, 'expected iOS growth refusal, but workload succeeded');
     const counts = diagram.pairs.map(p => p.length / 2);
     const expected = [1048576, 3090577, 1880410, 0];
     check(JSON.stringify(counts) === JSON.stringify(expected), `report-42 native pair counts differ: ${counts}`);

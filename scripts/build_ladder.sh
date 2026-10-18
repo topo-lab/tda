@@ -29,7 +29,8 @@ if [ "$have" != "$want" ]; then
 fi
 
 cd "$ROOT_DIR/ladder"
-MAX_MEMORY="${WASM_MAX_MEMORY:-2147483648}"
+# Same declared maximum as the main module; hosts may refuse growth earlier.
+MAX_MEMORY="${WASM_MAX_MEMORY:-4294967296}"
 cargo build --config "target.wasm32-unknown-unknown.rustflags = [\"-C\", \"link-arg=--max-memory=$MAX_MEMORY\"]" -p tda-ladder-wasm --target wasm32-unknown-unknown --release --locked
 WASM="$ROOT_DIR/ladder/target/wasm32-unknown-unknown/release/tda_ladder_wasm.wasm"
 

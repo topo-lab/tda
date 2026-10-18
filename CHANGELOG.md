@@ -4,12 +4,20 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Raise the main and ladder WebAssembly declared maximum to 4 GiB (2026-10-19).
+  Hosts may refuse growth earlier. Recorded below-maximum growth refusals report
+  reached memory as `details.limitBytes`, retain the module maximum in
+  `details.declaredMaxBytes`, and use reached memory for fit estimates. The
+  message names both limits; the next small call remains usable. Native code
+  and numerical fixtures are unchanged. Report 50 supersedes the 2 GiB policy
+  recorded in the 2026-10-18 investigation below.
+
 - Name large allocation stages, format memory sizes in MiB/GiB, and offer
   rounded-down fresh-instance fit estimates with growth methods and labelled
   report-42 references. Exercise each estimate at 64 MiB; retain exact bytes
   and unknown live usage in the typed error details.
 
-### Tested: retain the 2 GiB memory maximum after the 4 GiB browser check (2026-10-18)
+### Historical investigation (superseded 2026-10-19): retain the 2 GiB memory maximum after the 4 GiB browser check (2026-10-18)
 
 An experimental 4 GiB build succeeds in Node 24, installed Chrome/Edge,
 Playwright Firefox/WebKit and macOS Safari 26.6.2. Safari on the iOS 27.1

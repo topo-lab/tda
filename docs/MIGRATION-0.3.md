@@ -226,7 +226,7 @@ same results, and refuses the same inputs with the same class and message
 | The built files | `dist/tda.mjs` (Emscripten glue) and `dist/tda.wasm` | `dist/pkg/tda_wasm.js` (wasm-bindgen glue) and `dist/tda.wasm`; neither glue is exported, `@topolab/tda-wasm/tda.wasm` is unchanged |
 | Building from source | Emscripten 4.0.15 and Rust's `wasm32-unknown-emscripten` target | Rust's `wasm32-unknown-unknown` target, wasm-bindgen-cli 0.2.128 and binaryen's `wasm-opt`; no Emscripten |
 | WebAssembly features the module needs | SIMD and exception handling | SIMD, bulk memory and reference types; no exception handling |
-| Initial memory of a loaded module | 16.2 MiB (259 pages) | 1.1 MiB (18 pages); both grow on demand up to 2 GiB |
+| Initial memory of a loaded module | 16.2 MiB (259 pages) | 1.1 MiB (18 pages) |
 | A raw call outside the API (`module()` of `dist/load.js`, internal) that is refused | a `WebAssembly.Exception` | the `RangeError` or `Error` itself |
 
 Collinear alpha inputs at extreme finite scales now retain their exact hull
@@ -234,6 +234,11 @@ vertices and edges instead of silently dropping interior sites in release
 builds (or panicking in debug builds). The API is unchanged.
 
 ## Allocation errors (unreleased)
+
+| What changed on 2026-10-19 | Before | Now |
+|---|---|---|
+| Main and ladder declared maximum | 2 GiB | 4 GiB; hosts may refuse growth earlier |
+| `CapacityDetails.limitBytes` on recorded growth refusal below the declaration | Declared module maximum | Reached memory size; fit estimates use it. New `declaredMaxBytes` retains the declared maximum. The message names both limits. |
 
 Catch `error.code === 'TOO_LARGE'` rather than matching text or treating every
 `RangeError` as OOM. Import `CapacityError` and `CapacityDetails` for the typed
@@ -261,7 +266,7 @@ Prepared complexes and all raw instance handles become invalid; old finalizers
 cannot free pointers in the replacement instance. Already copied results survive.
 
 `CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
-`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes` and
+`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes`, `declaredMaxBytes` and
 `allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,
 `functionId`, `phaseId` and `recoveryMilliseconds`. Phase `allocator` means the
 precise internal structure is unknown. `requestedBytes` is the requested total
@@ -270,9 +275,18 @@ committed linear memory, including freed allocator space; live usage is unknown,
 so `inUseBytes` is `null`. The error states both the module maximum and, when
 relevant, the wasm32 per-allocation ceiling (`isize::MAX`, 2,147,483,647 bytes).
 
+On a recorded allocator refusal below the declared maximum, when the request
+still fits the remaining declared address space, `limitBytes` is the memory size
+reached and `declaredMaxBytes` remains the module maximum. Fit estimates use the
+reached size. The message says, for example, `this browser refused to grow
+WebAssembly memory beyond 2.00 GiB (declared maximum 4.00 GiB)`. Reached pages
+are an observed retry budget, not an exact permanent host ceiling. Layout
+capacity refusals and JavaScript result-copy errors do not establish a lower
+WebAssembly limit; their `limitBytes` remains the declared maximum.
+
 Input-copy reservations and checked result-copy failures can throw the same
 error without replacing the instance. Messages use binary sizes such as
-`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 2.00 GiB maximum`;
+`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 4.00 GiB maximum`;
 exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.

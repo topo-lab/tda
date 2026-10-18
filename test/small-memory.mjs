@@ -1,5 +1,5 @@
 // A real wasm instance with a 64 MiB maximum, no simulated JS error.
-export function smallMemory(bytes, pages = 1024) {
+export function smallMemory(bytes, pages = 1024, declaredBytes = pages*65536) {
   const read = (a, at) => { let n=0, shift=0, b; do { b=a[at++]; n+=(b&127)*2**shift; shift+=7; } while(b&128); return [n,at]; };
   const leb = (n) => { const a=[]; do { const b=n%128; n=Math.floor(n/128); a.push(b|(n?128:0)); } while(n); return a; };
   const out=[...bytes.subarray(0,8)]; let at=8, found=false;
@@ -18,7 +18,7 @@ export function smallMemory(bytes, pages = 1024) {
   }
   if(!found) throw new Error('no wasm memory section');
   const name = new TextEncoder().encode('topolab.memory-limit');
-  const payload = [...leb(name.length), ...name, ...new TextEncoder().encode(String(pages*65536))];
+  const payload = [...leb(name.length), ...name, ...new TextEncoder().encode(String(declaredBytes))];
   out.push(0,...leb(payload.length),...payload);
   return Uint8Array.from(out);
 }

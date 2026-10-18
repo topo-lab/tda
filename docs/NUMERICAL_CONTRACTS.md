@@ -403,7 +403,7 @@ Prepared complexes and all raw instance handles become invalid; old finalizers
 cannot free pointers in the replacement instance. Already copied results survive.
 
 `CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
-`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes` and
+`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes`, `declaredMaxBytes` and
 `allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,
 `functionId`, `phaseId` and `recoveryMilliseconds`. Phase `allocator` means the
 precise internal structure is unknown. `requestedBytes` is the requested total
@@ -412,9 +412,18 @@ committed linear memory, including freed allocator space; live usage is unknown,
 so `inUseBytes` is `null`. The error states both the module maximum and, when
 relevant, the wasm32 per-allocation ceiling (`isize::MAX`, 2,147,483,647 bytes).
 
+On a recorded allocator refusal below the declared maximum, when the request
+still fits the remaining declared address space, `limitBytes` is the memory size
+reached and `declaredMaxBytes` remains the module maximum. Fit estimates use the
+reached size. The message says, for example, `this browser refused to grow
+WebAssembly memory beyond 2.00 GiB (declared maximum 4.00 GiB)`. Reached pages
+are an observed retry budget, not an exact permanent host ceiling. Layout
+capacity refusals and JavaScript result-copy errors do not establish a lower
+WebAssembly limit; their `limitBytes` remains the declared maximum.
+
 Input-copy reservations and checked result-copy failures can throw the same
 error without replacing the instance. Messages use binary sizes such as
-`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 2.00 GiB maximum`;
+`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 4.00 GiB maximum`;
 exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.

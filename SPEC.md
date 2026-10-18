@@ -210,7 +210,7 @@ Prepared complexes and all raw instance handles become invalid; old finalizers
 cannot free pointers in the replacement instance. Already copied results survive.
 
 `CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
-`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes` and
+`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes`, `declaredMaxBytes` and
 `allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,
 `functionId`, `phaseId` and `recoveryMilliseconds`. Phase `allocator` means the
 precise internal structure is unknown. `requestedBytes` is the requested total
@@ -219,9 +219,20 @@ committed linear memory, including freed allocator space; live usage is unknown,
 so `inUseBytes` is `null`. The error states both the module maximum and, when
 relevant, the wasm32 per-allocation ceiling (`isize::MAX`, 2,147,483,647 bytes).
 
+The main and ladder modules declare 4 GiB (65,536 pages). A host may refuse
+growth earlier. On a recorded allocator refusal whose request still fits the
+remaining declared address space, `limitBytes` reports reached memory and
+`declaredMaxBytes` retains the module maximum. Fit estimates use reached pages.
+The message names both limits; a subsequent small call works in a live host.
+Reached pages are an observed retry budget, not a permanent device ceiling.
+Layout overflow and JavaScript result-copy failures do not establish a lower
+WebAssembly limit. The wasm32 single-allocation ceiling remains 2,147,483,647
+bytes. iOS 27.1 Simulator Safari reached 2,581,528,576 bytes in the million-point
+alpha refusal test; physical iOS devices are not measured.
+
 Input-copy reservations and checked result-copy failures can throw the same
 error without replacing the instance. Messages use binary sizes such as
-`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 2.00 GiB maximum`;
+`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 4.00 GiB maximum`;
 exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.
