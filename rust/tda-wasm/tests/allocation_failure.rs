@@ -45,10 +45,10 @@ static ALLOC: Budget = Budget;
 fn native_binding_preparation_returns_a_capacity_error_without_allocating_its_message() {
     let _guard = TEST_LOCK.lock().unwrap();
     REJECT_AT.store(1,Ordering::Relaxed);
-    let result = tda_wasm::api::cubical_persistence(&[1,1], &[0.0], 2);
+    let result = tda_wasm::api::cubical_complex(&[1,1], &[0.0]);
     REJECT_AT.store(usize::MAX,Ordering::Relaxed);
     let failure = result.expect_err("a refused allocation must return an error");
     assert!(failure.allocation.is_some());
     assert!(failure.to_string().contains("bytes"));
-    assert!(tda_wasm::api::cubical_persistence(&[1,1], &[0.0], 2).is_ok());
+    assert!(tda_wasm::api::cubical_complex(&[1,1], &[0.0]).is_ok());
 }
