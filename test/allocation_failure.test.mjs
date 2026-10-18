@@ -43,3 +43,18 @@ test('a refused JS result copy frees its Rust result', async () => {
   assert.ok(api.cubicalPersistence({ values: Float64Array.of(0), shape: [1,1] }));
   api.unload();
 });
+test('a refused array constructor inside a Rust object result unwinds normally', async () => {
+  await api.load(smallMemory(bytes));
+  const NativeArray = globalThis.Int32Array;
+  globalThis.Int32Array = new Proxy(NativeArray, {
+    construct(target, args, newTarget) {
+      if (args[0] instanceof NativeArray) throw new RangeError('injected JS object-result allocation failure');
+      return Reflect.construct(target,args,newTarget);
+    }
+  });
+  const points = {coords: Float64Array.of(0,0), d:2};
+  try {checkCapacityError(assert, () => api.ripsComplex(points, {maxEdgeLength:1, maxSimplexDim:0}));}
+  finally {globalThis.Int32Array = NativeArray;}
+  assert.ok(api.ripsComplex(points, {maxEdgeLength:1,maxSimplexDim:0}).vertices.length);
+  api.unload();
+});
