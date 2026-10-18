@@ -21,7 +21,7 @@ mod bind_geometry;
 use api::Failure;
 use core::cell::RefCell;
 use core::sync::atomic::{AtomicUsize, Ordering};
-use js_sys::{Float64Array, Int32Array, Object, Reflect, Uint32Array, Uint8Array};
+use js_sys::{Object, Reflect};
 use wasm_bindgen::prelude::*;
 
 // Flags (Embind `bool`) arrive as `JsValue` and are read with `is_truthy()`:
@@ -29,6 +29,9 @@ use wasm_bindgen::prelude::*;
 // parameter is ToInt32(x) != 0 ('x', 0.5, 2^32, {} and [] differ).
 
 pub(crate) fn throw(f: Failure) -> JsValue {
+    if let Some(a) = f.allocation {
+        return capacity_failure(a.phase, a.requested_bytes);
+    }
     if f.range {
         js_sys::RangeError::new(&f.message).into()
     } else {
@@ -50,7 +53,7 @@ thread_local! {
     /// instance instead of on every call (Embind cached its key strings the
     /// same way). At most a few dozen entries (the literal keys of this
     /// crate).
-    static KEYS: RefCell<Vec<(&'static str, JsValue)>> = const { RefCell::new(Vec::new()) };
+    static KEYS: RefCell<[Option<(&'static str, JsValue)>; 128]> = const { RefCell::new([const { None };128]) };
 }
 
 /// `o[key] = value` on a plain object.
@@ -64,6 +67,7 @@ pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
     let cached = KEYS.with(|keys| {
         keys.borrow()
             .iter()
+            .flatten()
             .find(|(k, _)| same(k))
             .map(|(_, v)| v.clone())
     });
@@ -73,8 +77,10 @@ pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
             let v = JsValue::from_str(key);
             KEYS.with(|keys| {
                 let mut keys = keys.borrow_mut();
-                if !keys.iter().any(|(k, _)| same(k)) {
-                    keys.push((key, v.clone()));
+                if !keys.iter().flatten().any(|(k, _)| same(k)) {
+                    if let Some(slot) = keys.iter_mut().find(|slot| slot.is_none()) {
+                        *slot = Some((key, v.clone()));
+                    }
                 }
             });
             v
@@ -86,12 +92,12 @@ pub(crate) fn set(o: &Object, key: &'static str, value: &JsValue) {
 
 /// The complex copied into three typed arrays straight from its own arrays
 /// (one copy each, as the glue's `typed_memory_view(...).slice()`).
-pub(crate) fn simplices(s: api::Simplices) -> JsValue {
-    object(&[
-        ("vertices", Int32Array::from(s.vertices()).into()),
-        ("offsets", Uint32Array::from(s.offsets()).into()),
-        ("filtrations", Float64Array::from(s.filtrations()).into()),
-    ])
+pub(crate) fn simplices(s: api::Simplices) -> Result<JsValue, JsValue> {
+    Ok(object(&[
+        ("vertices", copy_i32(s.vertices())?),
+        ("offsets", copy_u32(s.offsets())?),
+        ("filtrations", copy_f64(s.filtrations())?),
+    ]))
 }
 
 /// The glue's `pipelineResult`: the builder's extras first (`entries`), then
@@ -100,32 +106,32 @@ pub(crate) fn simplices(s: api::Simplices) -> JsValue {
 pub(crate) fn pipeline(
     mut entries: Vec<(&'static str, JsValue)>,
     p: api::geometry::Pipeline,
-) -> JsValue {
+) -> Result<JsValue, JsValue> {
+    entries.try_reserve_exact(2).map_err(|_| {
+        capacity_failure(
+            "result-fields",
+            (entries.len() + 2) * core::mem::size_of::<(&str, JsValue)>(),
+        )
+    })?;
     if let Some(s) = p.simplices {
-        entries.push(("simplices", simplices(s)));
+        entries.push(("simplices", simplices(s)?));
     }
     match p.pairs {
-        Some(pairs) => entries.push(("pairs", Float64Array::from(&pairs[..]).into())),
+        Some(pairs) => entries.push(("pairs", copy_f64(&pairs[..])?)),
         None => entries.push(("empty", JsValue::TRUE)),
     }
-    object(&entries)
+    Ok(object(&entries))
 }
 
-fn representatives(r: api::Representatives) -> JsValue {
-    object(&[
-        ("pairs", Float64Array::from(&r.pairs[..]).into()),
-        ("pairIndex", Uint32Array::from(&r.pair_index[..]).into()),
-        (
-            "simplexOffsets",
-            Uint32Array::from(&r.simplex_offsets[..]).into(),
-        ),
-        (
-            "vertexOffsets",
-            Uint32Array::from(&r.vertex_offsets[..]).into(),
-        ),
-        ("vertices", Int32Array::from(&r.vertices[..]).into()),
-        ("coefficients", Int32Array::from(&r.coefficients[..]).into()),
-    ])
+fn representatives(r: api::Representatives) -> Result<JsValue, JsValue> {
+    Ok(object(&[
+        ("pairs", copy_f64(&r.pairs[..])?),
+        ("pairIndex", copy_u32(&r.pair_index[..])?),
+        ("simplexOffsets", copy_u32(&r.simplex_offsets[..])?),
+        ("vertexOffsets", copy_u32(&r.vertex_offsets[..])?),
+        ("vertices", copy_i32(&r.vertices[..])?),
+        ("coefficients", copy_i32(&r.coefficients[..])?),
+    ]))
 }
 
 /// The package version this module was built as (package.json's).
@@ -159,8 +165,8 @@ pub fn rips_complex_flat(
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
     api::rips_complex(points, dimension, max_edge_length, max_simplex_dimension)
-        .map(simplices)
         .map_err(throw)
+        .and_then(simplices)
 }
 
 #[wasm_bindgen(js_name = ripsComplexFromMatrixFlat)]
@@ -171,17 +177,17 @@ pub fn rips_complex_from_matrix_flat(
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
     api::rips_complex_from_matrix(matrix, num_points, max_edge_length, max_simplex_dimension)
-        .map(simplices)
         .map_err(throw)
+        .and_then(simplices)
 }
 
 #[wasm_bindgen(js_name = cubicalComplexFlat)]
 pub fn cubical_complex_flat(dimensions: &[u32], values: &[f64]) -> Result<JsValue, JsValue> {
     let c = api::cubical_complex(dimensions, values).map_err(throw)?;
     Ok(object(&[
-        ("cells", Uint32Array::from(&c.cells[..]).into()),
-        ("dimensions", Uint8Array::from(&c.dimensions[..]).into()),
-        ("filtrations", Float64Array::from(&c.filtrations[..]).into()),
+        ("cells", copy_u32(&c.cells[..])?),
+        ("dimensions", copy_u8(&c.dimensions[..])?),
+        ("filtrations", copy_f64(&c.filtrations[..])?),
     ]))
 }
 
@@ -299,8 +305,8 @@ pub fn rips_representatives_flat(
         dims_mask,
         min_persistence,
     )
-    .map(representatives)
     .map_err(throw)
+    .and_then(representatives)
 }
 
 #[wasm_bindgen(js_name = ripsRepresentativesFromDistanceMatrixFlat)]
@@ -324,16 +330,16 @@ pub fn rips_representatives_from_distance_matrix_flat(
         dims_mask,
         min_persistence,
     )
-    .map(representatives)
     .map_err(throw)
+    .and_then(representatives)
 }
 
 #[wasm_bindgen(js_name = zigzagPersistenceFlat)]
 pub fn zigzag_persistence_flat(records: &[f64], with_values: JsValue) -> Result<JsValue, JsValue> {
     let z = api::zigzag(records, with_values.is_truthy()).map_err(throw)?;
-    let indices = ("indices", Float64Array::from(&z.indices[..]).into());
+    let indices = ("indices", copy_f64(&z.indices[..])?);
     Ok(match z.values {
-        Some(v) => object(&[indices, ("values", Float64Array::from(&v[..]).into())]),
+        Some(v) => object(&[indices, ("values", copy_f64(&v[..])?)]),
         None => object(&[indices]),
     })
 }
@@ -445,4 +451,99 @@ pub fn oom_reserve(elements: usize, element_bytes: usize) -> usize {
         8 => reserve::<f64>(elements),
         _ => 0,
     }
+}
+
+fn capacity_failure(phase: &str, requested_bytes: usize) -> JsValue {
+    fn attribute(object: &JsValue, key: &str, value: JsValue) {
+        let _ = js_sys::Reflect::set(object, &JsValue::from_str(key), &value);
+    }
+    let error = js_sys::RangeError::new("allocation failed");
+    let details = js_sys::Object::new();
+    attribute(details.as_ref(), "phase", JsValue::from_str(phase));
+    attribute(
+        details.as_ref(),
+        "requestedBytes",
+        JsValue::from_f64(requested_bytes as f64),
+    );
+    attribute(error.as_ref(), "code", JsValue::from_str("TOO_LARGE"));
+    attribute(error.as_ref(), "details", details.into());
+    error.into()
+}
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = Float64Array)]
+    type CaughtF64;
+    #[wasm_bindgen(constructor, catch, js_class = Float64Array)]
+    fn new(values: &[f64]) -> Result<CaughtF64, JsValue>;
+    #[wasm_bindgen(js_name = Int32Array)]
+    type CaughtI32;
+    #[wasm_bindgen(constructor, catch, js_class = Int32Array)]
+    fn new(values: &[i32]) -> Result<CaughtI32, JsValue>;
+    #[wasm_bindgen(js_name = Uint32Array)]
+    type CaughtU32;
+    #[wasm_bindgen(constructor, catch, js_class = Uint32Array)]
+    fn new(values: &[u32]) -> Result<CaughtU32, JsValue>;
+    #[wasm_bindgen(js_name = Uint8Array)]
+    type CaughtU8;
+    #[wasm_bindgen(constructor, catch, js_class = Uint8Array)]
+    fn new(values: &[u8]) -> Result<CaughtU8, JsValue>;
+}
+pub(crate) fn copy_f64(values: &[f64]) -> Result<JsValue, JsValue> {
+    CaughtF64::new(values).map(Into::into).map_err(|error| {
+        if error.is_instance_of::<js_sys::RangeError>() {
+            capacity_failure(
+                "output-copy",
+                values.len().saturating_mul(core::mem::size_of::<f64>()),
+            )
+        } else {
+            error
+        }
+    })
+}
+pub(crate) fn copy_i32(values: &[i32]) -> Result<JsValue, JsValue> {
+    CaughtI32::new(values).map(Into::into).map_err(|error| {
+        if error.is_instance_of::<js_sys::RangeError>() {
+            capacity_failure(
+                "output-copy",
+                values.len().saturating_mul(core::mem::size_of::<i32>()),
+            )
+        } else {
+            error
+        }
+    })
+}
+pub(crate) fn copy_u32(values: &[u32]) -> Result<JsValue, JsValue> {
+    CaughtU32::new(values).map(Into::into).map_err(|error| {
+        if error.is_instance_of::<js_sys::RangeError>() {
+            capacity_failure(
+                "output-copy",
+                values.len().saturating_mul(core::mem::size_of::<u32>()),
+            )
+        } else {
+            error
+        }
+    })
+}
+pub(crate) fn copy_u8(values: &[u8]) -> Result<JsValue, JsValue> {
+    CaughtU8::new(values).map(Into::into).map_err(|error| {
+        if error.is_instance_of::<js_sys::RangeError>() {
+            capacity_failure(
+                "output-copy",
+                values.len().saturating_mul(core::mem::size_of::<u8>()),
+            )
+        } else {
+            error
+        }
+    })
+}
+pub(crate) fn entries_capacity(n: usize) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
+    let mut entries = Vec::new();
+    entries.try_reserve_exact(n).map_err(|_| {
+        capacity_failure(
+            "result-fields",
+            n.saturating_mul(core::mem::size_of::<(&str, JsValue)>()),
+        )
+    })?;
+    Ok(entries)
 }

@@ -158,20 +158,34 @@ fn rips_returns_an_error_at_every_allocation_site() {
 
 #[test]
 fn alpha_faces_return_an_error_at_each_allocation_site() {
-    use tda_core::alpha::{Filtration,faces::{Cells,faces_from_cells}};
-    let _guard=TEST_LOCK.lock().unwrap();
-    let make=||Cells{rank:3,best:0,cells:vec![3,1,0,2],hidden:vec![false;5]};
-    let mut tri=make();let mut f=Filtration::default();
-    ALLOCATION_STEP.with(|s|s.set((0,usize::MAX)));
-    let baseline=faces_from_cells(5,&mut tri,&mut f);
-    let count=ALLOCATION_STEP.with(|s|{let(n,_)=s.get();s.set((0,0));n});
+    use tda_core::alpha::{
+        faces::{faces_from_cells, Cells},
+        Filtration,
+    };
+    let _guard = TEST_LOCK.lock().unwrap();
+    let make = || Cells {
+        rank: 3,
+        best: 0,
+        cells: vec![3, 1, 0, 2],
+        hidden: vec![false; 5],
+    };
+    let mut tri = make();
+    let mut f = Filtration::default();
+    ALLOCATION_STEP.with(|s| s.set((0, usize::MAX)));
+    let baseline = faces_from_cells(5, &mut tri, &mut f);
+    let count = ALLOCATION_STEP.with(|s| {
+        let (n, _) = s.get();
+        s.set((0, 0));
+        n
+    });
     assert!(baseline.is_ok());
     for fail in 1..=count {
-       let mut tri=make();let mut f=Filtration::default();
-       ALLOCATION_STEP.with(|s|s.set((0,fail)));
-       let result=faces_from_cells(5,&mut tri,&mut f);
-       ALLOCATION_STEP.with(|s|s.set((0,0)));
-       assert!(matches!(result,Err(tda_core::Error::Allocation(_))));
-       assert!(tda_core::cubical::cubical_2d(&[0.0],1,1,Default::default()).is_ok());
+        let mut tri = make();
+        let mut f = Filtration::default();
+        ALLOCATION_STEP.with(|s| s.set((0, fail)));
+        let result = faces_from_cells(5, &mut tri, &mut f);
+        ALLOCATION_STEP.with(|s| s.set((0, 0)));
+        assert!(matches!(result, Err(tda_core::Error::Allocation(_))));
+        assert!(tda_core::cubical::cubical_2d(&[0.0], 1, 1, Default::default()).is_ok());
     }
 }

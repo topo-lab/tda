@@ -32,12 +32,12 @@ pub(crate) struct Bits {
 }
 
 impl Bits {
-    pub fn new(n: usize) -> Self {
+    pub fn try_new(n: usize) -> Result<Self, crate::Error> {
         let w = n.div_ceil(64);
-        Bits {
+        Ok(Bits {
             w,
-            b: vec![0; w * n],
-        }
+            b: crate::memory::filled(w * n, 0)?,
+        })
     }
 
     #[inline(always)]
@@ -62,30 +62,35 @@ impl Bits {
 /// Dimension 1: for every edge, the smallest vertex of its lens (`NONE` if
 /// the lens is empty), and the columns to reduce: edges with an empty lens
 /// that are not H0 death edges, in decreasing rank.
-pub(crate) fn sweep_edges(e: &Edges, is_mst: &[bool]) -> (Vec<u32>, Vec<u64>) {
-    let m = e.len();
-    let mut bits = Bits::new(e.n);
-    let mut lens_min = vec![NONE; m];
-    let mut cols = Vec::new();
-    for r in 0..m {
-        let (a, b) = (e.u[r], e.v[r]);
-        let (ra, rb) = (bits.row(a), bits.row(b));
-        let mut lm = NONE;
-        for (i, (x, y)) in ra.iter().zip(rb).enumerate() {
-            let z = x & y;
-            if z != 0 {
-                lm = (i * 64) as u32 + z.trailing_zeros();
-                break;
+pub(crate) fn sweep_edges(
+    e: &Edges,
+    is_mst: &[bool],
+) -> Result<(Vec<u32>, Vec<u64>), crate::Error> {
+    Ok({
+        let m = e.len();
+        let mut bits = Bits::try_new(e.n)?;
+        let mut lens_min = crate::memory::filled(m, NONE)?;
+        let mut cols = Vec::new();
+        for r in 0..m {
+            let (a, b) = (e.u[r], e.v[r]);
+            let (ra, rb) = (bits.row(a), bits.row(b));
+            let mut lm = NONE;
+            for (i, (x, y)) in ra.iter().zip(rb).enumerate() {
+                let z = x & y;
+                if z != 0 {
+                    lm = (i * 64) as u32 + z.trailing_zeros();
+                    break;
+                }
             }
+            lens_min[r] = lm;
+            if lm == NONE && !is_mst[r] {
+                crate::memory::push(&mut cols, key(r as u32, 0))?;
+            }
+            bits.add_edge(a, b);
         }
-        lens_min[r] = lm;
-        if lm == NONE && !is_mst[r] {
-            cols.push(key(r as u32, 0));
-        }
-        bits.add_edge(a, b);
-    }
-    cols.reverse();
-    (lens_min, cols)
+        cols.reverse();
+        (lens_min, cols)
+    })
 }
 
 struct Assembler<'a> {
@@ -104,10 +109,10 @@ struct Assembler<'a> {
 impl Assembler<'_> {
     /// Chooses `need` more elements of `S` below everything chosen so far
     /// from `levels[level]` (which holds `words` meaningful words).
-    fn rec(&mut self, level: usize, need: usize, words: usize) {
+    fn rec(&mut self, level: usize, need: usize, words: usize) -> Result<(), crate::Error> {
         if need == 1 {
-            self.leaf(level, words);
-            return;
+            self.leaf(level, words)?;
+            return Ok(());
         }
         for i in 0..words {
             let mut z = self.levels[level][i];
@@ -128,14 +133,16 @@ impl Assembler<'_> {
                 any |= y[q];
                 if any != 0 {
                     self.chosen.push(s);
-                    self.rec(level + 1, need - 1, q + 1);
+                    self.rec(level + 1, need - 1, q + 1)?;
                     self.chosen.pop();
                 }
             }
         }
+
+        Ok(())
     }
 
-    fn leaf(&mut self, level: usize, words: usize) {
+    fn leaf(&mut self, level: usize, words: usize) -> Result<(), crate::Error> {
         let mut first = true;
         for i in 0..words {
             let mut z = self.levels[level][i];
@@ -163,57 +170,69 @@ impl Assembler<'_> {
                 self.sorted.extend(self.chosen.iter().rev());
                 let k = key(self.r, self.binom.colex(&self.sorted));
                 if !self.prev.contains(k) {
-                    self.cols.push(k);
+                    crate::memory::push(&mut self.cols, k)?;
                 }
             }
         }
+
+        Ok(())
     }
 }
 
 /// Dimension `d >= 2`: the `d`-simplices that are neither in an apparent
 /// pair nor a pivot of the dimension `d - 1` reduction (`prev`), in
 /// decreasing key order.
-pub(crate) fn sweep_simplices(e: &Edges, d: usize, binom: &Binom, prev: &PivotMap) -> Vec<u64> {
-    debug_assert!(d >= 2);
-    let m = e.len();
-    let mut bits = Bits::new(e.n);
-    let w = bits.w;
-    let mut cols = Vec::new();
-    let mut levels: Vec<Vec<u64>> = (0..d - 1).map(|_| vec![0u64; w]).collect();
-    let mut chosen = Vec::with_capacity(d);
-    let mut sorted = Vec::with_capacity(d);
-    for r in 0..m {
-        let (a, b) = (e.u[r], e.v[r]);
-        let mut any = 0u64;
-        {
-            let (ra, rb) = (bits.row(a), bits.row(b));
-            let l = &mut levels[0];
-            for i in 0..w {
-                l[i] = ra[i] & rb[i];
-                any |= l[i];
+pub(crate) fn sweep_simplices(
+    e: &Edges,
+    d: usize,
+    binom: &Binom,
+    prev: &PivotMap,
+) -> Result<Vec<u64>, crate::Error> {
+    Ok({
+        debug_assert!(d >= 2);
+        let m = e.len();
+        let mut bits = Bits::try_new(e.n)?;
+        let w = bits.w;
+        let mut cols = Vec::new();
+        let mut levels: Vec<Vec<u64>> = crate::memory::capacity(d - 1)?;
+        for _ in 0..d - 1 {
+            levels.push(crate::memory::filled(w, 0u64)?);
+        }
+        let mut chosen = crate::memory::capacity(d)?;
+        let mut sorted = crate::memory::capacity(d)?;
+        for r in 0..m {
+            let (a, b) = (e.u[r], e.v[r]);
+            let mut any = 0u64;
+            {
+                let (ra, rb) = (bits.row(a), bits.row(b));
+                let l = &mut levels[0];
+                for i in 0..w {
+                    l[i] = ra[i] & rb[i];
+                    any |= l[i];
+                }
             }
+            if any != 0 {
+                let mut asm = Assembler {
+                    bits: &bits,
+                    binom,
+                    prev,
+                    r: r as u32,
+                    levels: core::mem::take(&mut levels),
+                    chosen: core::mem::take(&mut chosen),
+                    cols: core::mem::take(&mut cols),
+                    sorted: core::mem::take(&mut sorted),
+                };
+                asm.rec(0, d - 1, w)?;
+                levels = asm.levels;
+                chosen = asm.chosen;
+                cols = asm.cols;
+                sorted = asm.sorted;
+            }
+            bits.add_edge(a, b);
         }
-        if any != 0 {
-            let mut asm = Assembler {
-                bits: &bits,
-                binom,
-                prev,
-                r: r as u32,
-                levels: core::mem::take(&mut levels),
-                chosen: core::mem::take(&mut chosen),
-                cols: core::mem::take(&mut cols),
-                sorted: core::mem::take(&mut sorted),
-            };
-            asm.rec(0, d - 1, w);
-            levels = asm.levels;
-            chosen = asm.chosen;
-            cols = asm.cols;
-            sorted = asm.sorted;
-        }
-        bits.add_edge(a, b);
-    }
-    cols.sort_unstable_by(|x, y| y.cmp(x));
-    cols
+        cols.sort_unstable_by(|x, y| y.cmp(x));
+        cols
+    })
 }
 
 /// [`sweep_edges`] without the `n x n` bitsets, for large `n`: the lens of
@@ -223,28 +242,30 @@ pub(crate) fn sweep_edges_lists<A: Adj>(
     e: &Edges,
     adj: &A,
     is_mst: &[bool],
-) -> (Vec<u32>, Vec<u64>) {
-    let m = e.len();
-    let mut lens_min = vec![NONE; m];
-    let mut cols = Vec::new();
-    for r in 0..m {
-        let r32 = r as u32;
-        let mut lm = NONE;
-        adj.for_common2(e.u[r], e.v[r], |x, ra, rb| {
-            if ra < r32 && rb < r32 {
-                lm = x;
-                false
-            } else {
-                true
+) -> Result<(Vec<u32>, Vec<u64>), crate::Error> {
+    Ok({
+        let m = e.len();
+        let mut lens_min = crate::memory::filled(m, NONE)?;
+        let mut cols = Vec::new();
+        for r in 0..m {
+            let r32 = r as u32;
+            let mut lm = NONE;
+            adj.for_common2(e.u[r], e.v[r], |x, ra, rb| {
+                if ra < r32 && rb < r32 {
+                    lm = x;
+                    false
+                } else {
+                    true
+                }
+            });
+            lens_min[r] = lm;
+            if lm == NONE && !is_mst[r] {
+                crate::memory::push(&mut cols, key(r32, 0))?;
             }
-        });
-        lens_min[r] = lm;
-        if lm == NONE && !is_mst[r] {
-            cols.push(key(r32, 0));
         }
-    }
-    cols.reverse();
-    (lens_min, cols)
+        cols.reverse();
+        (lens_min, cols)
+    })
 }
 
 /// [`sweep_simplices`] without the `n x n` bitsets: candidate sets are
@@ -255,36 +276,45 @@ pub(crate) fn sweep_simplices_lists<A: Adj>(
     d: usize,
     binom: &Binom,
     prev: &PivotMap,
-) -> Vec<u64> {
-    debug_assert!(d >= 2);
-    let mut st = ListAssembler {
-        adj,
-        binom,
-        prev,
-        r: 0,
-        levels: vec![Vec::new(); d - 1],
-        chosen: Vec::with_capacity(d),
-        sorted: Vec::with_capacity(d),
-        cols: Vec::new(),
-    };
-    for r in 0..e.len() {
-        let r32 = r as u32;
-        st.r = r32;
-        let lens = &mut st.levels[0];
-        lens.clear();
-        adj.for_common2(e.u[r], e.v[r], |x, ra, rb| {
-            if ra < r32 && rb < r32 {
-                lens.push(x);
+) -> Result<Vec<u64>, crate::Error> {
+    Ok({
+        debug_assert!(d >= 2);
+        let mut st = ListAssembler {
+            adj,
+            binom,
+            prev,
+            r: 0,
+            levels: crate::memory::filled(d - 1, Vec::new())?,
+            chosen: crate::memory::capacity(d)?,
+            sorted: crate::memory::capacity(d)?,
+            cols: Vec::new(),
+        };
+        for r in 0..e.len() {
+            let r32 = r as u32;
+            st.r = r32;
+            let lens = &mut st.levels[0];
+            lens.clear();
+            let mut failure = None;
+            adj.for_common2(e.u[r], e.v[r], |x, ra, rb| {
+                if ra < r32 && rb < r32 {
+                    if let Err(e) = crate::memory::push(lens, x) {
+                        failure = Some(e);
+                        return false;
+                    }
+                }
+                true
+            });
+            if let Some(e) = failure {
+                return Err(e);
             }
-            true
-        });
-        if !st.levels[0].is_empty() {
-            st.rec(0, d - 1);
+            if !st.levels[0].is_empty() {
+                st.rec(0, d - 1)?;
+            }
         }
-    }
-    let mut cols = st.cols;
-    cols.sort_unstable_by(|x, y| y.cmp(x));
-    cols
+        let mut cols = st.cols;
+        cols.sort_unstable_by(|x, y| y.cmp(x));
+        cols
+    })
 }
 
 struct ListAssembler<'a, A: Adj> {
@@ -300,7 +330,7 @@ struct ListAssembler<'a, A: Adj> {
 
 impl<A: Adj> ListAssembler<'_, A> {
     /// Same recursion as `Assembler::rec`, on sorted lists.
-    fn rec(&mut self, level: usize, need: usize) {
+    fn rec(&mut self, level: usize, need: usize) -> Result<(), crate::Error> {
         if need == 1 {
             let x = &self.levels[level];
             for (idx, &s1) in x.iter().enumerate() {
@@ -315,10 +345,10 @@ impl<A: Adj> ListAssembler<'_, A> {
                 self.sorted.extend(self.chosen.iter().rev());
                 let k = key(self.r, self.binom.colex(&self.sorted));
                 if !self.prev.contains(k) {
-                    self.cols.push(k);
+                    crate::memory::push(&mut self.cols, k)?;
                 }
             }
-            return;
+            return Ok(());
         }
         for i in 0..self.levels[level].len() {
             let s = self.levels[level][i];
@@ -330,14 +360,16 @@ impl<A: Adj> ListAssembler<'_, A> {
                     break;
                 }
                 if self.adj.rank(y, s) < self.r {
-                    next.push(y);
+                    crate::memory::push(next, y)?;
                 }
             }
             if !next.is_empty() {
                 self.chosen.push(s);
-                self.rec(level + 1, need - 1);
+                self.rec(level + 1, need - 1)?;
                 self.chosen.pop();
             }
         }
+
+        Ok(())
     }
 }

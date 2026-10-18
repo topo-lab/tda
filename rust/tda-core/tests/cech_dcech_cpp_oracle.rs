@@ -668,6 +668,7 @@ fn full_cech_complexes_are_the_cpp_bits() {
                 "end" => break,
                 "err" => {
                     let msg = match &got {
+                        Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
                         Err(Error::InvalidInput(m)) | Err(Error::TooLarge(m)) => m.clone(),
                         Ok(m) => panic!(
                             "{name}: Rust built {} simplices, the C++ refused: {}",
@@ -813,6 +814,7 @@ fn full_cech_matches_the_cgal_values() {
 #[test]
 fn full_cech_refusals() {
     let msg = |r: Result<SimplexMap, Error>| match r {
+        Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
         Err(Error::InvalidInput(m)) => format!("invalid {m}"),
         Err(Error::TooLarge(m)) => format!("large {m}"),
         Ok(m) => format!("ok {}", m.len()),
@@ -1148,6 +1150,7 @@ fn delaunay_cech_filtrations_are_the_cpp_bits() {
                 assert_eq!(g.merged_points.to_string(), rest[3], "{name}");
             }
             "err" => match got {
+                Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
                 Err(Error::InvalidInput(m)) => assert_eq!(m, f[5], "{name}"),
                 other => panic!("{name}: {other:?}, the C++ refused: {}", f[5]),
             },
@@ -1847,6 +1850,7 @@ fn print_dc_lines() {
                 g.repairs,
                 g.merged_points
             ),
+            Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
             Err(Error::InvalidInput(m)) => println!("dc {} {} {} err {m}", f[1], f[2], f[3]),
             Err(e) => panic!("{e:?}"),
         }

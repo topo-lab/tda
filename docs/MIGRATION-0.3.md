@@ -259,3 +259,13 @@ for Rust's single-vector address limit. `capacityEstimate` explains its own
 method. A buffer-only ceiling is not an estimate of a complete problem's
 capacity. For converted refusals the loaded instance remains usable. Other
 internal allocation failures can still abort; this is a partial migration.
+
+Rust bindings expose allocation metadata in `Failure::allocation`.
+Its static phase name and requested byte capacity are available even when
+no further Rust allocation succeeds. `Failure` implements `Display` without
+allocating the diagnostic string. Other refusal messages retain their existing
+`message` field.
+
+Native `alpha::faces::faces_from_cells` now returns `Result<(), Error>`, and
+`alpha::weighted::filtration_from_cells` returns `Result<Filtration, Error>`.
+A refused face-table allocation is an error; no completed filtration is returned.

@@ -479,9 +479,9 @@ fn higher_with<A: Adj, F: Field>(
     } = *job;
     let bits = e.n <= bitset_limit();
     let (lens_min, cols1) = if bits {
-        sweep::sweep_edges(e, is_mst)
+        sweep::sweep_edges(e, is_mst)?
     } else {
-        sweep::sweep_edges_lists(e, adj, is_mst)
+        sweep::sweep_edges_lists(e, adj, is_mst)?
     };
     let ctx = Ctx {
         adj,
@@ -495,15 +495,15 @@ fn higher_with<A: Adj, F: Field>(
     for (d, &wanted) in want.iter().enumerate().skip(1) {
         let cols = match &prev {
             None => cols1.take().unwrap_or_default(),
-            Some(prev) if bits => sweep::sweep_simplices(e, d, binom, prev),
-            Some(prev) => sweep::sweep_simplices_lists(e, adj, d, binom, prev),
+            Some(prev) if bits => sweep::sweep_simplices(e, d, binom, prev)?,
+            Some(prev) => sweep::sweep_simplices_lists(e, adj, d, binom, prev)?,
         };
         let mut rec = Record::new(
             true,
             wanted && kind == RepresentativeKind::Cocycles,
             wanted && kind == RepresentativeKind::Cycles,
         );
-        let pivots = reduce::reduce(&ctx, f, d, &cols, entry_limit::<F>(), out, &mut rec)
+        let pivots = reduce::reduce(&ctx, f, d, &cols, entry_limit::<F>(), out, &mut rec)?
             .ok_or_else(|| too_large(d, "cohomology reduction"))?;
         for (i, &(pair, start)) in rec.items.iter().enumerate() {
             let end = rec
@@ -543,7 +543,7 @@ pub(crate) fn run(
     let is_mst = h0(&edges, &mut pairs, kind, want[0], opts.modulus, &mut reps);
     if opts.max_dim > 0 && edges.len() > 0 {
         let n = edges.n;
-        let binom = Binom::new(n, opts.max_dim + 2);
+        let binom = Binom::try_new(n, opts.max_dim + 2)?;
         if edges.len() >= NONE as usize {
             return Err(Error::TooLarge(format!("{} edges", edges.len())));
         }
@@ -553,7 +553,7 @@ pub(crate) fn run(
                 opts.max_dim
             )));
         }
-        let z = Zp::new(opts.modulus);
+        let z = Zp::try_new(opts.modulus)?;
         let higher = |e: &Edges, is_mst: &[bool], out: &mut Vec<Pair>, r: &mut Builder| {
             let job = Job {
                 e,
@@ -595,9 +595,9 @@ pub(crate) fn run(
                 pairs.truncate(h0_pairs);
                 reps.rollback(h0_reps);
                 let c = if use_dense(&edges) {
-                    collapse::collapse(&edges, &DenseAdj::new(&edges)?)
+                    collapse::collapse(&edges, &DenseAdj::new(&edges)?)?
                 } else {
-                    collapse::collapse(&edges, &SparseAdj::new(&edges)?)
+                    collapse::collapse(&edges, &SparseAdj::new(&edges)?)?
                 };
                 let mst = super::try_h0(&c, &mut Vec::new())?;
                 higher(&c, &mst, &mut pairs, &mut reps)?;

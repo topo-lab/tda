@@ -58,3 +58,14 @@ test('a refused array constructor inside a Rust object result unwinds normally',
   assert.ok(api.ripsComplex(points, {maxEdgeLength:1,maxSimplexDim:0}).vertices.length);
   api.unload();
 });
+
+import {exerciseInputCopies} from './input-copy-contract.mjs';
+
+test('every array-taking main wasm binding refuses an oversized input copy and recovers',async()=>{
+ const {__tda_create}=await import('../dist/pkg/tda_wasm.js');
+ const factory=__tda_create();
+ const result=await WebAssembly.instantiate(smallMemory(bytes),factory.imports());
+ factory.finalize(result.instance,result.module);
+ const count=exerciseInputCopies(assert,factory.exports,()=>assert.equal(factory.exports.cubicalPersistenceFlat(Uint32Array.of(1,1),Float64Array.of(0),2).length,3));
+ assert.equal(count,41);
+});

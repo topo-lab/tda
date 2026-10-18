@@ -225,6 +225,7 @@ fn refusals_come_in_the_entry_points_order() {
     let mut r = Rng::new(5);
     let p = r.cloud(12);
     let msg = |res: Result<KFoldCover, Error>| match res.unwrap_err() {
+        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
         Error::InvalidInput(m) => m,
         Error::TooLarge(m) => format!("too large: {m}"),
     };
@@ -708,6 +709,7 @@ fn clouds_beyond_the_exact_range_are_refused_up_front() {
         1.0,
     ];
     let refused = |r: Result<KFoldCover, Error>| match r {
+        Err(Error::Allocation(a)) => panic!("unexpected allocation failure: {a:?}"),
         Err(Error::InvalidInput(m)) => m.starts_with(
             "kfold_cover_complex_3d: input outside the range of the exact predicates: the \
              coordinates' lowest set bit",

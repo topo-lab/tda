@@ -229,7 +229,7 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
     let n = edges.n;
     // Keys hold the max-edge rank in 32 bits and colex(S) in 32 bits; the
     // largest S is that of a (max_dim + 1)-simplex: C(n, max_dim) values.
-    let binom = Binom::new(n, opts.max_dim + 2);
+    let binom = Binom::try_new(n, opts.max_dim + 2)?;
     if edges.len() >= NONE_RANK as usize {
         return Err(Error::TooLarge(format!("{} edges", edges.len())));
     }
@@ -258,20 +258,22 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
             usize::MAX
         };
         if higher(&edges, &is_mst, &binom, opts, limit, &mut higher_pairs)? {
-            out.append(&mut higher_pairs);
+            crate::memory::extend(&mut out, &higher_pairs)?;
+            higher_pairs.clear();
             return Ok(out);
         }
         higher_pairs.clear();
     }
     let c = if use_dense(&edges) {
-        collapse::collapse(&edges, &DenseAdj::new(&edges)?)
+        collapse::collapse(&edges, &DenseAdj::new(&edges)?)?
     } else {
-        collapse::collapse(&edges, &SparseAdj::new(&edges)?)
+        collapse::collapse(&edges, &SparseAdj::new(&edges)?)?
     };
     let mst = try_h0(&c, &mut Vec::new())?;
     let done = higher(&c, &mst, &binom, opts, usize::MAX, &mut higher_pairs)?;
     debug_assert!(done);
-    out.append(&mut higher_pairs);
+    crate::memory::extend(&mut out, &higher_pairs)?;
+    higher_pairs.clear();
     Ok(out)
 }
 
@@ -358,18 +360,18 @@ fn higher(
     limit: usize,
     out: &mut Vec<Pair>,
 ) -> Result<bool, Error> {
-    Ok(match (opts.modulus == 2, use_dense(e)) {
+    match (opts.modulus == 2, use_dense(e)) {
         (true, true) => higher_with(&DenseAdj::new(e)?, e, is_mst, binom, opts, &Z2, limit, out),
         (true, false) => higher_with(&SparseAdj::new(e)?, e, is_mst, binom, opts, &Z2, limit, out),
         (false, dense) => {
-            let f = Zp::new(opts.modulus);
+            let f = Zp::try_new(opts.modulus)?;
             if dense {
                 higher_with(&DenseAdj::new(e)?, e, is_mst, binom, opts, &f, limit, out)
             } else {
                 higher_with(&SparseAdj::new(e)?, e, is_mst, binom, opts, &f, limit, out)
             }
         }
-    })
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -382,50 +384,54 @@ fn higher_with<A: Adj, F: Field>(
     f: &F,
     limit: usize,
     out: &mut Vec<Pair>,
-) -> bool {
-    let bits = e.n <= bitset_limit();
-    let (lens_min, cols1) = if bits {
-        sweep::sweep_edges(e, is_mst)
-    } else {
-        sweep::sweep_edges_lists(e, adj, is_mst)
-    };
-    let ctx = Ctx {
-        adj,
-        e,
-        binom,
-        lens_min: &lens_min,
-    };
-    let Some(mut prev) = reduce::reduce(
-        &ctx,
-        f,
-        1,
-        &cols1,
-        limit,
-        out,
-        &mut Record::new(false, false, false),
-    ) else {
-        return false;
-    };
-    for d in 2..=opts.max_dim {
-        let cols = if bits {
-            sweep::sweep_simplices(e, d, binom, &prev)
+) -> Result<bool, crate::Error> {
+    Ok({
+        let bits = e.n <= bitset_limit();
+        let (lens_min, cols1) = if bits {
+            sweep::sweep_edges(e, is_mst)?
         } else {
-            sweep::sweep_simplices_lists(e, adj, d, binom, &prev)
+            sweep::sweep_edges_lists(e, adj, is_mst)?
         };
-        let Some(p) = reduce::reduce(
+        let ctx = Ctx {
+            adj,
+            e,
+            binom,
+            lens_min: &lens_min,
+        };
+        let Some(mut prev) = reduce::reduce(
             &ctx,
             f,
-            d,
-            &cols,
+            1,
+            &cols1,
             limit,
             out,
             &mut Record::new(false, false, false),
-        ) else {
-            return false;
+        )?
+        else {
+            return Ok(false);
         };
-        prev = p;
-    }
-    true
+        for d in 2..=opts.max_dim {
+            let cols = if bits {
+                sweep::sweep_simplices(e, d, binom, &prev)?
+            } else {
+                sweep::sweep_simplices_lists(e, adj, d, binom, &prev)?
+            };
+            let Some(p) = reduce::reduce(
+                &ctx,
+                f,
+                d,
+                &cols,
+                limit,
+                out,
+                &mut Record::new(false, false, false),
+            )?
+            else {
+                return Ok(false);
+            };
+            prev = p;
+        }
+        true
+    })
 }
 
 #[cfg(test)]

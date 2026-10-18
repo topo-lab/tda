@@ -223,6 +223,7 @@ dependencies = [
 name = "tda-core"
 version = "0.1.0"
 dependencies = [
+ "fallible-vec",
  "libm",
  "musl-math",
  "num-bigint",

@@ -251,7 +251,7 @@ fn check_recorded(tag: &str, name: &str, coords: &[f64]) -> usize {
         (hex64(rec[2]), hex64(rec[3])),
         "{name}: the triangulation stage"
     );
-    let f = filtration_from_cells(coords, cells);
+    let f = filtration_from_cells(coords, cells).unwrap();
     assert_eq!(
         (filtration_digest(&f), simplex_count(&f)),
         (hex64(filt[2]), filt[3].parse().unwrap()),
@@ -270,7 +270,7 @@ fn check_recorded(tag: &str, name: &str, coords: &[f64]) -> usize {
 /// triangulation for exact duplicates.
 fn filtration_for(input: &Input) -> Filtration {
     if input.kind == Kind::Duplicates {
-        filtration_from_cells(&input.coords, duplicate_cells(&input.coords))
+        filtration_from_cells(&input.coords, duplicate_cells(&input.coords)).unwrap()
     } else {
         weighted_alpha_filtration(&input.coords).unwrap()
     }
@@ -301,7 +301,7 @@ fn fast_inputs_reproduce_the_recorded_cpp() {
                 "{}: shared cells",
                 input.name
             );
-            let f = filtration_from_cells(&input.coords, shared);
+            let f = filtration_from_cells(&input.coords, shared).unwrap();
             let rec = &m[&("shared", input.name)][0];
             assert_eq!(
                 (filtration_digest(&f), simplex_count(&f)),
@@ -948,7 +948,7 @@ fn print_alpha_lines() {
             let shared = duplicate_cells(&input.coords);
             let (raw, sorted) = cells_digests(&shared);
             println!("scells\t{}\t{raw:016x}\t{sorted:016x}", input.name);
-            let f = filtration_from_cells(&input.coords, shared);
+            let f = filtration_from_cells(&input.coords, shared).unwrap();
             println!(
                 "shared\t{}\t{:016x}\t{}",
                 input.name,

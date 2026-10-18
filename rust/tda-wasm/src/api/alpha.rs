@@ -15,6 +15,7 @@ use tda_core::Error;
 /// `Error` (status 2).
 fn verbatim(e: Error) -> Failure {
     match e {
+        e @ Error::Allocation(_) => super::status(e),
         Error::InvalidInput(m) => Failure::range(m),
         Error::TooLarge(m) => Failure::error(m),
     }
@@ -38,7 +39,7 @@ fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
     } else {
         Some(diagram_values(
             &b.persistence(coeff_field).map_err(payload)?,
-        ))
+        )?)
     };
     Ok(Pipeline {
         simplices: with_simplices.then(|| simplices(&b)),

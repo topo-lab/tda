@@ -41,6 +41,8 @@ use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, 
 /// A refusal of the ellipsoid builders: the C++ engine's message, verbatim.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
+    /// Allocation metadata, constructed without allocating an error string.
+    Allocation(crate::AllocationFailure),
     /// An argument the builder refuses (the C++ threw
     /// `std::invalid_argument`; a `RangeError` in JavaScript).
     Invalid(String),
@@ -56,6 +58,7 @@ impl Error {
     /// The message.
     pub fn message(&self) -> &str {
         match self {
+            Error::Allocation(_) => "allocation failed",
             Error::Invalid(m) | Error::Failed(m) | Error::TooLarge(m) => m,
         }
     }
@@ -63,7 +66,10 @@ impl Error {
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.message())
+        match self {
+            Error::Allocation(a) => core::fmt::Display::fmt(&crate::Error::Allocation(*a), f),
+            _ => f.write_str(self.message()),
+        }
     }
 }
 
@@ -75,6 +81,7 @@ impl From<crate::Error> for Error {
     /// builders make their own).
     fn from(e: crate::Error) -> Self {
         match e {
+            crate::Error::Allocation(a) => Error::Allocation(a),
             crate::Error::InvalidInput(_) => Error::Invalid(e.to_string()),
             crate::Error::TooLarge(_) => Error::TooLarge(e.to_string()),
         }

@@ -4,7 +4,7 @@
 use std::hint::black_box;
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime};
-use tda_core::Error;
+use tda_core::{AllocationFailure, Error};
 // The module below reads `crate::geometry::exact_int` (its integer fallback).
 #[allow(unused_imports)]
 use tda_core::geometry;

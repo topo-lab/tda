@@ -13,6 +13,7 @@ use tda_core::ellipsoid::{self, Error};
 /// a `RangeError`, a failed fit or a size limit an `Error`.
 fn failure(e: Error) -> Failure {
     match e {
+        Error::Allocation(a) => super::status(tda_core::Error::Allocation(a)),
         Error::Invalid(m) => Failure::range(m),
         Error::Failed(m) | Error::TooLarge(m) => Failure::error(m),
     }

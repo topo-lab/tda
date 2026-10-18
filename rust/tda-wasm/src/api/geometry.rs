@@ -14,6 +14,7 @@ use tda_core::Error;
 /// message alone (a `RangeError`), a size limit with its prefix (an `Error`).
 fn verbatim(e: Error) -> Failure {
     match e {
+        e @ Error::Allocation(_) => super::status(e),
         Error::InvalidInput(m) => Failure::range(m),
         e @ Error::TooLarge(_) => Failure::error(e.to_string()),
     }

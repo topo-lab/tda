@@ -13,8 +13,8 @@ pub fn cech_complex_flat(
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
     g::cech_complex(points, dimension, max_radius, max_simplex_dimension)
-        .map(simplices)
         .map_err(throw)
+        .and_then(simplices)
 }
 
 /// `{ simplices?, pairs }` or `{ simplices?, empty: true }`, as the glue's
@@ -38,7 +38,7 @@ pub fn cech_pipeline(
         with_simplices.is_truthy(),
     )
     .map_err(throw)?;
-    Ok(pipeline(Vec::new(), p))
+    pipeline(Vec::new(), p)
 }
 
 #[wasm_bindgen(js_name = euclideanWitnessComplexFlat)]
@@ -56,8 +56,8 @@ pub fn euclidean_witness_complex_flat(
         max_alpha_square,
         max_simplex_dimension,
     )
-    .map(simplices)
     .map_err(throw)
+    .and_then(simplices)
 }
 
 #[wasm_bindgen(js_name = coupledAlphaComplex2DFlat)]
@@ -73,6 +73,6 @@ pub fn coupled_alpha_complex_2d_flat(
         max_squared_radius,
         max_simplex_dimension,
     )
-    .map(simplices)
     .map_err(throw)
+    .and_then(simplices)
 }

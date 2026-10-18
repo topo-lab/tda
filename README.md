@@ -84,7 +84,7 @@ npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
 npm test
 ```
 
-This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.5 MB,
+This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.6 MB,
 and its wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
 [WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
 and the TypeScript API into `dist/`.
@@ -3103,6 +3103,7 @@ tda-wasm/
 ├── src/
 │   ├── index.ts                   # @topolab/tda-wasm: the public entry point
 │   ├── load.ts                    # load, unload, isLoaded, version; calls into the module
+│   ├── memory.ts # capacity-error interfaces
 │   ├── source.ts                  # what load() accepts, compiled to a WebAssembly.Module
 │   ├── check.ts                   # argument checks (TypeError, RangeError)
 │   ├── types.ts                   # Complex, Diagram, Grid, Scale, …
@@ -3120,6 +3121,7 @@ tda-wasm/
 │   ├── ladder/                    # the ladder engine (wasm-bindgen)
 │   └── *.js, *.d.ts               # the compiled TypeScript API
 ├── rust/
+│   ├── fallible-vec/              # isolated fallible working-vector push
 │   ├── tda-core/                  # the Rust engines
 │   ├── tda-wasm/                  # the module's bindings (wasm-bindgen)
 │   ├── ot-diagram/                # ot-wasm's diagram distances, copied verbatim
@@ -3210,7 +3212,7 @@ These estimates concern wasm memory, not the JavaScript heap or available host R
 Use fewer points, samples or cells, or lower the filtration threshold or
 dimension. A native Rust build has no wasm32 address-space limit, but can
 still fail an allocation. The new fallible reservations return a Rust error
-on that failure. Error construction still needs a small amount of memory.
+on that failure. Constructing Rust allocation metadata requires no diagnostic string; the JavaScript error and message still need host memory.
 An OS kill or a JavaScript engine terminating the host process is not a
 catchable package error.
 
@@ -3221,8 +3223,10 @@ package-wide no-crash guarantee.
 
 Converted paths: numerical input copies in the main module's generated
 wasm-bindgen glue; returned-vector copies in that glue; Rips edge building,
-radix scratch, H0 and adjacency construction; the 2D cubical sweeps and
-sort; and triangulation preparation, initial storage, cavity growth and
-face-pairing tables. Other Rips reduction buffers, alpha/Čech/k-fold result
-builders, 3D cubical reduction, witness, representations, Mapper, ladder,
-and JavaScript array conversion/materialization still need a complete audit.
+radix scratch, H0, adjacency, column assembly, collapse and the plain
+cohomology reducer; 2D cubical sweeps and the 3D cubical H1 reduction;
+triangulation preparation, initial storage, cavity growth and face-pairing
+tables; triangulation face sorting and facet tables; native diagram packing; and typed-array constructors in main-module
+Rust result objects. Rips representative builders, alpha/Čech/k-fold result
+builders, witness, representations, Mapper, ladder, and JavaScript array
+conversion/materialization still need a complete audit.

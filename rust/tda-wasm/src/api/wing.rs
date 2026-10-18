@@ -13,6 +13,7 @@ use tda_core::Error;
 /// size limit with the core's prefix (an `Error`).
 fn failure(e: Error) -> Failure {
     match e {
+        e @ Error::Allocation(_) => super::status(e),
         Error::InvalidInput(m) => Failure::range(m),
         e @ Error::TooLarge(_) => status(e),
     }

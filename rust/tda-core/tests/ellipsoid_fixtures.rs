@@ -53,6 +53,7 @@ fn assert_refusal(e: &Error, case: &Case) {
         .as_ref()
         .unwrap_or_else(|| panic!("{}: unexpected refusal {e}", case.name));
     let kind = match e {
+        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
         Error::Invalid(_) => "RangeError",
         Error::Failed(_) | Error::TooLarge(_) => "Error",
     };

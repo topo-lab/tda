@@ -179,6 +179,7 @@ pub fn order_digest(o: &FiltrationOrder) -> u64 {
 
 pub fn message(e: &Error) -> &str {
     match e {
+        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
         Error::InvalidInput(m) | Error::TooLarge(m) => m,
     }
 }

@@ -629,7 +629,7 @@ These estimates concern wasm memory, not the JavaScript heap or available host R
 Use fewer points, samples or cells, or lower the filtration threshold or
 dimension. A native Rust build has no wasm32 address-space limit, but can
 still fail an allocation. The new fallible reservations return a Rust error
-on that failure. Error construction still needs a small amount of memory.
+on that failure. Constructing Rust allocation metadata requires no diagnostic string; the JavaScript error and message still need host memory.
 An OS kill or a JavaScript engine terminating the host process is not a
 catchable package error.
 
@@ -640,8 +640,10 @@ package-wide no-crash guarantee.
 
 Converted paths: numerical input copies in the main module's generated
 wasm-bindgen glue; returned-vector copies in that glue; Rips edge building,
-radix scratch, H0 and adjacency construction; the 2D cubical sweeps and
-sort; and triangulation preparation, initial storage, cavity growth and
-face-pairing tables. Other Rips reduction buffers, alpha/Čech/k-fold result
-builders, 3D cubical reduction, witness, representations, Mapper, ladder,
-and JavaScript array conversion/materialization still need a complete audit.
+radix scratch, H0, adjacency, column assembly, collapse and the plain
+cohomology reducer; 2D cubical sweeps and the 3D cubical H1 reduction;
+triangulation preparation, initial storage, cavity growth and face-pairing
+tables; triangulation face sorting and facet tables; native diagram packing; and typed-array constructors in main-module
+Rust result objects. Rips representative builders, alpha/Čech/k-fold result
+builders, witness, representations, Mapper, ladder, and JavaScript array
+conversion/materialization still need a complete audit.

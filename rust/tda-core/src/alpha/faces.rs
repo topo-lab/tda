@@ -42,8 +42,8 @@ fn sort_unique_rows(
     row: impl Fn(usize, &mut [u32; 4]),
     unique: &mut Vec<u32>,
     index_of: &mut Vec<u32>,
-) {
-    let mut start = vec![0u32; n + 1];
+) -> Result<(), crate::Error> {
+    let mut start = crate::memory::filled(n + 1, 0u32)?;
     let mut v = [0u32; 4];
     for r in 0..count {
         row(r, &mut v);
@@ -52,9 +52,9 @@ fn sort_unique_rows(
     for a in 0..n {
         start[a + 1] += start[a];
     }
-    let mut rows = vec![SortRow::default(); count];
+    let mut rows = crate::memory::filled(count, SortRow::default())?;
     {
-        let mut at: Vec<u32> = start[..n].to_vec();
+        let mut at: Vec<u32> = crate::memory::copy(&start[..n])?;
         for r in 0..count {
             row(r, &mut v);
             let mut s = SortRow {
@@ -77,9 +77,14 @@ fn sort_unique_rows(
         }
     }
     index_of.clear();
+    index_of
+        .try_reserve_exact(count)
+        .map_err(|_| crate::memory::failure::<u32>(count))?;
     index_of.resize(count, 0);
     unique.clear();
-    unique.reserve(count * width);
+    unique
+        .try_reserve_exact(count.saturating_mul(width))
+        .map_err(|_| crate::memory::failure::<u32>(count.saturating_mul(width)))?;
     let mut distinct = 0u32;
     for a in 0..n {
         let bucket = &mut rows[start[a] as usize..start[a + 1] as usize];
@@ -104,6 +109,7 @@ fn sort_unique_rows(
             index_of[it.tag as usize] = distinct - 1;
         }
     }
+    Ok(())
 }
 
 /// The simplices of a triangulation of rank >= 1 on points `0..n`, without
@@ -114,7 +120,7 @@ fn sort_unique_rows(
 ///
 /// Consumes `tri.cells` (sorted in place, then dropped), so the cells are
 /// not copied.
-pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
+pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) -> Result<(), crate::Error> {
     let top = tri.rank as usize;
     f.dimension = tri.rank as i32;
 
@@ -134,7 +140,7 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
             |r, out| out[..m].copy_from_slice(&cells[r * m..r * m + m]),
             &mut f.simplices[top],
             &mut unused,
-        );
+        )?;
     }
 
     // Facets, dimension by dimension, down to the edges.
@@ -158,20 +164,22 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
             },
             &mut lower[d - 1],
             &mut f.facets[d],
-        );
+        )?;
     }
 
     // Vertices: every non-hidden point and every edge endpoint.
-    let mut present: Vec<bool> = tri.hidden.iter().map(|&h| !h).collect();
+    let mut present: Vec<bool> = crate::memory::collect(tri.hidden.iter().map(|&h| !h), n)?;
     present.resize(n, false);
     let (vertices, upper) = f.simplices.split_at_mut(1);
     let (vertices, edges) = (&mut vertices[0], &upper[0]);
     for &v in edges.iter() {
         present[v as usize] = true;
     }
-    let mut vertex_index = vec![0u32; n];
+    let mut vertex_index = crate::memory::filled(n, 0u32)?;
     vertices.clear();
-    vertices.reserve(n);
+    vertices
+        .try_reserve_exact(n)
+        .map_err(|_| crate::memory::failure::<u32>(n))?;
     for v in 0..n {
         if !present[v] {
             continue;
@@ -181,9 +189,13 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
     }
     let facets = &mut f.facets[1];
     facets.clear();
+    facets
+        .try_reserve_exact(edges.len())
+        .map_err(|_| crate::memory::failure::<u32>(edges.len()))?;
     facets.resize(edges.len(), 0);
     for e in 0..edges.len() / 2 {
         facets[2 * e] = vertex_index[edges[2 * e + 1] as usize]; // omits the 1st
         facets[2 * e + 1] = vertex_index[edges[2 * e] as usize]; // omits the 2nd
     }
+    Ok(())
 }

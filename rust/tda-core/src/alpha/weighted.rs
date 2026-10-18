@@ -246,7 +246,7 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
         return Ok(out);
     }
 
-    out.hidden = vec![false; n];
+    out.hidden = crate::memory::filled(n, false)?;
     match frame.rank {
         3 => {
             let rt = regular_triangulation_3d(
@@ -265,7 +265,9 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
                 ));
             }
             out.hidden = rt.hidden;
-            out.cells.reserve(4 * rt.tets.len());
+            out.cells
+                .try_reserve_exact(4 * rt.tets.len())
+                .map_err(|_| crate::memory::failure::<u32>(4 * rt.tets.len()))?;
             for t in &rt.tets {
                 out.cells.extend_from_slice(t);
             }
@@ -279,14 +281,16 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
                 },
             )?;
             out.hidden = rt.hidden;
-            out.cells.reserve(3 * rt.tris.len());
+            out.cells
+                .try_reserve_exact(3 * rt.tris.len())
+                .map_err(|_| crate::memory::failure::<u32>(3 * rt.tris.len()))?;
             for t in &rt.tris {
                 out.cells.extend_from_slice(t);
             }
         }
         _ => {
             let hull = regular_1d(coords, frame.axes[0]);
-            let mut on_hull = vec![false; n];
+            let mut on_hull = crate::memory::filled(n, false)?;
             for &i in &hull {
                 on_hull[i as usize] = true;
             }
@@ -313,17 +317,17 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
+pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Result<Filtration, Error> {
     let mut f = Filtration::default();
     let n = coords.len() / 4;
     if tri.rank == 0 {
         f.dimension = 0;
-        f.simplices[0] = vec![tri.best];
-        f.values[0] = vec![-coords[4 * tri.best as usize + 3]];
-        return f;
+        f.simplices[0] = crate::memory::filled(1, tri.best)?;
+        f.values[0] = crate::memory::filled(1, -coords[4 * tri.best as usize + 3])?;
+        return Ok(f);
     }
     let top = tri.rank as usize;
-    faces_from_cells(n, &mut tri, &mut f);
+    faces_from_cells(n, &mut tri, &mut f)?;
 
     // When simplices are left out, again on what is left, so that no value
     // depends on a simplex left out (it could have attached a face that
@@ -331,7 +335,7 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     if sweep_and_repair(&mut f, coords, top) && leave_out_non_nerve(&mut f, coords, top) {
         sweep_and_repair(&mut f, coords, top);
     }
-    f
+    Ok(f)
 }
 
 /// The sweep, then the ascending repair (rounding-safe monotonicity).
@@ -547,5 +551,5 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
-    Ok(filtration_from_cells(coords, alpha_cells(coords)?))
+    filtration_from_cells(coords, alpha_cells(coords)?)
 }

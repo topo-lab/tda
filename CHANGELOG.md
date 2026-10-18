@@ -4,6 +4,14 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Return allocation errors from the plain Rips sweep, collapse and reduction,
+  the 3D cubical reducer, alpha face tables and native diagram packing. Construct allocation
+  metadata without formatting a Rust string. Catch typed-array constructors
+  inside Rust result objects. Test every array-taking main wasm binding at
+  its input-copy boundary and refuse each allocation of native Rips and cubical
+  fixtures. Other internal allocation paths remain under audit.
+
+
 - Add partial recoverable allocation handling with `RangeError`,
   `code: 'TOO_LARGE'`, requested bytes, input/parameter details, declared wasm
   limits and explicitly labelled capacity estimates. Converted failures keep

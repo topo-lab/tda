@@ -388,3 +388,8 @@ representable for a homogeneous scaling comparison to describe the same input.
 The allocation changes do not change accepted numerical results or tolerances.
 Handled capacity refusals may occur before a computation. See the README's
 allocation-refusal section for the converted paths and remaining abort risks.
+
+Converted allocation paths preserve the numerical operation order and return
+an allocation error instead of a partial result. The new allocation tests do
+not change any numerical fixture values. This is not a claim that every
+allocation in every engine has been converted.

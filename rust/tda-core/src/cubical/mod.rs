@@ -386,8 +386,8 @@ pub fn cubical_2d(
     Ok(out)
 }
 
-fn offsets_3d(w2: isize, h2: isize, all: bool) -> Vec<isize> {
-    let mut v = Vec::new();
+fn offsets_3d(w2: isize, h2: isize, all: bool) -> Result<Vec<isize>, Error> {
+    let mut v = with_capacity(if all { 26 } else { 6 })?;
     for dz in -1isize..=1 {
         for dy in -1isize..=1 {
             for dx in -1isize..=1 {
@@ -399,7 +399,7 @@ fn offsets_3d(w2: isize, h2: isize, all: bool) -> Vec<isize> {
             }
         }
     }
-    v
+    Ok(v)
 }
 
 /// Persistence of a 3D volume, T-construction (values on voxels, x
@@ -425,7 +425,7 @@ pub fn cubical_3d(
         [width, height, depth],
         modulus,
         &mut out,
-    );
-    sweep_down(&s, &offsets_3d(w2, h2, false), 2, &mut out)?;
+    )?;
+    sweep_down(&s, &offsets_3d(w2, h2, false)?, 2, &mut out)?;
     Ok(out)
 }

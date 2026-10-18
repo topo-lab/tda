@@ -195,21 +195,37 @@ pub(crate) fn try_edges_from_points(
     };
     let mut keys = Vec::new();
     let mut packed = Vec::new();
-    let mut push = |u: usize, v: usize| -> Result<(), Error> {
+    let mut failure = None;
+    let mut push = |u: usize, v: usize| -> bool {
         // v < u: the point with the smaller index is GUDHI's first operand.
         let d = euclidean(point(points, dim, v), point(points, dim, u));
         if d <= cutoff {
-            crate::memory::push(&mut keys, f64_key(d))?;
-            crate::memory::push(&mut packed, ((u as u64) << 32) | v as u64)?;
-        }
-        Ok(())
-    };
-    if !grid_pairs(points, dim, n, cutoff, &mut push)? {
-        for u in 1..n {
-            for v in 0..u {
-                push(u, v)?;
+            let result = crate::memory::push_named(&mut keys, f64_key(d), "rips-edge-lengths")
+                .and_then(|()| {
+                    crate::memory::push_named(
+                        &mut packed,
+                        ((u as u64) << 32) | v as u64,
+                        "rips-edge-indices",
+                    )
+                });
+            if let Err(e) = result {
+                failure = Some(e);
+                return false;
             }
         }
+        true
+    };
+    if !grid_pairs(points, dim, n, cutoff, &mut push)? {
+        'all: for u in 1..n {
+            for v in 0..u {
+                if !push(u, v) {
+                    break 'all;
+                }
+            }
+        }
+    }
+    if let Some(e) = failure {
+        return Err(e);
     }
     Ok((finish(n, keys, packed)?, cutoff))
 }
@@ -226,7 +242,7 @@ pub(crate) fn grid_pairs(
     dim: usize,
     n: usize,
     cutoff: f64,
-    f: &mut impl FnMut(usize, usize) -> Result<(), Error>,
+    f: &mut impl FnMut(usize, usize) -> bool,
 ) -> Result<bool, Error> {
     if dim > 3 || n < 64 || !cutoff.is_finite() || cutoff <= 0.0 {
         return Ok(false);
@@ -299,8 +315,8 @@ pub(crate) fn grid_pairs(
                 for x in x0..=x1 {
                     let l = lin([x, y, z]);
                     for &v in &members[start[l] as usize..start[l + 1] as usize] {
-                        if (v as usize) < u {
-                            f(u, v as usize)?;
+                        if (v as usize) < u && !f(u, v as usize) {
+                            return Ok(true);
                         }
                     }
                 }

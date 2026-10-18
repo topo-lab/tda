@@ -71,19 +71,23 @@ fn native_binding_preparation_returns_a_capacity_error_without_allocating_its_me
 
 #[test]
 fn rips_binding_returns_an_error_at_each_allocation_including_result_packing() {
-    let _guard=TEST_LOCK.lock().unwrap();
-    let points:Vec<f64>=(0..45).map(|i|((i*17)%47) as f64/47.0).collect();
-    let solve=||tda_wasm::api::rips_persistence(&points,3,1,f64::INFINITY,2);
-    ALLOCATION_STEP.with(|s|s.set((0,usize::MAX)));
-    let baseline=solve();
-    let count=ALLOCATION_STEP.with(|s|{let(n,_)=s.get();s.set((0,0));n});
+    let _guard = TEST_LOCK.lock().unwrap();
+    let points: Vec<f64> = (0..45).map(|i| ((i * 17) % 47) as f64 / 47.0).collect();
+    let solve = || tda_wasm::api::rips_persistence(&points, 3, 1, f64::INFINITY, 2);
+    ALLOCATION_STEP.with(|s| s.set((0, usize::MAX)));
+    let baseline = solve();
+    let count = ALLOCATION_STEP.with(|s| {
+        let (n, _) = s.get();
+        s.set((0, 0));
+        n
+    });
     assert!(baseline.is_ok());
     for fail in 1..=count {
-       eprintln!("binding: refusing allocation {fail}/{count}");
-       ALLOCATION_STEP.with(|s|s.set((0,fail)));
-       let result=solve();
-       ALLOCATION_STEP.with(|s|s.set((0,0)));
-       assert!(result.err().unwrap().allocation.is_some());
-       assert!(solve().is_ok());
+        eprintln!("binding: refusing allocation {fail}/{count}");
+        ALLOCATION_STEP.with(|s| s.set((0, fail)));
+        let result = solve();
+        ALLOCATION_STEP.with(|s| s.set((0, 0)));
+        assert!(result.err().unwrap().allocation.is_some());
+        assert!(solve().is_ok());
     }
 }

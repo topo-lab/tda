@@ -51,6 +51,7 @@ fn num(s: &str) -> f64 {
 
 fn kind(e: &Error) -> &'static str {
     match e {
+        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
         Error::Invalid(_) => "invalid",
         Error::Failed(_) => "failed",
         Error::TooLarge(_) => "toolarge",

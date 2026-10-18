@@ -38,6 +38,7 @@ fn numbers(s: &str) -> Vec<f64> {
 /// `invalid_argument`, 3 `runtime_error`.
 fn refusal(e: &Error) -> (u32, String) {
     match e {
+        Error::Allocation(a) => panic!("unexpected allocation failure: {a:?}"),
         Error::Invalid(m) => (1, m.clone()),
         Error::Failed(m) => (3, m.clone()),
         Error::TooLarge(m) => (2, m.clone()),
