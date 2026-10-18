@@ -2,7 +2,11 @@
 
 Messages report committed WebAssembly pages, including allocator free space.
 They do not call that live memory usage. Exact bytes stay in `requestedBytes`,
-`committedBytes`, `limitBytes` and `allocationLimitBytes`; `inUseBytes` is null.
+`committedBytes`, `limitBytes`, `declaredMaxBytes` and `allocationLimitBytes`;
+`inUseBytes` is null. In TDA, `declaredMaxBytes` is the 4 GiB module maximum.
+A recorded allocation refusal whose request fits the remaining declared space
+uses the reached memory size as `limitBytes`; this is an observed retry budget,
+not a permanent host ceiling.
 
 Stage telemetry is allocation-free: a relaxed atomic store to one shared phase
 word at large-stage entry. On the supported unshared wasm target this is a plain
@@ -21,7 +25,9 @@ why one was omitted. Per-buffer `capacityEstimate.maximumElements` is a ceiling
 for that buffer alone. The older equal-pairwise `maximumEqualSamples` field keeps
 its distinct 75%-headroom model; the whole-input estimate below uses 50%.
 
-Let H = module maximum minus initial committed bytes and B = H/2. Invert the
+Let H = `limitBytes` minus initial committed bytes and B = H/2.
+Thus a host that refuses growth below the declaration uses reached pages,
+including in the separate 75%-headroom pairwise model. Invert the
 working-set model below by binary search. Also scale the failing size N by
 `min(1, (B/(committedBytes+requestedBytes))^(1/g),
 (allocationLimitBytes/requestedBytes)^(1/g))`, where g is the characteristic
@@ -51,7 +57,9 @@ is reported. No empirically unmeasured case is called a report-42 result.
 | `persistenceLandscape` | Fixed pairs and first/last levels: 8G*(last-first+1+2min(last,16)+8)+64*pairElements. Vary grid points G, g=1. | Not measured. |
 | `persistenceImage` | Fixed pairs and pixel aspect ratio: 32*pixels+64*pairElements. g=1 in pixels. | Not measured. |
 
-References are the largest successful **doubling-ladder** inputs, with a 60 s
+The 2 GiB entries above are historical report-42 cross-checks retained by
+the estimate model; the current 4 GiB capacity measurements are in README and
+WASM_HONESTY. References are the largest successful **doubling-ladder** inputs, with a 60 s
 budget, not exact memory maxima. When rescaled to another maximum, they are a
 model cross-check, not a new measured capacity. Uniform-data labels are retained
 in `capacityReference.parameters`. References are never selected solely from an

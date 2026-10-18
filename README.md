@@ -2655,6 +2655,12 @@ has the cause). A test that fails if one returns is in
 
 ### WASM module size
 
+- **4 GiB declared maximum and host-refusal diagnostics (2026-10-19):**
+  `dist/tda.wasm` is 1,563,692 bytes (gzip -9 576,012), and the ladder is
+  189,818 bytes. Rust 1.98.1, wasm-bindgen 0.2.128, Binaryen 132; defaults,
+  release mode. The memory declaration and metadata change does not change
+  binary length. Native Rust sources, manifests and lockfiles are unchanged.
+
 - **Exact lifted heights and smallest-ball accuracy combined (2026-10-17):**
   `dist/tda.wasm` is 1,489,455 bytes after rebasing the exact triangulations
   and opt-in `flatTolerance` onto the smallest-ball accuracy changes.
@@ -2690,7 +2696,7 @@ has the cause). A test that fails if one returns is in
   gzip -9 45,971 fewer then) and 61,749 fewer in the glue. Same engines; gone are the C++ glue, libc++,
   Embind and Emscripten's runtime. Rust 1.98.1, wasm-bindgen 0.2.128,
   binaryen 132. Initial memory 18 pages (1.1 MiB) against 259 (16.2 MiB);
-  both declare a 2 GiB maximum.
+  both declared a 2 GiB maximum at that switch (raised to 4 GiB on 2026-10-19).
 
 The entries below are the Emscripten module's history.
 
@@ -2776,7 +2782,7 @@ The entries below are the Emscripten module's history.
 - Built with `opt-level = 3`, fat LTO, WASM SIMD (`+simd128`) and the
   wasm32 features Rust 1.98 enables by default (bulk memory, sign
   extension, non-trapping float-to-int, multivalue, reference types);
-  memory growth to 2 GiB.
+  memory growth to 4 GiB (hosts may refuse earlier).
 
 ### Performance
 
@@ -3084,26 +3090,24 @@ cospherical and cocircular lattices and duplicate points included
 
 ### Memory
 
-The main and ladder modules declare a **2 GiB** maximum. This was inherited
-from Emscripten's default and preserved by the wasm-bindgen switch, rather than
-being the wasm32 address-space maximum (4 GiB). A 2026-10-18 experimental build
-with a 4 GiB maximum passed Node 24, installed Chrome/Edge, Playwright
-Firefox/WebKit and macOS Safari 26.6.2, including unsigned high-address copies,
-a million-point alpha call and allocation-failure recovery. Safari on the
-iOS 27.1 Simulator refused growth of the actual module to 4 GiB. The default
-therefore remains 2 GiB. A declared maximum does not guarantee that a device
-can supply that memory; Rust's separate single-allocation ceiling is
-2,147,483,647 bytes.
+The main and ladder modules declare a **4 GiB** maximum (65,536 wasm pages).
+The former 2 GiB maximum was inherited from Emscripten. A declared maximum
+is an address-space bound, not a promise that a browser or device can supply it.
+Desktop acceptance checks cover installed Chrome/Edge, Playwright Firefox/WebKit
+and real macOS Safari. iOS 27.1 Simulator Safari can load the same module and
+run small calls. In the million-point 3D alpha check it refuses growth after
+reaching 2,581,528,576 bytes (2.40 GiB): `TOO_LARGE` reports that reached size
+and the next small call works.
+Physical iOS devices have not been measured. Rust's separate single-allocation
+ceiling remains 2,147,483,647 bytes.
 
-Maintainer acceptance tests for an experimental build (not run by default):
+Maintainer large-memory acceptance tests (opt-in, commit up to 4 GiB):
 
 ```sh
-WASM_MAX_MEMORY=4294967296 npm run build
+npm run build
 TDA_TEST_4GIB=1 node scripts/run_test_files.mjs test/memory_4gib.test.mjs
 npm run test:browser -- --browsers chrome,firefox,webkit,edge --targets direct --memory-4gib
 npm run test:browser:apple -- --targets direct --memory-4gib
-# Restore the supported default after the experiment:
-npm run build
 ```
 
 - Every result is a copy made when the call returns: typed arrays that own no
@@ -3228,7 +3232,7 @@ Prepared complexes and all raw instance handles become invalid; old finalizers
 cannot free pointers in the replacement instance. Already copied results survive.
 
 `CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
-`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes` and
+`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes`, `declaredMaxBytes` and
 `allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,
 `functionId`, `phaseId` and `recoveryMilliseconds`. Phase `allocator` means the
 precise internal structure is unknown. `requestedBytes` is the requested total
@@ -3237,9 +3241,18 @@ committed linear memory, including freed allocator space; live usage is unknown,
 so `inUseBytes` is `null`. The error states both the module maximum and, when
 relevant, the wasm32 per-allocation ceiling (`isize::MAX`, 2,147,483,647 bytes).
 
+On a recorded allocator refusal below the declared maximum, when the request
+still fits the remaining declared address space, `limitBytes` is the memory size
+reached and `declaredMaxBytes` remains the module maximum. Fit estimates use the
+reached size. The message says, for example, `this browser refused to grow
+WebAssembly memory beyond 2.00 GiB (declared maximum 4.00 GiB)`. Reached pages
+are an observed retry budget, not an exact permanent host ceiling. Layout
+capacity refusals and JavaScript result-copy errors do not establish a lower
+WebAssembly limit; their `limitBytes` remains the declared maximum.
+
 Input-copy reservations and checked result-copy failures can throw the same
 error without replacing the instance. Messages use binary sizes such as
-`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 2.00 GiB maximum`;
+`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 4.00 GiB maximum`;
 exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.

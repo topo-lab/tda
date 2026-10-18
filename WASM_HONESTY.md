@@ -623,21 +623,18 @@ with the original `WebAssembly.RuntimeError` as its cause, after recovery.
 Prepared complexes and all raw instance handles become invalid; old finalizers
 cannot free pointers in the replacement instance. Already copied results survive.
 
-The production main and ladder modules declare **2,147,483,648 bytes (2 GiB)**.
-The cap preserves Emscripten's old default; wasm32 itself allows 4 GiB. The
-2026-10-18 experiment used the existing `WASM_MAX_MEMORY=4294967296` build
-override. Node 24, installed Chrome/Edge, Playwright Firefox/WebKit and macOS
-Safari 26.6.2 passed growth to 4 GiB, signed-i32 pointer representations above
-2 GiB through the generated views/copies, a Report-42 million-point alpha call,
-and `TOO_LARGE` with `limitBytes: 4294967296` followed by a working next call.
-iOS 27.1 Simulator Safari refused the actual module's `memory.grow()` to
-65,536 pages, before those high-address tests could run. The default remains
-2 GiB; this result does not establish the simulator's exact usable ceiling or
-physical-iOS behavior. The experimental opt-in commands are in README's Memory
-section; no 4 GiB capacity claim is made for the supported browser set.
+The production main and ladder modules declare **4,294,967,296 bytes (4 GiB)**.
+The former 2 GiB policy inherited Emscripten's default. Desktop acceptance covers
+Node 24, installed Chrome/Edge, Playwright Firefox/WebKit and real macOS Safari:
+a million-point alpha call, signed-i32 high-address view/copy checks, and 4 GiB
+allocator exhaustion followed by a working next call. iOS 27.1 Simulator Safari
+loads the same module and runs small calls. The million-point alpha workload
+refuses growth after reaching 2,581,528,576 bytes (2.40 GiB), reports that size
+in `TOO_LARGE`, and a subsequent small call works. This is simulator evidence, not physical-iOS validation or a
+measurement of a permanent device ceiling. README lists the opt-in commands.
 
 `CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
-`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes` and
+`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes`, `declaredMaxBytes` and
 `allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,
 `functionId`, `phaseId` and `recoveryMilliseconds`. Phase `allocator` means the
 precise internal structure is unknown. `requestedBytes` is the requested total
@@ -646,9 +643,18 @@ committed linear memory, including freed allocator space; live usage is unknown,
 so `inUseBytes` is `null`. The error states both the module maximum and, when
 relevant, the wasm32 per-allocation ceiling (`isize::MAX`, 2,147,483,647 bytes).
 
+On a recorded allocator refusal below the declared maximum, when the request
+still fits the remaining declared address space, `limitBytes` is the memory size
+reached and `declaredMaxBytes` remains the module maximum. Fit estimates use the
+reached size. The message says, for example, `this browser refused to grow
+WebAssembly memory beyond 2.00 GiB (declared maximum 4.00 GiB)`. Reached pages
+are an observed retry budget, not an exact permanent host ceiling. Layout
+capacity refusals and JavaScript result-copy errors do not establish a lower
+WebAssembly limit; their `limitBytes` remains the declared maximum.
+
 Input-copy reservations and checked result-copy failures can throw the same
 error without replacing the instance. Messages use binary sizes such as
-`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 2.00 GiB maximum`;
+`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 4.00 GiB maximum`;
 exact byte counts remain in details. Large-stage entry stores one phase id;
 examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
 `filtration`, `boundary matrix`, `cost matrix` and `transport plan`.

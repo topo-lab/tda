@@ -20,7 +20,7 @@ results: `15-wasm-bindgen-shadow.md`, `19-switch-to-bindgen.md`.
 | `build.rs` | `version()` from `package.json`. |
 
 Build: `scripts/build_wasm.sh` (`npm run build:wasm`): cargo (`+simd128`,
-`--max-memory=2147483648`, path remapping) → `wasm-bindgen --target web` →
+`--max-memory=4294967296`, path remapping) → `wasm-bindgen --target web` →
 checked glue patches (result copies by the typed-array copy constructor; the
 glue's own loaders, which read `fetch`, `Response`, `Request` and
 `import.meta.url`, removed; the glue wrapped in a factory) → `wasm-opt -O3`.
