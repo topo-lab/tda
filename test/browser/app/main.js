@@ -11,6 +11,8 @@ const wasmEntries = () => [...new Set(performance.getEntriesByType('resource').m
 
 const env = {
   name: navigator.userAgent,
+  memory4gib: new URL(location.href).searchParams.has('memory4gib'),
+  fetchGlue: async () => (await fetch(new URL('pkg/tda_wasm.js', wasmEntries()[0]))).text(),
   // The first .wasm the page fetched is tda.wasm (the checks load it before the ladder engine).
   wasmUrl: () => wasmEntries()[0],
   fetchBytes: async () => (await fetch(wasmEntries()[0])).arrayBuffer(),

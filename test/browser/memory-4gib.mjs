@@ -1,0 +1,92 @@
+// Opt-in large-memory acceptance checks. No test hook is shipped in the glue.
+const GiB = 1024 ** 3;
+const check = (value, message) => { if (!value) throw new Error(message); };
+
+export async function highAddresses(bytes, source) {
+  // Expose every generated view/copy helper in this test's private factory.
+  const names = [...source.matchAll(/^function (getArray\w+FromWasm0|passArray\w+ToWasm0|getStringFromWasm0)\(/gm)].map(m => m[1]);
+  check(names.length >= 7, 'generated view helper inventory changed');
+  check(source.includes('imports: __wbg_get_imports,'), 'factory shape changed');
+  const instrumented = source.replace('imports: __wbg_get_imports,', `testHelpers: { ${names.join(',')} }, imports: __wbg_get_imports,`);
+  const { __tda_create } = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(instrumented));
+  const glue = __tda_create();
+  const compiled = await WebAssembly.compile(bytes);
+  const instance = new WebAssembly.Instance(compiled, glue.imports());
+  glue.finalize(instance, compiled);
+  const memory = instance.exports.memory;
+  const helpers = glue.testHelpers;
+  // Cache views before growth; the same helpers must refresh detached views.
+  for (const name of names.filter(n => n.startsWith('getArray'))) helpers[name](0, 1);
+  memory.grow(65536 - memory.buffer.byteLength / 65536);
+  check(memory.buffer.byteLength === 4 * GiB, 'memory did not reach 4 GiB');
+  const kinds = { F64: Float64Array, F32: Float32Array, I32: Int32Array, U32: Uint32Array, U8: Uint8Array };
+  const checked = [];
+  for (const name of names.filter(n => n.startsWith('getArray'))) {
+    const kind = /getArray(\w+)FromWasm0/.exec(name)[1];
+    const Type = kinds[kind];
+    check(Type, `unreviewed view ${kind}`);
+    for (const pointer of [0x80001000, 0xfffffff0]) {
+      const expected = kind === 'F64' || kind === 'F32' ? [1.25, -2.5] : kind === 'I32' ? [-7, 23] : [7, 23];
+      const view = new Type(memory.buffer, pointer, 2);
+      view.set(expected);
+      const result = new Type(helpers[name](pointer | 0, 2));
+      check(result.length === 2 && result.every((v, i) => v === expected[i]), `${name}: signed high pointer ${pointer}`);
+      view.fill(0);
+      check(result.every((v, i) => v === expected[i]), `${name}: result aliases wasm`);
+    }
+    checked.push(name);
+  }
+  for (const name of names.filter(n => n.startsWith('passArray'))) {
+    const Type = name.includes('F64') ? Float64Array : name.includes('F32') ? Float32Array : Uint32Array;
+    const input = Type.of(13, 29);
+    const pointer = 0x80002000;
+    const returned = helpers[name](input, () => pointer | 0);
+    check(returned === pointer, `${name}: malloc pointer is signed`);
+    check(new Type(memory.buffer, pointer, 2).every((v, i) => v === input[i]), `${name}: high copy failed`);
+    checked.push(name);
+  }
+  new Uint8Array(memory.buffer, 0x80003000, 3).set([97, 98, 99]);
+  check(helpers.getStringFromWasm0(0x80003000 | 0, 3) === 'abc', 'string pointer is signed');
+  // The real allocator now places buffers in the upper half of the address space.
+  const held = [];
+  while (true) {
+    const ptr = instance.exports.oom_reserve(64 * 1024 * 1024, 1) >>> 0;
+    check(ptr > 0, 'could not reserve high-address allocator pressure');
+    held.push(ptr);
+    if (ptr > 2 * GiB) break;
+  }
+  const raw = glue.exports;
+  const result = raw.ripsPersistenceFlat(Float64Array.of(0, 0, 1, 0), 2, 1, Infinity, 2);
+  check(result.length > 0, 'real high-address input/output call failed');
+  // Exhaust the 4 GiB allocator, then require report-45 diagnostics and recovery.
+  for (const size of [64*1024*1024, 1048576, 65536, 1024, 16, 1]) while (instance.exports.oom_reserve(size, 1)) {}
+  let error;
+  try { raw.version(); } catch (e) { error = e; }
+  check(error instanceof RangeError && error.code === 'TOO_LARGE', 'missing TOO_LARGE at 4 GiB');
+  check(error.details.limitBytes === 4 * GiB && error.details.memoryBytes === 4 * GiB, 'incorrect actual limit in OOM diagnostics');
+  check(raw.version() && raw.__oom_status().memory !== memory, 'next call did not recover');
+  return { bytes: 4 * GiB, checked, highPointer: held.at(-1), limitBytes: error.details.limitBytes, recovered: true };
+}
+
+export async function largeWorkload(tda) {
+  // Report 42: alpha-3d, case index 5, stream 0, exact splitmix64 input.
+  const mask = (1n << 64n) - 1n;
+  let state = 0x42C0A9AC17n ^ 80n;
+  const n = 1048576;
+  const coords = new Float64Array(n * 3);
+  for (let i = 0; i < coords.length; i++) {
+    state = (state + 0x9E3779B97F4A7C15n) & mask;
+    let z = state;
+    z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & mask;
+    z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & mask;
+    coords[i] = Number(((z ^ (z >> 31n)) & mask) >> 11n) / 9007199254740992;
+  }
+  await tda.load();
+  try {
+    const diagram = tda.alphaPersistence({ coords, d: 3 });
+    const counts = diagram.pairs.map(p => p.length / 2);
+    const expected = [1048576, 3090577, 1880410, 0];
+    check(JSON.stringify(counts) === JSON.stringify(expected), `report-42 native pair counts differ: ${counts}`);
+    return { points: n, counts };
+  } finally { tda.unload(); }
+}
