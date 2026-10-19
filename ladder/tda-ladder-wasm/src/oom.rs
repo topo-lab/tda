@@ -86,5 +86,5 @@ pub extern "C" fn oom_reserve(elements: usize, width: usize) -> *mut u8 {
 /// Layout-refusal record shared with checked core allocations.
 #[unsafe(no_mangle)]
 pub extern "C" fn __capacity_record() -> *const core::sync::atomic::AtomicUsize {
- memory_phase::capacity_record()
+    memory_phase::capacity_record()
 }
