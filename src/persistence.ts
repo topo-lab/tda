@@ -20,6 +20,7 @@ import type { PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
 import { diagramOf } from './diagram_of.js';
 import type { ComplexLike, Diagram, DistanceMatrix, Grid, Scale } from './types.js';
+import type { CapacityError, CapacityDetails } from './memory.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
@@ -28,6 +29,29 @@ const SCALES: readonly Scale[] = ['edgeLength', 'radius', 'squaredRadius', 'squa
 
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
+// The object form already holds an operation object and often a boundary
+// array per record. Limit its additional packed copy to a conservative 1 GiB.
+// PackedZigzag accepts the same records without this second JS structure.
+const ZIGZAG_OBJECT_CONVERSION_BUDGET = 1_073_741_824;
+
+function refuseZigzagObjectConversion(operations: number): never {
+  const status = module().__oom_status();
+  const memoryBytes = status.memory.buffer.byteLength;
+  const declaredMaxBytes = status.limitBytes as number;
+  const requestedBytes = operations * 5 * Float64Array.BYTES_PER_ELEMENT;
+  const details: CapacityDetails = {
+    function: 'zigzagPersistence', phase: 'input-conversion', requestedBytes,
+    inUseBytes: null, memoryBytes, committedBytes: memoryBytes,
+    limitBytes: ZIGZAG_OBJECT_CONVERSION_BUDGET, declaredMaxBytes,
+    allocationLimitBytes: Math.min(declaredMaxBytes, 2_147_483_647),
+    hostConversionBudgetBytes: ZIGZAG_OBJECT_CONVERSION_BUDGET,
+    input: { operations }, parameters: {},
+    estimateMethod: 'The request is a lower bound of five Float64 fields per operation. Boundaries add fields. The 1 GiB conversion budget is a conservative policy, not a measured JavaScript heap ceiling or a whole-input fit estimate.'
+  };
+  const error = new RangeError(`zigzagPersistence: input too large while building JavaScript records; at least ${requestedBytes} bytes requested by ${operations} operations, above the ${ZIGZAG_OBJECT_CONVERSION_BUDGET} byte object-conversion budget. Pass packed Float64Array records to avoid the extra copy.`) as CapacityError;
+  Object.assign(error, { code: 'TOO_LARGE', details });
+  throw error;
+}
 
 /**
  * A complex argument as the typed arrays the engine reads: typed arrays of
@@ -508,6 +532,7 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
   let records: Float64Array;
   let withValues: boolean;
   if (Array.isArray(ops)) {
+  if (ops.length * 5 * Float64Array.BYTES_PER_ELEMENT > ZIGZAG_OBJECT_CONVERSION_BUDGET) refuseZigzagObjectConversion(ops.length);
   if (ops.length === 0) throw new RangeError('ops must hold at least one operation');
   let length = 0;
   let valued = 0;

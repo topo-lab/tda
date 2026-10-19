@@ -115,7 +115,7 @@ const tail=src.indexOf('\nasync function __wbg_load(module, imports) {');
 if(tail<0) throw new Error('missing glue loader');
 src=src.slice(0,tail)+helpers+src.slice(tail);
 writeFileSync(file,src);
-appendFileSync(file.replace(/\.js$/, '.d.ts'), '\nexport function __oom_on_recover(callback: (memory: WebAssembly.Memory) => void): void;\nexport function __oom_status(): {memory: WebAssembly.Memory; epoch: number};\n');
+appendFileSync(file.replace(/\.js$/, '.d.ts'), '\nexport function __oom_on_recover(callback: (memory: WebAssembly.Memory) => void): void;\nexport function __oom_status(): {memory: WebAssembly.Memory; epoch: number; limitBytes: number};\n');
 // Custom metadata keeps diagnostics correct when load() receives a compiled
 // WebAssembly.Module, whose standard JS API does not expose memory limits.
 const leb=n=>{const a=[];do{const b=n%128;n=Math.floor(n/128);a.push(b|(n?128:0));}while(n);return a;};

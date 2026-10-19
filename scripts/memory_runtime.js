@@ -4,7 +4,7 @@ let __oomEpoch = 0, __oomPoisoned = false, __oomInitialBytes = 0;
 let __oomRecovery = () => {};
 let __oomCallDepth = 0, __oomFailureContext;
 export function __oom_on_recover(callback) { __oomRecovery = callback; }
-export function __oom_status() { return {memory:wasm.memory, epoch:__oomEpoch}; }
+export function __oom_status() { return {memory:wasm.memory, epoch:__oomEpoch, limitBytes:__oomLimit}; }
 function __oomExports(raw) {
     const exports = {...raw};
     for (const [name, fn] of Object.entries(raw)) {

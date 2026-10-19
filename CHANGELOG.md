@@ -9,6 +9,9 @@ All notable changes and fixes to this project are documented in this file.
   allocation expressions and all numerical fixtures.
 - Accept packed zigzag records without expanding per-operation JavaScript objects;
   verify the report-50 weighted-alpha and zigzag stops in Node, Chrome and WebKit.
+- Refuse object-form zigzag input before its extra packed JavaScript copy exceeds
+  the conservative 1 GiB conversion budget; return `TOO_LARGE` with a lower-bound
+  byte request and leave the loaded instance usable.
 
 - Raise the main and ladder WebAssembly declared maximum to 4 GiB (2026-10-19).
   Hosts may refuse growth earlier. Recorded below-maximum growth refusals report

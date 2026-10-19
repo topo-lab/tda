@@ -3364,8 +3364,13 @@ kind 0 inserts and kind 1 removes (removals use dimension 0 and no boundary).
 returns the same pairs as the object form. The wrapper scans headers with constant
 JS heap space and passes the typed array directly to the binding; it does not
 expand operation or boundary objects. Generate large packed inputs directly.
-Constructing millions of caller-owned operation objects before invoking the API
-can still exhaust the host heap.
+The object form refuses with `TOO_LARGE` before allocating its extra packed
+record copy when even the five-field-per-operation lower bound exceeds a
+conservative 1 GiB JavaScript conversion budget. `details.phase` is
+`input-conversion`, `requestedBytes` is that lower bound, and `limitBytes`
+is the policy budget, not a measured host heap ceiling. Generate large
+packed inputs directly; construction of caller-owned objects can itself
+exhaust the host heap before the API is called.
 
 With report 50's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
 3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
