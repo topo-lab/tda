@@ -273,7 +273,7 @@ impl TupleIndex {
         while capacity < 2 * n {
             capacity *= 2;
         }
-        self.slots = vec![0; capacity];
+        self.slots = memory_phase::capacity_repeat!(0, capacity, (capacity) as u64);
         self.mask = capacity - 1;
     }
 
@@ -329,7 +329,7 @@ impl TupleIndex {
 
     fn grow(&mut self) {
         let capacity = (2 * self.slots.len()).max(16);
-        self.slots = vec![0; capacity];
+        self.slots = memory_phase::capacity_repeat!(0, capacity, (capacity) as u64);
         self.mask = capacity - 1;
         for r in 0..self.payload.len() {
             let mut s = self.hash(self.key(r)) & self.mask;
@@ -450,10 +450,11 @@ impl MergeTree {
 
     fn order_filtration(&mut self, input: Simplices<'_>) -> Result<(), Error> {
         let count = input.len();
-        self.vertices = vec![0; input.vertices.len()];
-        self.offsets = vec![0; count + 1];
-        self.value = vec![0.0; count];
-        self.dimension = vec![0; count];
+        self.vertices =
+            memory_phase::capacity_repeat!(0, input.vertices.len(), (input.vertices.len()) as u64);
+        self.offsets = memory_phase::capacity_repeat!(0, count + 1, (count) as u64 + 1u64);
+        self.value = memory_phase::capacity_repeat!(0.0, count, (count) as u64);
+        self.dimension = memory_phase::capacity_repeat!(0, count, (count) as u64);
         for i in 0..count {
             let a = input.offsets[i] as usize;
             let b = input.offsets[i + 1] as usize;
@@ -493,7 +494,7 @@ impl MergeTree {
         }
         // The filtration order: value (-0 equal to +0), dimension, sorted
         // vertex list, input index. A total order, so any sort gives it.
-        let mut order: Vec<u32> = (0..count as u32).collect();
+        let mut order: Vec<u32> = memory_phase::capacity_collect!(0..count as u32);
         {
             let (value, dimension, vertices, offsets) =
                 (&self.value, &self.dimension, &self.vertices, &self.offsets);
@@ -516,16 +517,18 @@ impl MergeTree {
         }
         // Keep the earliest occurrence of each vertex set, including
         // duplicates at different values separated by other simplices.
-        self.by_dimension = (0..=top).map(|d| TupleIndex::new(d + 1)).collect();
-        let mut per_dimension = vec![0usize; top + 1];
+        self.by_dimension =
+            memory_phase::capacity_collect!((0..=top).map(|d| TupleIndex::new(d + 1)));
+        let mut per_dimension =
+            memory_phase::capacity_repeat!(0usize, top + 1, (top) as u64 + 1u64);
         for &d in &self.dimension {
             per_dimension[d as usize] += 1;
         }
         for (index, &n) in self.by_dimension.iter_mut().zip(&per_dimension) {
             index.reserve(n);
         }
-        self.kept = Vec::with_capacity(count);
-        self.position = vec![0; count];
+        self.kept = memory_phase::capacity_vec!(count, (count) as u64);
+        self.position = memory_phase::capacity_repeat!(0, count, (count) as u64);
         for &s in &order {
             let d = self.dimension[s as usize] as usize;
             let (a, b) = (
@@ -544,7 +547,7 @@ impl MergeTree {
     /// Checks face closure and monotonicity in filtration order; also
     /// collects the n-cells (in filtration order) and the facets of each.
     fn check_closure(&mut self) -> Result<(), Error> {
-        let mut facet: Vec<i32> = Vec::with_capacity(self.n + 1);
+        let mut facet: Vec<i32> = memory_phase::capacity_vec!(self.n + 1, (self.n) as u64 + 1u64);
         for k in 0..self.kept.len() {
             let s = self.kept[k];
             let dim = self.dimension[s as usize];
@@ -585,9 +588,15 @@ impl MergeTree {
         if self.cells.is_empty() {
             return Ok(());
         }
-        self.position_of_cell = vec![0; self.cells.len()];
-        self.cofaces = vec![0; 2 * self.value.len()];
-        self.coface_count = vec![0; self.value.len()];
+        self.position_of_cell =
+            memory_phase::capacity_repeat!(0, self.cells.len(), (self.cells.len()) as u64);
+        self.cofaces = memory_phase::capacity_repeat!(
+            0,
+            2 * self.value.len(),
+            2u64 * (self.value.len()) as u64
+        );
+        self.coface_count =
+            memory_phase::capacity_repeat!(0, self.value.len(), (self.value.len()) as u64);
         for c in 0..self.cells.len() {
             self.position_of_cell[c] = self.position[self.cells[c] as usize];
             for omit in 0..vw {
@@ -611,7 +620,7 @@ impl MergeTree {
     fn merge(&mut self) {
         let num_cells = self.cells.len();
         let infinity = num_cells as u32;
-        let mut parent: Vec<u32> = (0..=infinity).collect();
+        let mut parent: Vec<u32> = memory_phase::capacity_collect!(0..=infinity);
         let find = |parent: &mut Vec<u32>, mut x: u32| -> u32 {
             let mut r = x;
             while parent[r as usize] != r {
@@ -676,28 +685,31 @@ impl MergeTree {
             });
         }
         // Children in the merge tree, by parent node, in edge order.
-        self.child_offsets = vec![0; num_cells + 2];
+        self.child_offsets =
+            memory_phase::capacity_repeat!(0, num_cells + 2, (num_cells) as u64 + 2u64);
         for e in &self.edges {
             self.child_offsets[e.parent as usize + 1] += 1;
         }
         for i in 1..self.child_offsets.len() {
             self.child_offsets[i] += self.child_offsets[i - 1];
         }
-        self.child_edges = vec![0; self.edges.len()];
+        self.child_edges =
+            memory_phase::capacity_repeat!(0, self.edges.len(), (self.edges.len()) as u64);
         let mut at: Vec<u32> = self.child_offsets[..self.child_offsets.len() - 1].to_vec();
         for (e, edge) in self.edges.iter().enumerate() {
             let p = edge.parent as usize;
             self.child_edges[at[p] as usize] = e as u32;
             at[p] += 1;
         }
-        self.parity = vec![0; self.value.len()];
+        self.parity =
+            memory_phase::capacity_repeat!(0, self.value.len(), (self.value.len()) as u64);
     }
 
     /// The merges of positive persistence (a merge whose face and absorbed
     /// cell have the same value is born and closed at one instant: it stays
     /// in the tree but gives no result), sorted by (birth, death), stably.
     fn sorted_pairs(&self) -> Vec<PairRef> {
-        let mut pairs: Vec<PairRef> = self
+        let mut pairs: Vec<PairRef> = memory_phase::capacity_collect!(self
             .edges
             .iter()
             .enumerate()
@@ -706,8 +718,7 @@ impl MergeTree {
                 birth: e.birth,
                 death: e.death,
                 edge: i as u32,
-            })
-            .collect();
+            }));
         // The values are finite, so partial_cmp never fails; -0 and +0 are equal.
         pairs.sort_by(|a, b| {
             a.birth

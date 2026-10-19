@@ -117,7 +117,7 @@ impl Zp {
 /// product is below `p^2 < 2^32`.
 fn inverse_table(p: u32) -> Vec<u32> {
     let q = u64::from(p);
-    let mut t = vec![0u32; p as usize];
+    let mut t = memory_phase::capacity_repeat!(0u32, p as usize, (p as usize) as u64);
     if p > 1 {
         t[1] = 1;
     }

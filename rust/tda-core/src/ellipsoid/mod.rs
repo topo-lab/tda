@@ -243,8 +243,8 @@ pub fn validate(points: &[f64], dim: usize, o: &Options) -> Result<(), Error> {
 /// `shape`, `inverse_shape` and the Cholesky factor of `shape`.
 pub fn finalize_ellipsoid(e: &mut Ellipsoid) -> Result<(), Error> {
     let dim = e.dim;
-    e.shape = vec![0.0; dim * dim];
-    e.inverse_shape = vec![0.0; dim * dim];
+    e.shape = memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64);
+    e.inverse_shape = memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64);
     e.is_ball = true;
     for i in 1..dim {
         if e.semi_axes[i] != e.semi_axes[0] {
@@ -282,7 +282,7 @@ pub fn finalize_ellipsoid(e: &mut Ellipsoid) -> Result<(), Error> {
             }
         }
     }
-    e.shape_cholesky = vec![0.0; dim * dim];
+    e.shape_cholesky = memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64);
     if !cholesky(&e.shape, dim, &mut e.shape_cholesky) {
         return Err(Error::Failed(
             "ellipsoid_complex: fitted shape matrix is not positive definite; raise min_semi_axis"
@@ -407,7 +407,7 @@ pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ell
     } else {
         o.tangent_dimension as usize
     };
-    let mut fits = Vec::with_capacity(n);
+    let mut fits = memory_phase::capacity_vec!(n, (n) as u64);
     let mut nbr = Vec::new();
     let mut scratch = Vec::new();
     for i in 0..n {
@@ -447,8 +447,8 @@ pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ell
         let mut e = Ellipsoid {
             dim,
             center: points[i * dim..(i + 1) * dim].to_vec(),
-            frame: vec![0.0; dim * dim],
-            semi_axes: vec![1.0; dim],
+            frame: memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64),
+            semi_axes: memory_phase::capacity_repeat!(1.0, dim, (dim) as u64),
             ..Ellipsoid::default()
         };
         let mut values = [0.0; MAX_DIM];
@@ -831,7 +831,12 @@ pub fn rips_complex(
     let mut edges: Vec<(u32, u32, f64)> = Vec::new();
     if max_simplex_dim >= 1 {
         let stream = rips_edges(points, dim, &options)?;
-        edges.reserve_exact(stream.edges.len());
+        memory_phase::capacity_reserve!(
+            edges,
+            stream.edges.len(),
+            (stream.edges.len()) as u64,
+            reserve_exact
+        );
         edges.extend(stream.edges.iter().map(|e| (e.u, e.v, e.filtration)));
     }
     Ok(Complex::flag_from_edges(
@@ -853,7 +858,10 @@ pub fn geometry(
     let options = entry_options(points, dimension, neighborhood_size, axes_ratio, 0.0)?;
     let dim = dimension as usize;
     let fits = fit_ellipsoids(points, dim, &options)?;
-    let mut out = Vec::with_capacity(fits.len() * (2 * dim + dim * dim));
+    let mut out = memory_phase::capacity_vec!(
+        fits.len() * (2 * dim + dim * dim),
+        (fits.len()) as u64 * (2u64 * (dim) as u64 + (dim) as u64 * (dim) as u64)
+    );
     for fit in &fits {
         out.extend_from_slice(&fit.center);
         out.extend_from_slice(&fit.frame);

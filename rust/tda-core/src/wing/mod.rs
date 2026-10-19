@@ -527,10 +527,12 @@ pub fn estimate_normal_fits(points: &[f64], k: i32) -> Result<Vec<NormalFit>, Er
         ));
     }
     let kk = (k as usize).min(n - 1);
-    let pts: Vec<V2> = points.chunks_exact(2).map(|c| v2(c[0], c[1])).collect();
-    let mut out = Vec::with_capacity(n);
-    let mut dist: Vec<(f64, usize)> = Vec::with_capacity(n.saturating_sub(1));
-    let mut nbrs: Vec<V2> = Vec::with_capacity(kk + 1);
+    let pts: Vec<V2> =
+        memory_phase::capacity_collect!(points.chunks_exact(2).map(|c| v2(c[0], c[1])));
+    let mut out = memory_phase::capacity_vec!(n, (n) as u64);
+    let mut dist: Vec<(f64, usize)> =
+        memory_phase::capacity_vec!(n.saturating_sub(1), (n.saturating_sub(1)) as u64);
+    let mut nbrs: Vec<V2> = memory_phase::capacity_vec!(kk + 1, (kk) as u64 + 1u64);
     // Squared distances are >= +0 and never NaN (finite coordinates), so
     // (distance, index) is a total order with unique keys: the k smallest,
     // ascending, are what std::partial_sort leaves in front.
@@ -630,7 +632,7 @@ pub fn resolve_normals(points: &[f64], normals_or_k: &[f64]) -> Result<Vec<Norma
             "{WHO}: normals must be length 1 (k) or 2n (supplied unit normals)"
         )));
     }
-    let mut out = Vec::with_capacity(points.len() / 2);
+    let mut out = memory_phase::capacity_vec!(points.len() / 2, (points.len()) as u64 / 2u64);
     for (p, nrm) in points.chunks_exact(2).zip(normals_or_k.chunks_exact(2)) {
         require_unit_normal(nrm[0], nrm[1], WHO)?;
         let mut fit = NormalFit::at(p[0], p[1]);
@@ -664,7 +666,8 @@ pub fn edge_births(
     max_eps: f64,
 ) -> Result<Vec<(u32, u32, f64)>, Error> {
     check_pairs(fits, q, theta)?;
-    let verts: Vec<PairVertex> = fits.iter().map(|f| pair_vertex(f, q, theta)).collect();
+    let verts: Vec<PairVertex> =
+        memory_phase::capacity_collect!(fits.iter().map(|f| pair_vertex(f, q, theta)));
     let n = verts.len();
     let mut edges = Vec::new();
     for i in 0..n {
@@ -690,13 +693,14 @@ pub(crate) fn reserve_edges(
     additional: usize,
     n: usize,
 ) -> Result<(), Error> {
-    edges.try_reserve(additional).map_err(|_| {
-        Error::TooLarge(format!(
-            "wing_complex: the pair births of {n} points do not fit in memory \
+    memory_phase::capacity_try_reserve!(edges, additional, (additional) as u64, try_reserve)
+        .map_err(|_| {
+            Error::TooLarge(format!(
+                "wing_complex: the pair births of {n} points do not fit in memory \
              ({} kept so far); set maxEpsilon or use fewer points",
-            edges.len()
-        ))
-    })
+                edges.len()
+            ))
+        })
 }
 
 /// The checks of the module's wing entry points (`buildWing` and
@@ -769,7 +773,10 @@ pub fn geometry(
     entry_checks(points)?;
     require_wing_params(q, theta, "wing_geometry")?;
     let fits = resolve_normals(points, normals_or_k)?;
-    let mut out = Vec::with_capacity(fits.len() * GEOMETRY_STRIDE);
+    let mut out = memory_phase::capacity_vec!(
+        fits.len() * GEOMETRY_STRIDE,
+        (fits.len()) as u64 * (GEOMETRY_STRIDE) as u64
+    );
     for f in &fits {
         let w = unit_wing(v2(f.nx, f.ny), q, theta);
         out.extend_from_slice(&[

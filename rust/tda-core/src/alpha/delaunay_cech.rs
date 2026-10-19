@@ -76,11 +76,11 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
     if frame.rank == 0 {
         // Every point equal: the first survives.
         out.best = 0;
-        out.hidden = vec![true; n];
+        out.hidden = memory_phase::capacity_repeat!(true, n, (n) as u64);
         out.hidden[0] = false;
         return Ok(out);
     }
-    out.hidden = vec![false; n];
+    out.hidden = memory_phase::capacity_repeat!(false, n, (n) as u64);
     match frame.rank {
         3 => {
             let rt = regular_triangulation_3d(
@@ -98,7 +98,12 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
                 ));
             }
             out.hidden = rt.hidden;
-            out.cells.reserve(4 * rt.tets.len());
+            memory_phase::capacity_reserve!(
+                out.cells,
+                4 * rt.tets.len(),
+                4u64 * (rt.tets.len()) as u64,
+                reserve
+            );
             for t in &rt.tets {
                 out.cells.extend_from_slice(t);
             }
@@ -117,7 +122,12 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
                 ));
             }
             out.hidden = rt.hidden;
-            out.cells.reserve(3 * rt.tris.len());
+            memory_phase::capacity_reserve!(
+                out.cells,
+                3 * rt.tris.len(),
+                3u64 * (rt.tris.len()) as u64,
+                reserve
+            );
             for t in &rt.tris {
                 out.cells.extend_from_slice(t);
             }
@@ -129,11 +139,13 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
             // NaN. A stable sort of the keys of the points in index order
             // (radix_sort_by_key) gives exactly that order: equal keys keep
             // increasing indices.
-            let t: Vec<f64> = (0..n).map(|i| coords[4 * i + frame.axes[0]]).collect();
-            let mut keys: Vec<u64> = t.iter().map(|&x| sort_key(x)).collect();
-            let mut line: Vec<u32> = (0..n as u32).collect();
+            let t: Vec<f64> =
+                memory_phase::capacity_collect!((0..n).map(|i| coords[4 * i + frame.axes[0]]));
+            let mut keys: Vec<u64> =
+                memory_phase::capacity_collect!(t.iter().map(|&x| sort_key(x)));
+            let mut line: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
             radix_sort_by_key(&mut keys, &mut line);
-            out.cells.reserve(2 * n);
+            memory_phase::capacity_reserve!(out.cells, 2 * n, 2u64 * (n) as u64, reserve);
             let mut previous: Option<u32> = None;
             for k in 0..n {
                 let i = line[k];
@@ -172,7 +184,7 @@ pub fn delaunay_cech_filtration(
         return bad("delaunay_cech: coordinates must be finite");
     }
     let n = points.len() / dim;
-    let mut coords = vec![0.0f64; 4 * n];
+    let mut coords = memory_phase::capacity_repeat!(0.0f64, 4 * n, 4u64 * (n) as u64);
     for i in 0..n {
         coords[4 * i..4 * i + dim].copy_from_slice(&points[i * dim..(i + 1) * dim]);
     }
@@ -191,21 +203,20 @@ pub fn delaunay_cech_filtration(
     let top = f.dimension as usize;
 
     // Values by the full Čech builder's rule, dimension by dimension.
-    f.values[0] = vec![0.0; f.count(0)];
+    f.values[0] = memory_phase::capacity_repeat!(0.0, f.count(0), (f.count(0)) as u64);
     for d in 1..=top {
-        f.values[d] = vec![0.0; f.count(d)];
+        f.values[d] = memory_phase::capacity_repeat!(0.0, f.count(d), (f.count(d)) as u64);
     }
     {
         let (_, values) = f.values.split_at_mut(1);
-        let mut levels: Vec<BallLevel<'_>> = values[..top]
+        let mut levels: Vec<BallLevel<'_>> = memory_phase::capacity_collect!(values[..top]
             .iter_mut()
             .enumerate()
             .map(|(k, v)| BallLevel {
                 simplices: &f.simplices[k + 1],
                 facets: if k == 0 { &[] } else { &f.facets[k + 1] },
                 values: v,
-            })
-            .collect();
+            }));
         ball_values(points, dim, &mut levels)?;
     }
 

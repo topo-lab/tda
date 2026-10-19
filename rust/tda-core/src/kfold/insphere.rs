@@ -163,15 +163,12 @@ impl Quadruple {
         }
         let scale = times_pow2(1.0, -exponent(big));
         // Rows [a_i, -|a_i|^2] of the quadruple, as columns c0..c3.
-        let rows: Vec<[Expansion; 4]> = q[1..]
-            .iter()
-            .map(|x| {
-                let a = [0, 1, 2].map(|d| Expansion::diff(x[d], p0[d]).scale(scale));
-                let sq = a[0].mul(&a[0]).add(&a[1].mul(&a[1])).add(&a[2].mul(&a[2]));
-                let [a0, a1, a2] = a;
-                [a0, a1, a2, sq.negate()]
-            })
-            .collect();
+        let rows: Vec<[Expansion; 4]> = memory_phase::capacity_collect!(q[1..].iter().map(|x| {
+            let a = [0, 1, 2].map(|d| Expansion::diff(x[d], p0[d]).scale(scale));
+            let sq = a[0].mul(&a[0]).add(&a[1].mul(&a[1])).add(&a[2].mul(&a[2]));
+            let [a0, a1, a2] = a;
+            [a0, a1, a2, sq.negate()]
+        }));
         let without = |j: usize| -> Expansion {
             let pick = |r: &[Expansion; 4]| -> [Expansion; 3] {
                 let mut it = (0..4).filter(|&c| c != j).map(|c| r[c].clone());

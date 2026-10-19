@@ -56,14 +56,15 @@ impl Points {
             }
         }
         let s = if max > 0.0 { -exponent(max) } else { 0 };
-        let low: Vec<i32> = low
+        let low: Vec<i32> = memory_phase::capacity_collect!(low
             .iter()
-            .map(|&b| if b == i32::MAX { 0 } else { b + s })
-            .collect();
+            .map(|&b| if b == i32::MAX { 0 } else { b + s }));
         // Every scaled coordinate exact, and every product of three
         // coordinate differences (or of two) representable.
         if low.iter().all(|&b| b >= -1074) && low.iter().sum::<i32>() >= -1074 {
-            Points::Scaled((0..n).map(|i| raw(i).map(|x| times_pow2(x, s))).collect())
+            Points::Scaled(memory_phase::capacity_collect!(
+                (0..n).map(|i| raw(i).map(|x| times_pow2(x, s)))
+            ))
         } else {
             let e = (0..n)
                 .flat_map(raw)
@@ -71,11 +72,9 @@ impl Points {
                 .map(low_exponent)
                 .min()
                 .unwrap_or(0);
-            Points::Integers(
-                (0..n)
-                    .map(|i| raw(i).map(|x| Int::from_f64_at(x, e)))
-                    .collect(),
-            )
+            Points::Integers(memory_phase::capacity_collect!(
+                (0..n).map(|i| raw(i).map(|x| Int::from_f64_at(x, e)))
+            ))
         }
     }
 
@@ -199,7 +198,7 @@ pub fn exact_frame(coords: &[f64]) -> ExactFrame {
     let Some(b) = (1..n).find(|&i| (0..3).any(|k| minor(k, i) != 0)) else {
         // A line: the coordinate along which it varies most.
         let (p0, pa) = (p(0), p(a));
-        let d: Vec<f64> = (0..3).map(|k| (pa[k] - p0[k]).abs()).collect();
+        let d: Vec<f64> = memory_phase::capacity_collect!((0..3).map(|k| (pa[k] - p0[k]).abs()));
         let axis = (0..3).fold(0, |m, k| if d[k] > d[m] { k } else { m });
         return ExactFrame {
             rank: 1,

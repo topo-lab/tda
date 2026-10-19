@@ -96,7 +96,8 @@ impl LowerGraph {
     /// order) and keeps the smallest value of a repeated edge.
     fn sort_and_dedup(&mut self) {
         let mut out = 0usize;
-        let mut new_start: Vec<u32> = Vec::with_capacity(self.n + 1);
+        let mut new_start: Vec<u32> =
+            memory_phase::capacity_vec!(self.n + 1, (self.n) as u64 + 1u64);
         new_start.push(0u32);
         for u in 0..self.n {
             let (a, b) = (self.start[u] as usize, self.start[u + 1] as usize);
@@ -181,9 +182,13 @@ impl Sink for Builder {
         }
         let b = &mut self.blocks[clique.len() - 1];
         if b.verts.len() + clique.len() > b.verts.capacity() {
-            b.verts
-                .try_reserve(b.verts.len().max(1024))
-                .map_err(|_| super::out_of_memory(b.verts.len()))?;
+            memory_phase::capacity_try_reserve!(
+                b.verts,
+                b.verts.len().max(1024),
+                (b.verts.len().max(1024)) as u64,
+                try_reserve
+            )
+            .map_err(|_| super::out_of_memory(b.verts.len()))?;
         }
         b.verts.extend_from_slice(clique);
         push(&mut b.ranks, rank)
@@ -193,8 +198,13 @@ impl Sink for Builder {
 #[inline]
 fn push<T>(v: &mut Vec<T>, x: T) -> Result<(), Error> {
     if v.len() == v.capacity() {
-        v.try_reserve(v.len().max(1024))
-            .map_err(|_| super::out_of_memory(v.len()))?;
+        memory_phase::capacity_try_reserve!(
+            v,
+            v.len().max(1024),
+            (v.len().max(1024)) as u64,
+            try_reserve
+        )
+        .map_err(|_| super::out_of_memory(v.len()))?;
     }
     v.push(x);
     Ok(())
@@ -303,7 +313,8 @@ fn build(g: LowerGraph, max_dim: usize) -> Result<Complex, Error> {
         enumerate(&g, max_dim, &mut c)?;
         counts = Some(c.total);
     }
-    let mut blocks: Vec<Block> = (0..=max_dim).map(|d| Block::new(d + 1)).collect();
+    let mut blocks: Vec<Block> =
+        memory_phase::capacity_collect!((0..=max_dim).map(|d| Block::new(d + 1)));
     blocks[0].verts = with_capacity(g.n)?;
     blocks[0].ranks = with_capacity(g.n)?;
     if counts.is_some() && max_dim >= 1 {

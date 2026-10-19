@@ -291,15 +291,17 @@ pub struct Complex {
 /// not there.
 pub(crate) fn alloc<T: Clone>(n: usize, value: T) -> Result<Vec<T>, Error> {
     let mut v = Vec::new();
-    v.try_reserve_exact(n).map_err(|_| out_of_memory(n))?;
-    v.resize(n, value);
+    memory_phase::capacity_try_reserve!(v, n, (n) as u64, try_reserve_exact)
+        .map_err(|_| out_of_memory(n))?;
+    memory_phase::capacity_resize!(v, n, (n) as u64, value);
     Ok(v)
 }
 
 /// An empty `Vec` with room for `n` elements, or [`Error::TooLarge`].
 pub(crate) fn with_capacity<T>(n: usize) -> Result<Vec<T>, Error> {
     let mut v = Vec::new();
-    v.try_reserve_exact(n).map_err(|_| out_of_memory(n))?;
+    memory_phase::capacity_try_reserve!(v, n, (n) as u64, try_reserve_exact)
+        .map_err(|_| out_of_memory(n))?;
     Ok(v)
 }
 
@@ -336,7 +338,7 @@ impl Complex {
 
     /// Number of simplices of each dimension.
     pub fn counts(&self) -> Vec<usize> {
-        self.blocks.iter().map(Block::len).collect()
+        memory_phase::capacity_collect!(self.blocks.iter().map(Block::len))
     }
 
     /// Computes the documented order and, on request, the vertex lists and
@@ -445,7 +447,8 @@ impl Complex {
     }
 
     fn bases(&self) -> Vec<usize> {
-        let mut bases = Vec::with_capacity(self.blocks.len() + 1);
+        let mut bases =
+            memory_phase::capacity_vec!(self.blocks.len() + 1, (self.blocks.len()) as u64 + 1u64);
         let mut at = 0;
         bases.push(0);
         for b in &self.blocks {
@@ -661,7 +664,8 @@ pub(crate) fn radix_sort_fallible<T: Copy + Default>(
         }
     }
     let shifts = &shifts[..passes];
-    let mut hist = vec![0u32; passes * RADIX];
+    let mut hist =
+        memory_phase::capacity_repeat!(0u32, passes * RADIX, (passes) as u64 * (RADIX) as u64);
     for &k in keys.iter() {
         for (i, &s) in shifts.iter().enumerate() {
             hist[i * RADIX + ((k >> s) & MASK) as usize] += 1;

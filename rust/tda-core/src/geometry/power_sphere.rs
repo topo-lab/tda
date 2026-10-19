@@ -1563,10 +1563,11 @@ mod exact {
                 num: Int::zero(),
             });
         }
-        let v: Vec<[Int; 3]> = (1..=k).map(|i| isub(&pts[i].p, &p0.p)).collect();
-        let b: Vec<Int> = (0..k)
-            .map(|i| idot(&v[i], &v[i]).sub(&pts[i + 1].w).add(&p0.w))
-            .collect();
+        let v: Vec<[Int; 3]> =
+            memory_phase::capacity_collect!((1..=k).map(|i| isub(&pts[i].p, &p0.p)));
+        let b: Vec<Int> = memory_phase::capacity_collect!(
+            (0..k).map(|i| idot(&v[i], &v[i]).sub(&pts[i + 1].w).add(&p0.w))
+        );
         let (num, den, x) = match k {
             1 => {
                 let den = idot(&v[0], &v[0]);
@@ -1624,13 +1625,13 @@ mod exact {
         let m = pts.len();
         for size in (1..m).rev() {
             // Subsets of `size` positions in lexicographic order (m <= 4).
-            let mut subsets: Vec<Vec<usize>> = (0u32..1 << m)
+            let mut subsets: Vec<Vec<usize>> = memory_phase::capacity_collect!((0u32..1 << m)
                 .filter(|mask| mask.count_ones() as usize == size)
-                .map(|mask| (0..m).filter(|&i| mask >> i & 1 == 1).collect())
-                .collect();
+                .map(|mask| (0..m).filter(|&i| mask >> i & 1 == 1).collect()));
             subsets.sort();
             for idx in subsets {
-                let sub: Vec<IPoint> = idx.iter().map(|&i| pts[i].clone()).collect();
+                let sub: Vec<IPoint> =
+                    memory_phase::capacity_collect!(idx.iter().map(|&i| pts[i].clone()));
                 if let Some(s) = isphere(&sub) {
                     let consistent = (0..m)
                         .filter(|i| !idx.contains(i))
@@ -1646,9 +1647,9 @@ mod exact {
     /// The correctly rounded power sphere (the exact path of
     /// [`super::sphere`]).
     pub(super) fn sphere(wps: &[WeightedPoint], want_center: bool, k: i32) -> Sphere {
-        let refs: Vec<&WeightedPoint> = wps.iter().collect();
+        let refs: Vec<&WeightedPoint> = memory_phase::capacity_collect!(wps.iter());
         let e = grid(&refs);
-        let pts: Vec<IPoint> = wps.iter().map(|q| ipoint(q, e)).collect();
+        let pts: Vec<IPoint> = memory_phase::capacity_collect!(wps.iter().map(|q| ipoint(q, e)));
         let Ok(s) = isphere_general(&pts) else {
             return Sphere {
                 center: wps[0].p,
@@ -1675,18 +1676,18 @@ mod exact {
     /// Whether the points have a common orthogonal sphere (always, unless
     /// they are affinely dependent with inconsistent weights).
     pub(super) fn has_sphere(wps: &[WeightedPoint]) -> bool {
-        let refs: Vec<&WeightedPoint> = wps.iter().collect();
+        let refs: Vec<&WeightedPoint> = memory_phase::capacity_collect!(wps.iter());
         let e = grid(&refs);
-        let pts: Vec<IPoint> = wps.iter().map(|q| ipoint(q, e)).collect();
+        let pts: Vec<IPoint> = memory_phase::capacity_collect!(wps.iter().map(|q| ipoint(q, e)));
         isphere_general(&pts).is_ok()
     }
 
     /// The exact sign of [`super::power_side`].
     pub(super) fn side(facet: &[WeightedPoint], q: &WeightedPoint) -> i32 {
-        let mut refs: Vec<&WeightedPoint> = facet.iter().collect();
+        let mut refs: Vec<&WeightedPoint> = memory_phase::capacity_collect!(facet.iter());
         refs.push(q);
         let e = grid(&refs);
-        let pts: Vec<IPoint> = facet.iter().map(|p| ipoint(p, e)).collect();
+        let pts: Vec<IPoint> = memory_phase::capacity_collect!(facet.iter().map(|p| ipoint(p, e)));
         match isphere_general(&pts) {
             Ok(s) => iside(&s, &ipoint(q, e)),
             Err(()) => 1,

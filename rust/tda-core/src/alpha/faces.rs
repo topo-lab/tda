@@ -43,7 +43,7 @@ fn sort_unique_rows(
     unique: &mut Vec<u32>,
     index_of: &mut Vec<u32>,
 ) {
-    let mut start = vec![0u32; n + 1];
+    let mut start = memory_phase::capacity_repeat!(0u32, n + 1, (n) as u64 + 1u64);
     let mut v = [0u32; 4];
     for r in 0..count {
         row(r, &mut v);
@@ -52,7 +52,7 @@ fn sort_unique_rows(
     for a in 0..n {
         start[a + 1] += start[a];
     }
-    let mut rows = vec![SortRow::default(); count];
+    let mut rows = memory_phase::capacity_repeat!(SortRow::default(), count, (count) as u64);
     {
         let mut at: Vec<u32> = start[..n].to_vec();
         for r in 0..count {
@@ -77,9 +77,14 @@ fn sort_unique_rows(
         }
     }
     index_of.clear();
-    index_of.resize(count, 0);
+    memory_phase::capacity_resize!(index_of, count, (count) as u64, 0);
     unique.clear();
-    unique.reserve(count * width);
+    memory_phase::capacity_reserve!(
+        unique,
+        count * width,
+        (count) as u64 * (width) as u64,
+        reserve
+    );
     let mut distinct = 0u32;
     for a in 0..n {
         let bucket = &mut rows[start[a] as usize..start[a + 1] as usize];
@@ -164,16 +169,16 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
     }
 
     // Vertices: every non-hidden point and every edge endpoint.
-    let mut present: Vec<bool> = tri.hidden.iter().map(|&h| !h).collect();
-    present.resize(n, false);
+    let mut present: Vec<bool> = memory_phase::capacity_collect!(tri.hidden.iter().map(|&h| !h));
+    memory_phase::capacity_resize!(present, n, (n) as u64, false);
     let (vertices, upper) = f.simplices.split_at_mut(1);
     let (vertices, edges) = (&mut vertices[0], &upper[0]);
     for &v in edges.iter() {
         present[v as usize] = true;
     }
-    let mut vertex_index = vec![0u32; n];
+    let mut vertex_index = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
     vertices.clear();
-    vertices.reserve(n);
+    memory_phase::capacity_reserve!(vertices, n, (n) as u64, reserve);
     for v in 0..n {
         if !present[v] {
             continue;
@@ -183,7 +188,7 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
     }
     let facets = &mut f.facets[1];
     facets.clear();
-    facets.resize(edges.len(), 0);
+    memory_phase::capacity_resize!(facets, edges.len(), (edges.len()) as u64, 0);
     for e in 0..edges.len() / 2 {
         facets[2 * e] = vertex_index[edges[2 * e + 1] as usize]; // omits the 1st
         facets[2 * e + 1] = vertex_index[edges[2 * e] as usize]; // omits the 2nd

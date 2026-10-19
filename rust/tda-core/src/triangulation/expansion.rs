@@ -98,7 +98,7 @@ impl Expansion {
     }
 
     fn from_pair(x: f64, y: f64) -> Self {
-        let mut v = Vec::with_capacity(2);
+        let mut v = memory_phase::capacity_vec!(2, 2u64);
         if y != 0.0 {
             v.push(y);
         }
@@ -126,7 +126,11 @@ impl Expansion {
 
     /// `self + other`, exactly.
     pub fn add(&self, other: &Expansion) -> Expansion {
-        let mut h = vec![0.0; self.0.len() + other.0.len()];
+        let mut h = memory_phase::capacity_repeat!(
+            0.0,
+            self.0.len() + other.0.len(),
+            (self.0.len()) as u64 + (other.0.len()) as u64
+        );
         let n = fixed::sum(&self.0, &other.0, &mut h);
         h.truncate(n);
         Expansion(h)
@@ -134,8 +138,12 @@ impl Expansion {
 
     /// `self - other`, exactly.
     pub fn sub(&self, other: &Expansion) -> Expansion {
-        let neg: Vec<f64> = other.0.iter().map(|x| -x).collect();
-        let mut h = vec![0.0; self.0.len() + neg.len()];
+        let neg: Vec<f64> = memory_phase::capacity_collect!(other.0.iter().map(|x| -x));
+        let mut h = memory_phase::capacity_repeat!(
+            0.0,
+            self.0.len() + neg.len(),
+            (self.0.len()) as u64 + (neg.len()) as u64
+        );
         let n = fixed::sum(&self.0, &neg, &mut h);
         h.truncate(n);
         Expansion(h)
@@ -143,7 +151,8 @@ impl Expansion {
 
     /// `self * b` for a double `b`, exactly.
     pub fn scale(&self, b: f64) -> Expansion {
-        let mut h = vec![0.0; 2 * self.0.len()];
+        let mut h =
+            memory_phase::capacity_repeat!(0.0, 2 * self.0.len(), 2u64 * (self.0.len()) as u64);
         let n = fixed::scale(&self.0, b, &mut h);
         h.truncate(n);
         Expansion(h)

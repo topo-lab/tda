@@ -433,6 +433,17 @@ export function removeOp(cell: number, value?: number): RemoveOp {
   return value === undefined ? { type: 'remove', cell } : { type: 'remove', cell, value };
 }
 
+/** Packed zigzag operations, without one JavaScript object per operation.
+ * Each record is `[kind, cell, dim, value, boundaryLength, ...boundary]`.
+ * `kind` is 0 for insertion, 1 for removal; removals use dim=0 and no boundary.
+ * Set withValues when the value column supplies the monotone operation values.
+ * The engine validates the same cell-complex and value rules as object input.
+ */
+export interface PackedZigzag {
+  records: Float64Array;
+  withValues?: boolean;
+}
+
 /** Options of {@link zigzagPersistence}. */
 export interface ZigzagPersistenceOptions {
   /**
@@ -490,14 +501,16 @@ export interface ZigzagPersistence {
  * non-decreasing or all non-increasing) and not NaN; either every operation
  * has a value or none has.
  */
-export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptions): ZigzagPersistence {
+export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagPersistenceOptions): ZigzagPersistence {
   module();
   const o = options<ZigzagPersistenceOptions>(opts, 'opts');
-  if (!Array.isArray(ops)) throw new TypeError(`ops must be an array of operations, got ${kind(ops)}`);
+  let top = -1;
+  let records: Float64Array;
+  let withValues: boolean;
+  if (Array.isArray(ops)) {
   if (ops.length === 0) throw new RangeError('ops must hold at least one operation');
   let length = 0;
   let valued = 0;
-  let top = -1;
   ops.forEach((op, i) => {
     if (op === null || typeof op !== 'object') throw new TypeError(`ops[${i}] must be an operation, got ${kind(op)}`);
     // Build parameter paths only on refusal, preserving the existing checks
@@ -525,7 +538,7 @@ export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptio
     const missing = ops.findIndex((op) => op.value === undefined);
     throw new RangeError(`ops[${missing}].value is missing: give every operation a value, or none`);
   }
-  const records = new Float64Array(length);
+  records = new Float64Array(length);
   let at = 0;
   for (const op of ops) {
     records[at++] = op.type === 'insert' ? 0 : 1;
@@ -536,7 +549,25 @@ export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptio
     records[at++] = boundary.length;
     for (const id of boundary) records[at++] = id;
   }
-  const withValues = valued === ops.length;
+  withValues = valued === ops.length;
+  } else {
+    if (ops === null || typeof ops !== 'object' || !(ops.records instanceof Float64Array)) {
+      throw new TypeError(`ops must be an array of operations, got ${kind(ops)}`);
+    }
+    if (ops.withValues !== undefined && typeof ops.withValues !== 'boolean') throw new TypeError('withValues must be a boolean');
+    records = ops.records;
+    withValues = ops.withValues ?? false;
+    // Discover the output's dimensions in constant heap space. The engine
+    // checks the record contents and operation semantics; reject incomplete
+    // headers/counts here so this scan never skips outside the typed array.
+    for (let at = 0; at < records.length;) {
+      if (records.length - at < 5) throw new RangeError('truncated zigzag record header');
+      const count = records[at + 4]!;
+      if (!Number.isSafeInteger(count) || count < 0 || count > records.length - at - 5) throw new RangeError('invalid zigzag boundary length');
+      if (records[at] === 0) top = Math.max(top, records[at + 2]!);
+      at += 5 + count;
+    }
+  }
   const minPersistence = checkMinPersistence(o.minPersistence);
   return call((m) => {
     const raw = m.zigzagPersistenceFlat(records, withValues);

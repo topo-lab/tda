@@ -39,7 +39,7 @@ fn cmp_mag(a: &[u32], b: &[u32]) -> Ordering {
 
 fn add_mag(a: &[u32], b: &[u32]) -> Vec<u32> {
     let (a, b) = if a.len() >= b.len() { (a, b) } else { (b, a) };
-    let mut out = Vec::with_capacity(a.len() + 1);
+    let mut out = memory_phase::capacity_vec!(a.len() + 1, (a.len()) as u64 + 1u64);
     let mut carry = 0u64;
     for i in 0..a.len() {
         let s = u64::from(a[i]) + u64::from(*b.get(i).unwrap_or(&0)) + carry;
@@ -54,7 +54,7 @@ fn add_mag(a: &[u32], b: &[u32]) -> Vec<u32> {
 
 /// `a - b` for `a >= b`.
 fn sub_mag(a: &[u32], b: &[u32]) -> Vec<u32> {
-    let mut out = Vec::with_capacity(a.len());
+    let mut out = memory_phase::capacity_vec!(a.len(), (a.len()) as u64);
     let mut borrow = 0i64;
     for i in 0..a.len() {
         let mut d = i64::from(a[i]) - i64::from(*b.get(i).unwrap_or(&0)) - borrow;
@@ -74,7 +74,11 @@ fn mul_mag(a: &[u32], b: &[u32]) -> Vec<u32> {
     if a.is_empty() || b.is_empty() {
         return Vec::new();
     }
-    let mut out = vec![0u32; a.len() + b.len()];
+    let mut out = memory_phase::capacity_repeat!(
+        0u32,
+        a.len() + b.len(),
+        (a.len()) as u64 + (b.len()) as u64
+    );
     for i in 0..a.len() {
         let mut carry = 0u64;
         let ai = u64::from(a[i]);
@@ -199,7 +203,7 @@ impl Int {
         }
         let limbs = (k / 32) as usize;
         let bits = (k % 32) as u32;
-        let mut mag = vec![0u32; limbs];
+        let mut mag = memory_phase::capacity_repeat!(0u32, limbs, (limbs) as u64);
         if bits == 0 {
             mag.extend_from_slice(&self.mag);
         } else {

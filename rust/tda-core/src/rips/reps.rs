@@ -169,20 +169,25 @@ impl Builder {
             vertices,
             coefficients,
         } = self;
-        let ends: Vec<(u32, u32)> = (0..items.len())
-            .map(|i| match items.get(i + 1) {
+        let ends: Vec<(u32, u32)> =
+            memory_phase::capacity_collect!((0..items.len()).map(|i| match items.get(i + 1) {
                 Some(&(_, s, v)) => (s, v),
                 None => (coefficients.len() as u32, vertices.len() as u32),
-            })
-            .collect();
-        let mut order: Vec<usize> = (0..items.len()).collect();
+            }));
+        let mut order: Vec<usize> = memory_phase::capacity_collect!(0..items.len());
         order.sort_unstable_by_key(|&i| items[i].0);
         let mut out = Representatives {
-            pair: Vec::with_capacity(items.len()),
-            simplex_start: Vec::with_capacity(items.len() + 1),
-            vertex_start: Vec::with_capacity(items.len() + 1),
-            vertices: Vec::with_capacity(vertices.len()),
-            coefficients: Vec::with_capacity(coefficients.len()),
+            pair: memory_phase::capacity_vec!(items.len(), (items.len()) as u64),
+            simplex_start: memory_phase::capacity_vec!(
+                items.len() + 1,
+                (items.len()) as u64 + 1u64
+            ),
+            vertex_start: memory_phase::capacity_vec!(items.len() + 1, (items.len()) as u64 + 1u64),
+            vertices: memory_phase::capacity_vec!(vertices.len(), (vertices.len()) as u64),
+            coefficients: memory_phase::capacity_vec!(
+                coefficients.len(),
+                (coefficients.len()) as u64
+            ),
         };
         out.simplex_start.push(0);
         out.vertex_start.push(0);
@@ -213,14 +218,18 @@ fn h0(
     reps: &mut Builder,
 ) -> Vec<bool> {
     let n = e.n;
-    let mut parent: Vec<u32> = (0..n as u32).collect();
-    let mut size = vec![1u32; n];
+    let mut parent: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
+    let mut size = memory_phase::capacity_repeat!(1u32, n, (n) as u64);
     // Component member lists (cocycles only): next[v], and the last member
     // of each root's list.
     let lists = want && kind == RepresentativeKind::Cocycles;
-    let mut next = if lists { vec![NONE; n] } else { Vec::new() };
+    let mut next = if lists {
+        memory_phase::capacity_repeat!(NONE, n, (n) as u64)
+    } else {
+        Vec::new()
+    };
     let mut last: Vec<u32> = if lists {
-        (0..n as u32).collect()
+        memory_phase::capacity_collect!(0..n as u32)
     } else {
         Vec::new()
     };
@@ -243,7 +252,7 @@ fn h0(
         x
     };
     let minus_one = if p == 2 { 1 } else { -1 };
-    let mut is_mst = vec![false; e.len()];
+    let mut is_mst = memory_phase::capacity_repeat!(false, e.len(), (e.len()) as u64);
     for (r, merged) in is_mst.iter_mut().enumerate() {
         let a = find(&mut parent, e.u[r]);
         let b = find(&mut parent, e.v[r]);
@@ -368,7 +377,8 @@ fn cycles<A: Adj, F: Field>(
     let mut scratch: Vec<Entry<F::E>> = Vec::new();
     let deaths = &deaths[..=last];
     let mut lows = PivotMap::with_capacity(deaths.len());
-    let mut off: Vec<u32> = Vec::with_capacity(deaths.len() + 1);
+    let mut off: Vec<u32> =
+        memory_phase::capacity_vec!(deaths.len() + 1, (deaths.len()) as u64 + 1u64);
     off.push(0);
     let mut store: Vec<Entry<F::E>> = Vec::new();
     let mut heap: RadixHeap<F::E> = RadixHeap::new();
@@ -534,7 +544,8 @@ pub(crate) fn run(
 ) -> Result<RipsRepresentatives, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(4);
-    let mut want = vec![false; opts.max_dim + 1];
+    let mut want =
+        memory_phase::capacity_repeat!(false, opts.max_dim + 1, (opts.max_dim) as u64 + 1u64);
     for &d in dims {
         if d <= opts.max_dim {
             want[d] = true;

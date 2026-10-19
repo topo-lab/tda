@@ -15,19 +15,19 @@ pub fn is_long(birth: f64, death: f64, min_persistence: f64) -> bool {
 
 /// The pairs `[dim, birth, death, ...]` that [`is_long`] keeps, in order.
 pub fn long_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
-    flat.chunks_exact(3)
+    memory_phase::capacity_collect!(flat
+        .chunks_exact(3)
         .filter(|p| is_long(p[1], p[2], min_persistence))
         .flatten()
-        .copied()
-        .collect()
+        .copied())
 }
 
 /// A Rips diagram with representatives without the pairs [`is_long`]
 /// leaves out and their representatives; the kept representatives point at
 /// their pairs' new indices. Orders are kept.
 pub fn long_representatives(r: RipsRepresentatives, min_persistence: f64) -> RipsRepresentatives {
-    let mut kept = vec![u32::MAX; r.pairs.len()];
-    let mut pairs = Vec::with_capacity(r.pairs.len());
+    let mut kept = memory_phase::capacity_repeat!(u32::MAX, r.pairs.len(), (r.pairs.len()) as u64);
+    let mut pairs = memory_phase::capacity_vec!(r.pairs.len(), (r.pairs.len()) as u64);
     for (p, pair) in r.pairs.iter().enumerate() {
         if is_long(pair.birth, pair.death, min_persistence) {
             kept[p] = pairs.len() as u32;

@@ -313,7 +313,7 @@ impl Frame {
             all_exact: false,
         };
         let mut m = 0.0f64;
-        let mut ht = Vec::with_capacity(pts.len());
+        let mut ht = memory_phase::capacity_vec!(pts.len(), (pts.len()) as u64);
         for (p, &wi) in pts.iter().zip(w) {
             let (h, mag) = frame.height(p, if weighted { wi } else { 0.0 });
             m = m.max(mag);
@@ -739,7 +739,7 @@ fn side4h_exact_with(
     // accumulator and one scaled copy of a Delta.
     let need = 3 * total_u + maxlen + 2 * 192;
     if scratch.len() < need {
-        scratch.resize(need, 0.0);
+        memory_phase::capacity_resize!(scratch, need, (need) as u64, 0.0);
     }
     let (u, rest) = scratch.split_at_mut(total_u);
     let (sums, rest) = rest.split_at_mut(2 * total_u);
@@ -885,13 +885,11 @@ fn side4h_exact_int(
     if e == i64::MAX {
         e = 0;
     }
-    let c: Vec<[Int; 3]> = p
-        .iter()
-        .map(|q| q.map(|x| Int::from_f64_at(x, e)))
-        .collect();
-    let a: Vec<[Int; 3]> = (1..5)
-        .map(|i| std::array::from_fn(|d| c[i][d].sub(&c[0][d])))
-        .collect();
+    let c: Vec<[Int; 3]> =
+        memory_phase::capacity_collect!(p.iter().map(|q| q.map(|x| Int::from_f64_at(x, e))));
+    let a: Vec<[Int; 3]> = memory_phase::capacity_collect!(
+        (1..5).map(|i| std::array::from_fn(|d| c[i][d].sub(&c[0][d])))
+    );
     let det3 = |r: [&[Int; 3]; 3]| -> Int {
         let m1 = r[1][1].mul(&r[2][2]).sub(&r[1][2].mul(&r[2][1]));
         let m2 = r[0][1].mul(&r[2][2]).sub(&r[0][2].mul(&r[2][1]));
@@ -921,7 +919,7 @@ fn side4h_exact_int(
         }
         h
     };
-    let h: Vec<Int> = (0..5).map(height).collect();
+    let h: Vec<Int> = memory_phase::capacity_collect!((0..5).map(height));
     let mut r = Int::zero();
     for k in 0..4 {
         let t = dl[k].mul(&h[0].sub(&h[k + 1]));

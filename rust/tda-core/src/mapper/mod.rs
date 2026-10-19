@@ -119,18 +119,18 @@ pub fn interval_cover(min: f64, max: f64, intervals: usize, overlap: f64) -> Cov
     let length = range / (1.0 + (n - 1.0) * (1.0 - g));
     let step = length * (1.0 - g);
     let overlap_length = g * length;
-    let lows: Vec<f64> = (0..intervals)
-        .map(|i| if i == 0 { min } else { min + i as f64 * step })
-        .collect();
-    let highs = (0..intervals)
-        .map(|i| {
-            if i == intervals - 1 {
-                max
-            } else {
-                lows[i + 1] + overlap_length
-            }
-        })
-        .collect();
+    let lows: Vec<f64> = memory_phase::capacity_collect!((0..intervals).map(|i| if i == 0 {
+        min
+    } else {
+        min + i as f64 * step
+    }));
+    let highs = memory_phase::capacity_collect!((0..intervals).map(|i| {
+        if i == intervals - 1 {
+            max
+        } else {
+            lows[i + 1] + overlap_length
+        }
+    }));
     Cover { lows, highs }
 }
 
@@ -141,7 +141,7 @@ pub fn interval_cover(min: f64, max: f64, intervals: usize, overlap: f64) -> Cov
 /// at a boundary; the closed test is the definition.
 pub fn pull_back(values: &[f64], cover: &Cover) -> (Vec<u32>, Vec<u32>) {
     let sets = cover.lows.len();
-    let mut lists: Vec<Vec<u32>> = vec![Vec::new(); sets];
+    let mut lists: Vec<Vec<u32>> = memory_phase::capacity_repeat!(Vec::new(), sets, (sets) as u64);
     for (p, &v) in values.iter().enumerate() {
         for (i, list) in lists.iter_mut().enumerate() {
             if v >= cover.lows[i] && v <= cover.highs[i] {
@@ -149,7 +149,7 @@ pub fn pull_back(values: &[f64], cover: &Cover) -> (Vec<u32>, Vec<u32>) {
             }
         }
     }
-    let mut offsets = Vec::with_capacity(sets + 1);
+    let mut offsets = memory_phase::capacity_vec!(sets + 1, (sets) as u64 + 1u64);
     offsets.push(0u32);
     let mut members = Vec::new();
     for list in lists {
@@ -196,7 +196,7 @@ pub fn threshold_components(
         return;
     }
     let eps2 = epsilon * epsilon;
-    let mut parent: Vec<u32> = (0..m as u32).collect();
+    let mut parent: Vec<u32> = memory_phase::capacity_collect!(0..m as u32);
     for (a, &pa) in members.iter().enumerate() {
         for (b, &pb) in members.iter().enumerate().skip(a + 1) {
             if squared_distance(points, d, pa as usize, pb as usize) <= eps2 {
@@ -210,7 +210,7 @@ pub fn threshold_components(
         }
     }
     // Positions ascending: each cluster starts at its smallest member.
-    let mut cluster_of_root = vec![u32::MAX; m];
+    let mut cluster_of_root = memory_phase::capacity_repeat!(u32::MAX, m, (m) as u64);
     let mut clusters: Vec<Vec<u32>> = Vec::new();
     for (a, &pa) in members.iter().enumerate() {
         let r = find(&mut parent, a as u32) as usize;
@@ -228,7 +228,8 @@ pub fn threshold_components(
 /// The nerve of the clusters: `graph` holds the nodes; this adds the edges.
 fn add_edges(graph: &mut Graph, num_points: usize) {
     // Nodes containing each point, ascending (nodes are made in id order).
-    let mut count = vec![0u32; num_points + 1];
+    let mut count =
+        memory_phase::capacity_repeat!(0u32, num_points + 1, (num_points) as u64 + 1u64);
     for &p in &graph.members {
         count[p as usize + 1] += 1;
     }
@@ -236,7 +237,8 @@ fn add_edges(graph: &mut Graph, num_points: usize) {
         count[i] += count[i - 1];
     }
     let mut at = count.clone();
-    let mut nodes_of_point = vec![0u32; graph.members.len()];
+    let mut nodes_of_point =
+        memory_phase::capacity_repeat!(0u32, graph.members.len(), (graph.members.len()) as u64);
     for node in 0..graph.nodes() {
         for &p in &graph.members
             [graph.member_offsets[node] as usize..graph.member_offsets[node + 1] as usize]
@@ -290,6 +292,8 @@ pub fn mapper(
     }
     // The cover and the pull-back hold about 48 bytes per interval: refuse a
     // cover that cannot be allocated instead of aborting the module.
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::checked_count::<f64>((intervals as u64) * 6);
     if Vec::<f64>::new()
         .try_reserve_exact(intervals.saturating_mul(6))
         .is_err()

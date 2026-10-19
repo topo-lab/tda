@@ -503,11 +503,8 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
             centre = [0.0; 3];
         }
     }
-    let mut pts: Vec<f64> = coords
-        .iter()
-        .enumerate()
-        .map(|(i, &x)| x - centre[i % 3])
-        .collect();
+    let mut pts: Vec<f64> =
+        memory_phase::capacity_collect!(coords.iter().enumerate().map(|(i, &x)| x - centre[i % 3]));
 
     // The exact signs below (orientation, in-sphere, side tests) are exact
     // only on points within their range (`exact::check_exact_range`); refuse
@@ -548,11 +545,10 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
             rank_centre[d] += p[d] / n as f64;
         }
     }
-    let rank_pts: Vec<f64> = pts
+    let rank_pts: Vec<f64> = memory_phase::capacity_collect!(pts
         .iter()
         .enumerate()
-        .map(|(i, x)| x - rank_centre[i % 3])
-        .collect();
+        .map(|(i, x)| x - rank_centre[i % 3]));
     // Affine rank, with the alpha path's relative tolerance. `arg` keeps the
     // C++'s initial value n when no norm beats 0.
     let residual = |e1: Option<&[f64; 3]>, e2: Option<&[f64; 3]>, arg: &mut usize| {
@@ -622,7 +618,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     // Coincident points. Full rank leaves every centred coordinate finite,
     // so the lexicographic order is a total order; equal rows keep their
     // index order.
-    let mut order: Vec<usize> = (0..n).collect();
+    let mut order: Vec<usize> = memory_phase::capacity_collect!(0..n);
     let row = |i: usize| [pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]];
     order.sort_by(|&a, &b| {
         row(a)

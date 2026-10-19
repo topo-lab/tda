@@ -62,7 +62,7 @@ impl<'a> CubicalView<'a> {
                 "cubical view: extent {i} is 0"
             )));
         }
-        let mut mult = Vec::with_capacity(extents.len());
+        let mut mult = memory_phase::capacity_vec!(extents.len(), (extents.len()) as u64);
         let mut total = 1u64;
         for &s in extents {
             mult.push(total as u32);
@@ -136,7 +136,7 @@ impl FilteredCells for CubicalView<'_> {
         let odd = open_axes(&self.mult, cell);
         // Two facets per open axis, written through a slice (no push).
         let m = 2 * odd.count_ones() as usize;
-        buf.resize(m, 0);
+        memory_phase::capacity_resize!(buf, m, (m) as u64, 0);
         let out = &mut buf[..m];
         let mut j = 0;
         for (a, &stride) in self.mult.iter().enumerate() {

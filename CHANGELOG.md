@@ -4,6 +4,12 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Report checked wasm32 vector Layout overflows as `TOO_LARGE`, with wide requested
+  bytes, phase, input metadata and the single-allocation ceiling. Preserve native
+  allocation expressions and all numerical fixtures.
+- Accept packed zigzag records without expanding per-operation JavaScript objects;
+  verify the report-50 weighted-alpha and zigzag stops in Node, Chrome and WebKit.
+
 - Raise the main and ladder WebAssembly declared maximum to 4 GiB (2026-10-19).
   Hosts may refuse growth earlier. Recorded below-maximum growth refusals report
   reached memory as `details.limitBytes`, retain the module maximum in

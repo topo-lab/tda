@@ -59,48 +59,46 @@ pub(crate) struct SubsetSites {
 }
 impl SubsetSites {
     pub(crate) fn new(pts: &[f64], sets: &[&[i32]], j: usize) -> Self {
-        let rows: Vec<[E; 4]> = sets
-            .iter()
-            .map(|v| {
-                let mut r = std::array::from_fn(|_| E::zero());
-                for &a in v.iter() {
-                    for d in 0..3 {
-                        let x = pts[3 * a as usize + d];
-                        r[d] = r[d].add(&E::from_f64(x));
-                        r[3] = r[3].add(&E::product(x, x));
-                    }
+        let rows: Vec<[E; 4]> = memory_phase::capacity_collect!(sets.iter().map(|v| {
+            let mut r = std::array::from_fn(|_| E::zero());
+            for &a in v.iter() {
+                for d in 0..3 {
+                    let x = pts[3 * a as usize + d];
+                    r[d] = r[d].add(&E::from_f64(x));
+                    r[3] = r[3].add(&E::product(x, x));
                 }
-                r[3] = r[3].scale(j as f64);
-                r
-            })
-            .collect();
+            }
+            r[3] = r[3].scale(j as f64);
+            r
+        }));
         let mut out = Self::from_rows(rows);
-        out.sets = sets.iter().map(|v| v.to_vec()).collect();
+        out.sets = memory_phase::capacity_collect!(sets.iter().map(|v| v.to_vec()));
         out
     }
     fn from_rows(mut rows: Vec<[E; 4]>) -> Self {
         for r in &mut rows {
             for e in r {
-                let mut out = vec![0.0; e.components().len()];
+                let mut out = memory_phase::capacity_repeat!(
+                    0.0,
+                    e.components().len(),
+                    (e.components().len()) as u64
+                );
                 let n = super::expansion::fixed::compress(e.components(), &mut out);
                 *e = out[..n]
                     .iter()
                     .fold(E::zero(), |acc, &x| acc.add(&E::from_f64(x)));
             }
         }
-        let balls = rows
-            .iter()
-            .map(|r| {
-                std::array::from_fn(|d| {
-                    let v = r[d].estimate();
-                    let abs: f64 = r[d].components().iter().map(|x| x.abs()).sum();
-                    Ball {
-                        v,
-                        e: abs * (r[d].components().len() as f64 + 1.0) * f64::EPSILON * 2.0,
-                    }
-                })
+        let balls = memory_phase::capacity_collect!(rows.iter().map(|r| {
+            std::array::from_fn(|d| {
+                let v = r[d].estimate();
+                let abs: f64 = r[d].components().iter().map(|x| x.abs()).sum();
+                Ball {
+                    v,
+                    e: abs * (r[d].components().len() as f64 + 1.0) * f64::EPSILON * 2.0,
+                }
             })
-            .collect();
+        }));
         Self {
             rows,
             balls,
@@ -109,22 +107,17 @@ impl SubsetSites {
     }
     pub(crate) fn reordered(&self, order: &[u32]) -> Self {
         Self {
-            rows: order
+            rows: memory_phase::capacity_collect!(order
                 .iter()
-                .map(|&i| self.rows[i as usize].clone())
-                .collect(),
-            balls: order.iter().map(|&i| self.balls[i as usize]).collect(),
-            sets: order
+                .map(|&i| self.rows[i as usize].clone())),
+            balls: memory_phase::capacity_collect!(order.iter().map(|&i| self.balls[i as usize])),
+            sets: memory_phase::capacity_collect!(order
                 .iter()
-                .map(|&i| self.sets[i as usize].clone())
-                .collect(),
+                .map(|&i| self.sets[i as usize].clone())),
         }
     }
     pub(crate) fn points(&self) -> Vec<[f64; 3]> {
-        self.balls
-            .iter()
-            .map(|r| [r[0].v, r[1].v, r[2].v])
-            .collect()
+        memory_phase::capacity_collect!(self.balls.iter().map(|r| [r[0].v, r[1].v, r[2].v]))
     }
     pub(crate) fn equal(&self, a: u32, b: u32) -> bool {
         (0..3).all(|d| {
@@ -269,7 +262,8 @@ impl SubsetSites {
         let mut priority = [0, 1, 2, 3, 4];
         priority.sort_by_key(|&i| ids[i]);
         for i in priority {
-            let other: Vec<_> = (0..5).filter(|&v| v != i).map(|v| ids[v]).collect();
+            let other: Vec<_> =
+                memory_phase::capacity_collect!((0..5).filter(|&v| v != i).map(|v| ids[v]));
             let o = self.orient(other.try_into().unwrap());
             if o != 0 {
                 return if i % 2 == 0 { -o } else { o };
