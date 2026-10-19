@@ -34,3 +34,17 @@ test('packed zigzag rejects malformed counts and engine-invalid operations',()=>
   }
   assert.throws(()=>api.zigzagPersistence({records,withValues:'yes'}),TypeError);
 });
+test('object zigzag refuses before a host-sized record conversion',()=>{
+  // A sparse array exercises the preflight without allocating millions of objects.
+  const ops = new Array(27_000_000);
+  assert.throws(()=>api.zigzagPersistence(ops),e=>{
+    assert.equal(e.code,'TOO_LARGE');
+    assert.equal(e.details.function,'zigzagPersistence');
+    assert.equal(e.details.phase,'input-conversion');
+    assert.equal(e.details.input.operations,ops.length);
+    assert.equal(e.details.requestedBytes,ops.length*5*8);
+    assert.equal(e.details.limitBytes,1_073_741_824);
+    return true;
+  });
+  assert.equal(api.ripsPersistence({coords:Float64Array.of(0,0),d:2}).pairs[0].length,2);
+});
