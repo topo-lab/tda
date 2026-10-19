@@ -48,8 +48,9 @@ pub(super) fn top_rhomboids_by_levels(
     let mut tops = Vec::new();
     let mut degenerate: Option<String> = None;
     // level_sets[j]: the j-subsets of level j, a flat table of stride j.
-    let mut level_sets: Vec<Vec<i32>> = vec![Vec::new(); k + 1];
-    level_sets[1] = (0..n as i32).collect();
+    let mut level_sets: Vec<Vec<i32>> =
+        memory_phase::capacity_repeat!(Vec::new(), k + 1, (k) as u64 + 1u64);
+    level_sets[1] = memory_phase::capacity_collect!(0..n as i32);
 
     for j in 1..=k {
         let mut flat = core::mem::take(&mut level_sets[j]);
@@ -61,16 +62,13 @@ pub(super) fn top_rhomboids_by_levels(
                  too large for this point set"
             )));
         }
-        let verts: Vec<&[i32]> = flat.chunks_exact(j).collect();
+        let verts: Vec<&[i32]> = memory_phase::capacity_collect!(flat.chunks_exact(j));
 
         let rt = if j == 1 {
-            let rows: Vec<f64> = verts
-                .iter()
-                .flat_map(|v| {
-                    let a = v[0] as usize;
-                    [pts[3 * a], pts[3 * a + 1], pts[3 * a + 2], 0.0]
-                })
-                .collect();
+            let rows: Vec<f64> = memory_phase::capacity_collect!(verts.iter().flat_map(|v| {
+                let a = v[0] as usize;
+                [pts[3 * a], pts[3 * a + 1], pts[3 * a + 2], 0.0]
+            }));
             regular_triangulation_3d(
                 &rows,
                 Options3 {
@@ -95,11 +93,9 @@ pub(super) fn top_rhomboids_by_levels(
             // hidden site means the sweep's Del_j is wrong (exactly
             // cospherical input, or order-j cells below what the double
             // lifted sites resolve): stop, the caller decides exactly.
-            let subset = verts[first_hidden]
-                .iter()
-                .map(|a| a.to_string())
-                .collect::<Vec<_>>()
-                .join(",");
+            let subset =
+                memory_phase::capacity_collect!(verts[first_hidden].iter().map(|a| a.to_string()))
+                    .join(",");
             return Ok(Err(HiddenSite(format!(
                 "{} of {count} order-{j} sites are redundant in the lifted weighted Delaunay (first: {{{subset}}})",
                 diag.hidden_level_vertices
@@ -184,10 +180,7 @@ pub(super) fn top_rhomboids_by_levels(
 }
 
 fn list(v: &[i32]) -> String {
-    v.iter()
-        .map(|a| a.to_string())
-        .collect::<Vec<_>>()
-        .join(",")
+    memory_phase::capacity_collect!(v.iter().map(|a| a.to_string())).join(",")
 }
 
 /// `exact::orient3d` behind Shewchuk's static filter (the triangulation's

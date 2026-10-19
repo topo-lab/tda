@@ -70,14 +70,15 @@ pub(crate) fn radix_sort<T: Copy + Default>(keys: &mut Vec<u64>, vals: &mut Vec<
         }
     }
     let shifts = &shifts[..passes];
-    let mut hist = vec![0u32; passes * RADIX];
+    let mut hist =
+        memory_phase::capacity_repeat!(0u32, passes * RADIX, (passes) as u64 * (RADIX) as u64);
     for &k in keys.iter() {
         for (i, &s) in shifts.iter().enumerate() {
             hist[i * RADIX + ((k >> s) & MASK) as usize] += 1;
         }
     }
-    let mut tk = vec![0u64; n];
-    let mut tv = vec![T::default(); n];
+    let mut tk = memory_phase::capacity_repeat!(0u64, n, (n) as u64);
+    let mut tv = memory_phase::capacity_repeat!(T::default(), n, (n) as u64);
     for (i, &s) in shifts.iter().enumerate() {
         let h = &mut hist[i * RADIX..(i + 1) * RADIX];
         let mut sum = 0u32;

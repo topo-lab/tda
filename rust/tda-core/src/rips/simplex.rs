@@ -23,7 +23,8 @@ pub(crate) struct Binom {
 impl Binom {
     pub fn new(n: usize, kmax: usize) -> Self {
         let k1 = kmax + 1;
-        let mut t = vec![0u64; (n + 1) * k1];
+        let mut t =
+            memory_phase::capacity_repeat!(0u64, (n + 1) * k1, ((n) as u64 + 1u64) * (k1) as u64);
         for v in 0..=n {
             t[v * k1] = 1;
             for j in 1..k1 {

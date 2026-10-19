@@ -68,6 +68,9 @@
 #[cfg(test)]
 extern crate self as tda_core;
 
+/// Wide WebAssembly capacity arithmetic.
+pub use memory_phase as capacity;
+
 pub mod alpha;
 pub mod boxes;
 pub mod complex;
@@ -129,7 +132,7 @@ impl std::error::Error for Error {}
 
 /// Flattens pairs to `[dim, birth, death, dim, birth, death, ...]`.
 pub fn flatten_pairs(pairs: &[Pair]) -> Vec<f64> {
-    let mut out = Vec::with_capacity(pairs.len() * 3);
+    let mut out = memory_phase::capacity_vec!(pairs.len() * 3, (pairs.len()) as u64 * 3u64);
     for p in pairs {
         out.push(f64::from(p.dim));
         out.push(p.birth);

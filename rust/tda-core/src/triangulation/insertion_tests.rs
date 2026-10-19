@@ -137,7 +137,7 @@ fn insertion_order_full_fuzz() {
                 if lattice {
                     let side = 4 + rng.below(9);
                     let n = 4 + rng.below(side * side - 3);
-                    let mut indices: Vec<i32> = (0..side * side).collect();
+                    let mut indices: Vec<i32> = memory_phase::capacity_collect!(0..side * side);
                     for k in (1..side * side).rev() {
                         indices.swap(k as usize, rng.below(k + 1) as usize);
                     }

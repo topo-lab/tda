@@ -14,13 +14,17 @@ export interface CapacityDetails {
   readonly inUseBytes: null;
   readonly memoryBytes: number;
   readonly committedBytes: number;
-  /** Reached memory on a host growth refusal; otherwise the declared maximum. */
+  /** Applicable ceiling: Rust Layout, reached wasm memory, module maximum, or documented JS conversion budget. */
   readonly limitBytes: number;
   /** Module maximum, even when the host refuses growth earlier. */
   readonly declaredMaxBytes: number;
   readonly allocationLimitBytes: number;
   readonly input: Readonly<Record<string, number | readonly number[]>>;
   readonly parameters: Readonly<Record<string, unknown>>;
+  /** True for a checked Rust Layout refusal before the allocator. */
+  readonly capacityOverflow?: boolean;
+  /** A conservative API budget for an extra JavaScript conversion buffer, not the host heap limit. */
+  readonly hostConversionBudgetBytes?: number;
   readonly alignment?: number;
   readonly functionId?: number;
   readonly phaseId?: number;

@@ -70,7 +70,7 @@ fn enclosing_radius_points(points: &[f64], dim: usize, n: usize) -> f64 {
         euclidean(point(points, dim, a), point(points, dim, b))
     };
     // Probes: the extreme points along every axis.
-    let mut probes: Vec<usize> = Vec::with_capacity(2 * dim);
+    let mut probes: Vec<usize> = memory_phase::capacity_vec!(2 * dim, 2u64 * (dim) as u64);
     for k in 0..dim {
         let (mut lo, mut hi) = (0usize, 0usize);
         for i in 1..n {
@@ -87,7 +87,7 @@ fn enclosing_radius_points(points: &[f64], dim: usize, n: usize) -> f64 {
     probes.sort_unstable();
     probes.dedup();
     // Start from the point nearest the bounding-box centre.
-    let mut centre = vec![0.0f64; dim];
+    let mut centre = memory_phase::capacity_repeat!(0.0f64, dim, (dim) as u64);
     for (k, c) in centre.iter_mut().enumerate() {
         let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
         for i in 0..n {
@@ -141,9 +141,9 @@ fn finish(n: usize, mut keys: Vec<u64>, mut packed: Vec<u64>) -> Edges {
     let m = keys.len();
     let mut e = Edges {
         n,
-        u: Vec::with_capacity(m),
-        v: Vec::with_capacity(m),
-        d: Vec::with_capacity(m),
+        u: memory_phase::capacity_vec!(m, (m) as u64),
+        v: memory_phase::capacity_vec!(m, (m) as u64),
+        d: memory_phase::capacity_vec!(m, (m) as u64),
     };
     for (&k, &p) in keys.iter().zip(&packed) {
         // Keys of non-negative doubles are `bits | 1 << 63`.
@@ -261,8 +261,8 @@ pub(crate) fn grid_pairs(
     let lin = |c: [usize; 3]| (c[2] * nc[1] + c[1]) * nc[0] + c[0];
     let ncells = nc[0] * nc[1] * nc[2];
     // Counting sort of the points by cell.
-    let mut start = vec![0u32; ncells + 1];
-    let cells: Vec<[usize; 3]> = (0..n).map(cell_of).collect();
+    let mut start = memory_phase::capacity_repeat!(0u32, ncells + 1, (ncells) as u64 + 1u64);
+    let cells: Vec<[usize; 3]> = memory_phase::capacity_collect!((0..n).map(cell_of));
     for c in &cells {
         start[lin(*c) + 1] += 1;
     }
@@ -270,7 +270,7 @@ pub(crate) fn grid_pairs(
         start[i + 1] += start[i];
     }
     let mut fill = start.clone();
-    let mut members = vec![0u32; n];
+    let mut members = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
     for (i, c) in cells.iter().enumerate() {
         let l = lin(*c);
         members[fill[l] as usize] = i as u32;
@@ -339,7 +339,7 @@ pub(crate) fn edges_from_matrix(matrix: &[f64], n: usize, threshold: f64) -> (Ed
     memory_phase::set(1);
     // Enclosing radius over the lower triangle; an absent (+inf) edge makes
     // its row's maximum infinite, as it should (no cone through that row).
-    let mut row_max = vec![0.0f64; n];
+    let mut row_max = memory_phase::capacity_repeat!(0.0f64, n, (n) as u64);
     for i in 1..n {
         for j in 0..i {
             let x = matrix[i * n + j];

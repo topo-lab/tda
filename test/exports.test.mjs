@@ -41,7 +41,7 @@ const ROOT_TYPES = [
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FlattenableComplex', 'Flattened', 'Grid', 'ImageBounds', 'InsertOp',
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
-  'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
+  'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
   'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
   'RipsRepresentative', 'RipsRepresentatives', 'Scale', 'Simplex', 'Vec', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',

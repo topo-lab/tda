@@ -450,3 +450,46 @@ a JavaScript engine terminating on host heap exhaustion, or failure to allocate
 even the replacement instance and its JavaScript error object. JS-only input
 materialization and GPU device-memory errors retain their existing contracts.
 The wasm allocator record is for single-threaded, unshared-memory builds.
+
+
+### Checked WebAssembly capacity overflow (report 51)
+
+Large up-front vector reservations, repeated buffers, resizes and known-length
+collections check their byte count before Rust constructs a wasm32 Layout.
+The arithmetic is wide before multiplication or narrowing. A refusal records
+requested bytes, alignment, phase and committed pages without allocating, then
+uses the existing instance-recovery path. It reports `RangeError` with
+`code: 'TOO_LARGE'`, `details.capacityOverflow: true`, and the single-allocation
+ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
+`declaredMaxBytes` still identifies the module maximum. Amortized reserves also
+check the capacity Vec would request after doubling. Unknown traps with neither
+record remain internal errors. Existing native allocation calls and numerical
+fixtures are unchanged; native infallible OOM may still abort.
+
+The checked ceiling describes one buffer, not the whole live working set.
+Geometry and zigzag still omit whole-input fit estimates because their later
+allocations depend on the data. A live JS host and memory for recovery are still
+required; this does not promise survival of host heap termination or an OS kill.
+
+`zigzagPersistence` also accepts `{ records: Float64Array, withValues?: boolean }`.
+Each operation is `[kind, cell, dim, value, boundaryLength, ...boundary]`, where
+kind 0 inserts and kind 1 removes (removals use dimension 0 and no boundary).
+`withValues` defaults to false. The Rust engine applies the same validation and
+returns the same pairs as the object form. The wrapper scans headers with constant
+JS heap space and passes the typed array directly to the binding; it does not
+expand operation or boundary objects. Generate large packed inputs directly.
+The object form refuses with `TOO_LARGE` before allocating its extra packed
+record copy when even the five-field-per-operation lower bound exceeds a
+conservative 1 GiB JavaScript conversion budget. `details.phase` is
+`input-conversion`, `requestedBytes` is that lower bound, and `limitBytes`
+is the policy budget, not a measured host heap ceiling. Generate large
+packed inputs directly; construction of caller-owned objects can itself
+exhaust the host heap before the API is called.
+
+With report 50's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
+3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
+zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
+report 50's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
+verify both refusals and a working next small call. These are behavior checks,
+not a new capacity sweep or a physical-device claim; the report-50 tables retain
+their historical input form and measurements.

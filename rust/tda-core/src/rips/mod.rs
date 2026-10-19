@@ -164,8 +164,8 @@ pub fn rips_representatives_from_distance_matrix(
 /// 0) and returns, per edge rank, whether the edge merged two components.
 fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
     let n = e.n;
-    let mut parent: Vec<u32> = (0..n as u32).collect();
-    let mut size = vec![1u32; n];
+    let mut parent: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
+    let mut size = memory_phase::capacity_repeat!(1u32, n, (n) as u64);
     let find = |parent: &mut Vec<u32>, mut x: u32| {
         while parent[x as usize] != x {
             let g = parent[parent[x as usize] as usize];
@@ -174,7 +174,7 @@ fn h0(e: &Edges, out: &mut Vec<Pair>) -> Vec<bool> {
         }
         x
     };
-    let mut is_mst = vec![false; e.len()];
+    let mut is_mst = memory_phase::capacity_repeat!(false, e.len(), (e.len()) as u64);
     let mut components = n;
     for (r, merged) in is_mst.iter_mut().enumerate() {
         let a = find(&mut parent, e.u[r]);

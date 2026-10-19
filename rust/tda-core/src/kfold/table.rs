@@ -28,18 +28,21 @@ pub(super) fn sort_unique(data: &mut Vec<i32>, stride: usize) {
         return;
     }
     let bits = bits.max(1);
-    let mut keys: Vec<u128> = data
-        .chunks_exact(stride)
-        .map(|rec| {
+    let mut keys: Vec<u128> =
+        memory_phase::capacity_collect!(data.chunks_exact(stride).map(|rec| {
             rec.iter()
                 .fold(0u128, |key, &x| (key << bits) | (x + 1) as u128)
-        })
-        .collect();
+        }));
     keys.sort_unstable();
     keys.dedup();
     let mask = (1u128 << bits) - 1;
     data.clear();
-    data.reserve(keys.len() * stride);
+    memory_phase::capacity_reserve!(
+        data,
+        keys.len() * stride,
+        (keys.len()) as u64 * (stride) as u64,
+        reserve
+    );
     for key in keys {
         for j in (0..stride).rev() {
             data.push(((key >> (bits as usize * j)) & mask) as i32 - 1);
@@ -53,12 +56,12 @@ pub(super) fn sort_unique_by_records(data: &mut Vec<i32>, stride: usize) {
         return;
     }
     let count = data.len() / stride;
-    let mut order: Vec<usize> = (0..count).collect();
+    let mut order: Vec<usize> = memory_phase::capacity_collect!(0..count);
     {
         let rec = |i: usize| &data[i * stride..(i + 1) * stride];
         order.sort_unstable_by(|&a, &b| rec(a).cmp(rec(b)));
     }
-    let mut out: Vec<i32> = Vec::with_capacity(data.len());
+    let mut out: Vec<i32> = memory_phase::capacity_vec!(data.len(), (data.len()) as u64);
     for &i in &order {
         let r = &data[i * stride..(i + 1) * stride];
         if !out.is_empty() && crate::slices::same(&out[out.len() - stride..], r) {
@@ -99,7 +102,7 @@ pub(super) fn insert_sorted(v: &mut Vec<i32>, x: i32) {
 
 /// The intersection of two ascending lists.
 pub(super) fn intersect(a: &[i32], b: &[i32]) -> Vec<i32> {
-    let mut out = Vec::with_capacity(a.len().min(b.len()));
+    let mut out = memory_phase::capacity_vec!(a.len().min(b.len()), (a.len().min(b.len())) as u64);
     let (mut i, mut j) = (0, 0);
     while i < a.len() && j < b.len() {
         if a[i] < b[j] {
@@ -117,7 +120,8 @@ pub(super) fn intersect(a: &[i32], b: &[i32]) -> Vec<i32> {
 
 /// The union of two ascending lists of distinct entries.
 pub(super) fn union(a: &[i32], b: &[i32]) -> Vec<i32> {
-    let mut out = Vec::with_capacity(a.len() + b.len());
+    let mut out =
+        memory_phase::capacity_vec!(a.len() + b.len(), (a.len()) as u64 + (b.len()) as u64);
     let (mut i, mut j) = (0, 0);
     while i < a.len() && j < b.len() {
         if a[i] < b[j] {
@@ -139,7 +143,7 @@ pub(super) fn union(a: &[i32], b: &[i32]) -> Vec<i32> {
 
 /// `a` minus `b`, both ascending.
 pub(super) fn difference(a: &[i32], b: &[i32]) -> Vec<i32> {
-    let mut out = Vec::with_capacity(a.len());
+    let mut out = memory_phase::capacity_vec!(a.len(), (a.len()) as u64);
     let mut j = 0;
     for &x in a {
         while j < b.len() && b[j] < x {
@@ -181,7 +185,7 @@ impl Index {
         let count = data.len().checked_div(stride).unwrap_or(0);
         let size = (2 * count).next_power_of_two().max(2);
         let mask = size - 1;
-        let mut slots = vec![0u32; size];
+        let mut slots = memory_phase::capacity_repeat!(0u32, size, (size) as u64);
         for i in 0..count {
             let mut s = hash(&data[i * stride..(i + 1) * stride]) & mask;
             while slots[s] != 0 {

@@ -370,17 +370,14 @@ fn side3h_exact_int(
     if e == i64::MAX {
         e = 0;
     }
-    let c: Vec<[Int; 2]> = p
+    let c: Vec<[Int; 2]> =
+        memory_phase::capacity_collect!(p.iter().map(|x| x.map(|x| Int::from_f64_at(x, e))));
+    let c3: Vec<[Int; 3]> = memory_phase::capacity_collect!(q
         .iter()
-        .map(|x| x.map(|x| Int::from_f64_at(x, e)))
-        .collect();
-    let c3: Vec<[Int; 3]> = q
-        .iter()
-        .map(|x| std::array::from_fn(|d| Int::from_f64_at(x[d], e)))
-        .collect();
-    let a: Vec<[Int; 2]> = (1..4)
-        .map(|i| std::array::from_fn(|d| c[i][d].sub(&c[0][d])))
-        .collect();
+        .map(|x| std::array::from_fn(|d| Int::from_f64_at(x[d], e))));
+    let a: Vec<[Int; 2]> = memory_phase::capacity_collect!(
+        (1..4).map(|i| std::array::from_fn(|d| c[i][d].sub(&c[0][d])))
+    );
     let det2 = |x: &[Int; 2], y: &[Int; 2]| x[0].mul(&y[1]).sub(&x[1].mul(&y[0]));
     let dl = [det2(&a[1], &a[2]), det2(&a[0], &a[2]), det2(&a[0], &a[1])];
     let s3 = dl[2].signum();
@@ -397,7 +394,7 @@ fn side3h_exact_int(
         }
         h
     };
-    let h: Vec<Int> = (0..4).map(height).collect();
+    let h: Vec<Int> = memory_phase::capacity_collect!((0..4).map(height));
     let r = dl[0]
         .mul(&h[0].sub(&h[1]))
         .sub(&dl[1].mul(&h[0].sub(&h[2])))

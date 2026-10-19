@@ -67,10 +67,7 @@ impl Diagram {
     /// Dimension `d` as `[birth, death, birth, death, ...]`, in its list's
     /// order: the API's `pairs[d]` (empty past the top dimension).
     pub fn birth_death(&self, d: usize) -> Vec<f64> {
-        self.dimension(d)
-            .iter()
-            .flat_map(|p| [p.birth, p.death])
-            .collect()
+        memory_phase::capacity_collect!(self.dimension(d).iter().flat_map(|p| [p.birth, p.death]))
     }
 
     /// Every pair, the lists of dimensions 0 to the top one end to end.
@@ -90,13 +87,10 @@ impl Diagram {
 
     /// The pairs as `(dimension, birth, death)`, the crate's [`Pair`].
     pub fn to_pairs(&self) -> Vec<Pair> {
-        self.pairs
-            .iter()
-            .map(|p| Pair {
-                dim: p.dimension,
-                birth: p.birth,
-                death: p.death,
-            })
-            .collect()
+        memory_phase::capacity_collect!(self.pairs.iter().map(|p| Pair {
+            dim: p.dimension,
+            birth: p.birth,
+            death: p.death,
+        }))
     }
 }

@@ -253,7 +253,7 @@ fn exact_nerve<const D: usize>(
     let (mut u, mut v, mut values, mut witnesses) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     if max_dimension >= 1 {
-        let mut w = vec![0.0f64; wlen];
+        let mut w = memory_phase::capacity_repeat!(0.0f64, wlen, (wlen) as u64);
         for i in 0..n {
             let pi = &points[i * D..(i + 1) * D];
             for j in i + 1..n {
@@ -368,7 +368,7 @@ pub fn cech_complex(
         if n > max_simplices {
             return Err(budget());
         }
-        let mut center = vec![0.0f64; dim];
+        let mut center = memory_phase::capacity_repeat!(0.0f64, dim, (dim) as u64);
         for i in 0..n {
             let pi = &points[i * dim..(i + 1) * dim];
             for j in i + 1..n {
@@ -486,9 +486,9 @@ pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
             "the complex has more than 2^32 - 1 vertex entries".into(),
         ));
     }
-    let mut vertices = Vec::with_capacity(total);
-    let mut offsets = Vec::with_capacity(count + 1);
-    let mut values = Vec::with_capacity(count);
+    let mut vertices = memory_phase::capacity_vec!(total, (total) as u64);
+    let mut offsets = memory_phase::capacity_vec!(count + 1, (count) as u64 + 1u64);
+    let mut values = memory_phase::capacity_vec!(count, (count) as u64);
     offsets.push(0u32);
     for level in &nerve.levels {
         for (row, &value) in level.vertices.chunks_exact(level.width).zip(&level.values) {
@@ -566,7 +566,7 @@ fn values_exact<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
         let count = level.values.len();
         core::mem::swap(&mut lower, &mut balls);
         balls.clear();
-        balls.reserve(count);
+        memory_phase::capacity_reserve!(balls, count, (count) as u64, reserve);
         for i in 0..count {
             let row = &level.simplices[i * m..(i + 1) * m];
             let b = if m == 2 {
@@ -596,9 +596,9 @@ fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
         core::mem::swap(&mut lower_centers, &mut centers);
         core::mem::swap(&mut lower_r2s, &mut r2s);
         centers.clear();
-        centers.resize(count * dim, 0.0);
+        memory_phase::capacity_resize!(centers, count * dim, (count) as u64 * (dim) as u64, 0.0);
         r2s.clear();
-        r2s.resize(count, 0.0);
+        memory_phase::capacity_resize!(r2s, count, (count) as u64, 0.0);
         for i in 0..count {
             let row = &level.simplices[i * m..(i + 1) * m];
             let center = &mut centers[i * dim..(i + 1) * dim];

@@ -113,6 +113,7 @@ export type {
   InsertOp,
   RemoveOp,
   ZigzagOp,
+  PackedZigzag,
   ZigzagPersistence,
   ZigzagPersistenceOptions,
   VolumeOptimalCycles,

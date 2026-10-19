@@ -42,13 +42,13 @@ pub(crate) fn radix_sort_by_key(keys: &mut Vec<u64>, ids: &mut Vec<u32>) {
     if n <= 4096 {
         // (key, position) is a total order: sorting by it is the stable
         // sort by key. Packed into one u128 it sorts with one comparison.
-        let mut rows: Vec<u128> = keys
+        let mut rows: Vec<u128> = memory_phase::capacity_collect!(keys
             .iter()
             .enumerate()
-            .map(|(i, &k)| (u128::from(k) << 32) | i as u128)
-            .collect();
+            .map(|(i, &k)| (u128::from(k) << 32) | i as u128));
         rows.sort_unstable();
-        let ids2: Vec<u32> = rows.iter().map(|&r| ids[r as u32 as usize]).collect();
+        let ids2: Vec<u32> =
+            memory_phase::capacity_collect!(rows.iter().map(|&r| ids[r as u32 as usize]));
         for (k, &r) in keys.iter_mut().zip(&rows) {
             *k = (r >> 32) as u64;
         }
@@ -86,20 +86,19 @@ fn lsd<const R: usize>(keys: &mut Vec<u64>, ids: &mut Vec<u32>, varying: u64) {
         s += bits;
     }
     let shifts = &shifts[..passes];
-    let mut count = vec![0u32; passes * R];
+    let mut count = memory_phase::capacity_repeat!(0u32, passes * R, (passes) as u64 * (R) as u64);
     {
-        let mut tables: Vec<&mut [u32; R]> = count
+        let mut tables: Vec<&mut [u32; R]> = memory_phase::capacity_collect!(count
             .chunks_exact_mut(R)
-            .map(|c| c.try_into().expect("a chunk of R counters"))
-            .collect();
+            .map(|c| c.try_into().expect("a chunk of R counters")));
         for &k in keys.iter() {
             for (c, &s) in tables.iter_mut().zip(shifts) {
                 c[((k >> s) & mask) as usize] += 1;
             }
         }
     }
-    let mut keys2 = vec![0u64; n];
-    let mut ids2 = vec![0u32; n];
+    let mut keys2 = memory_phase::capacity_repeat!(0u64, n, (n) as u64);
+    let mut ids2 = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
     for (c, &s) in count.chunks_exact_mut(R).zip(shifts) {
         let c: &mut [u32; R] = c.try_into().expect("a chunk of R counters");
         let mut sum = 0u32;
@@ -163,8 +162,8 @@ pub fn filtration_order(
     memory_phase::set(6);
     let base = bases(f)?;
     let total = base[4] as usize;
-    let mut keys: Vec<u64> = Vec::with_capacity(total);
-    let mut ids: Vec<u32> = Vec::with_capacity(total);
+    let mut keys: Vec<u64> = memory_phase::capacity_vec!(total, (total) as u64);
+    let mut ids: Vec<u32> = memory_phase::capacity_vec!(total, (total) as u64);
     let mut nan_count = 0usize;
     if f.dimension >= 0 {
         for d in 0..=(f.dimension as usize).min(max_dimension) {
@@ -215,7 +214,7 @@ pub fn filtration_order(
         a = b;
     }
 
-    let mut rank = vec![FiltrationOrder::ABSENT; total];
+    let mut rank = memory_phase::capacity_repeat!(FiltrationOrder::ABSENT, total, (total) as u64);
     for (r, &id) in ids.iter().enumerate() {
         rank[id as usize] = r as u32;
     }

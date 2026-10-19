@@ -146,7 +146,7 @@ fn brute_force_expansion(p: &Problem, alpha: f64) -> (Growth, f64) {
     if total < vars {
         return (best, best_cost);
     }
-    let mut pick: Vec<usize> = (0..vars).collect();
+    let mut pick: Vec<usize> = memory_phase::capacity_collect!(0..vars);
     loop {
         let mut m = [[0.0; MAX_VARS]; MAX_VARS];
         let mut rhs = [0.0; MAX_VARS];

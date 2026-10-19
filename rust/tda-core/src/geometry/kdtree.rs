@@ -82,14 +82,17 @@ impl KdTree {
         let mut t = KdTree {
             n,
             dim,
-            perm: (0..n).collect(),
+            perm: memory_phase::capacity_collect!(0..n),
             points: Vec::new(),
-            nodes: Vec::with_capacity(2 * (n / LEAF) + 2),
+            nodes: memory_phase::capacity_vec!(
+                2 * (n / LEAF) + 2,
+                2u64 * ((n) as u64 / (LEAF) as u64) + 2u64
+            ),
         };
         if n > 0 {
             t.build(coords, 0, n, 0);
         }
-        t.points = Vec::with_capacity(n * dim);
+        t.points = memory_phase::capacity_vec!(n * dim, (n) as u64 * (dim) as u64);
         for &p in &t.perm {
             t.points.extend_from_slice(&coords[p * dim..(p + 1) * dim]);
         }
@@ -167,7 +170,7 @@ impl KdTree {
         if k == 0 {
             return Ok(());
         }
-        best.reserve(k);
+        memory_phase::capacity_reserve!(best, k, (k) as u64, reserve);
         match self.dim {
             2 => self.knn_rec::<2>(0, query, k, best),
             3 => self.knn_rec::<3>(0, query, k, best),
@@ -314,17 +317,15 @@ impl KdTree {
 /// scan: ascending (dist2, index), the kd-tree's answer. For small clouds
 /// and as the tests' reference.
 pub fn knn_scan(coords: &[f64], n: usize, dim: usize, query: &[f64], k: usize) -> Vec<Neighbor> {
-    let mut all: Vec<Neighbor> = (0..n)
-        .map(|i| {
-            let p = &coords[i * dim..(i + 1) * dim];
-            let mut s = 0.0f64;
-            for c in 0..dim {
-                let d = p[c] - query[c];
-                s += d * d;
-            }
-            Neighbor { index: i, dist2: s }
-        })
-        .collect();
+    let mut all: Vec<Neighbor> = memory_phase::capacity_collect!((0..n).map(|i| {
+        let p = &coords[i * dim..(i + 1) * dim];
+        let mut s = 0.0f64;
+        for c in 0..dim {
+            let d = p[c] - query[c];
+            s += d * d;
+        }
+        Neighbor { index: i, dist2: s }
+    }));
     // Insertion into a sorted prefix: no comparator can make it fail.
     for i in 1..all.len() {
         let x = all[i];

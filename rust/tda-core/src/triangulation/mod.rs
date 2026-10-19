@@ -139,7 +139,7 @@ pub(crate) fn regular_triangulation_3d_with_order(
     let n = coords.len() / 4;
     let mut out = RegularTriangulation3 {
         tets: Vec::new(),
-        hidden: vec![false; n],
+        hidden: memory_phase::capacity_repeat!(false, n, (n) as u64),
     };
     if n < 4 {
         return Ok(out);
@@ -184,8 +184,8 @@ pub(crate) fn regular_triangulation_3d_with_order(
             return Ok(out);
         }
     };
-    let mut in_a_cell = vec![false; n];
-    out.tets.reserve(t.tets.len());
+    let mut in_a_cell = memory_phase::capacity_repeat!(false, n, (n) as u64);
+    memory_phase::capacity_reserve!(out.tets, t.tets.len(), (t.tets.len()) as u64, reserve);
     for tet in &t.tets {
         let mapped = tet.map(|v| prep.to_input(v));
         for &v in &mapped {
@@ -252,7 +252,7 @@ pub(crate) fn regular_triangulation_2d_with_order(
     let n = coords.len() / 3;
     let out = RegularTriangulation2 {
         tris: Vec::new(),
-        hidden: vec![false; n],
+        hidden: memory_phase::capacity_repeat!(false, n, (n) as u64),
     };
     if n < 3 {
         return Ok(out);
@@ -275,10 +275,9 @@ pub(crate) fn regular_triangulation_2d_with_order(
             "regular_triangulation_2d: at most {MAX_SITES} points"
         )));
     }
-    let rows: Vec<f64> = coords
+    let rows: Vec<f64> = memory_phase::capacity_collect!(coords
         .chunks_exact(3)
-        .flat_map(|r| [r[0], r[1], 0.0, r[2]])
-        .collect();
+        .flat_map(|r| [r[0], r[1], 0.0, r[2]]));
     triangulate_plane(&rows, [0, 1], opts, insertion, out)
 }
 
@@ -311,7 +310,7 @@ pub(crate) fn regular_triangulation_coplanar(
     let n = coords.len() / 4;
     let out = RegularTriangulation2 {
         tris: Vec::new(),
-        hidden: vec![false; n],
+        hidden: memory_phase::capacity_repeat!(false, n, (n) as u64),
     };
     if n < 3 {
         return Ok(out);
@@ -350,12 +349,12 @@ fn triangulate_plane(
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
     };
-    let q: Vec<[f64; 4]> = prep
+    let q: Vec<[f64; 4]> = memory_phase::capacity_collect!(prep
         .rows
         .chunks_exact(4)
-        .map(|r| [r[0], r[1], r[2], r[3]])
-        .collect();
-    let pts: Vec<[f64; 2]> = q.iter().map(|r| [r[axes[0]], r[axes[1]]]).collect();
+        .map(|r| [r[0], r[1], r[2], r[3]]));
+    let pts: Vec<[f64; 2]> =
+        memory_phase::capacity_collect!(q.iter().map(|r| [r[axes[0]], r[axes[1]]]));
     let tie = if opts.deterministic_order {
         Tie::Lower
     } else {
@@ -369,8 +368,8 @@ fn triangulate_plane(
             return Ok(out);
         }
     };
-    let mut in_a_cell = vec![false; n];
-    out.tris.reserve(t.tris.len());
+    let mut in_a_cell = memory_phase::capacity_repeat!(false, n, (n) as u64);
+    memory_phase::capacity_reserve!(out.tris, t.tris.len(), (t.tris.len()) as u64, reserve);
     for tri in &t.tris {
         let mapped = tri.map(|v| prep.to_input(v));
         for &v in &mapped {
@@ -469,11 +468,15 @@ fn prepare(
     // the output lists the same cells in the same order wherever no tie is
     // broken.
     let (rows, rank_to_row, insert) = if deterministic {
-        let mut permuted = Vec::with_capacity(4 * sites);
+        let mut permuted = memory_phase::capacity_vec!(4 * sites, 4u64 * (sites) as u64);
         for &r in &morton {
             permuted.extend_from_slice(&rows[4 * r as usize..4 * (r as usize + 1)]);
         }
-        (permuted, Some(morton), (0..sites as u32).collect())
+        (
+            permuted,
+            Some(morton),
+            memory_phase::capacity_collect!(0..sites as u32),
+        )
     } else {
         (rows, None, morton)
     };
@@ -725,7 +728,7 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
     };
     let same =
         |rows: &[f64], a: usize, b: usize| axes.iter().all(|&d| rows[4 * a + d] == rows[4 * b + d]);
-    let mut ord: Vec<usize> = (0..n).collect();
+    let mut ord: Vec<usize> = memory_phase::capacity_collect!(0..n);
     ord.sort_by(|&a, &b| {
         let mut o = Ordering::Equal;
         for &d in axes {
@@ -734,7 +737,7 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
         o.then(cmp_f64(rows[4 * b + 3], rows[4 * a + 3]))
             .then(a.cmp(&b))
     });
-    let mut kept_flag = vec![true; n];
+    let mut kept_flag = memory_phase::capacity_repeat!(true, n, (n) as u64);
     for k in 1..n {
         if same(&rows, ord[k], ord[k - 1]) {
             kept_flag[ord[k]] = false;
@@ -742,7 +745,7 @@ fn merge_repeated_positions(mut rows: Vec<f64>, axes: &[usize], n: usize) -> (Ve
     }
     // Compact in input order in the owned buffer. Most calls have no
     // repeats: those rows are already in place, so do not copy them.
-    let mut kept = Vec::with_capacity(n);
+    let mut kept = memory_phase::capacity_vec!(n, (n) as u64);
     for i in 0..n {
         if kept_flag[i] {
             let dest = kept.len();
@@ -788,23 +791,19 @@ pub(crate) fn triangulate_subsets(
     let order = order::morton_order_3d_by(n, |i, d| points[i][d] - centre[d]);
     let exact = sites.reordered(&order);
     let points = exact.points();
-    let insert = order::brio_order((0..n as u32).collect());
+    let insert = order::brio_order(memory_phase::capacity_collect!(0..n as u32));
     let t = delaunay3::regular_triangulation_subsets(&points, &insert, &exact).map_err(|_| {
         Error::InvalidInput(
             "kfold_cover_complex_3d: exact level sites have affine rank below 3".into(),
         )
     })?;
-    let mut hidden = vec![true; n];
-    let tets = t
-        .tets
-        .iter()
-        .map(|t| {
-            t.map(|i| {
-                let v = order[i as usize];
-                hidden[v as usize] = false;
-                v
-            })
+    let mut hidden = memory_phase::capacity_repeat!(true, n, (n) as u64);
+    let tets = memory_phase::capacity_collect!(t.tets.iter().map(|t| {
+        t.map(|i| {
+            let v = order[i as usize];
+            hidden[v as usize] = false;
+            v
         })
-        .collect();
+    }));
     Ok(RegularTriangulation3 { tets, hidden })
 }

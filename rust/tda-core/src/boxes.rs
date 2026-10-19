@@ -197,8 +197,8 @@ fn line_search(
     }
 
     let num_points = problem.excess.len();
-    scratch.in_slack.resize(num_points, 0.0);
-    scratch.out_slack.resize(num_points, 0.0);
+    memory_phase::capacity_resize!(scratch.in_slack, num_points, (num_points) as u64, 0.0);
+    memory_phase::capacity_resize!(scratch.out_slack, num_points, (num_points) as u64, 0.0);
     scratch.breaks.clear();
     for (p, r) in problem.excess.iter().enumerate() {
         let mut in_best = f64::NEG_INFINITY;
@@ -582,14 +582,21 @@ pub fn box_filtration(
     let total = (steps + 1) * per_step;
     let mut extents: Vec<f64> = Vec::new();
     let spare = if keep_extents { EXTRA_CAPACITY } else { 0 };
-    if extents.try_reserve_exact(total + spare).is_err() {
+    if memory_phase::capacity_try_reserve!(
+        extents,
+        total + spare,
+        (total) as u64 + (spare) as u64,
+        try_reserve_exact
+    )
+    .is_err()
+    {
         return Err(Error::TooLarge(format!(
             "box_filtration: the boxes of {count} points at {} steps do not fit in memory; \
              raise the step size or cap the steps",
             steps + 1
         )));
     }
-    extents.resize(total, 0.0);
+    memory_phase::capacity_resize!(extents, total, (total) as u64, 0.0);
 
     let mut lower = points.to_vec();
     let mut upper = points.to_vec();

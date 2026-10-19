@@ -36,7 +36,7 @@ impl Bits {
         let w = n.div_ceil(64);
         Bits {
             w,
-            b: vec![0; w * n],
+            b: memory_phase::capacity_repeat!(0, w * n, (w) as u64 * (n) as u64),
         }
     }
 
@@ -67,7 +67,7 @@ pub(crate) fn sweep_edges(e: &Edges, is_mst: &[bool]) -> (Vec<u32>, Vec<u64>) {
     memory_phase::set(4);
     let m = e.len();
     let mut bits = Bits::new(e.n);
-    let mut lens_min = vec![NONE; m];
+    let mut lens_min = memory_phase::capacity_repeat!(NONE, m, (m) as u64);
     let mut cols = Vec::new();
     for r in 0..m {
         let (a, b) = (e.u[r], e.v[r]);
@@ -183,9 +183,11 @@ pub(crate) fn sweep_simplices(e: &Edges, d: usize, binom: &Binom, prev: &PivotMa
     let mut bits = Bits::new(e.n);
     let w = bits.w;
     let mut cols = Vec::new();
-    let mut levels: Vec<Vec<u64>> = (0..d - 1).map(|_| vec![0u64; w]).collect();
-    let mut chosen = Vec::with_capacity(d);
-    let mut sorted = Vec::with_capacity(d);
+    let mut levels: Vec<Vec<u64>> = memory_phase::capacity_collect!(
+        (0..d - 1).map(|_| memory_phase::capacity_repeat!(0u64, w, (w) as u64))
+    );
+    let mut chosen = memory_phase::capacity_vec!(d, (d) as u64);
+    let mut sorted = memory_phase::capacity_vec!(d, (d) as u64);
     for r in 0..m {
         let (a, b) = (e.u[r], e.v[r]);
         let mut any = 0u64;
@@ -231,7 +233,7 @@ pub(crate) fn sweep_edges_lists<A: Adj>(
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(4);
     let m = e.len();
-    let mut lens_min = vec![NONE; m];
+    let mut lens_min = memory_phase::capacity_repeat!(NONE, m, (m) as u64);
     let mut cols = Vec::new();
     for r in 0..m {
         let r32 = r as u32;
@@ -270,9 +272,9 @@ pub(crate) fn sweep_simplices_lists<A: Adj>(
         binom,
         prev,
         r: 0,
-        levels: vec![Vec::new(); d - 1],
-        chosen: Vec::with_capacity(d),
-        sorted: Vec::with_capacity(d),
+        levels: memory_phase::capacity_repeat!(Vec::new(), d - 1, (d) as u64 - 1u64),
+        chosen: memory_phase::capacity_vec!(d, (d) as u64),
+        sorted: memory_phase::capacity_vec!(d, (d) as u64),
         cols: Vec::new(),
     };
     for r in 0..e.len() {

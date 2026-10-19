@@ -105,7 +105,7 @@ src=src.replace(/new FinalizationRegistry\(ptr => wasm\.(\w+)\(ptr, 1\)\)/g,'new
 // vectors. Frees become no-ops while poisoned; recovery happens in the outer
 // call catch, after that finally has unwound.
 if ((src.match(/wasm = instance\.exports;/g)??[]).length !== 1) throw new Error('wasm export assignment shape changed');
-src=src.replace('wasm = instance.exports;', 'wasm = __oomExports(instance.exports);\n    __oomEpoch++;\n    __oomInitialBytes = wasm.memory.buffer.byteLength;\n    __oomRecordAddress = wasm.__oom_record();');
+src=src.replace('wasm = instance.exports;', 'wasm = __oomExports(instance.exports);\n    __oomEpoch++;\n    __oomInitialBytes = wasm.memory.buffer.byteLength;\n    __oomRecordAddress = wasm.__oom_record();\n    __capacityRecordAddress = wasm.__capacity_record();');
 src=src.replace(/(export function __(?:ot|ladder)_unload\(\) \{)/g,'$1\n    __oomEpoch++;');
 const fin='function __wbg_finalize_init(instance, module) {';
 if(!src.includes(fin)) throw new Error('missing glue finalizer');
@@ -115,7 +115,7 @@ const tail=src.indexOf('\nasync function __wbg_load(module, imports) {');
 if(tail<0) throw new Error('missing glue loader');
 src=src.slice(0,tail)+helpers+src.slice(tail);
 writeFileSync(file,src);
-appendFileSync(file.replace(/\.js$/, '.d.ts'), '\nexport function __oom_on_recover(callback: (memory: WebAssembly.Memory) => void): void;\nexport function __oom_status(): {memory: WebAssembly.Memory; epoch: number};\n');
+appendFileSync(file.replace(/\.js$/, '.d.ts'), '\nexport function __oom_on_recover(callback: (memory: WebAssembly.Memory) => void): void;\nexport function __oom_status(): {memory: WebAssembly.Memory; epoch: number; limitBytes: number};\n');
 // Custom metadata keeps diagnostics correct when load() receives a compiled
 // WebAssembly.Module, whose standard JS API does not expose memory limits.
 const leb=n=>{const a=[];do{const b=n%128;n=Math.floor(n/128);a.push(b|(n?128:0));}while(n);return a;};

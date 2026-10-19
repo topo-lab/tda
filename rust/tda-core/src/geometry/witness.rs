@@ -88,7 +88,8 @@ impl<'a> Rows<'a> {
     ) -> Result<Self, Error> {
         let n = pts.len() / dim;
         let num_landmarks = landmarks.len();
-        let mut landmark_coords = Vec::with_capacity(num_landmarks * dim);
+        let mut landmark_coords =
+            memory_phase::capacity_vec!(num_landmarks * dim, (num_landmarks) as u64 * (dim) as u64);
         for &lm in landmarks {
             landmark_coords.extend_from_slice(&pts[lm as usize * dim..(lm as usize + 1) * dim]);
         }
@@ -107,12 +108,12 @@ impl<'a> Rows<'a> {
             knn: Vec::new(),
             all: Vec::new(),
             width,
-            base: vec![(0, 0.0); n * width],
-            size: vec![width as u32; n],
-            overflow_of: vec![-1; n],
+            base: memory_phase::capacity_repeat!((0, 0.0), n * width, (n) as u64 * (width) as u64),
+            size: memory_phase::capacity_repeat!(width as u32, n, (n) as u64),
+            overflow_of: memory_phase::capacity_repeat!(-1, n, (n) as u64),
             overflow: Vec::new(),
         };
-        let mut out = vec![(0, 0.0); width];
+        let mut out = memory_phase::capacity_repeat!((0, 0.0), width, (width) as u64);
         for w in 0..n {
             rows.fill(w, width, &mut out)?;
             rows.base[w * width..(w + 1) * width].copy_from_slice(&out);
@@ -154,7 +155,7 @@ impl<'a> Rows<'a> {
 
     fn grow(&mut self, w: usize, need: usize) -> Result<(), Error> {
         let count = need.max(2 * self.size[w] as usize).min(self.num_landmarks);
-        let mut out = vec![(0, 0.0); count];
+        let mut out = memory_phase::capacity_repeat!((0, 0.0), count, (count) as u64);
         self.fill(w, count, &mut out)?;
         let o = self.overflow_of[w];
         if o < 0 {
@@ -239,8 +240,12 @@ struct Store {
 impl Store {
     fn new(num_landmarks: usize, max_simplices: usize) -> Self {
         Store {
-            vertex_present: vec![false; num_landmarks],
-            vertex_index: vec![0; num_landmarks],
+            vertex_present: memory_phase::capacity_repeat!(
+                false,
+                num_landmarks,
+                (num_landmarks) as u64
+            ),
+            vertex_index: memory_phase::capacity_repeat!(0, num_landmarks, (num_landmarks) as u64),
             tables: Vec::new(),
             out: WitnessComplex {
                 vertices: vec![Vec::new()],
@@ -312,11 +317,11 @@ impl Store {
             return Ok(());
         }
         if m >= self.tables.len() {
-            self.tables.resize(m + 1, (Vec::new(), 0));
+            memory_phase::capacity_resize!(self.tables, m + 1, (m) as u64 + 1u64, (Vec::new(), 0));
         }
         if self.out.values.len() < m {
-            self.out.vertices.resize(m, Vec::new());
-            self.out.values.resize(m, Vec::new());
+            memory_phase::capacity_resize!(self.out.vertices, m, (m) as u64, Vec::new());
+            memory_phase::capacity_resize!(self.out.values, m, (m) as u64, Vec::new());
         }
         if 2 * (self.out.values[m - 1].len() + 1) > self.tables[m].0.len() {
             let cap = (2 * self.tables[m].0.len()).max(16);
@@ -355,7 +360,7 @@ impl Store {
     }
 
     fn rehash(&mut self, m: usize, cap: usize) {
-        let mut slots = vec![0u32; cap];
+        let mut slots = memory_phase::capacity_repeat!(0u32, cap, (cap) as u64);
         let mask = cap - 1;
         let keys = &self.out.vertices[m - 1];
         for r in 0..self.out.values[m - 1].len() {
@@ -580,7 +585,7 @@ pub fn witness_complex(
         witnessed: false,
     };
     // Witnesses still witnessing, in input order.
-    let mut active: Vec<usize> = (0..n).collect();
+    let mut active: Vec<usize> = memory_phase::capacity_collect!(0..n);
     let mut k = 0usize;
     while !active.is_empty() && k <= max_simplex_dimension as usize {
         let mut kept = 0;
@@ -655,9 +660,9 @@ pub fn witness_complex_checked(
     )?;
     let count = complex.len();
     let total: usize = complex.vertices.iter().map(Vec::len).sum();
-    let mut vertices = Vec::with_capacity(total);
-    let mut offsets = Vec::with_capacity(count + 1);
-    let mut values = Vec::with_capacity(count);
+    let mut vertices = memory_phase::capacity_vec!(total, (total) as u64);
+    let mut offsets = memory_phase::capacity_vec!(count + 1, (count) as u64 + 1u64);
+    let mut values = memory_phase::capacity_vec!(count, (count) as u64);
     offsets.push(0u32);
     for (k, (rows, vals)) in complex.vertices.iter().zip(&complex.values).enumerate() {
         for (row, &value) in rows.chunks_exact(k + 1).zip(vals) {

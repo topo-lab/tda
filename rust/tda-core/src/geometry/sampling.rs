@@ -100,7 +100,7 @@ pub fn choose_n_farthest_points(
     }
     let final_size = n_landmarks.min(n);
     let point = |i: usize| &pts[i * dim..(i + 1) * dim];
-    let mut landmarks: Vec<u32> = Vec::with_capacity(final_size);
+    let mut landmarks: Vec<u32> = memory_phase::capacity_vec!(final_size, (final_size) as u64);
     if final_size == 0 {
         return Ok(landmarks);
     }
@@ -111,9 +111,9 @@ pub fn choose_n_farthest_points(
     // One slot per point not chosen yet: its index, its coordinates (by
     // axis) and its distance to the chosen set. The slot order decides
     // nothing: a tie goes to the smallest point index.
-    let mut coords = vec![0.0f64; n * dim];
-    let mut dist_to_l = vec![0.0f64; n];
-    let mut index = vec![0u32; n];
+    let mut coords = memory_phase::capacity_repeat!(0.0f64, n * dim, (n) as u64 * (dim) as u64);
+    let mut dist_to_l = memory_phase::capacity_repeat!(0.0f64, n, (n) as u64);
+    let mut index = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
     let mut size = 0usize;
     for i in 0..n {
         if i == starting_point {
@@ -168,19 +168,16 @@ pub fn nearest_landmark_table(
             "nearest_landmark_table: landmark index {lm} out of range for {n} point(s)"
         )));
     }
-    let mut table = Vec::with_capacity(n);
+    let mut table = memory_phase::capacity_vec!(n, (n) as u64);
     for w in 0..n {
         let q = &pts[w * dim..(w + 1) * dim];
-        let mut row: Vec<(u32, f64)> = landmarks
-            .iter()
-            .enumerate()
-            .map(|(k, &lm)| {
+        let mut row: Vec<(u32, f64)> =
+            memory_phase::capacity_collect!(landmarks.iter().enumerate().map(|(k, &lm)| {
                 (
                     k as u32,
                     dist2(q, &pts[lm as usize * dim..(lm as usize + 1) * dim]),
                 )
-            })
-            .collect();
+            }));
         // Stable by distance: ties keep the landmark order.
         row.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(core::cmp::Ordering::Equal));
         table.push(row);

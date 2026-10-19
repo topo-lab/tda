@@ -325,7 +325,7 @@ pub fn coupled_alpha_complex_2d(
     if coords.iter().any(|x| !x.is_finite()) {
         return invalid("coordinates must be finite");
     }
-    let colors: Vec<u8> = colors.iter().map(|&c| c as u8).collect();
+    let colors: Vec<u8> = memory_phase::capacity_collect!(colors.iter().map(|&c| c as u8));
     let n = colors.len();
     let mut out = CoupledAlphaSimplices {
         offsets: vec![0],
@@ -359,17 +359,15 @@ pub fn coupled_alpha_complex_2d(
     let divisor = if scale.equals(ZERO) { ONE } else { scale };
     let cx = lo_x + (hi_x - lo_x) / TWO;
     let cy = lo_y + (hi_y - lo_y) / TWO;
-    let points: Vec<Point> = (0..n)
-        .map(|i| Point {
-            x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
-            y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
-        })
-        .collect();
+    let points: Vec<Point> = memory_phase::capacity_collect!((0..n).map(|i| Point {
+        x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
+        y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
+    }));
     let cutoff = F128::from_f64(max_squared_radius);
     let double_max = F128::from_f64(f64::MAX);
 
     let mut births: HashMap<u32, f64> = HashMap::new();
-    let mut simplex: Vec<usize> = Vec::with_capacity(4);
+    let mut simplex: Vec<usize> = memory_phase::capacity_vec!(4, 4u64);
     for size in 1..=n.min(max_simplex_dimension as usize + 1) {
         // Every `size`-subset in lexicographic order, as index lists.
         simplex.clear();
