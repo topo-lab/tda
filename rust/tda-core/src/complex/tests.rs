@@ -31,22 +31,29 @@ fn dense_edge_index_budget_and_exact_lookup() {
             }
             block.index_first(nv).unwrap();
             let entries = nv * nv.saturating_sub(1) / 2;
-            let dense = entries > 0 && entries <= 1 << 16
-                && block.len() >= entries.div_ceil(4);
+            let dense = entries > 0 && entries <= 1 << 16 && block.len() >= entries.div_ceil(4);
             if dense {
-                assert!(block.first.is_empty(), "dense edges must avoid binary-search arrays");
+                assert!(
+                    block.first.is_empty(),
+                    "dense edges must avoid binary-search arrays"
+                );
                 assert!(block.tails.is_empty());
             } else {
                 assert_eq!(block.first.len(), nv + 1);
             }
             // Scan rows once to build a reference independent of triangular indexing.
-            let expected: std::collections::BTreeMap<(u32, u32), u32> = block.verts
-                .chunks_exact(2).enumerate()
-                .map(|(i, row)| ((row[0], row[1]), i as u32)).collect();
+            let expected: std::collections::BTreeMap<(u32, u32), u32> = block
+                .verts
+                .chunks_exact(2)
+                .enumerate()
+                .map(|(i, row)| ((row[0], row[1]), i as u32))
+                .collect();
             for hi in 1..nv {
                 for lo in 0..hi {
-                    assert_eq!(block.find(&[hi as u32, lo as u32]),
-                        expected.get(&(hi as u32, lo as u32)).copied());
+                    assert_eq!(
+                        block.find(&[hi as u32, lo as u32]),
+                        expected.get(&(hi as u32, lo as u32)).copied()
+                    );
                 }
             }
         }
@@ -75,11 +82,18 @@ fn dense_edge_missing_facet_matches_linear_reference() {
                     let i = triangles.len();
                     triangles.verts.extend(row);
                     for j in 0..3 {
-                        let face: Vec<u32> = row.iter().enumerate()
-                            .filter(|&(k, _)| k != j).map(|(_, &v)| v).collect();
+                        let face: Vec<u32> = row
+                            .iter()
+                            .enumerate()
+                            .filter(|&(k, _)| k != j)
+                            .map(|(_, &v)| v)
+                            .collect();
                         match edges.verts.chunks_exact(2).position(|r| r == face) {
                             Some(k) => expected.push(k as u32),
-                            None => { expected.push(NONE); missing = Some((i, j)); }
+                            None => {
+                                expected.push(NONE);
+                                missing = Some((i, j));
+                            }
                         }
                     }
                 }

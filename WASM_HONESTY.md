@@ -6,6 +6,13 @@ A previous pass confirmed these facts but failed to write them. This file record
 ## Changed in this tree vs. not done yet
 
 ### Changed here (docs / tests / goldens)
+- Dense edge facet lookup (2026-10-20): small edge blocks at least one-quarter
+  full use a direct position table, capped at 256 KiB; other blocks retain
+  binary search. Edge boundaries emit their vertex ordinals directly. The
+  exact-row tests include absent faces and budget cutovers.
+  This is an internal preparation change; native instruction measurements do
+  not establish a public-WASM latency gain. See
+  `docs/PERFORMANCE-INVESTIGATION-20261013.md`.
 - Čech and Delaunay–Čech values (2026-10-17, fix/cech-accuracy, report 35):
   every value of the full Čech complex for points in dimension 1 to 4 and
   of the Delaunay–Čech complex is within 2^-44 of the radius of the

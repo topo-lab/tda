@@ -22,6 +22,13 @@ Own engines that replaced GUDHI's on 2026-10-05 (stable): cubical (cells from th
 
 Client-side in browser, worker, or Node. MIT; GUDHI (Inria) credited as the reference the tests compare against.
 
+Facet preparation may use a dense edge-position table only with at most
+65,536 u32 entries and at most four entries per actual edge. Sparse and larger
+blocks retain binary search. Edge boundaries may emit their vertex ordinals
+directly in omission order. The representation must preserve every facet
+position, closure refusal and canonical array; it changes no numerical contract.
+See `docs/PERFORMANCE-INVESTIGATION-20261013.md`.
+
 ## 2. Current state (as-is)
 
 API: the 0.3 surface of §3, package `@topolab/tda-wasm` with the entry points `.`, `./mapper`, `./ladder`, `./tda.wasm`, `./ladder.wasm` and `./package.json`.

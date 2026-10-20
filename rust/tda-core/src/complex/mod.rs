@@ -94,7 +94,7 @@ pub(crate) struct Block {
     /// empty when `values` is used). Equal values have equal ranks.
     pub ranks: Vec<u32>,
     /// For `width >= 2`: `first[m]` is the first simplex whose largest
-    /// ordinal is `>= m` (length `num_vertices + 1`).
+    /// ordinal is `>= m` (length `num_vertices + 1`); empty for dense edges.
     pub first: Vec<u32>,
     /// The facets as local indices into the block below, `width` per
     /// simplex, facet `j` omitting the row's entry `j`; empty until computed.
@@ -104,6 +104,9 @@ pub(crate) struct Block {
     /// is found by a binary search on integers. Empty otherwise.
     pub tails: Vec<u64>,
     pub tail_bits: u32,
+    /// For small dense edge blocks, local positions at hi * (hi - 1) / 2 + lo.
+    /// NONE marks absent edges; replaces first/tails rather than adding to them.
+    edge_positions: Vec<u32>,
 }
 
 impl Block {
@@ -123,11 +126,26 @@ impl Block {
         &self.verts[i * self.width..(i + 1) * self.width]
     }
 
-    /// Fills `first` (and `tails` when they fit) from the (sorted) rows.
+    /// Indexes sorted rows: bounded dense edge positions, or first/tails search.
     fn index_first(&mut self, nv: usize) -> Result<(), Error> {
         let w = self.width;
         if w < 2 {
             return Ok(());
+        }
+        if w == 2 {
+            if let Some(entries) = nv.checked_mul(nv.saturating_sub(1)).map(|n| n / 2) {
+                // At most 256 KiB and four slots per actual edge. Larger or
+                // sparse blocks retain the packed-key binary search below.
+                if entries > 0 && entries <= 1 << 16 && self.len() >= entries.div_ceil(4) {
+                    let mut positions = alloc(entries, NONE)?;
+                    for (i, row) in self.verts.chunks_exact(2).enumerate() {
+                        let (hi, lo) = (row[0] as usize, row[1] as usize);
+                        positions[hi * (hi - 1) / 2 + lo] = i as u32;
+                    }
+                    self.edge_positions = positions;
+                    return Ok(());
+                }
+            }
         }
         let mut first = alloc(nv + 1, 0u32)?;
         for i in 0..self.len() {
@@ -157,6 +175,11 @@ impl Block {
         if w == 1 {
             // The vertex block holds every ordinal, in order.
             return Some(face[0]);
+        }
+        if w == 2 && !self.edge_positions.is_empty() {
+            let (hi, lo) = (face[0] as usize, face[1] as usize);
+            let position = self.edge_positions[hi * (hi - 1) / 2 + lo];
+            return (position != NONE).then_some(position);
         }
         let m = face[0] as usize;
         let (mut lo, mut hi) = (self.first[m] as usize, self.first[m + 1] as usize);
@@ -213,6 +236,16 @@ pub(crate) enum FacetError {
 pub(crate) fn find_facets(lower: &Block, upper: &Block) -> Result<Vec<u32>, FacetError> {
     let w = upper.width;
     let mut out = with_capacity(upper.verts.len()).map_err(FacetError::OutOfMemory)?;
+    if lower.width == 1 && w == 2 {
+        // Keep vertex facets outside the general lookup loop. The dense-edge
+        // branch otherwise prevents LLVM from hoisting this case, including
+        // on sparse and over-budget complexes that never use the new index.
+        for edge in upper.verts.chunks_exact(2) {
+            out.push(edge[1]);
+            out.push(edge[0]);
+        }
+        return Ok(out);
+    }
     let mut face = [0u32; MAX_DIMENSION + 1];
     let mut missing = None;
     for i in 0..upper.len() {
