@@ -33,8 +33,8 @@
 //! in colex order (a radix sort
 //! of packed keys when the ordinals of a simplex fit in 64 bits, a
 //! comparison sort otherwise; nothing when the input is already in that
-//! order); then every facet is looked up by binary search among the
-//! simplices of the same largest ordinal. [`Complex::prepare`] gives the
+//! order); then every facet is looked up in a bounded dense edge table when eligible,
+//! or by binary search among simplices of the same largest ordinal. [`Complex::prepare`] gives the
 //! documented order from there.
 
 use super::{

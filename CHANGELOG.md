@@ -4,6 +4,14 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+- Use a bounded dense edge-position table during facet preparation: at most
+  65,536 u32 slots (256 KiB) and four slots per edge. Larger or sparse blocks
+  retain binary search; emit edge boundaries directly from their vertex ordinals.
+  Preserve simplex ordering, values and closure errors;
+  see `docs/PERFORMANCE-INVESTIGATION-20261013.md` for scope and evidence.
+  Rust 1.98.1 / wasm-bindgen 0.2.128 / binaryen 132: `dist/tda.wasm`
+  is 1,574,657 bytes (gzip -9: 579,294 bytes).
+
 - Report checked wasm32 vector Layout overflows as `TOO_LARGE`, with wide requested
   bytes, phase, input metadata and the single-allocation ceiling. Preserve native
   allocation expressions and all numerical fixtures.
