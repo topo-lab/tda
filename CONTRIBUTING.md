@@ -83,7 +83,11 @@ versions `ci.yml` pins. Its header lists them.
   ([docs/NUMERICAL_CONTRACTS.md](docs/NUMERICAL_CONTRACTS.md)).
 - **Fixtures.** A fixture is committed together with the script that
   generated it, and `npm test` compares against committed fixtures; the two
-  live HomCloud tests skip when HomCloud is not installed. Regenerate a
+  live HomCloud tests skip when HomCloud is not installed. The cases that
+  compare with CubicalRipser, giotto-tda, HomCloud and a reference F2
+  reduction (`test/oracle_*.test.mjs`) use inputs written by
+  `scripts/generate_oracle_inputs*.py` from seeds, never inputs copied from
+  those projects; their outputs are recorded from the tools run on our inputs. Regenerate a
   fixture only from its generator, never by hand. When a change makes output
   differ from a recorded oracle, the difference is listed in CHANGELOG.md and
   checked against an independent reference (the definition, a brute force, a
