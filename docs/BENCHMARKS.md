@@ -100,6 +100,16 @@ than this one:
 The whole P3 and P6 pipelines are faster than the baseline in spite of these
 stages, because the other stages of the pipeline are faster by more.
 
+Some single stages where it is faster than the fastest other package, for
+comparison with the table above:
+
+| Stage | Size S | Size M |
+|---|---|---|
+| Rips persistence, inside P1 | 5.95× faster than GUDHI (Python) | 3.28× faster |
+| Zigzag persistence, inside P6 | 1.74× faster than Dionysus (`fast_zigzag`) | 1.74× faster |
+| Bottleneck distance, inside P4 | 21.8× faster than GUDHI (CGAL) | 21.4× faster |
+| Wasserstein 2 distance, inside P4 | 2.77× faster than GUDHI (POT) | 2.74× faster |
+
 ## What these numbers do not show
 
 - Sizes other than the two above (the largest planned sizes have not been run).

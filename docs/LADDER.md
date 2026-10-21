@@ -351,7 +351,9 @@ fails if `import fzzpy` or `import fzz` succeeds, and the worker checks
   commutazzio took 32 ms to 29.08 s and the engine 0.64 ms to 952 ms
   (27.0× to 50.4×); on the 508-simplex realized N11, commutazzio took
   125–168 ms at GF(2) to GF(11) and 25.96 s at GF(32749), the engine
-  6.21–7.89 ms at every one of those primes.
+  6.21–7.89 ms at every one of those primes. This is a single in-repository
+  run, not independently reviewed and not repeated under the rule that each
+  competitor is timed in its fastest configuration.
 
 ## Not done
 
