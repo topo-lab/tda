@@ -4,7 +4,7 @@ Spec-driven development contract. Changes land only if they satisfy a requiremen
 
 - **Status:** v0.3.0, unreleased: no v0.3.0 tag or release, and not published
   to npm (`"private": true` in package.json until it is). Install by building
-  from source (README). docs/MIGRATION-0.3.md maps every 0.2 call to its 0.3
+  from source (README, Development); the README's `npm install` line is for the release. docs/MIGRATION-0.3.md maps every 0.2 call to its 0.3
   replacement; nothing of the 0.2 API is kept.
 - **License:** MIT. CGAL is removed; every statically linked dependency is
   permissive (the Rust standard library MIT/Apache-2.0, the LEMON-derived
@@ -159,7 +159,7 @@ V-4 Publish to npm from CI with provenance.
 
 ## 7. Proposed updates (ranked)
 
-1. Publication: the npm package. Until it is published, README must not recommend a registry install.
+1. Publication: the npm package. The README's install line is written for it and does not work until it is published.
 2. Done 2026-10-11: the 0.3 API (docs/MIGRATION-0.3.md). It has no handles: every result is plain data (FR-5).
 3. Done 2026-10-05: Wasserstein is exact (Hera removed); routed timings in CHANGELOG.md. Done 2026-10-11: the diagram distances are ot-core's code (NFR-9) and the greedy approximation is removed.
 4. Done 2026-10-10: CONTRIBUTING.md and SECURITY.md.

@@ -6,7 +6,7 @@ implementation cannot be used here, and what a faster licence-safe path would
 cost to build.
 
 The 2026-10-17 parser investigation and before/after measurements are in
-[the zigzag regression benchmark](../benchmarks/zigzag_regression/README.md).
+the zigzag regression benchmark.
 The parser reserves its operation columns from the record-length bound and
 checks integer fields by an exact i32 round trip. The conversion, reduction,
 bar order and validation messages are unchanged.

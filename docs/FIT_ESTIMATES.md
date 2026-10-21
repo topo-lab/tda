@@ -37,10 +37,10 @@ the smaller result, cap by a compatible measured capacity-benchmark reference wh
 exists, and round down. Grid axes round down individually, then their product
 is reported. No empirically unmeasured case is called a capacity-benchmark result.
 
-| Export and supported regime | Growth law and working-set allowance in bytes | Report-42 cross-check |
+| Export and supported regime | Growth law and working-set allowance in bytes | Capacity-benchmark cross-check |
 |---|---|---|
 | `ripsPersistence`, points or dense matrix, Infinity, maxDim <= 1, coeff 2 | Edges at most n(n-1)/2; characteristic O(n^2). Allow 48n^2+8dn for points, 56n^2 for dense matrix. Later reduction is data dependent. | At maxDim 1, coeff 2, uniform unit cube d=3: 8192 points, 4096 matrix rows at 2 GiB. |
-| `ripsComplex`, points or matrix, Infinity, maxSimplexDim <= 3 | At most sum(k=1..maxDim+1) C(n,k) simplices; allowance 64 bytes/simplex plus input. g=max(1,maxDim+1), or at least 2 with dense matrix input. | No corresponding report-42 measurement. |
+| `ripsComplex`, points or matrix, Infinity, maxSimplexDim <= 3 | At most sum(k=1..maxDim+1) C(n,k) simplices; allowance 64 bytes/simplex plus input. g=max(1,maxDim+1), or at least 2 with dense matrix input. | No corresponding measurement in the capacity benchmark. |
 | `cubicalComplex`, dimensions 1..3 | Cell count bounded by 3^d per voxel; allowance 32*3^d*voxels. g=1 in voxel count. | No corresponding complex measurement. |
 | `cubicalPersistence`, dimensions 1..3, coeff 2, T or 2D V | Same 3^d voxel bound and allowance, fixed grid aspect ratio. Value-dependent reduction fill is not a hard linear-memory bound. | T and equal sides only: side 4096 (2D) or 128 (3D) at 2 GiB, uniform values, coeff 2. V has no matching reference. |
 | `pairwiseCost` | 8nm + 8(dn+2dm+m), fixed dimension d and m/n. g=2. | Not measured in the capacity benchmark. |

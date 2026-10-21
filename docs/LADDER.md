@@ -13,7 +13,7 @@ Persistence modules over the commutative ladder CL(n), computed from data:
 
 Both are computed by **zigzag persistence of subcomplexes** of the input; the
 representation of CL(n) (bases and matrices) is never formed on that path.
-The engine is the Rust workspace [`ladder/`](../ladder) (crate `tda-ladder`:
+The engine is the Rust workspace `ladder/` (crate `tda-ladder`:
 pure Rust, `#![forbid(unsafe_code)]`, no runtime dependencies; crate
 `tda-ladder-wasm`: the wasm-bindgen surface), built by
 `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
@@ -284,7 +284,7 @@ record passes the `topoLab.cpd.v1` rules of the Explorer's parser.
 `node examples/ladder/rips_thinning_cpd.mjs` — the committed `dogbone_2d`
 cloud (66 points: two lobes and a neck) and every other point of it, Rips
 complexes at 8 edge lengths, H_1 over GF(2) →
-[`examples/ladder/cpd_dogbone_thinning.json`](../examples/ladder/cpd_dogbone_thinning.json).
+`examples/ladder/cpd_dogbone_thinning.json`.
 Upper row: the neck loop `(1,3)` and the two lobe loops `(2,6)×2`; lower row:
 `(2,6)`, `(2,7)`; couplings join each lobe to a lower class, one of which dies
 a column later in the thinned cloud; the neck loop has no partner. The same
@@ -295,7 +295,7 @@ cloud at 4 edge lengths decomposes over CL(4) as `[1,1]_2 ⊕ [1,2]_2⊔[1,2]_1 
 non-interval summands, so this one builds a 349-simplex filtration whose H_1
 is the non-interval N1 of CL(4) and computes, from the filtration alone, the
 decomposition (N1 alone) and the diagram
-[`examples/ladder/cpd_realized_N1.json`](../examples/ladder/cpd_realized_N1.json):
+`examples/ladder/cpd_realized_N1.json`:
 its coupling `(2,4) — (3,5)` has multiplicity −1 (Proposition 6.2) and an upper
 endpoint that is not an upper point (Remark 4.8). Each of the 21 non-interval
 bricks, realized this way, shows a negative coupling.
@@ -332,7 +332,7 @@ CL(4) decomposition of that ladder 3.5× faster.
 
 ## Comparison with commutazzio
 
-`benchmarks/ladder_decomposition/` ([RESULTS.md](../benchmarks/ladder_decomposition/RESULTS.md),
+`benchmarks/ladder_decomposition/` (RESULTS.md,
 2026-10-10) compares `decomposeCL4` with commutazzio 0.5.2's CL(4)
 decomposition (`total_decomposition_computation`), run as a black box in its
 own virtual environment. commutazzio is installed with `--no-deps` and

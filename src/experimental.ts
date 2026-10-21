@@ -5,7 +5,7 @@
  * `prepareComplex` keeps a validated complex in the module's memory for
  * repeated persistence queries. Unlike every root function, it returns a
  * handle that owns native memory: dispose it (or `unload()`). It uses the
- * module the root's `load()` loaded. See docs/PREPARED-COMPLEX-INVESTIGATION.md.
+ * module the root's `load()` loaded.
  *
  * @packageDocumentation
  */

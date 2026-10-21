@@ -104,6 +104,7 @@ test('the README examples are where they were (one js block per entry)', () => {
     blocks.map((b) => b.heading),
     [
       'Quick start',
+      'A complex, step by step',
       'Point clouds and distance matrices',
       'Images and volumes',
       'Bars one ulp long (`minPersistence`)',

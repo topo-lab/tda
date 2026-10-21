@@ -1859,7 +1859,8 @@ values and on operation indices, 15 to 400 points) re-measured on `main` at
 for the zigzag tables and 333ecb76 for every other. Against Dionysus 2:
 ×2.37 to ×435 with values, ×2.76 to ×455 on indices (×2.21 to ×327 and
 ×2.88 to ×335 on the C++ engine); ours took 0.65 to 1.03 times as long as
-on the C++ engine. Still faster in all 414 comparisons. Load (1 min) while
+on the C++ engine. Still faster in all 414 comparisons (in-repository
+measurement, superseded: docs/BENCHMARKS.md). Load (1 min) while
 the zigzag groups ran: 4.1 to 5.4.
 
 ### Benchmarks: the size sweep against Python on 0.3 (2026-10-11)
@@ -1868,7 +1869,8 @@ the zigzag groups ran: 4.1 to 5.4.
 through the 0.3 API, with the same inputs and protocol
 (`results/sweep-2026-10-11.json`; SWEEP.md, with the 0.2 run's ratios
 beside it). Ours is faster in all 414 like-for-like comparisons, none
-within 10%; the smallest ratio is `bettiNumbers` on 219 simplices (×1.14).
+within 10% (an in-repository measurement, superseded by the reviewed
+benchmark in docs/BENCHMARKS.md, which finds some stages slower); the smallest ratio is `bettiNumbers` on 219 simplices (×1.14).
 `run_bench.py --merge-into` re-measures a subset (one engine's series) into
 an earlier sweep, and every group records the engine build it ran on.
 

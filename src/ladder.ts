@@ -16,13 +16,13 @@
  * - {@link decomposeCL4}: for CL(n), n ≤ 4, the exact indecomposable
  *   decomposition — on CL(4) the multiplicity of each of the 76
  *   indecomposables (55 intervals, 21 non-intervals N1…N21), from the ranks of
- *   the 76 alternating zigzag courses of the Explorer record
- *   `cl4_courses.json` and the inverse of their 76 × 76 matrix (§4.1); CL(1),
+ *   the 76 alternating zigzag courses of the CL(4) course list
+ *   (`ladder/fixtures/cl4_courses.json`) and the inverse of their 76 × 76 matrix (§4.1); CL(1),
  *   CL(2) and CL(3) by extension by zero into CL(4), reported on CL(n).
  * - {@link intervalApproximation} and {@link connectedPersistenceDiagram}:
  *   for CL(n), the source-sink interval approximation δ (Definition 3.25,
  *   Remark 3.26) and the connected persistence diagram (Definitions 4.5,
- *   4.7) as a `topoLab.cpd.v1` record the Explorer's `/cpd` route reads.
+ *   4.7) as a `topoLab.cpd.v1` record (docs/LADDER.md).
  *
  * The engine is the Rust workspace `ladder/` compiled to `dist/ladder/` by
  * `scripts/build_ladder.sh` (exported as `@topolab/tda-wasm/ladder.wasm`), a
@@ -427,7 +427,7 @@ export interface CpdCouplingV1 {
   readonly note: string | null;
 }
 
-/** The `topoLab.cpd.v1` record: the connected persistence diagram as the TDA Explorer reads it (docs/LADDER.md). */
+/** The `topoLab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (docs/LADDER.md). */
 export interface CpdRecordV1 {
   readonly schema: 'topoLab.cpd.v1';
   readonly title: string;
