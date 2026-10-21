@@ -110,42 +110,36 @@ export function checkObservation(c, actual) {
     }
   } else compare(actual,expected,t);
 }
-export function registerObservations(packageName) {
-  const root=new URL(`./fixtures/upstream/${packageName}/`,import.meta.url);
-  const manifest=JSON.parse(readFileSync(new URL('MANIFEST.json',root)));
-  const fixtures=new Map();
-  const readFixture=file=>{
-    if(!fixtures.has(file))fixtures.set(file,JSON.parse(readFileSync(new URL(file,root))));
-    return fixtures.get(file);
-  };
-  const cases=(manifest.observationFiles ?? ['observed.json']).flatMap(file =>
-    readFixture(file));
-  test(`${packageName}: manifest and observation integrity`,()=>{
-    assert.equal(new Set(manifest.cases.map(c=>c.id)).size,manifest.cases.length);
-    for(const c of manifest.cases) {
-      assert.ok(c.sources.length && c.licence && c.expectedObtained && c.tolerance.reason,c.id);
-      for(const s of c.sources) assert.ok(s.url && s.repository && s.commit && s.path && s.test,c.id);
-      let fixture=readFixture(c.fixture);
-      for(const key of c.selector??[])fixture=fixture[key];
-      assert.ok(fixture,c.id);
-      assert.ok(Number.isFinite(c.tolerance.relative) && c.tolerance.relative>=0,c.id);
-      assert.ok(Number.isFinite(c.tolerance.absolute) && c.tolerance.absolute>=0,c.id);
-    }
-    for(const c of cases){
-      assert.ok(manifest.cases.some(m=>m.id===c.id),c.id);
-      if(c.ourCurrentOutput)assert.ok(c.analysis && Object.hasOwn(c,'upstreamObserved'),c.id);
-      if(c.input.selectedDimensions) for(const field of ['expected','mathematicalOutput','upstreamObserved','exactReference']) {
-        if(Array.isArray(c[field])) c[field].forEach((rows,dim)=>{
+/**
+ * Registers the cases of test/fixtures/oracle_inputs/<suite>/ (written by
+ * scripts/generate_oracle_inputs.py): an integrity test, then one test per case.
+ * A case with `ourCurrentOutput` is a known disagreement between the oracle
+ * tool and the independent reference: it asserts this package's output.
+ */
+export function registerOracleSuite(suite) {
+  const root = new URL(`./fixtures/oracle_inputs/${suite}/`, import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL('MANIFEST.json', root)));
+  const cases = JSON.parse(readFileSync(new URL('cases.json', root)));
+  test(`${suite}: manifest and case integrity`, () => {
+    assert.equal(manifest.suite, suite);
+    assert.equal(manifest.inputsCopiedFromOtherProjects, false);
+    assert.equal(manifest.generator, 'scripts/generate_oracle_inputs.py');
+    assert.equal(new Set(cases.map(c => c.id)).size, cases.length, 'unique ids');
+    assert.deepEqual(manifest.cases.map(c => c.id), cases.map(c => c.id), 'the manifest lists every case');
+    for (const c of cases) {
+      assert.ok(c.oracle && c.tolerance.reason && c.expected !== undefined, c.id);
+      assert.ok(Number.isFinite(c.tolerance.relative) && c.tolerance.relative >= 0, c.id);
+      assert.ok(Number.isFinite(c.tolerance.absolute) && c.tolerance.absolute >= 0, c.id);
+      if (c.ourCurrentOutput) assert.ok(c.analysis && Object.hasOwn(c, 'upstreamObserved') && c.exactReference, c.id);
+      if (c.input.selectedDimensions) for (const field of ['expected', 'upstreamObserved', 'exactReference']) {
+        if (Array.isArray(c[field])) c[field].forEach((rows, dim) => {
           assert.ok(!rows.length || c.input.selectedDimensions.includes(dim),
             `${c.id}: selectedDimensions hides nonempty ${field} H${dim}`);
         });
       }
     }
-    assert.ok(Array.isArray(manifest.sourceCoverage));
   });
-  for(const c of cases) test(`${packageName}: ${c.id}${c.ourCurrentOutput ? ' (known disagreement)' : ''}`,()=>{
-    // Known disagreements assert our recorded output, linked by c.analysis to
-    // test/fixtures/upstream/<package>/DISAGREEMENTS.md.
-    checkObservation(c,evaluateObservation(c));
+  for (const c of cases) test(`${suite}: ${c.id}${c.ourCurrentOutput ? ' (known disagreement)' : ''}`, () => {
+    checkObservation(c, evaluateObservation(c));
   });
 }
