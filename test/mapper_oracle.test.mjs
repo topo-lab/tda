@@ -48,7 +48,7 @@ describe('records, bit for bit (M1-M5)', () => {
   for (let i = 0; i < cases.length; i++) {
     const c = cases[i];
     test(c.name, () => {
-      const { name, ...want } = oracle.cases[i];
+      const { name, before, ...want } = oracle.cases[i]; // `before`: the summary before the 2026-10-21 re-record
       assert.equal(name, c.name);
       assert.deepEqual(summary(mapper(c.points(), c.options())), want);
     });

@@ -10,7 +10,7 @@ export interface CapacityDetails {
   /** 'allocator' when the exact internal structure is unknown. */
   readonly phase: string;
   readonly requestedBytes: number;
-  /** Unknown: committed pages include free allocator space. */
+  /** Diagnostic, always `null`: committed pages include free allocator space, so the bytes in use are not known. */
   readonly inUseBytes: null;
   readonly memoryBytes: number;
   readonly committedBytes: number;
@@ -26,8 +26,11 @@ export interface CapacityDetails {
   /** A conservative API budget for an extra JavaScript conversion buffer, not the host heap limit. */
   readonly hostConversionBudgetBytes?: number;
   readonly alignment?: number;
+  /** Diagnostic for bug reports (the module's internal function number); not part of the stable API and may change. */
   readonly functionId?: number;
+  /** Diagnostic for bug reports (the module's internal phase number); not part of the stable API and may change. */
   readonly phaseId?: number;
+  /** Diagnostic: how long the instance replacement took; not part of the stable API and may change. */
   readonly recoveryMilliseconds?: number;
   readonly elements?: number;
   readonly elementBytes?: number;
@@ -37,9 +40,8 @@ export interface CapacityDetails {
   readonly estimateUnit?: string;
   /** Growth law, failed-structure scaling, working-set model and limits, or omission reason. */
   readonly estimateMethod?: string;
-  /** Measured report-42 success at the stated parameters, not a universal capacity. */
+  /** Measured capacity-benchmark success at the stated parameters, not a universal capacity. */
   readonly capacityReference?: {
-    readonly report: number;
     readonly size: number;
     readonly limitBytes: number;
     readonly unit: string;

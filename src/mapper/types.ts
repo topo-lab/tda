@@ -67,7 +67,6 @@ export interface MapperEdge {
 export interface MapperProvenance {
   engine: string;
   instrument: 'mapper' | string;
-  milestone: string;
   version?: string | null;
   gitDescribe?: string | null;
   notes?: string;

@@ -35,8 +35,6 @@ import {
 
 /** `provenance.engine` written by this module. */
 export const MAPPER_ENGINE = '@topolab/tda-wasm';
-/** `provenance.milestone` written by this module. */
-export const MAPPER_MILESTONE = 'M2';
 /** `provenance.notes` written by this module: the honesty line every record carries. */
 export const MAPPER_NOTES =
   'Nerve (1-skeleton) of the clustered pull-back of a 1D interval cover. ' +
@@ -165,7 +163,6 @@ function resolveProvenance(options: MapperOptions): MapperProvenance {
   return {
     engine: MAPPER_ENGINE,
     instrument: 'mapper',
-    milestone: MAPPER_MILESTONE,
     version,
     gitDescribe,
     notes: MAPPER_NOTES,

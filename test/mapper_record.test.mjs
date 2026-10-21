@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import * as mapperModule from '@topolab/tda-wasm/mapper';
 import * as root from '@topolab/tda-wasm';
 // The provenance constants are internal; the record test reads them from the built module.
-import { MAPPER_ENGINE, MAPPER_MILESTONE, MAPPER_NOTES } from '../dist/mapper/compute.js';
+import { MAPPER_ENGINE, MAPPER_NOTES } from '../dist/mapper/compute.js';
 
 const { mapper, MAPPER_SCHEMA_ID } = mapperModule;
 const { pointCloud } = root;
@@ -106,13 +106,12 @@ test('mapper - record shape follows docs/MAPPER_RECORD.md', () => {
   assert.deepStrictEqual(r.provenance, {
     engine: MAPPER_ENGINE,
     instrument: 'mapper',
-    milestone: MAPPER_MILESTONE,
     version: null,
     gitDescribe: null,
     notes: MAPPER_NOTES,
   });
   assert.strictEqual(r.provenance.engine, '@topolab/tda-wasm');
-  assert.strictEqual(r.provenance.milestone, 'M2');
+  assert.ok(!('milestone' in r.provenance), 'no internal milestone label in a public record');
   assert.match(r.provenance.notes, /Not persistent homology/);
 
   // The record is plain JSON: a round trip loses nothing.
