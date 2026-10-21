@@ -345,13 +345,27 @@ def named_cubical_cases(cr, gd):
     return cases
 
 
+def shell_values():
+    rng = rng_for('shell3')
+    return [0.9 if idx == (1, 1, 1, 1) else round(0.1 + 0.4 * rng.random(), 6) for idx in itertools.product(range(3), repeat=4)]
+
+
+def shell_pixels_case(cr):
+    """The same values on the 81 top cells (T construction): the 80 shell cells surround the centre cell."""
+    shape, vals = (3, 3, 3, 3), shell_values()
+    ours = cubical_pers(shape, 'T', vals, 4)
+    assert ours == cripser_rows(cr, shape, 'T', vals, 4)
+    assert len(ours[3]) == 1 and ours[3][0][1] == 0.9
+    return {'id': 'shell_3sphere_pixels_3x3x3x3', 'kind': 'cubical', 'oracle': 'cripser (independent F2 reduction agrees)',
+            'input': {'values': vals, 'shape': list(shape), 'construction': 'T', 'selectedDimensions': [0, 1, 2, 3]},
+            'tolerance': {'relative': 0, 'absolute': 0, 'reason': 'Exact combinatorial values and endpoints.'},
+            'expected': jrows(ours)}
+
+
 def shell_sphere_case():
     """The boundary 3-sphere of a 3x3x3x3 vertex block: H3 born when the last shell vertex enters, killed with the centre."""
-    rng = rng_for('shell3')
     shape = (3, 3, 3, 3)
-    vals = []
-    for idx in itertools.product(range(3), repeat=4):
-        vals.append(0.9 if idx == (1, 1, 1, 1) else round(0.1 + 0.4 * rng.random(), 6))
+    vals = shell_values()
     shell_max = max(v for v in vals if v != 0.9)
     ops = cubical_ops(shape, 'V', vals)
     expected = cubical_pers(shape, 'V', vals, 4)
@@ -385,6 +399,7 @@ def zigzag_cases(cr):
                       'input': inp, 'tolerance': {'relative': 0, 'absolute': 0, 'reason': 'Exact combinatorial values and endpoints.'},
                       'expected': jrows(pick)})
     cases.append(shell_sphere_case())
+    cases.append(shell_pixels_case(cr))
     return cases
 
 

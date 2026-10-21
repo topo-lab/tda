@@ -1369,6 +1369,17 @@
    "knownDisagreement": false
   },
   {
+   "id": "shell_3sphere_pixels_3x3x3x3",
+   "kind": "cubical",
+   "oracle": "cripser (independent F2 reduction agrees)",
+   "tolerance": {
+    "relative": 0,
+    "absolute": 0,
+    "reason": "Exact combinatorial values and endpoints."
+   },
+   "knownDisagreement": false
+  },
+  {
    "id": "cubical-zigzag-000",
    "kind": "cubicalZigzag",
    "oracle": "Dionysus zigzag on the barycentric subdivision",
