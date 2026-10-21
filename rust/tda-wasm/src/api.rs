@@ -6,8 +6,7 @@
 //! `archive/cpp-2026-10-16`) did together, check for check and message for
 //! message, with the result in the same layout. Every outcome was compared
 //! with that module's on the whole test suite and two edge corpora before the
-//! switch (research/rust-port-2026-10/19-switch-to-bindgen.md): all
-//! identical.
+//! switch: all identical.
 //!
 //! The Emscripten module turned a refusal into a C++ exception that its
 //! loader decoded: `std::invalid_argument` became a `RangeError`, everything

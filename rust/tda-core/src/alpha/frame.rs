@@ -2,7 +2,7 @@
 //! triangulations use, shared by the weighted alpha and Delaunay–Čech
 //! builders.
 //!
-//! Since 2026-10-17 (rust-port-2026-10, report 34) the rank is exact, by
+//! Since 2026-10-17 the rank is exact, by
 //! exact predicates, and a coplanar (collinear) cloud is triangulated in two
 //! (one) of its own coordinates, with the heights of the points in space:
 //! no projection is rounded. Until then the rank was decided with a

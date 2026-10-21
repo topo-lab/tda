@@ -1,6 +1,6 @@
 /**
  * The `flatTolerance` option of alphaComplex, alphaPersistence and
- * delaunayCechComplex (rust-port-2026-10, report 34): opt-in flattening of
+ * delaunayCechComplex: opt-in flattening of
  * nearly flat clouds.
  *
  * Without the option every cloud is built at its exact affine rank. With it,

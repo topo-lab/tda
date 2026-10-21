@@ -40,12 +40,12 @@ fn pow2(e: i32) -> f64 {
     v
 }
 
-/// The cloud of Codex's review of c757fd1a: the diametral sphere of edge
+/// The cloud of an external review of c757fd1a: the diametral sphere of edge
 /// [0, 1] is empty, so its value is `|p1 - p0|^2 / 4 = (1/2 + 2^-56)
 /// 2^-1074`, whose nearest double is 2^-1074. Rounding it at the cloud's
 /// scale first (to `2^-1075` exactly in those units, a tie) and then
 /// scaling gave 0.
-fn codex_cloud() -> Vec<f64> {
+fn review_cloud() -> Vec<f64> {
     let s = pow2(-537);
     vec![
         0.0,
@@ -65,7 +65,7 @@ fn codex_cloud() -> Vec<f64> {
 
 #[test]
 fn a_k_fold_edge_just_above_half_the_smallest_subnormal_is_the_smallest_subnormal() {
-    let c = kfold_cover_complex_3d(&codex_cloud(), 1, f64::INFINITY, 3).unwrap();
+    let c = kfold_cover_complex_3d(&review_cloud(), 1, f64::INFINITY, 3).unwrap();
     // k = 1: mosaic vertex i is point i.
     assert_eq!(c.mosaic_vertices, vec![0, 1, 2, 3]);
     let edge = (0..c.len())
@@ -73,7 +73,7 @@ fn a_k_fold_edge_just_above_half_the_smallest_subnormal_is_the_smallest_subnorma
         .expect("edge [0, 1]");
     assert_eq!(c.values[edge].to_bits(), 1, "{:e}", c.values[edge]);
     // The same edge in the alpha filtration.
-    let rows: Vec<f64> = codex_cloud()
+    let rows: Vec<f64> = review_cloud()
         .chunks(3)
         .flat_map(|p| [p[0], p[1], p[2], 0.0])
         .collect();
@@ -161,11 +161,11 @@ fn subnormal_clouds() -> Vec<(String, Vec<f64>)> {
             ));
         }
     }
-    let rows: Vec<f64> = codex_cloud()
+    let rows: Vec<f64> = review_cloud()
         .chunks(3)
         .flat_map(|p| [p[0], p[1], p[2], 0.0])
         .collect();
-    out.push(("Codex's four points".into(), rows));
+    out.push(("the review's four points".into(), rows));
     out
 }
 

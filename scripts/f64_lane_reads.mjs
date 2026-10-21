@@ -8,8 +8,7 @@
 // (V8's lane-1 read) or by a VEX vector load (`vmovdqu`, V8's v128 load and
 // v128 fill, before a lane-0 read, which is no instruction) gets the value
 // that register held before, the result of the scalar instruction that wrote
-// it last. tda-wasm then computed wrong numbers without any error
-// (research/rust-port-2026-10/30-rosetta-simd.md). macOS's Rosetta, x86-64
+// it last. tda-wasm then computed wrong numbers without any error. macOS's Rosetta, x86-64
 // hardware and arm64 are not affected.
 //
 // After the rewrite, V8 moves the lane through a general-purpose register

@@ -1,6 +1,5 @@
 /**
- * Rosetta for Linux and the module's f64x2 lane reads
- * (research/rust-port-2026-10/30-rosetta-simd.md).
+ * Rosetta for Linux and the module's f64x2 lane reads.
  *
  * On Rosetta for Linux (Docker Desktop's linux/amd64 containers and other
  * Linux VMs on Apple silicon), a scalar floating-point instruction that reads
@@ -116,7 +115,7 @@ const KNOWN = [
     coords: [0, 0.625, 0.5, 0.875, 0.125, 0.375, 1, 1, 0, 0.125, 0.375, 0.625],
     bits: ['0000000000000000', '0000000000000000', '0000000000000000', '3fd2548eb9151e85', '3fd2c2fc595456a7',
       '3fd8fae0c15ad38a', '3fd916be12cb4067'],
-    // Re-recorded 2026-10-17 (research/rust-port-2026-10, report 35, the
+    // Re-recorded 2026-10-17 (the
     // smallest-ball accuracy contract): the triangle's radius is now the
     // nearest double of the exact one (tests/exact_ball), one ulp above the
     // value recorded before.

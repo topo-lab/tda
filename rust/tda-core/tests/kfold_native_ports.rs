@@ -1,4 +1,4 @@
-//! Gemini review re-record: diagnostic counts only; full native outputs compared
+//! Review re-record: diagnostic counts only; full native outputs compared
 //! with d288ebf2 after zeroing only exact_sign_fallbacks and clamped_cells.
 //! The checks of `archive/cpp:test/native/test_kfold.cpp` that the recorded
 //! fixture `fixtures/kfold/cpp_builder.tsv` (`kfold_cpp_builder.rs`) does not
@@ -304,7 +304,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
         text.lines()
             .filter(|l| l.starts_with("# before build\t"))
             .count(),
-        62 // before Gemini review: 56; report 39: 32; report 36: 26
+        62 // before the review: 56; report 39: 32; report 36: 26
     );
     assert_eq!(fx.clouds.len(), 10);
     assert_eq!(fx.builds.len(), 25);

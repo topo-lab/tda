@@ -1,5 +1,5 @@
 //! Tests built analytically to kill the mutants that random and targeted
-//! searches left alive (research/rust-port-2026-10, report 28).
+//! searches left alive.
 
 mod exact_reference;
 

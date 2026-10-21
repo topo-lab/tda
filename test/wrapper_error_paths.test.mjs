@@ -73,7 +73,7 @@ const REFUSED = [
 
 // Until 2026-10-17 the weighted alpha builder refused weights beyond the
 // range of a double ("N filtration value(s) are NaN"); since the power
-// sphere's accuracy contract (research/rust-port-2026-10, report 33) it
+// sphere's accuracy contract it
 // computes those values (+-Infinity beyond the range), so that refusal is
 // gone from these lists and is checked as a result instead.
 test('E1: huge alpha weights are computed, not refused', () => {

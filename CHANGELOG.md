@@ -290,8 +290,7 @@ radius 1) 1.071, the same grid at step 0.1 1.736 (its ties go to the exact
 containment test), a 20^3 grid (Delaunay–Čech) 1.085, 300 uniform points in
 4D 1.009. Times: not measured. `dist/tda.wasm` is 1,438,014 bytes (gzip -9
 536,107; brotli -q 11 411,917), 121,979 more than d95f2220's build; the
-README now says about 1.4 MB. Report:
-`research/rust-port-2026-10/35-cech-accuracy.md` of the TopoLab workspace.
+README now says about 1.4 MB.
 
 ### Changed: alpha and k-fold values have a stated accuracy (2026-10-17)
 
@@ -344,7 +343,7 @@ after 0.3.0"):
 - Values below 2^-1021 or above 2^1023 are rounded once from the exact
   value: the k-fold builder rounded them in the scaled cloud's units and
   again when scaling back, so an edge of (1/2 + 2^-56) 2^-1074 came out as
-  0 instead of 2^-1074 (Codex's review; `tests/subnormal_values.rs`).
+  0 instead of 2^-1074 (an external review; `tests/subnormal_values.rs`).
 - The k-fold radii are computed from the input points, not the centred
   ones; the mosaics are unchanged.
 
@@ -360,9 +359,7 @@ error bounds before that tier halved those calls but cost as much as they
 saved, and were not kept); a 20^3 grid 1.0280; k-fold on 100 and 1,000
 points, k = 1 to 3, 1.0044 to 1.0212. Times: not measured. `dist/tda.wasm`
 is 1,316,035 bytes (gzip -9 492,560), 71,670 more than 54c731cd's build
-(1,244,365; gzip -9 463,556); the README now says about 1.3 MB. Report:
-`research/rust-port-2026-10/33-filtration-accuracy.md` of the TopoLab
-workspace.
+(1,244,365; gzip -9 463,556); the README now says about 1.3 MB.
 
 ### Performance: zigzag flat-record parsing (2026-10-17)
 
@@ -406,8 +403,7 @@ checks that the shipped module has no floating-point lane read left, that
 the rewrite keeps every bit (NaN payloads included) and the smallest 4D
 inputs that went wrong; `scripts/rosetta_check.sh` (`npm run
 test:rosetta`) runs a probe of both faults and the affected test files in a
-linux/amd64 container, on demand. Report:
-`research/rust-port-2026-10/30-rosetta-simd.md` of the TopoLab workspace.
+linux/amd64 container, on demand.
 
 ### Changed: fewer copies when the triangulation prepares its input (2026-10-17)
 
@@ -443,7 +439,7 @@ by sampling: the weighted alpha sweep's `std::min` on `+0` against `-0`
 eigensolver stopped at 4 sweeps, the ellipsoidal Čech solver's ridge growth
 (M5) and its 60 Frank-Wolfe halvings (M21), musl-math `exp`'s grouping of
 the fourth-order term (e3) and `pow`'s order of the log low part. No source
-changed. The constructions are in research/rust-port-2026-10 report 28.
+changed. The constructions are in `rust/tda-core/tests/surviving_mutants.rs`.
 
 ### Changed: the engine-heavy cases that were slower in the wasm-bindgen module (2026-10-16)
 
@@ -557,7 +553,7 @@ thresholds (inputs that hit each one to the bit), and two regroupings in
 musl-math's `log` and `hypot` (arguments where each rounds the other way). The box filtration's size
 check moved into `extents_fit` (same arithmetic) so that its bound can be
 tested without a 2 GiB buffer. The list, with the mutants argued equivalent
-and those still open, is research/rust-port-2026-10 report 24.
+and those still open, is in `rust/tda-core/tests/mutant_followups.rs`.
 
 ### Fixed: the k-fold cover at k >= 2 on exactly degenerate input (2026-10-16)
 
@@ -956,9 +952,7 @@ place. `src/geom/alpha_complex.hpp` and `src/geom/delaunay_cech.hpp` move to
   seeded corpora of every kind (the whole filtration before the cutoff, the
   order, the counters, the refusals, and the diagrams against the C++
   reducer); `rust/tda-core/tests/alpha_dcech_fixtures.rs` holds 3,350 outputs of
-  the C++ recorded as a fixture, so the check survives the C++. Counts at scale in
-  `research/rust-port-2026-10/12-port-alpha-dcech.md`
-  of the TopoLab workspace.
+  the C++ recorded as a fixture, so the check survives the C++.
 - **Errors are unchanged**: the same texts in the same order of checks, as
   `RangeError` (a size limit or an engine failure as `Error`).
 - The C ABI loses `tda_ranked_persistence` (the reducer reading C++ arrays),
@@ -1490,7 +1484,7 @@ circle fit and of the PCA fallback run in that order. Until now
 neighbours in an order the C++ standard leaves to the library
 (`src/geom/wing_complex.hpp`, `estimate_wing_normal_fits`). The change makes
 the estimate a function of the input alone, which the Rust port of the
-builder (rust-port-2026-10, report 03) needs to reproduce it bit for bit.
+builder needs to reproduce it bit for bit.
 
 - **User-visible on clouds with tied neighbour distances.** Measured through
   the public API against main `c1dc2de7` on 3,000 seeded clouds
@@ -1546,9 +1540,7 @@ the native tests' oracle.
   it replaced, natively and on the bits (enclosing balls, degenerate supports,
   whole Čech complexes, the value rule with competing facet balls, power
   spheres, farthest-point sampling, kd-tree queries, whole witness complexes,
-  the Delaunay–Čech values); counts at scale in
-  `research/rust-port-2026-10/07-port-cech-witness.md` of the TopoLab
-  workspace.
+  the Delaunay–Čech values).
 - **Size limit while building.** The full Čech and witness complexes are now
   refused while they are built once they pass 2^25 simplices (the explicit
   complex's limit): `input too large: the Čech complex would have more than
@@ -1694,7 +1686,7 @@ order, as `persistence(complex, opts)`, running only the reduction.
   until `unload()`.
 - **The root entry point is unchanged**: same exports, same behaviour, no
   state. `prepareComplex` is not exported from it.
-- **Measured** by Codex on 2026-10-14 (one quiet Apple M2 Ultra, Node 24.4.0,
+- **Measured** on 2026-10-14 (one quiet Apple M2 Ultra, Node 24.4.0,
   11 alternating rounds; `benchmarks/prepared.mjs`): a reused query 3.8x
   (219 cells) and 4.3x (59,660 cells) faster than `persistence`; with
   preparation and disposal included, two queries 1.5x and 1.6x, five 2.4x and

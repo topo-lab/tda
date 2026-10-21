@@ -27,8 +27,7 @@ that decides it is exact since 2026-10-17).
 K-fold finite radii are never clipped to the historical bounding-box threshold.
 
 
-Since 2026-10-17 (report 33 of `research/rust-port-2026-10` in the TopoLab
-workspace) every filtration value of the alpha complex (weighted or not, every
+Since 2026-10-17 every filtration value of the alpha complex (weighted or not, every
 affine rank) and of the k-fold cover is:
 
 - within 2^-44 relatively (at most 512 ulps) of the exact value the
@@ -130,7 +129,7 @@ reports the error distribution on larger inputs.
 `rust/tda-core/tests/subnormal_values.rs` checks the range where the
 contract is the nearest double: 3,000 power spheres at scales 2^-545 to
 2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
-on them, an edge at (1/2 + 2^-56) 2^-1074 (Codex's review), and no NaN on
+on them, an edge at (1/2 + 2^-56) 2^-1074 (an external review), and no NaN on
 400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
 subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
@@ -145,8 +144,7 @@ the persistence pairs equal those of the exact values on every corpus input.
 
 ## Čech and Delaunay–Čech filtration values
 
-Since 2026-10-17 (report 35 of `research/rust-port-2026-10` in the TopoLab
-workspace) every value of the full Čech complex (`cechComplex`, and
+Since 2026-10-17 every value of the full Čech complex (`cechComplex`, and
 `cechPersistence` above dimension 3) for points in dimension 1 to 4, and of
 the Delaunay–Čech complex (`delaunayCechComplex`, and `cechPersistence` in
 dimension 1 to 3), is, for the radius `r` of the smallest ball enclosing the

@@ -1,9 +1,7 @@
 # The compute-heavy cases, Emscripten against wasm-bindgen, after the fixes (2026-10-16)
 
 Apple M2 Ultra (24 cores), macOS, Node 24.4.0, one process, single thread.
-Harness: `benchmarks/bindgen_switch/bench.mjs` and `startup.mjs`, unchanged.
-Report: `research/rust-port-2026-10/21-bindgen-compute-gap.md` (TopoLab
-workspace). The builds:
+Harness: `benchmarks/bindgen_switch/bench.mjs` and `startup.mjs`, unchanged. The builds:
 
 - **E**, the Emscripten module: `dist/` of `feat/bindgen-full-parity` at
   `4cf7842d` (1,351,223 bytes; its Rust engines are those of tag

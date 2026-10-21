@@ -1,7 +1,7 @@
 //! Smallest enclosing balls of simplices in R^D, `D` from 1 to 4, with a
 //! stated accuracy: the values of the full Čech complex ([`super::cech`])
 //! and of the Delaunay–Čech complex (`crate::alpha::delaunay_cech`) since
-//! 2026-10-17 (rust-port-2026-10, report 35). Until then both used the
+//! 2026-10-17. Until then both used the
 //! Welzl port of [`super::ball`], whose containment tests had a relative
 //! slack of 1e-10 and whose Gram elimination dropped points at a relative
 //! pivot of 1e-12.

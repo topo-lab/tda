@@ -1,5 +1,5 @@
-//! The accuracy contract of the filtration values (rust-port-2026-10, report
-//! 33), against the exact reference of `tests/exact_reference/`:
+//! The accuracy contract of the filtration values (docs/NUMERICAL_CONTRACTS.md),
+//! against the exact reference of `tests/exact_reference/`:
 //!
 //! * the power sphere's squared radius (`geometry::power_sphere`, which the
 //!   weighted alpha and k-fold builders use) is within `2^-44` of the exact

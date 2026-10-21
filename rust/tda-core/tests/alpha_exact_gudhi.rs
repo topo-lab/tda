@@ -1,5 +1,5 @@
 //! The weighted alpha complex against GUDHI's exact alpha complex on
-//! degenerate and near-degenerate clouds (rust-port-2026-10, report 34).
+//! degenerate and near-degenerate clouds.
 //!
 //! `fixtures/alpha_exact/gudhi_exact.tsv` was written by
 //! `fixtures/alpha_exact/record_gudhi.py` with Python GUDHI 3.12.0,

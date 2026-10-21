@@ -504,7 +504,7 @@ describe('weighted alpha against the recorded oracle', () => {
     // Until 2026-10-17 huge weights made the power sphere's arithmetic
     // overflow to NaN and every path refused the complex ("N filtration
     // value(s) are NaN"). The power sphere now falls back to exact
-    // arithmetic (research/rust-port-2026-10, report 33): no value is NaN,
+    // arithmetic: no value is NaN,
     // a squared radius beyond the double range is +-Infinity (the nearest
     // double), and the complex is returned.
     for (const c of nanValueCases()) {

@@ -1,7 +1,7 @@
 //! An exact reference for the Čech family's filtration values: the radius of
 //! the smallest ball enclosing a finite point set, in any dimension, written
 //! from the definition and independent of the builders' code
-//! (rust-port-2026-10, report 35). Used with `tests/exact_reference/`
+//!. Used with `tests/exact_reference/`
 //! (whose `decode` and `ulps` it shares), which a test file must declare
 //! first: `mod exact_reference; mod exact_ball;`.
 //!

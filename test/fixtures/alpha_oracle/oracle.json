@@ -879,7 +879,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 8,
@@ -1984,7 +1984,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 4,
@@ -2259,7 +2259,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
     },
     "before": {
      "n": 20,
@@ -2415,7 +2415,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy d881598c",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex"
     },
     "before": {
      "n": 36,
@@ -2462,7 +2462,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
      },
      "before": {
       "n": 36,
@@ -2809,7 +2809,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 4,
@@ -3129,7 +3129,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 6,
@@ -3687,7 +3687,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 30,
@@ -4155,7 +4155,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 300,
@@ -4269,7 +4269,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 300,
@@ -4383,7 +4383,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 400,
@@ -4497,7 +4497,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 500,
@@ -4611,7 +4611,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 200,
@@ -4725,7 +4725,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 200,
@@ -4839,7 +4839,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 200,
@@ -5067,7 +5067,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 125,
@@ -5229,7 +5229,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
     },
     "before": {
      "n": 108,
@@ -5458,7 +5458,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 3000,
@@ -5560,7 +5560,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 10000,
@@ -5652,7 +5652,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 300,
@@ -5766,7 +5766,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 500,
@@ -6052,7 +6052,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 200,
@@ -6166,7 +6166,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input"
    },
    "before": {
     "n": 3000,

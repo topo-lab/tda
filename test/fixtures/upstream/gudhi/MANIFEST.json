@@ -189974,7 +189974,7 @@
   "fixtureEncoding": "Gzip JSON, lossless binary64 JSON numbers. Case shards contain columns, rows and presence masks; input fields reference the shared input pool. Full original observations and verbose disagreement dumps are external audit artifacts; SHA-256 values below. No external artifact is required to run tests. Signed zero is encoded as __negative_zero__ and decoded with a JSON reviver. Only audit-only observedInput/upstreamObserved fields were removed after full lossless round-trip verification.",
   "inputPoolFile": "inputs.json.gz",
   "externalAudit": {
-    "location": "topolab research: rust-port-2026-10/37-upstream-tests/codex-gudhi/observations/",
+    "location": "kept outside the repository (private audit store)",
     "files": [
       {
         "path": "DISAGREEMENTS.md",

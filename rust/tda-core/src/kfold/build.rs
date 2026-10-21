@@ -183,7 +183,7 @@ pub(super) fn from_top_rhomboids(
             // [2^-1021, 2^1023), the scaling could round a second time (a
             // subnormal, or an overflow the exact value does not reach): the
             // value is then rounded once in the input's units (the nearest
-            // double there) and brought to these units, exactly (Codex's
+            // double there) and brought to these units, exactly (an external
             // review of c757fd1a: an edge of (1/2 + 2^-56) 2^-1074 came out
             // as 0).
             if r2 != 0.0

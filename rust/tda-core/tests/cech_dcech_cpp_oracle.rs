@@ -18,8 +18,8 @@
 //! are IEEE bits in hex. Every comparison with the C++ is on the bits; the
 //! CGAL values are compared at the native test's tolerance (1e-9 relative).
 //!
-//! Re-recorded on 2026-10-17 for the accuracy contract of report 35
-//! (rust-port-2026-10): the full Čech values in dimensions 1 to 4 and the
+//! Re-recorded on 2026-10-17 for the accuracy contract
+//! (docs/NUMERICAL_CONTRACTS.md): the full Čech values in dimensions 1 to 4 and the
 //! Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of
 //! the exact ones, no longer the C++ bits. Every replaced line is kept above
 //! its replacement as a `# before` comment; the frozen builder's
@@ -1646,7 +1646,7 @@ fn recorded_values_are_within_the_contract_of_the_exact_radii() {
     assert!(checked > 100_000, "{checked}");
 }
 
-// ---- re-recording (rust-port-2026-10, report 35) ------------------------------------------
+// ---- re-recording ------------------------------------------
 
 /// How a builder's values compare with the exact smallest enclosing ball
 /// radii: `(values, outside the contract, largest distance in ulps to the

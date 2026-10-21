@@ -133,8 +133,7 @@ RAW_SIZE=$(wc -c < "$STAGE/pkg/tda_wasm_bg.wasm" | tr -d ' ')
 # access does what the original did or traps, and can trap only with the
 # stack within 1 KiB of overflowing, where the stack-first layout already
 # traps. The module is 9,370 bytes smaller (2026-10-16); its speed
-# difference was within the noise of the measurements
-# (research/rust-port-2026-10/21-bindgen-compute-gap.md).
+# difference was within the noise of the measurements.
 wasm-opt -O3 --low-memory-unused --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
   --enable-mutable-globals --enable-reference-types --enable-multivalue \
   --strip-producers --strip-target-features \
@@ -147,7 +146,7 @@ rm "$STAGE/pkg/tda_wasm_bg.wasm" "$STAGE/pkg/tda_wasm_bg.wasm.d.ts"
 # value when the register was last written by movhlps or by a VEX vector load,
 # which is how V8 compiles f64x2.extract_lane (lane 1; lane 0 of a loaded or
 # reloaded v128); 4D Čech radii came out wrong there without an error
-# (research/rust-port-2026-10/30-rosetta-simd.md). Each f64x2.extract_lane k
+# (see scripts/rosetta_check.sh). Each f64x2.extract_lane k
 # becomes i64x2.extract_lane k; f64.reinterpret_i64: the same bits on every
 # engine, moved through a general-purpose register. After wasm-opt, so that
 # no pass can fold it back; binaryen's own reading of the result then has to

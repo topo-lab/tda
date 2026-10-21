@@ -17,7 +17,7 @@
 //! # What the result is
 //!
 //! The regular triangulation of the input, in exact arithmetic (since
-//! 2026-10-17, rust-port-2026-10 report 34): every predicate is the exact
+//! 2026-10-17): every predicate is the exact
 //! sign of its polynomial in the caller's coordinates and weights, with the
 //! exact lifted heights `h = |p|^2 - w`. The steps:
 //!
