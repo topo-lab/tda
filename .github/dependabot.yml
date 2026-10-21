@@ -1,0 +1,28 @@
+# Version updates for the three package ecosystems the repository uses. Monthly,
+# so a review is a small batch. Security updates are a repository setting.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "deps"
+  - package-ecosystem: cargo
+    directory: /ladder
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "deps"
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "deps"
