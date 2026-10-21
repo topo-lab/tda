@@ -33,9 +33,9 @@ working-set model below by binary search. Also scale the failing size N by
 (allocationLimitBytes/requestedBytes)^(1/g))`, where g is the characteristic
 storage growth degree. The committed/requested sum is conservative observed
 pressure, not an exact live peak (realloc can count an old buffer twice). Take
-the smaller result, cap by a compatible measured report-42 reference when one
+the smaller result, cap by a compatible measured capacity-benchmark reference when one
 exists, and round down. Grid axes round down individually, then their product
-is reported. No empirically unmeasured case is called a report-42 result.
+is reported. No empirically unmeasured case is called a capacity-benchmark result.
 
 | Export and supported regime | Growth law and working-set allowance in bytes | Report-42 cross-check |
 |---|---|---|
@@ -43,7 +43,7 @@ is reported. No empirically unmeasured case is called a report-42 result.
 | `ripsComplex`, points or matrix, Infinity, maxSimplexDim <= 3 | At most sum(k=1..maxDim+1) C(n,k) simplices; allowance 64 bytes/simplex plus input. g=max(1,maxDim+1), or at least 2 with dense matrix input. | No corresponding report-42 measurement. |
 | `cubicalComplex`, dimensions 1..3 | Cell count bounded by 3^d per voxel; allowance 32*3^d*voxels. g=1 in voxel count. | No corresponding complex measurement. |
 | `cubicalPersistence`, dimensions 1..3, coeff 2, T or 2D V | Same 3^d voxel bound and allowance, fixed grid aspect ratio. Value-dependent reduction fill is not a hard linear-memory bound. | T and equal sides only: side 4096 (2D) or 128 (3D) at 2 GiB, uniform values, coeff 2. V has no matching reference. |
-| `pairwiseCost` | 8nm + 8(dn+2dm+m), fixed dimension d and m/n. g=2. | Not measured in report 42. |
+| `pairwiseCost` | 8nm + 8(dn+2dm+m), fixed dimension d and m/n. g=2. | Not measured in the capacity benchmark. |
 | `emd`, `emdVerify`, `sinkhorn`, `sinkhornUnbalanced` | O(nm+n+m); conservative allowance 64nm+512(n+m), fixed m/n. g=2. | EMD defaults and default log Sinkhorn with reg=.1, tol=1e-6, maxIter=10000, epsilonScaling=.5: 8192 per side at 4 GiB, uniform masses and unit-square squared costs. Verification/unbalanced have no matching measurement. |
 | `sinkhornPlan` | 24nm+512(n+m), input cost, potentials and output plan, fixed m/n. g=2. | Not measured. |
 | `sinkhornDivergence` | 32(nm+n^2+m^2)+512(n+m), three costs, fixed m/n. g=2. | Not measured. |
@@ -57,7 +57,7 @@ is reported. No empirically unmeasured case is called a report-42 result.
 | `persistenceLandscape` | Fixed pairs and first/last levels: 8G*(last-first+1+2min(last,16)+8)+64*pairElements. Vary grid points G, g=1. | Not measured. |
 | `persistenceImage` | Fixed pairs and pixel aspect ratio: 32*pixels+64*pairElements. g=1 in pixels. | Not measured. |
 
-The 2 GiB entries above are historical report-42 cross-checks retained by
+The 2 GiB entries above are historical capacity-benchmark cross-checks retained by
 the estimate model; the current 4 GiB capacity measurements are in README and
 WASM_HONESTY. References are the largest successful **doubling-ladder** inputs, with a 60 s
 budget, not exact memory maxima. When rescaled to another maximum, they are a

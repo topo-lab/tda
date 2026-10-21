@@ -16,7 +16,7 @@ All notable changes and fixes to this project are documented in this file.
   bytes, phase, input metadata and the single-allocation ceiling. Preserve native
   allocation expressions and all numerical fixtures.
 - Accept packed zigzag records without expanding per-operation JavaScript objects;
-  verify the report-50 weighted-alpha and zigzag stops in Node, Chrome and WebKit.
+  verify the weighted-alpha and zigzag stops in Node, Chrome and WebKit.
 - Refuse object-form zigzag input before its extra packed JavaScript copy exceeds
   the conservative 1 GiB conversion budget; return `TOO_LARGE` with a lower-bound
   byte request and leave the loaded instance usable.
@@ -26,12 +26,12 @@ All notable changes and fixes to this project are documented in this file.
   reached memory as `details.limitBytes`, retain the module maximum in
   `details.declaredMaxBytes`, and use reached memory for fit estimates. The
   message names both limits; the next small call remains usable. Native code
-  and numerical fixtures are unchanged. Report 50 supersedes the 2 GiB policy
+  and numerical fixtures are unchanged. The 4 GiB check supersedes the 2 GiB policy
   recorded in the 2026-10-18 investigation below.
 
 - Name large allocation stages, format memory sizes in MiB/GiB, and offer
   rounded-down fresh-instance fit estimates with growth methods and labelled
-  report-42 references. Exercise each estimate at 64 MiB; retain exact bytes
+  capacity-benchmark references. Exercise each estimate at 64 MiB; retain exact bytes
   and unknown live usage in the typed error details.
 
 ### Historical investigation (superseded 2026-10-19): retain the 2 GiB memory maximum after the 4 GiB browser check (2026-10-18)
@@ -43,7 +43,7 @@ defaults stay at 2 GiB. The cap originated in Emscripten's default and was
 preserved by the wasm-bindgen switch. README and WASM_HONESTY state that history
 and the measured compatibility boundary.
 
-Opt-in Node and direct browser tests exercise the Report-42 alpha workload at
+Opt-in Node and direct browser tests exercise the capacity-benchmark alpha workload at
 1,048,576 points, every generated array view/input copy at unsigned high
 addresses, and real 4 GiB allocator exhaustion with correct limit metadata and
 next-call recovery. Run them against the experimental build with
@@ -158,8 +158,8 @@ their input in exact arithmetic. Their predicates read Geogram's lifted
 rows until now: the coordinates centred on a rounded centroid,
 `t = sqrt(W - w)` and the heights `((t^2 + x^2) + y^2) + z^2`, each rounded
 to a double, so the triangulation was regular for slightly different sites,
-and the alpha values were exact only for that triangulation (report 33,
-open risk 1). Now every sign is exact on the caller's coordinates and
+and the alpha values were exact only for that triangulation (an open risk noted in the
+filtration-accuracy work). Now every sign is exact on the caller's coordinates and
 weights with the heights `|p|^2 - w`: a filter in doubles with a proved
 bound, an orthocentre stage for near-cospherical sites, then expansion
 arithmetic, or integers where expansions could underflow
@@ -170,7 +170,7 @@ rounded projection; `rust/tda-core/src/alpha/frame.rs`). The weighted
 alpha path breaks ties by CGAL's rule (decreasing lexicographic order,
 heights raised), the rule under GUDHI's `AlphaComplex`.
 
-Evidence (report 34): on 27 degenerate and near-degenerate clouds (lattice
+Evidence: on 27 degenerate and near-degenerate clouds (lattice
 subsets, FCC, integer and rounded spheres, sheets 1e-6 to 1e-13 thick,
 tilted and flat grids, a weighted line, decimal planes) the complex is
 GUDHI 3.12.0's exact alpha complex simplex for simplex, the values within
@@ -194,7 +194,7 @@ after 0.3.0"):
   coefficients, sheets thinner than about 1e-11 of their extent) is built
   at its exact rank: a 3D (or 2D) complex where the rank's tolerance built a
   2D (or 1D) one. In the alpha complex the extra simplices enter at very
-  large values (2.3e23 and more on the 20-point example of report 33); in
+  large values (2.3e23 and more on the 20-point example of the filtration-accuracy work); in
   the Delaunay–Čech complex at their enclosing balls' radii. Building them
   costs far more (on 20,000 points of a decimal plane, 87 times the
   instructions of the 2D build).
@@ -432,7 +432,7 @@ files.
 
 ### Tests: the six mutants that searches left alive (2026-10-17)
 
-The six mutants report 24 listed as open now fail a test, each checked with
+The six mutants listed as open now fail a test, each checked with
 its mutant applied and built from the code's structure rather than found
 by sampling: the weighted alpha sweep's `std::min` on `+0` against `-0`
 (`rust/tda-core/tests/surviving_mutants.rs`), the ellipsoid fit's Jacobi
@@ -544,7 +544,7 @@ spheres overflowed).
 
 ### Tests: mutants earlier mutation passes left alive (2026-10-16)
 
-Eleven mutants that no test caught (reports 07, 11, 13 and 18 and the box
+Eleven mutants that no test caught (in the ports of the Čech and witness, coupled alpha and k-fold builders and of musl-math, and the box
 and ellipsoidal Čech `RESULTS.md` under `benchmarks/`) now fail a test, each
 checked with its mutant applied: the power sphere's residual scale, the
 k-fold rank test at its tolerance, the MIR stopping test at equality, the
@@ -702,7 +702,7 @@ no licence notice was removed, since every one still covers a file on main
 
 Every test of `test/native` (333) and every C++ differential under
 `benchmarks/` was audited for a recorded fixture that pins the shipped Rust
-on the same inputs (research report 22). Where none did, the C++ (or GUDHI,
+on the same inputs (a test-by-test audit). Where none did, the C++ (or GUDHI,
 or the CGAL-build data kept in C++ headers) was recorded now, and checked by
 new tests in `cargo test --workspace` that need no C++:
 
@@ -1268,8 +1268,7 @@ Geogram is left for the k-fold cover's exact predicates only.
   are cocircular after lifting, several triangulations are regular and the
   tie rule picks one. Geogram's 2D rule (`side3h_2d_exact_SOS`) is not a
   consistent perturbation: its terms for the first and the last site of a
-  test do not belong to one perturbation of the heights (research report 01,
-  §1.3.2), so its output followed the insertion order (30 calls of the
+  test do not belong to one perturbation of the heights (noted while replacing Geogram), so its output followed the insertion order (30 calls of the
   alpha path gave 30 distinct triangulations of a 9x9 grid). The Rust rule
   lowers every height h_k by eps^(k+1) (k the site's priority, the 3D rule's
   convention) and returns the exact sign of each test on that one perturbed
@@ -1315,7 +1314,7 @@ triangulation uses the heaviest and hides the others; CGAL and GUDHI do. The
 3D triangulation (Geogram's until the entry below) skipped any site it found
 on an existing vertex whatever its weight, so the copy its randomized order
 inserted first was the vertex: `alphaComplex` and `alphaPersistence` were
-wrong on such input, not just irreproducible (research report 01, §1.3.1).
+wrong on such input, not just irreproducible (noted while replacing Geogram).
 
 - **Now** every 3D path (weighted alpha, Delaunay–Čech, the k-fold level
   sweep) merges the sites at one position onto the one of largest weight,
@@ -1654,7 +1653,7 @@ took the first in that order.
 - **What moves:** only the order of results with exactly equal birth and
   death, and with `pair`, which of those equal results is answered. No pair,
   volume or boundary changes. Inputs without such ties (random alpha
-  complexes) are unaffected: in the Rust spike of report 04, 0 of 10,000
+  complexes) are unaffected: in a Rust spike, 0 of 10,000
   random alpha filtrations and 185 of 1,195 tie-heavy grid triangulations
   changed order.
 - **Re-pinned:** the frozen C++ reference (`test/native/volume_optimal_reference.hpp`)

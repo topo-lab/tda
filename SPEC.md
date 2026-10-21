@@ -33,7 +33,7 @@ See `docs/PERFORMANCE-INVESTIGATION-20261013.md`.
 
 API: the 0.3 surface of §3, package `@topolab/tda-wasm` with the entry points `.`, `./mapper`, `./ladder`, `./tda.wasm`, `./ladder.wasm` and `./package.json`.
 Build: scripts/build_wasm.sh builds `dist/tda.wasm` and its glue `dist/pkg/tda_wasm.js` (wasm-bindgen 0.2.128, wasm-opt -O3, then scripts/f64_lane_reads.mjs, which reads every f64x2 lane through an i64x2 lane for Rosetta for Linux, 2026-10-17; until 2026-10-16 scripts/build_ph.sh built `dist/tda.mjs` and `dist/tda.wasm` with Emscripten, `persistent_cohomology.*` until 0.3.0); scripts/build_ladder.sh builds `dist/ladder/`. The release `dist/tda.wasm` is 1,253,156 bytes as the wasm-bindgen module (2026-10-16; gzip -9 465,360, brotli -q 11 359,194; the Emscripten module of the same tree 1,351,223); before that, as the Emscripten module: 1,342,835 bytes without Geogram (2026-10-16; gzip -9 506,386; the regular triangulations in Rust), 1,591,627 bytes with the Rust zigzag engine (2026-10-12; gzip -9 584,408, brotli -q 11 439,223; BUILD_MODE=release, Emscripten 4.0.15, Rust 1.98.1; 1,616,786 bytes with the Rust persistence reducer on 2026-10-11, gzip -9 589,411, brotli -q 11 441,443; the 0.3 build before it 1,591,401 bytes, 1,616,065 bytes on 2026-10-10, 1,616,124 before Geogram's node.js mount block was removed, issue #21); every change to the module records its size in CHANGELOG.md. Release builds strip local checkout paths from the binary (`--remap-path-prefix`). No CGAL headers required.
-Tests: `npm test` checks the copies of `rust/ot-diagram` (`scripts/sync-ot-diagram.mjs --check`) and runs the Node tests (the WASM-backed cases need a built `dist/`); 2,002 tests on 2026-10-11 (1,896 on 2026-10-10, before the 0.3 API). The diagram distances are tested in `cargo test` against the copy (`rust/ot-diagram/tests/diagram_distances.rs`: GUDHI/POT, Hera and a brute force over partial matchings) and through the module; the routed engines are pinned to an oracle recorded from the engine before the routing (`test/engine_routing.test.mjs`). Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). Native: until 2026-10-16, 29 C++ test binaries in test/native (333 `TEST()` cases on 2026-10-16) checked the C++ oracles and the Rust core under ASan/UBSan; they are on the branch `archive/cpp`. Each was replaced by a recorded fixture or a Rust port in `cargo test --workspace` before the C++ left main (rust-port report 22): the CGAL-generated values, the C++ outputs, GUDHI's diagrams and the rhomboidtiling data are fixtures under `rust/tda-core/tests/fixtures/`, and the independent oracles of the wing, box, ellipsoid, coupled alpha and k-fold families are Rust tests.
+Tests: `npm test` checks the copies of `rust/ot-diagram` (`scripts/sync-ot-diagram.mjs --check`) and runs the Node tests (the WASM-backed cases need a built `dist/`); 2,002 tests on 2026-10-11 (1,896 on 2026-10-10, before the 0.3 API). The diagram distances are tested in `cargo test` against the copy (`rust/ot-diagram/tests/diagram_distances.rs`: GUDHI/POT, Hera and a brute force over partial matchings) and through the module; the routed engines are pinned to an oracle recorded from the engine before the routing (`test/engine_routing.test.mjs`). Zigzag JSON GT is insert-only SimplexTree. Alpha golden is weighted 3D (29 simplices). Native: until 2026-10-16, 29 C++ test binaries in test/native (333 `TEST()` cases on 2026-10-16) checked the C++ oracles and the Rust core under ASan/UBSan; they are on the branch `archive/cpp`. Each was replaced by a recorded fixture or a Rust port in `cargo test --workspace` before the C++ left main: the CGAL-generated values, the C++ outputs, GUDHI's diagrams and the rhomboidtiling data are fixtures under `rust/tda-core/tests/fixtures/`, and the independent oracles of the wing, box, ellipsoid, coupled alpha and k-fold families are Rust tests.
 CI: Node 22 and 24. The wasm is built without GUDHI or Boost headers and the build refuses to reach one (NFR-7); the native GUDHI-oracle tests skip in CI and run where GUDHI is installed. Native geometry tests run before the WASM build. The TypeDoc reference is built with warnings as errors.
 Packaging: not on npm; `"private": true` blocks an accidental `npm publish`. On a `v*` tag, CI attaches `tda-wasm-dist.tar.gz` (`dist/`, LICENSE, THIRD_PARTY_LICENSES.md and the vendored licence files) to that tag's GitHub release.
 Docs: README honesty pass 2026-08-17. Benchmarks re-measured 2026-08-28 on the CGAL-free build (benchmarks/RESULTS.md, RESULTS_COMPARISON.md).
@@ -248,7 +248,7 @@ Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
 `estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
-measured report-42 success for the explicitly labelled uniform-data parameters.
+measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
 fragmentation and later data-dependent reductions can lower capacity. Tests
 actually execute every offered estimate in a real 64 MiB variant. Data-dependent
@@ -268,7 +268,7 @@ materialization and GPU device-memory errors retain their existing contracts.
 The wasm allocator record is for single-threaded, unshared-memory builds.
 
 
-### Checked WebAssembly capacity overflow (report 51)
+### Checked WebAssembly capacity overflow
 
 Large up-front vector reservations, repeated buffers, resizes and known-length
 collections check their byte count before Rust constructs a wasm32 Layout.
@@ -302,10 +302,10 @@ is the policy budget, not a measured host heap ceiling. Generate large
 packed inputs directly; construction of caller-owned objects can itself
 exhaust the host heap before the API is called.
 
-With report 50's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
+With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
 3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
 zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
-report 50's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
+the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
 verify both refusals and a working next small call. These are behavior checks,
-not a new capacity sweep or a physical-device claim; the report-50 tables retain
+not a new capacity sweep or a physical-device claim; the tables of the 4 GiB check retain
 their historical input form and measurements.

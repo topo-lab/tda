@@ -3263,7 +3263,7 @@ Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
 `estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
-measured report-42 success for the explicitly labelled uniform-data parameters.
+measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
 fragmentation and later data-dependent reductions can lower capacity. Tests
 actually execute every offered estimate in a real 64 MiB variant. Data-dependent
@@ -3284,7 +3284,7 @@ The wasm allocator record is for single-threaded, unshared-memory builds.
 
 ## Input size limits
 
-These are measured largest successful calls, not guaranteed limits. Report 50 reruns the Report 42 memory-limited rows on the 4 GiB default in Node v24.4.0, Chrome for Testing and Playwright WebKit on Apple M2 Ultra, macOS arm64. It starts at each previous largest success and doubles to the first stop, with fresh processes and the same inputs, parameters, 60 second call / 300 second setup budgets. One lane per runtime may run concurrently. Three one-minute load readings below 18 gate each attempt; a load of 18 or higher during the attempt discards it. Rips cocycles, diagram bottleneck/Wasserstein, and all native columns retain Report 42 measurements: their non-memory caps/timeouts or native build did not change. Cubical size is side length; diagram-distance size is pairs per diagram.
+These are measured largest successful calls, not guaranteed limits. the 2026-10-19 4 GiB check reruns the 2026-10-17 capacity benchmark memory-limited rows on the 4 GiB default in Node v24.4.0, Chrome for Testing and Playwright WebKit on Apple M2 Ultra, macOS arm64. It starts at each previous largest success and doubles to the first stop, with fresh processes and the same inputs, parameters, 60 second call / 300 second setup budgets. One lane per runtime may run concurrently. Three one-minute load readings below 18 gate each attempt; a load of 18 or higher during the attempt discards it. Rips cocycles, diagram bottleneck/Wasserstein, and all native columns retain the 2026-10-17 capacity benchmark measurements: their non-memory caps/timeouts or native build did not change. Cubical size is side length; diagram-distance size is pairs per diagram.
 
 iOS 27.1 Simulator Safari loads the 4 GiB module, runs small calls, and refuses the million-point 3D alpha workload after reaching 2,581,528,576 bytes (2.40 GiB) in this run. The `TOO_LARGE` error reports the memory actually reached in `limitBytes` and the 4 GiB declaration in `declaredMaxBytes`; the next small call works. This is not a physical-device capacity table or an exact iOS ceiling.
 
@@ -3309,7 +3309,7 @@ iOS 27.1 Simulator Safari loads the 4 GiB module, runs small calls, and refuses 
 | diagramWasserstein of the same two-diagram generator, order 2, internalP omitted (Infinity). Size is n pairs on each side | 2048 | 2048 | 2048 | 2048 |
 
 
-Next tested size and stop by runtime. Report 50 memory refusals are `TOO_LARGE` with a usable next small call; retained Report 42 rows are labelled by their original stop:
+Next tested size and stop by runtime. The 4 GiB check's memory refusals are `TOO_LARGE` with a usable next small call; retained rows of the capacity benchmark are labelled by their original stop:
 
 | Workload | Node next size / stop | Chrome next size / stop | WebKit next size / stop | Native next size / stop |
 |---|---|---|---|---|
@@ -3319,7 +3319,7 @@ Next tested size and stop by runtime. Report 50 memory refusals are `TOO_LARGE` 
 | Alpha 2D unweighted | 8388608 timeout at 60 s | 8388608 timeout at 60 s | 8388608 timeout at 60 s | ceiling 10000000; returned ok |
 | Alpha 2D weighted | 33554432 TOO_LARGE | 33554432 TOO_LARGE | 33554432 TOO_LARGE | ceiling 10000000; returned ok |
 | Alpha 3D unweighted | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 4194304 timeout at 60000 ms |
-| Alpha 3D weighted | 16777216 internal error; instance recovered | 16777216 internal error; instance recovered | 16777216 internal error; instance recovered | ceiling 10000000; returned ok |
+| Alpha 3D weighted | 16777216 TOO_LARGE (see "Checked WebAssembly capacity overflow") | 16777216 TOO_LARGE | 16777216 TOO_LARGE | ceiling 10000000; returned ok |
 | Cech 2D | 8388608 TOO_LARGE | 8388608 TOO_LARGE | 8388608 TOO_LARGE | ceiling 10000000; returned ok |
 | Cech 3D | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 4194304 timeout at 60000 ms |
 | k-fold cover | 131072 timeout at 60 s | 131072 timeout at 60 s | 131072 timeout at 60 s | 262144 timeout at 60000 ms |
@@ -3331,14 +3331,14 @@ Next tested size and stop by runtime. Report 50 memory refusals are `TOO_LARGE` 
 | Diagram bottleneck | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 65536 timeout at 60000 ms |
 | Diagram Wasserstein | 4096 refusal: `invalid parameter diagramWasserstein cost entries exceed memory budget (16777216)=16785409` | same | same | same |
 
-At 16,777,216 weighted 3D alpha points, all three runtimes return an internal `Error` after instance recovery, with no allocator failure record. At 8,388,608 zigzag vertices, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
+At 16,777,216 weighted 3D alpha points, all three runtimes refuse with `TOO_LARGE` (the first run of this table recorded an internal `Error` there; the capacity-overflow check described below fixed it). At 8,388,608 zigzag vertices given as caller-built objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
 
-A 4 GiB declaration does not remove Rust's 2,147,483,647-byte single-allocation ceiling, algorithm-specific caps, JavaScript heap limits or the 60 second measurement budget. `TOO_LARGE` describes an allocation refusal and recovers a trapped instance; it cannot recover an OS kill or host termination. Reached-memory diagnostics are an observed budget, not a promise that a retry fits. Native results and stop conditions remain those of Report 42.
+A 4 GiB declaration does not remove Rust's 2,147,483,647-byte single-allocation ceiling, algorithm-specific caps, JavaScript heap limits or the 60 second measurement budget. `TOO_LARGE` describes an allocation refusal and recovers a trapped instance; it cannot recover an OS kill or host termination. Reached-memory diagnostics are an observed budget, not a promise that a retry fits. Native results and stop conditions remain those of the 2026-10-17 capacity benchmark.
 
 Run large calls in a Web Worker so a long synchronous computation does not freeze the page. A worker keeps the page responsive; it does not increase the memory available to WebAssembly.
 
 
-### Checked WebAssembly capacity overflow (report 51)
+### Checked WebAssembly capacity overflow
 
 Large up-front vector reservations, repeated buffers, resizes and known-length
 collections check their byte count before Rust constructs a wasm32 Layout.
@@ -3372,10 +3372,10 @@ is the policy budget, not a measured host heap ceiling. Generate large
 packed inputs directly; construction of caller-owned objects can itself
 exhaust the host heap before the API is called.
 
-With report 50's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
+With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
 3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
 zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
-report 50's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
+the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
 verify both refusals and a working next small call. These are behavior checks,
-not a new capacity sweep or a physical-device claim; the report-50 tables retain
+not a new capacity sweep or a physical-device claim; the tables of the 4 GiB check retain
 their historical input form and measurements.

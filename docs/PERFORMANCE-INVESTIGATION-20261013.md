@@ -87,6 +87,6 @@ vertex-boundary path. The table-only version did save 6.6–14.4% on the eligibl
 complete explicit inputs and 11.8–26.4% on complete flag inputs, but introduced
 about 2% extra instructions in sparse/over-cap controls: its larger lookup
 changed LLVM's loop shape, losing the hoisted vertex-only case. Forcing lookup
-inlining alone did not fix it. Both rejected variants' raw counts are retained
-in the research report. The final explicit vertex path removes that regression
+inlining alone did not fix it. Both rejected variants' raw counts were recorded
+during the investigation. The final explicit vertex path removes that regression
 in this corpus. No stable-sort change is included.

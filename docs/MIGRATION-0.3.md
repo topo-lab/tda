@@ -295,7 +295,7 @@ Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
 `estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
-measured report-42 success for the explicitly labelled uniform-data parameters.
+measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
 fragmentation and later data-dependent reductions can lower capacity. Tests
 actually execute every offered estimate in a real 64 MiB variant. Data-dependent
@@ -315,7 +315,7 @@ materialization and GPU device-memory errors retain their existing contracts.
 The wasm allocator record is for single-threaded, unshared-memory builds.
 
 
-### Checked WebAssembly capacity overflow (report 51)
+### Checked WebAssembly capacity overflow
 
 Large up-front vector reservations, repeated buffers, resizes and known-length
 collections check their byte count before Rust constructs a wasm32 Layout.
@@ -349,10 +349,10 @@ is the policy budget, not a measured host heap ceiling. Generate large
 packed inputs directly; construction of caller-owned objects can itself
 exhaust the host heap before the API is called.
 
-With report 50's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
+With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
 3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
 zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
-report 50's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
+the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
 verify both refusals and a working next small call. These are behavior checks,
-not a new capacity sweep or a physical-device claim; the report-50 tables retain
+not a new capacity sweep or a physical-device claim; the tables of the 4 GiB check retain
 their historical input form and measurements.

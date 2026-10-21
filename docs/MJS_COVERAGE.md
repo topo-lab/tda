@@ -7,7 +7,7 @@ were the oracles of their Rust ports in test/native, are on the branch
 ran them. Before they left main, every native test was replaced by a
 fixture recorded from the C++ (or from GUDHI, or the CGAL-build data the
 headers held) or by a port to Rust; the third column names those tests
-(research report 22 has the test-by-test audit).
+
 
 A map, not a completeness certificate. Dedicated `.mjs` files exercise the
 built `.wasm` through the package's functions (`@topolab/tda-wasm`, after
