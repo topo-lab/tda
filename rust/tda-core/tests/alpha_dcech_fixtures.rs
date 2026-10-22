@@ -49,7 +49,7 @@
 //! the definition's sweep in exact arithmetic on the builder's simplices,
 //! then the builder's repair). The rank-fixed cases keep their C++ lines.
 //!
-//! **Second deliberate re-record (2026-10-17, report 33, after Codex's
+//! **Second deliberate re-record (2026-10-17, after an external
 //! review of c757fd1a).** 41 alpha rows changed again, each keeping the
 //! line before it as one more `# before` comment: 28 coplanar clouds (kind
 //! 5) and 2 lattice subsets (kind 2) where the 2D path's zero-area border

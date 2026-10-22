@@ -1,9 +1,8 @@
 /**
- * Filtration values below the normal range, end to end
- * (research/rust-port-2026-10/33-filtration-accuracy.md).
+ * Filtration values below the normal range, end to end.
  *
  * Outside the normal range the accuracy contract of the alpha and k-fold
- * values is the nearest double. Codex's review of c757fd1a found a k-fold
+ * values is the nearest double. an external review of c757fd1a found a k-fold
  * edge whose squared radius, (1/2 + 2^-56) 2^-1074, came out as 0: the
  * builder rounded it in the cloud's scaled units (to a tie, 2^-1075) and
  * then rounded again when scaling back. Its nearest double is 2^-1074,

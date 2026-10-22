@@ -2,18 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as tda from '@topolab/tda-wasm';
-import { evaluateObservation, checkObservation } from './upstream_observed_helpers.mjs';
+import { evaluateObservation, checkObservation } from './oracle_cases_helpers.mjs';
 await tda.load();
-const c = JSON.parse(readFileSync(new URL('./fixtures/upstream/cubicalripser/round2.json', import.meta.url)))
-  .find(c => c.id === 'round2-zigzag-f7ec71a749db');
+// A generated 3x3x3x3 vertex grid whose 80 shell vertices bound a 3-sphere; the
+// centre vertex fills it (scripts/generate_oracle_inputs.py, suite cripser).
+const c = JSON.parse(readFileSync(new URL('./fixtures/oracle_inputs/cripser/cases.json', import.meta.url)))
+  .find(c => c.id === 'shell_3sphere_3x3x3x3');
+// The same 81 values read as top cells (T construction).
+const pixels = JSON.parse(readFileSync(new URL('./fixtures/oracle_inputs/cripser/cases.json', import.meta.url)))
+  .find(c => c.id === 'shell_3sphere_pixels_3x3x3x3');
 test('4D harvest adapter preserves the exact H3 certificate', () => {
   checkObservation(c, evaluateObservation(c));
 });
 test('raw public zigzag and cubical APIs recover the 4D H3 bar', () => {
-  const expected = [0.7873687120010922, 0.869177109819223];
+  const expected = c.expected[3][0];
   assert.deepEqual(Array.from(tda.zigzagPersistence(c.input.ops).pairs[3]), expected);
   const grid = c.input.originalGrid;
-  assert.deepEqual(Array.from(tda.cubicalPersistence({shape:grid.shape,values:Float64Array.from(grid.values)}).pairs[3]), expected);
+  assert.deepEqual(Array.from(tda.cubicalPersistence({shape:grid.shape,values:Float64Array.from(grid.values)}).pairs[3]), pixels.expected[3][0]);
 });
 // Independent column reduction over F2. No production persistence routines.
 function betti(cells, d) {

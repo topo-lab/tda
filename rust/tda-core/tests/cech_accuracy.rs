@@ -1,5 +1,5 @@
 //! The accuracy contract of the Čech family's filtration values
-//! (rust-port-2026-10, report 35), against the exact reference of
+//!, against the exact reference of
 //! `tests/exact_ball/`: every value of the full Čech complex
 //! (`geometry::cech`, dimensions 1 to 4) and of the Delaunay–Čech complex
 //! (`alpha::delaunay_cech`, dimensions 1 to 3) is the radius of the smallest

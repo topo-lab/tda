@@ -96,7 +96,7 @@
     "zigzag-persistence",
     "interval-approximation"
   ],
-  "author": "TopoLab",
+  "author": "Topolab <hello@topolab.app>",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -133,6 +133,19 @@
     "docs/MIGRATION-0.3.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
-    "docs/PUBLICATION.md"
+    "WASM_HONESTY.md",
+    "SECURITY.md",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "docs/BENCHMARKS.md",
+    "docs/FIT_ESTIMATES.md",
+    "docs/LADDER.md",
+    "docs/MAPPER_RECORD.md",
+    "docs/MAPPER_INSTRUMENT.md",
+    "docs/COUPLED_ALPHA_2D.md",
+    "docs/ZIGZAG_BACKEND.md",
+    "docs/REFERENCES.md",
+    "docs/VOLUME_OPTIMAL_CYCLE.md",
+    "docs/RIPS_REPRESENTATIVES.md"
   ]
 }

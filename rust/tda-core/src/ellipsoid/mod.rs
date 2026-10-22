@@ -310,7 +310,7 @@ fn nearer(a: (f64, u32), b: (f64, u32)) -> bool {
 /// scan is the hot loop of the fit (n squared distances), and inside the
 /// fit's large body V8 kept fewer of its values in registers (one more spill
 /// and reload per point in the wasm-bindgen module than in the Emscripten
-/// one; `research/rust-port-2026-10/21-bindgen-compute-gap.md`). The same
+/// one). The same
 /// operations in the same order.
 #[inline(never)]
 fn knn_indices(

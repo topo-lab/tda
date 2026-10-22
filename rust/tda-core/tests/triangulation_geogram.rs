@@ -21,8 +21,8 @@
 //!   lattice and near-spherical points.
 //!
 //! Before the removal the same comparison ran against Geogram's code itself,
-//! at 180,000 3D inputs and 80,000 planar ones (report 09 of the Topolab
-//! research notes, "rust-port-2026-10").
+//! at 180,000 3D inputs and 80,000 planar ones (recorded in the research notes of
+//! the porting work).
 
 use std::collections::HashMap;
 

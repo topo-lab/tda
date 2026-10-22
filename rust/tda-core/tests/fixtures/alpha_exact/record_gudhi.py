@@ -1,5 +1,5 @@
 """Records GUDHI's exact alpha complexes of degenerate and near-degenerate
-clouds for tests/alpha_exact_gudhi.rs (rust-port-2026-10, report 34).
+clouds for tests/alpha_exact_gudhi.rs.
 
 Run with Python GUDHI 3.12.0:  python3 record_gudhi.py > gudhi_exact.tsv
 

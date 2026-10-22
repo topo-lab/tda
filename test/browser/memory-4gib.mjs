@@ -64,7 +64,7 @@ export async function highAddresses(bytes, source) {
   const raw = allocatedGlue.exports;
   const result = raw.ripsPersistenceFlat(Float64Array.of(0, 0, 1, 0), 2, 1, Infinity, 2);
   check(result.length > 0, 'real high-address input/output call failed');
-  // Exhaust the 4 GiB allocator, then require report-45 diagnostics and recovery.
+  // Exhaust the 4 GiB allocator, then require the allocator diagnostics and recovery.
   for (const size of [64*1024*1024, 1048576, 65536, 1024, 16, 1]) while (allocatedInstance.exports.oom_reserve(size, 1)) {}
   let error;
   try { raw.version(); } catch (e) { error = e; }
@@ -75,7 +75,7 @@ export async function highAddresses(bytes, source) {
 }
 
 export async function largeWorkload(tda, expectGrowthRefusal = false) {
-  // Report 42: alpha-3d, case index 5, stream 0, exact splitmix64 input.
+  // the 2026-10-17 capacity benchmark: alpha-3d, case index 5, stream 0, exact splitmix64 input.
   const mask = (1n << 64n) - 1n;
   let state = 0x42C0A9AC17n ^ 80n;
   const n = 1048576;
@@ -104,7 +104,7 @@ export async function largeWorkload(tda, expectGrowthRefusal = false) {
     check(!expectGrowthRefusal, 'expected iOS growth refusal, but workload succeeded');
     const counts = diagram.pairs.map(p => p.length / 2);
     const expected = [1048576, 3090577, 1880410, 0];
-    check(JSON.stringify(counts) === JSON.stringify(expected), `report-42 native pair counts differ: ${counts}`);
+    check(JSON.stringify(counts) === JSON.stringify(expected), `capacity-benchmark native pair counts differ: ${counts}`);
     return { points: n, counts };
   } finally { tda.unload(); }
 }

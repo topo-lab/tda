@@ -141,8 +141,7 @@ once at load): 0.091 against 0.011, B/E 0.12.
   (1.018, 1.011). `mapper` 2,000 points read 1.073 in run 1 and 1.008 in
   run 2 (the raw binding 0.979 and 0.994): an order effect, not a
   difference. These are defects to explain, not noise to ignore; what is
-  known about them is in research/rust-port-2026-10/19-switch-to-bindgen.md
-  §3 of the TopoLab workspace: the binding layer is not the cause (the
+  known about them: the binding layer is not the cause (the
   difference grows with the computation, not with the input and output),
   wasm-opt's version and flags are not the cause, and for
   `persistenceImage` most of the gap is the memory layout (data after the

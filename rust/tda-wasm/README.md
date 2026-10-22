@@ -8,8 +8,7 @@ shipped an Emscripten module (C++ glue in historical `src/persistent_cohomology.
 over the same Rust engines through the C ABI crate `archive/cpp:rust/tda-core-c`, now
 on the branch `archive/cpp`); this crate was built
 and compared with it as a "shadow" until every outcome was identical, then
-replaced it. Plan: `research/rust-port-2026-10/05-build-and-bindings.md`;
-results: `15-wasm-bindgen-shadow.md`, `19-switch-to-bindgen.md`.
+replaced it.
 
 ## Layout
 

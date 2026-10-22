@@ -27,6 +27,15 @@ export function evaluateObservation(c) {
       tda.cechComplex(tda.pointCloud(i.points),i),i)),i);
     case 'persistence': return normalizeDiagram(diagram(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))),i)),i);
     case 'cubical': return normalizeDiagram(diagram(tda.cubicalPersistence({values:flat(i.values),shape:i.shape},{construction:i.construction ?? 'T'})),i);
+    case 'volumeOptimal': {
+      const complex = tda.flatten(i.simplices.map(([vertices, filtration]) => ({ vertices, filtration })));
+      const options = i.pair ? { dim: i.dim, pair: i.pair } : { dim: i.dim };
+      const sorted = rows => rows.map(r => [...r].sort((a, b) => a - b)).sort((a, b) => a.length - b.length || JSON.stringify(a).localeCompare(JSON.stringify(b)));
+      return tda.materialize(tda.volumeOptimalCycles(complex, options))
+        .filter(c => c.found !== false)
+        .map(c => [c.birth, c.death, [...c.cycleVertices].sort((a, b) => a - b), sorted(c.cycleSimplices), sorted(c.volumeSimplices)])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    }
     case 'zigzag': return normalizeDiagram(diagram(tda.zigzagPersistence(i.ops)),i);
     case 'cubicalZigzag': {
       const result = tda.zigzagPersistence(i.ops);

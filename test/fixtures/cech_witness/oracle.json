@@ -40,7 +40,7 @@
    "digest": "e3ca3beec15b97375f68b25c116b56e2843102847531b7c77f79f31af13b6606",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 59,
@@ -53,7 +53,7 @@
     "digest": "e9634e137201663e690518e902896e528c83103b9dfb6424b5483393469421f9",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 59,
@@ -78,7 +78,7 @@
    "digest": "de0fc964c327152eb72ef682ec58f5405f0536d410876374dca4c42bdc059c2e",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 245,
@@ -91,7 +91,7 @@
     "digest": "33dc8d0ab26ac913f15f18cbf95933e40f4135a6111e14186f0095ba08134899",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 245,
@@ -115,7 +115,7 @@
    "digest": "e40568a0c54cbdc9dbf44b78f03ccdd6a028e811cb55ef92ef570e06034051e5",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 240,
@@ -127,7 +127,7 @@
     "digest": "cbf52c085aa60de908d9a32384f28f9ab7d34f0658d5586dd40a38e0e17fd052",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 240,
@@ -151,7 +151,7 @@
    "digest": "18bd64b86b7e45ae88aef7c0d83623e579eb70d1ed62ebaca92612a926764027",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 62,
@@ -164,7 +164,7 @@
     "digest": "507678ec44b30714c0ba5aba78751c221194fadc9c30eb962081ec1308df50bd",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 62,
@@ -189,7 +189,7 @@
    "digest": "1dc3d25ba371fd2a6a92abb2eb0362f47481223d1b06e9cbd5e243e148f4da4d",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 130,
@@ -202,7 +202,7 @@
     "digest": "fd3bb037e762040606be10a588dd6d4fa7515b6bf4cec993a931ed4aa076b205",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 130,
@@ -226,7 +226,7 @@
    "digest": "57a4a11c5380cfed3a00a7ba75b443f1c52a10f9c978fd801d22fbbf28db9bfc",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 161,
@@ -238,7 +238,7 @@
     "digest": "bc5ead484da8aab50d884f969bfea3ca8e0c153cf2d0419d357357ffce420def",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 161,
@@ -485,7 +485,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 32,
@@ -721,7 +721,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 32,
@@ -1614,7 +1614,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 89,
@@ -2272,7 +2272,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 89,
@@ -3748,7 +3748,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 112,
@@ -4567,7 +4567,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 112,
@@ -13763,7 +13763,7 @@
    "digest": "c3cd7dcd31c49a32dc527f8dc4790dd4904af0f57defebbfda1d166ef01459fa",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "count": 6884,
@@ -16025,7 +16025,7 @@
    "digest": "d100a96152411d4c8bf14fe9696554d2e7819660bfb6af66ec3389d8d2a1507e",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 17297,
@@ -16039,7 +16039,7 @@
     "digest": "83bb14e4552c3054bb3295fce89ee17664e793e2be31b785eb90edafad076d58",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 17297,
@@ -20600,7 +20600,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 193,
@@ -22184,7 +22184,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 193,
@@ -23781,7 +23781,7 @@
    "digest": "6796bf729084b66949627ba8f17b1d29c8c07f0eda5b6c7bb3693e5477c6e1f3",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 3269,
@@ -23795,7 +23795,7 @@
     "digest": "7e19b891d306253019662ee5b80d2737f6be76c6e5627d373c2d147fad680ad4",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 3269,
@@ -24967,7 +24967,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 84,
@@ -25605,7 +25605,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 84,
@@ -30999,7 +30999,7 @@
    "digest": "53514c2548e50fbfb16298eb29b30fa4781bc925ef57fcd49ea610997444912e",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 824,
@@ -31012,7 +31012,7 @@
     "digest": "65eacd7c8d21ead3d74752ab4d3758e1fd5d0c7e3a4e0238c854852b649f03d9",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 824,
@@ -31037,7 +31037,7 @@
    "digest": "21addda99c3d4d0db174a77a0b7e65aec712ef19fd674141adc955d62db8ee68",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 56,
@@ -31050,7 +31050,7 @@
     "digest": "9c10b9ead1dbebbd43998403c1ca6ad3230378b322c8601d0c78f2c4f12f9ded",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 56,
@@ -31075,7 +31075,7 @@
    "digest": "b71a84136aa1730439f7cc8e722d870a9a2a1520acf093b7a1948b831a3b0d1d",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 56,
@@ -31088,7 +31088,7 @@
     "digest": "83033c63e7cec4dac4541bfc35ab14e4322bbf013cd282b0553e9e9964991892",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 6,
@@ -31158,7 +31158,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "count": 7,
@@ -31468,7 +31468,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 31,
@@ -31719,7 +31719,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 31,
@@ -32979,7 +32979,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 119,
@@ -33989,7 +33989,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 112,
@@ -37796,7 +37796,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 218,
@@ -39694,7 +39694,7 @@
     ],
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 213,
@@ -42400,7 +42400,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -42548,7 +42548,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -42971,7 +42971,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -43247,7 +43247,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -43772,7 +43772,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -44022,7 +44022,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -44787,7 +44787,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -45303,7 +45303,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -45905,7 +45905,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -45992,7 +45992,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -46223,7 +46223,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -46368,7 +46368,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -53079,7 +53079,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "diagram": {
@@ -60845,7 +60845,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "diagram": {
@@ -60973,7 +60973,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -61278,7 +61278,7 @@
    "digest": "6bb1cd80fa62a1004da5b8a448b07e676e57bc20921d91c66da9206d1ca33b16",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 157,
@@ -61290,7 +61290,7 @@
     "digest": "c9cb269cc10b9c45bb73958a14dab24d3001f943a0a56386eb9f43f3b40a8839",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 157,
@@ -61313,7 +61313,7 @@
    "digest": "e341b5d6768ee8e60242447da55da49f85047469dc6cad95ecf7ce615789c897",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 695,
@@ -61325,7 +61325,7 @@
     "digest": "5131daa257355808d48a3db6584e198a466fdac6278ee968aab54efd525b3096",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 695,
@@ -61349,7 +61349,7 @@
    "digest": "c559c401a80f3c03e5055f9c5e364fe0c8d10f216576fee872ec2b7b977ee209",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 535,
@@ -61362,7 +61362,7 @@
     "digest": "d1d1a1df9f83d09822c40bafc1de5804ecc3d1b40f70a4b74932dc3907c5887a",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 535,
@@ -61387,7 +61387,7 @@
    "digest": "ce5d49622300d81b3f9eb76b4246f4ae9b60cc7ed86971e1f7ecf24bc92cc91c",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 2835,
@@ -61400,7 +61400,7 @@
     "digest": "b60e3ba748eab694cf468386af0b7e6e166a6f524599dfc2f88dc873d59da9e4",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 2835,
@@ -61456,7 +61456,7 @@
    "digest": "5809a4886e30ea17b6be86bb577ae4778539de40e0a0fd2d3053cb46efaa7646",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 209,
@@ -61468,7 +61468,7 @@
     "digest": "a2527c48b63a474f8f86073224f4b73cf386ea1ece3530d8474c1ed21f375e3c",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 209,
@@ -61500,7 +61500,7 @@
    "digest": "c0e88a7e0cd3d188c511149f13db8b96d0606192768b33c5d309820d7e70203e",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 333,
@@ -61513,7 +61513,7 @@
     "digest": "14c6aa2f282a445a687b56b377b12a90f8ef64f6866613996b279569368d3d39",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 333,
@@ -61538,7 +61538,7 @@
    "digest": "6d081483e74031c61852cc70c601af9806cf5930c97a761f4657fa58957bfd1f",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "count": 1021,
@@ -61551,7 +61551,7 @@
     "digest": "bb8c781ba9cb994f2d3bd5daf161db451fbdaa4f263f911ed00fe10c36a3a092",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "count": 1021,
@@ -62051,7 +62051,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "diagram": {
@@ -65141,7 +65141,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "diagram": {
@@ -68203,7 +68203,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "diagram": {
@@ -70363,7 +70363,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "diagram": {
@@ -71166,7 +71166,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "diagram": {
@@ -72068,7 +72068,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -72921,7 +72921,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -74664,7 +74664,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {
@@ -76781,7 +76781,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 688c98bd",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
     },
     "before": {
      "diagram": {

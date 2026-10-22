@@ -5,8 +5,17 @@ zigzag path in this package does and costs, why the fastest published
 implementation cannot be used here, and what a faster licence-safe path would
 cost to build.
 
+**Speed figures in this record** are dated measurements made inside this repository
+against the engines named, before the rule that each competitor is timed in its
+fastest configuration, and were not independently reviewed. They are history, not
+current claims. The reviewed zigzag figures (a Rips zigzag pipeline, at two sizes)
+are in [`BENCHMARKS.md`](BENCHMARKS.md): there the zigzag stage is 1.74× faster than
+Dionysus's `fast_zigzag`, the fastest other engine measured, at n = 200 and at
+n = 1,000, where §6 found 3.5× to 16.6× against GUDHI's engine in its default
+configuration.
+
 The 2026-10-17 parser investigation and before/after measurements are in
-[the zigzag regression benchmark](../benchmarks/zigzag_regression/README.md).
+the zigzag regression benchmark.
 The parser reserves its operation columns from the record-length bound and
 checks integer fields by an exact i32 round trip. The conversion, reduction,
 bar order and validation messages are unchanged.

@@ -1,6 +1,5 @@
 //! The triangulations are regular triangulations of their input in exact
-//! arithmetic, on degenerate and near-degenerate input (rust-port-2026-10,
-//! report 34): every cell's orthogonal sphere has no site at negative power
+//! arithmetic, on degenerate and near-degenerate input: every cell's orthogonal sphere has no site at negative power
 //! distance, the cells cover the convex hull, and the hidden sites are
 //! exactly the redundant ones (`exact_reference::check_regular`, rationals
 //! from the definition).

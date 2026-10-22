@@ -1,5 +1,4 @@
-//! Opt-in flattening of nearly flat clouds (`flatTolerance`; rust-port-2026-10,
-//! report 34). Off by default: every cloud is built at its exact rank. With a
+//! Opt-in flattening of nearly flat clouds (`flatTolerance`). Off by default: every cloud is built at its exact rank. With a
 //! tolerance, a cloud of full exact rank whose least-squares line or plane
 //! leaves no point farther than `tolerance * extent` is projected onto it,
 //! and the complex is the exact complex of the projected points.

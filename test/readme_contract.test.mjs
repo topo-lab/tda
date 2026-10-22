@@ -81,14 +81,13 @@ test('load() reads tda.wasm next to the code, writes nothing to globalThis, and 
   assert.equal(tda.version(), pkg.version);
 });
 
-test('installation: private, the npm pack file name, the exports and the binaries', () => {
+test('installation: the npm install line, the exports and the binaries; the tarball route is under Development', () => {
   const install = section('Installation');
-  assert.equal(pkg.private, true);
-  assert.match(flat(install), /not published to npm/);
-  assert.match(flat(install), /`"private": true`/);
   assert.equal(pkg.name, '@topolab/tda-wasm');
+  assert.match(install, /```bash\nnpm install @topolab\/tda-wasm\n```/);
   const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`;
-  assert.ok(install.includes(tarball), `README names another npm pack file than ${tarball}`);
+  assert.ok(section('Development').includes(tarball), `README names another npm pack file than ${tarball}`);
+  assert.ok(!install.includes('git clone'), 'building from source is not the install path');
   assert.deepEqual(Object.keys(pkg.exports), ['.', './mapper', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
   for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/mapper', '@topolab/tda-wasm/experimental']) {
     assert.ok(flat(install).includes(specifier), `${specifier} is not in the README's installation section`);
@@ -205,11 +204,13 @@ test('defaults and the dimensions a diagram lists, as the README states them', a
   for (const p of tda.ripsPersistence(P).pairs) for (let i = 0; i < p.length; i += 2) assert.ok(p[i] < p[i + 1]);
 });
 
-test('errors: TypeError, RangeError or Error, with the messages the README prints, and no codes', async () => {
+test('errors: TypeError, RangeError or Error, with the messages the README prints; only TOO_LARGE has a code', async () => {
   const tda = await import('@topolab/tda-wasm');
   await tda.load();
   const errors = subsection('Errors');
-  assert.match(flat(errors), /There are no error classes or codes of the package's own/);
+  assert.match(flat(errors), /`TOO_LARGE` is the only error with a `code`/);
+  assert.doesNotMatch(flat(errors), /There are no error classes or codes/);
+  assert.match(flat(errors), /\*\*`code: 'TOO_LARGE'`\*\*/);
   const P = tda.pointCloud([[0, 0], [1, 0], [0, 1]]);
   const cases = [
     [TypeError, () => tda.ripsPersistence({ coords: [0, 0, 1, 0], d: 2 })],

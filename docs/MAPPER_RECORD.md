@@ -78,7 +78,6 @@ Mapper is a separate instrument class.
   "provenance": {
     "engine": "@topolab/tda-wasm",
     "instrument": "mapper",
-    "milestone": "M2",
     "version": null,
     "gitDescribe": null,
     "notes": "Nerve (1-skeleton) of the clustered pull-back of a 1D interval cover. Depends on the lens, the cover and the clusterer; another cover is another picture. Not persistent homology."
@@ -188,7 +187,6 @@ pull-back), so an edge always joins two different cover sets.
 |-------|------|---------|
 | `engine` | string | `"@topolab/tda-wasm"` |
 | `instrument` | string | `"mapper"` |
-| `milestone` | string | Engine milestone that produced the record; `"M2"` now |
 | `version` | string \| null | Package or application version. The engine does not know it (no `package.json` at runtime in a browser), so it is `null` unless the caller passes `options.provenance.version`. |
 | `gitDescribe` | string \| null | Build id, `null` unless the caller passes `options.provenance.gitDescribe`. A value that is a local absolute path (`/…` or `C:\…`) is refused with a `RangeError` rather than written. |
 | `notes` | string | Fixed honesty line (see the example above) |

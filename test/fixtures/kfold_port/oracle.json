@@ -630,7 +630,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -1118,7 +1118,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -1342,7 +1342,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -1855,7 +1855,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -2412,7 +2412,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -2740,7 +2740,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -3033,7 +3033,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -3281,7 +3281,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -4862,7 +4862,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -5871,7 +5871,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -6317,7 +6317,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -6561,7 +6561,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -6903,7 +6903,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -7286,7 +7286,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -7543,7 +7543,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -7768,7 +7768,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -7896,7 +7896,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8024,7 +8024,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8152,7 +8152,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8280,7 +8280,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8408,7 +8408,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8536,7 +8536,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8664,7 +8664,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8792,7 +8792,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -8920,7 +8920,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9048,7 +9048,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9184,7 +9184,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9324,7 +9324,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9464,7 +9464,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9596,7 +9596,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9724,7 +9724,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9852,7 +9852,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -9980,7 +9980,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10108,7 +10108,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10236,7 +10236,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10364,7 +10364,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10492,7 +10492,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10620,7 +10620,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10748,7 +10748,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -10876,7 +10876,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11004,7 +11004,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11132,7 +11132,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11260,7 +11260,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11388,7 +11388,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11514,7 +11514,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11639,7 +11639,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11764,7 +11764,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -11931,7 +11931,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -12057,7 +12057,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12182,7 +12182,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12307,7 +12307,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12432,7 +12432,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12557,7 +12557,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12682,7 +12682,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12807,7 +12807,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -12932,7 +12932,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -13057,7 +13057,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -13581,7 +13581,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -14216,7 +14216,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -25508,7 +25508,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -28478,7 +28478,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -28606,7 +28606,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -28728,7 +28728,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -28849,7 +28849,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -28973,7 +28973,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -29100,7 +29100,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -29228,7 +29228,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -29421,7 +29421,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -30032,7 +30032,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -31480,7 +31480,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -32390,7 +32390,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -32761,7 +32761,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -32895,7 +32895,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -33391,7 +33391,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -34018,7 +34018,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -34323,7 +34323,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -34598,7 +34598,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -35680,7 +35680,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
    },
    "before": {
     "kind": "api",
@@ -35905,7 +35905,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -36073,7 +36073,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -36157,7 +36157,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -36241,7 +36241,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -36325,7 +36325,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -36409,7 +36409,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -36493,7 +36493,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -36577,7 +36577,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -36745,7 +36745,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -36871,7 +36871,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -36954,7 +36954,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -37038,7 +37038,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -37122,7 +37122,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -37206,7 +37206,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -37290,7 +37290,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -37416,7 +37416,7 @@
       },
       "rerecorded": {
        "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-       "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+       "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
       },
       "before": {
        "kind": "api",
@@ -37501,7 +37501,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -37627,7 +37627,7 @@
       },
       "rerecorded": {
        "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-       "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+       "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
       },
       "before": {
        "kind": "api",
@@ -38025,7 +38025,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -38270,7 +38270,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -38395,7 +38395,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -38520,7 +38520,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -38645,7 +38645,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -38770,7 +38770,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -38895,7 +38895,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -39139,7 +39139,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -39371,7 +39371,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -39496,7 +39496,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -39621,7 +39621,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -39746,7 +39746,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -39871,7 +39871,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -40038,7 +40038,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -40360,7 +40360,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -40485,7 +40485,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -40735,7 +40735,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -40902,7 +40902,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -41070,7 +41070,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -41196,7 +41196,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -41321,7 +41321,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -41446,7 +41446,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -41529,7 +41529,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -41655,7 +41655,7 @@
       },
       "rerecorded": {
        "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-       "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+       "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
       },
       "before": {
        "kind": "api",
@@ -41817,7 +41817,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -42055,7 +42055,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy 2728e670",
-      "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33, after Codex's review of c757fd1a): a radius whose value in the input's units is at or above 2^1023 (or below 2^-1021) is computed in those units and rounded once, instead of being rounded at the scaled cloud's units and scaled back"
+      "reason": "2026-10-17, second re-record (after an external review of c757fd1a): a radius whose value in the input's units is at or above 2^1023 (or below 2^-1021) is computed in those units and rounded once, instead of being rounded at the scaled cloud's units and scaled back"
      },
      "before": {
       "kind": "api",
@@ -42174,7 +42174,7 @@
       },
       "rerecorded": {
        "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-       "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+       "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
       },
       "before": {
        "kind": "api",
@@ -42240,7 +42240,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "kind": "api",
@@ -42436,7 +42436,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -42561,7 +42561,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -42686,7 +42686,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -42811,7 +42811,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -42936,7 +42936,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -43171,7 +43171,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -43290,7 +43290,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -43409,7 +43409,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -43528,7 +43528,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -43647,7 +43647,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -43766,7 +43766,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -43885,7 +43885,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -44018,7 +44018,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -44124,7 +44124,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "raw",
@@ -44391,7 +44391,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -44560,7 +44560,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -44729,7 +44729,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
      },
      "before": {
       "kind": "api",
@@ -45174,7 +45174,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",
@@ -45796,7 +45796,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy e7a9d5a4",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits"
     },
     "before": {
      "kind": "api",

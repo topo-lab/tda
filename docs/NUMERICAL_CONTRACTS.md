@@ -4,6 +4,37 @@ These contracts describe the current source and built package. Passing a finite
 corpus establishes agreement on those cases; it does not establish correctness
 for every input. Experimental status remains attached to the named APIs.
 
+## Platforms the contracts were tested on
+
+Every statement below that two runs give the same bits (Node and browsers, the
+module and a recorded oracle, the module in a Linux container) was checked on
+**one physical machine, an Apple M2 Ultra (macOS, arm64)**, and on what runs on
+it:
+
+- Node 22 and 24;
+- Chrome (Chrome for Testing and installed Chrome), Edge, and Playwright's
+  Firefox and WebKit, each loading the module directly and bundled by Vite,
+  esbuild and webpack (`npm run test:browser`);
+- real Safari on macOS and Safari in the iOS 27.1 **Simulator**
+  (`npm run test:browser:apple`);
+- a linux/amd64 container, which Docker Desktop runs on this machine through
+  Rosetta for Linux (`npm run test:rosetta` runs a probe and the affected
+  test files there; the browser pages of `npm run test:browser` were run there
+  on 2026-10-17, 18 of 18 agreeing with Node).
+
+**Not tested:** Windows, native Linux x86-64 hardware, Android, and physical
+iPhones and iPads. The browser versions are those current on the test machine
+in October 2026; the minimum versions in the README follow from the WebAssembly
+features the module needs and were not tested. GitHub's own CI (Ubuntu 24.04,
+x86-64) is configured but switched off at the time of writing, so the same
+checks have not run there. A result that matters on another platform should be
+checked there with the same commands.
+
+Tolerances in this document are of three kinds, and each is named where it is
+given: **relative** (a fraction of the exact or reference value, or of its
+ulp), **absolute** (the difference itself, in the units of the values, usually
+scaled by the extent of the input), and **bit for bit**.
+
 ## Filtration monotonicity
 
 Every builder returns a non-decreasing filtration: no face is valued above a
@@ -27,8 +58,7 @@ that decides it is exact since 2026-10-17).
 K-fold finite radii are never clipped to the historical bounding-box threshold.
 
 
-Since 2026-10-17 (report 33 of `research/rust-port-2026-10` in the TopoLab
-workspace) every filtration value of the alpha complex (weighted or not, every
+Since 2026-10-17 every filtration value of the alpha complex (weighted or not, every
 affine rank) and of the k-fold cover is:
 
 - within 2^-44 relatively (at most 512 ulps) of the exact value the
@@ -64,7 +94,7 @@ two; a value that leaves [2^-1021, 2^1023) in the input's units is computed
 again in those units, so it is not rounded a second time when scaled back.
 
 What it covers. The contract is relative to the builder's triangulation, and
-since report 34 (same day) that triangulation is the regular triangulation of
+since the exact triangulation (same day) that triangulation is the regular triangulation of
 the input in exact arithmetic: every predicate is the exact sign on the
 caller's coordinates and weights with the heights `|p|^2 - w` (until then the
 heights were rounded to doubles and the coordinates centred on a rounded
@@ -75,7 +105,7 @@ coplanar or collinear clouds are triangulated in their own coordinates. Ties
 on the weighted alpha path are broken by CGAL's rule, so the complex is the
 one GUDHI's exact `AlphaComplex` builds. So the values are the alpha values of
 the input: on 27 degenerate and near-degenerate clouds the complex, the values
-(within 2^-43 of GUDHI's) and the pairs are GUDHI's
+(within a relative 2^-43 of GUDHI's) and the pairs are GUDHI's
 (`rust/tda-core/tests/alpha_exact_gudhi.rs`), and the monotonicity repair
 raises no exact value on any recorded input (it did on 179 of the 1,700
 alpha cases before). Every triangulation of the test corpora is checked to be
@@ -102,11 +132,11 @@ filtrations of the two clouds are interleaved by it and every radius-scale
 diagram is within bottleneck distance `maxDistance` of the input's (checked
 on four clouds, `test/flat_tolerance.test.mjs`); for weighted input no bound
 is claimed. `flatTolerance: 1e-11` reproduces the decisions of the tolerance
-that was always on before report 34, not its values (another frame).
+that was always on before the exact triangulation, not its values (another frame).
 Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
 exact complex of the projected rows, regular in exact arithmetic).
 
-K-fold combinatorics (2026-10-17, report 36; fixes #77). A translation is
+K-fold combinatorics (2026-10-17). A translation is
 used only if every coordinate difference is exact; otherwise the builder
 uses a coarser exact translation or the uncentred input. Each order-j site
 is represented by `(sum p, j sum |p|^2)` in the lifted space, an exact
@@ -130,7 +160,7 @@ reports the error distribution on larger inputs.
 `rust/tda-core/tests/subnormal_values.rs` checks the range where the
 contract is the nearest double: 3,000 power spheres at scales 2^-545 to
 2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
-on them, an edge at (1/2 + 2^-56) 2^-1074 (Codex's review), and no NaN on
+on them, an edge at (1/2 + 2^-56) 2^-1074 (an external review), and no NaN on
 400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
 subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
@@ -145,8 +175,7 @@ the persistence pairs equal those of the exact values on every corpus input.
 
 ## Čech and Delaunay–Čech filtration values
 
-Since 2026-10-17 (report 35 of `research/rust-port-2026-10` in the TopoLab
-workspace) every value of the full Čech complex (`cechComplex`, and
+Since 2026-10-17 every value of the full Čech complex (`cechComplex`, and
 `cechPersistence` above dimension 3) for points in dimension 1 to 4, and of
 the Delaunay–Čech complex (`delaunayCechComplex`, and `cechPersistence` in
 dimension 1 to 3), is, for the radius `r` of the smallest ball enclosing the
@@ -296,10 +325,11 @@ Hera returned before were above the exact ones by up to 3.7e-4 relatively at
 its default bound (measured on the routing oracle,
 `test/engine_routing.test.mjs`). Against the port the package ran from
 2026-10-05 until 0.3.0, Wasserstein values can differ in the last bits; the
-bottleneck values are the same bit for bit. There is no size limit: the solver
-builds the dense (n + 1) x (m + 1) cost matrix, so a very large problem is
-attempted and may exhaust the module's memory (until 0.3.0 a problem above
-2^24 transport arcs was refused). Essential points are matched among their own
+bottleneck values are the same bit for bit. The solver builds the dense
+(n + 1) x (m + 1) cost matrix, which is limited to 16,777,216 entries: a
+larger problem is refused with a `RangeError` before any allocation (section
+"Diagram Wasserstein memory budget"), and an accepted one may still exhaust
+the module's memory on a small device (`TOO_LARGE`). Essential points are matched among their own
 kind (death `Infinity`; birth `-Infinity`; both); differing counts give
 `Infinity`. Pairs that are not persistence pairs (NaN, death below birth, a
 birth of +Infinity, a death of -Infinity) are refused with a `RangeError` by
@@ -317,7 +347,7 @@ were removed in 0.3.0.
 | Ellipsoid Čech | Independent NumPy PCA; SciPy constrained minimax primal points and independently fitted dual certificates on all 336 simplices in six 2D/3D complexes; 90 edges also compare to Ellphi 0.1.2 | Numerical radii, ambient dimension 2/3 and shipped size limits; the nerve differs from the ellipsoid flag construction |
 | Ellipsoid flag | All 336 simplices in the same six complexes compare to exhaustive flag expansion of the fresh Ellphi pair births | Pairwise-intersection flag, not a nerve; PCA is compared by shape matrix because frame signs are nonunique |
 | Wing flag complex | GEOS/Shapely polygon intersections for 60 pairs, bisection births and exhaustive flag expansion for 224 simplices in four complexes | Supplied normals, 2D; these comparisons do not validate a normal estimator or a nerve lemma |
-| Delaunay–Čech, and Čech persistence for points in dimension 1-3 | The full Čech complex of the same points: the same diagram below `maxSimplexDim`, value bits included, on 213 seeded runs and 54 exactly degenerate ones (lattices, repeated, collinear and coplanar points); GUDHI 3.12 `DelaunayCechComplex` (`exact` and `fast`) on 18 inputs: the same pairs per dimension, values within 1e-13 of the cloud's extent (8.4e-15 measured) | Radii, not squared; inputs whose ties double precision cannot represent agree to a few ulps (4 measured), not bit for bit; on lattices the triangulation may differ from CGAL's and keeps flat hull cells |
+| Delaunay–Čech, and Čech persistence for points in dimension 1-3 | The full Čech complex of the same points: the same diagram below `maxSimplexDim`, value bits included, on 213 seeded runs and 54 exactly degenerate ones (lattices, repeated, collinear and coplanar points); GUDHI 3.12 `DelaunayCechComplex` (`exact` and `fast`) on 18 inputs: the same pairs per dimension, values within an **absolute** 1e-13 times the cloud's extent (the largest coordinate range; 8.4e-15 measured) | Radii, not squared; inputs whose ties double precision cannot represent agree to a few ulps (4 measured), not bit for bit; on lattices the triangulation may differ from CGAL's and keeps flat hull cells |
 | Fixed-k cover | 12 fresh cases, n=7/8, k=1/2/3, every simplex mapped to an independently computed rhomboidtiling cell and filtration | Unweighted 3D fixed-k slice; existing degeneracy and enumeration limits remain |
 | Volume-optimal merge tree | Fresh HomCloud 5.4.0 LP results for four fixtures; exhaustive F2 filling-chain minimization on 12 convex polygon triangulations; closure and invalid-input tests | Obayashi's codimension-one merge tree on convex triangulations; not general-dimensional LP optimization |
 
@@ -432,7 +462,7 @@ Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
 fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
 `estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
 working-set allowance and exclusions. `capacityReference`, when present, is the
-measured report-42 success for the explicitly labelled uniform-data parameters.
+measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
 It is not a universal input limit. Discard retained handles before retrying;
 fragmentation and later data-dependent reductions can lower capacity. Tests
 actually execute every offered estimate in a real 64 MiB variant. Data-dependent
@@ -452,7 +482,7 @@ materialization and GPU device-memory errors retain their existing contracts.
 The wasm allocator record is for single-threaded, unshared-memory builds.
 
 
-### Checked WebAssembly capacity overflow (report 51)
+### Checked WebAssembly capacity overflow
 
 Large up-front vector reservations, repeated buffers, resizes and known-length
 collections check their byte count before Rust constructs a wasm32 Layout.
@@ -486,10 +516,10 @@ is the policy budget, not a measured host heap ceiling. Generate large
 packed inputs directly; construction of caller-owned objects can itself
 exhaust the host heap before the API is called.
 
-With report 50's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
+With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
 3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
 zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
-report 50's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
+the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
 verify both refusals and a working next small call. These are behavior checks,
-not a new capacity sweep or a physical-device claim; the report-50 tables retain
+not a new capacity sweep or a physical-device claim; the tables of the 4 GiB check retain
 their historical input form and measurements.
