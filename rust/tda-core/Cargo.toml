@@ -21,6 +21,6 @@ libm = "=0.2.16"
 [dev-dependencies]
 # Exact rational arithmetic for the tests' exact references only
 # (tests/exact_reference/): never linked into the package. MIT OR Apache-2.0.
-num-bigint = "0.4"
+num-bigint = "0.5"
 num-integer = "0.1"
 num-traits = "0.2"
