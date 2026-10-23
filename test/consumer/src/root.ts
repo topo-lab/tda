@@ -1,0 +1,306 @@
+/**
+ * Every value export of `@topolab/tda-wasm`, called the way an application
+ * would call it, with the exported types in the annotations. The expected
+ * values are the README's examples (pinned by test/readme_examples.test.mjs)
+ * or exact by hand.
+ */
+import {
+  alphaComplex,
+  alphaPersistence,
+  bettiCurve,
+  bettiNumbers,
+  boxFiltration,
+  boxFiltrationPersistence,
+  cechComplex,
+  cechPersistence,
+  coupledAlphaComplex,
+  cubicalComplex,
+  cubicalPersistence,
+  delaunayCechComplex,
+  diagramBottleneck,
+  diagramWasserstein,
+  ellipsoidCechComplex,
+  ellipsoidCechPersistence,
+  ellipsoidRipsComplex,
+  ellipsoidRipsPersistence,
+  ellipsoids,
+  flatten,
+  insertOp,
+  isLoaded,
+  kFoldCoverComplex,
+  kFoldCoverPersistence,
+  load,
+  materialize,
+  persistence,
+  persistenceImage,
+  persistenceLandscape,
+  pointCloud,
+  removeOp,
+  ripsComplex,
+  ripsPersistence,
+  version,
+  volumeOptimalCycles,
+  wingComplex,
+  wingPersistence,
+  wings,
+  witnessComplex,
+  zigzagPersistence,
+  type AlphaComplexOptions,
+  type AlphaPersistence,
+  type BoxFiltration,
+  type BoxFiltrationOptions,
+  type BuilderPersistence,
+  type CechComplexOptions,
+  type Complex,
+  type ComplexLike,
+  type CoupledAlphaComplexOptions,
+  type CubicalComplex,
+  type CubicalPersistenceOptions,
+  type Diagram,
+  type DiagramMatching,
+  type DiagramWassersteinOptions,
+  type DistanceMatrix,
+  type EllipsoidCechPersistenceOptions,
+  type EllipsoidGeometry,
+  type EllipsoidRipsComplexOptions,
+  type FlattenableComplex,
+  type Grid,
+  type ImageBounds,
+  type InsertOp,
+  type KFoldCoverComplex,
+  type PersistenceImage,
+  type PersistenceImageOptions,
+  type PersistenceLandscapeOptions,
+  type PersistenceOptions,
+  type PointCloud,
+  type RemoveOp,
+  type RipsComplexOptions,
+  type RipsPersistence,
+  type RipsPersistenceOptions,
+  type RipsRepresentative,
+  type Scale,
+  type Simplex,
+  type Vec,
+  type VolumeOptimalCycle,
+  type VolumeOptimalCycles,
+  type WingGeometry,
+  type WingNormalSource,
+  type WingPersistenceOptions,
+  type WitnessComplexOptions,
+  type ZigzagOp,
+  type ZigzagPersistence
+} from '@topolab/tda-wasm';
+import { expect, firstPair, same } from './expect.js';
+
+const circle = (n: number, rx = 1, ry = rx): number[][] =>
+  Array.from({ length: n }, (_, i) => [rx * Math.cos((2 * Math.PI * i) / n), ry * Math.sin((2 * Math.PI * i) / n)]);
+
+/** The unit square, corners in cyclic order. */
+const square: PointCloud = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
+
+export async function useRoot(expectedVersion: string): Promise<void> {
+  await load();
+  const loaded: boolean = isLoaded();
+  expect(loaded, 'isLoaded() after load()');
+  const v: string = version();
+  expect(v === expectedVersion, `version() is ${v}`);
+
+  // --- objects and typed arrays -------------------------------------------
+  expect(square.d === 2 && square.coords instanceof Float64Array && square.coords.length === 8, 'pointCloud');
+  const hollow: Simplex[] = [
+    { vertices: [0], filtration: 0 },
+    { vertices: [1], filtration: 0 },
+    { vertices: [2], filtration: 0 },
+    { vertices: [1, 0], filtration: 1 },
+    { vertices: [1, 2], filtration: 1 },
+    { vertices: [0, 2], filtration: 2 },
+    { vertices: [0, 1, 2], filtration: 3 }
+  ];
+  const triangle: Complex = flatten(hollow);
+  const scale: Scale = triangle.scale;
+  expect(scale === 'value', 'flatten() defaults to the value scale');
+  same(triangle.vertices, [0, 1, 2, 0, 1, 1, 2, 0, 2, 0, 1, 2], 'flatten() sorts each simplex');
+  const back: Simplex[] = materialize(triangle);
+  expect(back.length === 7 && back[3]?.vertices.join() === '0,1', 'materialize(complex)');
+
+  // --- persistence of a complex -------------------------------------------
+  const opts: PersistenceOptions = { coeff: 3 };
+  const D: Diagram = persistence(triangle, opts);
+  expect(D.coeff === 3 && D.scale === 'value', 'persistence() coeff and scale');
+  const h0OfTriangle: number[] = Array.from(D.pairs[0] ?? []);
+  same(h0OfTriangle.slice().sort((x, y) => x - y), [0, 0, 0, 1, 1, Infinity], 'H0 of the triangle: two merges at 1, one essential class');
+  same(firstPair(D.pairs[1], 'H1 of the hollow triangle'), [2, 3], 'H1 of the triangle filled at 3');
+  const loose: ComplexLike = { vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] };
+  same(persistence(loose).pairs[0] ?? [], [0, 1, 0, Infinity], 'persistence() of number arrays');
+
+  // --- Rips ----------------------------------------------------------------
+  const ripsOpts: RipsPersistenceOptions = { maxDim: 1, representatives: { kind: 'cycles', dims: [1] } };
+  const R: RipsPersistence = ripsPersistence(square, ripsOpts);
+  expect((R.pairs[0]?.length ?? 0) === 8, 'Rips H0 of the square: four classes');
+  same(firstPair(R.pairs[1], 'Rips H1'), [1, Math.SQRT2], 'Rips H1 of the square');
+  expect(R.representatives !== undefined, 'representatives requested');
+  const reps: RipsRepresentative[] = materialize(R.representatives);
+  const loop = reps.find((r) => r.dim === 1);
+  expect(loop !== undefined && loop.birth === 1 && loop.death === Math.SQRT2, 'an H1 representative');
+  same(loop.vertices, [0, 1, 2, 3], 'the H1 cycle runs through every corner');
+  expect(loop.simplices.length === 4 && loop.simplices.every((e) => e.length === 2), 'the cycle is four edges');
+
+  const distances: DistanceMatrix = {
+    distances: Float64Array.from([0, 1, Math.SQRT2, 1, 1, 0, 1, Math.SQRT2, Math.SQRT2, 1, 0, 1, 1, Math.SQRT2, 1, 0])
+  };
+  const ripsComplexOpts: RipsComplexOptions = { maxEdgeLength: 1.2, maxSimplexDim: 2 };
+  const sides: Complex = ripsComplex(distances, ripsComplexOpts);
+  expect(sides.filtrations.length === 8 && sides.scale === 'edgeLength', 'Rips complex of a distance matrix: 4 vertices, 4 sides');
+  const full: Complex = ripsComplex(square, { maxEdgeLength: Infinity, maxSimplexDim: 2 });
+  expect(full.filtrations.length === 14, 'full Rips complex of the square');
+  same(firstPair(persistence(full).pairs[1], 'persistence of the Rips complex'), [1, Math.SQRT2], 'H1 via the complex');
+
+  // --- Čech, Delaunay–Čech, alpha -----------------------------------------
+  const half = Math.SQRT1_2;
+  const cechOpts: CechComplexOptions = { maxRadius: Infinity, maxSimplexDim: 2 };
+  const cech: Complex = cechComplex(square, cechOpts);
+  expect(cech.scale === 'radius' && cech.filtrations.length === 14, 'Čech complex of the square');
+  const C: BuilderPersistence = cechPersistence(square, { maxRadius: 2, maxSimplexDim: 2, complex: true });
+  same(firstPair(C.pairs[1], 'Čech H1'), [0.5, half], 'Čech H1 of the square', 1e-12);
+  expect(C.complex !== undefined && C.complex.scale === 'radius', 'cechPersistence({ complex: true })');
+  const dc: FlattenableComplex = delaunayCechComplex(square, { maxRadius: Infinity });
+  expect(dc.flattened === undefined, 'no flattening asked for');
+  same(firstPair(persistence(dc).pairs[1], 'Delaunay–Čech H1'), [0.5, half], 'Delaunay–Čech H1', 1e-12);
+
+  // Alpha is 3D: the regular tetrahedron's faces close a cavity at squared radius 8/3, filled at 3.
+  const tetra: PointCloud = pointCloud([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]);
+  const alphaOpts: AlphaComplexOptions = { weights: [0, 0, 0, 0] };
+  const alpha: FlattenableComplex = alphaComplex(tetra, alphaOpts);
+  expect(alpha.scale === 'squaredRadius' && alpha.filtrations.length === 15, 'alpha complex of the tetrahedron');
+  const A: AlphaPersistence = alphaPersistence(tetra, { complex: true, coeff: 2 });
+  same(firstPair(A.pairs[2], 'alpha H2'), [8 / 3, 3], 'alpha H2 of the tetrahedron', 1e-12);
+  const alphaFromPersistence: FlattenableComplex | undefined = A.complex;
+  expect(alphaFromPersistence?.filtrations.length === alpha.filtrations.length, 'alphaPersistence({ complex: true })');
+
+  const colors = [0, 0, 0, 0, 1];
+  const coupledOpts: CoupledAlphaComplexOptions = { colors, maxSimplexDim: 2 };
+  const upper: Complex = coupledAlphaComplex(pointCloud([[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]]), coupledOpts);
+  const lower: Simplex[] = materialize(upper).filter((s) => s.vertices.every((x) => colors[x] === 0));
+  expect(upper.filtrations.length === 25 && lower.length === 14, 'coupled alpha: 25 and 14 simplices');
+  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [0.5, 1], 'survivors H1');
+  same(persistence(upper).pairs[1] ?? [], [], 'the whole coupled complex has no H1');
+
+  // --- witness, k-fold cover ----------------------------------------------
+  const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 };
+  const witness: Complex = witnessComplex(pointCloud(circle(40)), witnessOpts);
+  expect(witness.filtrations.length === 141, `witness complex: ${witness.filtrations.length} simplices`);
+  same(persistence(witness).pairs[1] ?? [], [0, 1.9309029188303568], 'witness H1');
+
+  let seed = 1;
+  const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const cube: PointCloud = pointCloud(Array.from({ length: 30 }, () => [random(), random(), random()]));
+  const cover: KFoldCoverComplex = kFoldCoverComplex(cube, { k: 2 });
+  expect(cover.mosaicVertices.length === 158 && cover.filtrations.length === 3439, 'k-fold cover size');
+  same(cover.mosaicVertices[0] ?? [], [0, 3], 'mosaic vertex 0');
+  expect(cover.diagnostics.intervalAnomalies === 0, 'k-fold diagnostics');
+  const K: BuilderPersistence<KFoldCoverComplex> = kFoldCoverPersistence(cube, { k: 2, coeff: 3 });
+  same(K.pairs.map((p) => p.length / 2), [65, 98, 38, 0], 'k-fold cover pairs per dimension');
+
+  // --- ellipsoids ----------------------------------------------------------
+  const ellipse: PointCloud = pointCloud(circle(12, 2, 1));
+  const ellipsoidOpts: EllipsoidRipsComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
+  expect(ellipsoidRipsComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
+  const ER: BuilderPersistence = ellipsoidRipsPersistence(ellipse, ellipsoidOpts);
+  same(ER.pairs[1] ?? [], [1.0488458657711395, 3.683663570172871], 'ellipsoid Rips H1');
+  const fitted: EllipsoidGeometry[] = ellipsoids(ellipse, { neighbors: 4, axes: 2 });
+  const first = fitted[0];
+  expect(first !== undefined, 'one ellipsoid per point');
+  same(first.center, [2, 0], 'first ellipsoid centre', 1e-12);
+  same(first.semiAxes, [1, 0.5], 'first ellipsoid semi-axes', 1e-12);
+  const nerveOpts: EllipsoidCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
+  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
+  const nerve: BuilderPersistence = ellipsoidCechPersistence(ellipse, nerveOpts);
+  expect((nerve.pairs[1]?.length ?? 0) / 2 === 40 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
+
+  // --- wings ---------------------------------------------------------------
+  const wingOpts: WingPersistenceOptions = { q: 1 / 3, theta: Math.PI / 2, normals: 6, maxSimplexDim: 2 };
+  const W: BuilderPersistence = wingPersistence(ellipse, wingOpts);
+  same(W.pairs[1] ?? [], [0.4978348882278572, 1.7709895316715234], 'wing H1');
+  const w: WingGeometry[] = wings(ellipse, { q: 1 / 3, theta: Math.PI / 2, normals: 6 });
+  const source: WingNormalSource | undefined = w[0]?.normalSource;
+  expect(source === 'osculating', `first wing normal source ${String(source)}`);
+  const a: Complex = wingComplex(ellipse, wingOpts);
+  const b: Complex = wingComplex(ellipse, { ...wingOpts, normals: w.flatMap((x) => x.normal) });
+  expect(a.filtrations.every((f, i) => Object.is(f, b.filtrations[i])), 'wings() normals reproduce the complex');
+
+  // --- box filtration ------------------------------------------------------
+  const boxOpts: BoxFiltrationOptions = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
+  const ring: PointCloud = pointCloud(circle(12));
+  const box: BoxFiltration = boxFiltration(ring, boxOpts);
+  expect(box.numSteps === 19 && box.numEdges === 66 && box.diagnostics.iterationCapHits === 0, 'box filtration');
+  const B: BuilderPersistence<BoxFiltration> = boxFiltrationPersistence(ring, boxOpts);
+  same(B.pairs[1] ?? [], [0.9, 1.4000000000000001], 'box filtration H1');
+
+  // --- cubical -------------------------------------------------------------
+  const image: Grid = {
+    values: Float64Array.from([
+      100, 100, 100, 100, 100,
+      100, 0, 0, 0, 100,
+      100, 0, 100, 0, 100,
+      100, 0, 0, 0, 100,
+      100, 100, 100, 100, 100
+    ]),
+    shape: [5, 5]
+  };
+  const cells: CubicalComplex = cubicalComplex(image);
+  expect(cells.cells.length === 121 && cells.dims.length === 121 && cells.scale === 'value', 'cubical complex of a 5×5 image');
+  same(cubicalPersistence(image).pairs[1] ?? [], [0, 100], 'cubical H1 (T-construction)');
+  const vOpts: CubicalPersistenceOptions = { construction: 'V' };
+  same(cubicalPersistence({ values: Float64Array.from([0, 0, 0, 0, 5, 0, 0, 0, 0]), shape: [3, 3] }, vOpts).pairs[1] ?? [], [0, 5], 'cubical H1 (V-construction)');
+
+  // --- zigzag --------------------------------------------------------------
+  // Two vertices joined by an edge that is then removed: the second
+  // component dies when the edge comes in and is born again when it goes.
+  const ops: ZigzagOp[] = [insertOp(0, [], 0, 0), insertOp(1, [], 0, 1), insertOp(2, [0, 1], 1, 2), removeOp(2, 3)];
+  const edge: InsertOp = ops[2] as InsertOp;
+  const removal: RemoveOp = removeOp(2);
+  expect(edge.type === 'insert' && removal.type === 'remove' && removal.value === undefined, 'insertOp / removeOp');
+  const Z: ZigzagPersistence = zigzagPersistence(ops);
+  expect(Z.coeff === 2 && Z.scale === 'value' && Z.pairs !== undefined, 'zigzag on values');
+  const h0 = Array.from(Z.pairs[0] ?? []);
+  const bars = [0, 2, 4].filter((i) => i < h0.length).map((i) => `${h0[i]}-${h0[i + 1]}`).sort();
+  expect(bars.join() === ['0-Infinity', '1-2', '3-Infinity'].sort().join(), `zigzag H0 bars ${bars.join()}`);
+
+  // --- volume-optimal cycles ----------------------------------------------
+  const cycles: VolumeOptimalCycles = volumeOptimalCycles(alphaComplex(tetra), { dim: 2 });
+  same(cycles.births, [2.6666666666666665], 'volume-optimal birth');
+  same(cycles.deaths, [3], 'volume-optimal death');
+  const shells: VolumeOptimalCycle[] = materialize(cycles);
+  expect(shells[0]?.found === true && shells[0].volumeSimplices.length === 1, 'materialize(cycles)');
+  const one: VolumeOptimalCycles = volumeOptimalCycles(alphaComplex(tetra), { dim: 2, pair: [cycles.births[0]!, 3] });
+  same(one.volumeVertices, [0, 1, 2, 3], 'one pair');
+
+  // --- reading diagrams ----------------------------------------------------
+  const octagon: RipsPersistence = ripsPersistence(pointCloud(circle(8)));
+  same(bettiNumbers(octagon, 1), [1, 1], 'Betti numbers of the octagon at 1');
+  const curves: Uint32Array[] = bettiCurve(octagon, [0, 0.5, 1, 1.5, 2]);
+  same(curves[0] ?? [], [8, 8, 1, 1, 1], 'Betti curve H0');
+  same(curves[1] ?? [], [0, 0, 1, 1, 0], 'Betti curve H1');
+
+  const nested: Vec = [0, 4, 1, 3];
+  const landscapeOpts: PersistenceLandscapeOptions = { grid: [0, 1, 2, 3, 4], layers: 2 };
+  const [lambda1, lambda2] = persistenceLandscape(nested, landscapeOpts);
+  same(lambda1 ?? [], [0, 1, 2, 1, 0], 'λ1');
+  same(lambda2 ?? [], [0, 0, 1, 0, 0], 'λ2');
+  const imageOpts: PersistenceImageOptions = { resolution: [20, 20] };
+  const pi: PersistenceImage = persistenceImage(Float64Array.from(nested), imageOpts);
+  const bounds: ImageBounds = pi.bounds;
+  expect(pi.shape[0] === 20 && pi.shape[1] === 20 && pi.values.length === 400, 'persistence image shape');
+  same([bounds.birthMin, bounds.birthMax, bounds.persMin, bounds.persMax], [-0.1, 1.1, 0, 4.4], 'image bounds', 1e-12);
+  // A persistence image is an image: it goes straight into cubicalPersistence.
+  const imageDiagram: Diagram = cubicalPersistence({ values: pi.values, shape: [...pi.shape] });
+  expect(imageDiagram.pairs.length >= 1, 'cubical persistence of a persistence image');
+
+  const bottleneck: DiagramMatching = diagramBottleneck([0, 2, 1, 3], [0, 2.5]);
+  expect(bottleneck.distance === 1, 'bottleneck distance');
+  same(bottleneck.matching, [0, -1, 1, 0], 'bottleneck matching');
+  const wOpts: DiagramWassersteinOptions = { order: 2 };
+  const w2: DiagramMatching = diagramWasserstein([0, 2, 1, 3], [0, 2.5], wOpts);
+  expect(w2.distance === 1.118033988749895, `W2 distance ${w2.distance}`);
+  same(w2.matching, [0, 0, 1, -1], 'W2 matching');
+}

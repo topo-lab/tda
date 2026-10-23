@@ -29,11 +29,23 @@ npm ci
 npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
 npm run typecheck
 npm test               # Node tests; the WASM-backed ones need the build above
+npm run test:consumer  # the packed package used from typed TypeScript (below)
 npm run test:browser   # the packed package in Chrome, Edge, WebKit and Firefox, direct and bundled (below)
 npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
 npm run test:ladder:rust
 npm run docs           # TypeDoc reference; warnings are errors
 ```
+
+`npm run test:consumer` packs the package with `npm pack`, installs the
+tarball offline into a fresh `"type": "module"` project, and type-checks the
+files of `test/consumer/src/` against it with the repository's TypeScript
+under two strict configurations with `skipLibCheck` off (NodeNext; ESNext
+with Bundler resolution and the DOM lib), both with
+`exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. Their
+`@ts-expect-error` lines must each be rejected. It then emits the files and
+runs them in Node, and fails when a value export listed in
+`test/exports.test.mjs` is not called in them: a new export needs a typed use
+there. It needs `npm run build` first.
 
 `npm run test:browser` packs the package with `npm pack`,
 installs the tarball into a temporary directory, records the results of a set of
