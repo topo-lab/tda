@@ -88,8 +88,8 @@ test('installation: the npm install line, the exports and the binaries; the tarb
   const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`;
   assert.ok(section('Development').includes(tarball), `README names another npm pack file than ${tarball}`);
   assert.ok(!install.includes('git clone'), 'building from source is not the install path');
-  assert.deepEqual(Object.keys(pkg.exports), ['.', './mapper', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
-  for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/mapper', '@topolab/tda-wasm/experimental']) {
+  assert.deepEqual(Object.keys(pkg.exports), ['.', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
+  for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/experimental']) {
     assert.ok(flat(install).includes(specifier), `${specifier} is not in the README's installation section`);
   }
   for (const [specifier, file] of [['@topolab/tda-wasm/tda.wasm', './tda.wasm'], ['@topolab/tda-wasm/ladder.wasm', './ladder.wasm']]) {
@@ -281,7 +281,6 @@ test('the project tree lists exactly the TypeScript sources of src/', () => {
   const listed = [...tree.matchAll(/^│   [├└]── ([\w.]+\.ts) /gm)].map((m) => m[1]).sort();
   const actual = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.ts')).sort();
   assert.deepEqual(listed, actual);
-  assert.match(tree, /│   ├── mapper\//);
   for (const crate of ['tda-core', 'ot-diagram', 'tda-wasm', 'musl-math', 'musl-math-oracle']) {
     assert.ok(tree.includes(`── ${crate}/`), crate);
     assert.ok(existsSync(new URL(`rust/${crate}/Cargo.toml`, root)), crate);
@@ -343,7 +342,7 @@ test('the intro states what the package is and what GUDHI is to it', () => {
 test('no 0.2 names outside the passages about 0.2', () => {
   const generated = readme.slice(readme.indexOf('<!-- BEGIN GENERATED API REFERENCE -->'), readme.indexOf('<!-- END GENERATED API REFERENCE -->'));
   const migrating = section('Migrating from 0.2');
-  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|mapper|dist)/;
+  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
   const outside = readme.replace(generated, '').replace(migrating, '');
   // A paragraph (or table) that names a 0.2 call says it is 0.2's.
   for (const block of outside.split(/\n\s*\n/)) {

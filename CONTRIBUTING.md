@@ -95,8 +95,8 @@ versions `ci.yml` pins. Its header lists them.
 - **Claims.** Every statement in README.md, WASM_HONESTY.md and the JSDoc
   must match the code. A speed claim names its machine, build, date and
   input. The README's API Reference is generated from the JSDoc of the entry
-  points `src/index.ts`, `src/ladder.ts` and `src/mapper/index.ts` (and of
-  the functions they export): edit the JSDoc and run `npm run docs:api`. A new
+  points `src/index.ts` and `src/ladder.ts` (and of the functions they
+  export): edit the JSDoc and run `npm run docs:api`. A new
   exported function also needs its group in `scripts/gen-api-reference.mjs`.
 - **No local paths.** Tracked files must not contain a home or temporary
   directory (`test/no_local_paths.test.mjs` checks); scripts take environment

@@ -2,7 +2,7 @@
 
 This page collects every citation this repository actually makes: the
 software `@topolab/tda-wasm` compiles or vendors, the papers whose
-algorithms are implemented in `src/geom`, `rust/`, `ladder/` and `src/mapper`,
+algorithms are implemented in `src/geom`, `rust/` and `ladder/`,
 and the external tools used only to generate or check test fixtures (never
 shipped in the `.wasm`). It exists so that a claim on the README's Features table, in
 `WASM_HONESTY.md`, or in a source-file header can be traced back to its
@@ -181,7 +181,7 @@ Software – ICMS 2014, LNCS 8592, Springer.
 
 ---
 
-## (b) Algorithms implemented from papers in `src/geom` (and `src/mapper`)
+## (b) Algorithms implemented from papers in `src/geom`
 
 One entry per README Features-table row backed by this package's code
 following a published paper, sorted alphabetically by first author (where
@@ -514,19 +514,6 @@ Reani, Y., & Bobrowski, O. (2021). *A Coupled Alpha Complex*.
   lifted-Delaunay algorithm is not implemented; the builder enumerates every
   candidate minimizer of the planar convex problem instead, bounded to 24
   points. No implementation of the paper was installed, run or read.
-
-### Singh, G., Mémoli, F., & Carlsson, G. (2007) — Topological Methods for the Analysis of High Dimensional Data Sets
-
-Singh, G., Mémoli, F., & Carlsson, G. (2007). *Topological Methods for the
-Analysis of High Dimensional Data Sets and 3D Object Recognition*. Point
-Based Graphics (Eurographics Symposium on Point-Based Graphics), 2007.
-
-- **Feature:** Mapper (`mapper` from `@topolab/tda-wasm/mapper`,
-  `src/mapper/`). MIT clean-room implementation of classic Mapper,
-  specialized to a scalar lens and a clustered pull-back cover; no
-  third-party code. See
-  [`docs/MAPPER_INSTRUMENT.md`](./MAPPER_INSTRUMENT.md) and
-  [`docs/MAPPER_RECORD.md`](./MAPPER_RECORD.md).
 
 ### Weng, Z., & Zhao, M. (2026) — Persistent homology via curvature-adaptive wing complexes
 

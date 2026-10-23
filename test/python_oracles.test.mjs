@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as tda from '@topolab/tda-wasm';
-import { mapper } from '@topolab/tda-wasm/mapper';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
 const fixtures = JSON.parse(readFileSync(process.env.TDA_PYTHON_ORACLE_FILE || new URL('./fixtures/python_oracles.json', import.meta.url), 'utf8'));
@@ -142,15 +141,6 @@ fixtures.representations.forEach((c, i) => test(`Python GUDHI landscapes and ima
   assert.deepEqual(image.shape, [4, 6]);
   numbers(image.values, c.image, 'persistence image', 1e-12);
 }));
-fixtures.mapper_components.forEach((c, i) => test(`Python SciPy Mapper single-linkage components #${i}`, () => {
-  // threshold_components on `members`: the Mapper graph of those points
-  // under one interval is one node per component (indices into the subset).
-  const subset = c.members.flatMap((m) => c.points.slice(m * c.dimension, (m + 1) * c.dimension));
-  const record = mapper(cloud(subset, c.dimension), {
-    filter: { method: 'coordinate', axis: 0 }, cover: { intervals: 1, overlap: 0 }, cluster: { method: 'threshold_components', epsilon: c.epsilon },
-  });
-  assert.deepEqual(record.nodes.map((node) => node.members.map((j) => c.members[j])), c.clusters);
-}));
 fixtures.distances.forEach((c, i) => test(`Python GUDHI bottleneck and independent SciPy diagram OT #${i}`, () => {
   // One dimension at a time: the 0.2 functions that matched every dimension
   // together (the fixture's dimension null) are gone.
@@ -169,13 +159,4 @@ fixtures.distances.forEach((c, i) => test(`Python GUDHI bottleneck and independe
       else close(distance, oracle, `q=${q}: exact Wasserstein`, 1e-12);
     });
   }
-}));
-fixtures.mapper.forEach((c,i) => test(`Python KeplerMapper full pipeline with matched closed cover #${i}`, () => {
-  const options = {filter:{method:'coordinate',axis:0}, cover:{intervals:c.intervals,overlap:c.overlap},cluster:{method:'threshold_components',epsilon:c.epsilon}};
-  const record = mapper(cloud(c.points, 2), options);
-  assert.deepEqual(record.nodes,c.nodes);
-  assert.deepEqual(record.edges,c.edges);
-  assert.deepEqual(record.lens.values,c.lens);
-  assert.equal(record.cover.sets.length, c.bounds.length);
-  record.cover.sets.forEach((set,j) => numbers(set.bounds[0],c.bounds[j],'cover',1e-12));
 }));

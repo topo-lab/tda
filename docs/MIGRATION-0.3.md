@@ -191,16 +191,11 @@ function of the input. Each change is in CHANGELOG.md with its evidence.
 | `kFoldCoverComplex`, `kFoldCoverPersistence` at k >= 2 on exactly degenerate input (five or more cospherical points, four coplanar ones) and on clouds near the bottom of the double range (2026-10-16) | on some of it, a complex that is not the order-k mosaic (holes, overlaps, flat tetrahedra, wrong values, spurious homology) | the exact enumeration decides: the order-k mosaic, or the refusal for exactly cospherical points |
 | `kFoldCoverComplex`, `kFoldCoverPersistence` with three or more copies of one point (2026-10-15) | the refusal named two of the copies, which two depending on the C++ sort | it names the two smallest indices of the first repeated position (lexicographically by coordinates) |
 
-## `@topolab/tda-wasm/mapper`
+## Mapper removed (unreleased)
 
-| 0.2 | 0.3 |
+| Before | Now |
 |---|---|
-| `computeMapper(points, dimension, options)` (root or `tda-wasm/mapper`) | `mapper({ coords, d }, options)` from `@topolab/tda-wasm/mapper` only |
-| `buildIntervalCover`, `buildNerve`, `evaluateLens`, `lensRange`, `makeClusterer`, `pullBack`, `squaredDistance`, `thresholdComponents`, `validateCoverOptions`, `MAPPER_ENGINE`, `MAPPER_MILESTONE`, `MAPPER_NOTES` | internal |
-| `MAPPER_SCHEMA_ID` and the record types | unchanged |
-| `mapper(points, options)` with nothing loaded (pure TypeScript until 2026-10-15) | `await load()` first (`load` is exported from `@topolab/tda-wasm/mapper` and from the root; it is the same module); before it, `mapper` throws `Error('@topolab/tda-wasm is not loaded: await load() first')`. The records are unchanged, bit for bit |
-| `provenance.engine: "tda-wasm"` in a record | `"@topolab/tda-wasm"` |
-| `Error` for every refusal | `TypeError` / `RangeError` naming the option (`cover.intervals`, `filter.axis`, `cluster.epsilon`, …) |
+| `computeMapper` (0.2); `mapper`, `load`, `MAPPER_SCHEMA_ID` and the `topolab.mapper.v1` record types from `@topolab/tda-wasm/mapper` (0.3.0) | Mapper was removed, with no replacement in this package. `import … from '@topolab/tda-wasm/mapper'` fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`; remove the import and the calls |
 
 ## Behaviour changes after 0.3.0
 
@@ -248,7 +243,7 @@ unchanged from the pinned base.
 
 ## WebAssembly allocation failure and recovery
 
-Every engine call is guarded, including main-module, Mapper, ladder and
+Every engine call is guarded, including main-module, ladder and
 CPU preprocessing calls used by WebGPU where those modules are present.
 A wasm-only global allocator delegates to Rust's current `System` allocator.
 On a null allocation or realloc it writes requested bytes, alignment, function

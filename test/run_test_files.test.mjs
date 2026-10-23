@@ -105,7 +105,7 @@ test('no package.json script runs node --test', () => {
   const offenders = Object.entries(pkg.scripts).filter(([, command]) => NODE_TEST.test(command)).map(([name]) => name);
   assert.deepEqual(offenders, []);
   // The single-suite scripts and the coverage script name the runner instead.
-  for (const name of ['test:persistence', 'test:rips', 'test:ellipsoid', 'test:ellipsoid-cech', 'test:mapper', 'test:ladder', 'coverage:ts']) {
+  for (const name of ['test:persistence', 'test:rips', 'test:ellipsoid', 'test:ellipsoid-cech', 'test:ladder', 'coverage:ts']) {
     assert.match(pkg.scripts[name], /\bnode scripts\/run_test_files\.mjs test\/\S+\.test\.mjs/, name);
   }
 });

@@ -250,22 +250,6 @@ test('longPairsFlat', () => {
   attempt('longPairsFlat', F(0, 1), 0);
 });
 
-test('mapperFlat', () => {
-  const pts = F(0, 1, 2, 3, 4, 5);
-  const lens = F(0, 1, 2, 3, 4, 5);
-  for (const intervals of [1, 2, 3, 0, 0.5, -1, 2.5, 4294967295, 4294967296, 1e10, 1e300, NaN, Infinity, -Infinity]) {
-    attempt('mapperFlat', pts, 1, lens, intervals, 0.2, 1.5);
-  }
-  for (const d of [1, 2, 3, 0, -1, 6, 7]) attempt('mapperFlat', pts, d, lens, 2, 0.2, 1.5);
-  for (const overlap of [0, 0.5, 0.99, 1, -0.1, NaN, Infinity]) attempt('mapperFlat', pts, 1, lens, 3, overlap, 1.5);
-  for (const eps of [0, 1, -1, NaN, Infinity, 1e-300]) attempt('mapperFlat', pts, 1, lens, 3, 0.25, eps);
-  attempt('mapperFlat', pts, 1, F(0, 1), 2, 0.2, 1.5);
-  attempt('mapperFlat', pts, 1, F(2, 2, 2, 2, 2, 2), 2, 0.2, 1.5);
-  attempt('mapperFlat', pts, 1, F(0, 1, NaN, 3, 4, 5), 2, 0.2, 1.5);
-  attempt('mapperFlat', F(), 1, F(), 2, 0.2, 1.5);
-  attempt('mapperFlat', F(0, 0, 1, 0, 0, 1, 5, 5), 2, F(0, 1, 1, 10), 2, 0.5, 1.2);
-});
-
 test('cechComplexFlat, cechPipeline (dimension 4 and up) and euclideanWitnessComplexFlat', () => {
   // A 4-simplex's vertices in R^4 and R^5, and a few planar points.
   const simplex4 = F(0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);

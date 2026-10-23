@@ -76,7 +76,6 @@ export name when size-driving parameters differ.
 | Ellipsoid, wing and box builders/persistence; `ellipsoids`, `wings` | Neighborhoods, intersections and accepted simplices depend on geometry and solver parameters; later boundary fill also varies. |
 | `persistence`, `prepareComplex`, prepared persistence, `getPersistentPairs`, `volumeOptimalCycles` | Explicit complex dimensions/incidences and reduced matrices depend on input structure; VOC also depends on the selected pair and optimization constraints. |
 | `zigzagPersistence` | Active complex and interval state depend on the operation sequence, not just operation count. |
-| `mapper` | Cover overlap, components and nerve output depend on lens values and distances. |
 | `bettiCurve`, `bettiNumbers`, `longPairs` | Output shape/filtering and useful retry size need the diagram's dimensions/content, which the input-copy metadata does not retain. The isolated copied buffer has a ceiling, not a whole-pipeline fit. |
 | `intervalApproximation`, `decomposeCL4`, `courseRank`, `ripsThinningLadder` | Boundary/ladder ranks, complexes and representations vary with data, course and field; matrix work can be quadratic in dimensions. |
 | Catalogue/version/getter exports and EMD/direction error-string or metadata calls | No scalable independent numerical input, or creator context is insufficient to invert an allocation into a fitting whole input. |

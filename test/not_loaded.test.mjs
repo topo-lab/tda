@@ -13,7 +13,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as tda from '@topolab/tda-wasm';
-import { mapper } from '@topolab/tda-wasm/mapper';
 
 const NOT_LOADED = { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' };
 
@@ -98,12 +97,6 @@ for (const [name, call] of Object.entries(NEEDS_MODULE)) {
     if (name !== 'version') assert.throws(() => tda[name](), NOT_LOADED);
   });
 }
-
-test('mapper (@topolab/tda-wasm/mapper) before load(): the not-loaded Error, before the arguments', () => {
-  const options = { filter: { method: 'coordinate', axis: 0 }, cover: { intervals: 2, overlap: 0.3 }, cluster: { method: 'threshold_components', epsilon: 1 } };
-  assert.throws(() => mapper(P2, options), (e) => e.constructor === Error && e.message === NOT_LOADED.message);
-  assert.throws(() => mapper(), NOT_LOADED);
-});
 
 for (const [name, check] of Object.entries(PURE)) {
   test(`${name} works without load()`, () => {

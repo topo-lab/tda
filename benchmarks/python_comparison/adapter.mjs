@@ -56,14 +56,12 @@ function declaredFunctions(file) {
 /**
  * Every public function of the build, read from its declaration files: the
  * functions of the package root (`dist/index.d.ts`), and those of the
- * `ladder` and `mapper` entry points (listed only; this harness times the
- * root's).
+ * `ladder` entry point (listed only; this harness times the root's).
  */
 export function publicFunctions({ dist }) {
   return {
     functions: declaredFunctions(join(dist, 'index.d.ts')),
-    ladder: declaredFunctions(join(dist, 'ladder.d.ts')),
-    mapper: declaredFunctions(join(dist, 'mapper', 'index.d.ts'))
+    ladder: declaredFunctions(join(dist, 'ladder.d.ts'))
   };
 }
 

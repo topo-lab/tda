@@ -13,7 +13,7 @@
   4.3896484375,
   2.88134765625
  ],
- "outputsCompared": 62,
+ "outputsCompared": 60,
  "summary": [
   {
    "case": "version()",
@@ -768,32 +768,6 @@
     "min": 33.22838866667977
    },
    "ratio_B_over_A": 1.0079736608435663
-  },
-  {
-   "case": "mapper 200 points",
-   "reps": 200,
-   "A_ms": {
-    "median": 0.05799041499994928,
-    "min": 0.055108750000072176
-   },
-   "B_ms": {
-    "median": 0.05737145500010229,
-    "min": 0.05488333500019507
-   },
-   "ratio_B_over_A": 0.9893265119787894
-  },
-  {
-   "case": "mapper 2000 points",
-   "reps": 10,
-   "A_ms": {
-    "median": 1.1898833999992349,
-    "min": 1.1647584000020288
-   },
-   "B_ms": {
-    "median": 1.177654099999927,
-    "min": 1.1522708000004058
-   },
-   "ratio_B_over_A": 0.9897222702667204
   },
   {
    "case": "a refused call (ripsPersistence, maxDim -1)",

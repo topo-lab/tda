@@ -4,6 +4,24 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Removed: Mapper (`mapper`, `@topolab/tda-wasm/mapper`) (2026-10-23)
+
+- **Mapper was removed.** The `./mapper` entry point (`mapper`, its `load`
+  re-export, `MAPPER_SCHEMA_ID` and the `topolab.mapper.v1` record types), the
+  module's `mapperFlat` binding and its Rust code are gone, with their tests,
+  fixtures, Python oracle cases, `npm run test:mapper` and their documents.
+  `import … from '@topolab/tda-wasm/mapper'` now fails with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`. Migration: docs/MIGRATION-0.3.md,
+  "Mapper removed".
+- `dist/tda.wasm` is 1,563,310 bytes (was 1,574,657).
+- The allocation-failure phase it set (22) is unused; the other phase numbers
+  are unchanged. The raw-binding error-class check now uses
+  `persistenceImageFlat`. The check that a capacity refusal above 4 GiB keeps
+  the high word of its size went too: no remaining call reaches such a
+  refusal from a small input.
+- `scripts/generate_python_oracles.py` no longer needs `kmapper`; it still
+  makes the same random draws, so the other fixtures regenerate unchanged.
+
 ### Release preparation (2026-10-21)
 
 - **Speed claims replaced.** The README's Performance section is a Speed

@@ -10,7 +10,7 @@ runtime dependency and nothing native to install.
 The complexes, persistence computations and diagram functions of the Features
 table are this package's own Rust (`rust/`: every builder, the regular
 triangulations and exact predicates, the persistence engines, the diagram
-distances of `@topolab/ot-wasm`, the representations and the Mapper graph) in
+distances of `@topolab/ot-wasm` and the representations) in
 one module built with wasm-bindgen, and commutative ladders in a second
 module. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
@@ -52,7 +52,6 @@ replacement.
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Mapper** | Experimental | Rust core (`src/mapper/` checks and record) | `mapper(points, options)` from `@topolab/tda-wasm/mapper`. A second instrument, **not** a filtration: the 1-skeleton of the nerve of a clustered pull-back cover, as a `topolab.mapper.v1` record. No persistence, no bars. It runs in the same module as the rest: `await load()` first (the `/mapper` entry point re-exports the root's `load`). The nerve depends on the lens, the cover and the clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
 | **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda-wasm/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
 
 ## Stability
@@ -72,8 +71,7 @@ The Status column of the Features table gives each feature one of two labels.
 
 The label is attached to the feature, not to the entry point. Most
 experimental functions are exported from the root next to the stable ones.
-`@topolab/tda-wasm/ladder` and `@topolab/tda-wasm/mapper` are experimental as
-a whole. `@topolab/tda-wasm/experimental` holds the APIs that may change or go
+`@topolab/tda-wasm/ladder` is experimental as a whole. `@topolab/tda-wasm/experimental` holds the APIs that may change or go
 away in any release and that leave the plain-data contract of the root: today
 only `prepareComplex`, whose handle owns memory inside WebAssembly.
 
@@ -97,7 +95,7 @@ reference types (see [Requirements](#requirements)). The WebAssembly module,
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
-`@topolab/tda-wasm/mapper`, `@topolab/tda-wasm/experimental` (APIs that may
+`@topolab/tda-wasm/experimental` (APIs that may
 change in any release, see [Stability](#stability)), the two WebAssembly
 binaries `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm` (for
 `load(source)`), and `@topolab/tda-wasm/package.json`; no other file of
@@ -160,8 +158,7 @@ returned stay valid. `isLoaded()` says whether a load has resolved, and
 
 `@topolab/tda-wasm/ladder` has its own `load`, `unload`, `isLoaded` and
 `version`, and reads `ladder.wasm` the same way
-(`@topolab/tda-wasm/ladder.wasm`). `@topolab/tda-wasm/mapper` runs in the
-root's module and re-exports the root's `load`. In a Web Worker, load once in the worker and
+(`@topolab/tda-wasm/ladder.wasm`). In a Web Worker, load once in the worker and
 post results back: they are plain data (see [Data](#data)).
 
 ## Quick start
@@ -1007,8 +1004,8 @@ birth and death is exactly `j · stepSize`. Three consequences:
 
 Other limits worth knowing:
 
-- **2D and 3D only**, point cover only. The paper's pixel cover, box mapper and
-  k-optimal expansion are not implemented.
+- **2D and 3D only**, point cover only. The paper's pixel cover, its
+  cover-graph construction and k-optimal expansion are not implemented.
 - **Duplicate points are accepted** and connect at value 0, as do collinear
   clouds and a single point. This differs from the k-fold cover, which refuses
   duplicates because they break the order-k mosaic; here a duplicate is just
@@ -1488,37 +1485,6 @@ const record = connectedPersistenceDiagram(a, { title: 'Octagon and its square',
 console.log(record.schema, record.couplings.length); // 'topoLab.cpd.v1', 1
 ```
 
-### Mapper (`@topolab/tda-wasm/mapper`)
-
-`mapper(points, options)` returns the Mapper graph of a point cloud
-(Singh–Mémoli–Carlsson 2007) as a `topolab.mapper.v1` record: the nerve
-(1-skeleton) of the clustered pull-back of a one-dimensional interval cover of
-a scalar lens. The graph is computed by the Rust core in the package's module
-(since 2026-10-15; it was TypeScript with nothing to load before), so
-`await load()` first: `load` is exported from `./mapper` too. It is not
-persistent homology: another lens, cover or clusterer is another picture. See
-[`docs/MAPPER_RECORD.md`](docs/MAPPER_RECORD.md) and
-[`docs/MAPPER_INSTRUMENT.md`](docs/MAPPER_INSTRUMENT.md).
-
-```js
-import { pointCloud } from '@topolab/tda-wasm';
-import { load, mapper } from '@topolab/tda-wasm/mapper';
-
-await load();
-// 24 points on the unit circle, the x coordinate as the lens.
-const rows = [];
-for (let i = 0; i < 24; i++) rows.push([Math.cos((2 * Math.PI * i) / 24), Math.sin((2 * Math.PI * i) / 24)]);
-const record = mapper(pointCloud(rows), {
-  filter: { method: 'coordinate', axis: 0 },
-  cover: { intervals: 4, overlap: 0.3 },
-  cluster: { method: 'threshold_components', epsilon: 0.3 }
-});
-console.log(record.schema);                     // 'topolab.mapper.v1'
-// A cycle of six nodes: the circle's loop.
-console.log(record.nerve.nodeCount, record.nerve.edgeCount); // 6, 6
-console.log(record.nodes.map((n) => n.size));   // [9, 3, 3, 3, 3, 9]
-```
-
 ### Prepared complexes (`@topolab/tda-wasm/experimental`, experimental)
 
 `prepareComplex(complex)` makes the checks `persistence` makes, copies the
@@ -1648,16 +1614,16 @@ directories.
 
 ## API Reference
 
-Generated from the JSDoc of `src/index.ts`, `src/ladder.ts`,
-`src/mapper/index.ts` and `src/experimental.ts` by `npm run docs:api`: edit the JSDoc, not this
+Generated from the JSDoc of `src/index.ts`, `src/ladder.ts` and
+`src/experimental.ts` by `npm run docs:api`: edit the JSDoc, not this
 section. `npm run docs:api:check` fails when the two disagree, and so does
 `test/api_reference.test.mjs`. `npm run docs` builds the TypeDoc pages into
 `docs/api/` (not committed).
 
 <!-- BEGIN GENERATED API REFERENCE -->
 
-<!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts,
-     src/mapper/index.ts and src/experimental.ts. Do not edit by hand: run `npm run docs:api`. -->
+<!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts
+     and src/experimental.ts. Do not edit by hand: run `npm run docs:api`. -->
 
 ### `@topolab/tda-wasm`
 
@@ -2564,62 +2530,6 @@ clnCatalogue(n: number): readonly CLnIndecomposable[]
 
 The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zero in `cl4Catalogue` — 3, 11, 29 and 76 of them for n = 1…4.
 
-### `@topolab/tda-wasm/mapper`
-
-| Export | Kind | What it is |
-|---|---|---|
-| `load` | function | Load the module. |
-| `mapper` | function | The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. |
-| `MAPPER_SCHEMA_ID` | constant | Types for the Mapper instrument: the `topolab.mapper.v1` record (output) and the options `mapper` accepts (input). |
-| `MapperCluster` | interface |  |
-| `MapperClusterOptions` | type |  |
-| `MapperCoordinateFilter` | interface | Lens: one ambient coordinate, `f(x) = x[axis]`. |
-| `MapperCover` | interface |  |
-| `MapperCoverOptions` | interface | One-dimensional cubical cover of the lens range. |
-| `MapperCoverSet` | interface |  |
-| `MapperEdge` | interface |  |
-| `MapperFilterOptions` | type |  |
-| `MapperLens` | interface |  |
-| `MapperNerveSummary` | interface |  |
-| `MapperNode` | interface |  |
-| `MapperOptions` | interface |  |
-| `MapperProvenance` | interface |  |
-| `MapperProvenanceOptions` | interface | Provenance fields the engine cannot know by itself. |
-| `MapperRecordV1` | interface | Canonical Mapper instrument record. |
-| `MapperSchemaId` | type |  |
-| `MapperThresholdComponentsCluster` | interface | Connected components of the epsilon-neighbourhood graph on each pull-back (equivalently single linkage cut at epsilon). |
-| `MapperUserFilter` | interface | Lens: caller-supplied per-point values (any scalar channel). |
-| `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
-
-#### Mapper (`@topolab/tda-wasm/mapper`)
-
-Computed by the module (the Rust core): `await load()` first; `load` is the package root's, re-exported.
-
-##### `load(source?)`
-
-```typescript
-load(source?: LoadSource): Promise<void>
-```
-
-Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda-wasm/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
-
-Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
-
-##### `mapper(points, options)`
-
-```typescript
-mapper(points: PointCloud, options: MapperOptions): MapperRecordV1
-```
-
-The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. Computed by the Rust core, so the module must be loaded first (`await load()`, exported from this entry point and from the package root).
-
-Options (`MapperOptions`):
-
-- `filter: MapperFilterOptions`
-- `cover: MapperCoverOptions`
-- `cluster: MapperThresholdComponentsCluster`
-- `provenance?: MapperProvenanceOptions`
-
 ### `@topolab/tda-wasm/experimental`
 
 | Export | Kind | What it is |
@@ -2852,7 +2762,6 @@ fastest-configuration rule and are not repeated here.
 │   TypeScript API (src/*.ts)              │
 │   ├── @topolab/tda-wasm: load, checks,   │
 │   │   diagrams, Betti numbers            │
-│   ├── @topolab/tda-wasm/mapper (TS only) │
 │   └── @topolab/tda-wasm/ladder ──────────┼──► ladder.wasm (ladder/, Rust)
 ├──────────────────────────────────────────┤
 │   wasm-bindgen bindings, tda.wasm        │
@@ -2865,8 +2774,8 @@ fastest-configuration rule and are not repeated here.
 │   │   ellipsoid, wing, box, cubical),    │
 │   │   triangulations, persistence,       │
 │   │   zigzag, representatives,           │
-│   │   volume-optimal cycles, Mapper,     │
-│   │   landscapes, images, Betti curves   │
+│   │   volume-optimal cycles, landscapes, │
+│   │   images, Betti curves               │
 │   ├── ot-diagram: bottleneck,            │
 │   │   Wasserstein (ot-wasm's ot-core)    │
 │   └── musl-math: exp, log, pow, hypot    │
@@ -2961,8 +2870,8 @@ npm run test:browser:apple -- --targets direct --memory-4gib
 ```
 
 - Every result is a copy made when the call returns: typed arrays that own no
-  wasm memory. Nothing needs to be freed, and the root, `/ladder` and
-  `/mapper` entry points return no handles. The one exception is the
+  wasm memory. Nothing needs to be freed, and the root and `/ladder` entry
+  points return no handles. The one exception is the
   experimental `prepareComplex` (`@topolab/tda-wasm/experimental`), whose
   handle holds a native snapshot until `dispose()` or `unload()`; see
   [Prepared complexes](#prepared-complexes-topolabtda-wasmexperimental-experimental).
@@ -2990,7 +2899,6 @@ tda-wasm/
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten
 │   ├── ladder.ts                  # @topolab/tda-wasm/ladder
-│   ├── mapper/                    # @topolab/tda-wasm/mapper (checks and record; graph in rust/)
 │   ├── experimental.ts            # @topolab/tda-wasm/experimental (may change in any release)
 ├── dist/                          # build outputs (not committed)
 │   ├── tda.wasm, pkg/tda_wasm.js  # the module and its wasm-bindgen glue
@@ -3064,7 +2972,7 @@ expansion range, including extreme finite coordinate scales.
 
 ## WebAssembly allocation failure and recovery
 
-Every engine call is guarded, including main-module, Mapper, ladder and
+Every engine call is guarded, including main-module, ladder and
 CPU preprocessing calls used by WebGPU where those modules are present.
 A wasm-only global allocator delegates to Rust's current `System` allocator.
 On a null allocation or realloc it writes requested bytes, alignment, function
