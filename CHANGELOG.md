@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: `LoadSource` compiles without the DOM lib (2026-10-24)
+
+- `LoadSource` (the argument of `load`, root and `./ladder`) no longer names
+  the DOM-only types `RequestInfo`, `BufferSource` and `WebAssembly.Module`. It
+  is now `string | Request | URL | Response | ArrayBuffer | ArrayBufferView`,
+  a compiled module, or a promise of one of these. A Node project with
+  `lib: ["ES2022"]`, `@types/node` and `skipLibCheck: false` now compiles
+  against the package. A compiled module is typed `WebAssembly.Module` where
+  the DOM lib declares it and `object` otherwise; numbers and other primitives
+  are rejected (`load(42)` was accepted before). Runtime behaviour is unchanged.
+
 ### Removed: Mapper (`mapper`, `@topolab/tda-wasm/mapper`) (2026-10-23)
 
 - **Mapper was removed.** The `./mapper` entry point (`mapper`, its `load`

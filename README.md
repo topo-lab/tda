@@ -1694,7 +1694,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `kFoldCoverPersistence` | function | The persistence of `kFoldCoverComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `KFoldCoverPersistenceOptions` | interface | Options of `kFoldCoverPersistence`. |
 | `load` | function | Load the module. |
-| `LoadSource` | type | Where `load` reads a module from: a URL or request, a fetch `Response` (or a promise of one), the bytes, or a compiled `WebAssembly.Module`. |
+| `LoadSource` | type | Where `load` reads a module from: a URL (or its string) or request, a fetch `Response` (or a promise of one), the bytes (`ArrayBuffer` or a view), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
@@ -2390,7 +2390,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 | `LadderInterval` | interface | An interval of CL(n), (4.2): a run `[birth, last]` in the upper row, the lower row, or both with `upper.birth ≤ lower.birth ≤ upper.last ≤ lower.last`. |
 | `LadderOptions` | interface | Homology dimension and coefficient field. |
 | `load` | function | Load the engine. |
-| `LoadSource` | type | Where `load` reads a module from: a URL or request, a fetch `Response` (or a promise of one), the bytes, or a compiled `WebAssembly.Module`. |
+| `LoadSource` | type | Where `load` reads a module from: a URL (or its string) or request, a fetch `Response` (or a promise of one), the bytes (`ArrayBuffer` or a view), or a compiled `WebAssembly.Module`. |
 | `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
 | `ripsThinningLadder` | function | The thinning model (arXiv:2310.03649 §5.2) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. |
 | `RipsThinningOptions` | interface | Options of `ripsThinningLadder`. |
