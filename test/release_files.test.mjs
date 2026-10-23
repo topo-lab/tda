@@ -75,7 +75,7 @@ test('one spelling "Topolab", one contact address, security contact in SECURITY.
   // The LICENSE file is excluded: the licence decision is pending.
   const wrong = [];
   for (const f of tracked()) {
-    if (f === 'LICENSE' || f === 'test/private_references.test.mjs' || f === 'test/release_files.test.mjs' || f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/') || f.endsWith('package-lock.json')) continue;
+    if (f === 'test/private_references.test.mjs' || f === 'test/release_files.test.mjs' || f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/') || f.endsWith('package-lock.json')) continue;
     if (/\.(png|jpg|gz|wasm|ico|woff2?)$/.test(f)) continue;
     const text = readFileSync(join(root, f), 'utf8');
     if (/TopoLab/.test(text)) wrong.push(`${f}: TopoLab`);
