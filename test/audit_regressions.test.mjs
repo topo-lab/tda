@@ -74,8 +74,8 @@ test('the module throws the refusal itself: the engine\'s message, as a RangeErr
     name: 'RangeError',
     message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
-  assert.throws(() => m.mapperFlat(Float64Array.of(0), 1, Float64Array.of(0), 0, 0.2, 1), (e) =>
-    e.constructor === Error && e.message === 'input too large: mapper: a cover of 0.000000 intervals does not fit in memory');
+  assert.throws(() => m.persistenceImageFlat(Float64Array.of(0, 1), 65536, 65536, false, 0, 1, 0, 1, 0.1, 1), (e) =>
+    e.constructor === Error && e.message === 'input too large: 65536 x 65536 pixels exceed 134217728');
   assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: /full 3D affine rank/ });
 });
 

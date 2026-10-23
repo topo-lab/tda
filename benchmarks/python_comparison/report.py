@@ -466,7 +466,6 @@ def main():
     cls = public.get("functions", public.get("classMethods", []))
     rust = public.get("rustCore", [])
     ladder = public.get("ladder", [])
-    mapper = public.get("mapper", [])
     family_of = {}
     for title, methods in api_groups:
         for m in methods:
@@ -758,9 +757,6 @@ def main():
         where = f"`{meta['ladder']}`" if meta.get("ladder") else "`@topolab/tda-wasm/ladder`"
         w(f"- Ladder engine ({where}), listed only (timed by `benchmarks/benchmark_ladder.mjs`): "
           + ", ".join(f"`{f}`" for f in ladder) + ".")
-    if mapper:
-        w("- Mapper (`@topolab/tda-wasm/mapper`, pure TypeScript), listed only (not timed by this harness): "
-          + ", ".join(f"`{f}`" for f in mapper) + ".")
     if notcov:
         w(f"- **NOT COVERED** (public in this build, but neither timed nor listed as having no counterpart): "
           + ", ".join(f"`{f}`" for f in notcov) + ". Add them to `adapter.mjs` and `cases.py`.")

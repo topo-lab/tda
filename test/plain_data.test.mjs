@@ -14,7 +14,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as tda from '@topolab/tda-wasm';
 import * as ladder from '@topolab/tda-wasm/ladder';
-import { mapper } from '@topolab/tda-wasm/mapper';
 
 await tda.load();
 await ladder.load();
@@ -84,17 +83,13 @@ test('complexes, diagrams and every builder result are plain data (P1, P3)', () 
   roundTrip('diagramBottleneck', tda.diagramBottleneck(A.pairs[0], A.pairs[0]));
 });
 
-test('ladder and Mapper results are plain data', () => {
+test('ladder results are plain data', () => {
   const hollow = { n: 2, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]], lower: [1, 1, 1, 1, 1, 1, 0], upper: [1, 1, 1, 1, 1, 1, 2] };
   const approx = ladder.intervalApproximation(hollow, { dim: 1 });
   roundTrip('intervalApproximation', approx);
   roundTrip('connectedPersistenceDiagram', ladder.connectedPersistenceDiagram(approx, { title: 't', provenance: 'p' }));
   roundTrip('decomposeCL4', ladder.decomposeCL4(hollow, { dim: 1 }));
   roundTrip('ripsThinningLadder', ladder.ripsThinningLadder(circle(6), { keep: [1, 0, 1, 0, 1, 0], edgeLengths: [0.6, 1.2] }));
-  roundTrip(
-    'mapper',
-    mapper(circle(12), { filter: { method: 'coordinate', axis: 0 }, cover: { intervals: 3, overlap: 0.3 }, cluster: { method: 'threshold_components', epsilon: 0.6 } })
-  );
 });
 
 test('results are copies: unload() leaves them intact (P2)', async () => {

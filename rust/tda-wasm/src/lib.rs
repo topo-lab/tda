@@ -142,20 +142,6 @@ pub fn version() -> String {
     env!("TDA_WASM_VERSION").to_string()
 }
 
-#[wasm_bindgen(js_name = mapperFlat)]
-pub fn mapper_flat(
-    points: &[f64],
-    d: i32,
-    values: &[f64],
-    intervals: f64,
-    overlap: f64,
-    epsilon: f64,
-) -> Result<Vec<f64>, JsValue> {
-    #[cfg(target_arch = "wasm32")]
-    crate::oom::enter(2, 22);
-    api::mapper(points, d, values, intervals, overlap, epsilon).map_err(throw)
-}
-
 #[wasm_bindgen(js_name = longPairsFlat)]
 pub fn long_pairs_flat(flat: &[f64], min_persistence: f64) -> Vec<f64> {
     #[cfg(target_arch = "wasm32")]

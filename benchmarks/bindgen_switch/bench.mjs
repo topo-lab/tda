@@ -28,12 +28,11 @@ if (args.length < 2) {
 }
 const [dirA, dirB] = args;
 const ROUNDS = Number(args[2] ?? 7);
-const api = {}, experimental = {}, mapperApi = {};
+const api = {}, experimental = {};
 for (const [k, dir] of [['A', dirA], ['B', dirB]]) {
   const url = (f) => pathToFileURL(resolve(dir, f)).href;
   api[k] = await import(url('index.js'));
   experimental[k] = await import(url('experimental.js'));
-  mapperApi[k] = await import(url('mapper/index.js'));
   await api[k].load();
 }
 
@@ -164,9 +163,6 @@ add('diagramBottleneck 10 points a side', 5000, (k) => K(k).diagramBottleneck(d1
 add('diagramBottleneck 1000 points a side', 10, (k) => K(k).diagramBottleneck(d1000, e1000));
 add('diagramWasserstein 10 points a side, order 2', 5000, (k) => K(k).diagramWasserstein(d10, e10, { order: 2 }));
 add('diagramWasserstein 1000 points a side, order 1.5', 3, (k) => K(k).diagramWasserstein(d1000, e1000, { order: 1.5 }));
-const mapperOpts = { filter: { method: 'coordinate', axis: 0 }, cover: { intervals: 10, overlap: 0.3 }, cluster: { method: 'threshold_components', epsilon: 0.1 } };
-add('mapper 200 points', 200, (k) => mapperApi[k].mapper(p2_200, mapperOpts));
-add('mapper 2000 points', 10, (k) => mapperApi[k].mapper(p2_2000, mapperOpts));
 add('a refused call (ripsPersistence, maxDim -1)', 20000, (k) => { try { K(k).ripsPersistence(p2_30, { maxDim: -1 }); } catch (e) { return [e.constructor.name, e.message]; } });
 add('a refused call in the engine (persistence, field 4)', 5000, (k) => { try { K(k).persistence(smallComplex, { coeff: 4 }); } catch (e) { return [e.constructor.name, e.message]; } });
 

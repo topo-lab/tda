@@ -46,7 +46,7 @@ Delaunay–Čech complex), `delaunayCechComplexFlat`,
 `zigzagPersistenceFlat`, `volumeOptimalCyclesFlat`), the diagrams
 (`diagramBottleneckFlat`, `diagramWassersteinFlat`,
 `persistenceLandscapeFlat`, `persistenceImageFlat`, `bettiCurveFlat`,
-`bettiNumbersFlat`, `longPairsFlat`), `mapperFlat`, and the test hook
+`bettiNumbersFlat`, `longPairsFlat`), and the test hook
 `getPersistentPairs` (not part of the package API).
 
 ### One module object per instance

@@ -11,8 +11,6 @@ specification and WASM honesty files at the repository root.
 | [VOLUME_OPTIMAL_CYCLE.md](./VOLUME_OPTIMAL_CYCLE.md) | Volume-optimal cycles (experimental MVP) |
 | MJS_COVERAGE.md | Map of the former `src/geom/` headers to the tests that pin their Rust ports (not a coverage claim) |
 | [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag: the FastZigzag engine (the only one since 2026-10-05), the GUDHI path it replaced, licence wall, measurements |
-| [MAPPER_INSTRUMENT.md](./MAPPER_INSTRUMENT.md) | Mapper: what `mapper` (`@topolab/tda-wasm/mapper`) computes, the clean-room algorithm, scope and honesty notes |
-| [MAPPER_RECORD.md](./MAPPER_RECORD.md) | `topolab.mapper.v1` record shape and field meanings |
 | [COUPLED_ALPHA_2D.md](./COUPLED_ALPHA_2D.md) | Planar coupled alpha complex of a two-colour cloud: definition, solver, conventions, limits, tests, use with the ladder engine |
 | [LADDER.md](./LADDER.md) | Commutative ladders (`@topolab/tda-wasm/ladder`): exact decomposition on CL(n), n ≤ 4, the interval approximation and the connected persistence diagram |
 | [NUMERICAL_CONTRACTS.md](./NUMERICAL_CONTRACTS.md) | Numerical contracts: pair identity, distance units and tolerances, experimental scopes, how to regenerate references |
@@ -26,7 +24,7 @@ specification and WASM honesty files at the repository root.
 and `src/ladder.ts`). It is not committed; build it with `npm run docs` (CI
 builds it on every pull request and push to main, with warnings as errors). The
 README's own API Reference section is generated from the JSDoc of
-`src/index.ts`, `src/ladder.ts` and `src/mapper/index.ts` by
+`src/index.ts`, `src/ladder.ts` and `src/experimental.ts` by
 `npm run docs:api`.
 
 ## At repository root

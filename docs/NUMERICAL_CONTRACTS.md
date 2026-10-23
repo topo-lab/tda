@@ -415,7 +415,7 @@ representable for a homogeneous scaling comparison to describe the same input.
 
 ## WebAssembly allocation failure and recovery
 
-Every engine call is guarded, including main-module, Mapper, ladder and
+Every engine call is guarded, including main-module, ladder and
 CPU preprocessing calls used by WebGPU where those modules are present.
 A wasm-only global allocator delegates to Rust's current `System` allocator.
 On a null allocation or realloc it writes requested bytes, alignment, function

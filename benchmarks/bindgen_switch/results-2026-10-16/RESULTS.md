@@ -21,7 +21,7 @@ one-minute load averages below 6, sampled a minute apart
 before each round): run 1 4.08–5.16, run 2 4.25–5.72, startup 4.30–4.32.
 
 **Protocol.** `bench.mjs`: every output of the two builds compared first
-(62 cases: keys, typed-array types, every element by `Object.is`; all
+(62 cases then, 60 kept in this record: keys, typed-array types, every element by `Object.is`; all
 equal), then 7 rounds alternating which build goes first; per round and
 case, warm-up calls (a tenth of `reps`) then `reps` calls timed together;
 the median over rounds of the time per call. Run 2 (`bench-swapped.json`)
@@ -106,8 +106,6 @@ bytes; `instantiate`: `load(module)`; `loadDefault`: `load()` reading
 | diagramBottleneck 1000 points a side | 10 | 16.62 ms | 16.36 ms | 0.985 | 1.001 |
 | diagramWasserstein 10 points a side, order 2 | 5000 | 5.06 µs | 4.45 µs | 0.878 | 0.873 |
 | diagramWasserstein 1000 points a side, order 1.5 | 3 | 33.88 ms | 34.17 ms | 1.008 | 0.985 |
-| mapper 200 points | 200 | 59.51 µs | 60.93 µs | 1.024 | 1.006 |
-| mapper 2000 points | 10 | 1.21 ms | 1.30 ms | 1.073 | 1.008 |
 | a refused call (ripsPersistence, maxDim -1) | 20000 | 3.36 µs | 3.41 µs | 1.015 | 1.003 |
 | a refused call in the engine (persistence, field 4) | 5000 | 3.02 µs | 3.01 µs | 0.998 | 1.005 |
 
@@ -138,9 +136,7 @@ once at load): 0.091 against 0.011, B/E 0.12.
   `kFoldCoverPersistence` 300 points (1.022, 1.013), `alphaPersistence` 20
   points (1.016, 1.016), `ellipsoids` 2,000 points (1.013, 1.025),
   `cechComplex` 12 points in 4D (1.023, 1.014), `ripsComplex` 30 points
-  (1.018, 1.011). `mapper` 2,000 points read 1.073 in run 1 and 1.008 in
-  run 2 (the raw binding 0.979 and 0.994): an order effect, not a
-  difference. These are defects to explain, not noise to ignore; what is
+  (1.018, 1.011). These are defects to explain, not noise to ignore; what is
   known about them: the binding layer is not the cause (the
   difference grows with the computation, not with the input and output),
   wasm-opt's version and flags are not the cause, and for

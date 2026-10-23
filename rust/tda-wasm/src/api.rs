@@ -351,51 +351,6 @@ fn rips_options(max_dim: u32, threshold: f64, modulus: u32) -> tda_core::rips::R
 // Bindings, in the order of EMSCRIPTEN_BINDINGS
 // ---------------------------------------------------------------------------
 
-/// `mapperFlat`: the Mapper graph of `points` (`d` coordinates a point)
-/// under the lens `values`, packed as `tda_mapper` packs it.
-pub fn mapper(
-    points: &[f64],
-    d: i32,
-    values: &[f64],
-    intervals: f64,
-    overlap: f64,
-    epsilon: f64,
-) -> Out<Vec<f64>> {
-    // NaN is outside the range too.
-    if !(1.0..=4294967295.0).contains(&intervals) {
-        return Err(Failure::error(format!(
-            "input too large: mapper: a cover of {} intervals does not fit in memory",
-            cpp_to_string(intervals)
-        )));
-    }
-    let d = non_negative(d, "d")?;
-    let m = tda_core::mapper::mapper(
-        points,
-        d as usize,
-        values,
-        intervals as u32 as usize,
-        overlap,
-        epsilon,
-    )
-    .map_err(status)?;
-    let mut out = vec![m.min, m.max];
-    if let Some((cover, graph)) = m.result {
-        let f = |x: &u32| f64::from(*x);
-        out.push(cover.lows.len() as f64);
-        out.extend_from_slice(&cover.lows);
-        out.extend_from_slice(&cover.highs);
-        out.push(graph.nodes() as f64);
-        out.extend(graph.cover_set.iter().map(f));
-        out.extend(graph.member_offsets.iter().map(f));
-        out.extend(graph.members.iter().map(f));
-        out.push(graph.source.len() as f64);
-        out.extend(graph.source.iter().map(f));
-        out.extend(graph.target.iter().map(f));
-        out.extend(graph.weight.iter().map(f));
-    }
-    Ok(out)
-}
-
 /// `longPairsFlat`: the pairs with `death - birth > min_persistence` or
 /// `death = +inf`.
 pub fn long_pairs(flat: &[f64], min_persistence: f64) -> Vec<f64> {
@@ -1038,12 +993,6 @@ mod tests {
         assert_eq!(
             cubical_persistence(&[3, 3, 1], &[0.0; 9], -1),
             Err(Failure::range("coeff must be non-negative"))
-        );
-        let e = mapper(&[0.0], 1, &[0.0], 0.0, 0.2, 1.0).unwrap_err();
-        assert!(!e.range);
-        assert_eq!(
-            e.message,
-            "input too large: mapper: a cover of 0.000000 intervals does not fit in memory"
         );
         let e = diagram_wasserstein(&[0.0, 1.0], &[0.0, 1.0], -1.0, 2.0).unwrap_err();
         assert!(e.range);
