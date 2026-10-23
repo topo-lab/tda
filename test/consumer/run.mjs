@@ -122,8 +122,7 @@ const CONFIGS = {
       // keeps the install offline and the package's own dependencies none.
       typeRoots: [join(root, 'node_modules/@types')]
     },
-    // node-shim/dom-names.d.ts: the known LoadSource defect (see that file).
-    include: ['src/*.ts', 'node-shim/*.d.ts']
+    include: ['src/*.ts']
   },
   bundler: {
     compilerOptions: {
@@ -157,7 +156,6 @@ try {
   console.log(`installed ${filename} (${run('tar', ['-tzf', join(work, filename)], work).trim().split('\n').length} files)`);
 
   cpSync(join(here, 'src'), join(project, 'src'), { recursive: true });
-  cpSync(join(here, 'node-shim'), join(project, 'node-shim'), { recursive: true });
   // The package's module with a 64 MiB maximum, for the TOO_LARGE use.
   writeFileSync(join(project, 'limited.wasm'), smallMemory(readFileSync(join(installed, 'dist/tda.wasm'))));
 
@@ -172,26 +170,6 @@ try {
     } catch (e) {
       fail(`tsc ${name} failed:\n${e.stdout}${e.stderr}`);
     }
-  }
-
-  // The known defect is still there: without the shim the node configuration
-  // fails, only in dist/source.d.ts, only on the three DOM names.
-  {
-    const config = structuredClone(CONFIGS.node);
-    config.include = ['src/*.ts'];
-    writeFileSync(join(project, 'tsconfig.node-noshim.json'), JSON.stringify(config, null, 2));
-    let out = '';
-    try {
-      run(process.execPath, [tsc, '-p', 'tsconfig.node-noshim.json'], project);
-    } catch (e) {
-      out = `${e.stdout}${e.stderr}`;
-    }
-    const errors = out.split('\n').filter((l) => /error TS/.test(l));
-    const onlyKnown = errors.length > 0 && errors.every((l) =>
-      l.startsWith('node_modules/@topolab/tda-wasm/dist/source.d.ts(') && /'(RequestInfo|BufferSource|WebAssembly)'/.test(l));
-    if (errors.length === 0) fail('LoadSource no longer needs the DOM lib: delete test/consumer/node-shim and its use in run.mjs');
-    else if (!onlyKnown) fail(`tsc node without the shim fails for another reason:\n${out}`);
-    else console.log(`tsc node without the shim: fails as pinned (${errors.length} errors in dist/source.d.ts: LoadSource names DOM-only types)`);
   }
 
   // 3. Emit (node configuration) and run.

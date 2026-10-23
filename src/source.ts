@@ -9,16 +9,30 @@
  */
 
 /**
- * Where `load` reads a module from: a URL or request, a fetch `Response` (or
- * a promise of one), the bytes, or a compiled `WebAssembly.Module`.
+ * A compiled `WebAssembly.Module` where the environment's types declare one
+ * (TypeScript's DOM lib), otherwise any object: written without DOM-only
+ * names so that a Node project compiles without the DOM lib.
+ */
+type CompiledModule = typeof globalThis extends { WebAssembly: { Module: abstract new (...args: never[]) => infer M } }
+  ? M & object
+  : object;
+
+/** The bytes of a module. */
+type ModuleBytes = ArrayBuffer | ArrayBufferView;
+
+/**
+ * Where `load` reads a module from: a URL (or its string) or request, a fetch
+ * `Response` (or a promise of one), the bytes, or a compiled
+ * `WebAssembly.Module`.
  */
 export type LoadSource =
-  | RequestInfo
+  | string
+  | Request
   | URL
   | Response
-  | BufferSource
-  | WebAssembly.Module
-  | Promise<RequestInfo | URL | Response | BufferSource | WebAssembly.Module>;
+  | ModuleBytes
+  | CompiledModule
+  | Promise<string | Request | URL | Response | ModuleBytes | CompiledModule>;
 
 const isNode = typeof process !== 'undefined' && typeof process.versions?.node === 'string';
 
@@ -42,7 +56,7 @@ async function nodeFs(): Promise<typeof import('node:fs/promises')> {
  * binary next to the package's code: read from the file in Node, fetched in
  * a browser).
  */
-export async function compileSource(source: LoadSource | undefined, fallback: () => URL): Promise<WebAssembly.Module> {
+export async function compileSource(source: LoadSource | undefined, fallback: () => URL): Promise<CompiledModule> {
   let s: unknown = await source;
   if (s === undefined) s = fallback();
   if (s instanceof WebAssembly.Module) return s;

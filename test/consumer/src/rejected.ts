@@ -9,6 +9,7 @@ import {
   cubicalPersistence,
   diagramWasserstein,
   flatten,
+  load,
   materialize,
   persistence,
   persistenceLandscape,
@@ -102,3 +103,6 @@ export function rejected(diagram: Diagram, error: CapacityError, f: LadderFiltra
 
   void [op, s, h1];
 }
+
+// @ts-expect-error a number is not a module source
+void load(42);
