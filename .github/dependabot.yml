@@ -26,3 +26,10 @@ updates:
       interval: monthly
     commit-message:
       prefix: "deps"
+    ignore:
+      # Matches engines.node >=22: the types follow the oldest supported Node.
+      - dependency-name: "@types/node"
+        versions: [">=23"]
+      # typedoc does not support TypeScript 7 yet (0.28.x allows up to 6.0.x).
+      - dependency-name: "typescript"
+        versions: [">=7"]
