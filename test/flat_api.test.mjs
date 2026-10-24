@@ -29,7 +29,7 @@
  * returns typed arrays; every persistence method returns Float64Array pairs;
  * materialize() rebuilds the old objects.
  *
- * The 0.3 API (2026-10-11, docs/MIGRATION-0.3.md); the oracle is unchanged:
+ * The 0.3 API (2026-10-11, docs/DEVELOPMENT_HISTORY.md); the oracle is unchanged:
  *   plain functions after load() (ripsComplex, cubicalComplex, persistence,
  *   bettiNumbers and bettiCurve on a diagram, each builder's xComplex and
  *   xPersistence); point clouds { coords: Float64Array, d }, grids

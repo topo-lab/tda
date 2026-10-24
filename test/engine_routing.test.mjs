@@ -171,7 +171,7 @@
  * rust/tda-core/src/persistence); the weighted alpha rows, whose complex
  * keeps its order, still match their ordered digests.
  *
- * The 0.3 API (2026-10-11, docs/MIGRATION-0.3.md); the oracle is unchanged:
+ * The 0.3 API (2026-10-11, docs/DEVELOPMENT_HISTORY.md); the oracle is unchanged:
  *   - every call is a plain function after load(): ripsPersistence,
  *     cubicalPersistence, persistence, the builders' xComplex and
  *     xPersistence, diagramBottleneck and diagramWasserstein. A diagram is one

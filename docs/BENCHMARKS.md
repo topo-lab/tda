@@ -120,7 +120,8 @@ comparison with the table above:
 - A pipeline other than the ones named. Per-function figures from earlier
   in-repository runs (the 0.2 builds, the size sweeps of October 2026) were
   taken before the fastest-configuration rule and are not repeated here; they
-  stay in `CHANGELOG.md` as dated history.
+  stay in `docs/DEVELOPMENT_HISTORY.md` (in the source repository) as dated
+  history.
 - Optimal transport (P5) is the subject of `@topolab/ot-wasm`, not of this
   package.
 

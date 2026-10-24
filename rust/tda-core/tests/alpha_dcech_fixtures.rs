@@ -30,7 +30,7 @@
 //! dimension caps. NaN is hashed as one bit pattern.
 //!
 //! Since 2026-10-16 the Rust measures the affine rank about a point where the
-//! C++'s rounded centroid overestimated it (far from the origin; CHANGELOG
+//! C++'s rounded centroid overestimated it (far from the origin; docs/DEVELOPMENT_HISTORY.md,
 //! "rank far from the origin"). 17 recorded cases changed for that reason and
 //! are listed in [`RANK_FIXED`]: for them the Rust output must differ from the
 //! recording, with a top dimension equal to the exact affine rank of the input

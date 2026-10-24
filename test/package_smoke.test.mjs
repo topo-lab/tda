@@ -47,13 +47,17 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/experimental.js',
       'dist/experimental.d.ts',
       'dist/prepared.js',
-      'docs/MIGRATION-0.3.md',
+      'CHANGELOG.md',
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
     }
     // The 0.2 file names and the Emscripten glue (until 2026-10-16) are gone.
     for (const gone of ['dist/persistent_cohomology.js', 'dist/persistent_cohomology.wasm', 'dist/flat_abi.js', 'dist/tda.mjs', 'src/persistent_cohomology.cpp']) {
       assert.ok(!packagedPaths.has(gone), `${gone} must not be in the package`);
+    }
+    // The development record before the first public release stays in the repository.
+    for (const internal of ['docs/DEVELOPMENT_HISTORY.md']) {
+      assert.ok(!packagedPaths.has(internal), `${internal} must not be in the package`);
     }
 
     execFileSync('tar', ['-xzf', join(scratch, filename), '-C', scratch]);

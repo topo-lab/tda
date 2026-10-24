@@ -9,7 +9,6 @@ import { useRoot } from './root.js';
 import { useExperimental } from './experimental.js';
 import { useLadder } from './ladder.js';
 import { useTooLarge } from './too_large.js';
-import { expect } from './expect.js';
 
 const manifest = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/package.json')), 'utf8')) as { version: string };
 
@@ -19,15 +18,5 @@ useExperimental();
 await useLadder(manifest.version);
 await useLadder(manifest.version, readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm'))));
 await useTooLarge(readFileSync(new URL('../limited.wasm', import.meta.url)));
-
-// The removed Mapper entry point fails to resolve at run time too.
-let code: unknown;
-try {
-  // @ts-expect-error Mapper was removed
-  await import('@topolab/tda-wasm/mapper');
-} catch (e) {
-  code = (e as { code?: unknown }).code;
-}
-expect(code === 'ERR_PACKAGE_PATH_NOT_EXPORTED', `importing @topolab/tda-wasm/mapper fails with ${String(code)}`);
 
 console.log('consumer ok');

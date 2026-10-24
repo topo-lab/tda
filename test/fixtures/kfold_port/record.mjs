@@ -12,7 +12,7 @@
 //       in oracle.json changes. Until 2026-10-16 the dist was a build with
 //       the C++ builder; since the module is Rust only, a case the Rust
 //       builder changes on purpose is re-recorded from its own build, with
-//       the change named in the reason and in CHANGELOG.md.
+//       the change named in the reason and in docs/DEVELOPMENT_HISTORY.md.
 //
 // The oracle describes the k-fold cover builder BEFORE it moved from C++
 // (archive/cpp:test/native/kfold_cover.hpp) to Rust, so run this against a

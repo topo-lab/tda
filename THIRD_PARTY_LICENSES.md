@@ -664,7 +664,7 @@ Rips engine for the row diagrams).
 commutazzio 0.5.2, with fzzpy (which compiles FZZ), was run afterwards
 (2026-10-05) for a comparison with the engine, in a virtual environment
 outside this repository and through its public API. That comparison was
-removed from this repository on 2026-10-10 (CHANGELOG.md).
+removed from this repository on 2026-10-10 (docs/DEVELOPMENT_HISTORY.md).
 
 commutazzio 0.5.2 is run as an external comparison of the CL(4)
 decomposition (`benchmarks/ladder_decomposition/`, since 2026-10-10):

@@ -85,7 +85,8 @@ test('installation: the npm install line, the exports and the binaries; the tarb
   const install = section('Installation');
   assert.equal(pkg.name, '@topolab/tda-wasm');
   assert.match(install, /```bash\nnpm install @topolab\/tda-wasm\n```/);
-  const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`;
+  // The version is stated once, in package.json; the README names the file by a placeholder.
+  const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-<version>.tgz`;
   assert.ok(section('Development').includes(tarball), `README names another npm pack file than ${tarball}`);
   assert.ok(!install.includes('git clone'), 'building from source is not the install path');
   assert.deepEqual(Object.keys(pkg.exports), ['.', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
@@ -312,8 +313,6 @@ test('every file, test and link the README names exists', () => {
   assert.ok(named.length > 0, 'the Testing section names per-file commands');
   for (const [, file] of named) assert.ok(existsSync(new URL(file, root)), file);
   for (const [, name] of section('Testing').matchAll(/npm run ([a-z:-]+)/g)) assert.ok(name in pkg.scripts, name);
-  assert.ok(existsSync(new URL('docs/MIGRATION-0.3.md', root)));
-  assert.match(section('Migrating from 0.2'), /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
 });
 
 test('the generated API Reference sits under "## API Reference", markers once each', () => {
@@ -334,16 +333,15 @@ test('the intro states what the package is and what GUDHI is to it', () => {
   assert.match(intro, /`rust\/tda-core\/src\/geometry\/sampling\.rs`, is an edited port of GUDHI's farthest-point sampling/);
   assert.match(intro, /This package is independent of GUDHI/);
   assert.match(intro, /not affiliated with or endorsed by the GUDHI team/);
-  assert.match(intro, /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
   assert.ok(!intro.includes('historical name'));
   assert.ok(existsSync(new URL('rust/tda-core/src/geometry/sampling.rs', root)));
 });
 
 test('no 0.2 names outside the passages about 0.2', () => {
   const generated = readme.slice(readme.indexOf('<!-- BEGIN GENERATED API REFERENCE -->'), readme.indexOf('<!-- END GENERATED API REFERENCE -->'));
-  const migrating = section('Migrating from 0.2');
   const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
-  const outside = readme.replace(generated, '').replace(migrating, '');
+  assert.ok(!readme.includes('\n## Migrating from 0.2\n'), 'the README has no migration section: 0.2 was never published');
+  const outside = readme.replace(generated, '');
   // A paragraph (or table) that names a 0.2 call says it is 0.2's.
   for (const block of outside.split(/\n\s*\n/)) {
     if (old.test(block)) assert.match(block, /0\.2/, `a 0.2 name outside a passage about 0.2:\n${block.slice(0, 300)}`);

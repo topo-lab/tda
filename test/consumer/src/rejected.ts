@@ -25,8 +25,6 @@ import {
 } from '@topolab/tda-wasm';
 import { connectedPersistenceDiagram, decomposeCL4, intervalApproximation, type LadderFiltration } from '@topolab/tda-wasm/ladder';
 import { prepareComplex } from '@topolab/tda-wasm/experimental';
-// @ts-expect-error Mapper was removed: the subpath does not resolve
-import type * as Mapper from '@topolab/tda-wasm/mapper';
 // @ts-expect-error built files are private: only the exports map resolves
 import type * as Internal from '@topolab/tda-wasm/dist/index.js';
 // @ts-expect-error prepareComplex is exported from ./experimental only
@@ -34,7 +32,7 @@ import { prepareComplex as fromRoot } from '@topolab/tda-wasm';
 // @ts-expect-error a 0.2 name is not kept as an alias
 import { GudhiAlphaComplex } from '@topolab/tda-wasm';
 
-export type Unused = [typeof Mapper, typeof Internal, typeof fromRoot, typeof GudhiAlphaComplex];
+export type Unused = [typeof Internal, typeof fromRoot, typeof GudhiAlphaComplex];
 
 export function rejected(diagram: Diagram, error: CapacityError, f: LadderFiltration): void {
   const cloud = pointCloud([[0, 0], [1, 0]]);

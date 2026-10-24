@@ -52,7 +52,8 @@ copied from a paper's own tables.
 > `validateZigzagOperations`, `computePersistence` (then GUDHI's persistent
 > cohomology on a simplex tree), `src/persistent_cohomology.ts` and
 > `dist/persistent_cohomology.wasm`. None of these exists in 0.3.0;
-> `docs/MIGRATION-0.3.md` maps each name to its replacement. §4's conventions
+> the migration table in `docs/DEVELOPMENT_HISTORY.md` (2026-10-10) maps each
+> name to its replacement. §4's conventions
 > still bind a further backend and are written for the 0.3 API.
 
 ---
@@ -1064,7 +1065,7 @@ What would change this:
 
 ## 6. One engine, 2026-10-05
 
-GUDHI left the module on 2026-10-05 (feat/no-gudhi; CHANGELOG.md). Its
+GUDHI left the module on 2026-10-05 (feat/no-gudhi; docs/DEVELOPMENT_HISTORY.md). Its
 zigzag classes were the last GUDHI component, so the question of §5.9 —
 which backend is the default — was decided by removing the other one, and
 that was only acceptable if the conversion stopped losing on the shape where
