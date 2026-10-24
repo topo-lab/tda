@@ -89,7 +89,7 @@ test('one spelling "Topolab", one contact address, security contact in SECURITY.
 test('contact addresses in tracked source are the two Topolab ones', { skip: !inGit && 'not a git checkout' }, () => {
   const bad = [];
   for (const f of tracked()) {
-    if (f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/') || f.startsWith('scripts/vendor-notices/')) continue;
+    if (f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/')) continue;
     if (!/\.(md|json|ya?ml|toml|cff|txt|ts|mjs|js|rs|sh|py)$/.test(f) || f.endsWith('package-lock.json')) continue;
     for (const m of readFileSync(join(root, f), 'utf8').matchAll(/\b[A-Za-z0-9._%+-]+@topolab\.app\b/g)) {
       if (!['hello@topolab.app', 'security@topolab.app'].includes(m[0])) bad.push(`${f}: ${m[0]}`);
