@@ -26,14 +26,14 @@ tests compare against.
 
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
-| **Alpha complex** | Stable | Rust (`rust/tda-core/src/alpha`, on the Rust triangulation) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
+| **Alpha complex** | Stable | Rust (`rust/tda-core/src/alpha`, on the Rust triangulation) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order |
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer that preceded it were the oracles until 2026-10-16; their recorded outputs stay (`rust/tda-core/tests/fixtures/zigzag/`). Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
-| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
+| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
@@ -41,7 +41,7 @@ tests compare against.
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md`, `WASM_HONESTY.md` |
-| **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit of 2^24 transport arcs (0.2 had both) |
+| **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit on transport arcs |
 | **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
 | **Persistence landscapes** | Experimental | Rust core | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point for every level in one pass (selected in one sweep above k = 16). The values of the definition, bit for bit |
 | **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
@@ -280,8 +280,7 @@ An image or volume is `{ values: Float64Array, shape }` in NumPy's order: the
 last axis varies fastest, so a `height × width` image is
 `shape: [height, width]`, its pixel `(row, column)` at
 `values[row · width + column]`, and a volume is `[depth, height, width]`. Up
-to 16 axes. 0.2 took the extents fastest axis first (`[width, height]`):
-reverse such a list.
+to 16 axes.
 
 > **A reversed shape on a non-square image runs and gives a wrong diagram.**
 > It does not transpose the picture: it reads the flat array with the wrong
@@ -331,14 +330,9 @@ interface and Dionysus list them, and every builder lists its
 simplices in one documented order: by value (-0 equal to +0), then by
 dimension, then lexicographically on the increasing vertex lists (the order
 Python's `sorted` gives the lists). Values never decrease and every face comes
-before its cofaces. (Until 2026-10-13 there was one exception: where the
-input's ties are not exact in double precision the full Čech complex could
-carry a face one ulp above a coface; since then the builder raises such a
-coface to its faces' values, see `cechComplex` below.) 0.2 listed each
-simplex's vertices decreasing (the
-order GUDHI's C++ simplex tree and Ripser's combinatorial numbering use) and
-put the alpha and Delaunay–Čech complexes in a simplex tree's order; the set
-of simplices and every value are unchanged.
+before its cofaces. (Where the input's ties are not exact in double
+precision, the full Čech complex raises a coface to its faces' values; see
+`cechComplex` below.)
 
 Every function that takes simplices accepts each simplex's vertices in any
 order and sorts them; a vertex listed twice in one simplex is a `RangeError`.
@@ -552,8 +546,7 @@ original `WebAssembly.RuntimeError`. Measured sizes are in
 engines stay exact (`rust/tda-core/src/field.rs`, `src/check.ts`): a sum of
 two elements stays below 2^32, a product is taken in 64 bits, an inverse comes
 from a table below 2^16 and from Fermat's `a^(p − 2)` above, and 2^31 − 1, a
-prime, is the largest integer a 32-bit `int` argument of the module carries. 0.2 stopped
-at 46337, GUDHI's `Field_Zp` limit. Zigzag persistence is over Z/2 only; 2D
+prime, is the largest integer a 32-bit `int` argument of the module carries. Zigzag persistence is over Z/2 only; 2D
 cubical diagrams and H0 and H2 of volumes are the same over every field.
 
 The real projective plane is where the field shows: over Z/2 it has a loop and
@@ -774,7 +767,7 @@ This one **is a nerve**, and the argument is short enough to state rather than c
 
 So the persistence of this filtration is the persistence of the growing union of ellipsoids, a guarantee the flag complex does not have, because pairwise intersection does not imply a common point. (The source paper's Fig. 1 is exactly three ellipses that meet pairwise long before they meet as a triple.)
 
-Values are **the radius** (scale `'radius'`, cutoff `maxRadius`), the scale of every Čech complex: half the value the Rips-type builder gives a simplex. (0.2 reported twice the radius here, with a cutoff `maxFiltration` on that scale.)
+Values are **the radius** (scale `'radius'`, cutoff `maxRadius`), the scale of every Čech complex: half the value the Rips-type builder gives a simplex.
 
 ```js
 import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda-wasm';
@@ -1146,9 +1139,7 @@ console.log(Array.from(w.matching));            // [0, 0, 1, -1]
 ```
 
 To compare two point clouds, compare their diagrams one dimension at a time,
-`diagramBottleneck(A.pairs[1], B.pairs[1])`. 0.2's distances matched every
-dimension together; per-dimension calls are what 0.2's `…ForDimension`
-methods computed.
+`diagramBottleneck(A.pairs[1], B.pairs[1])`.
 
 ### Persistence landscapes
 
@@ -2694,7 +2685,7 @@ has the cause). A test that fails if one returns is in
 `dist/tda.wasm`, the module of every function except the commutative ladders,
 is about 1.6 MB (about 0.6 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
-1.98.1, wasm-bindgen 0.2.128 and Binaryen 132 in release mode. Their exact
+1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode. Their exact
 sizes at each change before the first public release are in
 `docs/DEVELOPMENT_HISTORY.md` (in the source repository, not the package).
 
@@ -2920,18 +2911,13 @@ package implements belong to the papers listed there, not to this package.
 
 **MIT**: see the LICENSE file.
 
-Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
-linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
-weighted triangulation came from the BSD-licensed Geogram Delaunay PSM until
-2026-10-15 and is now this package's Rust code (following Geogram's
-conventions, under its BSD-3 notice), and the remaining geometry (min enclosing balls, alpha filtration values,
-Čech complex, 2D wing complex, farthest-point subsampling and the weak
-witness complex) is MIT code in `rust/tda-core` (Rust; the C++ it was
-first written in was kept as test oracles until 2026-10-16, with its outputs
-kept as recorded fixtures). No CGAL header is included or
-compiled. Since 2026-10-05 no GUDHI header is either: the simplex tree,
-persistent cohomology, bitmap cubical complex and zigzag persistence GUDHI
-provided are replaced by this package's Rust core. Of the pieces once
+The weighted triangulation is this package's Rust code (following Geogram's
+conventions, under its BSD-3 notice), and the remaining geometry (min
+enclosing balls, alpha filtration values, Čech complex, 2D wing complex,
+farthest-point subsampling and the weak witness complex) is MIT code in
+`rust/tda-core`. No CGAL or GUDHI code is included or compiled: the simplex
+tree, persistent cohomology, bitmap cubical complex and zigzag persistence
+are this package's Rust core. Of the pieces once
 transcribed from GUDHI, the weak witness enumeration and the dimension-0
 union-find are rewritten from their definitions and the cubical lower-star
 propagation is gone; farthest-point sampling (`rust/tda-core/src/geometry/sampling.rs`) is
