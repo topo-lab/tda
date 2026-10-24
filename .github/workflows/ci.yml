@@ -42,7 +42,7 @@ jobs:
       # The Rust workspace (rust/: the engines and rust/tda-wasm, the module's
       # wasm-bindgen crate) and the ladder engine (ladder/), both built for
       # wasm32-unknown-unknown.
-      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master, 2026-10-09
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: wasm32-unknown-unknown
@@ -68,13 +68,13 @@ jobs:
         run: npm run test:musl-math
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
-      # rust/Cargo.lock and ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
+      # rust/Cargo.lock and ladder/Cargo.lock (0.2.129). apt's binaryen is too old for the
       # externref table wasm-bindgen emits, so wasm-opt comes from the binaryen
       # release (the maintainer toolchain is version 132), checked against
       # BINARYEN_SHA256 before it is unpacked.
-      - name: Install wasm-bindgen-cli 0.2.128 and binaryen
+      - name: Install wasm-bindgen-cli 0.2.129 and binaryen
         run: |
-          cargo install wasm-bindgen-cli --locked --version 0.2.128
+          cargo install wasm-bindgen-cli --locked --version 0.2.129
           curl --fail --show-error --location --retry 3 -o "$RUNNER_TEMP/binaryen.tar.gz" \
             "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz"
           echo "$BINARYEN_SHA256  $RUNNER_TEMP/binaryen.tar.gz" | sha256sum --check --strict
@@ -187,7 +187,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master, 2026-10-09
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy

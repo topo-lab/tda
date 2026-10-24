@@ -135,7 +135,7 @@ for (const [name, points, rmax] of clouds) {
 
 if (jsonOut) {
   const meta = {
-    engine: `@topolab/tda-wasm/ladder ${version()} (wasm32, wasm-bindgen 0.2.128, wasm-opt -O3)`,
+    engine: `@topolab/tda-wasm/ladder ${version()} (wasm32, wasm-bindgen 0.2.129, wasm-opt -O3)`,
     node: process.version,
     platform: `${process.platform} ${process.arch}`,
     date: new Date().toISOString(),

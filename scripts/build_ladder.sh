@@ -7,7 +7,7 @@
 # the package exports the binary as @topolab/tda-wasm/ladder.wasm.
 # The typed wrapper src/ladder.ts (compiled by `npm run build:ts` to
 # dist/ladder.js) loads it. Requires the Rust wasm32-unknown-unknown target,
-# wasm-bindgen-cli 0.2.128 (matching the crate's wasm-bindgen pin) and,
+# wasm-bindgen-cli 0.2.129 (matching the crate's wasm-bindgen pin) and,
 # optionally, binaryen's wasm-opt.
 set -euo pipefail
 
@@ -21,7 +21,7 @@ for tool in cargo wasm-bindgen; do
     exit 1
   fi
 done
-want="0.2.128"
+want="0.2.129"
 have="$(wasm-bindgen --version | awk '{print $2}')"
 if [ "$have" != "$want" ]; then
   echo "build_ladder.sh: wasm-bindgen-cli $have found, $want required (cargo install wasm-bindgen-cli --version $want)" >&2

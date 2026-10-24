@@ -4,6 +4,17 @@ All notable changes and fixes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed: dependency updates (2026-10-24)
+
+- wasm-bindgen 0.2.128 to 0.2.129 (both wasm crates, with js-sys 0.3.105 to
+  0.3.106 in `rust/tda-wasm`); wasm-bindgen-cli 0.2.129 is now required
+  (ci.yml, `scripts/build_ladder.sh`; `scripts/build_wasm.sh` reads the crate
+  pin). THIRD_PARTY_LICENSES.md names the new versions.
+- serde_json 1.0.151 to 1.0.154 (`rust/`, tests only).
+- num-bigint 0.4 to 0.5 (`rust/tda-core` dev-dependency, the exact
+  references of the tests only; no source change).
+- CI: dtolnay/rust-toolchain pinned to 683b588c.
+
 ### Fixed: `LoadSource` compiles without the DOM lib (2026-10-24)
 
 - `LoadSource` (the argument of `load`, root and `./ladder`) no longer names

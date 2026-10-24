@@ -591,9 +591,9 @@ change the licence of this package's own code.
 
 | Crate | Version | Licence expression (crates.io) | Copyright notice in its sources | In `tda.wasm` | In `tda_ladder_bg.wasm` |
 |---|---|---|---|:-:|:-:|
-| wasm-bindgen | 0.2.128 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
-| wasm-bindgen-shared | 0.2.128 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
-| js-sys | 0.3.105 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | no |
+| wasm-bindgen | 0.2.129 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
+| wasm-bindgen-shared | 0.2.129 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
+| js-sys | 0.3.106 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | no |
 | futures-core, futures-task, futures-util | 0.3.34 | MIT OR Apache-2.0 | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors | yes | no |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | none in its LICENSE-MIT (author: taiki-e, the crate's repository owner) | yes | no |
 | slab | 0.4.12 | MIT | Copyright (c) 2019 Carl Lerche | yes | no |
@@ -639,7 +639,7 @@ therefore covers the JavaScript that ships as well.
 
 The ladder engine (`ladder/`) is this package's own code. `tda-ladder` depends
 only on `memory-phase`, this repository's own allocation-telemetry crate;
-`tda-ladder-wasm` adds wasm-bindgen 0.2.128 and the crates above.
+`tda-ladder-wasm` adds wasm-bindgen 0.2.129 and the crates above.
 
 ## Not vendored: commutative ladder reference implementations
 

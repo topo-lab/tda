@@ -2580,7 +2580,7 @@ The ordinary `persistence(complex)` stays stateless; nothing here caches a calle
 
 **Prerequisites** (the versions the CI workflow pins):
 - Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder engine (`ladder/`) are Rust, each its own wasm module
-- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
+- `wasm-bindgen-cli` 0.2.129 (`cargo install wasm-bindgen-cli --locked --version 0.2.129`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
 - Node.js 22 or later (the local test gate runs Node 22 and 24)
 
 No C or C++ compiler and no Emscripten: the repository has no C or C++
