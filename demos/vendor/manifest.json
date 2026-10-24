@@ -8,20 +8,9 @@
   },
   {
     "package": "plotly.js-dist-min",
-    "version": "2.27.0",
+    "version": "4.1.2",
     "file": "plotly.min.js",
     "license": "MIT",
-    "sha256": "7f4930eba8f8541dbec28dca5bd5f787f8eef1cde0369ac9657b70bed230b3e0",
-    "notices": {
-      "file": "plotly.min.js.LICENSE.txt",
-      "sha256": "49349c63dd1280d54b6c55d4573c672374bacc380ec192b4904852df083ace34",
-      "source": {
-        "package": "plotly.js",
-        "version": "2.27.0",
-        "tarball": "https://registry.npmjs.org/plotly.js/-/plotly.js-2.27.0.tgz",
-        "integrity": "sha512-48LjCf+A7MmgNTPBBomYdIcFaY/oWjIdRT7k+qmXz9opcMCAJiBrpbslWyfmR8HwmTxJRGdeyoWWlO8AHkvq5A==",
-        "member": "package/dist/plotly.min.js.LICENSE.txt"
-      }
-    }
+    "sha256": "2f645d1bade8182fce161b7f10f89402f8b315805250ff4a94672a28d23c390a"
   }
 ]

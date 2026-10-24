@@ -33,7 +33,6 @@ for (const [what, pattern] of FORBIDDEN) {
       ':(exclude,glob)**/package-lock.json',
       ':(exclude,glob)**/Cargo.lock',
       ':(exclude)demos/vendor',
-      ':(exclude)scripts/vendor-notices',
       ':(exclude)test/no_local_paths.test.mjs',
       ':(exclude)test/package_smoke.test.mjs',
       ':(exclude)test/private_references.test.mjs',
