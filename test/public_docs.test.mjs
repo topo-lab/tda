@@ -90,7 +90,7 @@ test('a Čech user is pointed to cechPersistence', () => {
 
 test('every relative link of the README and of the shipped documents resolves to a file in the npm package', () => {
   const packed = packedFiles();
-  const docs = ['README.md', ...[...packed].filter((f) => f.endsWith('.md') && f !== 'CHANGELOG.md')];
+  const docs = ['README.md', ...[...packed].filter((f) => f.endsWith('.md'))];
   const broken = [];
   for (const doc of new Set(docs)) {
     const text = read(doc).replace(/^```[\s\S]*?^```$/gm, '');
@@ -128,7 +128,7 @@ test('claims that the reviewed benchmark contradicts are gone', () => {
     const line = honesty.split('\n').find((l) => l.startsWith(`| ${row} |`));
     assert.match(line, /Superseded/, row);
   }
-  assert.match(read('CHANGELOG.md').replace(/\s+/g, ' '), /faster in all 414 like-for-like comparisons, none within 10% \(an in-repository measurement, superseded/);
+  assert.match(read('docs/DEVELOPMENT_HISTORY.md').replace(/\s+/g, ' '), /faster in all 414 like-for-like comparisons, none within 10% \(an in-repository measurement, superseded/);
 });
 
 test('the speed section states size, machine, threads, date and baseline, links the benchmark report, and lists what is slower', () => {

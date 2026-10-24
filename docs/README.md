@@ -16,7 +16,7 @@ specification and WASM honesty files at the repository root.
 | [NUMERICAL_CONTRACTS.md](./NUMERICAL_CONTRACTS.md) | Numerical contracts: pair identity, distance units and tolerances, experimental scopes, how to regenerate references |
 | [REFERENCES.md](./REFERENCES.md) | References and provenance: vendored and derived software, papers implemented, external test oracles |
 | ELLIPSOID_ELLPHI_ORACLE.md | Ellipsoid complexes: the `t-uda/ellphi` (MIT) oracle and how the fixtures use it |
-| [MIGRATION-0.3.md](./MIGRATION-0.3.md) | Every 0.2 call, option and type of `@topolab/tda-wasm` and its 0.3 replacement |
+| DEVELOPMENT_HISTORY.md | The development record before the first public release: dated changes, measured sizes and timings, the oracles that checked them (not shipped) |
 
 ## Generated
 
@@ -33,7 +33,7 @@ README's own API Reference section is generated from the JSDoc of
 |----------|--------|
 | SPEC.md | Package specification |
 | [WASM_HONESTY.md](../WASM_HONESTY.md) | What the WASM build does and does not claim |
-| [CHANGELOG.md](../CHANGELOG.md) | Changes, with measured sizes and timings |
+| [CHANGELOG.md](../CHANGELOG.md) | Changes from the first public release on |
 | [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) | What is compiled into the module, and the external tools used only as test oracles |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Build, test, and the oracle and fixture rules |
 | [SECURITY.md](../SECURITY.md) | Reporting a vulnerability |

@@ -22,10 +22,6 @@ tests compare against.
 > [Inria](https://gudhi.inria.fr/), and is not affiliated with or endorsed by
 > the GUDHI team. Licensed **MIT** (see [License](#license)).
 
-Version 0.3.0 changed the whole API: [Migrating from 0.2](#migrating-from-02)
-and [`docs/MIGRATION-0.3.md`](docs/MIGRATION-0.3.md) map every 0.2 call to its
-replacement.
-
 ## Features
 
 | Feature | Status | Backend | Notes |
@@ -75,9 +71,9 @@ experimental functions are exported from the root next to the stable ones.
 away in any release and that leave the plain-data contract of the root: today
 only `prepareComplex`, whose handle owns memory inside WebAssembly.
 
-The package is at version 0.3.0. A 0.x version promises no compatibility
+The version is in `package.json`. A 0.x version promises no compatibility
 under semantic versioning; every change that affects a caller is listed in
-`CHANGELOG.md`, and `docs/MIGRATION-0.3.md` maps the 0.2 calls to the 0.3 ones.
+`CHANGELOG.md`.
 Fields of a `TOO_LARGE` error that are marked as diagnostics in the type
 (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of
 the stable API.
@@ -580,27 +576,6 @@ console.log(Array.from(bettiNumbers(persistence(rp2, { coeff: 2 }), 2)));       
 console.log(Array.from(bettiNumbers(persistence(rp2, { coeff: 3 }), 2)));          // [1, 0, 0]
 console.log(Array.from(bettiNumbers(persistence(rp2, { coeff: 2147483647 }), 2))); // [1, 0, 0]
 ```
-
-## Migrating from 0.2
-
-[`docs/MIGRATION-0.3.md`](docs/MIGRATION-0.3.md) maps every 0.2 call, type and
-option to its replacement; nothing of the 0.2 API is kept. In short:
-
-- `new GudhiPersistentCohomology()` and `initialize()` become `await load()`
-  and plain functions, imported from `@topolab/tda-wasm`.
-- Flat coordinates with a `dimension` argument become a point cloud
-  `{ coords, d }`; image extents fastest axis first become `shape` in NumPy's
-  order (reversed).
-- Pairs `[dimension, birth, death] * m` become a diagram whose `pairs[k]` holds
-  the pairs of `H_k`.
-- `computeXComplex` becomes `xComplex`, `computeXPipeline` becomes
-  `xPersistence` (`complex: true` for the complex); the complex handles are
-  gone.
-- `coeffField`, `modulus` become `coeff`, any prime up to 2^31 − 1; each scale
-  has one cutoff name; the ellipsoidal Čech complex is on the radius scale.
-- The distances take one dimension's pairs and return the matching too; the
-  greedy Wasserstein approximation is gone.
-- `ValidationError` becomes `TypeError` or `RangeError`.
 
 ## Usage examples
 
@@ -2605,8 +2580,8 @@ To use a local build in another project, pack the checkout and install the
 tarball:
 
 ```bash
-npm pack                                          # in the checkout: topolab-tda-wasm-0.3.0.tgz
-npm install /path/to/topolab-tda-wasm-0.3.0.tgz   # in your project
+npm pack                                              # in the checkout: topolab-tda-wasm-<version>.tgz
+npm install /path/to/topolab-tda-wasm-<version>.tgz   # in your project
 ```
 
 ### Scripts
@@ -2720,7 +2695,8 @@ has the cause). A test that fails if one returns is in
 is about 1.6 MB (about 0.6 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.128 and Binaryen 132 in release mode. Their exact
-sizes at each change are in `CHANGELOG.md`.
+sizes at each change before the first public release are in
+`docs/DEVELOPMENT_HISTORY.md` (in the source repository, not the package).
 
 ### Speed
 

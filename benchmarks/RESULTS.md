@@ -143,7 +143,7 @@ Roughly quadratic in diagram size, as expected for the matching algorithm.
 This is the exact historical `src/geom/bottleneck.hpp` implementation (Hopcroft-Karp
 feasibility over a binary-searched threshold), not GUDHI's CGAL-dependent one.
 (Replaced on 2026-10-05 by the Rust core's exact solver, same values; routed
-timings in CHANGELOG.md and `benchmarks/engine_routing/`.)
+timings in docs/DEVELOPMENT_HISTORY.md and `benchmarks/engine_routing/`.)
 
 ## 6. Wasserstein distance (q=2, Hera optimal transport)
 
@@ -158,7 +158,7 @@ timings in CHANGELOG.md and `benchmarks/engine_routing/`.)
 This was the **default** path when measured: Hera's auction-based optimal
 transport at its default 0.01 relative-error tolerance. Since 2026-10-05 the
 default is exact (the Rust core's network simplex); routed timings are in
-CHANGELOG.md and `benchmarks/engine_routing/`. The 2026-06 table measured the
+docs/DEVELOPMENT_HISTORY.md and `benchmarks/engine_routing/`. The 2026-06 table measured the
 old greedy matching, which was ~250x faster and answered a different question;
 that algorithm is still reachable through the explicitly named `*Greedy`
 methods.

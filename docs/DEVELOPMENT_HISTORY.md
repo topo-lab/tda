@@ -1,8 +1,13 @@
-# Changelog
+# Development history
 
-All notable changes and fixes to this project are documented in this file.
+The development record of `@topolab/tda-wasm` before its first public release.
+It is kept as the evidence record that SPEC.md, WASM_HONESTY.md and the
+benchmarks cite: what changed, why, and the measurements and oracles that
+checked it. The dates are development dates, not releases: no version below
+was published. Changes from the first public release on are in
+[CHANGELOG.md](../CHANGELOG.md).
 
-## [Unreleased]
+## After 0.2.0
 
 ### Changed: dependency updates (2026-10-24)
 
@@ -25,24 +30,6 @@ All notable changes and fixes to this project are documented in this file.
   against the package. A compiled module is typed `WebAssembly.Module` where
   the DOM lib declares it and `object` otherwise; numbers and other primitives
   are rejected (`load(42)` was accepted before). Runtime behaviour is unchanged.
-
-### Removed: Mapper (`mapper`, `@topolab/tda-wasm/mapper`) (2026-10-23)
-
-- **Mapper was removed.** The `./mapper` entry point (`mapper`, its `load`
-  re-export, `MAPPER_SCHEMA_ID` and the `topolab.mapper.v1` record types), the
-  module's `mapperFlat` binding and its Rust code are gone, with their tests,
-  fixtures, Python oracle cases, `npm run test:mapper` and their documents.
-  `import … from '@topolab/tda-wasm/mapper'` now fails with
-  `ERR_PACKAGE_PATH_NOT_EXPORTED`. Migration: docs/MIGRATION-0.3.md,
-  "Mapper removed".
-- `dist/tda.wasm` is 1,563,310 bytes (was 1,574,657).
-- The allocation-failure phase it set (22) is unused; the other phase numbers
-  are unchanged. The raw-binding error-class check now uses
-  `persistenceImageFlat`. The check that a capacity refusal above 4 GiB keeps
-  the high word of its size went too: no remaining call reaches such a
-  refusal from a small input.
-- `scripts/generate_python_oracles.py` no longer needs `kmapper`; it still
-  makes the same random draws, so the other fixtures regenerate unchanged.
 
 ### Release preparation (2026-10-21)
 
@@ -69,10 +56,8 @@ All notable changes and fixes to this project are documented in this file.
   crate compiled into the two wasm modules with its notice, and carries the
   MIT, Unicode-3.0, Apache-2.0 and LLVM-exception texts and libm's own
   licence file; libm is MIT, not "MIT OR Apache-2.0".
-- **Public outputs.** Mapper records no longer carry `provenance.milestone`
-  (an internal label); the Mapper oracle was re-recorded with the old
-  summaries kept under `before`. `capacityReference` no longer has a `report`
-  field. `functionId`, `phaseId`, `recoveryMilliseconds` and `inUseBytes` of
+- **Public outputs.** `capacityReference` no longer has a `report` field.
+  `functionId`, `phaseId`, `recoveryMilliseconds` and `inUseBytes` of
   `CapacityDetails` are documented as diagnostics.
 - **Test inputs.** The test inputs copied from CubicalRipser (GPL-3.0),
   giotto-tda (AGPL-3.0), HomCloud (GPL-3.0-or-later) and PHAT (LGPL-3.0) are
@@ -266,8 +251,8 @@ arithmetic (`exact_reference::check_regular_in`), and the monotonicity
 repair raises no exact value on any of the 1,700 recorded alpha inputs
 (179 before).
 
-Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
-after 0.3.0"):
+Behaviour changes (rows in the tables at the end of this file, "Results
+that changed after 0.3.0"):
 - On input in general position nothing changes: the recorded uniform,
   weighted, offset and scaled corpora give the same simplices, values and
   orders bit for bit, and the triangulations list the same cells in the
@@ -337,8 +322,8 @@ most 4 ulps there). `typical_values_are_within_an_ulp_or_so` requires a
 median of at most 1 ulp and a worst of at most 4 on uniform clouds and tori
 in 1D to 4D (measured: median 0, worst 2).
 
-Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
-after 0.3.0"):
+Behaviour changes (rows in the tables at the end of this file, "Results
+that changed after 0.3.0"):
 - Values change in their last bits on general input. On the benchmark tori
   and on uniform clouds the filtration orders and the pairs are unchanged;
   on lattices and near-cospherical points the old values put exact ties in
@@ -397,8 +382,8 @@ off by up to 1.1e-6 relatively on 10,000 uniform points and 3.0e-5 on
 2.9e-10 (33,010 ulps on lattices). Now: 37 and 55 ulps at most, 59
 weighted, 0 on lattices and on the k-fold survey.
 
-Behaviour changes (rows in `docs/MIGRATION-0.3.md`, "Results that changed
-after 0.3.0"):
+Behaviour changes (rows in the tables at the end of this file, "Results
+that changed after 0.3.0"):
 - Values change in their last bits on general input, more on near-flat,
   collinear or coplanar input. Diagrams of uniform clouds have the same
   pairs; on a 1e-6-thick sheet of 2,000 points the old values gave 3,903
@@ -839,7 +824,7 @@ About 10 s. `scripts/ci-local.sh` runs it on Node 24 and 22.
 ### Fixed: housekeeping after the switch to wasm-bindgen (2026-10-16)
 
 - **`node --test` is gone from the scripts.** `test:persistence`, `test:rips`,
-  `test:ellipsoid`, `test:ellipsoid-cech`, `test:mapper`, `test:ladder`,
+  `test:ellipsoid`, `test:ellipsoid-cech`, `test:ladder`,
   `coverage:ts`, `scripts/check_python_oracles.py` and the README's per-file
   commands run test files through `scripts/run_test_files.mjs`, which needed
   no new option: `c8` around the runner collects the children's coverage
@@ -1013,7 +998,7 @@ points in the plane a plane ("planar input produced no triangles
   absolute error of about 2 sqrt(r2) ulp(max |x|) in a squared radius r2);
   the Delaunay–Čech values are computed relative to a vertex.
 - `dist/tda.wasm` is 1,332,937 bytes (gzip -9 504,889), 995 more.
-- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+- Row added to the tables at the end of this file ("Results that changed after 0.3.0").
 
 ### Changed: the weighted alpha and Delaunay–Čech complexes are Rust from points to persistence (2026-10-15)
 
@@ -1074,7 +1059,7 @@ the Rust port that follows can be held to it bit for bit.
   refused all of these already, so only the module's own entry points see
   the change: eight module cases of the oracle are re-recorded with the
   reason (four complexes became refusals, four refusals changed text).
-- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+- Row added to the tables at the end of this file ("Results that changed after 0.3.0").
 
 ### Changed: the wing complex runs in the Rust core (2026-10-15)
 
@@ -1101,7 +1086,7 @@ the C++ linked, so a native build gives the module's bits too.
   large: wing_complex: the pair births of N points do not fit in memory (M
   kept so far); set maxEpsilon or use fewer points", where the C++ threw
   `std::bad_alloc` (an `Error` with that text); the module stays usable.
-  Migration row in `docs/MIGRATION-0.3.md`.
+  Migration row in the tables at the end of this file.
 - **Large clouds with a cutoff now build.** The C++ reserved room for every
   pair (n²/2 edges of 16 bytes) before computing any birth, whatever
   `maxEpsilon` was, so from about 16,000 points (calculated: n²/2 · 16 B
@@ -1110,7 +1095,7 @@ the C++ linked, so a native build gives the module's bits too.
   `maxEpsilon`, so such a cloud builds when the kept edges fit (more than
   2^25 of them is the flag builder's "input too large" refusal), at the cost
   of computing all n²/2 births first (minutes at that size). Migration row
-  in `docs/MIGRATION-0.3.md`.
+  in the tables at the end of this file.
 
 ### Changed: the ellipsoidal Čech complex runs in the Rust core (2026-10-15)
 
@@ -1387,7 +1372,7 @@ Geogram is left for the k-fold cover's exact predicates only.
   are flat in the input coordinates only: the wrapper centres and projects
   the points onto the plane it computes, which rounds them; on exact
   coordinates the triangulation produces none.
-- Row added to `docs/MIGRATION-0.3.md` ("Results that changed after 0.3.0").
+- Row added to the tables at the end of this file ("Results that changed after 0.3.0").
 - **Wasm size:** `dist/tda.wasm` 1,699,463 bytes (gzip -9 625,924), from
   1,700,171 (624,764) after the 3D change below: 708 bytes fewer, gzip -9
   1,160 more. Geogram is still compiled for the k-fold predicates (its
@@ -1420,8 +1405,8 @@ wrong on such input, not just irreproducible (noted while replacing Geogram).
 - **Planar input** (rank 2) kept the first copy inserted until the 2D
   triangulation moved to Rust (the entry above).
 - Changed results: only inputs with points at one position and different
-  weights (row added to `docs/MIGRATION-0.3.md`, "Results that changed after
-  0.3.0"). No recorded fixture changes: the oracle cases with such copies
+  weights (row added to the tables at the end of this file, "Results that
+  changed after 0.3.0"). No recorded fixture changes: the oracle cases with such copies
   were recorded as unstable, and are now stable.
 
 ### Changed: the 3D regular triangulation is Rust (2026-10-15)
@@ -1516,7 +1501,7 @@ message "vector". Now (`src/geom/box_filtration.hpp`):
 Every other input gives the same results as before, bit for bit
 (`test/box_oracle.test.mjs`: the 73 cases recorded before the change pass
 unchanged; 5 cases of these inputs added). Migration row in
-`docs/MIGRATION-0.3.md`.
+the tables at the end of this file.
 
 ### Added: a wasm-bindgen shadow of the module, tested in CI, not shipped (2026-10-15)
 
@@ -1596,8 +1581,8 @@ builder needs to reproduce it bit for bit.
   note. Same simplex counts per dimension and pair counts per dimension as
   recorded; the value bits moved. Every entry with supplied normals, and
   `wing_dim0`, is unchanged.
-- **Migration.** A row in `docs/MIGRATION-0.3.md` ("Behaviour changes after
-  0.3.0"). To keep a 0.3.0 result, pass its normals back in as an array
+- **Migration.** A row in the tables at the end of this file ("Behaviour
+  changes after 0.3.0"). To keep a 0.3.0 result, pass its normals back in as an array
   (`wings(...).flatMap((w) => w.normal)` from 0.3.0).
 
 
@@ -1653,37 +1638,6 @@ the native tests' oracle.
 - `THIRD_PARTY_LICENSES.md`: GUDHI's notice now applies to
   `rust/tda-core/src/geometry/sampling.rs`, the Rust port of the edited
   `choose_n_farthest_points`; the file carries the notice.
-
-### Changed: Mapper runs in the Rust core, and needs `load()` (2026-10-15)
-
-`mapper` (`@topolab/tda-wasm/mapper`) computes the lens range, the interval
-cover, the pull-back, the `threshold_components` clustering and the nerve in
-`rust/tda-core/src/mapper`, one call into the package's module. The
-TypeScript in `src/mapper/` checks the options, copies the lens values and
-writes the `topolab.mapper.v1` record.
-
-- **API change: `./mapper` needs the module.** Call `await load()` first;
-  `load` is now exported from `@topolab/tda-wasm/mapper` too (it is the
-  root's, the same module). Before it, `mapper` throws
-  `Error('@topolab/tda-wasm is not loaded: await load() first')`, before
-  looking at its arguments. Migration row in `docs/MIGRATION-0.3.md`.
-- **Records unchanged, bit for bit**, provenance included (`engine` stays
-  `"@topolab/tda-wasm"`, the package; no provenance field names the
-  implementation language, so none had to change). Evidence: an oracle
-  recorded from the TypeScript before the port (`test/mapper_oracle.test.mjs`:
-  152 records of clouds of 2 to 20,000 points, 38 refusals; every number
-  compared as IEEE bits) and a differential against the old pipeline, kept as
-  a test oracle in `test/fixtures/mapper_rust/reference.mjs`
-  (`test/mapper_differential.test.mjs`: 3,000 random inputs per run; 50,000
-  once, 49,742 records and 258 constant lenses, all equal).
-- **New refusal:** a cover of more than 2^32 − 1 intervals is an `Error`
-  ("input too large: …") instead of a failed allocation.
-- The clustering still tests every pair of a pull-back (O(m^2)); no
-  neighbour search was added.
-- The stage tests (`test/mapper_cover.test.mjs`, `test/mapper_nerve.test.mjs`)
-  now observe the stages through `mapper` (the internal `buildIntervalCover`,
-  `pullBack`, `lensRange`, `thresholdComponents`, `buildNerve` and
-  `squaredDistance` are gone).
 
 ### Changed: the `minPersistence` filter runs in the Rust core (2026-10-15)
 
@@ -2017,11 +1971,10 @@ the same order, with the same error texts, over every prime field up to
 
 The API of the 2026-10 review (rows s1–s5, g1–g14, u1–u4, t01–t26, l1–l4,
 m1–m2, p1–p5, approved 2026-10-10), with no aliases or deprecated names: every
-0.2 call has a row in [docs/MIGRATION-0.3.md](docs/MIGRATION-0.3.md) (old
-call, new call).
+0.2 call has a row in the migration table below (old call, new call).
 
 - **Package.** `@topolab/tda-wasm` 0.3.0, `"private": true` until the first
-  publish. Entry points `.`, `./mapper`, `./ladder`, `./tda.wasm`,
+  publish. Entry points `.`, `./ladder`, `./tda.wasm`,
   `./ladder.wasm` and `./package.json`; `./persistent_cohomology`,
   `./persistent_cohomology_types`, `./types` and `./dist/*` are gone, and
   every built file but the two binaries is private. The module is built as
@@ -2109,9 +2062,6 @@ call, new call).
   versioned 0.3.0, so `version()` is the package's), `{ dim, coeff }`,
   `ripsThinningLadder({ coords, d }, { keep, edgeLengths, maxSimplexDim })`,
   `intervalName`; the engine's "invalid input" is a `RangeError`.
-- **`./mapper`:** `mapper({ coords, d }, options)` and `MAPPER_SCHEMA_ID`;
-  the pipeline steps are internal. Records name the engine
-  `@topolab/tda-wasm`.
 - **Coupled alpha:** `coupledAlphaComplex(points, { colors,
   maxSquaredRadius, maxSimplexDim })`. There is no `coupledAlphaPersistence`:
   the whole complex has the diagram of `alphaPersistence` of all the points,
@@ -2311,16 +2261,6 @@ index and snake_case fields; `ambientDim` for volume-optimal cycles;
 `ripsThinningLadder`, `intervalApproximation`, `connectedPersistenceDiagram`,
 `decomposeCL4`, `courseRank`, `cl4Catalogue`, `clnCatalogue` and
 `flattenLadderFiltration` keep their names.
-
-##### `@topolab/tda-wasm/mapper`
-
-| 0.2 | 0.3 |
-|---|---|
-| `computeMapper(points, dimension, options)` (root or `tda-wasm/mapper`) | `mapper({ coords, d }, options)` from `@topolab/tda-wasm/mapper` only |
-| `buildIntervalCover`, `buildNerve`, `evaluateLens`, `lensRange`, `makeClusterer`, `pullBack`, `squaredDistance`, `thresholdComponents`, `validateCoverOptions`, `MAPPER_ENGINE`, `MAPPER_MILESTONE`, `MAPPER_NOTES` | internal |
-| `MAPPER_SCHEMA_ID` and the record types | unchanged |
-| `provenance.engine: "tda-wasm"` in a record | `"@topolab/tda-wasm"` |
-| `Error` for every refusal | `TypeError` / `RangeError` naming the option (`cover.intervals`, `filter.axis`, `cluster.epsilon`, …) |
 
 ### Fixed: Geogram calls with a global `module` binding (2026-10-10)
 
@@ -2642,7 +2582,7 @@ the coefficient-field limit 46337 and the messages of `Field_Zp`, and Rips
 distances in GUDHI's operand order.
 
 **What the package contains.** `dist/` (`persistent_cohomology.wasm` and its
-loader, the compiled wrapper, types and Mapper, `build_info.json`, the separate
+loader, the compiled wrapper and types, `build_info.json`, the separate
 ladder engine `dist/ladder/`), `src/` (the TypeScript sources,
 `src/persistent_cohomology.cpp` and `src/geom/`, which include only the C++
 standard library, emscripten's `bind.h` / `val.h`, each other and Geogram),
@@ -4121,34 +4061,6 @@ Pre-production audit of 2026-09-26; each item is pinned by
   against Z/2 Betti numbers computed without persistence code, the insert-only
   case against `computePersistence`, and boundary-order independence; a second
   backend plugs into its `BACKENDS` list. No backend was changed.
-- **Mapper instrument M1 + M2: `computeMapper` and the `topolab.mapper.v1`
-  record**. Pure TypeScript under `src/mapper/` (no WASM, no link into
-  `src/geom`; importable from the package root or as `tda-wasm/mapper`).
-  Scalar lens (`coordinate` axis or a caller-supplied `user` channel), a
-  one-dimensional cover of the lens range by N closed intervals with overlap
-  fraction g in [0, 1) under a stated endpoint rule
-  (`l = L / (1 + (N-1)(1-g))`, `hi_i = lo_{i+1} + g l`, last endpoint pinned
-  to the range maximum), closed-interval pull-back, a named and replaceable
-  clustering step (`threshold_components`: connected components of the
-  epsilon graph, epsilon supplied, no default), and the nerve's 1-skeleton
-  with deterministic node ids, sorted edges and shared-point weights. Two
-  runs are byte-identical. Validation in the wrapper's style. 25 Node tests
-  on hand-built toys (line to path, circle with height lens to one cycle,
-  separated grids to two components, a point in an overlap joins its
-  clusters, overlap 0 shares endpoints exactly) plus a seeded two-circles
-  fixture (`test/fixtures/mapper/`, generator committed) pinned to two
-  disjoint cycles, 24 nodes and 24 edges. Decisions the M0 sketch left open
-  are recorded in `docs/MAPPER_RECORD.md`. Mapper is not persistent
-  homology and the nerve depends on the cover and the clusterer; see
-  `WASM_HONESTY.md`.
-
-- **Mapper instrument M0 (SPEC + schema only)**: product framing and
-  clean-room algorithm outline in `docs/MAPPER_INSTRUMENT.md` (Singh et al.;
-  cubical cover; trivial + one clusterer later; MIT path under `src/mapper`;
-  no KeplerMapper/tda-mapper code); standalone `topolab.mapper.v1` record
-  shape in `docs/MAPPER_RECORD.md` plus types sketch `src/mapper/types.ts`;
-  `src/mapper/README.md` pointer. No compute, WASM, or Explorer UI yet
-  (M1/M2).
 
 - **Volume-optimal cycles report the diagram, not every merge**: a merge whose
   (n-1)-face and absorbed n-cell share a filtration value is a zero-persistence
@@ -4658,7 +4570,7 @@ Pre-production audit of 2026-09-26; each item is pinned by
   fallback `dot_3d_exact()` is correct). `src/geom/kfold_cover.hpp` computes
   that sign itself, with an exact fallback.
 
-## [0.2.0] - 2026-08-28 (version set; not tagged, released or published)
+## 0.2.0 (2026-08-28; version set, not tagged, released or published)
 
 Minor bump: the license change is a breaking change for consumers who relied on
 the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
@@ -4866,7 +4778,7 @@ the GPL terms, and pre-1.0 the repo's convention is a minor bump for that.
   to v7 and `mymindstorm/setup-emsdk` to v16, off the deprecated Node 20
   action runtime.
 
-## [0.1.0] - 2026-07-07
+## 0.1.0 (2026-07-07; not published)
 
 ### 2026-06-12
 
@@ -5077,3 +4989,52 @@ The following issues were identified but not automatically fixed:
 - Invalid shebang (would confuse users)
 - Missing type declarations (would cause type errors)
 - Incomplete package.json scripts (reduced developer efficiency)
+
+## Results that changed during development
+
+The two tables of the internal 0.3 migration notes that list results which
+changed after the internal 0.3.0 API (2026-10-10). The entries above that
+point to "the tables at the end of this file" refer to these rows.
+
+### Results that changed after 0.3.0
+
+Same calls, different results, where the old result was wrong or not a
+function of the input. Each change has its entry above, with its evidence.
+
+| Input | Before | Now |
+|---|---|---|
+| `alphaComplex`, `alphaPersistence`, `delaunayCechComplex`, `cechPersistence` on lattices, cospherical or cocircular points (2026-10-17) | ties broken by the rounding of the coordinates centred on a rounded centroid and of the lifted heights (on the alpha path also by the input index): a triangulation regular for slightly different sites, on near-cospherical input not the Delaunay triangulation of the input (the alpha sweep needed the monotonicity repair on 179 of the 1,700 recorded inputs) | the regular triangulation of the input in exact arithmetic, ties broken by a consistent perturbation; on the alpha path CGAL's rule, so the complex is GUDHI's exact alpha complex simplex for simplex. Values and pairs change where the old triangulation was not the input's (the recorded GUDHI cohomology pairs are unchanged) |
+| `alphaComplex`, `alphaPersistence`, `delaunayCechComplex`, `cechPersistence` on nearly flat points that are not exactly flat: planes and lines with decimal coefficients, sheets thinner than about 1e-11 of the extent (2026-10-17) | flattened by the affine rank's tolerance and built in 2D or 1D on rounded projections | built at the exact rank (3D or 2D), as GUDHI's exact alpha complex: alpha adds simplices at very large values, Delaunay–Čech at their enclosing radii; far slower (87 times the instructions on 20,000 points of a decimal plane); `flatTolerance: 1e-11` flattens as before (the same decisions, not the same values: the exact complex of the projected points, with `flattened`) |
+| `kFoldCoverComplex`, `kFoldCoverPersistence`: large finite radii (2026-10-17) | squared radii above four times the bounding-box diagonal squared became Infinity | retain finite radii within 2^-44; `squaredRadiusBound` is informational and `clampedCells` counts only non-finite cells |
+| `kFoldCoverComplex`, `kFoldCoverPersistence` on near-degenerate clouds (2026-10-17, fixes #77) | rounded input translation and rounded level sites could silently change the mosaic | exact translations and subset lifts; corrected mosaics and some different diagnostics/refusal texts; near-spheres can succeed without exact enumeration; radius accuracy remains 2^-44 |
+| `kFoldCoverComplex`, `kFoldCoverPersistence` on degenerate clouds (lattices, jittered lattices, near-spheres) (2026-10-17) | level triangulations regular for rounded lifted sites | exact ones: other redundant-site counts and refusal texts, more lattice builds answered (597 instead of 562 on the exact reference's survey), the exact enumeration's mosaic on the recorded jittered FCC and near-spherical clouds |
+| The triangulation entry points with weights spanning more than the double range, coordinates near the largest double, or exact lifted tests whose expansion products could underflow (2026-10-17) | a `RangeError` "input outside the range of the exact predicates" (the lift took `max w - w`, and the centring could overflow) | built (integers decide where expansions could underflow); a new `RangeError` for weights whose bits reach below 2^-1074 once scaled with the coordinates |
+| `cechComplex` (points in dimension 1 to 4), `cechPersistence`, `delaunayCechComplex`: every value (2026-10-17) | the C++ rule's radii: containment with a relative slack of 1e-10 and an elimination that dropped points at a relative pivot of 1e-12 (acute needle triangles 8,192 ulps off, a tetrahedron at 1e12 off by 1.5e-8); within a few ulps on general input | within 2^-44 of the exact smallest enclosing ball's radius (its nearest double outside [2^-1021, 2^1023)): last bits change on general input, orders and diagrams on lattices and near-cospherical points (CHANGELOG "Čech and Delaunay–Čech values have a stated accuracy") |
+| `cechComplex`, `cechPersistence`, `delaunayCechComplex` with differences beyond about 2^±511 (squared lengths outside the double range) (2026-10-17) | radii of 0 (small scales: the full Čech complex kept every simplex within its dimension cap) or `+Infinity` (large: it kept only the vertices); NaN radii dropped simplices or made `delaunayCechComplex` refuse with a `RangeError` "delaunay_cech: an enclosing-ball radius is NaN ..." | the nearest double of each radius; no value is NaN and that refusal is gone |
+| `alphaComplex`, `alphaPersistence`, `kFoldCoverComplex`, `kFoldCoverPersistence`: every value (2026-10-17) | the radii of an elimination on the Gram system: off by up to 1.1e-6 relatively on 10,000 uniform points and 3.0e-5 on 100,000 (near-flat tetrahedra of the hull), more on near-flat input; k-fold radii up to 2.9e-10 | within 2^-44 relatively of the exact value (the nearest double outside the normal range): last bits change everywhere, orders at a cutoff and diagrams on near-flat input and on lattices (CHANGELOG "alpha and k-fold values have a stated accuracy") |
+| `alphaComplex`, `alphaPersistence` with weights or coordinates whose squared radii leave the double range (one weight near 2^1022 or 1e200 on a small cloud; coordinates near 1e154) (2026-10-17) | a `RangeError` "weighted alpha complex: N filtration value(s) are NaN ..." | the complex, its values the nearest doubles of the exact ones: `+Infinity` or `-Infinity` beyond the range. No value is NaN. Code that caught the `RangeError` to detect such input can test for infinite values instead |
+| `alphaComplex`, `alphaPersistence` on exactly coplanar input with three or more collinear points on the border of the hull (2026-10-17) | zero-area triangles and their long edges, at `+Infinity` (before the accuracy contract, at finite values from a sphere the middle point is not on) | left out: they are not in the alpha complex (GUDHI's exact alpha complex does not list them either); counts per dimension fall by those simplices |
+| `alphaComplex`, `alphaPersistence`, `kFoldCoverComplex`, `kFoldCoverPersistence` with values below 2^-1021 or above 2^1023 (2026-10-17) | the k-fold radius rounded in the scaled cloud's units and again when scaled back (an edge of (1/2 + 2^-56) 2^-1074 came out as 0) | the nearest double of the exact value, rounded once (Number.MIN_VALUE for that edge) |
+| `kFoldCoverComplex`, `kFoldCoverPersistence` on clouds far from unit scale (below about 1e-150 or above about 1e150; 2026-10-16) | a refusal as rank 0 or rank 1, another complex (1e-160), cells at `+Infinity` below the bound (1e153), and `diagnostics.exactSignFallbacks` counts that depended on the scale | the complex of the cloud at unit scale with every value times the scale squared, rounded once; the diagnostics of the unit-scale cloud |
+| `alphaComplex`, `alphaPersistence` (3D input) with two or more points at one position and different weights (2026-10-15) | the copy Geogram's randomized order inserted first was the vertex, whatever its weight: a wrong regular triangulation, and a different one between calls | the heaviest copy is the vertex and the others are hidden, as in CGAL and GUDHI; equal weights keep the smallest index (GUDHI keeps the last) |
+| `alphaComplex`, `alphaPersistence` on coplanar input, `delaunayCechComplex`, `cechPersistence` on 2D or coplanar input, with four or more cocircular points (2026-10-15) | Geogram's 2D tie rule, not a consistent perturbation: one of the valid triangulations, which on the alpha path changed between calls | the triangulation the consistent rule picks, the same on every call; it can list other triangles than before; on the 13 inputs checked, the same counts and the same diagram bit for bit |
+| `alphaComplex`, `alphaPersistence` on coplanar input with points at one position and different weights (2026-10-15) | the first copy inserted was the vertex | the heaviest copy is the vertex, as in 3D |
+| `alphaComplex`, `delaunayCechComplex`, `cechPersistence` with coordinates beyond about 2^512 or below 2^-537 in magnitude (2026-10-16) | the affine rank came from squared norms that overflowed or underflowed: a 3D cloud was taken for a line or a point | the rank of the cloud at unit scale |
+| `alphaComplex`, `delaunayCechComplex`, `cechPersistence`, the k-fold cover with coordinates whose centring overflows; the k-fold cover with a coordinate whose lowest set bit lies more than 2^177 below the largest magnitude, or with centred coordinates from 2^1021 (2026-10-16) | a complex of hidden sites, or a k-fold cover computed without a guarantee of exact signs | a `RangeError`: "input outside the range of the exact predicates: …" |
+| `alphaComplex`, `alphaPersistence`, `delaunayCechComplex`, `cechPersistence` (dimension 1–3) on a few points far from the origin (about 1e7 and beyond, extent near 1) (2026-10-16) | the rounded centroid made the affine rank too high: an `Error` "full-rank input produced no tetrahedra (unexpected)" or "planar input produced no triangles (unexpected)", or two points without their edge | the complex of the points at their exact rank |
+| `alphaComplex`, `alphaPersistence` on collinear input with two or more points equal in position and weight (2026-10-15) | the copy `std::sort` (not stable) happened to put first was the vertex | the smallest index is the vertex, as on the 2D and 3D paths; values can differ in the last bits (a power sphere is computed from the simplex's lowest-numbered vertex) |
+| `alphaComplex`, `delaunayCechComplex`, `cechPersistence`, the k-fold cover (3D input) with coordinates beyond about 1e80 or below 1e-80 in magnitude (2026-10-15) | Geogram's exact arithmetic overflowed or underflowed: points left out of the triangulation, or an error "full-rank input produced no tetrahedra (unexpected)" | the triangulation of the same cloud at unit scale (the sites are scaled by a power of two first) |
+| `kFoldCoverComplex`, `kFoldCoverPersistence` at k >= 2 on exactly degenerate input (five or more cospherical points, four coplanar ones) and on clouds near the bottom of the double range (2026-10-16) | on some of it, a complex that is not the order-k mosaic (holes, overlaps, flat tetrahedra, wrong values, spurious homology) | the exact enumeration decides: the order-k mosaic, or the refusal for exactly cospherical points |
+| `kFoldCoverComplex`, `kFoldCoverPersistence` with three or more copies of one point (2026-10-15) | the refusal named two of the copies, which two depending on the C++ sort | it names the two smallest indices of the first repeated position (lexicographically by coordinates) |
+
+### Behaviour changes after 0.3.0
+
+Same calls, different results. Each row names the change; its entry is above.
+
+| Function | 0.3.0 | Now |
+|---|---|---|
+| `wings`, `wingComplex`, `wingPersistence` with `normals: k` | the k nearest neighbours of a point among tied distances, and the order of the fit's sums, were left to the C++ library (`std::nth_element`) | the k smallest (squared distance, index) pairs, ascending: lower indices win ties. Normals on clouds with tied neighbour distances can differ from 0.3.0, flips included; elsewhere the last bits can move. Pass 0.3.0's `wings(...).flatMap((w) => w.normal)` as `normals` to rebuild a 0.3.0 complex (2026-10-15) |
+| `boxFiltration`, `boxFiltrationPersistence` with a step count m (extent over `stepSize`, plus one) past 2^31 − 1, or boxes past 2^28 − 1 doubles | `numSteps: -2147483648` and no edges, `maxSteps` ignored; or `Error('vector')` | `maxSteps` caps m first; an uncapped m past 2^31 − 1 is a `RangeError` ("step size too small"); too many boxes an `Error` naming the count (2026-10-15) |
+| `boxFiltration`, `boxFiltrationPersistence` whose boxes (up to 2^28 − 1 doubles) cannot be allocated | `Error('std::bad_alloc')` | `Error` "box_filtration: the boxes of N points at S steps do not fit in memory; raise the step size or cap the steps" (2026-10-16) |
+| `wingComplex`, `wingPersistence` when the pair births do not fit in memory | `Error('std::bad_alloc')` | `Error` "input too large: wing_complex: the pair births of N points do not fit in memory (M kept so far); set maxEpsilon or use fewer points" (2026-10-16) |
+| `wingComplex`, `wingPersistence` with about 16,000 points or more (n²/2 · 16 B past 2 GiB) | `Error('std::bad_alloc')` whatever `maxEpsilon` was | built when the edges kept by `maxEpsilon` fit; otherwise the flag builder's "input too large" `Error` (more than 2^25 edges) or the out-of-memory `Error` above (2026-10-16) |

@@ -113,8 +113,9 @@ versions `ci.yml` pins. Its header lists them.
 - **No local paths.** Tracked files must not contain a home or temporary
   directory (`test/no_local_paths.test.mjs` checks); scripts take environment
   variables, and benchmark results record paths relative to the checkout.
-- **CHANGELOG.** Add an entry under `[Unreleased]` for every user-visible
-  change.
+- **CHANGELOG.** Add an entry under `[Unreleased]` in CHANGELOG.md for every
+  user-visible change. `docs/DEVELOPMENT_HISTORY.md` is the record from before
+  the first public release; it is cited as evidence and gets no new entries.
 
 By contributing you agree that your contribution is licensed under the
 [MIT License](LICENSE).
