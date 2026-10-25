@@ -116,8 +116,6 @@ unlicensed and was not built — see below.
   dispatch-only CI job that builds the external rhomboidtiling oracle still
   installs it, outside the package. **Eigen** (MPL-2.0) was on the include
   path without any header being included; it is no longer looked for.
-- This package is independent of the GUDHI project and is not affiliated with
-  or endorsed by the GUDHI team.
 
 GUDHI 3.11.0 `LICENSE`, reproduced in full (it applies to the port in
 `rust/tda-core/src/geometry/sampling.rs`, whose source header carries

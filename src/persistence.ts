@@ -676,8 +676,8 @@ function cyclesOf(out: Float64Array, dim: number): VolumeOptimalCycles {
 
 /**
  * Experimental: volume-optimal cycles of `H_dim`, by the merge-tree /
- * Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5;
- * clean-room, no HomCloud code). Meaningful for triangulations of convex
+ * Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5).
+ * Meaningful for triangulations of convex
  * domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of
  * that one finite pair (or the pair echoed with `found[0] === 0`); without,
  * every finite pair's (longer than `minPersistence`), sorted by birth then

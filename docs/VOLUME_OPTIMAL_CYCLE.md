@@ -1,6 +1,6 @@
 # Volume-optimal cycles (experimental MVP)
 
-Clean-room inverse persistent homology for **volume-optimal cycles**, following
+Inverse persistent homology for **volume-optimal cycles**, following
 the mathematics in:
 
 - Ippei Obayashi, *Volume Optimal Cycle: Tightest representative cycle of a
@@ -12,14 +12,11 @@ the mathematics in:
   (2023), [arXiv:2109.11711](https://arxiv.org/abs/2109.11711) — **not
   implemented** in this MVP (API mention / stub only).
 
-## MIT clean-room statement
+## Sources
 
-**HomCloud is GPL-3.0-or-later.** This work does **not** copy, translate, open,
-or port any HomCloud source. The implementation was written from the published
-paper (definitions, Algorithm 3 / Theorem 9, Alexander-duality argument) and
-from this repository’s existing MIT-licensed geometry / WASM style. Solver
-dependencies are MIT-safe only (in-house merge-tree; no Clp, PuLP, or other
-GPL LP solvers).
+The implementation follows the paper (definitions, Algorithm 3, Theorem 9 and
+the Alexander-duality argument) and uses its own merge tree; it calls no LP
+solver.
 
 ## What a volume-optimal cycle is
 
