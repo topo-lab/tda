@@ -35,13 +35,13 @@ const ROOT_VALUES = [
 ];
 const ROOT_TYPES = [
   'AlphaComplexOptions', 'AlphaPersistence', 'AlphaPersistenceOptions', 'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
-  'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions',
+  'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions', 'CapacityDetails', 'CapacityError',
   'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'CoupledAlphaComplexOptions', 'CubicalComplex',
   'CubicalPersistenceOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FlattenableComplex', 'Flattened', 'Grid', 'ImageBounds', 'InsertOp',
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
-  'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
+  'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
   'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
   'RipsRepresentative', 'RipsRepresentatives', 'Scale', 'Simplex', 'Vec', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
@@ -56,15 +56,8 @@ const LADDER_TYPES = [
   'CpdRecordV1', 'FlatLadderFiltration', 'IntervalApproximation', 'LadderFiltration', 'LadderInterval', 'LadderOptions',
   'LoadSource', 'PointCloud', 'RipsThinningOptions'
 ];
-const MAPPER_VALUES = ['MAPPER_SCHEMA_ID', 'load', 'mapper'];
 const EXPERIMENTAL_VALUES = ['prepareComplex'];
 const EXPERIMENTAL_TYPES = ['PreparedComplex'];
-const MAPPER_TYPES = [
-  'MapperCluster', 'MapperClusterOptions', 'MapperCoordinateFilter', 'MapperCover', 'MapperCoverOptions', 'MapperCoverSet',
-  'MapperEdge', 'MapperFilterOptions', 'MapperLens', 'MapperNerveSummary', 'MapperNode', 'MapperOptions', 'MapperProvenance',
-  'MapperProvenanceOptions', 'MapperRecordV1', 'MapperSchemaId', 'MapperThresholdComponentsCluster', 'MapperUserFilter',
-  'PointCloud'
-];
 
 /** Every name a declaration file exports (values and types), via the TypeScript checker. */
 function declared(file) {
@@ -76,11 +69,11 @@ function declared(file) {
 
 const sorted = (list) => [...list].sort();
 
-test('package.json: @topolab/tda-wasm 0.3.0, private, exports ., ./mapper, ./ladder, ./experimental, the two binaries and ./package.json', () => {
+test('package.json: @topolab/tda-wasm 0.3.0, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
   assert.equal(manifest.name, '@topolab/tda-wasm');
   assert.equal(manifest.version, '0.3.0');
   assert.equal(manifest.private, true);
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './experimental', './ladder', './ladder.wasm', './mapper', './package.json', './tda.wasm']);
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './experimental', './ladder', './ladder.wasm', './package.json', './tda.wasm']);
   assert.equal(manifest.exports['./tda.wasm'], './dist/tda.wasm');
   assert.equal(manifest.exports['./ladder.wasm'], './dist/ladder/tda_ladder_bg.wasm');
 });
@@ -98,14 +91,6 @@ test('./ladder exports the documented values and types', async () => {
   assert.deepEqual(declared(`${PKG}dist/ladder.d.ts`), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
 });
 
-test('./mapper exports mapper, load, MAPPER_SCHEMA_ID and the record types, nothing else', async () => {
-  const mapper = await import('@topolab/tda-wasm/mapper');
-  assert.deepEqual(Object.keys(mapper).sort(), sorted(MAPPER_VALUES));
-  assert.equal(mapper.load, (await import('@topolab/tda-wasm')).load, './mapper loads the root module');
-  assert.equal(mapper.MAPPER_SCHEMA_ID, 'topolab.mapper.v1');
-  assert.deepEqual(declared(`${PKG}dist/mapper/index.d.ts`), sorted([...MAPPER_VALUES, ...MAPPER_TYPES]));
-});
-
 test('./experimental exports prepareComplex and its handle type only; the root does not', async () => {
   const experimental = await import('@topolab/tda-wasm/experimental');
   assert.deepEqual(Object.keys(experimental).sort(), sorted(EXPERIMENTAL_VALUES));
@@ -119,7 +104,7 @@ test('./experimental exports prepareComplex and its handle type only; the root d
 test('no 0.2 name survives as an alias', async () => {
   const root = await import('@topolab/tda-wasm');
   for (const old of [
-    'GudhiPersistentCohomology', 'GudhiAlphaComplex', 'getDefaultInstance', 'computeMapper', 'ComplexHandle',
+    'GudhiPersistentCohomology', 'GudhiAlphaComplex', 'getDefaultInstance', 'ComplexHandle',
     'createInsertOp', 'createRemoveOp', 'lifetime', 'flatComplexStats', 'simplexVertices', 'handleFinalizerStats'
   ]) {
     assert.equal(old in root, false, old);
@@ -152,7 +137,6 @@ test("the README's API reference lists every export of each entry point, and not
   };
   assert.deepEqual(section('@topolab/tda-wasm'), sorted([...ROOT_VALUES, ...ROOT_TYPES]));
   assert.deepEqual(section('@topolab/tda-wasm/ladder'), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
-  assert.deepEqual(section('@topolab/tda-wasm/mapper'), sorted([...MAPPER_VALUES, ...MAPPER_TYPES]));
   assert.deepEqual(section('@topolab/tda-wasm/experimental'), sorted([...EXPERIMENTAL_VALUES, ...EXPERIMENTAL_TYPES]));
 });
 

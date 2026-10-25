@@ -20,6 +20,7 @@ import type { PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
 import { diagramOf } from './diagram_of.js';
 import type { ComplexLike, Diagram, DistanceMatrix, Grid, Scale } from './types.js';
+import type { CapacityError, CapacityDetails } from './memory.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
@@ -28,6 +29,29 @@ const SCALES: readonly Scale[] = ['edgeLength', 'radius', 'squaredRadius', 'squa
 
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
+// The object form already holds an operation object and often a boundary
+// array per record. Limit its additional packed copy to a conservative 1 GiB.
+// PackedZigzag accepts the same records without this second JS structure.
+const ZIGZAG_OBJECT_CONVERSION_BUDGET = 1_073_741_824;
+
+function refuseZigzagObjectConversion(operations: number): never {
+  const status = module().__oom_status();
+  const memoryBytes = status.memory.buffer.byteLength;
+  const declaredMaxBytes = status.limitBytes as number;
+  const requestedBytes = operations * 5 * Float64Array.BYTES_PER_ELEMENT;
+  const details: CapacityDetails = {
+    function: 'zigzagPersistence', phase: 'input-conversion', requestedBytes,
+    inUseBytes: null, memoryBytes, committedBytes: memoryBytes,
+    limitBytes: ZIGZAG_OBJECT_CONVERSION_BUDGET, declaredMaxBytes,
+    allocationLimitBytes: Math.min(declaredMaxBytes, 2_147_483_647),
+    hostConversionBudgetBytes: ZIGZAG_OBJECT_CONVERSION_BUDGET,
+    input: { operations }, parameters: {},
+    estimateMethod: 'The request is a lower bound of five Float64 fields per operation. Boundaries add fields. The 1 GiB conversion budget is a conservative policy, not a measured JavaScript heap ceiling or a whole-input fit estimate.'
+  };
+  const error = new RangeError(`zigzagPersistence: input too large while building JavaScript records; at least ${requestedBytes} bytes requested by ${operations} operations, above the ${ZIGZAG_OBJECT_CONVERSION_BUDGET} byte object-conversion budget. Pass packed Float64Array records to avoid the extra copy.`) as CapacityError;
+  Object.assign(error, { code: 'TOO_LARGE', details });
+  throw error;
+}
 
 /**
  * A complex argument as the typed arrays the engine reads: typed arrays of
@@ -433,6 +457,17 @@ export function removeOp(cell: number, value?: number): RemoveOp {
   return value === undefined ? { type: 'remove', cell } : { type: 'remove', cell, value };
 }
 
+/** Packed zigzag operations, without one JavaScript object per operation.
+ * Each record is `[kind, cell, dim, value, boundaryLength, ...boundary]`.
+ * `kind` is 0 for insertion, 1 for removal; removals use dim=0 and no boundary.
+ * Set withValues when the value column supplies the monotone operation values.
+ * The engine validates the same cell-complex and value rules as object input.
+ */
+export interface PackedZigzag {
+  records: Float64Array;
+  withValues?: boolean;
+}
+
 /** Options of {@link zigzagPersistence}. */
 export interface ZigzagPersistenceOptions {
   /**
@@ -490,14 +525,17 @@ export interface ZigzagPersistence {
  * non-decreasing or all non-increasing) and not NaN; either every operation
  * has a value or none has.
  */
-export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptions): ZigzagPersistence {
+export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagPersistenceOptions): ZigzagPersistence {
   module();
   const o = options<ZigzagPersistenceOptions>(opts, 'opts');
-  if (!Array.isArray(ops)) throw new TypeError(`ops must be an array of operations, got ${kind(ops)}`);
+  let top = -1;
+  let records: Float64Array;
+  let withValues: boolean;
+  if (Array.isArray(ops)) {
+  if (ops.length * 5 * Float64Array.BYTES_PER_ELEMENT > ZIGZAG_OBJECT_CONVERSION_BUDGET) refuseZigzagObjectConversion(ops.length);
   if (ops.length === 0) throw new RangeError('ops must hold at least one operation');
   let length = 0;
   let valued = 0;
-  let top = -1;
   ops.forEach((op, i) => {
     if (op === null || typeof op !== 'object') throw new TypeError(`ops[${i}] must be an operation, got ${kind(op)}`);
     // Build parameter paths only on refusal, preserving the existing checks
@@ -525,7 +563,7 @@ export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptio
     const missing = ops.findIndex((op) => op.value === undefined);
     throw new RangeError(`ops[${missing}].value is missing: give every operation a value, or none`);
   }
-  const records = new Float64Array(length);
+  records = new Float64Array(length);
   let at = 0;
   for (const op of ops) {
     records[at++] = op.type === 'insert' ? 0 : 1;
@@ -536,7 +574,25 @@ export function zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptio
     records[at++] = boundary.length;
     for (const id of boundary) records[at++] = id;
   }
-  const withValues = valued === ops.length;
+  withValues = valued === ops.length;
+  } else {
+    if (ops === null || typeof ops !== 'object' || !(ops.records instanceof Float64Array)) {
+      throw new TypeError(`ops must be an array of operations, got ${kind(ops)}`);
+    }
+    if (ops.withValues !== undefined && typeof ops.withValues !== 'boolean') throw new TypeError('withValues must be a boolean');
+    records = ops.records;
+    withValues = ops.withValues ?? false;
+    // Discover the output's dimensions in constant heap space. The engine
+    // checks the record contents and operation semantics; reject incomplete
+    // headers/counts here so this scan never skips outside the typed array.
+    for (let at = 0; at < records.length;) {
+      if (records.length - at < 5) throw new RangeError('truncated zigzag record header');
+      const count = records[at + 4]!;
+      if (!Number.isSafeInteger(count) || count < 0 || count > records.length - at - 5) throw new RangeError('invalid zigzag boundary length');
+      if (records[at] === 0) top = Math.max(top, records[at + 2]!);
+      at += 5 + count;
+    }
+  }
   const minPersistence = checkMinPersistence(o.minPersistence);
   return call((m) => {
     const raw = m.zigzagPersistenceFlat(records, withValues);
@@ -620,8 +676,8 @@ function cyclesOf(out: Float64Array, dim: number): VolumeOptimalCycles {
 
 /**
  * Experimental: volume-optimal cycles of `H_dim`, by the merge-tree /
- * Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5;
- * clean-room, no HomCloud code). Meaningful for triangulations of convex
+ * Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5).
+ * Meaningful for triangulations of convex
  * domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of
  * that one finite pair (or the pair echoed with `found[0] === 0`); without,
  * every finite pair's (longer than `minPersistence`), sorted by birth then

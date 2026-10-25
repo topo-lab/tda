@@ -252,6 +252,8 @@ pub fn approximate(
 
 /// The source-sink interval approximation of an explicit module (dense).
 pub fn approximate_module(m: &Module, field: Field) -> Approximation {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(21);
     Approximation::from_compressed(m.n(), ss_compressed_from_module(m, field))
 }
 

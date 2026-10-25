@@ -455,6 +455,8 @@ pub fn decompose(lf: &LadderFiltration, q: u8, field: Field) -> Result<Decomposi
 /// The decomposition of an explicit CL(n) module, `n ≤ 4`, with course ranks
 /// by dense linear algebra (on its extension by zero when `n < 4`).
 pub fn decompose_module(m: &Module, field: Field) -> Result<Decomposition, LadderError> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(21);
     let n = m.n();
     if n > N {
         return Err(LadderError::invalid(

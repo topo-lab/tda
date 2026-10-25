@@ -172,8 +172,8 @@ impl Bulk {
         let f = &self.filtration;
         let mut out = FlatSimplices {
             vertices: Vec::new(),
-            offsets: Vec::with_capacity(n + 1),
-            values: Vec::with_capacity(n),
+            offsets: memory_phase::capacity_vec!(n + 1, (n) as u64 + 1u64),
+            values: memory_phase::capacity_vec!(n, (n) as u64),
         };
         let total: usize = self
             .order
@@ -181,7 +181,7 @@ impl Bulk {
             .iter()
             .map(|&id| self.order.locate(id).0 + 1)
             .sum();
-        out.vertices.reserve(total);
+        memory_phase::capacity_reserve!(out.vertices, total, (total) as u64, reserve);
         out.offsets.push(0);
         for &id in &self.order.order {
             let (d, i) = self.order.locate(id);
@@ -212,12 +212,11 @@ struct RankedView<'a> {
 
 impl<'a> RankedView<'a> {
     fn new(bulk: &'a Bulk) -> Self {
-        let dims = bulk
+        let dims = memory_phase::capacity_collect!(bulk.order.order.iter().map(|&id| bulk
             .order
-            .order
-            .iter()
-            .map(|&id| bulk.order.locate(id).0 as u8)
-            .collect();
+            .locate(id)
+            .0
+            as u8));
         RankedView { bulk, dims }
     }
 }
@@ -243,7 +242,7 @@ impl FilteredCells for RankedView<'_> {
         let o = &self.bulk.order;
         let (d, i) = o.locate(o.order[k as usize]);
         let m = if d > 0 { d + 1 } else { 0 };
-        buf.resize(m, 0);
+        memory_phase::capacity_resize!(buf, m, (m) as u64, 0);
         if d > 0 {
             let row = &self.bulk.filtration.facets[d][i * m..(i + 1) * m];
             let below = o.base[d - 1] as usize;
@@ -401,7 +400,7 @@ pub fn delaunay_cech_bulk_flat(
     }
     let dim = dimension as usize;
     let n = points.len() / dim;
-    let mut coords = vec![0.0f64; 4 * n];
+    let mut coords = memory_phase::capacity_repeat!(0.0f64, 4 * n, 4u64 * (n) as u64);
     for i in 0..n {
         coords[4 * i..4 * i + dim].copy_from_slice(&points[i * dim..(i + 1) * dim]);
     }

@@ -81,16 +81,16 @@ test('load() reads tda.wasm next to the code, writes nothing to globalThis, and 
   assert.equal(tda.version(), pkg.version);
 });
 
-test('installation: private, the npm pack file name, the exports and the binaries', () => {
+test('installation: the npm install line, the exports and the binaries; the tarball route is under Development', () => {
   const install = section('Installation');
-  assert.equal(pkg.private, true);
-  assert.match(flat(install), /not published to npm/);
-  assert.match(flat(install), /`"private": true`/);
   assert.equal(pkg.name, '@topolab/tda-wasm');
-  const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`;
-  assert.ok(install.includes(tarball), `README names another npm pack file than ${tarball}`);
-  assert.deepEqual(Object.keys(pkg.exports), ['.', './mapper', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
-  for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/mapper', '@topolab/tda-wasm/experimental']) {
+  assert.match(install, /```bash\nnpm install @topolab\/tda-wasm\n```/);
+  // The version is stated once, in package.json; the README names the file by a placeholder.
+  const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-<version>.tgz`;
+  assert.ok(section('Development').includes(tarball), `README names another npm pack file than ${tarball}`);
+  assert.ok(!install.includes('git clone'), 'building from source is not the install path');
+  assert.deepEqual(Object.keys(pkg.exports), ['.', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
+  for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/experimental']) {
     assert.ok(flat(install).includes(specifier), `${specifier} is not in the README's installation section`);
   }
   for (const [specifier, file] of [['@topolab/tda-wasm/tda.wasm', './tda.wasm'], ['@topolab/tda-wasm/ladder.wasm', './ladder.wasm']]) {
@@ -99,13 +99,13 @@ test('installation: private, the npm pack file name, the exports and the binarie
   }
   // The tarball is not a source-build route: no build inputs in "files".
   for (const input of ['rust/', 'ladder/', 'third_party/']) assert.ok(!pkg.files.includes(input), input);
-  // "about 1.5 MB" (the wasm-bindgen module since 2026-10-16, about 1.25 MB
+  // "about 1.6 MB" (the wasm-bindgen module since 2026-10-16, about 1.25 MB
   // until the filtration accuracy contract of 2026-10-17, about 1.3 MB until
   // the smallest-ball accuracy contract and flatTolerance the same day; the Emscripten module
-  // was about 1.4 MB; both accuracy changes plus flatTolerance are about 1.5 MB)
-  assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.5 MB/);
+  // was about 1.4 MB; both accuracy changes plus flatTolerance are about 1.5 MB; fallible allocation plumbing adds about 0.1 MB)
+  assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.6 MB/);
   const size = statSync(new URL('dist/tda.wasm', root)).size;
-  assert.ok(Math.abs(size - 1.5e6) / 1.5e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.5 MB`);
+  assert.ok(Math.abs(size - 1.6e6) / 1.6e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.6 MB`);
 });
 
 test('npm test runs the ot-diagram copy check first; every npm script the README names exists', () => {
@@ -205,11 +205,13 @@ test('defaults and the dimensions a diagram lists, as the README states them', a
   for (const p of tda.ripsPersistence(P).pairs) for (let i = 0; i < p.length; i += 2) assert.ok(p[i] < p[i + 1]);
 });
 
-test('errors: TypeError, RangeError or Error, with the messages the README prints, and no codes', async () => {
+test('errors: TypeError, RangeError or Error, with the messages the README prints; only TOO_LARGE has a code', async () => {
   const tda = await import('@topolab/tda-wasm');
   await tda.load();
   const errors = subsection('Errors');
-  assert.match(flat(errors), /There are no error classes or codes of the package's own/);
+  assert.match(flat(errors), /`TOO_LARGE` is the only error with a `code`/);
+  assert.doesNotMatch(flat(errors), /There are no error classes or codes/);
+  assert.match(flat(errors), /\*\*`code: 'TOO_LARGE'`\*\*/);
   const P = tda.pointCloud([[0, 0], [1, 0], [0, 1]]);
   const cases = [
     [TypeError, () => tda.ripsPersistence({ coords: [0, 0, 1, 0], d: 2 })],
@@ -280,7 +282,6 @@ test('the project tree lists exactly the TypeScript sources of src/', () => {
   const listed = [...tree.matchAll(/^│   [├└]── ([\w.]+\.ts) /gm)].map((m) => m[1]).sort();
   const actual = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.ts')).sort();
   assert.deepEqual(listed, actual);
-  assert.match(tree, /│   ├── mapper\//);
   for (const crate of ['tda-core', 'ot-diagram', 'tda-wasm', 'musl-math', 'musl-math-oracle']) {
     assert.ok(tree.includes(`── ${crate}/`), crate);
     assert.ok(existsSync(new URL(`rust/${crate}/Cargo.toml`, root)), crate);
@@ -312,8 +313,6 @@ test('every file, test and link the README names exists', () => {
   assert.ok(named.length > 0, 'the Testing section names per-file commands');
   for (const [, file] of named) assert.ok(existsSync(new URL(file, root)), file);
   for (const [, name] of section('Testing').matchAll(/npm run ([a-z:-]+)/g)) assert.ok(name in pkg.scripts, name);
-  assert.ok(existsSync(new URL('docs/MIGRATION-0.3.md', root)));
-  assert.match(section('Migrating from 0.2'), /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
 });
 
 test('the generated API Reference sits under "## API Reference", markers once each', () => {
@@ -332,18 +331,16 @@ test('the intro states what the package is and what GUDHI is to it', () => {
   const intro = flat(readme.slice(0, readme.indexOf('\n## ')));
   assert.match(intro, /GUDHI, like ripser\.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against/);
   assert.match(intro, /`rust\/tda-core\/src\/geometry\/sampling\.rs`, is an edited port of GUDHI's farthest-point sampling/);
-  assert.match(intro, /This package is independent of GUDHI/);
-  assert.match(intro, /not affiliated with or endorsed by the GUDHI team/);
-  assert.match(intro, /\[`docs\/MIGRATION-0\.3\.md`\]\(docs\/MIGRATION-0\.3\.md\)/);
+  assert.ok(!/not affiliated|independent of GUDHI|unofficial/i.test(intro));
   assert.ok(!intro.includes('historical name'));
   assert.ok(existsSync(new URL('rust/tda-core/src/geometry/sampling.rs', root)));
 });
 
 test('no 0.2 names outside the passages about 0.2', () => {
   const generated = readme.slice(readme.indexOf('<!-- BEGIN GENERATED API REFERENCE -->'), readme.indexOf('<!-- END GENERATED API REFERENCE -->'));
-  const migrating = section('Migrating from 0.2');
-  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|mapper|dist)/;
-  const outside = readme.replace(generated, '').replace(migrating, '');
+  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|maxAlphaSquare|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
+  assert.ok(!readme.includes('\n## Migrating from 0.2\n'), 'the README has no migration section: 0.2 was never published');
+  const outside = readme.replace(generated, '');
   // A paragraph (or table) that names a 0.2 call says it is 0.2's.
   for (const block of outside.split(/\n\s*\n/)) {
     if (old.test(block)) assert.match(block, /0\.2/, `a 0.2 name outside a passage about 0.2:\n${block.slice(0, 300)}`);

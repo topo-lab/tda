@@ -85,6 +85,8 @@ pub(super) fn from_top_rhomboids(
     ties: Ties,
     value_exp: i32,
 ) -> KFoldCover {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     // Scale-aware bound on squared radii.
     let mut lo = [pts[0], pts[1], pts[2]];
     let mut hi = lo;
@@ -129,8 +131,8 @@ pub(super) fn from_top_rhomboids(
 
     // Facets of a rhomboid: one point of A_on moves out of the sphere (A_in
     // unchanged) or inside it (A_in grows).
-    let mut scratch_on: Vec<i32> = Vec::with_capacity(4);
-    let mut scratch_in: Vec<i32> = Vec::with_capacity(k + 1);
+    let mut scratch_on: Vec<i32> = memory_phase::capacity_vec!(4, 4u64);
+    let mut scratch_in: Vec<i32> = memory_phase::capacity_vec!(k + 1, (k) as u64 + 1u64);
     for m in (0..=3).rev() {
         let mut facets = Vec::new();
         for i in 0..t.count(m + 1) {
@@ -156,18 +158,16 @@ pub(super) fn from_top_rhomboids(
         sort_unique(&mut facets, t.stride(m));
         t.keys[m] = facets;
     }
-    t.index = (0..=4)
-        .map(|m| Index::new(&t.keys[m], t.stride(m)))
-        .collect();
+    t.index = memory_phase::capacity_collect!((0..=4).map(|m| Index::new(&t.keys[m], t.stride(m))));
 
     // --- interval sweep, decreasing dimension -----------------------------
     let mut value: [Vec<f64>; 5] = Default::default();
     for m in 0..=4 {
-        value[m] = vec![f64::NAN; t.count(m)];
+        value[m] = memory_phase::capacity_repeat!(f64::NAN, t.count(m), (t.count(m)) as u64);
     }
-    let mut member_in: Vec<i32> = Vec::with_capacity(k + 4);
-    let mut member_on: Vec<i32> = Vec::with_capacity(4);
-    let mut member_key: Vec<i32> = Vec::with_capacity(k + 4);
+    let mut member_in: Vec<i32> = memory_phase::capacity_vec!(k + 4, (k) as u64 + 4u64);
+    let mut member_on: Vec<i32> = memory_phase::capacity_vec!(4, 4u64);
+    let mut member_key: Vec<i32> = memory_phase::capacity_vec!(k + 4, (k) as u64 + 4u64);
     for m in (1..=4).rev() {
         for i in 0..t.count(m) {
             if !value[m][i].is_nan() {
@@ -183,7 +183,7 @@ pub(super) fn from_top_rhomboids(
             // [2^-1021, 2^1023), the scaling could round a second time (a
             // subnormal, or an overflow the exact value does not reach): the
             // value is then rounded once in the input's units (the nearest
-            // double there) and brought to these units, exactly (Codex's
+            // double there) and brought to these units, exactly (an external
             // review of c757fd1a: an edge of (1/2 + 2^-56) 2^-1074 came out
             // as 0).
             if r2 != 0.0
@@ -419,7 +419,7 @@ pub(super) fn from_top_rhomboids(
 
     let mut cell_ids: Vec<i32> = Vec::new();
     let mut masks: Vec<u32> = Vec::new();
-    let mut subset: Vec<i32> = Vec::with_capacity(k);
+    let mut subset: Vec<i32> = memory_phase::capacity_vec!(k, (k) as u64);
     for m in 2..=4usize {
         for i in 0..t.count(m) {
             let (inside, on) = t.record(m, i);
@@ -490,10 +490,10 @@ pub(super) fn from_top_rhomboids(
     // By size, then lexicographically; equal vertex lists are duplicates
     // (none occur), kept once at the smaller value as the C++ did.
     let total: usize = emitted.iter().map(Vec::len).sum();
-    let mut vertices: Vec<i32> = Vec::with_capacity(total * 3);
-    let mut offsets: Vec<u32> = Vec::with_capacity(total + 1);
+    let mut vertices: Vec<i32> = memory_phase::capacity_vec!(total * 3, (total) as u64 * 3u64);
+    let mut offsets: Vec<u32> = memory_phase::capacity_vec!(total + 1, (total) as u64 + 1u64);
     offsets.push(0);
-    let mut values: Vec<f64> = Vec::with_capacity(total);
+    let mut values: Vec<f64> = memory_phase::capacity_vec!(total, (total) as u64);
     for (d, list) in emitted.iter_mut().enumerate() {
         list.sort_by(|a, b| {
             a.0.cmp(&b.0)

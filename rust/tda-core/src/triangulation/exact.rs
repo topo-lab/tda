@@ -147,7 +147,8 @@ fn side4_terms(p: [&[f64; 3]; 5]) -> ([Expansion; 4], Expansion) {
         det3(&a[0], &a[1], &a[3]),
         det3(&a[0], &a[1], &a[2]),
     ];
-    let a4: Vec<Expansion> = a.iter().map(|ai| dot(ai, ai).negate()).collect();
+    let a4: Vec<Expansion> =
+        memory_phase::capacity_collect!(a.iter().map(|ai| dot(ai, ai).negate()));
     let r = d[0]
         .mul(&a4[0])
         .sub(&d[1].mul(&a4[1]))

@@ -8,7 +8,6 @@ The committed fixtures make the Node tests independent of Python availability.
 import itertools
 import json
 import math
-import re
 from pathlib import Path
 import sys
 
@@ -16,10 +15,7 @@ import gudhi
 from gudhi.representations import Landscape, PersistenceImage
 import numpy as np
 import scipy
-import kmapper
-from sklearn.cluster import DBSCAN
 from scipy.spatial.distance import cdist
-from scipy.sparse.csgraph import connected_components
 from scipy.optimize import linear_sum_assignment
 
 
@@ -79,8 +75,7 @@ def generate():
     rng = np.random.default_rng(20261004)
     data = {"metadata": {"gudhi": gudhi.__version__, "numpy": np.__version__, "scipy": scipy.__version__, "seed": 20261004,
         "conventions": "Cubical dimensions[0] varies fastest. Alpha is squared radius; Cech is radius. Landscape is divided by sqrt(2); image adapts normalized Gaussian to unnormalized pixel-center samples."},
-        "rips": [], "alpha": [], "cubical_top": [], "cubical_vertex": [], "cech": [], "witness": [], "representations": [], "mapper_components": [], "mapper": [], "distances": []}
-    data["metadata"]["kmapper"] = kmapper.__version__
+        "rips": [], "alpha": [], "cubical_top": [], "cubical_vertex": [], "cech": [], "witness": [], "representations": [], "distances": []}
     for trial in range(24):
         n, d = 4 + trial % 5, 1 + trial % 4
         pts = rng.integers(-2, 3, (n, d)).astype(float) if trial % 2 else rng.normal(size=(n, d))
@@ -146,37 +141,12 @@ def generate():
         image = PersistenceImage(bandwidth=sigma, weight=lambda p: p[1] ** power, resolution=[6, 4], im_range=[-2 + 4/12, 2 - 4/12, 0.5, 3.5])
         pixels = image.fit_transform([diagram])[0] * (2 * math.pi * sigma ** 2)
         data["representations"].append({"diagram": diagram.tolist(), "evaluation": np.linspace(-2, 4, 17).tolist(), "landscapes": landscapes.tolist(), "sigma": sigma, "power": power, "bounds": bounds, "image": pixels.tolist()})
+    # Draws for fixtures since removed, kept so the fixtures after them
+    # regenerate unchanged.
     for trial in range(24):
-        pts = rng.integers(-2, 3, (8, 2 + trial % 2)).astype(float)
-        epsilon = [0.1, 1, 2, 3][trial % 4]
-        members = list(range(8)) if trial % 2 else [0, 2, 3, 5, 7]
-        _, labels = connected_components(cdist(pts[members], pts[members]) <= epsilon, directed=False)
-        clusters = [[members[i] for i in range(len(members)) if labels[i] == label] for label in sorted(set(labels))]
-        data["mapper_components"].append({"points": pts.ravel().tolist(), "dimension": pts.shape[1], "epsilon": epsilon, "members": members, "clusters": clusters})
+        rng.integers(-2, 3, (8, 2 + trial % 2))
     for trial in range(12):
-        pts = rng.normal(size=(12, 2))
-        intervals, overlap, epsilon = 3 + trial % 3, [0, 0.25, 0.5][trial % 3], 0.7
-        lens = pts[:, 0]
-        lo, hi = float(lens.min()), float(lens.max())
-        length = (hi - lo) / (intervals - (intervals - 1) * overlap)
-        step = length * (1 - overlap)
-        bounds = [[lo + j * step, hi if j == intervals - 1 else lo + (j+1) * step + overlap * length] for j in range(intervals)]
-        # KeplerMapper's default cover expands beyond the lens range; supply
-        # the same explicit closed intervals. Keep empty cubes to preserve IDs.
-        class ExplicitCover:
-            n_cubes, perc_overlap = intervals, overlap
-            def fit(self, _):
-                return bounds
-            def transform(self, indexed_lens):
-                return [indexed_lens[(indexed_lens[:, 1] >= a) & (indexed_lens[:, 1] <= b)] for a,b in bounds]
-        graph = kmapper.KeplerMapper(verbose=0).map(lens[:,None], X=pts, cover=ExplicitCover(), clusterer=DBSCAN(eps=epsilon, min_samples=1), remove_duplicate_nodes=False)
-        keys = sorted(graph["nodes"], key=lambda key: tuple(map(int, re.findall(r"\d+",key))))
-        nodes = [{"id":i,"coverSet":int(key.split("_")[0][4:]),"members":sorted(graph["nodes"][key]),"size":len(graph["nodes"][key])} for i,key in enumerate(keys)]
-        edges = []
-        for a,b in itertools.combinations(range(len(keys)),2):
-            if keys[b] in graph["links"].get(keys[a],[]) or keys[a] in graph["links"].get(keys[b],[]):
-                edges.append({"source":a,"target":b,"weight":len(set(nodes[a]["members"]) & set(nodes[b]["members"]))})
-        data["mapper"].append({"points":pts.ravel().tolist(),"intervals":intervals,"overlap":overlap,"epsilon":epsilon,"lens":lens.tolist(),"bounds":bounds,"nodes":nodes,"edges":edges})
+        rng.normal(size=(12, 2))
     for trial in range(24):
         def make_diagram(n):
             result = []

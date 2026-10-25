@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: "Publish to npm (the publish-npm job is disabled until the owner enables it)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ jobs:
   # Builds the module, the ladder engine, the TypeScript wrapper and the
   # TypeDoc reference once, on Node 24, and uploads dist/ for the test jobs.
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -37,13 +42,13 @@ jobs:
       # The Rust workspace (rust/: the engines and rust/tda-wasm, the module's
       # wasm-bindgen crate) and the ladder engine (ladder/), both built for
       # wasm32-unknown-unknown.
-      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master, 2026-10-09
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             rust
@@ -63,13 +68,13 @@ jobs:
         run: npm run test:musl-math
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
-      # rust/Cargo.lock and ladder/Cargo.lock (0.2.128). apt's binaryen is too old for the
+      # rust/Cargo.lock and ladder/Cargo.lock (0.2.129). apt's binaryen is too old for the
       # externref table wasm-bindgen emits, so wasm-opt comes from the binaryen
       # release (the maintainer toolchain is version 132), checked against
       # BINARYEN_SHA256 before it is unpacked.
-      - name: Install wasm-bindgen-cli 0.2.128 and binaryen
+      - name: Install wasm-bindgen-cli 0.2.129 and binaryen
         run: |
-          cargo install wasm-bindgen-cli --locked --version 0.2.128
+          cargo install wasm-bindgen-cli --locked --version 0.2.129
           curl --fail --show-error --location --retry 3 -o "$RUNNER_TEMP/binaryen.tar.gz" \
             "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz"
           echo "$BINARYEN_SHA256  $RUNNER_TEMP/binaryen.tar.gz" | sha256sum --check --strict
@@ -113,7 +118,7 @@ jobs:
   # against the dist/ the build job made.
   test:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -133,11 +138,15 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - run: npm test
-      # The packed package in Chrome (preinstalled on ubuntu-latest) and
+      # The packed package installed into a fresh project and used from typed
+      # TypeScript (NodeNext and Bundler, strict, skipLibCheck off), then run.
+      - name: Consumer test
+        run: npm run test:consumer
+      # The packed package in Chrome (preinstalled on ubuntu-24.04) and
       # Playwright's WebKit and Firefox, loaded directly and bundled by Vite,
       # esbuild and webpack; every result compared exactly with Node's. Run on
-      # Ubuntu 24.04 x86_64 in Docker on 2026-10-17 (18 of 18 pages agree;
-      # research report 29); scripts/ci-local.sh runs it on macOS.
+      # Ubuntu 24.04 x86_64 in Docker on 2026-10-17 (18 of 18 pages agree);
+      # scripts/ci-local.sh runs it on macOS.
       - name: Browser and bundler tests
         run: |
           npx playwright install --with-deps webkit firefox
@@ -154,7 +163,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -175,10 +184,10 @@ jobs:
   # and oracle tests, and the check that the embedded CL(4) data still matches
   # ladder/fixtures/cl4_courses.json.
   ladder-rust:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f # master, 2026-10-09
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy
@@ -197,7 +206,7 @@ jobs:
   release-assets:
     needs: [build, test]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -213,3 +222,44 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+
+  # Publishing to npm. DISABLED: `if: false` keeps the job from running, and the
+  # package manifest is still "private": true, so npm would refuse it too.
+  # Nothing here runs on a push, a pull request or a tag. To enable it, after
+  # the owner has approved the release (docs/PUBLICATION.md):
+  #   1. create the environment `npm-publish` in the repository settings with
+  #      required reviewers (a job that names an environment that does not
+  #      exist creates an unprotected one, so create it first);
+  #   2. put the npm credential in that environment only (or configure npm
+  #      trusted publishing for this workflow and use no secret at all);
+  #   3. replace `if: false` by the `if` expression in the comment below;
+  #   4. start the workflow by hand (Actions, Run workflow, publish_npm).
+  # The job packs the approved archive with scripts/prepare-publication.mjs
+  # (rejects stale WASM files, installs the archive in a fresh consumer, runs
+  # a smoke test) and publishes that archive with a provenance statement.
+  publish-npm:
+    needs: [build, test]
+    # if: github.event_name == 'workflow_dispatch' && inputs.publish_npm
+    if: false
+    runs-on: ubuntu-24.04
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: npm ci --ignore-scripts
+      - name: Pack the approved archive
+        run: npm run prepare:publication -- --out "$RUNNER_TEMP/approval"
+      - name: Publish with provenance
+        run: npm publish "$RUNNER_TEMP"/approval/*.tgz --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

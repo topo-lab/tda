@@ -7,7 +7,7 @@
 # the package exports the binary as @topolab/tda-wasm/ladder.wasm.
 # The typed wrapper src/ladder.ts (compiled by `npm run build:ts` to
 # dist/ladder.js) loads it. Requires the Rust wasm32-unknown-unknown target,
-# wasm-bindgen-cli 0.2.128 (matching the crate's wasm-bindgen pin) and,
+# wasm-bindgen-cli 0.2.129 (matching the crate's wasm-bindgen pin) and,
 # optionally, binaryen's wasm-opt.
 set -euo pipefail
 
@@ -21,7 +21,7 @@ for tool in cargo wasm-bindgen; do
     exit 1
   fi
 done
-want="0.2.128"
+want="0.2.129"
 have="$(wasm-bindgen --version | awk '{print $2}')"
 if [ "$have" != "$want" ]; then
   echo "build_ladder.sh: wasm-bindgen-cli $have found, $want required (cargo install wasm-bindgen-cli --version $want)" >&2
@@ -29,7 +29,9 @@ if [ "$have" != "$want" ]; then
 fi
 
 cd "$ROOT_DIR/ladder"
-cargo build -p tda-ladder-wasm --target wasm32-unknown-unknown --release --locked
+# Same declared maximum as the main module; hosts may refuse growth earlier.
+MAX_MEMORY="${WASM_MAX_MEMORY:-4294967296}"
+cargo build --config "target.wasm32-unknown-unknown.rustflags = [\"-C\", \"link-arg=--max-memory=$MAX_MEMORY\"]" -p tda-ladder-wasm --target wasm32-unknown-unknown --release --locked
 WASM="$ROOT_DIR/ladder/target/wasm32-unknown-unknown/release/tda_ladder_wasm.wasm"
 
 rm -rf "$OUT_DIR"
@@ -55,6 +57,7 @@ fs.writeFileSync(js, src + "\n/** Added by scripts/build_ladder.sh: forget the i
 fs.appendFileSync(dts, "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda-wasm/ladder). */\nexport function __ladder_unload(): void;\n");
 console.log(`__ladder_unload added (clears ${caches.length} memory views)`);
 ' "$OUT_DIR/tda_ladder.js" "$OUT_DIR/tda_ladder.d.ts"
+node "$ROOT_DIR/scripts/patch_memory_glue.mjs" "$OUT_DIR/tda_ladder.js" "$OUT_DIR/tda_ladder_bg.wasm" "$MAX_MEMORY"
 if command -v wasm-opt >/dev/null 2>&1; then
   wasm-opt -O3 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
     --enable-mutable-globals --enable-reference-types --enable-multivalue \

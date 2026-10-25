@@ -44,17 +44,20 @@ test('packed package imports by name and runs its bundled WASM', () => {
       'dist/ladder/tda_ladder.js',
       'dist/ladder/tda_ladder.d.ts',
       'dist/ladder/tda_ladder_bg.wasm',
-      'dist/mapper/index.js',
       'dist/experimental.js',
       'dist/experimental.d.ts',
       'dist/prepared.js',
-      'docs/MIGRATION-0.3.md',
+      'CHANGELOG.md',
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
     }
     // The 0.2 file names and the Emscripten glue (until 2026-10-16) are gone.
     for (const gone of ['dist/persistent_cohomology.js', 'dist/persistent_cohomology.wasm', 'dist/flat_abi.js', 'dist/tda.mjs', 'src/persistent_cohomology.cpp']) {
       assert.ok(!packagedPaths.has(gone), `${gone} must not be in the package`);
+    }
+    // The development record before the first public release stays in the repository.
+    for (const internal of ['docs/DEVELOPMENT_HISTORY.md']) {
+      assert.ok(!packagedPaths.has(internal), `${internal} must not be in the package`);
     }
 
     execFileSync('tar', ['-xzf', join(scratch, filename), '-C', scratch]);
@@ -120,14 +123,6 @@ test('packed package imports by name and runs its bundled WASM', () => {
       const ladderBytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm')));
       if (ladderBytes.length < 1000) throw new Error('ladder.wasm');
 
-      const { mapper } = await import('@topolab/tda-wasm/mapper');
-      const m = mapper(tda.pointCloud([[0, 0], [1, 0], [2, 0], [3, 0]]), {
-        filter: { method: 'coordinate', axis: 0 },
-        cover: { intervals: 2, overlap: 0.5 },
-        cluster: { method: 'threshold_components', epsilon: 1.5 },
-      });
-      if (m.schema !== 'topolab.mapper.v1' || m.provenance.engine !== '@topolab/tda-wasm') throw new Error('mapper record');
-
       // The experimental entry uses the root's loaded module.
       const { prepareComplex } = await import('@topolab/tda-wasm/experimental');
       const prepared = prepareComplex({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] });
@@ -157,7 +152,6 @@ test('packed package imports by name and runs its bundled WASM', () => {
         type Simplex,
       } from '@topolab/tda-wasm';
       import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from '@topolab/tda-wasm/ladder';
-      import { mapper, type MapperRecordV1 } from '@topolab/tda-wasm/mapper';
       import { prepareComplex, type PreparedComplex } from '@topolab/tda-wasm/experimental';
 
       void load();
@@ -171,8 +165,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
       const delta: Int32Array = intervalApproximation(f, { dim: 0 }).delta;
       const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';
-      const record: MapperRecordV1 | null = typeof mapper === 'function' ? null : null;
-      console.log(delta, schema, record);
+      console.log(delta, schema);
       const prepared: PreparedComplex = prepareComplex(complex);
       const again: Diagram = prepared.persistence({ coeff: 3, minPersistence: 0 });
       const gone: boolean = prepared.disposed;

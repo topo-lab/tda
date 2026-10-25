@@ -98,7 +98,7 @@ test('the built code names no module of Node: no import, require or dynamic impo
     }
   };
   walk(dist);
-  assert.ok(files.length > 20, 'dist/ is built');
+  assert.ok(files.length > 12, 'dist/ is built');
   const BUILTIN = '(?:node:[\\w/]+|fs|fs/promises|path|url|os|module|child_process|worker_threads|crypto|util|perf_hooks)';
   const re = new RegExp(`(?:\\bfrom\\s*|\\bimport\\s*\\(?\\s*|\\brequire\\s*\\(\\s*)['"]${BUILTIN}['"]`);
   const found = [];

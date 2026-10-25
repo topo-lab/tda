@@ -126,7 +126,7 @@ impl<E: Copy> RadixHeap<E> {
     pub fn new() -> Self {
         RadixHeap {
             last: 0,
-            buckets: (0..65).map(|_| Vec::new()).collect(),
+            buckets: memory_phase::capacity_collect!((0..65).map(|_| Vec::new())),
             len: 0,
         }
     }

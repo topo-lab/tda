@@ -1,9 +1,7 @@
 # The compute-heavy cases, Emscripten against wasm-bindgen, after the fixes (2026-10-16)
 
 Apple M2 Ultra (24 cores), macOS, Node 24.4.0, one process, single thread.
-Harness: `benchmarks/bindgen_switch/bench.mjs` and `startup.mjs`, unchanged.
-Report: `research/rust-port-2026-10/21-bindgen-compute-gap.md` (TopoLab
-workspace). The builds:
+Harness: `benchmarks/bindgen_switch/bench.mjs` and `startup.mjs`, unchanged. The builds:
 
 - **E**, the Emscripten module: `dist/` of `feat/bindgen-full-parity` at
   `4cf7842d` (1,351,223 bytes; its Rust engines are those of tag
@@ -17,7 +15,7 @@ workspace). The builds:
   holds the switch's copy fix and #66 (fewer instructions in the
   triangulation and the filtration order).
 
-**Protocol.** Eight runs of `bench.mjs` (62 cases, 7 rounds each, rounds
+**Protocol.** Eight runs of `bench.mjs` (62 cases then, 60 kept in this record; 7 rounds each, rounds
 alternating which build goes first, every output compared before timing:
 all equal in every run): E against this branch and against main, each in
 both argument orders (`bench-N`: E loaded first; `swapped-N`: the other
@@ -94,8 +92,6 @@ per-run medians.
 | diagramBottleneck 1000 points a side | 16.26 ms | 16.17 ms | 0.998, 0.995, 0.995, 0.989 | 0.995 | 0.992, 0.990, 0.994, 0.990 | 0.991 |
 | diagramWasserstein 10 points a side, order 2 | 4.97 µs | 4.41 µs | 0.873, 0.893, 0.894, 0.880 | 0.887 | 0.875, 0.868, 0.879, 0.876 | 0.875 |
 | diagramWasserstein 1000 points a side, order 1.5 | 33.60 ms | 33.47 ms | 0.989, 0.994, 1.008, 0.995 | 0.994 | 0.998, 0.992, 0.993, 0.990 | 0.992 |
-| mapper 200 points | 58.20 µs | 57.09 µs | 0.976, 0.972, 0.989, 0.984 | 0.980 | 0.996, 0.992, 0.994, 1.004 | 0.995 |
-| mapper 2000 points | 1.17 ms | 1.18 ms | 1.004, 1.015, 0.990, 1.023 | 1.009 | 1.002, 1.003, 1.015, 0.985 | 1.002 |
 | a refused call (ripsPersistence, maxDim -1) | 3.37 µs | 3.33 µs | 0.980, 0.997, 1.006, 0.992 | 0.995 | 1.027, 0.995, 1.002, 1.006 | 1.004 |
 | a refused call in the engine (persistence, field 4) | 2.95 µs | 2.93 µs | 0.958, 1.011, 1.003, 1.002 | 1.002 | 0.983, 1.004, 0.993, 0.992 | 0.992 |
 
@@ -110,8 +106,7 @@ branch: `persistenceImage` 1,000 pairs 0.954 (main 1.039),
 
 Medians above 1 on this branch, all within 1%: `ellipsoidCechComplex` 60
 points 1.005 (1.003 to 1.006 in the four runs; main 1.005: not touched
-here), `mapper` 2,000 points 1.009 (0.990 to 1.023; main 1.002),
-`cubicalComplex` 256x256 1.003 (0.991 to 1.035), and 1.000 to 1.002 for
+here), `cubicalComplex` 256x256 1.003 (0.991 to 1.035), and 1.000 to 1.002 for
 `ripsComplex` 1,000 points, `ripsPersistence` 1,000 points and with
 representatives, `coupledAlphaComplex`, `cubicalPersistence` 8^4,
 `zigzagPersistence` 3,000 vertices and the refused call in the engine; each

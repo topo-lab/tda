@@ -1,6 +1,6 @@
 /**
- * `@topolab/tda-wasm`: topological data analysis on WebAssembly (C++ and a
- * Rust core). Call {@link load} once; the functions are then plain calls.
+ * `@topolab/tda-wasm`: topological data analysis on WebAssembly (a Rust
+ * core). Call {@link load} once; the functions are then plain calls.
  *
  * Point clouds are `{ coords, d }` (row-major `Float64Array`, `d`
  * coordinates per point; {@link pointCloud} converts rows), images and
@@ -113,6 +113,7 @@ export type {
   InsertOp,
   RemoveOp,
   ZigzagOp,
+  PackedZigzag,
   ZigzagPersistence,
   ZigzagPersistenceOptions,
   VolumeOptimalCycles,
@@ -138,3 +139,5 @@ export type {
 
 export { pointCloud, materialize, flatten } from './flat.js';
 export type { RipsRepresentative, VolumeOptimalCycle } from './flat.js';
+
+export type { CapacityError, CapacityDetails } from './memory.js';

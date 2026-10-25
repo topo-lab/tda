@@ -8,8 +8,7 @@ shipped an Emscripten module (C++ glue in historical `src/persistent_cohomology.
 over the same Rust engines through the C ABI crate `archive/cpp:rust/tda-core-c`, now
 on the branch `archive/cpp`); this crate was built
 and compared with it as a "shadow" until every outcome was identical, then
-replaced it. Plan: `research/rust-port-2026-10/05-build-and-bindings.md`;
-results: `15-wasm-bindgen-shadow.md`, `19-switch-to-bindgen.md`.
+replaced it.
 
 ## Layout
 
@@ -20,7 +19,7 @@ results: `15-wasm-bindgen-shadow.md`, `19-switch-to-bindgen.md`.
 | `build.rs` | `version()` from `package.json`. |
 
 Build: `scripts/build_wasm.sh` (`npm run build:wasm`): cargo (`+simd128`,
-`--max-memory=2147483648`, path remapping) → `wasm-bindgen --target web` →
+`--max-memory=4294967296`, path remapping) → `wasm-bindgen --target web` →
 checked glue patches (result copies by the typed-array copy constructor; the
 glue's own loaders, which read `fetch`, `Response`, `Request` and
 `import.meta.url`, removed; the glue wrapped in a factory) → `wasm-opt -O3`.
@@ -47,7 +46,7 @@ Delaunay–Čech complex), `delaunayCechComplexFlat`,
 `zigzagPersistenceFlat`, `volumeOptimalCyclesFlat`), the diagrams
 (`diagramBottleneckFlat`, `diagramWassersteinFlat`,
 `persistenceLandscapeFlat`, `persistenceImageFlat`, `bettiCurveFlat`,
-`bettiNumbersFlat`, `longPairsFlat`), `mapperFlat`, and the test hook
+`bettiNumbersFlat`, `longPairsFlat`), and the test hook
 `getPersistentPairs` (not part of the package API).
 
 ### One module object per instance

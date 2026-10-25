@@ -30,7 +30,7 @@
 //! dimension caps. NaN is hashed as one bit pattern.
 //!
 //! Since 2026-10-16 the Rust measures the affine rank about a point where the
-//! C++'s rounded centroid overestimated it (far from the origin; CHANGELOG
+//! C++'s rounded centroid overestimated it (far from the origin; docs/DEVELOPMENT_HISTORY.md,
 //! "rank far from the origin"). 17 recorded cases changed for that reason and
 //! are listed in [`RANK_FIXED`]: for them the Rust output must differ from the
 //! recording, with a top dimension equal to the exact affine rank of the input
@@ -49,7 +49,7 @@
 //! the definition's sweep in exact arithmetic on the builder's simplices,
 //! then the builder's repair). The rank-fixed cases keep their C++ lines.
 //!
-//! **Second deliberate re-record (2026-10-17, report 33, after Codex's
+//! **Second deliberate re-record (2026-10-17, after an external
 //! review of c757fd1a).** 41 alpha rows changed again, each keeping the
 //! line before it as one more `# before` comment: 28 coplanar clouds (kind
 //! 5) and 2 lattice subsets (kind 2) where the 2D path's zero-area border

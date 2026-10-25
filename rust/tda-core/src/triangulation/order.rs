@@ -57,23 +57,21 @@ pub(crate) fn morton_order_3d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> V
             hi[d] = cpp_max(hi[d], x(i, d));
         }
     }
-    let mut keys: Vec<(u64, u32)> = (0..n)
-        .map(|i| {
-            let mut code = 0u64;
-            for d in 0..3 {
-                let span = hi[d] - lo[d];
-                let t = if span > 0.0 {
-                    (x(i, d) - lo[d]) / span
-                } else {
-                    0.0
-                };
-                code |= spread3((t * 2_097_151.0) as u64) << d;
-            }
-            (code, i as u32)
-        })
-        .collect();
+    let mut keys: Vec<(u64, u32)> = memory_phase::capacity_collect!((0..n).map(|i| {
+        let mut code = 0u64;
+        for d in 0..3 {
+            let span = hi[d] - lo[d];
+            let t = if span > 0.0 {
+                (x(i, d) - lo[d]) / span
+            } else {
+                0.0
+            };
+            code |= spread3((t * 2_097_151.0) as u64) << d;
+        }
+        (code, i as u32)
+    }));
     keys.sort_unstable();
-    keys.into_iter().map(|k| k.1).collect()
+    memory_phase::capacity_collect!(keys.into_iter().map(|k| k.1))
 }
 
 fn spread2(v: u64) -> u64 {
@@ -106,23 +104,21 @@ pub(crate) fn morton_order_2d_by(n: usize, x: impl Fn(usize, usize) -> f64) -> V
             hi[d] = cpp_max(hi[d], x(i, d));
         }
     }
-    let mut keys: Vec<(u64, u32)> = (0..n)
-        .map(|i| {
-            let mut code = 0u64;
-            for d in 0..2 {
-                let span = hi[d] - lo[d];
-                let t = if span > 0.0 {
-                    (x(i, d) - lo[d]) / span
-                } else {
-                    0.0
-                };
-                code |= spread2((t * 2_147_483_647.0) as u64) << d;
-            }
-            (code, i as u32)
-        })
-        .collect();
+    let mut keys: Vec<(u64, u32)> = memory_phase::capacity_collect!((0..n).map(|i| {
+        let mut code = 0u64;
+        for d in 0..2 {
+            let span = hi[d] - lo[d];
+            let t = if span > 0.0 {
+                (x(i, d) - lo[d]) / span
+            } else {
+                0.0
+            };
+            code |= spread2((t * 2_147_483_647.0) as u64) << d;
+        }
+        (code, i as u32)
+    }));
     keys.sort_unstable();
-    keys.into_iter().map(|k| k.1).collect()
+    memory_phase::capacity_collect!(keys.into_iter().map(|k| k.1))
 }
 
 #[cfg(test)]
@@ -178,7 +174,7 @@ pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
     let rounds = (usize::BITS - (n / 64).leading_zeros()) as usize;
     let mut state = n as u64;
     let mut counts = [0usize; 33];
-    let mut levels = Vec::with_capacity(n);
+    let mut levels = memory_phase::capacity_vec!(n, (n) as u64);
     for _ in 0..n {
         state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = state;
@@ -196,7 +192,7 @@ pub(crate) fn brio_order(spatial: Vec<u32>) -> Vec<u32> {
         end += counts[level];
     }
     let mut cursor = starts;
-    let mut out = vec![0; n];
+    let mut out = memory_phase::capacity_repeat!(0, n, (n) as u64);
     for (&site, &level) in spatial.iter().zip(&levels) {
         let level = level as usize;
         out[cursor[level]] = site;

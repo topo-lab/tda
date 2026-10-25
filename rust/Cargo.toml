@@ -1,13 +1,14 @@
 [workspace]
 resolver = "2"
-members = ["tda-core", "ot-diagram", "tda-wasm", "musl-math", "musl-math-oracle"]
+members = [
+    "memory-phase", "tda-core", "ot-diagram", "tda-wasm", "musl-math", "musl-math-oracle"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/topo-lab/tda-wasm"
-authors = ["TopoLab"]
+authors = ["Topolab <hello@topolab.app>"]
 rust-version = "1.85"
 
 [profile.release]

@@ -116,9 +116,11 @@ fn validate(values: &[f64], dims: &[usize]) -> Result<usize, Error> {
 /// Sorts cells of a `dims` grid (x fastest) and lays the ranks out on the
 /// padded grid.
 fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Sorted {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let n = values.len();
-    let mut keys = Vec::with_capacity(n);
-    let mut order = Vec::with_capacity(n);
+    let mut keys = memory_phase::capacity_vec!(n, (n) as u64);
+    let mut order = memory_phase::capacity_vec!(n, (n) as u64);
     let (w, h) = (dims[0], dims.get(1).copied().unwrap_or(1));
     let depth = dims.get(2).copied().unwrap_or(1);
     let (w2, h2) = (w + 2, h + 2);
@@ -139,11 +141,11 @@ fn sort_padded(values: &[f64], dims: &[usize], padded: usize) -> Sorted {
         }
     }
     radix_sort(&mut keys, &mut order);
-    let mut rank = vec![OUTSIDE; padded];
+    let mut rank = memory_phase::capacity_repeat!(OUTSIDE, padded, (padded) as u64);
     for (r, &p) in order.iter().enumerate() {
         rank[p as usize] = r as u32;
     }
-    let vals = keys.into_iter().map(from_total_key).collect();
+    let vals = memory_phase::capacity_collect!(keys.into_iter().map(from_total_key));
     Sorted { vals, order, rank }
 }
 
@@ -156,8 +158,10 @@ pub(super) fn sort_padded_for_tests(values: &[f64], dims: &[usize]) -> Sorted {
 /// Union-find in decreasing order over the complement, with the padding as
 /// one exterior component: the top-dimensional pairs by duality.
 fn sweep_down(s: &Sorted, offsets: &[isize], dim: u32, out: &mut Vec<Pair>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     // Every padding cell points at padding cell 0, the exterior root.
-    let mut parent = vec![0u32; s.rank.len()];
+    let mut parent = memory_phase::capacity_repeat!(0u32, s.rank.len(), (s.rank.len()) as u64);
     for (r, &p) in s.order.iter().enumerate().rev() {
         let r = r as u32;
         parent[p as usize] = p;
@@ -256,9 +260,11 @@ impl RingTable {
 /// Union-find in increasing order (H0), 8- or 4-connectivity, with the ring
 /// shortcut. Roots are the oldest cell of their component (elder rule).
 fn sweep_up_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     let ring = ring_2d(w2);
     let table = RingTable::new(eight);
-    let mut parent = vec![0u32; s.rank.len()];
+    let mut parent = memory_phase::capacity_repeat!(0u32, s.rank.len(), (s.rank.len()) as u64);
     for (r, &p) in s.order.iter().enumerate() {
         let r = r as u32;
         let mut mask = 0usize;
@@ -308,9 +314,11 @@ fn sweep_up_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
 /// Union-find in decreasing order over the complement (H1 by duality), with
 /// the padding as the exterior and the ring shortcut.
 fn sweep_down_2d(s: &Sorted, w2: isize, eight: bool, out: &mut Vec<Pair>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     let ring = ring_2d(w2);
     let table = RingTable::new(eight);
-    let mut parent = vec![0u32; s.rank.len()];
+    let mut parent = memory_phase::capacity_repeat!(0u32, s.rank.len(), (s.rank.len()) as u64);
     for (r, &p) in s.order.iter().enumerate().rev() {
         let r = r as u32;
         let mut mask = 0usize;

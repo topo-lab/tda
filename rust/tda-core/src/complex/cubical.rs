@@ -47,6 +47,8 @@ pub struct CubicalCells {
 /// `shape` (axis 0 fastest), in bitmap order (see the module documentation).
 /// Values must not be NaN.
 pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(8);
     if shape.is_empty() {
         return Err(Error::InvalidInput(
             "the grid needs at least one axis".into(),
@@ -54,7 +56,7 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
     }
     let mut pixels = 1usize;
     let mut total = 1u64;
-    let mut mult = Vec::with_capacity(shape.len());
+    let mut mult = memory_phase::capacity_vec!(shape.len(), (shape.len()) as u64);
     for (i, &s) in shape.iter().enumerate() {
         if s == 0 {
             return Err(Error::InvalidInput(format!("extent {i} is 0")));
@@ -94,7 +96,7 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
     }
     let mut deltas: Vec<i64> = with_capacity(count)?;
     let mut delta_dims: Vec<u8> = with_capacity(count)?;
-    let mut digit = vec![0u8; d];
+    let mut digit = memory_phase::capacity_repeat!(0u8, d, (d) as u64);
     for _ in 0..count {
         let mut delta = 0i64;
         let mut dim = 0u8;
@@ -132,7 +134,7 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
         values: with_capacity(total)?,
     };
     let mut group: Vec<(u64, f64)> = Vec::new();
-    let mut coord = vec![0usize; d];
+    let mut coord = memory_phase::capacity_repeat!(0usize, d, (d) as u64);
     let mut at = 0usize;
     while at < pixels {
         // One run: the pixels of one value, -0 and +0 together (the -0

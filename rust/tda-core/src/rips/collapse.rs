@@ -26,8 +26,10 @@ use super::sweep::Bits;
 /// Collapses the filtration; returns the surviving edges at their new
 /// values, sorted by (new time, old rank).
 pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(3);
     let m = e.len();
-    let mut fin = vec![NONE; m];
+    let mut fin = memory_phase::capacity_repeat!(NONE, m, (m) as u64);
     // `now`: edges of rank < k (the graph at time k). `kept`: edges of rank
     // < k plus the processed edges that survive (at any later time).
     let mut now = Bits::new(e.n);
@@ -39,11 +41,11 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
         kept.add_edge(e.u[r], e.v[r]);
     }
     let w = e.n.div_ceil(64);
-    let mut lens = vec![0u64; w];
-    let mut later = vec![0u64; w];
-    let mut cand = vec![0u64; w];
+    let mut lens = memory_phase::capacity_repeat!(0u64, w, (w) as u64);
+    let mut later = memory_phase::capacity_repeat!(0u64, w, (w) as u64);
+    let mut cand = memory_phase::capacity_repeat!(0u64, w, (w) as u64);
     let mut events: Vec<(u32, u32)> = Vec::new();
-    let mut cbits = vec![0u64; w];
+    let mut cbits = memory_phase::capacity_repeat!(0u64, w, (w) as u64);
     for k in (0..m).rev() {
         let (u, v) = (e.u[k], e.v[k]);
         now.remove_edge(u, v);
@@ -189,16 +191,15 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
         }
     }
     // Survivors, ordered by (new time, old rank).
-    let mut keep: Vec<(u32, u32)> = (0..m as u32)
+    let mut keep: Vec<(u32, u32)> = memory_phase::capacity_collect!((0..m as u32)
         .filter(|&k| fin[k as usize] != NONE)
-        .map(|k| (fin[k as usize], k))
-        .collect();
+        .map(|k| (fin[k as usize], k)));
     keep.sort_unstable();
     let mut out = Edges {
         n: e.n,
-        u: Vec::with_capacity(keep.len()),
-        v: Vec::with_capacity(keep.len()),
-        d: Vec::with_capacity(keep.len()),
+        u: memory_phase::capacity_vec!(keep.len(), (keep.len()) as u64),
+        v: memory_phase::capacity_vec!(keep.len(), (keep.len()) as u64),
+        d: memory_phase::capacity_vec!(keep.len(), (keep.len()) as u64),
     };
     for (t, k) in keep {
         out.u.push(e.u[k as usize]);

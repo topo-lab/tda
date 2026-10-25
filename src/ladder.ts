@@ -16,22 +16,21 @@
  * - {@link decomposeCL4}: for CL(n), n ≤ 4, the exact indecomposable
  *   decomposition — on CL(4) the multiplicity of each of the 76
  *   indecomposables (55 intervals, 21 non-intervals N1…N21), from the ranks of
- *   the 76 alternating zigzag courses of the Explorer record
- *   `cl4_courses.json` and the inverse of their 76 × 76 matrix (§4.1); CL(1),
+ *   the 76 alternating zigzag courses of the CL(4) course list
+ *   (`ladder/fixtures/cl4_courses.json`) and the inverse of their 76 × 76 matrix (§4.1); CL(1),
  *   CL(2) and CL(3) by extension by zero into CL(4), reported on CL(n).
  * - {@link intervalApproximation} and {@link connectedPersistenceDiagram}:
  *   for CL(n), the source-sink interval approximation δ (Definition 3.25,
  *   Remark 3.26) and the connected persistence diagram (Definitions 4.5,
- *   4.7) as a `topoLab.cpd.v1` record the Explorer's `/cpd` route reads.
+ *   4.7) as a `topoLab.cpd.v1` record (docs/LADDER.md).
  *
  * The engine is the Rust workspace `ladder/` compiled to `dist/ladder/` by
  * `scripts/build_ladder.sh` (exported as `@topolab/tda-wasm/ladder.wasm`), a
  * module of its own beside the package root's. Call {@link load} once; the
  * functions are then plain calls. A bad argument throws a `TypeError` (wrong
  * type) or a `RangeError` (out of range) whose message names the parameter;
- * a failure inside the engine throws an `Error`. A trap of the engine (it ran
- * out of memory) unloads it and throws an `Error` saying so; call
- * {@link load} again.
+ * a failure inside the engine throws an `Error`. An allocation trap replaces the instance and throws `TOO_LARGE`; the
+ * next call needs no `load()`. An empty-record trap remains an internal error.
  *
  * @packageDocumentation
  */
@@ -85,6 +84,7 @@ interface RawLadder {
   initSync(input: { module: WebAssembly.Module }): unknown;
   version(): string;
   __ladder_unload(): void;
+  __oom_status(): {epoch:number};
   intervalApproximation(
     n: number,
     offsets: Uint32Array,
@@ -193,18 +193,6 @@ export function unload(): void {
   raw.__ladder_unload();
 }
 
-/**
- * A trap (`WebAssembly.RuntimeError`: an allocation failure or a Rust panic,
- * which abort) leaves the instance in an unknown state (the stack pointer, a
- * half-done allocation, wasm-bindgen's borrow flags): the engine is dropped
- * without calling into it again, and the trap becomes the caller's Error; the
- * next {@link load} instantiates the engine afresh.
- */
-function trapped(e: WebAssembly.RuntimeError): Error {
-  unload();
-  return new Error(`@topolab/tda-wasm/ladder: the engine trapped (${e.message}); the module was unloaded, call load() again`);
-}
-
 /** Whether the engine is loaded (a {@link load} has resolved and no {@link unload} followed). */
 export function isLoaded(): boolean {
   return loaded;
@@ -225,7 +213,6 @@ function run<T>(f: (r: RawLadder) => T): T {
   try {
     return f(r);
   } catch (e) {
-    if (e instanceof WebAssembly.RuntimeError) throw trapped(e);
     if (e instanceof Error && e.message.startsWith('invalid input:')) throw new RangeError(e.message);
     throw e;
   }
@@ -327,12 +314,17 @@ function ladderOptions(opts: LadderOptions): { q: number; p: number } {
  */
 function take<T extends RawObject, R>(obj: T, read: (o: T) => R): R {
   let out: R;
+  const epoch = raw.__oom_status().epoch;
   try {
     out = read(obj);
   } catch (e) {
+    if (raw.__oom_status().epoch !== epoch) {
+      obj.__destroy_into_raw();
+      throw e;
+    }
     if (e instanceof WebAssembly.RuntimeError) {
       obj.__destroy_into_raw();
-      throw trapped(e);
+      throw e;
     }
     obj.free();
     throw e;
@@ -435,7 +427,7 @@ export interface CpdCouplingV1 {
   readonly note: string | null;
 }
 
-/** The `topoLab.cpd.v1` record: the connected persistence diagram as the TDA Explorer reads it (docs/LADDER.md). */
+/** The `topoLab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (docs/LADDER.md). */
 export interface CpdRecordV1 {
   readonly schema: 'topoLab.cpd.v1';
   readonly title: string;

@@ -1363,7 +1363,7 @@ fn reference_radii(cloud: &Cloud, k: usize, built: &KFoldCover) -> Vec<Option<Fr
 /// The cases of the k = 1 and k = 2 tests scaled by `2^-t` so that their
 /// values fall in the subnormal range (or round to 0): the same mosaic, and
 /// every value whose unit-scale value is the nearest double of `R_k` is the
-/// nearest double of `R_k 2^-2t` (rounded once; report 33 and Codex's review
+/// nearest double of `R_k 2^-2t` (rounded once; report 33 and an external review
 /// of c757fd1a, where the builder rounded twice).
 #[test]
 #[allow(clippy::needless_range_loop)]

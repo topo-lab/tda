@@ -186,7 +186,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -554,7 +554,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -922,7 +922,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -1220,7 +1220,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -1547,7 +1547,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -2085,7 +2085,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -2538,7 +2538,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -3186,7 +3186,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -4172,7 +4172,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -5104,7 +5104,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -6051,7 +6051,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -6944,7 +6944,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -7762,7 +7762,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -8574,7 +8574,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -9454,7 +9454,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -10278,7 +10278,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -11090,7 +11090,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -11902,7 +11902,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -12714,7 +12714,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -13582,7 +13582,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -14398,7 +14398,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -15218,7 +15218,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -16044,7 +16044,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -16723,7 +16723,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -17223,7 +17223,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -17585,7 +17585,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -18032,7 +18032,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -18738,7 +18738,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -19576,7 +19576,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -20372,7 +20372,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -21224,7 +21224,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -22032,7 +22032,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -22842,7 +22842,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -23642,7 +23642,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -24414,7 +24414,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -24900,7 +24900,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -25472,7 +25472,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -26500,7 +26500,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -27420,7 +27420,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -28234,7 +28234,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -29116,7 +29116,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -29952,7 +29952,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -30778,7 +30778,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -31648,7 +31648,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -32508,7 +32508,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -33304,7 +33304,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",
@@ -34164,7 +34164,7 @@
    ],
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy eaf63ca2",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them diagrams) changed in their last bits"
    },
    "before": {
     "group": "alpha",

@@ -141,13 +141,15 @@ step build_ladder on24 npm run build:ladder
 step build_ts on24 npm run build:ts
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
-# Job "test", on the dist/ the build made (npm test, then the packed package
-# in browsers and bundlers).
+# Job "test", on the dist/ the build made (npm test, the packed package used
+# from typed TypeScript, then the packed package in browsers and bundlers).
 step test_node24 on24 npm test
+step consumer_node24 on24 npm run test:consumer
 step browser_node24 on24 npm run test:browser
 step npm_ci_node22 on22 npm ci --no-audit --no-fund
 step typecheck_node22 on22 npm run typecheck
 step test_node22 on22 npm test
+step consumer_node22 on22 npm run test:consumer
 step browser_node22 on22 npm run test:browser
 # Job "ladder-rust".
 step ladder_rust on24 npm run test:ladder:rust

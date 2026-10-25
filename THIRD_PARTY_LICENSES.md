@@ -8,12 +8,12 @@ code (musl-math a port of musl's MIT code, see "Rust core"), and
 `rust/ot-diagram`, the diagram-distance code of ot-wasm's `ot-core`
 (Topolab's own) copied verbatim, whose network simplex pivot is derived from
 LEMON (see "LEMON" and "Rust core" below); with the wasm-bindgen runtime
-crates and the Rust standard library ("Rust crates of the module" below).
+crates and the Rust standard library ("Rust code linked into the shipped WebAssembly modules" below).
 Nothing else is linked or included: no C++ since 2026-10-16 (until then the
 module was compiled by Emscripten from this package's C++,
 historical `src/persistent_cohomology.cpp`, over the same Rust crates, with
 Emscripten's runtime libraries; see "Emscripten"), and no GUDHI, Boost,
-Eigen or CGAL code (GUDHI and Boost since 2026-10-05). One file of the Rust core carries code derived from GUDHI:
+Eigen or CGAL header is compiled (GUDHI and Boost since 2026-10-05). One file of the Rust core carries code derived from GUDHI:
 `rust/tda-core/src/geometry/sampling.rs`, an edited port of GUDHI 3.11.0's
 `choose_n_farthest_points` (MIT; see "GUDHI" below). The package source is
 licensed MIT (see LICENSE). The optional commutative-ladder engine is a second
@@ -116,8 +116,6 @@ unlicensed and was not built — see below.
   dispatch-only CI job that builds the external rhomboidtiling oracle still
   installs it, outside the package. **Eigen** (MPL-2.0) was on the include
   path without any header being included; it is no longer looked for.
-- This package is independent of the GUDHI project and is not affiliated with
-  or endorsed by the GUDHI team.
 
 GUDHI 3.11.0 `LICENSE`, reproduced in full (it applies to the port in
 `rust/tda-core/src/geometry/sampling.rs`, whose source header carries
@@ -575,47 +573,71 @@ GPL-3.0-or-later, GPL-3.0-or-later (and it submodules FZZ), and AGPL-3.0
 respectively. SPEC.md NFR-1 forbids a copyleft dependency in the WASM build.
 The licence texts and the reasoning are quoted in `docs/ZIGZAG_BACKEND.md` §2.
 
-## Rust crates linked into `dist/ladder/tda_ladder_bg.wasm`
+## Rust code linked into the shipped WebAssembly modules (runtime notice bundle)
 
-The commutative-ladder engine (`ladder/`) is this package's own code (MIT).
-Its core crate `tda-ladder` has no dependencies. The wasm surface
-`tda-ladder-wasm` links, through wasm-bindgen 0.2.128 (versions pinned in
-`ladder/Cargo.lock`):
+This is the complete list of the Rust crates that are compiled into
+`dist/tda.wasm` and `dist/ladder/tda_ladder_bg.wasm`, with the licence of each
+and the notices their licences require. It was made from `cargo tree -e
+normal --target wasm32-unknown-unknown` and `cargo metadata` on
+`rust/Cargo.lock` and `ladder/Cargo.lock`; `test/third_party_notices.test.mjs`
+fails when a crate of that graph, at a version in the lockfile, is missing
+here. The licence texts are in "Notice texts" at the end of this file.
 
-- **wasm-bindgen** 0.2.128, **wasm-bindgen-shared** 0.2.128 — MIT OR
-  Apache-2.0. https://github.com/wasm-bindgen/wasm-bindgen. The generated
-  JavaScript glue `dist/ladder/tda_ladder.js` and `.d.ts` are its output.
-- **once_cell** 1.21.4, **cfg-if** 1.0.5 — MIT OR Apache-2.0.
-- **The Rust standard library** (`core`, `alloc`, `std`) — MIT OR Apache-2.0.
+Where a crate is offered under "MIT OR Apache-2.0", this package takes the MIT
+branch (the Apache-2.0 text is reproduced anyway, below). This does not
+change the licence of this package's own code.
 
-Build-time only (proc macros, not in the `.wasm`): wasm-bindgen-macro,
-wasm-bindgen-macro-support, syn, quote, proc-macro2, unicode-ident, bumpalo,
-rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
+| Crate | Version | Licence expression (crates.io) | Copyright notice in its sources | In `tda.wasm` | In `tda_ladder_bg.wasm` |
+|---|---|---|---|:-:|:-:|
+| wasm-bindgen | 0.2.129 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
+| wasm-bindgen-shared | 0.2.129 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
+| js-sys | 0.3.106 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | no |
+| futures-core, futures-task, futures-util | 0.3.34 | MIT OR Apache-2.0 | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors | yes | no |
+| pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | none in its LICENSE-MIT (author: taiki-e, the crate's repository owner) | yes | no |
+| slab | 0.4.12 | MIT | Copyright (c) 2019 Carl Lerche | yes | no |
+| once_cell | 1.21.4 | MIT OR Apache-2.0 | none in its LICENSE-MIT (author: Aleksey Kladov) | yes | yes |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
+| unicode-ident | 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | none in its LICENSE-MIT (author: David Tolnay); Unicode-3.0 part: Copyright (c) 1991-2023 Unicode, Inc. | yes | yes |
+| libm | 0.2.16 | **MIT** | Copyright (c) 2018 Jorge Aparicio; portions of musl libc (Copyright (c) 2005-2020 Rich Felker, et al.), the CORE-MATH project, and the Sun, FreeBSD and Arm notices listed in its file | yes | no |
+| `memory-phase` (this repository, `rust/memory-phase`) | 0.1.0 | own code | Topolab | yes | yes |
+| `musl-math` (this repository, `rust/musl-math`; derived from musl, see "Rust core" below) | 0.1.0 | own code; MIT-licensed musl and Arm optimized-routines parts | see "Rust core" | yes | no |
+| `ot-diagram` (this repository; derived from LEMON, see "LEMON") | 0.1.0 | own code; BSL-1.0 part | see "LEMON" | yes | no |
+| `tda-core`, `tda-wasm` / `tda-ladder`, `tda-ladder-wasm` (this repository) | | own code | Topolab | yes | yes (ladder crates) |
 
-## Rust crates of the module (`dist/tda.wasm`)
+`unicode-ident` is a dependency of `wasm-bindgen-shared`, so it is in the
+dependency graph of both modules. Whether a given function of it survives in
+the optimized `.wasm` was not checked; its notice, including the Unicode-3.0
+permission notice, is included because the crate is compiled.
 
-`rust/tda-wasm` (`npm run build:wasm`; the module the package ships since
-2026-10-16) links `tda-core`, `ot-diagram` and `musl-math` (below) and,
-through wasm-bindgen (versions pinned in `rust/Cargo.lock`; the list is the
-normal dependency graph of `cargo tree -p tda-wasm --target
-wasm32-unknown-unknown`, not a check of what survives in the `.wasm`):
+**The Rust standard library** (`core`, `alloc`, `std`; toolchain 1.98.1,
+target `wasm32-unknown-unknown`) is MIT OR Apache-2.0, "Copyright The Rust
+Project Developers", and is linked into both modules by the compiler. Its
+sources carry notices of their own, which the toolchain publishes in
+`share/doc/rust/COPYRIGHT-library.html`:
+- `core`'s Unicode tables (`library/core/src/unicode`) are under Unicode-3.0,
+  Copyright 1991-2024 Unicode, Inc. (text below);
+- **dlmalloc** 0.2.13 (the allocator of this target; MIT OR Apache-2.0,
+  Alex Crichton, derived from Doug Lea's public-domain `malloc.c`),
+  **hashbrown** (the hash table of `std::collections`; MIT OR Apache-2.0,
+  Amanieu d'Antras) and **compiler_builtins**, with the `libm` port it
+  contains (MIT OR Apache-2.0; derived from musl and from the FreeBSD,
+  Sun and Arm routines named in the libm notice below, and from LLVM
+  compiler-rt, Apache-2.0 WITH LLVM-exception), are compiled into the
+  standard library for this target. The exact list of crates inside the
+  standard library depends on the toolchain release; the file named above
+  is the authority for 1.98.1.
 
-- **wasm-bindgen** 0.2.128, **wasm-bindgen-shared** 0.2.128 — MIT OR
-  Apache-2.0. https://github.com/wasm-bindgen/wasm-bindgen. The generated
-  glue `dist/pkg/tda_wasm.js` is its output (patched by
-  `scripts/build_wasm.sh`).
-- **js-sys** 0.3.105 — MIT OR Apache-2.0 (same repository).
-- **futures-core**, **futures-task**, **futures-util** 0.3.34 — MIT OR
-  Apache-2.0. https://github.com/rust-lang/futures-rs. Dependencies of
-  js-sys.
-- **pin-project-lite** 0.2.17 — Apache-2.0 OR MIT; **slab** 0.4.12 — MIT;
-  **once_cell** 1.21.4, **cfg-if** 1.0.5 — MIT OR Apache-2.0.
-- **The Rust standard library** (`core`, `alloc`, `std`, for
-  `wasm32-unknown-unknown`) — MIT OR Apache-2.0.
+Build-time only, not in either `.wasm` (proc macros and the code generator
+that runs inside `cargo build`): wasm-bindgen-macro,
+wasm-bindgen-macro-support, syn, quote, proc-macro2, bumpalo, rustversion
+(all MIT OR Apache-2.0). The generated JavaScript glue (`dist/pkg/tda_wasm.js`,
+`dist/ladder/tda_ladder.js` and their `.d.ts` files) is wasm-bindgen's output
+(MIT OR Apache-2.0, patched by `scripts/build_wasm.sh`); the crate list above
+therefore covers the JavaScript that ships as well.
 
-Build-time only (proc macros, not in the `.wasm`): wasm-bindgen-macro,
-wasm-bindgen-macro-support, syn, quote, proc-macro2, unicode-ident, bumpalo,
-rustversion — all MIT OR Apache-2.0 (unicode-ident also Unicode-3.0).
+The ladder engine (`ladder/`) is this package's own code. `tda-ladder` depends
+only on `memory-phase`, this repository's own allocation-telemetry crate;
+`tda-ladder-wasm` adds wasm-bindgen 0.2.129 and the crates above.
 
 ## Not vendored: commutative ladder reference implementations
 
@@ -640,7 +662,7 @@ Rips engine for the row diagrams).
 commutazzio 0.5.2, with fzzpy (which compiles FZZ), was run afterwards
 (2026-10-05) for a comparison with the engine, in a virtual environment
 outside this repository and through its public API. That comparison was
-removed from this repository on 2026-10-10 (CHANGELOG.md).
+removed from this repository on 2026-10-10 (docs/DEVELOPMENT_HISTORY.md).
 
 commutazzio 0.5.2 is run as an external comparison of the CL(4)
 decomposition (`benchmarks/ladder_decomposition/`, since 2026-10-10):
@@ -753,7 +775,10 @@ installed or run.
     ```
   - Addition and multiplication follow the structure of LLVM compiler-rt's
     `fp_add_impl.inc` and `fp_mul_impl.inc` (Apache-2.0 WITH LLVM-exception;
-    written in Rust here, no file copied), and the NaN results of addition
+    written in Rust here, no file copied; the Apache License 2.0 with the LLVM
+    exception is reproduced in "Notice texts" below, so that the notice
+    travels with the binary whether or not following the structure of those
+    files makes `binary128.rs` a derivative of them), and the NaN results of addition
     follow Rust's `compiler_builtins` (MIT OR Apache-2.0), whose routines the
     module linked before the port. Division and square root are written here.
 - **`rust/musl-math`** (since 2026-10-16): `exp`, `log`, `pow` and `hypot`,
@@ -799,11 +824,15 @@ installed or run.
   CubicalRipser, giotto-ph, HomCloud, FZZ) was read or used in these crates.
   GUDHI, POT, Hera, ripser.py and CubicalRipser are used only as black-box
   test oracles.
-- **`libm` 0.2.16** (crates.io, MIT OR Apache-2.0, `no_std`): `hypot`, `sin`
-  and `cos` of the ellipsoid and wing builders, a Rust port of musl's libm, the
-  code the Emscripten build of the C++ builders linked; the ported builders
-  take it on every target so that native and WebAssembly builds give the same
-  bits.
+- **`libm` 0.2.16** (crates.io; licence **MIT**, `no_std`; not "MIT OR
+  Apache-2.0": its metadata and its `LICENSE.txt` say MIT and ask contributors
+  to dual-license, which does not change the licence of the published crate):
+  `hypot`, `sin` and `cos` of the ellipsoid and wing builders, a Rust port of
+  musl's libm, the code the Emscripten build of the C++ builders linked; the
+  ported builders take it on every target so that native and WebAssembly
+  builds give the same bits. Its `LICENSE.txt`, with the component notices it
+  carries (musl, CORE-MATH, Sun Microsystems, FreeBSD, Arm), is in "Notice
+  texts" below.
 - **Rust standard library** (`core`, `alloc`, `std`, for
   `wasm32-unknown-unknown`; `wasm32-unknown-emscripten` until 2026-10-16) —
   MIT OR Apache-2.0, linked into the `.wasm` by the Rust compiler (1.98.1).
@@ -842,3 +871,373 @@ a differently-licensed binary without imposing attribution on the binary's
 users. All four are permissive and compatible with this package's MIT license.
 Full texts ship with the Emscripten SDK
 (`emsdk/upstream/emscripten/LICENSE`, and the LLVM `LICENSE.TXT`).
+
+## Notice texts
+
+Texts reproduced from the crates' own licence files (registry sources of the
+versions in the lockfiles), for the notices required above.
+
+### MIT License (wasm-bindgen, wasm-bindgen-shared, js-sys, futures-*, pin-project-lite, slab, once_cell, cfg-if, unicode-ident)
+
+The copyright lines of each crate are in the table above; the permission
+notice is the same for all of them:
+
+    Permission is hereby granted, free of charge, to any
+    person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the
+    Software without restriction, including without
+    limitation the rights to use, copy, modify, merge,
+    publish, distribute, sublicense, and/or sell copies of
+    the Software, and to permit persons to whom the Software
+    is furnished to do so, subject to the following
+    conditions:
+
+    The above copyright notice and this permission notice
+    shall be included in all copies or substantial portions
+    of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+    ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+    TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+    PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+    SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+    OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+    IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+### Unicode License v3 (Unicode-3.0: unicode-ident's data tables; `core`'s Unicode tables)
+
+    UNICODE LICENSE V3
+
+    COPYRIGHT AND PERMISSION NOTICE
+
+    Copyright © 1991-2023 Unicode, Inc.
+
+    NOTICE TO USER: Carefully read the following legal agreement. BY
+    DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+    SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+    TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+    DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of data files and any associated documentation (the "Data Files") or
+    software and any associated documentation (the "Software") to deal in the
+    Data Files or Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, and/or sell
+    copies of the Data Files or Software, and to permit persons to whom the
+    Data Files or Software are furnished to do so, provided that either (a)
+    this copyright and permission notice appear with all copies of the Data
+    Files or Software, or (b) this copyright and permission notice appear in
+    associated Documentation.
+
+    THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+    KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+    THIRD PARTY RIGHTS.
+
+    IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+    BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+    OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+    WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+    ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+    FILES OR SOFTWARE.
+
+    Except as contained in this notice, the name of a copyright holder shall
+    not be used in advertising or otherwise to promote the sale, use or other
+    dealings in these Data Files or Software without prior written
+    authorization of the copyright holder.
+
+### libm 0.2.16 — `LICENSE.txt` (MIT; contributors' dual-license note and component notices)
+
+    rust-lang/libm as a whole is available for use under the MIT license:
+
+    ------------------------------------------------------------------------------
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+    ------------------------------------------------------------------------------
+
+    As a contributor, you agree that your code can be used under either the MIT
+    license or the Apache-2.0 license:
+
+    ------------------------------------------------------------------------------
+    [the Apache License 2.0, reproduced in full in "Apache License 2.0" below]
+    ------------------------------------------------------------------------------
+
+    This Rust library contains the following copyrights:
+
+        Copyright (c) 2018 Jorge Aparicio
+
+    Portions of this software are derived from third-party works licensed under
+    terms compatible with the above MIT license:
+
+    * musl libc https://www.musl-libc.org/. This library contains the following
+      copyright:
+
+          Copyright © 2005-2020 Rich Felker, et al.
+
+    * The CORE-MATH project https://core-math.gitlabpages.inria.fr/. CORE-MATH
+      routines are available under the MIT license on a per-file basis.
+
+    The musl libc COPYRIGHT file also includes the following notice relevant to
+    math portions of the library:
+
+    ------------------------------------------------------------------------------
+    Much of the math library code (src/math/* and src/complex/*) is
+    Copyright © 1993,2004 Sun Microsystems or
+    Copyright © 2003-2011 David Schultz or
+    Copyright © 2003-2009 Steven G. Kargl or
+    Copyright © 2003-2009 Bruce D. Evans or
+    Copyright © 2008 Stephen L. Moshier or
+    Copyright © 2017-2018 Arm Limited
+    and labelled as such in comments in the individual source files. All
+    have been licensed under extremely permissive terms.
+    ------------------------------------------------------------------------------
+
+    Copyright notices are retained in src/* files where relevant.
+
+### Apache License 2.0
+
+For every crate above offered as "MIT OR Apache-2.0" (not taken here), for the
+contributor note in libm's licence, and for the LLVM-derived structure of
+`rust/tda-core/src/coupled_alpha/binary128.rs`:
+
+                                  Apache License
+                            Version 2.0, January 2004
+                         http://www.apache.org/licenses/
+
+    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+    1. Definitions.
+
+       "License" shall mean the terms and conditions for use, reproduction,
+       and distribution as defined by Sections 1 through 9 of this document.
+
+       "Licensor" shall mean the copyright owner or entity authorized by
+       the copyright owner that is granting the License.
+
+       "Legal Entity" shall mean the union of the acting entity and all
+       other entities that control, are controlled by, or are under common
+       control with that entity. For the purposes of this definition,
+       "control" means (i) the power, direct or indirect, to cause the
+       direction or management of such entity, whether by contract or
+       otherwise, or (ii) ownership of fifty percent (50%) or more of the
+       outstanding shares, or (iii) beneficial ownership of such entity.
+
+       "You" (or "Your") shall mean an individual or Legal Entity
+       exercising permissions granted by this License.
+
+       "Source" form shall mean the preferred form for making modifications,
+       including but not limited to software source code, documentation
+       source, and configuration files.
+
+       "Object" form shall mean any form resulting from mechanical
+       transformation or translation of a Source form, including but
+       not limited to compiled object code, generated documentation,
+       and conversions to other media types.
+
+       "Work" shall mean the work of authorship, whether in Source or
+       Object form, made available under the License, as indicated by a
+       copyright notice that is included in or attached to the work
+       (an example is provided in the Appendix below).
+
+       "Derivative Works" shall mean any work, whether in Source or Object
+       form, that is based on (or derived from) the Work and for which the
+       editorial revisions, annotations, elaborations, or other modifications
+       represent, as a whole, an original work of authorship. For the purposes
+       of this License, Derivative Works shall not include works that remain
+       separable from, or merely link (or bind by name) to the interfaces of,
+       the Work and Derivative Works thereof.
+
+       "Contribution" shall mean any work of authorship, including
+       the original version of the Work and any modifications or additions
+       to that Work or Derivative Works thereof, that is intentionally
+       submitted to Licensor for inclusion in the Work by the copyright owner
+       or by an individual or Legal Entity authorized to submit on behalf of
+       the copyright owner. For the purposes of this definition, "submitted"
+       means any form of electronic, verbal, or written communication sent
+       to the Licensor or its representatives, including but not limited to
+       communication on electronic mailing lists, source code control systems,
+       and issue tracking systems that are managed by, or on behalf of, the
+       Licensor for the purpose of discussing and improving the Work, but
+       excluding communication that is conspicuously marked or otherwise
+       designated in writing by the copyright owner as "Not a Contribution."
+
+       "Contributor" shall mean Licensor and any individual or Legal Entity
+       on behalf of whom a Contribution has been received by Licensor and
+       subsequently incorporated within the Work.
+
+    2. Grant of Copyright License. Subject to the terms and conditions of
+       this License, each Contributor hereby grants to You a perpetual,
+       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+       copyright license to reproduce, prepare Derivative Works of,
+       publicly display, publicly perform, sublicense, and distribute the
+       Work and such Derivative Works in Source or Object form.
+
+    3. Grant of Patent License. Subject to the terms and conditions of
+       this License, each Contributor hereby grants to You a perpetual,
+       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+       (except as stated in this section) patent license to make, have made,
+       use, offer to sell, sell, import, and otherwise transfer the Work,
+       where such license applies only to those patent claims licensable
+       by such Contributor that are necessarily infringed by their
+       Contribution(s) alone or by combination of their Contribution(s)
+       with the Work to which such Contribution(s) was submitted. If You
+       institute patent litigation against any entity (including a
+       cross-claim or counterclaim in a lawsuit) alleging that the Work
+       or a Contribution incorporated within the Work constitutes direct
+       or contributory patent infringement, then any patent licenses
+       granted to You under this License for that Work shall terminate
+       as of the date such litigation is filed.
+
+    4. Redistribution. You may reproduce and distribute copies of the
+       Work or Derivative Works thereof in any medium, with or without
+       modifications, and in Source or Object form, provided that You
+       meet the following conditions:
+
+       (a) You must give any other recipients of the Work or
+           Derivative Works a copy of this License; and
+
+       (b) You must cause any modified files to carry prominent notices
+           stating that You changed the files; and
+
+       (c) You must retain, in the Source form of any Derivative Works
+           that You distribute, all copyright, patent, trademark, and
+           attribution notices from the Source form of the Work,
+           excluding those notices that do not pertain to any part of
+           the Derivative Works; and
+
+       (d) If the Work includes a "NOTICE" text file as part of its
+           distribution, then any Derivative Works that You distribute must
+           include a readable copy of the attribution notices contained
+           within such NOTICE file, excluding those notices that do not
+           pertain to any part of the Derivative Works, in at least one
+           of the following places: within a NOTICE text file distributed
+           as part of the Derivative Works; within the Source form or
+           documentation, if provided along with the Derivative Works; or,
+           within a display generated by the Derivative Works, if and
+           wherever such third-party notices normally appear. The contents
+           of the NOTICE file are for informational purposes only and
+           do not modify the License. You may add Your own attribution
+           notices within Derivative Works that You distribute, alongside
+           or as an addendum to the NOTICE text from the Work, provided
+           that such additional attribution notices cannot be construed
+           as modifying the License.
+
+       You may add Your own copyright statement to Your modifications and
+       may provide additional or different license terms and conditions
+       for use, reproduction, or distribution of Your modifications, or
+       for any such Derivative Works as a whole, provided Your use,
+       reproduction, and distribution of the Work otherwise complies with
+       the conditions stated in this License.
+
+    5. Submission of Contributions. Unless You explicitly state otherwise,
+       any Contribution intentionally submitted for inclusion in the Work
+       by You to the Licensor shall be under the terms and conditions of
+       this License, without any additional terms or conditions.
+       Notwithstanding the above, nothing herein shall supersede or modify
+       the terms of any separate license agreement you may have executed
+       with Licensor regarding such Contributions.
+
+    6. Trademarks. This License does not grant permission to use the trade
+       names, trademarks, service marks, or product names of the Licensor,
+       except as required for reasonable and customary use in describing the
+       origin of the Work and reproducing the content of the NOTICE file.
+
+    7. Disclaimer of Warranty. Unless required by applicable law or
+       agreed to in writing, Licensor provides the Work (and each
+       Contributor provides its Contributions) on an "AS IS" BASIS,
+       WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+       implied, including, without limitation, any warranties or conditions
+       of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+       PARTICULAR PURPOSE. You are solely responsible for determining the
+       appropriateness of using or redistributing the Work and assume any
+       risks associated with Your exercise of permissions under this License.
+
+    8. Limitation of Liability. In no event and under no legal theory,
+       whether in tort (including negligence), contract, or otherwise,
+       unless required by applicable law (such as deliberate and grossly
+       negligent acts) or agreed to in writing, shall any Contributor be
+       liable to You for damages, including any direct, indirect, special,
+       incidental, or consequential damages of any character arising as a
+       result of this License or out of the use or inability to use the
+       Work (including but not limited to damages for loss of goodwill,
+       work stoppage, computer failure or malfunction, or any and all
+       other commercial damages or losses), even if such Contributor
+       has been advised of the possibility of such damages.
+
+    9. Accepting Warranty or Additional Liability. While redistributing
+       the Work or Derivative Works thereof, You may choose to offer,
+       and charge a fee for, acceptance of support, warranty, indemnity,
+       or other liability obligations and/or rights consistent with this
+       License. However, in accepting such obligations, You may act only
+       on Your own behalf and on Your sole responsibility, not on behalf
+       of any other Contributor, and only if You agree to indemnify,
+       defend, and hold each Contributor harmless for any liability
+       incurred by, or claims asserted against, such Contributor by reason
+       of your accepting any such warranty or additional liability.
+
+    END OF TERMS AND CONDITIONS
+
+    APPENDIX: How to apply the Apache License to your work.
+
+       To apply the Apache License to your work, attach the following
+       boilerplate notice, with the fields enclosed by brackets "[]"
+       replaced with your own identifying information. (Don't include
+       the brackets!)  The text should be enclosed in the appropriate
+       comment syntax for the file format. We also recommend that a
+       file or class name and description of purpose be included on the
+       same "printed page" as the copyright notice for easier
+       identification within third-party archives.
+
+    Copyright [yyyy] [name of copyright owner]
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+    	http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+### LLVM Exception to the Apache License 2.0
+
+LLVM compiler-rt (`fp_add_impl.inc`, `fp_mul_impl.inc`; "Part of the LLVM
+Project, under the Apache License v2.0 with LLVM Exceptions") and the
+compiler-rt routines inside Rust's `compiler_builtins` are under the Apache
+License 2.0 with this exception:
+
+    ---- LLVM Exceptions to the Apache 2.0 License ----
+
+    As an exception, if, as a result of your compiling your source code, portions
+    of this Software are embedded into an Object form of such source code, you
+    may redistribute such embedded portions in such Object form without complying
+    with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+    In addition, if you combine or link compiled forms of this Software with
+    software that is licensed under the GPLv2 ("Combined Software") and if a
+    court of competent jurisdiction determines that the patent provision (Section
+    3), the indemnity provision (Section 9) or other Section of the License
+    conflicts with the conditions of the GPLv2, you may retroactively and
+    prospectively choose to deem waived or otherwise exclude such Section(s) of
+    the License, but only in their entirety and only with respect to the Combined
+    Software.

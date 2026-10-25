@@ -807,17 +807,17 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
     let n = pairs.ellipsoids.len();
     let m = pairs.edges.len();
     let (mut u, mut v, mut values) = (
-        Vec::with_capacity(m),
-        Vec::with_capacity(m),
-        Vec::with_capacity(m),
+        memory_phase::capacity_vec!(m, (m) as u64),
+        memory_phase::capacity_vec!(m, (m) as u64),
+        memory_phase::capacity_vec!(m, (m) as u64),
     );
     for e in &pairs.edges {
         u.push(e.u);
         v.push(e.v);
         values.push(e.filtration);
     }
-    let uppers = vec![0.0; m];
-    let witnesses = vec![0.0; m * dim];
+    let uppers = memory_phase::capacity_repeat!(0.0, m, (m) as u64);
+    let witnesses = memory_phase::capacity_repeat!(0.0, m * dim, (m) as u64 * (dim) as u64);
     let edges = Edges {
         u: &u,
         v: &v,
@@ -830,7 +830,10 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         dim,
         tolerance: opts.mir_tolerance,
         max_iterations: opts.mir_max_iterations,
-        members: Vec::with_capacity(opts.max_simplex_dimension as usize + 1),
+        members: memory_phase::capacity_vec!(
+            opts.max_simplex_dimension as usize + 1,
+            (opts.max_simplex_dimension as usize) as u64 + 1u64
+        ),
         scratch: MirScratch::default(),
         error: None,
     };
@@ -856,8 +859,8 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
     let total = nerve.len();
     let mut out = CechSimplices {
         vertices: Vec::new(),
-        offsets: Vec::with_capacity(total + 1),
-        values: Vec::with_capacity(total),
+        offsets: memory_phase::capacity_vec!(total + 1, (total) as u64 + 1u64),
+        values: memory_phase::capacity_vec!(total, (total) as u64),
     };
     out.offsets.push(0);
     for level in &nerve.levels {
@@ -909,7 +912,7 @@ pub fn complex(
     for value in &mut s.values {
         *value /= 2.0;
     }
-    let vertices: Vec<i32> = s.vertices.iter().map(|&v| v as i32).collect();
+    let vertices: Vec<i32> = memory_phase::capacity_collect!(s.vertices.iter().map(|&v| v as i32));
     Ok(Complex::from_flat_with(
         &vertices,
         &s.offsets,

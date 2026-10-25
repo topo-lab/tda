@@ -4,7 +4,7 @@
 //! the platform's libm natively and compiler_builtins' libm on
 //! wasm32-unknown-unknown, and those differ from Emscripten's musl (the
 //! shipped module's) by an ulp on 0.1% to 13% of arguments (measured
-//! 2026-10-16; research/rust-port-2026-10/18-musl-math.md). The engines call
+//! 2026-10-16). The engines call
 //! musl-math instead. sin, cos, tan, atan2, log10, log1p, expm1, sinh, tanh,
 //! asin, acos, atan and powi gave musl's bits on wasm32-unknown-unknown on
 //! every argument tried and are not listed.

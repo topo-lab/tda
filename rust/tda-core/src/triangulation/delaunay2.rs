@@ -465,6 +465,8 @@ pub(crate) fn build(
     expansions: bool,
     walk_limit: Option<u64>,
 ) -> Result<Triangulation2, Flat> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let n = pts.len();
     debug_assert_eq!(q.len(), n);
     debug_assert_eq!(order.len(), n);
@@ -478,11 +480,11 @@ pub(crate) fn build(
             tie,
             expansions,
         },
-        v: Vec::with_capacity(2 * n + 4),
-        n: Vec::with_capacity(2 * n + 4),
-        alive: Vec::with_capacity(2 * n + 4),
-        in_list: Vec::with_capacity(2 * n + 4),
-        marked: Vec::with_capacity(2 * n + 4),
+        v: memory_phase::capacity_vec!(2 * n + 4, 2u64 * (n) as u64 + 4u64),
+        n: memory_phase::capacity_vec!(2 * n + 4, 2u64 * (n) as u64 + 4u64),
+        alive: memory_phase::capacity_vec!(2 * n + 4, 2u64 * (n) as u64 + 4u64),
+        in_list: memory_phase::capacity_vec!(2 * n + 4, 2u64 * (n) as u64 + 4u64),
+        marked: memory_phase::capacity_vec!(2 * n + 4, 2u64 * (n) as u64 + 4u64),
         free: Vec::new(),
         alive_count: 0,
         stamp: 0,
@@ -504,7 +506,7 @@ pub(crate) fn build(
     }
     let mut out = Triangulation2 {
         tris: Vec::new(),
-        hidden: vec![true; n],
+        hidden: memory_phase::capacity_repeat!(true, n, (n) as u64),
         stats: Stats2::default(),
     };
     for t in 0..tds.v.len() {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the built module where Rosetta for Linux runs it: in a linux/amd64
-# Docker container (research/rust-port-2026-10/30-rosetta-simd.md). Not part
+# Docker container. Not part
 # of npm test or ci-local; run it on demand, on an Apple-silicon Mac with
 # Docker Desktop's "Use Rosetta for x86_64/amd64 emulation on Apple Silicon"
 # on. Elsewhere linux/amd64 runs natively or under QEMU, which execute these

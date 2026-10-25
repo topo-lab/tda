@@ -263,8 +263,8 @@ cocycles.
   vendored Ripser removed with its build flags and the four Ripser files the
   package shipped. The module (`persistent_cohomology.wasm` then; `tda.wasm`
   since 0.3.0) went from 1,588,901 to 1,566,706 bytes (gzip -9 571,178 ->
-  565,633; brotli 424,860 -> 421,038). Migration table in CHANGELOG.md.
+  565,633; brotli 424,860 -> 421,038). Migration table in docs/DEVELOPMENT_HISTORY.md.
 - 0.3.0: the representatives are the `representatives` option of
   `ripsPersistence` (`{ kind, dims }`), indexed within each dimension's
   pairs (`dims`, `pairIndex`, `births`, `deaths`); coefficient fields up to
-  2^31 − 1. Migration table in docs/MIGRATION-0.3.md.
+  2^31 − 1. Migration table in docs/DEVELOPMENT_HISTORY.md (2026-10-10).

@@ -12,7 +12,7 @@
 //!   `2^(2j)`, one above it within 2^-43 relatively (or `+inf` when that
 //!   product is that close to the largest double). Until 2026-10-17 the
 //!   test asked for the second rounding, `scaled(u, 2j)`, which turned an
-//!   edge of (1/2 + 2^-56) 2^-1074 into 0 (Codex's review of c757fd1a).
+//!   edge of (1/2 + 2^-56) 2^-1074 into 0 (an external review of c757fd1a).
 //! * Decimal scales (the inputs round): the same mosaic and simplices.
 //!
 //! Until 2026-10-16 the builder squared and summed unscaled coordinates: at
@@ -138,7 +138,7 @@ fn power_of_two_scales_give_the_same_mosaic_and_scaled_values() {
             let mut d = s.diagnostics.clone();
             let mut du = unit.diagnostics.clone();
             // Overflow counts are in input units, so unlike the mosaic they
-            // change with scale (Gemini review of the old invariant).
+            // change with scale (review of the old invariant).
             let infinite = s.values.iter().filter(|v| !v.is_finite()).count();
             assert_eq!(d.clamped_cells == 0, infinite == 0);
             assert!(d.clamped_cells <= d.num_mosaic_cells);

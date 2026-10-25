@@ -100,7 +100,7 @@ pub(crate) fn regular_1d(coords: &[f64], axis: usize) -> Vec<u32> {
     let n = coords.len() / 4;
     let t = |i: u32| coords[4 * i as usize + axis];
     let w = |i: u32| coords[4 * i as usize + 3];
-    let mut order: Vec<u32> = (0..n as u32).collect();
+    let mut order: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
     order.sort_unstable_by_key(|&i| (sort_key(t(i)), !sort_key(w(i)), i));
     let height = |i: u32| {
         let p = &coords[4 * i as usize..4 * i as usize + 3];
@@ -109,7 +109,7 @@ pub(crate) fn regular_1d(coords: &[f64], axis: usize) -> Vec<u32> {
             .add(&Expansion::product(p[2], p[2]))
             .sub(&Expansion::from_f64(w(i)))
     };
-    let h: Vec<Expansion> = (0..n as u32).map(height).collect();
+    let h: Vec<Expansion> = memory_phase::capacity_collect!((0..n as u32).map(height));
     let hd = |a: u32, b: u32| h[a as usize].sub(&h[b as usize]);
     let mut hull: Vec<u32> = Vec::new();
     for &i in &order {
@@ -158,20 +158,16 @@ fn regular_1d_integer(coords: &[f64], axis: usize) -> Vec<u32> {
         })
         .min()
         .unwrap_or(0);
-    let p: Vec<[Int; 4]> = coords
+    let p: Vec<[Int; 4]> = memory_phase::capacity_collect!(coords
         .chunks_exact(4)
-        .map(|p| std::array::from_fn(|d| Int::from_f64_at(p[d], if d == 3 { 2 * e } else { e })))
-        .collect();
-    let h: Vec<Int> = p
-        .iter()
-        .map(|p| {
-            p[0].mul(&p[0])
-                .add(&p[1].mul(&p[1]))
-                .add(&p[2].mul(&p[2]))
-                .sub(&p[3])
-        })
-        .collect();
-    let mut order: Vec<u32> = (0..p.len() as u32).collect();
+        .map(|p| std::array::from_fn(|d| Int::from_f64_at(p[d], if d == 3 { 2 * e } else { e }))));
+    let h: Vec<Int> = memory_phase::capacity_collect!(p.iter().map(|p| {
+        p[0].mul(&p[0])
+            .add(&p[1].mul(&p[1]))
+            .add(&p[2].mul(&p[2]))
+            .sub(&p[3])
+    }));
+    let mut order: Vec<u32> = memory_phase::capacity_collect!(0..p.len() as u32);
     order.sort_unstable_by_key(|&i| {
         let i = i as usize;
         (
@@ -246,7 +242,7 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
         return Ok(out);
     }
 
-    out.hidden = vec![false; n];
+    out.hidden = memory_phase::capacity_repeat!(false, n, (n) as u64);
     match frame.rank {
         3 => {
             let rt = regular_triangulation_3d(
@@ -265,7 +261,12 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
                 ));
             }
             out.hidden = rt.hidden;
-            out.cells.reserve(4 * rt.tets.len());
+            memory_phase::capacity_reserve!(
+                out.cells,
+                4 * rt.tets.len(),
+                4u64 * (rt.tets.len()) as u64,
+                reserve
+            );
             for t in &rt.tets {
                 out.cells.extend_from_slice(t);
             }
@@ -279,14 +280,19 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
                 },
             )?;
             out.hidden = rt.hidden;
-            out.cells.reserve(3 * rt.tris.len());
+            memory_phase::capacity_reserve!(
+                out.cells,
+                3 * rt.tris.len(),
+                3u64 * (rt.tris.len()) as u64,
+                reserve
+            );
             for t in &rt.tris {
                 out.cells.extend_from_slice(t);
             }
         }
         _ => {
             let hull = regular_1d(coords, frame.axes[0]);
-            let mut on_hull = vec![false; n];
+            let mut on_hull = memory_phase::capacity_repeat!(false, n, (n) as u64);
             for &i in &hull {
                 on_hull[i as usize] = true;
             }
@@ -314,6 +320,8 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
 pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let mut f = Filtration::default();
     let n = coords.len() / 4;
     if tri.rank == 0 {
@@ -341,7 +349,7 @@ fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
     const UNASSIGNED: f64 = f64::NAN;
     for d in 0..=top {
         let count = f.count(d);
-        f.values[d] = vec![UNASSIGNED; count];
+        f.values[d] = memory_phase::capacity_repeat!(UNASSIGNED, count, (count) as u64);
     }
 
     let own_inf = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
@@ -387,10 +395,10 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
         let m = d + 1;
         for (i, &v) in f.values[d].iter().enumerate() {
             if v == f64::INFINITY {
-                let wps: Vec<WeightedPoint> = f.simplices[d][i * m..i * m + m]
+                let wps: Vec<WeightedPoint> = memory_phase::capacity_collect!(f.simplices[d]
+                    [i * m..i * m + m]
                     .iter()
-                    .map(|&v| point_of(coords, v))
-                    .collect();
+                    .map(|&v| point_of(coords, v)));
                 if !has_orthogonal_sphere(&wps) {
                     left_out.push((d, i));
                 }
@@ -402,14 +410,15 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
     }
     let mut keep: [Vec<bool>; 4] = Default::default();
     for d in 0..=top {
-        keep[d] = vec![true; f.count(d)];
+        keep[d] = memory_phase::capacity_repeat!(true, f.count(d), (f.count(d)) as u64);
     }
     for &(d, i) in &left_out {
         keep[d][i] = false;
     }
     for d in (2..=top).rev() {
         let m = d + 1;
-        let mut cofaces = vec![(0u32, 0u32); f.count(d - 1)];
+        let mut cofaces =
+            memory_phase::capacity_repeat!((0u32, 0u32), f.count(d - 1), (f.count(d - 1)) as u64);
         for i in 0..f.count(d) {
             for skip in 0..m {
                 let c = &mut cofaces[f.facets[d][i * m + skip] as usize];
@@ -428,18 +437,15 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
     for d in 0..=top {
         let m = d + 1;
         let mut next = 0u32;
-        new_index[d] = keep[d]
-            .iter()
-            .map(|&k| {
-                let id = next;
-                next += k as u32;
-                if k {
-                    id
-                } else {
-                    u32::MAX
-                }
-            })
-            .collect();
+        new_index[d] = memory_phase::capacity_collect!(keep[d].iter().map(|&k| {
+            let id = next;
+            next += k as u32;
+            if k {
+                id
+            } else {
+                u32::MAX
+            }
+        }));
         let mut w = 0usize;
         for i in 0..f.count(d) {
             if !keep[d][i] {

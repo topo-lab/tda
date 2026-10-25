@@ -133,6 +133,8 @@ pub fn image(
     sigma: f64,
     weight_power: f64,
 ) -> Result<Vec<f64>, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(20);
     check_pairs(pairs)?;
     if rows == 0 || cols == 0 {
         return Err(Error::InvalidInput(format!(
@@ -163,14 +165,12 @@ pub fn image(
     let dx = (birth_max - birth_min) / cols as f64;
     let dy = (pers_max - pers_min) / rows as f64;
     let gaussian_factor = 1.0 / (2.0 * sigma * sigma);
-    let pixel_x: Vec<f64> = (0..cols)
-        .map(|ix| birth_min + (ix as f64 + 0.5) * dx)
-        .collect();
-    let pixel_y: Vec<f64> = (0..rows)
-        .map(|iy| pers_min + (iy as f64 + 0.5) * dy)
-        .collect();
-    let mut image = vec![0.0; pixels];
-    let mut dist_x2 = vec![0.0; cols];
+    let pixel_x: Vec<f64> =
+        memory_phase::capacity_collect!((0..cols).map(|ix| birth_min + (ix as f64 + 0.5) * dx));
+    let pixel_y: Vec<f64> =
+        memory_phase::capacity_collect!((0..rows).map(|iy| pers_min + (iy as f64 + 0.5) * dy));
+    let mut image = memory_phase::capacity_repeat!(0.0, pixels, (pixels) as u64);
+    let mut dist_x2 = memory_phase::capacity_repeat!(0.0, cols, (cols) as u64);
     // musl's exp, bit for bit, with the table's address taken once
     // (musl_math::Exp).
     let e = musl_math::Exp::new();

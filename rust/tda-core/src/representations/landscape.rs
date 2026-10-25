@@ -80,6 +80,8 @@ pub fn landscape(
     last: usize,
     grid: &[f64],
 ) -> Result<Vec<f64>, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(20);
     check_pairs(pairs)?;
     if let Some(i) = grid.iter().position(|x| !x.is_finite()) {
         return Err(Error::InvalidInput(format!(
@@ -102,13 +104,12 @@ pub fn landscape(
                 "{layers} levels at {g} points exceed {MAX_VALUES} values"
             ))
         })?;
-    let mut out = vec![0.0; total];
-    let tents: Vec<f64> = pairs
+    let mut out = memory_phase::capacity_repeat!(0.0, total, (total) as u64);
+    let tents: Vec<f64> = memory_phase::capacity_collect!(pairs
         .chunks_exact(2)
         .filter(|p| p[0] < p[1] && p[1] != f64::INFINITY)
         .flatten()
-        .copied()
-        .collect();
+        .copied());
     let n = tents.len() / 2;
     if g == 0 || first > n {
         return Ok(out);
@@ -119,14 +120,11 @@ pub fn landscape(
     if grid.windows(2).all(|w| !(w[1] < w[0])) {
         levels(&tents, first, top, grid, &mut out[..rows * g]);
     } else {
-        let mut keyed: Vec<(f64, u32)> = grid
-            .iter()
-            .enumerate()
-            .map(|(i, &x)| (x, i as u32))
-            .collect();
+        let mut keyed: Vec<(f64, u32)> =
+            memory_phase::capacity_collect!(grid.iter().enumerate().map(|(i, &x)| (x, i as u32)));
         keyed.sort_unstable_by(|p, q| p.0.total_cmp(&q.0));
-        let xs: Vec<f64> = keyed.iter().map(|p| p.0).collect();
-        let mut sorted = vec![0.0; rows * g];
+        let xs: Vec<f64> = memory_phase::capacity_collect!(keyed.iter().map(|p| p.0));
+        let mut sorted = memory_phase::capacity_repeat!(0.0, rows * g, (rows) as u64 * (g) as u64);
         levels(&tents, first, top, &xs, &mut sorted);
         for r in 0..rows {
             let (src, dst) = (&sorted[r * g..(r + 1) * g], &mut out[r * g..(r + 1) * g]);
@@ -178,8 +176,8 @@ fn buffered(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]
             }
         }
         2 => {
-            let mut first_buf = vec![0.0; g];
-            let mut second = vec![0.0; g];
+            let mut first_buf = memory_phase::capacity_repeat!(0.0, g, (g) as u64);
+            let mut second = memory_phase::capacity_repeat!(0.0, g, (g) as u64);
             for (b, d, lo, hi) in runs(tents, xs) {
                 for i in lo..hi {
                     let v = tent(xs[i], b, d);
@@ -203,7 +201,7 @@ fn buffered(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]
         k => {
             // buf[i * k ..]: the k largest tents at point i, descending; zeros
             // until filled (a tent is positive, so it beats an empty slot).
-            let mut buf = vec![0.0; g * k];
+            let mut buf = memory_phase::capacity_repeat!(0.0, g * k, (g) as u64 * (k) as u64);
             for (b, d, lo, hi) in runs(tents, xs) {
                 for i in lo..hi {
                     let v = tent(xs[i], b, d);
@@ -235,8 +233,8 @@ fn buffered(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]
 fn sweep(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]) {
     let g = xs.len();
     let n = tents.len() / 2;
-    let mut enter = vec![0u32; g + 1];
-    let mut start = vec![u32::MAX; n];
+    let mut enter = memory_phase::capacity_repeat!(0u32, g + 1, (g) as u64 + 1u64);
+    let mut start = memory_phase::capacity_repeat!(u32::MAX, n, (n) as u64);
     let mut live = 0usize;
     for j in 0..n {
         let (b, d) = (tents[2 * j], tents[2 * j + 1]);
@@ -254,7 +252,7 @@ fn sweep(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]) {
     for i in 0..g {
         enter[i + 1] += enter[i];
     }
-    let mut order = vec![0u32; live];
+    let mut order = memory_phase::capacity_repeat!(0u32, live, (live) as u64);
     {
         let mut fill: Vec<u32> = enter[..g].to_vec();
         for (j, &s) in start.iter().enumerate() {
@@ -265,9 +263,9 @@ fn sweep(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]) {
             }
         }
     }
-    let mut ab = vec![0.0; live];
-    let mut ad = vec![0.0; live];
-    let mut vals = vec![0.0; live];
+    let mut ab = memory_phase::capacity_repeat!(0.0, live, (live) as u64);
+    let mut ad = memory_phase::capacity_repeat!(0.0, live, (live) as u64);
+    let mut vals = memory_phase::capacity_repeat!(0.0, live, (live) as u64);
     let mut m = 0usize;
     let mut next = 0usize;
     for i in 0..g {

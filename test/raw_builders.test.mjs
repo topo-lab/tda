@@ -9,8 +9,7 @@
  *
  * Until 2026-10-16 this file ran in the parity build, where every call went
  * to the Emscripten module and to the wasm-bindgen module and the outcomes
- * were compared (every one identical when the package switched,
- * research/rust-port-2026-10/19-switch-to-bindgen.md). Now it checks that
+ * were compared (every one identical when the package switched). Now it checks that
  * each call returns or throws a RangeError or an Error: none traps.
  */
 import { test, before } from 'node:test';

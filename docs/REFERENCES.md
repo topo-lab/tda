@@ -2,7 +2,7 @@
 
 This page collects every citation this repository actually makes: the
 software `@topolab/tda-wasm` compiles or vendors, the papers whose
-algorithms are implemented in `src/geom`, `rust/`, `ladder/` and `src/mapper`,
+algorithms are implemented in `src/geom`, `rust/` and `ladder/`,
 and the external tools used only to generate or check test fixtures (never
 shipped in the `.wasm`). It exists so that a claim on the README's Features table, in
 `WASM_HONESTY.md`, or in a source-file header can be traced back to its
@@ -176,12 +176,10 @@ Software – ICMS 2014, LNCS 8592, Springer.
   10.1137/1.9781611973730.14. `gudhi/zigzag_persistence.h` and
   `gudhi/filtered_zigzag_persistence.h` are by Clément Maria and Hannah
   Schreiber (`docs/ZIGZAG_BACKEND.md`).
-- This package is independent of the GUDHI project, not affiliated with or
-  endorsed by the GUDHI team.
 
 ---
 
-## (b) Algorithms implemented from papers in `src/geom` (and `src/mapper`)
+## (b) Algorithms implemented from papers in `src/geom`
 
 One entry per README Features-table row backed by this package's code
 following a published paper, sorted alphabetically by first author (where
@@ -487,9 +485,8 @@ Geometry. [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
 - **Feature:** Volume-optimal cycles (`volumeOptimalCycles`).
   `rust/tda-core/src/voc` (until 2026-10-15 `archive/cpp:test/native/volume_optimal_cycle.hpp`).
 - Shipped scope: §5 merge-tree / Alexander-duality path for (n−1)-homology
-  on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9). Clean-room —
-  no HomCloud source was opened, translated, or ported (HomCloud is
-  GPL-3.0-or-later). See [`docs/VOLUME_OPTIMAL_CYCLE.md`](./VOLUME_OPTIMAL_CYCLE.md).
+  on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9), written from the
+  paper. See [`docs/VOLUME_OPTIMAL_CYCLE.md`](./VOLUME_OPTIMAL_CYCLE.md).
 
 ### Obayashi, I. (2023) — Stable volumes for persistent homology — **not implemented**
 
@@ -514,19 +511,6 @@ Reani, Y., & Bobrowski, O. (2021). *A Coupled Alpha Complex*.
   lifted-Delaunay algorithm is not implemented; the builder enumerates every
   candidate minimizer of the planar convex problem instead, bounded to 24
   points. No implementation of the paper was installed, run or read.
-
-### Singh, G., Mémoli, F., & Carlsson, G. (2007) — Topological Methods for the Analysis of High Dimensional Data Sets
-
-Singh, G., Mémoli, F., & Carlsson, G. (2007). *Topological Methods for the
-Analysis of High Dimensional Data Sets and 3D Object Recognition*. Point
-Based Graphics (Eurographics Symposium on Point-Based Graphics), 2007.
-
-- **Feature:** Mapper (`mapper` from `@topolab/tda-wasm/mapper`,
-  `src/mapper/`). MIT clean-room implementation of classic Mapper,
-  specialized to a scalar lens and a clustered pull-back cover; no
-  third-party code. See
-  [`docs/MAPPER_INSTRUMENT.md`](./MAPPER_INSTRUMENT.md) and
-  [`docs/MAPPER_RECORD.md`](./MAPPER_RECORD.md).
 
 ### Weng, Z., & Zhao, M. (2026) — Persistent homology via curvature-adaptive wing complexes
 
@@ -641,7 +625,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   indices) under `test/fixtures/homcloud_volume_optimal/`; always-on Node
   tests compare against those committed fixtures (no HomCloud required at
   test time), and optional live tests skip when HomCloud is not installed.
-  No HomCloud source is copied, translated, or ported. See
+  See
   [`docs/VOLUME_OPTIMAL_CYCLE.md`](./VOLUME_OPTIMAL_CYCLE.md).
 - *(reference incomplete in source: no HomCloud version or academic paper
   is cited anywhere in this repository — only the license URL and project

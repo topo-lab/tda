@@ -38,8 +38,6 @@
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
 //!   by [`persistence`].
-//! * [`mapper`]: the Mapper graph (Singh, Mémoli and Carlsson 2007) of a
-//!   point cloud under a scalar lens and a one-dimensional interval cover.
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.
@@ -68,6 +66,9 @@
 #[cfg(test)]
 extern crate self as tda_core;
 
+/// Wide WebAssembly capacity arithmetic.
+pub use memory_phase as capacity;
+
 pub mod alpha;
 pub mod boxes;
 pub mod complex;
@@ -78,7 +79,6 @@ mod field;
 pub mod geometry;
 mod heap;
 pub mod kfold;
-pub mod mapper;
 pub mod min_persistence;
 pub mod persistence;
 mod pivots;
@@ -129,7 +129,7 @@ impl std::error::Error for Error {}
 
 /// Flattens pairs to `[dim, birth, death, dim, birth, death, ...]`.
 pub fn flatten_pairs(pairs: &[Pair]) -> Vec<f64> {
-    let mut out = Vec::with_capacity(pairs.len() * 3);
+    let mut out = memory_phase::capacity_vec!(pairs.len() * 3, (pairs.len()) as u64 * 3u64);
     for p in pairs {
         out.push(f64::from(p.dim));
         out.push(p.birth);

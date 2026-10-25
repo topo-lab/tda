@@ -5,7 +5,7 @@
 > and 3D grids); the separate wasm-bindgen module (`dist/rs`, `rust_core.ts`)
 > measured below and the engine variants it was compared with are gone.
 > `bench_js.mjs` now times the class methods. The numbers below are the
-> 2026-10-04 run, kept as measured; the routed timings are in CHANGELOG.md.
+> 2026-10-04 run, kept as measured; the routed timings are in docs/DEVELOPMENT_HISTORY.md.
 
 Measured 2026-10-04 on an Apple M2 Ultra (16 performance cores), macOS
 26.6.2, with other work running (load average 7.3 to 11 during the run;
@@ -159,7 +159,7 @@ GUDHI RipsPersistence the margin is 3.7x to 19x.
    and up run on the edge-collapsed filtration. For H1 alone the plain
    reduction is tried first and abandoned when one working column passes
    max(2^20, 2m) entries on low-dimensional data like this circle (128 MiB
-   on fatter data, since 2026-10-05; see the CHANGELOG). On the circle that
+   on fatter data, since 2026-10-05; see docs/DEVELOPMENT_HISTORY.md). On the circle that
    happens 6.4 ms in (native); the collapse then reduces 298,585 edges to
    11,550, which takes most of the remaining time (native total 117 ms,
    wasm 151 ms).

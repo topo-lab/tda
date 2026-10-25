@@ -25236,7 +25236,7 @@
     "facesAboveCofaces": 0,
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
     },
     "before": {
      "builder": "kfold",
@@ -25657,7 +25657,7 @@
    "facesAboveCofaces": 0,
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "builder": "alpha",
@@ -26983,7 +26983,7 @@
     "complex": "98827ee247efb4238967dff815e0630e5de5f3bca314aacad276037b4e7eb6ca",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy f8791dc5",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex; the complex digest changed, the pairs did not"
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex; the complex digest changed, the pairs did not"
     },
     "before": {
      "fields": {
@@ -27021,7 +27021,7 @@
      "complex": "9b38e49fc5b964e609a957a94a8d80f23841b3f75c40934252ff12944a09ba56",
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
      },
      "before": {
       "fields": {
@@ -27232,7 +27232,7 @@
    "complex": "e21a71a66e4781885650c53931c9f371571972726ad7eeac26e8b16a41045536",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "fields": {
@@ -27416,7 +27416,7 @@
    "complex": "1c37fd9ae4663781484ec33eccf64b7e57d3abb03352f004d85c856b6916b7a9",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "fields": {
@@ -27544,7 +27544,7 @@
    "complex": "60944498a16f510f3fc3ca02f64814d550fa8477f7d792bbadecfdee266a565b",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "fields": {
@@ -27634,7 +27634,7 @@
    "complex": "41f79f1683856cc91a4f5dac4f2eb6e4a605658556247a7d509bb29147d41908",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "fields": {
@@ -27724,7 +27724,7 @@
    "complex": "75fff8a9d3dd17691597ece9f24f2126679babd7f003b17cbecec1fd0e8852fc",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "fields": {
@@ -27950,7 +27950,7 @@
     "complex": "1d30cee8971c01686fb910b6dd4e77cb347527a1b36529604ae7357c7fd72e2f",
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
     },
     "before": {
      "fields": {
@@ -28041,7 +28041,7 @@
    "complex": "d7ce42d871dbcc6fe90f52e7749f110069c1f1eca37b7ea38c7ce8f8520589fc",
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy 8db1a66d",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one) and the Gabriel tests are exact, so alpha and k-fold values (and with them complexes' digests and diagrams) changed in their last bits"
    },
    "before": {
     "fields": {

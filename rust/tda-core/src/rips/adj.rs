@@ -32,8 +32,10 @@ pub(crate) struct DenseAdj {
 
 impl DenseAdj {
     pub fn new(e: &Edges) -> Self {
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(2);
         let n = e.n;
-        let mut rm = vec![NONE; n * n];
+        let mut rm = memory_phase::capacity_repeat!(NONE, n * n, (n) as u64 * (n) as u64);
         for r in 0..e.len() {
             let (u, v) = (e.u[r] as usize, e.v[r] as usize);
             rm[u * n + v] = r as u32;
@@ -94,14 +96,16 @@ pub(crate) struct SparseAdj {
 
 impl SparseAdj {
     pub fn new(e: &Edges) -> Self {
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(2);
         let n = e.n;
         let m = e.len();
-        let mut deg = vec![0u32; n + 1];
+        let mut deg = memory_phase::capacity_repeat!(0u32, n + 1, (n) as u64 + 1u64);
         for r in 0..m {
             deg[e.u[r] as usize] += 1;
             deg[e.v[r] as usize] += 1;
         }
-        let mut off = vec![0u32; n + 1];
+        let mut off = memory_phase::capacity_repeat!(0u32, n + 1, (n) as u64 + 1u64);
         for i in 0..n {
             off[i + 1] = off[i] + deg[i];
         }
@@ -109,14 +113,14 @@ impl SparseAdj {
         // Vertex w then receives its neighbours v < w (while u == w) before
         // its neighbours u > w (later u), each run ascending: every list
         // comes out sorted without a per-list sort.
-        let mut keys: Vec<u64> = (0..m)
-            .map(|r| (u64::from(e.u[r]) << 32) | u64::from(e.v[r]))
-            .collect();
-        let mut ranks: Vec<u32> = (0..m as u32).collect();
+        let mut keys: Vec<u64> = memory_phase::capacity_collect!(
+            (0..m).map(|r| (u64::from(e.u[r]) << 32) | u64::from(e.v[r]))
+        );
+        let mut ranks: Vec<u32> = memory_phase::capacity_collect!(0..m as u32);
         crate::sort::radix_sort(&mut keys, &mut ranks);
         let mut fill: Vec<u32> = off[..n].to_vec();
-        let mut nbr = vec![0u32; 2 * m];
-        let mut rnk = vec![0u32; 2 * m];
+        let mut nbr = memory_phase::capacity_repeat!(0u32, 2 * m, 2u64 * (m) as u64);
+        let mut rnk = memory_phase::capacity_repeat!(0u32, 2 * m, 2u64 * (m) as u64);
         for (&k, &r) in keys.iter().zip(&ranks) {
             let (u, v) = ((k >> 32) as usize, (k as u32) as usize);
             let pu = fill[u] as usize;

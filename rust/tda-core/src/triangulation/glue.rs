@@ -32,7 +32,7 @@ impl FacePairs {
     pub(crate) fn begin(&mut self, faces: usize) {
         let size = (2 * faces).next_power_of_two().max(16);
         if self.slots.len() < size {
-            self.slots.resize(size, Slot::default());
+            memory_phase::capacity_resize!(self.slots, size, (size) as u64, Slot::default());
         }
         self.mask = size - 1;
         self.stamp = self.stamp.wrapping_add(1);

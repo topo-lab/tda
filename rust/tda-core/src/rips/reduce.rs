@@ -394,6 +394,8 @@ pub(crate) fn reduce<A: Adj, F: Field>(
     out: &mut Vec<Pair>,
     rec: &mut Record<F::E>,
 ) -> Option<PivotMap> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let dim = d as u32;
     let mut pivots = PivotMap::with_capacity(columns.len());
     // Reduction matrix V, one slot per pivot: the simplices whose

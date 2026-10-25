@@ -1,37 +1,35 @@
 # @topolab/tda-wasm
 
-Topological data analysis in WebAssembly for the browser and Node.js: the
-complexes, persistence computations and diagram functions of the Features
-table, in this package's own Rust (`rust/`: every builder, the regular
+Topological data analysis in WebAssembly, for the browser and Node.js. Build a
+complex from points or from an image (Rips, alpha, Čech, Delaunay–Čech, cubical
+and others), compute its persistent homology, and compare or summarise the
+diagrams (Betti numbers and curves, landscapes, images, bottleneck and
+Wasserstein distances). Everything runs on the caller's machine, with no
+runtime dependency and nothing native to install.
+
+The complexes, persistence computations and diagram functions of the Features
+table are this package's own Rust (`rust/`: every builder, the regular
 triangulations and exact predicates, the persistence engines, the diagram
-distances of `@topolab/ot-wasm`, the representations and the Mapper graph)
-in one module built with wasm-bindgen, and commutative ladders in a second
-module. Since 2026-10-16 the module has no C++. No GUDHI header is compiled into the module;
+distances of `@topolab/ot-wasm` and the representations) in
+one module built with wasm-bindgen, and commutative ladders in a second
+module. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
 farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
 ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
 tests compare against.
 
-> **Note:** This package is independent of GUDHI, a project of
-> [Inria](https://gudhi.inria.fr/), and is not affiliated with or endorsed by
-> the GUDHI team. Licensed **MIT** (see [License](#license)).
-
-Version 0.3.0 changed the whole API: [Migrating from 0.2](#migrating-from-02)
-and [`docs/MIGRATION-0.3.md`](docs/MIGRATION-0.3.md) map every 0.2 call to its
-replacement.
-
 ## Features
 
 | Feature | Status | Backend | Notes |
 |---------|--------|---------|-------|
-| **Alpha complex** | Stable | Rust (`rust/tda-core/src/alpha`, on the Rust triangulation) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order since 0.3 (the same simplices and values as 0.2's simplex-tree order) |
+| **Alpha complex** | Stable | Rust (`rust/tda-core/src/alpha`, on the Rust triangulation) | `alphaComplex`, `alphaPersistence`: points in 3D, unweighted or weighted (the `weights` option, squared radii), over an exact regular (weighted Delaunay) triangulation; GUDHI's filtration algorithm reimplemented without CGAL. Simplices in the documented order |
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
-| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer were the oracles in test/native until 2026-10-16 and are on the branch `archive/cpp` since; their recorded outputs stay (`rust/tda-core/tests/fixtures/zigzag/`). Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
+| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer that preceded it were the oracles until 2026-10-16; their recorded outputs stay (`rust/tda-core/tests/fixtures/zigzag/`). Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
-| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values; 0.2 reported twice the radius), cutoff `maxRadius` |
+| **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
@@ -39,71 +37,80 @@ replacement.
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md`, `WASM_HONESTY.md` |
-| **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit of 2^24 transport arcs (0.2 had both) |
+| **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit on transport arcs |
 | **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
 | **Persistence landscapes** | Experimental | Rust core | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point for every level in one pass (selected in one sweep above k = 16). The values of the definition, bit for bit |
 | **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
-| **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Clean-room (no HomCloud). Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
+| **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Mapper** | Experimental | Rust core (`src/mapper/` checks and record) | `mapper(points, options)` from `@topolab/tda-wasm/mapper`. A second instrument, **not** a filtration: the 1-skeleton of the nerve of a clustered pull-back cover, as a `topolab.mapper.v1` record. No persistence, no bars. Not in the wasm; nothing to load. The nerve depends on the lens, the cover and the clusterer. See `docs/MAPPER_RECORD.md`, `docs/MAPPER_INSTRUMENT.md` |
 | **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda-wasm/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
+
+## Stability
+
+The Status column of the Features table gives each feature one of two labels.
+
+- **Stable**: the function is documented in the API Reference, tested against
+  the independent references named in
+  [`docs/NUMERICAL_CONTRACTS.md`](docs/NUMERICAL_CONTRACTS.md) (that file says
+  what each comparison covers and what it does not), and kept. Where a change
+  alters the output of a stable function, `CHANGELOG.md` says so.
+- **Experimental**: the function works and is tested, but it promises less. Its
+  options, defaults or result shape can change in any release, it can be
+  removed, and its numerical contract row says how far its values are
+  checked (several are not claimed to match a reference bit for bit). Using it
+  is a choice: read its row in the table and its section below first.
+
+The label is attached to the feature, not to the entry point. Most
+experimental functions are exported from the root next to the stable ones.
+`@topolab/tda-wasm/ladder` is experimental as a whole. `@topolab/tda-wasm/experimental` holds the APIs that may change or go
+away in any release and that leave the plain-data contract of the root: today
+only `prepareComplex`, whose handle owns memory inside WebAssembly.
+
+The version is in `package.json`. A 0.x version promises no compatibility
+under semantic versioning; every change that affects a caller is listed in
+`CHANGELOG.md`.
+Fields of a `TOO_LARGE` error that are marked as diagnostics in the type
+(`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of
+the stable API.
 
 ## Installation
 
-The source checkout is not published to npm directly: it keeps `"private": true`
-to prevent accidental publication.
-`npm run prepare:publication` creates a separate reviewed archive for approval;
-see [Publication](docs/PUBLICATION.md). Nothing is uploaded by preparation.
-
-### Build from source
-
-**Prerequisites** (the versions CI uses):
-- Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder engine (`ladder/`) are Rust, each its own wasm module
-- `wasm-bindgen-cli` 0.2.128 (`cargo install wasm-bindgen-cli --locked --version 0.2.128`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
-- Node.js 22 or later (CI tests Node 22 and 24)
-
-No C or C++ compiler and no Emscripten: the repository has no C or C++
-since 2026-10-16 (`scripts/check_no_cpp.sh` fails if one comes back). The
-C++ oracles of the Rust ports, the native test suite that ran them, the C
-ABI crate archive/cpp:rust/tda-core-c and the C++ benchmark harnesses are on the
-branch `archive/cpp` (tag `archive/cpp-2026-10-16`); main keeps the
-fixtures recorded from them. No GUDHI, Boost, Eigen or CGAL code is
-needed. Nothing is vendored:
-the Geogram Delaunay PSM was removed on 2026-10-15, when the Rust
-triangulations replaced it (its outputs stay as recorded fixtures,
-`rust/tda-core/tests/triangulation_geogram.rs`). (GUDHI's
-Python package and C++ headers are used by some tests and fixture generators
-only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).)
-
 ```bash
-git clone https://github.com/topo-lab/tda-wasm.git
-cd tda-wasm
-npm ci
-npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
-npm test
+npm install @topolab/tda-wasm
 ```
 
-This compiles the Rust code to WebAssembly (`dist/tda.wasm`, about 1.5 MB,
-and its wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
-[WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
-and the TypeScript API into `dist/`.
+The package is ES-module only and has no runtime dependencies. It needs
+Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
+reference types (see [Requirements](#requirements)). The WebAssembly module,
+`dist/tda.wasm`, about 1.6 MB (about 0.6 MB gzipped), is part of the package;
+see [WASM module size](#wasm-module-size).
 
-### Using the build in another project
+The package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
+`@topolab/tda-wasm/experimental` (APIs that may
+change in any release, see [Stability](#stability)), the two WebAssembly
+binaries `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm` (for
+`load(source)`), and `@topolab/tda-wasm/package.json`; no other file of
+`dist/` is exported. To build the package from its source repository instead,
+see [Building from source](#building-from-source).
 
-Pack the checkout and install the tarball in your project:
+### Requirements
 
-```bash
-npm pack                                          # in the checkout: topolab-tda-wasm-0.3.0.tgz
-npm install /path/to/topolab-tda-wasm-0.3.0.tgz   # in your project
-```
+| | Needs | Tested |
+|---|---|---|
+| Node.js | 22 or later | 22 and 24 |
+| Browsers | WebAssembly SIMD, bulk memory and reference types: Chrome 91, Firefox 89, Safari 16.4 or later by the feature list | current Chrome, Edge, Firefox and WebKit (Playwright), macOS Safari and Safari in the iOS 27.1 Simulator, direct and bundled by Vite, esbuild and webpack |
+| Operating systems | none beyond the above | macOS (arm64) and a Linux container; **not** Windows, native Linux x86-64, Android or a physical iPhone or iPad |
 
-Then `import { load, alphaPersistence } from '@topolab/tda-wasm'`. The
-package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
-`@topolab/tda-wasm/mapper`, `@topolab/tda-wasm/experimental` (APIs that may
-change in any release), the two WebAssembly binaries
-`@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`, and
-`@topolab/tda-wasm/package.json`; no other file of `dist/` is exported.
+The minimum browser versions come from the WebAssembly features the module
+uses, not from running those versions. Every test ran on one Apple M2 Ultra:
+[`docs/NUMERICAL_CONTRACTS.md`](docs/NUMERICAL_CONTRACTS.md#platforms-the-contracts-were-tested-on)
+lists what was and was not tested. The module no longer needs WebAssembly
+exceptions. Rosetta for Linux (Docker Desktop's linux/amd64 containers on
+Apple silicon) mis-executes two x86-64 patterns V8 emits for f64x2 lane reads;
+the module avoids both (`npm run test:rosetta` checks it in such a
+container). Memory: the module declares a 4 GiB maximum, which a browser or
+device may not supply; see [Errors](#errors) and [Memory](#memory).
 
 ### Content Security Policy
 
@@ -143,15 +150,54 @@ returned stay valid. `isLoaded()` says whether a load has resolved, and
 
 `@topolab/tda-wasm/ladder` has its own `load`, `unload`, `isLoaded` and
 `version`, and reads `ladder.wasm` the same way
-(`@topolab/tda-wasm/ladder.wasm`). `@topolab/tda-wasm/mapper` runs in the
-root's module and re-exports the root's `load`. In a Web Worker, load once in the worker and
+(`@topolab/tda-wasm/ladder.wasm`). In a Web Worker, load once in the worker and
 post results back: they are plain data (see [Data](#data)).
 
 ## Quick start
 
-Save as `quickstart.mjs` in a project that has the package installed (or in
-the root of a built checkout, where Node resolves the package's own name) and
-run `node quickstart.mjs`.
+Save as `quickstart.mjs` in a project that has the package installed and run
+`node quickstart.mjs`.
+
+```js
+import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+
+await load(); // once, before the first call
+
+// The corners of a unit square. The four components merge as the edges
+// appear at distance 1; the loop they close is born then and is filled at
+// the diagonal, 2^(1/2).
+const points = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
+const diagram = ripsPersistence(points, { maxDim: 1 });
+
+console.log(diagram.scale);                // 'edgeLength'
+console.log(Array.from(diagram.pairs[0])); // [0, 1, 0, 1, 0, 1, 0, Infinity]
+console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
+```
+
+`pairs[k]` is a flat array `[birth, death, birth, death, …]` for the
+homology of dimension `k`; `Infinity` is a class that never dies. The
+comment after each `console.log` is the value it prints, written as
+JavaScript. `test/readme_examples.test.mjs` runs this example, and every other
+`js` example of this README, as written and compares what it prints with those
+comments.
+
+### Which function do I call?
+
+| You have | Call | Notes |
+|---|---|---|
+| points, and want the Rips diagram | `ripsPersistence` | `maxDim`, `maxEdgeLength`, `coeff` |
+| points in 2D or 3D, and want the alpha diagram | `alphaPersistence` | unweighted or weighted |
+| points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
+| an image or a volume | `cubicalPersistence` | `{ values, shape }`, NumPy axis order |
+| a complex you built or got from a `…Complex` function | `persistence` | |
+| two diagrams | `diagramBottleneck`, `diagramWasserstein` | exact, with the matching |
+| a diagram, and a vector for a model | `bettiCurve`, `persistenceLandscape`, `persistenceImage` | |
+
+### A complex, step by step
+
+The same in steps, with an alpha complex: build the complex, reduce it, read
+the Betti numbers at one value. A `{ vertices, offsets, filtrations, scale }`
+complex is plain data you can inspect, store or pass on.
 
 ```js
 import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda-wasm';
@@ -180,10 +226,8 @@ console.log(Array.from(bettiNumbers(diagram, 2.8))); // [1, 0, 1, 0]
 console.log(Array.from(alphaPersistence(points).pairs[2])); // [2.6666666666666665, 3]
 ```
 
-The comment after each `console.log` is the value it prints, written as
-JavaScript (a typed array as an array, several arguments separated by
-commas). `test/readme_examples.test.mjs` runs every `js` example of this
-README as written and compares what it prints with those comments.
+A typed array in a comment is written as an array, and several printed
+arguments are separated by commas.
 
 ## Data
 
@@ -232,8 +276,7 @@ An image or volume is `{ values: Float64Array, shape }` in NumPy's order: the
 last axis varies fastest, so a `height × width` image is
 `shape: [height, width]`, its pixel `(row, column)` at
 `values[row · width + column]`, and a volume is `[depth, height, width]`. Up
-to 16 axes. 0.2 took the extents fastest axis first (`[width, height]`):
-reverse such a list.
+to 16 axes.
 
 > **A reversed shape on a non-square image runs and gives a wrong diagram.**
 > It does not transpose the picture: it reads the flat array with the wrong
@@ -283,14 +326,9 @@ interface and Dionysus list them, and every builder lists its
 simplices in one documented order: by value (-0 equal to +0), then by
 dimension, then lexicographically on the increasing vertex lists (the order
 Python's `sorted` gives the lists). Values never decrease and every face comes
-before its cofaces. (Until 2026-10-13 there was one exception: where the
-input's ties are not exact in double precision the full Čech complex could
-carry a face one ulp above a coface; since then the builder raises such a
-coface to its faces' values, see `cechComplex` below.) 0.2 listed each
-simplex's vertices decreasing (the
-order GUDHI's C++ simplex tree and Ripser's combinatorial numbering use) and
-put the alpha and Delaunay–Čech complexes in a simplex tree's order; the set
-of simplices and every value are unchanged.
+before its cofaces. (Where the input's ties are not exact in double
+precision, the full Čech complex raises a coface to its faces' values; see
+`cechComplex` below.)
 
 Every function that takes simplices accepts each simplex's vertices in any
 order and sorts them; a vertex listed twice in one simplex is a `RangeError`.
@@ -407,14 +445,17 @@ representatives, when you ask for them.
 
 ### Errors
 
-A bad argument throws a `TypeError` (a value of the wrong type) or a
-`RangeError` (a value out of range), whose message names the parameter as the
-API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`). An input an
-engine refuses (a complex that is not closed, an operation that does not make
-a zigzag, coincident points for the k-fold cover) is a `RangeError` with the
-engine's own message. A size limit or a failure inside an engine is an
-`Error` with the engine's message, and so is a call before `load()`. There are
-no error classes or codes of the package's own.
+A call fails in one of four ways, and each has its own signature:
+
+| What happened | What is thrown | `code` |
+|---|---|---|
+| A bad argument: a value of the wrong type, or out of range | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`) | none |
+| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, coincident points for the k-fold cover, a dense Wasserstein problem of more than 16,777,216 entries | `RangeError` with the engine's own message | none |
+| **The input is too large for the module's memory** | `RangeError` with **`code: 'TOO_LARGE'`** and a `details` object ([below](#too_large-the-input-does-not-fit)) | `'TOO_LARGE'` |
+| A failure inside an engine (for example a Rips cohomology column over its 256 MiB limit), or a call before `load()` | `Error` with the engine's message | none |
+
+`TOO_LARGE` is the only error with a `code`. There is no other error class of
+the package's own.
 
 ```js
 import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda-wasm';
@@ -430,6 +471,69 @@ console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrat
 console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 1)]))); // 'RangeError: zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices'
 ```
 
+#### `TOO_LARGE`: the input does not fit
+
+The module declares a 4 GiB maximum, but a browser or a device may grant less,
+and one allocation cannot exceed 2,147,483,647 bytes. When the module cannot
+allocate what a call needs, the call throws a `RangeError` whose `code` is
+`'TOO_LARGE'`. This is the expected way to learn that an input is too big:
+catch it, shrink the input and call again. TypeScript users can narrow it with
+the exported type `CapacityError`.
+
+```ts
+import { ripsPersistence, type CapacityError } from '@topolab/tda-wasm';
+
+function isTooLarge(e: unknown): e is CapacityError {
+  return e instanceof RangeError && (e as CapacityError).code === 'TOO_LARGE';
+}
+
+try {
+  ripsPersistence(cloud, { maxDim: 1 }); // cloud: a very large point cloud
+} catch (e) {
+  if (!isTooLarge(e)) throw e;
+  const { phase, requestedBytes, limitBytes, estimatedMaxInput, estimateUnit } = e.details;
+  console.warn(`${e.message} (${phase}: ${requestedBytes} bytes asked, limit ${limitBytes})`);
+  if (estimatedMaxInput !== undefined) console.warn(`about ${estimatedMaxInput} ${estimateUnit} should fit`);
+}
+// The module is still loaded: the next call needs no load().
+```
+
+`e.details` says what was refused and what to try:
+
+| Field | Meaning |
+|---|---|
+| `function` | the API function that failed |
+| `phase` | the structure being built (`edge list`, `boundary matrix`, `filtration` and so on); `'input-copy'`, `'output-copy'` or `'input-conversion'` for copying data in or out; `'allocator'` when the structure is not known |
+| `requestedBytes` | the bytes the failed request asked for |
+| `memoryBytes`, `committedBytes` | the WebAssembly memory committed when it failed (it includes free allocator space, so it is not the bytes in use) |
+| `limitBytes` | the ceiling that applied: the memory size the host reached, the module maximum, the single-allocation ceiling, or the budget for a JavaScript conversion buffer |
+| `declaredMaxBytes`, `allocationLimitBytes` | the module's maximum (4 GiB), even when the host refused earlier, and the single-allocation ceiling (2,147,483,647 bytes) |
+| `input`, `parameters` | the sizes and parameters of the call that failed |
+| `estimatedMaxInput`, `estimatedInputShape`, `estimateUnit`, `estimateMethod` | when present: a rounded-down estimate of the largest input of the same kind that should fit in a fresh instance (for example 4,728 points where 8,192 were measured to fit), and how it was derived. An estimate, not a guarantee, and absent where no honest whole-input estimate exists |
+| `capacityEstimate`, `capacityReference` | a single-buffer ceiling, and the measured success the estimate was checked against |
+| `capacityOverflow` | `true` when a size computation overflowed before any allocation was tried |
+
+Other fields (`alignment`, `elements`, `elementBytes`, `hostConversionBudgetBytes`,
+and the diagnostics `functionId`, `phaseId`, `recoveryMilliseconds`,
+`inUseBytes`) are for bug reports and may change.
+
+**Recovery.** The instance that ran out of memory is replaced before the error
+is thrown, without fetching or compiling the module again. The next call works
+without `load()`; results returned earlier stay valid; handles returned by
+`prepareComplex` are no longer valid. The ladder engine behaves the same way.
+To retry, use a smaller input (fewer points, a coarser image, a smaller
+`maxEdgeLength`, `maxRadius` or `maxSimplexDim`) or the size in
+`estimatedMaxInput`.
+
+**Not covered.** `TOO_LARGE` cannot help when the operating system kills the
+process, when the JavaScript heap runs out while you build a very large input
+(build large inputs as typed arrays, not as arrays of objects), when the
+browser terminates the page, or when the replacement instance cannot be
+allocated. A trap with no allocation record is an `Error` whose `cause` is the
+original `WebAssembly.RuntimeError`. Measured sizes are in
+[Input size limits](#input-size-limits), and the contract is in
+[`docs/NUMERICAL_CONTRACTS.md`](docs/NUMERICAL_CONTRACTS.md).
+
 ### Coefficient fields
 
 `coeff` is the prime `p` of the coefficient field `Z/p`: any prime from 2 to
@@ -438,8 +542,7 @@ console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 
 engines stay exact (`rust/tda-core/src/field.rs`, `src/check.ts`): a sum of
 two elements stays below 2^32, a product is taken in 64 bits, an inverse comes
 from a table below 2^16 and from Fermat's `a^(p − 2)` above, and 2^31 − 1, a
-prime, is the largest integer a 32-bit `int` argument of the module carries. 0.2 stopped
-at 46337, GUDHI's `Field_Zp` limit. Zigzag persistence is over Z/2 only; 2D
+prime, is the largest integer a 32-bit `int` argument of the module carries. Zigzag persistence is over Z/2 only; 2D
 cubical diagrams and H0 and H2 of volumes are the same over every field.
 
 The real projective plane is where the field shows: over Z/2 it has a loop and
@@ -462,27 +565,6 @@ console.log(Array.from(bettiNumbers(persistence(rp2, { coeff: 2 }), 2)));       
 console.log(Array.from(bettiNumbers(persistence(rp2, { coeff: 3 }), 2)));          // [1, 0, 0]
 console.log(Array.from(bettiNumbers(persistence(rp2, { coeff: 2147483647 }), 2))); // [1, 0, 0]
 ```
-
-## Migrating from 0.2
-
-[`docs/MIGRATION-0.3.md`](docs/MIGRATION-0.3.md) maps every 0.2 call, type and
-option to its replacement; nothing of the 0.2 API is kept. In short:
-
-- `new GudhiPersistentCohomology()` and `initialize()` become `await load()`
-  and plain functions, imported from `@topolab/tda-wasm`.
-- Flat coordinates with a `dimension` argument become a point cloud
-  `{ coords, d }`; image extents fastest axis first become `shape` in NumPy's
-  order (reversed).
-- Pairs `[dimension, birth, death] * m` become a diagram whose `pairs[k]` holds
-  the pairs of `H_k`.
-- `computeXComplex` becomes `xComplex`, `computeXPipeline` becomes
-  `xPersistence` (`complex: true` for the complex); the complex handles are
-  gone.
-- `coeffField`, `modulus` become `coeff`, any prime up to 2^31 − 1; each scale
-  has one cutoff name; the ellipsoidal Čech complex is on the radius scale.
-- The distances take one dimension's pairs and return the matching too; the
-  greedy Wasserstein approximation is gone.
-- `ValidationError` becomes `TypeError` or `RangeError`.
 
 ## Usage examples
 
@@ -534,10 +616,9 @@ noisy torus at radius 0.15. For its **persistence** use `cechPersistence`: for
 points in dimension 1 to 3 it computes on the Delaunay–Čech complex
 (`delaunayCechComplex`), the faces of the Delaunay triangulation valued by the
 same enclosing-ball radii, whose diagram is the Čech diagram (Bauer and
-Edelsbrunner, Trans. AMS 2017). On that torus it has 41,718 simplices, and the
-call took 29 ms instead of 4.9 s (measured 2026-10-04 with 0.2's
-`computeCechPipeline`, the engine `cechPersistence` runs, against the full
-Čech pipeline before it; `benchmarks/delaunay_cech/RESULTS.md`).
+Edelsbrunner, Trans. AMS 2017). On that torus it has 41,718 simplices, against
+the full complex's 1,994,733, so `cechPersistence` is also the call that fits in
+memory.
 
 ```js
 import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, persistence } from '@topolab/tda-wasm';
@@ -664,8 +745,7 @@ classification settings (§8.2).
 Without `maxEdgeLength` every pair of ellipsoids eventually touches, so the
 proximity graph is complete and flag expansion enumerates all C(n,3) triples,
 as the Rips builder does for the same reason. A cutoff both keeps the graph
-sparse and lets the pruning bound skip pairs before the solver runs. See
-[benchmarks/RESULTS_ELLIPSOID.md](benchmarks/RESULTS_ELLIPSOID.md).
+sparse and lets the pruning bound skip pairs before the solver runs.
 `ellipsoids` returns the fitted ellipsoids themselves, the same fit the
 complex uses, so a drawing matches the complex.
 
@@ -683,7 +763,7 @@ This one **is a nerve**, and the argument is short enough to state rather than c
 
 So the persistence of this filtration is the persistence of the growing union of ellipsoids, a guarantee the flag complex does not have, because pairwise intersection does not imply a common point. (The source paper's Fig. 1 is exactly three ellipses that meet pairwise long before they meet as a triple.)
 
-Values are **the radius** (scale `'radius'`, cutoff `maxRadius`), the scale of every Čech complex: half the value the Rips-type builder gives a simplex. (0.2 reported twice the radius here, with a cutoff `maxFiltration` on that scale.)
+Values are **the radius** (scale `'radius'`, cutoff `maxRadius`), the scale of every Čech complex: half the value the Rips-type builder gives a simplex.
 
 ```js
 import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda-wasm';
@@ -718,7 +798,7 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is born at the same scale in both (radius 0.139, edge length 0.278) and dies at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a lifetime of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of the C++ `archive/cpp:test/native/ellipsoid_cech.hpp`, which derives it; on the branch `archive/cpp`) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
+The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of the C++ code that first derived it) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
@@ -888,8 +968,8 @@ birth and death is exactly `j · stepSize`. Three consequences:
 
 Other limits worth knowing:
 
-- **2D and 3D only**, point cover only. The paper's pixel cover, box mapper and
-  k-optimal expansion are not implemented.
+- **2D and 3D only**, point cover only. The paper's pixel cover, its
+  cover-graph construction and k-optimal expansion are not implemented.
 - **Duplicate points are accepted** and connect at value 0, as do collinear
   clouds and a single point. This differs from the k-fold cover, which refuses
   duplicates because they break the order-k mosaic; here a duplicate is just
@@ -1055,9 +1135,7 @@ console.log(Array.from(w.matching));            // [0, 0, 1, -1]
 ```
 
 To compare two point clouds, compare their diagrams one dimension at a time,
-`diagramBottleneck(A.pairs[1], B.pairs[1])`. 0.2's distances matched every
-dimension together; per-dimension calls are what 0.2's `…ForDimension`
-methods computed.
+`diagramBottleneck(A.pairs[1], B.pairs[1])`.
 
 ### Persistence landscapes
 
@@ -1369,37 +1447,6 @@ const record = connectedPersistenceDiagram(a, { title: 'Octagon and its square',
 console.log(record.schema, record.couplings.length); // 'topoLab.cpd.v1', 1
 ```
 
-### Mapper (`@topolab/tda-wasm/mapper`)
-
-`mapper(points, options)` returns the Mapper graph of a point cloud
-(Singh–Mémoli–Carlsson 2007) as a `topolab.mapper.v1` record: the nerve
-(1-skeleton) of the clustered pull-back of a one-dimensional interval cover of
-a scalar lens. The graph is computed by the Rust core in the package's module
-(since 2026-10-15; it was TypeScript with nothing to load before), so
-`await load()` first: `load` is exported from `./mapper` too. It is not
-persistent homology: another lens, cover or clusterer is another picture. See
-[`docs/MAPPER_RECORD.md`](docs/MAPPER_RECORD.md) and
-[`docs/MAPPER_INSTRUMENT.md`](docs/MAPPER_INSTRUMENT.md).
-
-```js
-import { pointCloud } from '@topolab/tda-wasm';
-import { load, mapper } from '@topolab/tda-wasm/mapper';
-
-await load();
-// 24 points on the unit circle, the x coordinate as the lens.
-const rows = [];
-for (let i = 0; i < 24; i++) rows.push([Math.cos((2 * Math.PI * i) / 24), Math.sin((2 * Math.PI * i) / 24)]);
-const record = mapper(pointCloud(rows), {
-  filter: { method: 'coordinate', axis: 0 },
-  cover: { intervals: 4, overlap: 0.3 },
-  cluster: { method: 'threshold_components', epsilon: 0.3 }
-});
-console.log(record.schema);                     // 'topolab.mapper.v1'
-// A cycle of six nodes: the circle's loop.
-console.log(record.nerve.nodeCount, record.nerve.edgeCount); // 6, 6
-console.log(record.nodes.map((n) => n.size));   // [9, 3, 3, 3, 3, 9]
-```
-
 ### Prepared complexes (`@topolab/tda-wasm/experimental`, experimental)
 
 `prepareComplex(complex)` makes the checks `persistence` makes, copies the
@@ -1431,9 +1478,8 @@ Ultra (Node 24.4.0, 11 alternating rounds, 2026-10-14), on a 219-cell and a
 59,660-cell complex: preparation and disposal 24.9 us and 7.22 ms, a
 `persistence` call 32.4 us and 9.36 ms, a reused query 8.5 us and 2.17 ms;
 two queries with preparation and disposal were 1.5x and 1.6x faster than two
-`persistence` calls, five 2.4x and 2.6x. Method and raw
-numbers: [`docs/PREPARED-COMPLEX-INVESTIGATION.md`](docs/PREPARED-COMPLEX-INVESTIGATION.md),
-`benchmarks/prepared.mjs`.
+`persistence` calls, five 2.4x and 2.6x (this package against itself, not
+against another library; an in-repository measurement, `benchmarks/prepared.mjs`).
 
 ```js
 import { load, flatten } from '@topolab/tda-wasm';
@@ -1520,9 +1566,8 @@ precision in GUDHI's order. Within a dimension the pairs come in the engine's
 order, not GUDHI's. `test/engine_routing.test.mjs` checks all of this against
 an oracle recorded from the unmodified engine, and `test/rust_core.test.mjs`
 against the explicit-complex path in the same build and committed GUDHI /
-ripser.py / CubicalRipser fixtures. Timings against GUDHI, ripser.py and
-CubicalRipser on the same inputs:
-[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md).
+ripser.py / CubicalRipser fixtures. Speed against other libraries is in
+[Speed](#speed).
 
 See [numerical contracts and fresh oracle checks](docs/NUMERICAL_CONTRACTS.md)
 for exact simplex pairing, distance units and tolerances, experimental scopes,
@@ -1531,16 +1576,16 @@ directories.
 
 ## API Reference
 
-Generated from the JSDoc of `src/index.ts`, `src/ladder.ts`,
-`src/mapper/index.ts` and `src/experimental.ts` by `npm run docs:api`: edit the JSDoc, not this
+Generated from the JSDoc of `src/index.ts`, `src/ladder.ts` and
+`src/experimental.ts` by `npm run docs:api`: edit the JSDoc, not this
 section. `npm run docs:api:check` fails when the two disagree, and so does
 `test/api_reference.test.mjs`. `npm run docs` builds the TypeDoc pages into
 `docs/api/` (not committed).
 
 <!-- BEGIN GENERATED API REFERENCE -->
 
-<!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts,
-     src/mapper/index.ts and src/experimental.ts. Do not edit by hand: run `npm run docs:api`. -->
+<!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts
+     and src/experimental.ts. Do not edit by hand: run `npm run docs:api`. -->
 
 ### `@topolab/tda-wasm`
 
@@ -1562,6 +1607,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `BoxFiltrationPersistenceOptions` | interface | Options of `boxFiltrationPersistence`. |
 | `BuilderPersistence` | interface | The result of a builder's `…Persistence` function: the diagram, and with `complex: true` the complex it was computed from. |
 | `BuilderPersistenceOptions` | interface | Options every builder's `…Persistence` function takes beside the builder's own. |
+| `CapacityDetails` | interface | Numbers describe a failed buffer request and committed wasm memory. |
+| `CapacityError` | interface | A WebAssembly memory refusal; the next call needs no load(). |
 | `cechComplex` | function | The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). |
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
@@ -1609,8 +1656,9 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `kFoldCoverPersistence` | function | The persistence of `kFoldCoverComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `KFoldCoverPersistenceOptions` | interface | Options of `kFoldCoverPersistence`. |
 | `load` | function | Load the module. |
-| `LoadSource` | type | Where `load` reads a module from: a URL or request, a fetch `Response` (or a promise of one), the bytes, or a compiled `WebAssembly.Module`. |
+| `LoadSource` | type | Where `load` reads a module from: a URL (or its string) or request, a fetch `Response` (or a promise of one), the bytes (`ArrayBuffer` or a view), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
+| `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
 | `persistenceImage` | function | The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs, as the C++ it replaced did). |
 | `PersistenceImage` | interface | A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. |
@@ -1636,7 +1684,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `Vec` | type | Weights, matrices and values: a `Float64Array`, or an array of numbers (converted). |
 | `version` | function | The package version the loaded module was built as (equal to the package's). |
 | `VolumeOptimalCycle` | interface | One volume-optimal cycle as an object (what `materialize` builds from `VolumeOptimalCycles`). |
-| `volumeOptimalCycles` | function | Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5; clean-room, no HomCloud code). |
+| `volumeOptimalCycles` | function | Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5). |
 | `VolumeOptimalCycles` | interface | Volume-optimal cycles as typed arrays (`materialize()` builds the objects). |
 | `VolumeOptimalCyclesOptions` | interface | Options of `volumeOptimalCycles`. |
 | `wingComplex` | function | The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve), written from Weng and Zhao, AIMS Mathematics 11(1):785–809, 2026 (no reference implementation is available). |
@@ -2153,7 +2201,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Ru
 ##### `zigzagPersistence(ops, opts?)`
 
 ```typescript
-zigzagPersistence(ops: ZigzagOp[], opts?: ZigzagPersistenceOptions): ZigzagPersistence
+zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagPersistenceOptions): ZigzagPersistence
 ```
 
 Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals (docs/ZIGZAG_BACKEND.md). Homology up to the highest cell dimension. Z/2 only; no representatives.
@@ -2188,7 +2236,7 @@ Remove cell `cell`, at `value` if given.
 volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyclesOptions): VolumeOptimalCycles
 ```
 
-Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5; clean-room, no HomCloud code). Meaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] === 0`); without, every finite pair's (longer than `minPersistence`), sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface; a simplex's vertices in any order, none listed twice). The general L1 problem and stable volumes are not implemented.
+Experimental: volume-optimal cycles of `H_dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5). Meaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] === 0`); without, every finite pair's (longer than `minPersistence`), sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface; a simplex's vertices in any order, none listed twice). The general L1 problem and stable volumes are not implemented.
 
 Options (`VolumeOptimalCyclesOptions`):
 
@@ -2292,7 +2340,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 | `CpdCouplingV1` | interface | A coupling of `topoLab.cpd.v1`, endpoints by coordinate. |
 | `CpdPointV1` | interface | A point of `topoLab.cpd.v1`: `(birth, death)` with death EXCLUSIVE. |
 | `CpdRecordMeta` | interface | What a record says about its data; everything else is filled in. |
-| `CpdRecordV1` | interface | The `topoLab.cpd.v1` record: the connected persistence diagram as the TDA Explorer reads it (docs/LADDER.md). |
+| `CpdRecordV1` | interface | The `topoLab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (docs/LADDER.md). |
 | `decomposeCL4` | function | The exact indecomposable decomposition of `H_q` over GF(p) of a ladder filtration on CL(n), `n ≤ 4`: 76 zigzag persistence computations (one per course), then `d = A⁻¹ r` solved exactly. |
 | `FlatLadderFiltration` | interface | A ladder filtration in the flat form the engine takes and returns. |
 | `flattenLadderFiltration` | function | The flat form of a filtration (no copy when it already is flat). |
@@ -2304,7 +2352,7 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 | `LadderInterval` | interface | An interval of CL(n), (4.2): a run `[birth, last]` in the upper row, the lower row, or both with `upper.birth ≤ lower.birth ≤ upper.last ≤ lower.last`. |
 | `LadderOptions` | interface | Homology dimension and coefficient field. |
 | `load` | function | Load the engine. |
-| `LoadSource` | type | Where `load` reads a module from: a URL or request, a fetch `Response` (or a promise of one), the bytes, or a compiled `WebAssembly.Module`. |
+| `LoadSource` | type | Where `load` reads a module from: a URL (or its string) or request, a fetch `Response` (or a promise of one), the bytes (`ArrayBuffer` or a view), or a compiled `WebAssembly.Module`. |
 | `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
 | `ripsThinningLadder` | function | The thinning model (arXiv:2310.03649 §5.2) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. |
 | `RipsThinningOptions` | interface | Options of `ripsThinningLadder`. |
@@ -2444,62 +2492,6 @@ clnCatalogue(n: number): readonly CLnIndecomposable[]
 
 The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zero in `cl4Catalogue` — 3, 11, 29 and 76 of them for n = 1…4.
 
-### `@topolab/tda-wasm/mapper`
-
-| Export | Kind | What it is |
-|---|---|---|
-| `load` | function | Load the module. |
-| `mapper` | function | The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. |
-| `MAPPER_SCHEMA_ID` | constant | Types for the Mapper instrument: the `topolab.mapper.v1` record (output) and the options `mapper` accepts (input). |
-| `MapperCluster` | interface |  |
-| `MapperClusterOptions` | type |  |
-| `MapperCoordinateFilter` | interface | Lens: one ambient coordinate, `f(x) = x[axis]`. |
-| `MapperCover` | interface |  |
-| `MapperCoverOptions` | interface | One-dimensional cubical cover of the lens range. |
-| `MapperCoverSet` | interface |  |
-| `MapperEdge` | interface |  |
-| `MapperFilterOptions` | type |  |
-| `MapperLens` | interface |  |
-| `MapperNerveSummary` | interface |  |
-| `MapperNode` | interface |  |
-| `MapperOptions` | interface |  |
-| `MapperProvenance` | interface |  |
-| `MapperProvenanceOptions` | interface | Provenance fields the engine cannot know by itself. |
-| `MapperRecordV1` | interface | Canonical Mapper instrument record. |
-| `MapperSchemaId` | type |  |
-| `MapperThresholdComponentsCluster` | interface | Connected components of the epsilon-neighbourhood graph on each pull-back (equivalently single linkage cut at epsilon). |
-| `MapperUserFilter` | interface | Lens: caller-supplied per-point values (any scalar channel). |
-| `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
-
-#### Mapper (`@topolab/tda-wasm/mapper`)
-
-Computed by the module (the Rust core): `await load()` first; `load` is the package root's, re-exported.
-
-##### `load(source?)`
-
-```typescript
-load(source?: LoadSource): Promise<void>
-```
-
-Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda-wasm/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
-
-Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
-
-##### `mapper(points, options)`
-
-```typescript
-mapper(points: PointCloud, options: MapperOptions): MapperRecordV1
-```
-
-The Mapper graph of a point cloud as a `topolab.mapper.v1` record (docs/MAPPER_RECORD.md): the nerve (1-skeleton) of the clustered pull-back of a one-dimensional interval cover of a scalar lens. Computed by the Rust core, so the module must be loaded first (`await load()`, exported from this entry point and from the package root).
-
-Options (`MapperOptions`):
-
-- `filter: MapperFilterOptions`
-- `cover: MapperCoverOptions`
-- `cluster: MapperThresholdComponentsCluster`
-- `provenance?: MapperProvenanceOptions`
-
 ### `@topolab/tda-wasm/experimental`
 
 | Export | Kind | What it is |
@@ -2534,7 +2526,7 @@ Ownership:
   `Error`.
 - `unload()` disposes every outstanding handle, and a later `load()` never
   revives one. So does a trap of the module (a call that runs out of
-  memory), which unloads it. Undisposed handles stay alive until `unload()`, so dispose
+  memory), which replaces its instance. Undisposed handles stay alive until `unload()`, so dispose
   each one explicitly.
 - Native allocations are freed on disposal, but the wasm linear memory
   does not shrink: its high-water mark stays until the module is unloaded
@@ -2545,6 +2537,39 @@ The ordinary `persistence(complex)` stays stateless; nothing here caches a calle
 <!-- END GENERATED API REFERENCE -->
 
 ## Development
+
+### Building from source
+
+**Prerequisites** (the versions the CI workflow pins):
+- Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder engine (`ladder/`) are Rust, each its own wasm module
+- `wasm-bindgen-cli` 0.2.129 (`cargo install wasm-bindgen-cli --locked --version 0.2.129`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
+- Node.js 22 or later (the local test gate runs Node 22 and 24)
+
+No C or C++ compiler and no Emscripten: the repository has no C or C++
+(`scripts/check_no_cpp.sh` fails if one comes back), and nothing is vendored.
+GUDHI's Python package and C++ headers are used by some tests and fixture
+generators only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+```bash
+git clone <the repository URL>
+cd tda-wasm
+npm ci
+npm run build    # the TypeScript API, the WebAssembly module, the ladder engine
+npm test
+```
+
+This compiles the Rust code to WebAssembly (`dist/tda.wasm` and its
+wasm-bindgen glue `dist/pkg/tda_wasm.js`; see
+[WASM module size](#wasm-module-size)), the ladder engine to `dist/ladder/`,
+and the TypeScript API into `dist/`.
+
+To use a local build in another project, pack the checkout and install the
+tarball:
+
+```bash
+npm pack                                              # in the checkout: topolab-tda-wasm-<version>.tgz
+npm install /path/to/topolab-tda-wasm-<version>.tgz   # in your project
+```
 
 ### Scripts
 
@@ -2577,7 +2602,7 @@ profile (`rust/Cargo.toml`: `opt-level = 3`, fat LTO, one codegen unit,
 `scripts/f64_lane_reads.mjs`, which rewrites each `f64x2.extract_lane k`
 into `i64x2.extract_lane k; f64.reinterpret_i64` (the same bits; V8 then
 reads the lane through a general-purpose register, which Rosetta for Linux
-executes correctly; see "Browser support"). A Rust panic is a
+executes correctly; see [Requirements](#requirements)). A Rust panic is a
 trap; `call()` in `src/load.ts` then drops the instance and throws an
 `Error`, and the next `load()` instantiates the module afresh. The engines
 are written not to panic on any input (the raw edge corpora,
@@ -2653,336 +2678,43 @@ has the cause). A test that fails if one returns is in
 
 ### WASM module size
 
-- **Exact lifted heights and smallest-ball accuracy combined (2026-10-17):**
-  `dist/tda.wasm` is 1,489,455 bytes after rebasing the exact triangulations
-  and opt-in `flatTolerance` onto the smallest-ball accuracy changes.
+`dist/tda.wasm`, the module of every function except the commutative ladders,
+is about 1.6 MB (about 0.6 MB gzipped); the ladder engine,
+`dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
+1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode. Their exact
+sizes at each change before the first public release are in
+`docs/DEVELOPMENT_HISTORY.md` (in the source repository, not the package).
 
-- **The smallest-ball accuracy contract (2026-10-17):** `dist/tda.wasm` is
-  1,438,014 bytes (gzip -9 536,107; brotli -q 11 411,917), 121,979 more
-  than the build of d95f2220 (1,316,035; gzip -9 492,560; brotli -q 11
-  379,883): the Čech family's circumscribed balls by minors in three tiers
-  (double unrolled per dimension 2 to 4, with one step of refinement;
-  double-double; exact integers), the exact containment tests (in double,
-  in 768-bit stack integers, in exact integers) and the full Čech rule per
-  dimension 1 to 4 (CHANGELOG, 2026-10-17; the refinement added 14,401
-  bytes). The glue is unchanged.
-- **The filtration accuracy contract (2026-10-17):** `dist/tda.wasm` is
-  1,316,035 bytes (gzip -9 492,560; brotli -q 11 379,883), 71,670 more
-  than the same build of 54c731cd (1,244,365; gzip -9 463,556; brotli -q 11
-  357,837), most of it the power sphere's double-double and exact integer
-  tiers, the exact Gabriel tests of the alpha sweep and the removal of
-  simplices outside the alpha complex (CHANGELOG, 2026-10-17). The glue is unchanged.
-- **The wasm-bindgen module (2026-10-16, release mode, wasm-opt -O3
-  --low-memory-unused):** `dist/tda.wasm` is 1,244,000 bytes (gzip -9
-  463,570; brotli -q 11 357,611), its glue `dist/pkg/tda_wasm.js` 37,870
-  bytes (gzip -9 4,674). Main at `3eebd59f` was 1,250,348 bytes (gzip -9
-  465,185; brotli -q 11 359,220); the fixes for the engine-heavy cases
-  that were slower than in the Emscripten module (CHANGELOG, 2026-10-16)
-  took 6,348 bytes off (`--low-memory-unused` alone saved 9,370; the code
-  changes add the rest back). At the switch the module was 1,253,156 bytes (gzip -9
-  465,360; brotli -q 11 359,194) with a 37,770-byte glue (gzip -9 4,644).
-  The Emscripten module it replaced, built from the same tree just before
-  (`feat/bindgen-full-parity`), was 1,351,223 bytes (gzip -9 511,331;
-  brotli -q 11 392,763) with a 99,519-byte glue (tda.mjs, gzip -9
-  25,435): 98,067 fewer bytes in the module at the switch (107,223 now;
-  gzip -9 45,971 fewer then) and 61,749 fewer in the glue. Same engines; gone are the C++ glue, libc++,
-  Embind and Emscripten's runtime. Rust 1.98.1, wasm-bindgen 0.2.128,
-  binaryen 132. Initial memory 18 pages (1.1 MiB) against 259 (16.2 MiB);
-  both declare a 2 GiB maximum.
+### Speed
 
-The entries below are the Emscripten module's history.
+Speed was measured as whole pipelines (input to last output) on one Apple M2
+Ultra, with Node 24 and one numerical thread, against the fastest measured
+configuration of each other package that gives the same outputs. Dates:
+2026-10-20 and 2026-10-21. Two sizes of each pipeline have been run, the
+smallest ("S") and a middle one ("M"); larger sizes have not.
 
-- **With the ellipsoidal Čech complex in Rust too (built 2026-10-16,
-  release mode):** `dist/tda.wasm` is 1,365,373 bytes (gzip -9 518,309;
-  brotli -q 11 396,201), against main `af544258` (1,380,096, measured by
-  `scripts/ci-local.sh` on that commit): 14,723 fewer bytes. No ellipsoid
-  C++ is compiled into the module any more; its Čech builder runs on the
-  shared nerve enumerator of the Čech/witness port. Measured before the
-  rebase, against the ellipsoid port on main `71407982` (1,695,130), it was
-  14,153 fewer. Emscripten 4.0.15 and Rust 1.98.1.
-- **With the ellipsoids in Rust (built 2026-10-16, release mode):**
-  `dist/tda.wasm` is 1,380,096 bytes against main `c51ae5b1` (1,344,375,
-  measured by `scripts/ci-local.sh` on that commit): 35,721 more bytes, the
-  ellipsoids and the Rips-type ellipsoid complex in Rust. The C++
-  ellipsoid header is still compiled in for the ellipsoidal Čech builder
-  until that builder's port. Measured before the rebase onto main without
-  Geogram, against main `71407982` (1,659,990 bytes), the box filtration
-  in Rust was 608 bytes smaller and the ellipsoids added 35,140; on main
-  `ba12c998` the dimension-specialised kernels accounted for 6,786 of the
-  ellipsoid port's bytes. Emscripten 4.0.15 and Rust 1.98.1.
-- **Without Geogram (built 2026-10-16, release mode):** `dist/tda.wasm` is
-  1,342,835 bytes (gzip -9: 506,386), against main `ba12c998` (1,657,253
-  bytes; gzip -9 608,339): 314,418 fewer bytes, gzip -9 101,953 fewer. The
-  regular triangulations and the k-fold cover's exact signs are Rust
-  (`rust/tda-core/src/triangulation`); the Geogram PSM is no longer compiled
-  (with it went its logger, command line and stream code). Emscripten 4.0.15
-  and Rust 1.98.1 for both builds.
-- **With the weighted alpha and Delaunay–Čech builders in Rust (built
-  2026-10-16 on main 16a43eb0, release mode, on the Rust triangulations and the Rust Čech and
-  witness geometry):** `dist/tda.wasm` is 1,331,942 bytes (gzip -9: 504,530),
-  against 1,357,114 (gzip -9 509,189) for the same tree with the C++
-  builders: 25,172 fewer bytes, gzip -9 4,659 fewer. Emscripten 4.0.15 and
-  Rust 1.98.1 for both builds. The two C++ builders are no longer compiled
-  into the module; they stayed as oracles in test/native (on the branch
-  `archive/cpp` since 2026-10-16).
-- **With the Čech and witness geometry in Rust (built 2026-10-15, release
-  mode):** `dist/tda.wasm` is 1,654,556 bytes (gzip -9: 605,010; brotli -q
-  11: 455,107), against main `ab2fdddf` (1,623,575; gzip -9 595,463; brotli
-  -q 11 447,233): 30,981 more bytes, gzip -9 9,547 more, brotli -q 11 7,874
-  more. Same toolchain (Emscripten 4.0.15, Rust 1.98.1). The six C++
-  headers it replaced are no longer compiled into the module; they stayed in
-  test/native as oracles (on the branch `archive/cpp` since 2026-10-16).
-- **With the Rust zigzag engine (built 2026-10-12, release mode):**
-  `dist/tda.wasm` is 1,591,627 bytes (gzip -9: 584,408; brotli -q 11:
-  439,223), against main `333ecb76` below: 25,159 fewer bytes, gzip -9
-  5,003 fewer, brotli -q 11 2,220 fewer. Emscripten 4.0.15 and Rust 1.98.1,
-  the same toolchain for both rebuilt versions. The C++ reducer and zigzag
-  engine are no longer compiled into the module; they stayed in test/native
-  as oracles (on the branch `archive/cpp` since 2026-10-16). The ladder engine's code is unchanged.
-- **With the Rust persistence reducer (built 2026-10-11, release mode):**
-  `dist/tda.wasm` is 1,616,786 bytes (gzip -9: 589,411; brotli -q 11:
-  441,443), 25,385 more than the 0.3.0 build below (gzip -9: +16,743;
-  brotli -q 11: +13,873): the Rust reducer, generic over the coefficient
-  field and over the three kinds of complex it reads, is added while the
-  C++ reducer stays for zigzag. Same toolchain; the ladder engine is
-  unchanged.
-- **0.3.0 (built 2026-10-11, release mode):** `dist/tda.wasm` is
-  1,591,401 bytes (gzip -9: 572,668; brotli -q 11: 427,570) with Emscripten
-  4.0.15 and Rust 1.98.1; the ladder engine `dist/ladder/tda_ladder_bg.wasm`
-  is 179,426 bytes. The 0.2 module with the planar coupled alpha builder
-  and without Geogram's node.js mount block (2026-10-10, same toolchain) was
-  1,616,065 bytes; 0.3 removed the complex handles, the
-  greedy Wasserstein approximation, the Rips and Delaunay–Čech pipelines and
-  the embind-vector entry points, and copied in ot-wasm's diagram distances.
-- **Earlier builds:** the build without GUDHI measured 1,577,501 bytes
-  (2026-10-05; gzip -9: 563,065; brotli -q 11: 420,366), and with the landscape
-  kernel and the size-specialized ball and power-sphere code 1,596,231 bytes.
-  The build it replaced, with GUDHI's simplex tree, persistent cohomology,
-  bitmap cubical complex and zigzag compiled in (integrate/engine-2026-10 at
-  f99fed34, same toolchain), was 1,699,409 bytes (gzip -9: 609,918; brotli
-  -q 11: 447,471). The planar coupled alpha builder added 19,893 bytes; its
-  `long double` arithmetic is binary128 in software in WebAssembly. Removing
-  Geogram's node.js mount block (2026-10-10, issue #21) took 59 bytes off
-  the module (1,616,065 bytes) and 758 off its glue. On
-  2026-10-01 (1,288,039 bytes), 71,036 bytes were the C++ exception-message
-  helpers, without which every C++ error reaches JavaScript with no message.
-- Contains the Rust crates (`rust/tda-core`, `rust/ot-diagram`,
-  `rust/musl-math`, through `rust/tda-wasm`) and wasm-bindgen's runtime; no
-  C++ since 2026-10-16, no Geogram code since 2026-10-15. No GUDHI, Boost,
-  Eigen or CGAL code; `THIRD_PARTY_LICENSES.md` lists the code derived from
-  GUDHI, CGAL, LEMON and musl.
-- Built with `opt-level = 3`, fat LTO, WASM SIMD (`+simd128`) and the
-  wasm32 features Rust 1.98 enables by default (bulk memory, sign
-  extension, non-trapping float-to-int, multivalue, reference types);
-  memory growth to 2 GiB.
+| Pipeline | S: size, result | M: size, result |
+|---|---|---|
+| Rips persistence, persistence image and landscape | 200 points: 5.58× faster than GUDHI (Python) | 1,000 points: 3.25× faster than GUDHI (Python) |
+| Alpha complex and ten H2 volume-optimal cycles | 10,000 points: 4.41× faster than HomCloud (PHTrees) | 100,000 points: 1.97× faster than HomCloud (PHTrees) |
+| Cubical persistence, Betti curve and image, T construction | 512 × 512: 5.08× faster than GUDHI; 64³: 11.9× faster | 2048 × 2048: 5.57× faster; 128³: 8.11× faster |
+| The same, V construction | 512 × 512: 10× faster than GUDHI | 2048 × 2048: 11.9× faster |
+| Diagram distances (bottleneck, Wasserstein 1 and 2) | n = 50: 5.35× faster than GUDHI (CGAL bottleneck, POT Wasserstein) | n = 200: 5.29× faster |
+| Dynamic Rips zigzag | n = 200: 2.58× faster than GUDHI (C++) | n = 1,000: 6.02× faster than Dionysus |
+| Full Čech complex | n = 10: 1.51× faster than GUDHI (C++) | n = 200: **1.28× slower** than GUDHI (C++) |
 
-### Performance
-
-The timings below were taken on 0.2 builds, on the dates given, through 0.2's
-API, except the first paragraph. Where the engine a 0.2 call ran is the one a
-0.3 function runs, the 0.3 name is given; 0.2's complex handles, Rips
-pipeline and Betti entry points have no 0.3 counterpart and keep their 0.2
-names.
-
-**Every size, on 0.3 (2026-10-11).** The size sweep below, re-run through the
-0.3 API on `main` at 333ecb76 (persistence by the Rust reducer), with the same
-inputs and protocol (`results/sweep-2026-10-11.json`, rendered in
-[`SWEEP.md`](benchmarks/python_comparison/SWEEP.md)): faster in all 414
-like-for-like comparisons, none within 10%, median ×6.4. The smallest ratios
-are `bettiNumbers` on the smallest complexes (×1.14 on 219 simplices, ×1.20
-on 1,390; it computes the diagram, then reads it), 3D `cubicalPersistence`
-against tcripser at 4^3 (×1.23) and `persistence(ripsComplex(...))` at 10
-points (×1.39). The `zigzagPersistence` rows were measured again on 2026-10-12
-on `main` at 859c62bb (the Rust zigzag engine) and merged into the same file
-(`run_bench.py --merge-into`; SWEEP.md names each row's build): ×2.37 to ×435
-with values and ×2.76 to ×455 on operation indices against Dionysus 2 (×2.21
-to ×327 and ×2.88 to ×335 on the C++ engine), ours taking 0.65 to 1.03 times
-as long as on the C++ engine. Against the 0.2 run of 2026-10-05, ours took 1.0
-to 1.7 times as long for `zigzagPersistence` (1.4 to 1.9 on the C++ engine of
-0.3), 1.3 to 2.0 times for `persistenceLandscape`
-(it computes every layer up to `layers`, here 2, where 0.2 computed the one
-asked for; GUDHI's counterpart computes both), 1.2 to 1.3 times for
-`bettiNumbers` (0.2 reduced only the subcomplex at the value) and 1.5 to 2.0
-times for the complex and its diagram (two calls where 0.2 had one), and 0.3
-to 1.0 times for
-`persistenceImage` and 0.6 to 0.9 times for `diagramWasserstein` above 30
-pairs; `persistence` on the Rust reducer took 0.94 to 1.05 times as long as
-on the C++ one.
-
-**Every size (2026-10-05).** The size sweep
-([`benchmarks/python_comparison/SWEEP.md`](benchmarks/python_comparison/SWEEP.md))
-runs every function that has a Python counterpart at 6 to 9 sizes, from tiny
-inputs (10 points, 10 pairs, 8x8 images, 27 zigzag operations), where the fixed
-cost of a call decides, to the L inputs or beyond, with the same inputs and
-protocol (calls under 25 ms timed in batches on both sides). On the build
-without GUDHI it found 26 of 676 like-for-like comparisons slower, all on small
-inputs: below crossovers (interpolated) of 15 to 61 points for the weighted
-alpha builders and 41 to 84 for the Delaunay–Čech builders, with 0.2's Čech
-handle and `computeCechPipeline` (`cechPersistence`). After rewriting the
-landscape kernel (`persistenceLandscape` calls it once per layer) and removing
-the builders' fixed costs (same outputs, bit for bit), the 0.2 build was faster
-in all 676, the smallest ratios being 0.2's Čech and Delaunay–Čech complex
-handles at 10 points (x1.14, x1.16 against GUDHI's
-`DelaunayCechComplex(...).create_simplex_tree`), the Rips handle at 2,000
-points (x1.26) and the alpha handle, `computeBettiNumbers` and 3D cubical
-persistence on the smallest inputs (x1.29). In the S/L runs
-([`RESULTS.md`](benchmarks/python_comparison/RESULTS.md), run
-`sweep-and-landscape`): 172 of 172 like-for-like comparisons faster, the
-landscape x2.11 at S and x41.9 at L, the smallest ratio the Rips handle at 200
-points (x1.18).
-
-**Without GUDHI (2026-10-05).** The build without GUDHI against its Python
-counterparts (run `no-gudhi` of
-[`benchmarks/python_comparison`](benchmarks/python_comparison/README.md),
-`results/no-gudhi.json`, whose ratios RESULTS.md shows beside run
-`sweep-and-landscape`; every public function that has one, same inputs and
-protocol as the run before): of 172 like-for-like comparisons, it was faster
-in 171 and slower in 1 (`computePersistenceLandscape` at 200 pairs, x0.86; that
-code did not change then, and the build before, timed in the same session, is
-as slow there; it was rewritten since, paragraph above). The run before
-(`integrated`) had 170 faster, 2 slower and 4 within 10%; its two losses,
-0.2's `buildCechComplexHandle` and `buildDelaunayCechComplexHandle` at 200
-points against GUDHI's `DelaunayCechComplex(...).create_simplex_tree` (x0.78,
-x0.81), are x1.28 and x1.27 in that run. The functions that harness cannot
-time, before against after in one process
-([`benchmarks/no_gudhi/RESULTS.md`](benchmarks/no_gudhi/RESULTS.md): the
-ellipsoid, wing and box builders, cubical grids of 1, 4 and 5 axes, the 4D Čech
-complex, the raw pair exports): 37 cases, none slower by more than 10%, outputs
-equal; zigzag persistence 3.5x to 16.6x faster than GUDHI's engine on 19
-filtrations ([`docs/ZIGZAG_BACKEND.md`](docs/ZIGZAG_BACKEND.md) §6).
-
-**Against native packages (2026-08-28).** Measured against GUDHI 3.12.0
-(Python/C++) and ripser.py 0.6.15, with all three run back to back in one
-session on the same machine (Apple M2 Ultra, macOS 26.5.2, Node v24.4.0) on
-bit-identical datasets, 2 warmups + median of 5 runs. Full tables,
-methodology and caveats:
-[`benchmarks/RESULTS_COMPARISON.md`](benchmarks/RESULTS_COMPARISON.md).
-Ratio = tda-wasm time / native time; **values above 1 mean tda-wasm was
-slower**. The persistence, cubical, Betti-curve and Rips rows predate the
-2026-10-05 flat API and engine routing, after which those functions were
-faster than GUDHI's Python on the same inputs (the table after the next
-paragraphs, and the sweeps above).
-
-| Operation | vs native GUDHI |
-|---|---:|
-| Persistence image (20×20, 500 pairs) | **0.45x (faster)** |
-| Persistence landscape (500 pairs; the code before the 2026-10-05 rewrite) | ~1.2x (slower) |
-| Alpha complex construction (3D, 500 pts; before the 2026-10-05 alpha rewrite, not re-measured) | ~1.6x (slower) |
-| Persistence computation (PH on a Rips 2-skeleton; PH was GUDHI's then) | ~3.3x (slower) |
-| Cubical complex + persistence (100×100; GUDHI's then) | ~4.1x (slower) |
-| Betti curve (200 pts; GUDHI's persistence then) | ~4.6x (slower) |
-| Bottleneck distance (500 pairs; the former C++ solver) | ~6.8x (slower) |
-| Rips complex construction (200 pts), a known gap then | ~104x (slower) |
-
-(Ratios at the largest benchmarked size; release build with SIMD, no
-assertions, native WASM exceptions.) That table is the state of 2026-08-28; the
-sweeps above supersede it for every function they cover. The persistence,
-cubical, Betti-curve and bottleneck rows were not re-measured against native
-since; in wasm, the routed build ran these functions faster than the build
-just before the routing, by 1.1x (Betti curve, persistence of a simplex list)
-to 29x (cubical 1024x1024) and 67x (0.2's `computeBottleneckDistance`, 2,000
-points a side): before/after timings on the same inputs are in
-[`benchmarks/engine_routing/RESULTS.md`](benchmarks/engine_routing/RESULTS.md).
-The alpha row predates the 2026-10-05 rewrite of the weighted alpha builder
-and its persistence (CHANGELOG, "Weighted alpha: bulk builder and a direct
-reducer"), whose entry has the measurements taken since, against GUDHI 3.12
-Python on 10,000 and 100,000 points.
-
-The Rips construction ratio in that table was the JS/wasm boundary, not the
-engine. At 200 points (complete 2-skeleton, 1,333,500 simplices) GUDHI's
-simplex tree took 11 ms to build inside wasm; timed phase by phase, the object
-form of 0.2's `computeRipsComplex` took 1,659 ms, 1,374 ms of it converting the
-simplices into JavaScript objects (2026-10-04). Since the flat API
-(2026-10-05) the complex comes back as typed arrays, and the Rust core builds
-the Rips complex, the cubical cells and the order and facets of an explicit
-complex without a simplex tree. Against GUDHI 3.12 Python on the same inputs,
-median of one run with Python and wasm rounds alternating, both answers
-compared ([`benchmarks/flat_api/RESULTS.md`](benchmarks/flat_api/RESULTS.md);
-the 2,000-point noisy torus in R^3, edge <= 0.3, simplices up to dimension 3,
-2,185,446 simplices; 2026-10-05):
-
-| Operation (0.3 name; 0.2 call) | tda-wasm | GUDHI Python | Ratio |
-|---|---:|---:|---:|
-| `ripsComplex` (`computeRipsComplex`) | 88.4 ms | 961 ms (`RipsComplex` + `create_simplex_tree` + `list(get_filtration())`) | 10.9x faster |
-| `ripsComplex({ distances })` (`computeRipsComplexFromDistanceMatrix`, 2,000 x 2,000) | 99.0 ms | 993 ms | 10.0x faster |
-| 0.2's `computeRipsPipeline` (complex + H0-H3; no 0.3 counterpart) | 312 ms | 1,987 ms | 6.4x faster |
-| `persistence` (`computePersistence`, that complex as input) | 454 ms | 3,114 ms (`SimplexTree.insert_batch` + `compute_persistence`) | 6.9x faster |
-| 0.2's `computeBettiNumbers` (at the median value) | 391 ms | 1,195 ms | 3.1x faster |
-| 0.2's `computeBettiCurve` (1,000 grid values) | 456 ms | 5,318 ms (`representations.BettiCurve`) | 11.7x faster |
-| `cubicalComplex` (`computeCubicalComplex2D`, 512 x 512 image, all cells) | 22.4 ms | 67.2 ms (`all_cells()`, values in grid order, unsorted) | 3.0x faster |
-| `cubicalComplex` (`computeCubicalComplex`, 64^3 volume, all cells) | 36.8 ms | 108 ms | 2.9x faster |
-
-On the smaller inputs (200 points, 59,660 simplices; 64 x 64 and 16^3 grids)
-the same calls were 2.1x (Betti numbers) to 9.3x (Betti curve) faster.
-Objects cost extra (`materialize()` of the 2,185,446 simplices: 148 ms). Who
-needs the diagram and not the complex calls `ripsPersistence`: 10.5 ms for
-the 2,000-point cloud above, H0-H2. In 0.3 the Betti numbers and curves are
-read off a diagram (`bettiNumbers(persistence(c), t)`; in TypeScript until
-2026-10-15, in the Rust core since), so their cost is that of `persistence`
-plus the reading.
-
-Wasserstein was left out of the 2026-08-28 table: when it was measured the
-WASM path was Hera's auction OT at a 0.01 relative-error tolerance while GUDHI
-uses POT's exact OT. Since 2026-10-05 both are exact (CHANGELOG.md has those
-timings), and since 0.3 `diagramWasserstein` runs ot-wasm's code, not
-re-measured here.
-
-The Rust persistence core (`ripsPersistence` and cubical persistence of 2D
-and 3D grids; see [Rust persistence core](#rust-persistence-core)), measured
-2026-10-04 on the same inputs with the same parameters, in wasm against native
-Python, single-threaded, timing only each library's own call, minimum (median)
-milliseconds (the core was then a separate wasm-bindgen module returning a
-`Float64Array`; it is the same code, now linked into the main module):
-
-| Case | Rust core (wasm) | Fastest native |
-|---|---:|---:|
-| Rips, 200 points, no threshold, H0-H1 | 0.76 (0.84) | 4.08 (4.55) GUDHI RipsPersistence |
-| Rips, 1000 points, threshold 0.15, H0-H1 | 3.08 (3.21) | 12.42 (14.25) GUDHI RipsPersistence |
-| Rips, 500-point sphere, threshold 0.5, H0-H2 | 1.45 (1.53) | 5.31 (5.61) GUDHI RipsPersistence |
-| Rips, 800-point circle, no threshold, H0-H1 | 151 (157) | 2,830 (2,976) GUDHI RipsPersistence |
-| Cubical 1024x1024, T-construction | 65 (67) | 132 (141) CubicalRipser `tcripser` |
-| Cubical 1024x1024, V-construction | 66 (67) | 126 (131) CubicalRipser `cripser` |
-| Cubical 64^3 noise, T-construction | 243 (264) | 471 (477) CubicalRipser `tcripser` |
-
-Every row's diagram matches. On these inputs no native library was faster;
-the smallest margin is against CubicalRipser on the large cubical inputs,
-1.9x by minimum (1024x1024 V-construction and 64^3 noise) and 1.8x by median
-(64^3 noise). Protocol, all libraries and notes:
-[`benchmarks/rust_core/RESULTS.md`](benchmarks/rust_core/RESULTS.md). On
-2026-10-05 (another 1024x1024 image, other load) 0.2's
-`computeCubicalPersistence2D` (`cubicalPersistence` of a 2D image) took
-75.5 ms and the V-construction 69.8 ms (minimum, `benchmarks/engine_routing/`,
-when those calls also built pair objects).
-
-**Commutative ladders against commutazzio (2026-10-10).** `decomposeCL4`
-against commutazzio 0.5.2's CL(4) decomposition, with commutazzio installed
-without fzzpy, so FZZ is not installed and never runs
-([`benchmarks/ladder_decomposition/RESULTS.md`](benchmarks/ladder_decomposition/RESULTS.md)).
-All 471 decompositions agree: 115 ladder filtrations with n ≤ 4 over GF(2),
-GF(3) and GF(5), and 42 of them also over GF(7), GF(11) and GF(32749). Median
-of 5 alternated rounds on one Apple M2 Ultra with other jobs running: at
-GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
-50.4× ours; at GF(32749), on a 508-simplex input, 3,429×.
-
-- **Computation:** everything runs client-side; no server is involved.
-- **Browser support:** Chrome 91+, Firefox 89+, Safari 16.4+, Edge 91+, and
-  Node 22 or later; CI tests Node 22 and 24 (the module uses WASM SIMD, bulk
-  memory and reference types; since 2026-10-16 it no longer needs WASM
-  exceptions). Rosetta for Linux (Docker Desktop's linux/amd64 containers on
-  Apple silicon) mis-executes two x86-64 patterns V8 emits for f64x2 lane
-  reads; the module avoids both since 2026-10-17 (before, 4D Čech values
-  came out wrong there), and `npm run test:rosetta` checks it in such a
-  container. x86-64 Node on macOS (Rosetta 2 of macOS) was not affected.
-  `npm run test:browser` tests the packed package in installed Chrome and Edge,
-  Playwright WebKit (not Safari), and Playwright Firefox. Missing Edge, WebKit
-  or Firefox prints `SKIP`; Chrome is required. Selecting one browser requires it.
-  `npm run test:browser:apple` opens real Safari and Safari in an iOS 27.1 Xcode
-  Simulator, tests the same six direct/bundled pages against Node, then shuts down
-  and deletes its temporary simulator. This on-demand GUI script uses HTTP
-  POST-back results, requires no WebDriver or Safari remote automation, and is
-  excluded from local CI. Run `npm run build` first. Both commands require every
-  encoded numerical result to match Node exactly; tested versions describe
-  coverage, not minimum supported versions.
+Some single stages are slower than the fastest other package: the cubical
+persistence of an image in the T construction (1.72× slower than GUDHI at
+512 × 512, 1.69× at 2048 × 2048), the Rips construction inside the zigzag
+pipeline (2.7× slower than GUDHI (C++) at n = 200, 2.3× at n = 1,000), and the
+volume-optimal cycles at 100,000 points (1.23× slower than HomCloud). The
+**[benchmark report](docs/BENCHMARKS.md)** gives every row with its baseline and
+time, the method, what was checked, and what these numbers do not show (other
+sizes, machines, browsers or thread counts). Earlier in-repository
+measurements found small inputs (below about 15 to 61 points, depending on the
+function) where this module was slower than the native library
+([`WASM_HONESTY.md`](WASM_HONESTY.md)); those runs predate the
+fastest-configuration rule and are not repeated here.
 
 ### Architecture
 
@@ -2993,7 +2725,6 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │   TypeScript API (src/*.ts)              │
 │   ├── @topolab/tda-wasm: load, checks,   │
 │   │   diagrams, Betti numbers            │
-│   ├── @topolab/tda-wasm/mapper (TS only) │
 │   └── @topolab/tda-wasm/ladder ──────────┼──► ladder.wasm (ladder/, Rust)
 ├──────────────────────────────────────────┤
 │   wasm-bindgen bindings, tda.wasm        │
@@ -3006,8 +2737,8 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 │   │   ellipsoid, wing, box, cubical),    │
 │   │   triangulations, persistence,       │
 │   │   zigzag, representatives,           │
-│   │   volume-optimal cycles, Mapper,     │
-│   │   landscapes, images, Betti curves   │
+│   │   volume-optimal cycles, landscapes, │
+│   │   images, Betti curves               │
 │   ├── ot-diagram: bottleneck,            │
 │   │   Wasserstein (ot-wasm's ot-core)    │
 │   └── musl-math: exp, log, pow, hypot    │
@@ -3017,9 +2748,8 @@ GF(2), on 4 inputs of 17 to 17,158 simplices, commutazzio's time is 27.0× to
 ### Geometry kernel
 
 `rust/tda-core` holds the permissive geometry that used to come from CGAL
-(written in C++ first, in src/geom; those headers were the oracles in
-test/native until 2026-10-16 and are on the branch `archive/cpp` since,
-with their outputs kept as recorded fixtures):
+(written in C++ first; that C++ was the oracle of the Rust until 2026-10-16,
+and its outputs are kept as recorded fixtures):
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech and Delaunay–Čech complexes, farthest-point subsampling, the
 weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
@@ -3082,9 +2812,29 @@ cospherical and cocircular lattices and duplicate points included
 
 ### Memory
 
+The main and ladder modules declare a **4 GiB** maximum (65,536 wasm pages).
+The former 2 GiB maximum was inherited from Emscripten. A declared maximum
+is an address-space bound, not a promise that a browser or device can supply it.
+Desktop acceptance checks cover installed Chrome/Edge, Playwright Firefox/WebKit
+and real macOS Safari. iOS 27.1 Simulator Safari can load the same module and
+run small calls. In the million-point 3D alpha check it refuses growth after
+reaching 2,581,528,576 bytes (2.40 GiB): `TOO_LARGE` reports that reached size
+and the next small call works.
+Physical iOS devices have not been measured. Rust's separate single-allocation
+ceiling remains 2,147,483,647 bytes.
+
+Maintainer large-memory acceptance tests (opt-in, commit up to 4 GiB):
+
+```sh
+npm run build
+TDA_TEST_4GIB=1 node scripts/run_test_files.mjs test/memory_4gib.test.mjs
+npm run test:browser -- --browsers chrome,firefox,webkit,edge --targets direct --memory-4gib
+npm run test:browser:apple -- --targets direct --memory-4gib
+```
+
 - Every result is a copy made when the call returns: typed arrays that own no
-  wasm memory. Nothing needs to be freed, and the root, `/ladder` and
-  `/mapper` entry points return no handles. The one exception is the
+  wasm memory. Nothing needs to be freed, and the root and `/ladder` entry
+  points return no handles. The one exception is the
   experimental `prepareComplex` (`@topolab/tda-wasm/experimental`), whose
   handle holds a native snapshot until `dispose()` or `unload()`; see
   [Prepared complexes](#prepared-complexes-topolabtda-wasmexperimental-experimental).
@@ -3101,6 +2851,7 @@ tda-wasm/
 ├── src/
 │   ├── index.ts                   # @topolab/tda-wasm: the public entry point
 │   ├── load.ts                    # load, unload, isLoaded, version; calls into the module
+│   ├── memory.ts # capacity-error interfaces
 │   ├── source.ts                  # what load() accepts, compiled to a WebAssembly.Module
 │   ├── check.ts                   # argument checks (TypeError, RangeError)
 │   ├── types.ts                   # Complex, Diagram, Grid, Scale, …
@@ -3111,7 +2862,6 @@ tda-wasm/
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten
 │   ├── ladder.ts                  # @topolab/tda-wasm/ladder
-│   ├── mapper/                    # @topolab/tda-wasm/mapper (checks and record; graph in rust/)
 │   ├── experimental.ts            # @topolab/tda-wasm/experimental (may change in any release)
 ├── dist/                          # build outputs (not committed)
 │   ├── tda.wasm, pkg/tda_wasm.js  # the module and its wasm-bindgen glue
@@ -3157,18 +2907,13 @@ package implements belong to the papers listed there, not to this package.
 
 **MIT**: see the LICENSE file.
 
-Earlier releases (v0.1.x) were GPL-3.0-or-later because the binary statically
-linked CGAL's GPL dD Triangulations package. CGAL has been replaced: the
-weighted triangulation came from the BSD-licensed Geogram Delaunay PSM until
-2026-10-15 and is now this package's Rust code (following Geogram's
-conventions, under its BSD-3 notice), and the remaining geometry (min enclosing balls, alpha filtration values,
-Čech complex, 2D wing complex, farthest-point subsampling and the weak
-witness complex) is MIT code in `rust/tda-core` (Rust; the C++ it was
-first written in (src/geom) was kept as test oracles in test/native until
-2026-10-16 and is on the branch `archive/cpp` since). No CGAL header is included or
-compiled. Since 2026-10-05 no GUDHI header is either: the simplex tree,
-persistent cohomology, bitmap cubical complex and zigzag persistence GUDHI
-provided are replaced by this package's Rust core. Of the pieces once
+The weighted triangulation is this package's Rust code (following Geogram's
+conventions, under its BSD-3 notice), and the remaining geometry (min
+enclosing balls, alpha filtration values, Čech complex, 2D wing complex,
+farthest-point subsampling and the weak witness complex) is MIT code in
+`rust/tda-core`. No CGAL or GUDHI code is included or compiled: the simplex
+tree, persistent cohomology, bitmap cubical complex and zigzag persistence
+are this package's Rust core. Of the pieces once
 transcribed from GUDHI, the weak witness enumeration and the dimension-0
 union-find are rewritten from their definitions and the cubical lower-star
 propagation is gone; farthest-point sampling (`rust/tda-core/src/geometry/sampling.rs`) is
@@ -3182,3 +2927,169 @@ for all bundled libraries is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.m
 
 Collinear alpha inputs use exact integer hull predicates outside the safe
 expansion range, including extreme finite coordinate scales.
+
+## WebAssembly allocation failure and recovery
+
+Every engine call is guarded, including main-module, ladder and
+CPU preprocessing calls used by WebGPU where those modules are present.
+A wasm-only global allocator delegates to Rust's current `System` allocator.
+On a null allocation or realloc it writes requested bytes, alignment, function
+id, current large-stage id and committed wasm pages into a fixed static record before Rust aborts with
+`unreachable`. No string or heap allocation is needed to write the record.
+Core numerical algorithms retain their ordinary allocations.
+
+The JavaScript call boundary reads that record from the trapped instance,
+replaces the instance synchronously using its already compiled
+`WebAssembly.Module`, and throws `RangeError` with `code: 'TOO_LARGE'`.
+Recovery does not fetch or compile the module again. The next small call works
+without `load()`. A trap with an empty allocation record is an internal `Error`
+with the original `WebAssembly.RuntimeError` as its cause, after recovery.
+Prepared complexes and all raw instance handles become invalid; old finalizers
+cannot free pointers in the replacement instance. Already copied results survive.
+
+`CapacityError.details` includes `function`, `phase`, `requestedBytes`, `input`,
+`parameters`, `memoryBytes`, `committedBytes`, `inUseBytes`, `limitBytes`, `declaredMaxBytes` and
+`allocationLimitBytes`. Recorded allocator failures additionally give `alignment`,
+`functionId`, `phaseId` and `recoveryMilliseconds`. Phase `allocator` means the
+precise internal structure is unknown. `requestedBytes` is the requested total
+buffer capacity, including on realloc. `memoryBytes` and `committedBytes` are
+committed linear memory, including freed allocator space; live usage is unknown,
+so `inUseBytes` is `null`. The error states both the module maximum and, when
+relevant, the wasm32 per-allocation ceiling (`isize::MAX`, 2,147,483,647 bytes).
+
+On a recorded allocator refusal below the declared maximum, when the request
+still fits the remaining declared address space, `limitBytes` is the memory size
+reached and `declaredMaxBytes` remains the module maximum. Fit estimates use the
+reached size. The message says, for example, `this browser refused to grow
+WebAssembly memory beyond 2.00 GiB (declared maximum 4.00 GiB)`. Reached pages
+are an observed retry budget, not an exact permanent host ceiling. Layout
+capacity refusals and JavaScript result-copy errors do not establish a lower
+WebAssembly limit; their `limitBytes` remains the declared maximum.
+
+Input-copy reservations and checked result-copy failures can throw the same
+error without replacing the instance. Messages use binary sizes such as
+`1.00 GiB requested; 1.00 GiB committed (live usage unknown) of a 4.00 GiB maximum`;
+exact byte counts remain in details. Large-stage entry stores one phase id;
+examples include `edge list`, `coboundary columns`, `Delaunay triangulation`,
+`filtration`, `boundary matrix`, `cost matrix` and `transport plan`.
+
+Where a growth model is available, `details.estimatedMaxInput` is a rounded-down
+fresh-instance estimate, labelled by `estimateUnit` and (for grids/matrices)
+`estimatedInputShape`. `estimateMethod` states the growth, failed-request scaling,
+working-set allowance and exclusions. `capacityReference`, when present, is the
+measured capacity-benchmark success for the explicitly labelled uniform-data parameters.
+It is not a universal input limit. Discard retained handles before retrying;
+fragmentation and later data-dependent reductions can lower capacity. Tests
+actually execute every offered estimate in a real 64 MiB variant. Data-dependent
+geometry, finite-threshold Rips and reductions without a fixed storage model
+omit whole-input estimates and give the reason. A single-buffer ceiling in
+`capacityEstimate` remains distinct from this estimate. See
+[FIT_ESTIMATES.md](docs/FIT_ESTIMATES.md) for the per-export laws and omissions.
+
+Native Rust allocation failure follows the OS: infallible allocation failure
+aborts the process, and the OS may kill it. Existing fallible `Result` refusals
+remain where already present; there is no package-wide native recovery promise.
+Native builds have no wasm32 address-space limit. This contract covers a live
+JavaScript host and WebAssembly memory exhaustion. It cannot recover an OS kill,
+a JavaScript engine terminating on host heap exhaustion, or failure to allocate
+even the replacement instance and its JavaScript error object. JS-only input
+materialization and GPU device-memory errors retain their existing contracts.
+The wasm allocator record is for single-threaded, unshared-memory builds.
+
+## Input size limits
+
+These are measured largest successful calls, not guaranteed limits. the 2026-10-19 4 GiB check reruns the 2026-10-17 capacity benchmark memory-limited rows on the 4 GiB default in Node v24.4.0, Chrome for Testing and Playwright WebKit on Apple M2 Ultra, macOS arm64. It starts at each previous largest success and doubles to the first stop, with fresh processes and the same inputs, parameters, 60 second call / 300 second setup budgets. One lane per runtime may run concurrently. Three one-minute load readings below 18 gate each attempt; a load of 18 or higher during the attempt discards it. Rips cocycles, diagram bottleneck/Wasserstein, and all native columns retain the 2026-10-17 capacity benchmark measurements: their non-memory caps/timeouts or native build did not change. Cubical size is side length; diagram-distance size is pairs per diagram.
+
+iOS 27.1 Simulator Safari loads the 4 GiB module, runs small calls, and refuses the million-point 3D alpha workload after reaching 2,581,528,576 bytes (2.40 GiB) in this run. The `TOO_LARGE` error reports the memory actually reached in `limitBytes` and the 4 GiB declaration in `declaredMaxBytes`; the next small call works. This is not a physical-device capacity table or an exact iOS ceiling.
+
+| Workload and parameters | Node 24 | Chrome | WebKit | Native Rust |
+|---|---:|---:|---:|---:|
+| ripsPersistence, points uniform in the unit cube [0,1]^3, maxDim 1, maxEdgeLength omitted (Infinity), coeff 2 | 8192 | 8192 | 8192 | 16384 |
+| ripsPersistence, dense Euclidean distance matrix of an independent uniform unit-cube cloud [0,1]^3, maxDim 1, maxEdgeLength omitted (Infinity), coeff 2 | 8192 | 8192 | 8192 | 8192 |
+| ripsPersistence, unit cube [0,1]^3, maxDim 1, maxEdgeLength omitted (Infinity), coeff 2, representatives { kind: 'cocycles' } (dims 0 and 1) | 4096 | 4096 | 4096 | 4096 |
+| alphaPersistence, unweighted, points (x, y, 0) with (x, y) uniform in the unit square, no cutoff, coeff 2. The public function requires dimension 3 | 4194304 | 4194304 | 4194304 | 10000000 |
+| alphaPersistence, weights uniform in [0, 0.01), points (x, y, 0), no cutoff, coeff 2 | 16777216 | 16777216 | 16777216 | 10000000 |
+| alphaPersistence, unweighted, points uniform in the unit cube [0,1]^3, no cutoff, coeff 2 | 1048576 | 1048576 | 1048576 | 2097152 |
+| alphaPersistence, weights uniform in [0, 0.01), points uniform in the unit cube [0,1]^3, no cutoff, coeff 2 | 8388608 | 8388608 | 8388608 | 10000000 |
+| cechPersistence, points uniform in the unit square [0,1]^2, maxRadius Infinity, maxSimplexDim 1, coeff 2. In dimension 2 this is the Delaunay-Cech persistence | 4194304 | 4194304 | 4194304 | 10000000 |
+| cechPersistence, points uniform in the unit cube [0,1]^3, maxRadius Infinity, maxSimplexDim 3, coeff 2. There is no delaunayCechPersistence export; in dimension 3 this call is the Delaunay-Cech persistence of the whole triangulation | 1048576 | 1048576 | 1048576 | 2097152 |
+| kFoldCoverPersistence, points uniform in the unit cube [0,1]^3, k 2, maxSquaredRadius omitted (Infinity), maxSimplexDim 2, coeff 2 | 65536 | 65536 | 65536 | 131072 |
+| cubicalPersistence, construction 'T' (the default), values uniform in [0,1], shape [side, side]. Size is the side length | 8192 | 8192 | 8192 | 16384 |
+| cubicalPersistence, construction 'T' (the default), values uniform in [0,1], shape [side, side, side]. Size is the side length | 256 | 256 | 256 | 256 |
+| witnessComplex, witnesses uniform in the unit cube [0,1]^3, landmarks = max(4, min(n, round(sqrt(n)))), maxSquaredRelaxation 0.05, maxSimplexDim 1 | 1048576 | 1048576 | 1048576 | 1048576 |
+| zigzagPersistence, a path on n vertices: insert the vertices, insert the n-1 edges, remove the edges in reverse, remove the vertices in reverse. Every operation has a value equal to its index. Size is n | 4194304 | 4194304 | 4194304 | 10000000 |
+| volumeOptimalCycles, dim 2, the single longest finite H2 pair of the unweighted 3D alpha complex of a unit-cube cloud (ties: smaller birth, then smaller death). Building that complex is setup, outside the 60 s call budget. Size is the number of points | 1048576 | 1048576 | 1048576 | 2097152 |
+| diagramBottleneck of two diagrams, each n finite pairs, birth uniform in [0,1], death = birth + 0.05 + 0.95 * uniform. Size is n | 16384 | 16384 | 16384 | 32768 |
+| diagramWasserstein of the same two-diagram generator, order 2, internalP omitted (Infinity). Size is n pairs on each side | 2048 | 2048 | 2048 | 2048 |
+
+
+Next tested size and stop by runtime. The 4 GiB check's memory refusals are `TOO_LARGE` with a usable next small call; retained rows of the capacity benchmark are labelled by their original stop:
+
+| Workload | Node next size / stop | Chrome next size / stop | WebKit next size / stop | Native next size / stop |
+|---|---|---|---|---|
+| Rips points | 16384 TOO_LARGE | 16384 TOO_LARGE | 16384 TOO_LARGE | 32768 timeout at 60000 ms |
+| Rips dense distance matrix | 16384 TOO_LARGE | 16384 TOO_LARGE | 16384 TOO_LARGE | 16384 timeout at 60000 ms |
+| Rips cocycles | 8192 refusal: dimension 1 cohomology exceeded 256 MiB | 8192 same refusal | 8192 same refusal | 8192 same refusal |
+| Alpha 2D unweighted | 8388608 timeout at 60 s | 8388608 timeout at 60 s | 8388608 timeout at 60 s | ceiling 10000000; returned ok |
+| Alpha 2D weighted | 33554432 TOO_LARGE | 33554432 TOO_LARGE | 33554432 TOO_LARGE | ceiling 10000000; returned ok |
+| Alpha 3D unweighted | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 4194304 timeout at 60000 ms |
+| Alpha 3D weighted | 16777216 TOO_LARGE (see "Checked WebAssembly capacity overflow") | 16777216 TOO_LARGE | 16777216 TOO_LARGE | ceiling 10000000; returned ok |
+| Cech 2D | 8388608 TOO_LARGE | 8388608 TOO_LARGE | 8388608 TOO_LARGE | ceiling 10000000; returned ok |
+| Cech 3D | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 2097152 TOO_LARGE | 4194304 timeout at 60000 ms |
+| k-fold cover | 131072 timeout at 60 s | 131072 timeout at 60 s | 131072 timeout at 60 s | 262144 timeout at 60000 ms |
+| Cubical 2D | 16384 TOO_LARGE | 16384 TOO_LARGE | 16384 TOO_LARGE | 32768 timeout at 60000 ms |
+| Cubical 3D | 512 TOO_LARGE | 512 TOO_LARGE | 512 TOO_LARGE | 512 timeout at 60000 ms |
+| Witness complex | 2097152 timeout at 60 s | 2097152 timeout at 60 s | 2097152 timeout at 60 s | 2097152 timeout at 60000 ms |
+| Zigzag | 8388608 JavaScript heap OOM (process abort) | 8388608 TOO_LARGE | 8388608 TOO_LARGE | ceiling 10000000; returned ok |
+| Volume optimal cycles | 2097152 TOO_LARGE during setup | 2097152 TOO_LARGE during setup | 2097152 TOO_LARGE during setup | 4194304 timeout at 60000 ms |
+| Diagram bottleneck | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 65536 timeout at 60000 ms |
+| Diagram Wasserstein | 4096 refusal: `invalid parameter diagramWasserstein cost entries exceed memory budget (16777216)=16785409` | same | same | same |
+
+At 16,777,216 weighted 3D alpha points, all three runtimes refuse with `TOO_LARGE` (the first run of this table recorded an internal `Error` there; the capacity-overflow check described below fixed it). At 8,388,608 zigzag vertices given as caller-built objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
+
+A 4 GiB declaration does not remove Rust's 2,147,483,647-byte single-allocation ceiling, algorithm-specific caps, JavaScript heap limits or the 60 second measurement budget. `TOO_LARGE` describes an allocation refusal and recovers a trapped instance; it cannot recover an OS kill or host termination. Reached-memory diagnostics are an observed budget, not a promise that a retry fits. Native results and stop conditions remain those of the 2026-10-17 capacity benchmark.
+
+Run large calls in a Web Worker so a long synchronous computation does not freeze the page. A worker keeps the page responsive; it does not increase the memory available to WebAssembly.
+
+
+### Checked WebAssembly capacity overflow
+
+Large up-front vector reservations, repeated buffers, resizes and known-length
+collections check their byte count before Rust constructs a wasm32 Layout.
+The arithmetic is wide before multiplication or narrowing. A refusal records
+requested bytes, alignment, phase and committed pages without allocating, then
+uses the existing instance-recovery path. It reports `RangeError` with
+`code: 'TOO_LARGE'`, `details.capacityOverflow: true`, and the single-allocation
+ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
+`declaredMaxBytes` still identifies the module maximum. Amortized reserves also
+check the capacity Vec would request after doubling. Unknown traps with neither
+record remain internal errors. Existing native allocation calls and numerical
+fixtures are unchanged; native infallible OOM may still abort.
+
+The checked ceiling describes one buffer, not the whole live working set.
+Geometry and zigzag still omit whole-input fit estimates because their later
+allocations depend on the data. A live JS host and memory for recovery are still
+required; this does not promise survival of host heap termination or an OS kill.
+
+`zigzagPersistence` also accepts `{ records: Float64Array, withValues?: boolean }`.
+Each operation is `[kind, cell, dim, value, boundaryLength, ...boundary]`, where
+kind 0 inserts and kind 1 removes (removals use dimension 0 and no boundary).
+`withValues` defaults to false. The Rust engine applies the same validation and
+returns the same pairs as the object form. The wrapper scans headers with constant
+JS heap space and passes the typed array directly to the binding; it does not
+expand operation or boundary objects. Generate large packed inputs directly.
+The object form refuses with `TOO_LARGE` before allocating its extra packed
+record copy when even the five-field-per-operation lower bound exceeds a
+conservative 1 GiB JavaScript conversion budget. `details.phase` is
+`input-conversion`, `requestedBytes` is that lower bound, and `limitBytes`
+is the policy budget, not a measured host heap ceiling. Generate large
+packed inputs directly; construction of caller-owned objects can itself
+exhaust the host heap before the API is called.
+
+With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now refuse the
+3,758,096,384-byte Delaunay cell buffer as `TOO_LARGE`. The 8,388,608-vertex
+zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
+the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
+verify both refusals and a working next small call. These are behavior checks,
+not a new capacity sweep or a physical-device claim; the tables of the 4 GiB check retain
+their historical input form and measurements.

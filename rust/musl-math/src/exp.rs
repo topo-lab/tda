@@ -130,8 +130,7 @@ static EXP_TABLE: [u64; 2 * N as usize] = EXP_TAB;
 /// the data starts after the 1 MiB stack, so that offset is above 2^20, and
 /// V8 on arm64 builds it with two instructions (`movz`, `movk`) and an add
 /// for each load: 3 more instructions per call than the Emscripten module,
-/// whose data started at 1024 (persistenceImage 1.035 to 1.043 times slower,
-/// `research/rust-port-2026-10/21-bindgen-compute-gap.md`). With the address
+/// whose data started at 1024 (persistenceImage 1.035 to 1.043 times slower). With the address
 /// held in a local (hidden from constant folding by [`core::hint::black_box`]
 /// once per [`Exp::new`]) each call adds it to the index once and reads the
 /// second word at offset 8.

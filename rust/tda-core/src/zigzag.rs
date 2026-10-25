@@ -136,13 +136,13 @@ impl ZigzagOps {
         // from this upper bound; malformed records still go through exactly
         // the checks below, in the same order.
         let capacity = data.len() / 5;
-        let mut start = Vec::with_capacity(capacity + 1);
+        let mut start = memory_phase::capacity_vec!(capacity + 1, (capacity) as u64 + 1u64);
         start.push(0);
         let mut ops = ZigzagOps {
-            insert: Vec::with_capacity(capacity),
-            cell: Vec::with_capacity(capacity),
-            dim: Vec::with_capacity(capacity),
-            value: Vec::with_capacity(capacity),
+            insert: memory_phase::capacity_vec!(capacity, (capacity) as u64),
+            cell: memory_phase::capacity_vec!(capacity, (capacity) as u64),
+            dim: memory_phase::capacity_vec!(capacity, (capacity) as u64),
+            value: memory_phase::capacity_vec!(capacity, (capacity) as u64),
             start,
             boundary: Vec::new(),
         };
@@ -293,7 +293,7 @@ impl Live {
         if span <= 4 * n as i64 + 64 {
             Live::Table {
                 base: i64::from(lo),
-                copy: vec![NONE; span as usize],
+                copy: memory_phase::capacity_repeat!(NONE, span as usize, (span as usize) as u64),
             }
         } else {
             Live::Map(LiveMap::with_capacity_and_hasher(
@@ -515,9 +515,13 @@ impl Cone {
     /// the order of their removals) in decreasing order of removal.
     fn order(&mut self, removed: &[u32]) {
         let m = self.dim.len();
-        self.cone_rank = vec![NONE; m];
-        self.cone_copy = vec![NONE; m];
-        let mut first = vec![0u32; self.max_dim as usize + 2];
+        self.cone_rank = memory_phase::capacity_repeat!(NONE, m, (m) as u64);
+        self.cone_copy = memory_phase::capacity_repeat!(NONE, m, (m) as u64);
+        let mut first = memory_phase::capacity_repeat!(
+            0u32,
+            self.max_dim as usize + 2,
+            (self.max_dim as usize) as u64 + 2u64
+        );
         for c in 0..m {
             if self.death[c] == NONE {
                 first[self.dim[c] as usize + 1] += 1;
@@ -575,9 +579,12 @@ impl Cone {
     fn view(&self) -> Result<ConeView, Error> {
         let m = self.copies() as usize;
         let size = 1 + 2 * m;
-        let mut dims = Vec::with_capacity(size);
-        let mut offsets = Vec::with_capacity(size + 1);
-        let mut facets: Vec<u32> = Vec::with_capacity(2 * self.faces.len() + m);
+        let mut dims = memory_phase::capacity_vec!(size, (size) as u64);
+        let mut offsets = memory_phase::capacity_vec!(size + 1, (size) as u64 + 1u64);
+        let mut facets: Vec<u32> = memory_phase::capacity_vec!(
+            2 * self.faces.len() + m,
+            2u64 * (self.faces.len()) as u64 + (m) as u64
+        );
         let too_large =
             || Error::TooLarge("zigzag: the cone has more than 2^32 - 1 facets".to_string());
         // The apex.
@@ -743,14 +750,14 @@ pub fn zigzag_persistence(records: &[f64], with_values: bool) -> Result<ZigzagOu
         ops.check_monotone()?;
     }
     let bars = zigzag_bars(&ops)?;
-    let mut indices = Vec::with_capacity(3 * bars.len());
+    let mut indices = memory_phase::capacity_vec!(3 * bars.len(), 3u64 * (bars.len()) as u64);
     for b in &bars {
         indices.push(f64::from(b.dimension));
         indices.push(f64::from(b.birth));
         indices.push(b.death.map_or(-1.0, f64::from));
     }
     let values = with_values.then(|| {
-        let mut out = Vec::with_capacity(3 * bars.len());
+        let mut out = memory_phase::capacity_vec!(3 * bars.len(), 3u64 * (bars.len()) as u64);
         for b in &bars {
             let mut birth = ops.value[b.birth as usize];
             let mut death = b.death.map_or(f64::INFINITY, |d| ops.value[d as usize]);

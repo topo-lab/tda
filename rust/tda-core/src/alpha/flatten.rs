@@ -53,7 +53,7 @@ impl Projection {
     /// `[t, 0, 0, w]`), with the weights of `coords4`.
     pub fn rows(&self, coords4: &[f64]) -> Vec<f64> {
         let n = coords4.len() / 4;
-        let mut out = vec![0.0; 4 * n];
+        let mut out = memory_phase::capacity_repeat!(0.0, 4 * n, 4u64 * (n) as u64);
         for i in 0..n {
             out[4 * i..4 * i + self.rank]
                 .copy_from_slice(&self.coords[self.rank * i..self.rank * (i + 1)]);
@@ -139,7 +139,8 @@ pub fn project(coords4: &[f64], dim: usize, tolerance: f64) -> Option<Projection
     let extent = extent2.sqrt();
     let limit = tolerance * extent;
     for rank in 1..dim {
-        let mut coords = vec![0.0f64; rank * n];
+        let mut coords =
+            memory_phase::capacity_repeat!(0.0f64, rank * n, (rank) as u64 * (n) as u64);
         let mut worst = 0.0f64;
         for i in 0..n {
             let v = q(i);
@@ -155,7 +156,7 @@ pub fn project(coords4: &[f64], dim: usize, tolerance: f64) -> Option<Projection
         }
         if worst <= limit {
             let up = |x: f64| scale(x, e);
-            let coords: Vec<f64> = coords.into_iter().map(up).collect();
+            let coords: Vec<f64> = memory_phase::capacity_collect!(coords.into_iter().map(up));
             let max_distance = up(worst);
             if coords.iter().all(|x| x.is_finite()) && max_distance.is_finite() {
                 return Some(Projection {

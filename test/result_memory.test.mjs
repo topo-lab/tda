@@ -2,7 +2,7 @@
  * The wasm memory a returned complex costs. The module copies a builder's
  * complex into the JavaScript typed arrays of the result; no second copy of
  * it may be made inside wasm memory (the deleted C++ glue copied straight
- * from the complex's own arrays, `flatabi::simplicesOf`). Codex's review of
+ * from the complex's own arrays, `flatabi::simplicesOf`). an external review of
  * feat/switch-to-bindgen found one: `simplices_in` cloned the vertex lists,
  * offsets and values into new vectors (4V + 12N + 4 bytes for V vertex
  * entries and N simplices) before the copy out, and the fused builders kept

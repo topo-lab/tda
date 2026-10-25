@@ -51,7 +51,7 @@ pub fn betti_curves(pairs: &[f64], sizes: &[usize], grid: &[f64]) -> Result<Vec<
         .checked_mul(g)
         .filter(|&l| u32::try_from(l).is_ok())
         .ok_or_else(|| Error::TooLarge(format!("{} dimensions at {g} points", sizes.len())))?;
-    let mut out = vec![0u32; len];
+    let mut out = memory_phase::capacity_repeat!(0u32, len, (len) as u64);
     let mut at = 0usize;
     let mut births = Vec::new();
     let mut deaths = Vec::new();

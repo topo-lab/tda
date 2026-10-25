@@ -1,7 +1,7 @@
 //! Smallest enclosing balls of simplices in R^D, `D` from 1 to 4, with a
 //! stated accuracy: the values of the full Čech complex ([`super::cech`])
 //! and of the Delaunay–Čech complex (`crate::alpha::delaunay_cech`) since
-//! 2026-10-17 (rust-port-2026-10, report 35). Until then both used the
+//! 2026-10-17. Until then both used the
 //! Welzl port of [`super::ball`], whose containment tests had a relative
 //! slack of 1e-10 and whose Gram elimination dropped points at a relative
 //! pivot of 1e-12.
@@ -1259,10 +1259,7 @@ fn ptd(points: &[f64], d: usize, v: u32) -> &[f64] {
 }
 
 fn int_point(points: &[f64], d: usize, v: u32, e: i64) -> Vec<Int> {
-    ptd(points, d, v)
-        .iter()
-        .map(|&x| Int::from_f64_at(x, e))
-        .collect()
+    memory_phase::capacity_collect!(ptd(points, d, v).iter().map(|&x| Int::from_f64_at(x, e)))
 }
 
 fn idot(a: &[Int], b: &[Int]) -> Int {
@@ -1286,16 +1283,14 @@ fn idet(m: &[Vec<Int>]) -> Int {
                 if m[0][c].is_zero() {
                     continue;
                 }
-                let sub: Vec<Vec<Int>> = m[1..]
-                    .iter()
-                    .map(|row| {
+                let sub: Vec<Vec<Int>> =
+                    memory_phase::capacity_collect!(m[1..].iter().map(|row| {
                         row.iter()
                             .enumerate()
                             .filter(|&(j, _)| j != c)
                             .map(|(_, x)| x.clone())
                             .collect()
-                    })
-                    .collect();
+                    }));
                 let t = m[0][c].mul(&idet(&sub));
                 s = if c % 2 == 0 { s.add(&t) } else { s.sub(&t) };
             }
@@ -1310,18 +1305,16 @@ fn iadj(m: &[Vec<Int>]) -> Vec<Vec<Int>> {
     if n == 1 {
         return vec![vec![Int::from_u64(1)]];
     }
-    let mut out = vec![vec![Int::zero(); n]; n];
+    let mut out = vec![memory_phase::capacity_repeat!(Int::zero(), n, (n) as u64); n];
     for i in 0..n {
         for j in 0..n {
-            let sub: Vec<Vec<Int>> = (0..n)
-                .filter(|&r| r != j)
-                .map(|r| {
+            let sub: Vec<Vec<Int>> =
+                memory_phase::capacity_collect!((0..n).filter(|&r| r != j).map(|r| {
                     (0..n)
                         .filter(|&c| c != i)
                         .map(|c| m[r][c].clone())
                         .collect()
-                })
-                .collect();
+                }));
             let d = idet(&sub);
             out[i][j] = if (i + j) % 2 == 0 { d } else { d.negated() };
         }
@@ -1342,24 +1335,21 @@ struct IBall {
 
 fn iball(points: &[f64], d: usize, ids: &[u32], e: i64) -> IBall {
     let p0 = int_point(points, d, ids[0], e);
-    let v: Vec<Vec<Int>> = ids[1..]
-        .iter()
-        .map(|&q| {
-            int_point(points, d, q, e)
-                .iter()
-                .zip(&p0)
-                .map(|(x, y)| x.sub(y))
-                .collect()
-        })
-        .collect();
+    let v: Vec<Vec<Int>> = memory_phase::capacity_collect!(ids[1..].iter().map(|&q| {
+        int_point(points, d, q, e)
+            .iter()
+            .zip(&p0)
+            .map(|(x, y)| x.sub(y))
+            .collect()
+    }));
     let k = v.len();
-    let g: Vec<Vec<Int>> = (0..k)
-        .map(|i| (0..k).map(|j| idot(&v[i], &v[j])).collect())
-        .collect();
-    let b: Vec<Int> = (0..k).map(|i| g[i][i].clone()).collect();
+    let g: Vec<Vec<Int>> = memory_phase::capacity_collect!(
+        (0..k).map(|i| (0..k).map(|j| idot(&v[i], &v[j])).collect())
+    );
+    let b: Vec<Int> = memory_phase::capacity_collect!((0..k).map(|i| g[i][i].clone()));
     let det = idet(&g);
     let adj = iadj(&g);
-    let w: Vec<Int> = (0..k).map(|i| idot(&adj[i], &b)).collect();
+    let w: Vec<Int> = memory_phase::capacity_collect!((0..k).map(|i| idot(&adj[i], &b)));
     IBall { p0, v, w, b, det }
 }
 
@@ -1734,13 +1724,12 @@ fn int_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> bool {
     ids.push(q);
     let e = grid(points, d, &ids);
     let ib = iball(points, d, support, e);
-    let u: Vec<Int> = int_point(points, d, q, e)
+    let u: Vec<Int> = memory_phase::capacity_collect!(int_point(points, d, q, e)
         .iter()
         .zip(&ib.p0)
-        .map(|(x, y)| x.sub(y))
-        .collect();
+        .map(|(x, y)| x.sub(y)));
     let k = ib.v.len();
-    let a: Vec<Int> = (0..k).map(|i| idot(&ib.v[i], &u)).collect();
+    let a: Vec<Int> = memory_phase::capacity_collect!((0..k).map(|i| idot(&ib.v[i], &u)));
     // Q = det |u|^2 - a^T adj b.
     let qv = ib.det.mul(&idot(&u, &u)).sub(&idot(&a, &ib.w));
     debug_assert!(ib.det.signum() > 0);
@@ -1960,9 +1949,9 @@ fn exact_meb_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
     let mut best: Option<(Vec<u32>, IBall, Int, Int)> = None;
     for size in 2..=(d + 1).min(m) {
         // The size-subsets of positions, lexicographically.
-        let mut idx: Vec<usize> = (0..size).collect();
+        let mut idx: Vec<usize> = memory_phase::capacity_collect!(0..size);
         loop {
-            let sub: Vec<u32> = idx.iter().map(|&i| s[i]).collect();
+            let sub: Vec<u32> = memory_phase::capacity_collect!(idx.iter().map(|&i| s[i]));
             let ib = iball(points, d, &sub, e);
             if !ib.det.is_zero() {
                 let n = idot(&ib.b, &ib.w);

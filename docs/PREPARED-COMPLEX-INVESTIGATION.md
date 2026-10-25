@@ -1,6 +1,6 @@
 # Prepared-complex API investigation
 
-Investigated by Codex as an isolated local prototype from 2026-10-13
+Investigated as an isolated local prototype from 2026-10-13
 (prototype commit `8f64e8f5`, measured build). Landed on 2026-10-15 as the
 experimental entry point `@topolab/tda-wasm/experimental`, exporting
 `prepareComplex` and the type `PreparedComplex` only; the root entry point's
@@ -58,7 +58,7 @@ its canonical order and facets; each query still performs reduction.
 
 ## Verification
 
-At the prototype (Codex, 2026-10-14): the full Node 24 suite passed 2,158 tests with two deliberate skips. Seven new
+At the prototype (2026-10-14): the full Node 24 suite passed 2,158 tests with two deliberate skips. Seven new
 integration checks cover input mutation, fields 2/3/11/65537/2147483647,
 filtering, independent results, empty complexes, constructor/query refusals,
 native owner counts after disposal/unload, a real worker, reload, and CSP with
@@ -106,7 +106,7 @@ machine and these complexes, not every public function or all runtimes.
 
 ## Recommendation and outcome
 
-Codex's recommendation: land it only as an explicitly experimental entry
+The recommendation: land it only as an explicitly experimental entry
 point that keeps the ordinary package's plain-data interface, with an agreed
 export/type contract and browser consumer coverage. That is how it landed on
 2026-10-15: `@topolab/tda-wasm/experimental` (pinned by

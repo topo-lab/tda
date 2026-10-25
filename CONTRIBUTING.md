@@ -9,7 +9,7 @@ approach before you write it. Security issues go through
 
 Prerequisites are listed in the README ([Build from Source](README.md#build-from-source)):
 Rust 1.98.1 with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli`
-0.2.128, binaryen 132 (`wasm-opt`, `wasm-dis`) and Node 22 or 24. No C or C++ compiler
+0.2.129, binaryen 132 (`wasm-opt`, `wasm-dis`) and Node 22 or 24. No C or C++ compiler
 and no Emscripten: main is Rust (plus TypeScript and WGSL), and
 `scripts/check_no_cpp.sh` (run by `scripts/ci-local.sh` and CI) fails when
 a C or C++ file is tracked.
@@ -29,11 +29,23 @@ npm ci
 npm run build          # TypeScript wrapper, WebAssembly module, ladder engine
 npm run typecheck
 npm test               # Node tests; the WASM-backed ones need the build above
+npm run test:consumer  # the packed package used from typed TypeScript (below)
 npm run test:browser   # the packed package in Chrome, Edge, WebKit and Firefox, direct and bundled (below)
 npm run test:rust      # Rust core: rustfmt, clippy -D warnings, tests
 npm run test:ladder:rust
 npm run docs           # TypeDoc reference; warnings are errors
 ```
+
+`npm run test:consumer` packs the package with `npm pack`, installs the
+tarball offline into a fresh `"type": "module"` project, and type-checks the
+files of `test/consumer/src/` against it with the repository's TypeScript
+under two strict configurations with `skipLibCheck` off (NodeNext; ESNext
+with Bundler resolution and the DOM lib), both with
+`exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. Their
+`@ts-expect-error` lines must each be rejected. It then emits the files and
+runs them in Node, and fails when a value export listed in
+`test/exports.test.mjs` is not called in them: a new export needs a typed use
+there. It needs `npm run build` first.
 
 `npm run test:browser` packs the package with `npm pack`,
 installs the tarball into a temporary directory, records the results of a set of
@@ -83,7 +95,11 @@ versions `ci.yml` pins. Its header lists them.
   ([docs/NUMERICAL_CONTRACTS.md](docs/NUMERICAL_CONTRACTS.md)).
 - **Fixtures.** A fixture is committed together with the script that
   generated it, and `npm test` compares against committed fixtures; the two
-  live HomCloud tests skip when HomCloud is not installed. Regenerate a
+  live HomCloud tests skip when HomCloud is not installed. The cases that
+  compare with CubicalRipser, giotto-tda, HomCloud and a reference F2
+  reduction (`test/oracle_*.test.mjs`) use inputs written by
+  `scripts/generate_oracle_inputs*.py` from seeds, never inputs copied from
+  those projects; their outputs are recorded from the tools run on our inputs. Regenerate a
   fixture only from its generator, never by hand. When a change makes output
   differ from a recorded oracle, the difference is listed in CHANGELOG.md and
   checked against an independent reference (the definition, a brute force, a
@@ -91,14 +107,15 @@ versions `ci.yml` pins. Its header lists them.
 - **Claims.** Every statement in README.md, WASM_HONESTY.md and the JSDoc
   must match the code. A speed claim names its machine, build, date and
   input. The README's API Reference is generated from the JSDoc of the entry
-  points `src/index.ts`, `src/ladder.ts` and `src/mapper/index.ts` (and of
-  the functions they export): edit the JSDoc and run `npm run docs:api`. A new
+  points `src/index.ts` and `src/ladder.ts` (and of the functions they
+  export): edit the JSDoc and run `npm run docs:api`. A new
   exported function also needs its group in `scripts/gen-api-reference.mjs`.
 - **No local paths.** Tracked files must not contain a home or temporary
   directory (`test/no_local_paths.test.mjs` checks); scripts take environment
   variables, and benchmark results record paths relative to the checkout.
-- **CHANGELOG.** Add an entry under `[Unreleased]` for every user-visible
-  change.
+- **CHANGELOG.** Add an entry under `[Unreleased]` in CHANGELOG.md for every
+  user-visible change. `docs/DEVELOPMENT_HISTORY.md` is the record from before
+  the first public release; it is cited as evidence and gets no new entries.
 
 By contributing you agree that your contribution is licensed under the
 [MIT License](LICENSE).

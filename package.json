@@ -2,7 +2,7 @@
   "name": "@topolab/tda-wasm",
   "version": "0.3.0",
   "private": true,
-  "description": "WebAssembly TDA toolkit: alpha, \u010cech, Delaunay\u2013\u010cech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence in Rust, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled.",
+  "description": "WebAssembly TDA toolkit: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence in Rust, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -10,11 +10,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
-    },
-    "./mapper": {
-      "types": "./dist/mapper/index.d.ts",
-      "import": "./dist/mapper/index.js",
-      "default": "./dist/mapper/index.js"
     },
     "./ladder": {
       "types": "./dist/ladder.d.ts",
@@ -39,7 +34,7 @@
     "dev": "tsc --watch",
     "clean": "rm -rf dist/ node_modules/",
     "prepublishOnly": "npm run build && npm run typecheck && npm test",
-    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md docs/MIGRATION-0.3.md LICENSE THIRD_PARTY_LICENSES.md",
+    "prepare:release": "npm run build && tar -czf tda-wasm-dist.tar.gz dist/ package.json README.md CHANGELOG.md docs/NUMERICAL_CONTRACTS.md LICENSE THIRD_PARTY_LICENSES.md",
     "demo:python": "python3 demos/python_alpha_demo.py",
     "demo:wasm": "python3 -m http.server 8000 --directory .",
     "demo:ts": "node --loader ts-node/esm demos/ts_wrapper_demo.ts",
@@ -47,12 +42,12 @@
     "review:e2e": "cypress run",
     "test": "node scripts/sync-ot-diagram.mjs --check && node scripts/run_test_files.mjs test/*.test.mjs",
     "test:browser": "node test/browser/run.mjs",
+    "test:consumer": "node test/consumer/run.mjs",
     "test:rosetta": "bash scripts/rosetta_check.sh",
     "test:persistence": "node scripts/run_test_files.mjs test/persistence.test.mjs",
     "test:rips": "node scripts/run_test_files.mjs test/rips.test.mjs",
     "test:ellipsoid": "node scripts/run_test_files.mjs test/ellipsoid.test.mjs",
     "test:ellipsoid-cech": "node scripts/run_test_files.mjs test/ellipsoid_cech.test.mjs",
-    "test:mapper": "node scripts/run_test_files.mjs test/mapper_cover.test.mjs test/mapper_nerve.test.mjs test/mapper_record.test.mjs",
     "test:ladder": "node scripts/run_test_files.mjs test/ladder.test.mjs",
     "test:musl-math": "RUSTFLAGS='-C target-feature=+simd128' cargo build --manifest-path rust/Cargo.toml --release --locked --target wasm32-unknown-unknown --target-dir rust/target/musl-oracle -p musl-math-oracle && node rust/musl-math-oracle/run_wasm.mjs rust/target/musl-oracle/wasm32-unknown-unknown/release/musl_math_oracle.wasm",
     "test:ladder:rust": "cd ladder && cargo fmt --all --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && node ../scripts/gen_cl4_data.mjs --check",
@@ -79,7 +74,6 @@
     "ellipsoid-cech-complex",
     "wing-complex",
     "cubical-complex",
-    "mapper",
     "bottleneck-distance",
     "wasserstein-distance",
     "optimal-transport",
@@ -96,7 +90,7 @@
     "zigzag-persistence",
     "interval-approximation"
   ],
-  "author": "TopoLab",
+  "author": "Topolab <hello@topolab.app>",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -108,17 +102,17 @@
   "homepage": "https://github.com/topo-lab/tda-wasm#readme",
   "sideEffects": false,
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.20.5",
     "c8": "^12.0.0",
     "chart.js": "4.5.1",
-    "cypress": "^15.4.0",
+    "cypress": "^16.2.0",
     "esbuild": "0.28.2",
     "playwright": "1.64.1",
-    "plotly.js-dist-min": "2.27.0",
+    "plotly.js-dist-min": "4.1.2",
     "ts-node": "^10.9.0",
     "typedoc": "0.28.20",
-    "typescript": "^5.0.0",
-    "vite": "8.3.4",
+    "typescript": "~6.0.3",
+    "vite": "8.3.5",
     "webpack": "5.112.0"
   },
   "engines": {
@@ -130,9 +124,19 @@
     "README.md",
     "CHANGELOG.md",
     "docs/NUMERICAL_CONTRACTS.md",
-    "docs/MIGRATION-0.3.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
-    "docs/PUBLICATION.md"
+    "WASM_HONESTY.md",
+    "SECURITY.md",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "docs/BENCHMARKS.md",
+    "docs/FIT_ESTIMATES.md",
+    "docs/LADDER.md",
+    "docs/COUPLED_ALPHA_2D.md",
+    "docs/ZIGZAG_BACKEND.md",
+    "docs/REFERENCES.md",
+    "docs/VOLUME_OPTIMAL_CYCLE.md",
+    "docs/RIPS_REPRESENTATIVES.md"
   ]
 }

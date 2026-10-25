@@ -33,8 +33,8 @@
 //! in colex order (a radix sort
 //! of packed keys when the ordinals of a simplex fit in 64 bits, a
 //! comparison sort otherwise; nothing when the input is already in that
-//! order); then every facet is looked up by binary search among the
-//! simplices of the same largest ordinal. [`Complex::prepare`] gives the
+//! order); then every facet is looked up in a bounded dense edge table when eligible,
+//! or by binary search among simplices of the same largest ordinal. [`Complex::prepare`] gives the
 //! documented order from there.
 
 use super::{
@@ -75,7 +75,7 @@ impl Ordinals {
 }
 
 fn fmt_ids(ids: &[i32]) -> String {
-    let parts: Vec<String> = ids.iter().map(i32::to_string).collect();
+    let parts: Vec<String> = memory_phase::capacity_collect!(ids.iter().map(i32::to_string));
     format!("[{}]", parts.join(", "))
 }
 
@@ -109,7 +109,7 @@ impl Staging {
             return Ok(());
         }
         let bits = (usize::BITS - (nv.max(2) - 1).leading_zeros()) as usize;
-        let mut perm: Vec<u32> = (0..n as u32).collect();
+        let mut perm: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
         if bits * w <= 64 {
             let mut keys: Vec<u64> = with_capacity(n)?;
             for i in 0..n {
@@ -164,6 +164,8 @@ impl Complex {
         values: &[f64],
         monotonicity: Monotonicity,
     ) -> Result<Complex, Error> {
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(6);
         let n = values.len();
         if offsets.len() != n + 1 || offsets[0] != 0 || offsets[n] as usize != vertices.len() {
             return Err(invalid(format!(
@@ -222,7 +224,8 @@ impl Complex {
         }
         let nv = vertex_simplices.len();
         // Ordinal -> id, decreasing.
-        let ids: Vec<i32> = vertex_simplices.iter().rev().map(|&(id, _)| id).collect();
+        let ids: Vec<i32> =
+            memory_phase::capacity_collect!(vertex_simplices.iter().rev().map(|&(id, _)| id));
         let ordinals = if nv == 0 {
             Ordinals::Sorted(Vec::new())
         } else {
@@ -235,16 +238,20 @@ impl Complex {
                 }
                 Ordinals::Dense { min, table }
             } else {
-                Ordinals::Sorted(vertex_simplices.iter().map(|&(id, _)| id).collect())
+                Ordinals::Sorted(memory_phase::capacity_collect!(vertex_simplices
+                    .iter()
+                    .map(|&(id, _)| id)))
             }
         };
 
         // ---- every simplex as decreasing ordinals, by dimension ----------------
-        let mut counts = vec![0usize; max_width.max(1)];
+        let mut counts =
+            memory_phase::capacity_repeat!(0usize, max_width.max(1), (max_width.max(1)) as u64);
         for i in 0..n {
             counts[(offsets[i + 1] - offsets[i]) as usize - 1] += 1;
         }
-        let mut staging: Vec<Staging> = Vec::with_capacity(counts.len());
+        let mut staging: Vec<Staging> =
+            memory_phase::capacity_vec!(counts.len(), (counts.len()) as u64);
         for (d, &c) in counts.iter().enumerate() {
             staging.push(Staging {
                 width: d + 1,
@@ -319,8 +326,10 @@ impl Complex {
         }
 
         // ---- blocks, facets, closure and monotonicity ---------------------------------
-        let mut blocks: Vec<Block> = Vec::with_capacity(staging.len());
-        let mut inputs: Vec<Vec<u32>> = Vec::with_capacity(staging.len());
+        let mut blocks: Vec<Block> =
+            memory_phase::capacity_vec!(staging.len(), (staging.len()) as u64);
+        let mut inputs: Vec<Vec<u32>> =
+            memory_phase::capacity_vec!(staging.len(), (staging.len()) as u64);
         for s in staging {
             let mut b = Block::new(s.width);
             b.verts = s.verts;
@@ -340,12 +349,11 @@ impl Complex {
                 Err(FacetError::OutOfMemory(e)) => return Err(e),
                 Err(FacetError::Missing(i, j)) => {
                     let row = upper.row(i);
-                    let face: Vec<i32> = row
+                    let face: Vec<i32> = memory_phase::capacity_collect!(row
                         .iter()
                         .enumerate()
                         .filter(|&(t, _)| t != j)
-                        .map(|(_, &o)| ids[o as usize])
-                        .collect();
+                        .map(|(_, &o)| ids[o as usize]));
                     return Err(invalid(format!(
                         "the complex is not closed: simplex {} {} has the face {}, which is not in \
                          the complex (list every face: missing faces are not added)",

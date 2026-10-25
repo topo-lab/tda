@@ -130,7 +130,8 @@ impl Tables {
                     t.edge_faces[o] = [f[0], f[1]];
                     // Voxels around the edge: p, p + o_b e_b, p + o_c e_c, both.
                     let (b, cc) = {
-                        let nz: Vec<usize> = (0..3).filter(|&x| c[x] != 0).collect();
+                        let nz: Vec<usize> =
+                            memory_phase::capacity_collect!((0..3).filter(|&x| c[x] != 0));
                         (nz[0], nz[1])
                     };
                     let mut vb = [0i32; 3];
@@ -276,6 +277,8 @@ pub(super) fn h0_h1(
     modulus: u32,
     out: &mut Vec<Pair>,
 ) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let [w, h, d] = dims;
     let (w2, h2) = (w + 2, h + 2);
     let mut nb = [0isize; 27];
@@ -291,7 +294,7 @@ pub(super) fn h0_h1(
         *slot =
             ((dz as isize - 1) * h2 as isize + (dy as isize - 1)) * w2 as isize + (dx as isize - 1);
     }
-    let mut early = vec![0u32; rank.len()];
+    let mut early = memory_phase::capacity_repeat!(0u32, rank.len(), (rank.len()) as u64);
     for z in 1..=d {
         for y in 1..=h {
             let row = (z * h2 + y) * w2;
@@ -317,8 +320,8 @@ pub(super) fn h0_h1(
     };
     // ---- Pass 1: H0 over vertices and edges, and the H1 columns.
     let nverts = w2 * h2 * (d + 2);
-    let mut parent: Vec<u32> = vec![0; nverts];
-    let mut birth: Vec<u32> = vec![0; nverts]; // rank of the owning voxel
+    let mut parent: Vec<u32> = memory_phase::capacity_repeat!(0, nverts, (nverts) as u64);
+    let mut birth: Vec<u32> = memory_phase::capacity_repeat!(0, nverts, (nverts) as u64); // rank of the owning voxel
     let mut cols: Vec<u64> = Vec::new();
     for (r, &p) in order.iter().enumerate() {
         let r = r as u32;
@@ -390,13 +393,15 @@ pub(super) fn h0_h1(
 /// are four faces, so each reduced column is stored explicitly (without its
 /// pivot) rather than re-enumerated from the reduction matrix.
 fn reduce_h1<F: Field>(g: &Grid<'_>, f: &F, cols: &[u64], vals: &[f64], out: &mut Vec<Pair>) {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let mut pivots = PivotMap::with_capacity(cols.len());
     let mut r_off: Vec<u32> = vec![0];
     let mut r_store: Vec<Entry<F::E>> = Vec::new();
     let mut piv_coef: Vec<F::E> = Vec::new();
     let mut heap: MinHeap<F::E> = MinHeap::new();
     let mut raw = [(0u64, false); 4];
-    let mut cof: Vec<Entry<F::E>> = Vec::with_capacity(4);
+    let mut cof: Vec<Entry<F::E>> = memory_phase::capacity_vec!(4, 4u64);
     let value = |k: u64| vals[(k >> 8) as usize];
     for &e in cols {
         let birth_v = value(e);

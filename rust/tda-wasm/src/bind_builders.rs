@@ -5,25 +5,26 @@
 //! `pipelineResult`, `bulkPipelineResult`, `addExtras`).
 
 use crate::api::{alpha, boxes, ellipsoid, kfold, pairs, wing};
-use crate::{object, pipeline, simplices, throw};
-use js_sys::{Float64Array, Int32Array, Object, Uint32Array};
+use crate::{copy_f64, copy_i32, copy_u32, entries_capacity, object, pipeline, simplices, throw};
+use js_sys::Object;
 use wasm_bindgen::prelude::*;
 
 /// A complex followed by a builder's extras (`flatabi::flatResult`).
-fn with_extras(s: crate::api::Simplices, extras: Vec<(&'static str, JsValue)>) -> JsValue {
-    let o: Object = simplices(s).unchecked_into();
+fn with_extras(
+    s: crate::api::Simplices,
+    extras: Vec<(&'static str, JsValue)>,
+) -> Result<JsValue, JsValue> {
+    let o: Object = simplices(s)?.unchecked_into();
     for (key, value) in extras {
         crate::set(&o, key, &value);
     }
-    o.into()
+    Ok(o.into())
 }
 
-fn kfold_extras(x: kfold::KFoldExtras) -> Vec<(&'static str, JsValue)> {
-    vec![
-        (
-            "mosaicVertices",
-            Int32Array::from(&x.mosaic_vertices[..]).into(),
-        ),
+fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
+    let mut out = entries_capacity(11)?;
+    out.extend([
+        ("mosaicVertices", copy_i32(&x.mosaic_vertices[..])?),
         ("mosaicWidth", JsValue::from(x.mosaic_width)),
         ("mosaicCount", JsValue::from(x.mosaic_count)),
         ("numMosaicCells", JsValue::from(x.num_mosaic_cells)),
@@ -40,13 +41,14 @@ fn kfold_extras(x: kfold::KFoldExtras) -> Vec<(&'static str, JsValue)> {
         ),
         ("usedExactFallback", JsValue::from(x.used_exact_fallback)),
         ("squaredRadiusBound", JsValue::from(x.squared_radius_bound)),
-    ]
+    ]);
+    Ok(out)
 }
 
-fn box_extras(x: boxes::BoxExtras) -> Vec<(&'static str, JsValue)> {
-    let mut out = Vec::with_capacity(11);
+fn box_extras(x: boxes::BoxExtras) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
+    let mut out = entries_capacity(11)?;
     if let Some(e) = x.box_extents {
-        out.push(("boxExtents", Float64Array::from(&e[..]).into()));
+        out.push(("boxExtents", copy_f64(&e[..])?));
     }
     out.extend([
         ("dimension", JsValue::from(x.dimension)),
@@ -63,20 +65,24 @@ fn box_extras(x: boxes::BoxExtras) -> Vec<(&'static str, JsValue)> {
             JsValue::from(x.num_iteration_cap_hits),
         ),
     ]);
-    out
+    Ok(out)
 }
 
 /// `flattenedRank` and `flattenedMaxDistance` when the builder flattened
 /// the input (`flatTolerance`), nothing otherwise.
 fn flattened_extras(
     f: Option<tda_core::alpha::flatten::Flattened>,
-) -> Vec<(&'static str, JsValue)> {
+) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
     match f {
-        Some(f) => vec![
-            ("flattenedRank", JsValue::from(f.rank as u32)),
-            ("flattenedMaxDistance", JsValue::from(f.max_distance)),
-        ],
-        None => Vec::new(),
+        Some(f) => {
+            let mut out = entries_capacity(2)?;
+            out.extend([
+                ("flattenedRank", JsValue::from(f.rank as u32)),
+                ("flattenedMaxDistance", JsValue::from(f.max_distance)),
+            ]);
+            Ok(out)
+        }
+        None => Ok(Vec::new()),
     }
 }
 
@@ -87,9 +93,11 @@ pub fn weighted_alpha_complex_flat(
     max_squared_radius: f64,
     flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(26, 5);
     alpha::weighted_alpha_complex(coords, max_squared_radius, flat_tolerance)
-        .map(|(s, f)| with_extras(s, flattened_extras(f)))
         .map_err(throw)
+        .and_then(|(s, f)| with_extras(s, flattened_extras(f)?))
 }
 
 #[wasm_bindgen(js_name = weightedAlphaPipeline)]
@@ -100,6 +108,8 @@ pub fn weighted_alpha_pipeline(
     with_simplices: JsValue,
     flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(27, 5);
     alpha::weighted_alpha_pipeline(
         coords,
         max_squared_radius,
@@ -107,8 +117,8 @@ pub fn weighted_alpha_pipeline(
         with_simplices.is_truthy(),
         flat_tolerance,
     )
-    .map(|(p, f)| pipeline(flattened_extras(f), p))
     .map_err(throw)
+    .and_then(|(p, f)| pipeline(flattened_extras(f)?, p))
 }
 
 #[wasm_bindgen(js_name = delaunayCechComplexFlat)]
@@ -119,6 +129,8 @@ pub fn delaunay_cech_complex_flat(
     max_simplex_dimension: i32,
     flat_tolerance: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(28, 5);
     alpha::delaunay_cech_complex(
         points,
         dimension,
@@ -126,8 +138,8 @@ pub fn delaunay_cech_complex_flat(
         max_simplex_dimension,
         flat_tolerance,
     )
-    .map(|(s, f)| with_extras(s, flattened_extras(f)))
     .map_err(throw)
+    .and_then(|(s, f)| with_extras(s, flattened_extras(f)?))
 }
 
 #[wasm_bindgen(js_name = kFoldCoverComplexFlat)]
@@ -137,9 +149,11 @@ pub fn kfold_cover_complex_flat(
     max_squared_radius: f64,
     max_simplex_dim: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(29, 5);
     kfold::kfold_complex(points, k, max_squared_radius, max_simplex_dim)
-        .map(|(s, x)| with_extras(s, kfold_extras(x)))
         .map_err(throw)
+        .and_then(|(s, x)| with_extras(s, kfold_extras(x)?))
 }
 
 #[wasm_bindgen(js_name = kFoldCoverPipeline)]
@@ -151,6 +165,8 @@ pub fn kfold_cover_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(30, 5);
     kfold::kfold_pipeline(
         points,
         k,
@@ -159,8 +175,8 @@ pub fn kfold_cover_pipeline(
         coeff_field,
         with_simplices.is_truthy(),
     )
-    .map(|(x, p)| pipeline(kfold_extras(x), p))
     .map_err(throw)
+    .and_then(|(x, p)| pipeline(kfold_extras(x)?, p))
 }
 
 #[wasm_bindgen(js_name = ellipsoidRipsComplexFlat)]
@@ -172,6 +188,8 @@ pub fn ellipsoid_rips_complex_flat(
     max_simplex_dimension: i32,
     max_filtration: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(31, 1);
     ellipsoid::rips_complex(
         points,
         dimension,
@@ -180,8 +198,8 @@ pub fn ellipsoid_rips_complex_flat(
         max_simplex_dimension,
         max_filtration,
     )
-    .map(simplices)
     .map_err(throw)
+    .and_then(simplices)
 }
 
 #[wasm_bindgen(js_name = ellipsoidRipsPipeline)]
@@ -195,6 +213,8 @@ pub fn ellipsoid_rips_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(32, 1);
     ellipsoid::rips_pipeline(
         points,
         dimension,
@@ -205,8 +225,8 @@ pub fn ellipsoid_rips_pipeline(
         coeff_field,
         with_simplices.is_truthy(),
     )
-    .map(|p| pipeline(Vec::new(), p))
     .map_err(throw)
+    .and_then(|p| pipeline(Vec::new(), p))
 }
 
 #[wasm_bindgen(js_name = ellipsoidCechComplexFlat)]
@@ -218,6 +238,8 @@ pub fn ellipsoid_cech_complex_flat(
     max_simplex_dimension: i32,
     max_radius: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(33, 5);
     ellipsoid::cech_complex(
         points,
         dimension,
@@ -226,8 +248,8 @@ pub fn ellipsoid_cech_complex_flat(
         max_simplex_dimension,
         max_radius,
     )
-    .map(simplices)
     .map_err(throw)
+    .and_then(simplices)
 }
 
 #[wasm_bindgen(js_name = ellipsoidCechPipeline)]
@@ -241,6 +263,8 @@ pub fn ellipsoid_cech_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(34, 5);
     ellipsoid::cech_pipeline(
         points,
         dimension,
@@ -251,8 +275,8 @@ pub fn ellipsoid_cech_pipeline(
         coeff_field,
         with_simplices.is_truthy(),
     )
-    .map(|p| pipeline(Vec::new(), p))
     .map_err(throw)
+    .and_then(|p| pipeline(Vec::new(), p))
 }
 
 #[wasm_bindgen(js_name = computeEllipsoidGeometry)]
@@ -262,6 +286,8 @@ pub fn compute_ellipsoid_geometry(
     neighborhood_size: i32,
     axes_ratio: f64,
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(35, 17);
     ellipsoid::geometry(points, dimension, neighborhood_size, axes_ratio).map_err(throw)
 }
 
@@ -274,6 +300,8 @@ pub fn wing_complex_flat(
     max_simplex_dimension: i32,
     max_eps: f64,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(36, 17);
     wing::wing_complex(
         points,
         q,
@@ -282,8 +310,8 @@ pub fn wing_complex_flat(
         max_simplex_dimension,
         max_eps,
     )
-    .map(simplices)
     .map_err(throw)
+    .and_then(simplices)
 }
 
 #[wasm_bindgen(js_name = wingPipeline)]
@@ -297,6 +325,8 @@ pub fn wing_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(37, 17);
     wing::wing_pipeline(
         points,
         q,
@@ -307,8 +337,8 @@ pub fn wing_pipeline(
         coeff_field,
         with_simplices.is_truthy(),
     )
-    .map(|p| pipeline(Vec::new(), p))
     .map_err(throw)
+    .and_then(|p| pipeline(Vec::new(), p))
 }
 
 #[wasm_bindgen(js_name = computeWingGeometry)]
@@ -318,6 +348,8 @@ pub fn compute_wing_geometry(
     theta: f64,
     normals_or_k: &[f64],
 ) -> Result<Vec<f64>, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(38, 17);
     wing::wing_geometry(points, q, theta, normals_or_k).map_err(throw)
 }
 
@@ -331,6 +363,8 @@ pub fn box_filtration_flat(
     max_simplex_dim: i32,
     include_box_extents: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(39, 17);
     boxes::box_complex(
         points,
         dimension,
@@ -340,8 +374,8 @@ pub fn box_filtration_flat(
         max_simplex_dim,
         include_box_extents.is_truthy(),
     )
-    .map(|(s, x)| with_extras(s, box_extras(x)))
     .map_err(throw)
+    .and_then(|(s, x)| with_extras(s, box_extras(x)?))
 }
 
 #[wasm_bindgen(js_name = boxFiltrationPipeline)]
@@ -356,6 +390,8 @@ pub fn box_filtration_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(40, 17);
     boxes::box_pipeline(
         points,
         dimension,
@@ -367,8 +403,8 @@ pub fn box_filtration_pipeline(
         coeff_field,
         with_simplices.is_truthy(),
     )
-    .map(|(x, p)| pipeline(box_extras(x), p))
     .map_err(throw)
+    .and_then(|(x, p)| pipeline(box_extras(x)?, p))
 }
 
 /// The test hook: `{ pairs, simplexOffsets, vertices }`.
@@ -379,13 +415,12 @@ pub fn get_persistent_pairs(
     filtrations: &[f64],
     coeff_field: i32,
 ) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(41, 7);
     let r = pairs::persistent_pairs(vertices, offsets, filtrations, coeff_field).map_err(throw)?;
     Ok(object(&[
-        ("pairs", Float64Array::from(&r.pairs[..]).into()),
-        (
-            "simplexOffsets",
-            Uint32Array::from(&r.simplex_offsets[..]).into(),
-        ),
-        ("vertices", Int32Array::from(&r.vertices[..]).into()),
+        ("pairs", copy_f64(&r.pairs[..])?),
+        ("simplexOffsets", copy_u32(&r.simplex_offsets[..])?),
+        ("vertices", copy_i32(&r.vertices[..])?),
     ]))
 }

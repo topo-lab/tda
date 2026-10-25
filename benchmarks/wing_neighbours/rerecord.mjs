@@ -1,6 +1,6 @@
 // Re-records the oracle entries of the wing complexes with estimated normals
 // (test/fixtures/{engine_routing,flat_api,no_gudhi}/oracle.json) after the
-// 2026-10-15 change of the neighbour choice (CHANGELOG, "estimated wing
+// 2026-10-15 change of the neighbour choice (docs/DEVELOPMENT_HISTORY.md, "estimated wing
 // normals choose tied neighbours by index"). The recorders of those oracles
 // run the 0.2 API, which is gone, so this script recomputes each entry from
 // the 0.3 API with the oracles' own digest functions, field by field as the

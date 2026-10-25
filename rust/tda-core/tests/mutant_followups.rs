@@ -1,5 +1,5 @@
 //! Tests that kill mutants earlier mutation passes left alive
-//! (research/rust-port-2026-10, report 24).
+//!.
 
 use tda_core::ellipsoid::cech::mir;
 use tda_core::ellipsoid::{finalize_ellipsoid, Ellipsoid};

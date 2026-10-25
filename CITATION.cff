@@ -2,13 +2,14 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below. Version 0.3.0 is unreleased (no tag, release or published package yet), so also give the commit you used. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
 type: software
 title: "tda-wasm"
-abstract: "Topological data analysis in WebAssembly for the browser and Node.js, as the package @topolab/tda-wasm: selected algorithms in the package's own C++ and Rust core, checked against GUDHI and other reference libraries in its tests."
+abstract: "Topological data analysis in WebAssembly for the browser and Node.js, as the package @topolab/tda-wasm: selected algorithms in the package's own Rust core, checked against GUDHI and other reference libraries in its tests."
 version: "0.3.0"
 license: MIT
 repository-code: "https://github.com/topo-lab/tda-wasm"
 url: "https://github.com/topo-lab/tda-wasm#readme"
 authors:
-  - name: "TopoLab"
+  - name: "Topolab"
+    email: "hello@topolab.app"
     website: "https://topolab.app"
 references:
   - type: article
@@ -23,14 +24,6 @@ references:
     year: 2021
     url: "https://github.com/Ripser/ripser"
     notes: "The Rust core's Rips persistence is written from this paper. Ripser itself was vendored until 2026-10-05 (MIT plus an enhancement-grant clause; pinned commits 01add51ff64aaf40889483260cc5c3b7d0f2a1e7 and f5452008659775f4d8d7b57b60e3b11349b9bb90) and is no longer shipped."
-  - type: software
-    title: "Emscripten"
-    authors:
-      - name: "Emscripten contributors"
-    license: "MIT"
-    version: "4.0.15"
-    url: "https://emscripten.org/"
-    notes: "Compiles the C++ sources to WebAssembly; its musl libc, libc++, libc++abi and compiler-rt runtime libraries are embedded in the shipped binary."
   - type: article
     title: "Geometry Helps to Compare Persistence Diagrams"
     authors:

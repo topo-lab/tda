@@ -25,7 +25,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -74,7 +74,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -123,7 +123,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -172,7 +172,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -221,7 +221,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -270,7 +270,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -319,7 +319,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -368,7 +368,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -419,7 +419,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -472,7 +472,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -525,7 +525,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -578,7 +578,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -631,7 +631,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -929,7 +929,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -982,7 +982,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -1063,7 +1063,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1141,7 +1141,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1266,7 +1266,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1316,7 +1316,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -1367,7 +1367,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -1444,7 +1444,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1520,7 +1520,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1570,7 +1570,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -1619,7 +1619,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -1670,7 +1670,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -1747,7 +1747,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1827,7 +1827,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1905,7 +1905,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -1985,7 +1985,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2063,7 +2063,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2143,7 +2143,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2195,7 +2195,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -2274,7 +2274,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2352,7 +2352,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2432,7 +2432,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2510,7 +2510,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2590,7 +2590,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2668,7 +2668,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2748,7 +2748,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -2800,7 +2800,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -2851,7 +2851,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -2928,7 +2928,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3008,7 +3008,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3086,7 +3086,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3166,7 +3166,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3244,7 +3244,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3324,7 +3324,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3376,7 +3376,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -3427,7 +3427,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -3504,7 +3504,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3584,7 +3584,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3662,7 +3662,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3742,7 +3742,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3820,7 +3820,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -3900,7 +3900,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4004,7 +4004,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4082,7 +4082,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4162,7 +4162,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4240,7 +4240,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4320,7 +4320,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4398,7 +4398,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4478,7 +4478,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -4532,7 +4532,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -4779,7 +4779,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -4820,7 +4820,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -4869,7 +4869,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -4918,7 +4918,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -4959,7 +4959,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -5008,7 +5008,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -5056,7 +5056,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+    "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
     "diagramUnchanged": false
    },
    "before": {
@@ -5129,7 +5129,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5203,7 +5203,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5277,7 +5277,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5351,7 +5351,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5429,7 +5429,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5505,7 +5505,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5578,7 +5578,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
      "diagramUnchanged": true
     },
     "before": {
@@ -5603,7 +5603,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
       "diagramUnchanged": true
      },
      "before": {
@@ -5711,7 +5711,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5783,7 +5783,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+     "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
      "diagramUnchanged": false
     },
     "before": {
@@ -5877,7 +5877,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -5903,7 +5903,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -5954,7 +5954,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -5980,7 +5980,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -6031,7 +6031,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -6057,7 +6057,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -6108,7 +6108,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -6134,7 +6134,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -6569,7 +6569,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+     "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "fn": "dcech",
@@ -6620,7 +6620,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -6646,7 +6646,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -6747,7 +6747,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -6825,7 +6825,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+     "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "fn": "dcech",
@@ -7261,7 +7261,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+     "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "fn": "dcech",
@@ -7287,7 +7287,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+      "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
      },
      "before": {
       "fn": "dcech",
@@ -7367,7 +7367,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+     "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "fn": "dcech",
@@ -7393,7 +7393,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+      "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
      },
      "before": {
       "fn": "dcech",
@@ -7446,7 +7446,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -7473,7 +7473,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -7526,7 +7526,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -7553,7 +7553,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -7606,7 +7606,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -7633,7 +7633,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -7686,7 +7686,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -7713,7 +7713,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -7766,7 +7766,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -7793,7 +7793,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -7970,7 +7970,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+     "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "fn": "dcech",
@@ -7997,7 +7997,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+      "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
      },
      "before": {
       "fn": "dcech",
@@ -8051,7 +8051,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -8078,7 +8078,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8131,7 +8131,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "fn": "dcech",
@@ -8211,7 +8211,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8292,7 +8292,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+     "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
     },
     "before": {
      "fn": "dcech",
@@ -8319,7 +8319,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+      "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
      },
      "before": {
       "fn": "dcech",
@@ -8401,7 +8401,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8482,7 +8482,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8563,7 +8563,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8616,7 +8616,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+    "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
    },
    "before": {
     "fn": "dcech",
@@ -8749,7 +8749,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8830,7 +8830,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8883,7 +8883,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -8910,7 +8910,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -8963,7 +8963,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -8990,7 +8990,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -9071,7 +9071,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/cech-accuracy 64311e2c",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 35, second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
+    "reason": "2026-10-17 (second re-record): tier 1 refines the circumscribed ball's centre once (exact residual, a correction through the same minors, the radius in double-double rounded once), so the Čech and Delaunay–Čech radii are within an ulp of the exact ones in the common case and their value bits changed again"
    },
    "before": {
     "fn": "dcech",
@@ -9098,7 +9098,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -9229,7 +9229,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -9344,7 +9344,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -9420,7 +9420,7 @@
    },
    "rerecorded": {
     "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-    "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+    "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
     "diagramUnchanged": false
    },
    "before": {
@@ -9534,7 +9534,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -9649,7 +9649,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -9803,7 +9803,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
       "diagramUnchanged": false
      },
      "before": {
@@ -9919,7 +9919,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10034,7 +10034,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10149,7 +10149,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10264,7 +10264,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10379,7 +10379,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10496,7 +10496,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10647,7 +10647,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -10723,7 +10723,7 @@
    },
    "rerecorded": {
     "from": "72d2feff",
-    "reason": "Gemini review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
+    "reason": "review: cancellation-aware filter at every radius changes diagnostic counts only; all non-diagnostic recorded output is unchanged."
    },
    "before": {
     "fn": "kfold",
@@ -10800,7 +10800,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+      "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
       "diagramUnchanged": false
      },
      "before": {
@@ -10932,7 +10932,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
+     "reason": "2026-10-17: the k-fold radii are the power sphere's, which has an accuracy contract since (squared radius within 2^-44 of the exact one, of the input points; the port of the C++ elimination on the centred points was off by up to 2.9e-10 relatively), so the values changed in their last bits",
      "diagramUnchanged": false
     },
     "before": {
@@ -11019,7 +11019,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
      "diagramUnchanged": true
     },
     "before": {
@@ -11044,7 +11044,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
       "diagramUnchanged": false
      },
      "before": {
@@ -11119,7 +11119,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
      "diagramUnchanged": true
     },
     "before": {
@@ -11144,7 +11144,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
       "diagramUnchanged": false
      },
      "before": {
@@ -11219,7 +11219,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
      "diagramUnchanged": true
     },
     "before": {
@@ -11244,7 +11244,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
       "diagramUnchanged": false
      },
      "before": {
@@ -11463,7 +11463,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
      "diagramUnchanged": true
     },
     "before": {
@@ -11488,7 +11488,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
       "diagramUnchanged": false
      },
      "before": {
@@ -11563,7 +11563,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/filtration-accuracy b4ceaad3",
-     "reason": "2026-10-17, second re-record (research/rust-port-2026-10, report 33): the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
+     "reason": "2026-10-17, second re-record: the 2D path's zero-area border triangles and their long edges (+inf) are left out, not being in the alpha complex",
      "diagramUnchanged": true
     },
     "before": {
@@ -11588,7 +11588,7 @@
      },
      "rerecorded": {
       "from": "wasm-bindgen build of fix/filtration-accuracy fcbbc1ab",
-      "reason": "2026-10-17 (research/rust-port-2026-10, report 33): the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
+      "reason": "2026-10-17: the power sphere has an accuracy contract (squared radius within 2^-44 of the exact one; the port of the C++ elimination was off by up to 3e-5 relatively on near-flat simplices) and the Gabriel tests are exact, so alpha values (and with them orders at cutoffs and diagrams) changed in their last bits, more on near-degenerate input; values beyond the double range are now +-inf instead of NaN",
       "diagramUnchanged": true
      },
      "before": {
@@ -11667,7 +11667,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -11774,7 +11774,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -11881,7 +11881,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",
@@ -11988,7 +11988,7 @@
     },
     "rerecorded": {
      "from": "wasm-bindgen build of fix/cech-accuracy adc725bc",
-     "reason": "2026-10-17 (research/rust-port-2026-10, report 35): the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
+     "reason": "2026-10-17: the full Čech values in dimensions 1 to 4 and the Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of the exact ones (exact containment tests, circumscribed balls by minors in three tiers), so their value bits (and with them diagrams) changed in their last bits"
     },
     "before": {
      "fn": "dcech",

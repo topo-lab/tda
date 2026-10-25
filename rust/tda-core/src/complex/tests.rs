@@ -15,6 +15,98 @@
 use super::*;
 use crate::rips::graph::euclidean;
 
+// Exact linear-search oracle, including absent edges and both index budgets.
+// Dense indexing must replace the binary-search arrays, not duplicate them.
+#[test]
+fn dense_edge_index_budget_and_exact_lookup() {
+    for nv in [0usize, 1, 2, 3, 10, 32, 362, 363, 1024] {
+        for divisor in [1, 3, 4, 7] {
+            let mut block = Block::new(2);
+            for hi in 1..nv {
+                for lo in 0..hi {
+                    if (hi * 13 + lo) % divisor == 0 {
+                        block.verts.extend([hi as u32, lo as u32]);
+                    }
+                }
+            }
+            block.index_first(nv).unwrap();
+            let entries = nv * nv.saturating_sub(1) / 2;
+            let dense = entries > 0 && entries <= 1 << 16 && block.len() >= entries.div_ceil(4);
+            if dense {
+                assert!(
+                    block.first.is_empty(),
+                    "dense edges must avoid binary-search arrays"
+                );
+                assert!(block.tails.is_empty());
+            } else {
+                assert_eq!(block.first.len(), nv + 1);
+            }
+            // Scan rows once to build a reference independent of triangular indexing.
+            let expected: std::collections::BTreeMap<(u32, u32), u32> = block
+                .verts
+                .chunks_exact(2)
+                .enumerate()
+                .map(|(i, row)| ((row[0], row[1]), i as u32))
+                .collect();
+            for hi in 1..nv {
+                for lo in 0..hi {
+                    assert_eq!(
+                        block.find(&[hi as u32, lo as u32]),
+                        expected.get(&(hi as u32, lo as u32)).copied()
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn dense_edge_missing_facet_matches_linear_reference() {
+    for nv in [3usize, 12, 32] {
+        let mut edges = Block::new(2);
+        for hi in 1..nv {
+            for lo in 0..hi {
+                if (hi + lo) % 5 != 0 {
+                    edges.verts.extend([hi as u32, lo as u32]);
+                }
+            }
+        }
+        edges.index_first(nv).unwrap();
+        let mut triangles = Block::new(3);
+        let mut expected = Vec::new();
+        let mut missing = None;
+        for hi in 2..nv {
+            for mid in 1..hi {
+                for lo in 0..mid {
+                    let row = [hi as u32, mid as u32, lo as u32];
+                    let i = triangles.len();
+                    triangles.verts.extend(row);
+                    for j in 0..3 {
+                        let face: Vec<u32> = row
+                            .iter()
+                            .enumerate()
+                            .filter(|&(k, _)| k != j)
+                            .map(|(_, &v)| v)
+                            .collect();
+                        match edges.verts.chunks_exact(2).position(|r| r == face) {
+                            Some(k) => expected.push(k as u32),
+                            None => {
+                                expected.push(NONE);
+                                missing = Some((i, j));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        match (find_facets(&edges, &triangles), missing) {
+            (Ok(actual), None) => assert_eq!(actual, expected),
+            (Err(FacetError::Missing(i, j)), Some(pair)) => assert_eq!((i, j), pair),
+            _ => panic!("facet result differs from linear reference"),
+        }
+    }
+}
+
 // Stable payload order at both small-sort cutovers, ties, extreme keys,
 // already-sorted input, and reverse order. Written before the optimization.
 #[test]

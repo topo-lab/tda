@@ -1,6 +1,5 @@
 // A small WebAssembly module with the two instruction patterns that Rosetta
-// for Linux mis-executes when V8 compiles them for x86-64
-// (research/rust-port-2026-10/30-rosetta-simd.md):
+// for Linux mis-executes when V8 compiles them for x86-64:
 //
 //   dist2(p, q)  the squared distance of two 4D points, as LLVM vectorises
 //                tda-core's: f64x2.sub, then lane 0 and lane 1 squared and

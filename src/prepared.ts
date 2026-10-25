@@ -1,7 +1,7 @@
 /**
  * Prepared complexes: a native snapshot of a complex that answers repeated
  * persistence queries. Exported only from `@topolab/tda-wasm/experimental`
- * (src/experimental.ts); see docs/PREPARED-COMPLEX-INVESTIGATION.md.
+ * (src/experimental.ts).
  */
 import { call, module, onUnload } from './load.js';
 import { coeff as checkCoeff, minPersistence as checkMinPersistence, options } from './check.js';
@@ -60,7 +60,7 @@ export interface PreparedComplex {
  *   `Error`.
  * - `unload()` disposes every outstanding handle, and a later `load()` never
  *   revives one. So does a trap of the module (a call that runs out of
- *   memory), which unloads it. Undisposed handles stay alive until `unload()`, so dispose
+ *   memory), which replaces its instance. Undisposed handles stay alive until `unload()`, so dispose
  *   each one explicitly.
  * - Native allocations are freed on disposal, but the wasm linear memory
  *   does not shrink: its high-water mark stays until the module is unloaded

@@ -383,7 +383,10 @@ impl<E: Copy> ColumnStore<E> {
 fn append<T: Copy>(v: &mut Vec<T>, head: T, tail: &[T]) {
     let need = 1 + tail.len();
     if v.capacity() - v.len() < need {
-        let mut grown = Vec::with_capacity(v.capacity().saturating_mul(2).max(v.len() + need));
+        let mut grown = memory_phase::capacity_vec!(
+            v.capacity().saturating_mul(2).max(v.len() + need),
+            (v.capacity().saturating_mul(2).max(v.len() + need)) as u64
+        );
         grown.extend_from_slice(v);
         *v = grown;
     }
@@ -427,8 +430,8 @@ impl<E: Copy> Work<E> {
     #[cold]
     #[inline(never)]
     fn grow(&mut self, n: usize, fill: E) {
-        self.rows.resize(n, 0);
-        self.coefs.resize(n, fill);
+        memory_phase::capacity_resize!(self.rows, n, (n) as u64, 0);
+        memory_phase::capacity_resize!(self.coefs, n, (n) as u64, fill);
     }
 
     #[inline]
@@ -541,8 +544,8 @@ fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: 
 /// The diagram in the documented order from the per-dimension lists.
 fn assemble(finite: Vec<Vec<DiagramPair>>, essential: Vec<Vec<DiagramPair>>) -> Diagram {
     let total = finite.iter().chain(&essential).map(Vec::len).sum();
-    let mut pairs = Vec::with_capacity(total);
-    let mut starts = Vec::with_capacity(finite.len() + 1);
+    let mut pairs = memory_phase::capacity_vec!(total, (total) as u64);
+    let mut starts = memory_phase::capacity_vec!(finite.len() + 1, (finite.len()) as u64 + 1u64);
     for (f, e) in finite.iter().zip(&essential) {
         starts.push(pairs.len());
         pairs.extend_from_slice(f);
@@ -587,6 +590,8 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
 ) -> Result<Diagram, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(7);
     let n = cx.num_cells();
     if n == 0 {
         return Ok(Diagram::default());
@@ -594,7 +599,8 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     let top = top_dimension(cx);
     let extra_checks = !cx.is_trusted();
     let mut reader = Reader::new(cx);
-    let mut finite: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
+    let mut finite: Vec<Vec<DiagramPair>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     let mut positive = alloc(n as usize, false)?;
 
     // ---- dimension 0 (and the sign of every edge): the elder rule ----------
@@ -720,7 +726,8 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     }
 
     // ---- assemble in the documented order ------------------------------------
-    let mut essential: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
+    let mut essential: Vec<Vec<DiagramPair>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     for k in 0..n {
         let d = cx.dimension(k) as usize;
         if d >= 1 && positive[k as usize] && pivot_of[k as usize] == NO_COLUMN {
@@ -758,6 +765,8 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
 ) -> Result<Diagram, Error> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(4);
     let n = cx.num_cells();
     if n == 0 {
         return Ok(Diagram::default());
@@ -836,7 +845,8 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
         }
     }
 
-    let mut finite: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
+    let mut finite: Vec<Vec<DiagramPair>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     // Killed a class one dimension down.
     let mut death = alloc(n as usize, false)?;
 
@@ -868,7 +878,8 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     // ---- dimensions 1 .. top - 1: coboundary columns, youngest first ---------
     let f = make();
     let one = f.one();
-    let mut essential_cells: Vec<Vec<u32>> = vec![Vec::new(); top + 1];
+    let mut essential_cells: Vec<Vec<u32>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     // Row -> the stored column holding it as pivot.
     let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
@@ -950,12 +961,14 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     }
 
     // ---- assemble in the documented order -------------------------------------
-    let mut essential: Vec<Vec<DiagramPair>> = vec![Vec::new(); top + 1];
+    let mut essential: Vec<Vec<DiagramPair>> =
+        memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     for (d, cells) in essential_cells.iter_mut().enumerate().skip(1) {
         // Death cells are distinct: the unstable sorts order as std::sort does.
         finite[d].sort_unstable_by_key(|p| p.death_cell);
         cells.sort_unstable();
-        essential[d] = cells.iter().map(|&k| essential_pair(cx, d, k)).collect();
+        essential[d] =
+            memory_phase::capacity_collect!(cells.iter().map(|&k| essential_pair(cx, d, k)));
     }
     essential[0] = essential0;
     Ok(assemble(finite, essential))

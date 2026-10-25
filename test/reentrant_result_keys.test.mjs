@@ -5,7 +5,7 @@
  * the nested call and the outer one must both complete, with the results
  * of calls made without the setter, and the module must stay loaded.
  *
- * FAILURE LIST, written before the fix (Codex review of
+ * FAILURE LIST, written before the fix (external review of
  * perf/bindgen-compute-gap, 2026-10-16):
  *  K1 the module's cache of key strings stays mutably borrowed while a key
  *     is set, so the nested call's borrow panics (RuntimeError: unreachable)

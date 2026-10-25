@@ -185,6 +185,8 @@ pub(crate) fn course_rank_prepared(
     q: u8,
     field: Field,
 ) -> Result<u64, LadderError> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(21);
     let (ops, checkpoints) = walk_ops(lf, buckets, labels)?;
     let bars = zigzag::barcode(lf, &ops, field, q)?;
     let (first, last) = (checkpoints[0], *checkpoints.last().unwrap());

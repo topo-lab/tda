@@ -1,6 +1,6 @@
 //! An exact reference for power spheres and the weighted alpha filtration,
 //! written from the definitions and independent of the builder's code
-//! (rust-port-2026-10, report 33). Shared by `tests/filtration_accuracy.rs`
+//!. Shared by `tests/filtration_accuracy.rs`
 //! (and its survey of the benchmark clouds).
 //!
 //! **Numbers.** Every double is an integer times a power of two; a set of

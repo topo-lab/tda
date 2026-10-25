@@ -3,7 +3,7 @@
  * `console.log` prints is compared with the comment after it.
  *
  * A block is a complete ES module: it imports from '@topolab/tda-wasm' (or
- * '/ladder', '/mapper', '/experimental'), loads the module itself and prints with
+ * '/ladder', '/experimental'), loads the module itself and prints with
  * `console.log(…); // <value>`. The test resolves the package specifiers
  * through the package's own `exports` (import.meta.resolve from this file,
  * which is how Node resolves them in a checkout), imports the block as a
@@ -104,6 +104,7 @@ test('the README examples are where they were (one js block per entry)', () => {
     blocks.map((b) => b.heading),
     [
       'Quick start',
+      'A complex, step by step',
       'Point clouds and distance matrices',
       'Images and volumes',
       'Bars one ulp long (`minPersistence`)',
@@ -131,7 +132,6 @@ test('the README examples are where they were (one js block per entry)', () => {
       'Volume-optimal cycles',
       'Volume-optimal cycles',
       'Commutative ladders (`@topolab/tda-wasm/ladder`)',
-      'Mapper (`@topolab/tda-wasm/mapper`)',
       'Prepared complexes (`@topolab/tda-wasm/experimental`, experimental)',
       'Rust persistence core'
     ]

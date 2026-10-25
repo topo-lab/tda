@@ -7,10 +7,12 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 rust-version.workspace = true
+publish = false
 
 [lib]
 crate-type = ["rlib"]
 
 [dependencies]
+memory-phase = { path = "../../rust/memory-phase" }
 # Intentionally empty: the engine must compile to wasm32-unknown-unknown with
 # nothing but core + alloc + std.

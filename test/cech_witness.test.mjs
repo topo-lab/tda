@@ -25,7 +25,7 @@
  *     order the C++ checked them.
  *
  * The one deliberate difference is not exercised here: a complex above the
- * size limit is refused while it is built (CHANGELOG, MIGRATION row).
+ * size limit is refused while it is built (docs/DEVELOPMENT_HISTORY.md).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

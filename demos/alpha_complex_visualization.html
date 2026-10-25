@@ -257,7 +257,7 @@
       <h2>About This Demo</h2>
       <p>
         This demo computes the <strong>weighted alpha complex</strong> with <code>alphaComplex</code> from
-        <code>@topolab/tda-wasm</code> (C++ and Rust compiled to WebAssembly with Emscripten, over a regular
+        <code>@topolab/tda-wasm</code> (Rust compiled to WebAssembly with wasm-bindgen, over a regular
         triangulation with exact predicates) for point samples on geometric shapes (circle and sphere) and visualizes
         the results using Plotly.
       </p>
@@ -402,7 +402,7 @@
           colorscale: 'Viridis',
           showscale: true,
           colorbar: {
-            title: 'Weight'
+            title: { text: 'Weight' }
           }
         }
       };
@@ -439,9 +439,9 @@
           font: { size: 18, weight: 700 }
         },
         scene: {
-          xaxis: { title: 'X' },
-          yaxis: { title: 'Y' },
-          zaxis: { title: 'Z' },
+          xaxis: { title: { text: 'X' } },
+          yaxis: { title: { text: 'Y' } },
+          zaxis: { title: { text: 'Z' } },
           aspectmode: 'cube'
         },
         margin: { l: 0, r: 0, t: 40, b: 0 },

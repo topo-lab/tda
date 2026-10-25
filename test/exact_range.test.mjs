@@ -82,7 +82,7 @@ test('k-fold cover: a coordinate below the range of its exact signs is refused',
   assert.throws(() => kFoldCoverComplex(cloud(points), { k: 1 }), refused);
 });
 
-// Gemini finding 1: release builds silently discarded the interior vertices.
+// review finding 1: release builds silently discarded the interior vertices.
 for (const k of [600, -537, -600, -1000]) {
   for (const weighted of [false, true]) {
     test(`collinear exact hull and values: 2^${k}, weighted=${weighted}`, () => {

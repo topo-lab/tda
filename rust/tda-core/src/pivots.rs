@@ -24,8 +24,8 @@ impl PivotMap {
             bits += 1;
         }
         PivotMap {
-            keys: vec![EMPTY; 1 << bits],
-            vals: vec![0; 1 << bits],
+            keys: memory_phase::capacity_repeat!(EMPTY, 1 << bits, (1u64) << ((bits) as u64)),
+            vals: memory_phase::capacity_repeat!(0, 1 << bits, (1u64) << ((bits) as u64)),
             shift: 64 - bits,
             len: 0,
         }
@@ -79,8 +79,8 @@ impl PivotMap {
         let old_keys = core::mem::take(&mut self.keys);
         let old_vals = core::mem::take(&mut self.vals);
         let bits = 64 - self.shift + 1;
-        self.keys = vec![EMPTY; 1 << bits];
-        self.vals = vec![0; 1 << bits];
+        self.keys = memory_phase::capacity_repeat!(EMPTY, 1 << bits, (1u64) << ((bits) as u64));
+        self.vals = memory_phase::capacity_repeat!(0, 1 << bits, (1u64) << ((bits) as u64));
         self.shift = 64 - bits;
         self.len = 0;
         for (k, v) in old_keys.into_iter().zip(old_vals) {

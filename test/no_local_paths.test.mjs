@@ -4,8 +4,9 @@
  * paths relative to the checkout or as placeholders (`<dist>`), scripts take
  * environment variables, and docs use placeholders.
  *
- * Excluded: third_party/ (vendored as published), lockfiles, this test and
- * test/package_smoke.test.mjs (both name the markers they look for).
+ * Excluded: third_party/ (vendored as published), lockfiles, this test,
+ * test/package_smoke.test.mjs and test/private_references.test.mjs (they name
+ * the markers they look for).
  */
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
@@ -25,6 +26,7 @@ test('no tracked file contains /Users/ or /private/tmp/', { skip: inGit.status !
     ':(exclude,glob)**/Cargo.lock',
     ':(exclude)test/no_local_paths.test.mjs',
     ':(exclude)test/package_smoke.test.mjs',
+    ':(exclude)test/private_references.test.mjs',
   ], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
   // git grep: 0 = matches, 1 = none, anything else = an error.
   assert.ok(r.status === 0 || r.status === 1, `git grep failed: ${r.stderr}`);

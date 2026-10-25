@@ -82,7 +82,7 @@ pub fn ball_of_support(support: &[f64], dim: usize, generic: bool, center: &mut 
             _ => support_fixed::<4>(support, center),
         };
     }
-    let rows: Vec<&[f64]> = support.chunks_exact(dim).collect();
+    let rows: Vec<&[f64]> = memory_phase::capacity_collect!(support.chunks_exact(dim));
     let ball = generic::ball_of_support(&rows, dim);
     center.copy_from_slice(&ball.center);
     ball.r2
@@ -345,7 +345,7 @@ fn fixed<const D: usize>(points: &[f64], center: &mut [f64]) -> f64 {
     let local: &mut [[f64; D]] = if n <= STACK_POINTS {
         &mut stack[..n]
     } else {
-        heap.resize(n, [0.0; D]);
+        memory_phase::capacity_resize!(heap, n, (n) as u64, [0.0; D]);
         &mut heap[..]
     };
     for (i, row) in local.iter_mut().enumerate() {
@@ -384,7 +384,7 @@ mod generic {
         k: usize,
         tol_factor: f64,
     ) -> Option<usize> {
-        let mut perm: Vec<usize> = (0..k).collect();
+        let mut perm: Vec<usize> = memory_phase::capacity_collect!(0..k);
         for col in 0..k {
             let mut piv = col;
             for r in col + 1..k {
@@ -415,7 +415,7 @@ mod generic {
             }
         }
         x.clear();
-        x.resize(k, 0.0);
+        memory_phase::capacity_resize!(x, k, (k) as u64, 0.0);
         for col in (0..k).rev() {
             let pc = perm[col];
             let mut s = b[pc];
@@ -436,15 +436,15 @@ mod generic {
                 r2: 0.0,
             };
         }
-        let mut v = vec![0.0f64; k * dim];
+        let mut v = memory_phase::capacity_repeat!(0.0f64, k * dim, (k) as u64 * (dim) as u64);
         for i in 0..k {
             for d in 0..dim {
                 v[i * dim + d] = support[i + 1][d] - p0[d];
             }
         }
-        let mut a = vec![0.0f64; k * k];
-        let mut b = vec![0.0f64; k];
-        let mut col_scale = vec![0.0f64; k];
+        let mut a = memory_phase::capacity_repeat!(0.0f64, k * k, (k) as u64 * (k) as u64);
+        let mut b = memory_phase::capacity_repeat!(0.0f64, k, (k) as u64);
+        let mut col_scale = memory_phase::capacity_repeat!(0.0f64, k, (k) as u64);
         let mut lambda: Vec<f64> = Vec::new();
         let fill = |a: &mut [f64], b: &mut [f64], col_scale: &mut [f64]| {
             for i in 0..k {
@@ -502,7 +502,7 @@ mod generic {
     pub(super) fn ball_of_support(support: &[&[f64]], dim: usize) -> Ball {
         if support.is_empty() {
             return Ball {
-                center: vec![0.0; dim],
+                center: memory_phase::capacity_repeat!(0.0, dim, (dim) as u64),
                 r2: -1.0,
             };
         }
@@ -511,7 +511,7 @@ mod generic {
         if !ok && support.len() > 1 {
             let mut found = false;
             let m = support.len();
-            let mut sub: Vec<&[f64]> = Vec::with_capacity(m);
+            let mut sub: Vec<&[f64]> = memory_phase::capacity_vec!(m, (m) as u64);
             // `1u << m` as the C++ computes it in WebAssembly (and on arm64):
             // a 32-bit shift whose count is taken modulo 32. It differs from
             // 2^m only for a support of 32 or more points (dimension 31 and
@@ -551,14 +551,14 @@ mod generic {
 
     pub(super) fn min_enclosing_ball(points: &[f64], dim: usize, center: &mut [f64]) -> f64 {
         let n = points.len() / dim;
-        let mut local = vec![0.0f64; points.len()];
+        let mut local = memory_phase::capacity_repeat!(0.0f64, points.len(), (points.len()) as u64);
         for i in 0..n {
             for d in 0..dim {
                 local[i * dim + d] = points[i * dim + d] - points[d];
             }
         }
-        let ptrs: Vec<&[f64]> = local.chunks_exact(dim).collect();
-        let mut support: Vec<&[f64]> = Vec::with_capacity(dim + 1);
+        let ptrs: Vec<&[f64]> = memory_phase::capacity_collect!(local.chunks_exact(dim));
+        let mut support: Vec<&[f64]> = memory_phase::capacity_vec!(dim + 1, (dim) as u64 + 1u64);
         let ball = welzl(&ptrs, n, &mut support, dim);
         for d in 0..dim {
             center[d] = ball.center[d] + points[d];

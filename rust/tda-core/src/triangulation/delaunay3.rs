@@ -603,16 +603,17 @@ fn build(
     walk_limit: Option<u64>,
     subsets: Option<&super::subset::SubsetSites>,
 ) -> Result<Triangulation3, Flat> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(5);
     let n = pts.len();
     debug_assert_eq!(w.len(), n);
     debug_assert_eq!(order.len(), n);
     let weighted = w.first().is_some_and(|&w0| w.iter().any(|&x| x != w0));
     let (frame, ht) = Frame::new(pts, w, weighted);
-    let site: Vec<Site> = pts
+    let site: Vec<Site> = memory_phase::capacity_collect!(pts
         .iter()
         .zip(&ht)
-        .map(|(p, &h)| Site([p[0], p[1], p[2], h]))
-        .collect();
+        .map(|(p, &h)| Site([p[0], p[1], p[2], h])));
     drop(ht);
     let mut tds = Tds {
         site: &site,
@@ -624,9 +625,9 @@ fn build(
             tie,
             expansions,
         },
-        cells: Vec::with_capacity(7 * n),
-        alive: Vec::with_capacity(7 * n),
-        mark: Vec::with_capacity(7 * n),
+        cells: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
+        alive: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
+        mark: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
         free: Vec::new(),
         alive_count: 0,
         stamp: 0,
@@ -649,7 +650,7 @@ fn build(
     }
     let mut out = Triangulation3 {
         tets: Vec::new(),
-        hidden: vec![true; n],
+        hidden: memory_phase::capacity_repeat!(true, n, (n) as u64),
         stats: Stats::default(),
     };
     for t in 0..tds.cells.len() {
@@ -685,7 +686,7 @@ pub(crate) fn regular_triangulation_subsets(
 ) -> Result<Triangulation3, Flat> {
     build(
         pts,
-        &vec![0.0; pts.len()],
+        &memory_phase::capacity_repeat!(0.0, pts.len(), (pts.len()) as u64),
         order,
         Tie::Lower,
         true,

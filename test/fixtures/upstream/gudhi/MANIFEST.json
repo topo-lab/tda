@@ -180038,43 +180038,43 @@
         "test_voronoi_graph_induced_complex",
         "test_cover_complex"
       ],
-      "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation.",
+      "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared.",
       "testCoverage": [
         {
           "name": "test_empty_constructor",
           "caseIds": [],
           "status": "not converted",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         },
         {
           "name": "test_non_existing_file_read",
           "caseIds": [],
           "status": "not converted",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         },
         {
           "name": "test_files_creation",
           "caseIds": [],
           "status": "not converted",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         },
         {
           "name": "test_nerve",
           "caseIds": [],
           "status": "not converted",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         },
         {
           "name": "test_graph_induced_complex",
           "caseIds": [],
           "status": "not converted",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         },
         {
           "name": "test_voronoi_graph_induced_complex",
           "caseIds": [],
           "status": "not converted",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         },
         {
           "name": "test_cover_complex",
@@ -180084,7 +180084,7 @@
             "persistence-040"
           ],
           "status": "has numerical case; source assertions may remain",
-          "reason": "Earlier exclusion was too broad: the package also exposes @topolab/tda-wasm/mapper. Cover/cluster semantics and possible numerical overlap still require case-level reconciliation."
+          "reason": "The package has no cover-complex construction; only the persistence of complexes this source builds can be compared."
         }
       ],
       "round3Review": {
@@ -180095,7 +180095,7 @@
         ],
         "complete": false,
         "reason": "Numerical observations and adaptations only. Original source assertions still require individual reconciliation; execution alone is not exhaustive conversion.",
-        "scopeReview": "Public Mapper supports a scalar lens, an automatically bounded 1D interval cover and single-linkage epsilon clustering. This source uses a two-dimensional Mapper cover, graph-induced complexes, arbitrary assignments and file I/O. Those operations cannot be replayed by our Mapper API without changing the construction; persistence snapshots do not validate their cover semantics."
+        "scopeReview": "This source builds cover complexes (two-dimensional covers, graph-induced complexes, arbitrary assignments) and uses file I/O. The package has no cover-complex construction, so those operations cannot be replayed; persistence snapshots do not validate their cover semantics."
       }
     },
     {
@@ -189974,7 +189974,7 @@
   "fixtureEncoding": "Gzip JSON, lossless binary64 JSON numbers. Case shards contain columns, rows and presence masks; input fields reference the shared input pool. Full original observations and verbose disagreement dumps are external audit artifacts; SHA-256 values below. No external artifact is required to run tests. Signed zero is encoded as __negative_zero__ and decoded with a JSON reviver. Only audit-only observedInput/upstreamObserved fields were removed after full lossless round-trip verification.",
   "inputPoolFile": "inputs.json.gz",
   "externalAudit": {
-    "location": "topolab research: rust-port-2026-10/37-upstream-tests/codex-gudhi/observations/",
+    "location": "kept outside the repository (private audit store)",
     "files": [
       {
         "path": "DISAGREEMENTS.md",

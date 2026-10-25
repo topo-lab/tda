@@ -284,7 +284,7 @@ impl Level {
         self.sorted.clear();
         if !in_order {
             let verts = &self.verts;
-            let mut order: Vec<u32> = (0..rows as u32).collect();
+            let mut order: Vec<u32> = memory_phase::capacity_collect!(0..rows as u32);
             order.sort_unstable_by(|&a, &b| {
                 let (a, b) = (a as usize, b as usize);
                 verts[a * w..(a + 1) * w].cmp(&verts[b * w..(b + 1) * w])
@@ -292,7 +292,7 @@ impl Level {
             self.sorted = order;
         }
         self.first.clear();
-        self.first.resize(n + 1, 0);
+        memory_phase::capacity_resize!(self.first, n + 1, (n) as u64 + 1u64, 0);
         for i in 0..rows {
             self.first[self.verts[i * w] as usize + 1] += 1;
         }
@@ -350,8 +350,8 @@ pub fn expand<R: NerveRule>(
     budget(n)?;
     out.levels.push(NerveLevel {
         width: 1,
-        vertices: (0..n as u32).collect(),
-        values: vec![0.0; n],
+        vertices: memory_phase::capacity_collect!(0..n as u32),
+        values: memory_phase::capacity_repeat!(0.0, n, (n) as u64),
     });
     if opts.max_dimension == 0 {
         return Ok(out);
@@ -360,8 +360,8 @@ pub fn expand<R: NerveRule>(
     let mut emitted = n;
     budget(emitted + m_edges)?;
     let mut level = Level::new(2, wlen);
-    level.verts.reserve(2 * m_edges);
-    let mut nbr: Vec<Vec<u32>> = vec![Vec::new(); n];
+    memory_phase::capacity_reserve!(level.verts, 2 * m_edges, 2u64 * (m_edges) as u64, reserve);
+    let mut nbr: Vec<Vec<u32>> = memory_phase::capacity_repeat!(Vec::new(), n, (n) as u64);
     for k in 0..m_edges {
         let (a, b) = (edges.u[k], edges.v[k]);
         debug_assert!(a < b && (b as usize) < n);
@@ -384,16 +384,16 @@ pub fn expand<R: NerveRule>(
     let mut s: Vec<u32> = Vec::new();
     let mut key: Vec<u32> = Vec::new();
     let mut facet_row: Vec<Option<usize>> = Vec::new();
-    let mut witness = vec![0.0f64; wlen];
+    let mut witness = memory_phase::capacity_repeat!(0.0f64, wlen, (wlen) as u64);
     let mut d = 2usize;
     while d <= opts.max_dimension && level.len() > 0 {
         level.index(n);
         emitted += level.len();
         let m = d + 1;
         let mut next = Level::new(m, wlen);
-        s.resize(m, 0);
-        key.resize(d, 0);
-        facet_row.resize(m, None);
+        memory_phase::capacity_resize!(s, m, (m) as u64, 0);
+        memory_phase::capacity_resize!(key, d, (d) as u64, 0);
+        memory_phase::capacity_resize!(facet_row, m, (m) as u64, None);
         for e in 0..level.len() {
             let parent = level.row(e);
             // Candidates: neighbours greater than the last vertex, common to every vertex.
