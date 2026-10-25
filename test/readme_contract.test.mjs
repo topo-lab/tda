@@ -348,12 +348,12 @@ test('no 0.2 names outside the passages about 0.2', () => {
   assert.ok(!old.test(generated), 'the generated reference names a 0.2 call');
 });
 
-test('copy rules: no promotional words, no "token", no local paths, emails only @topolab.app', () => {
+test('copy rules: no promotional words, no "token", no local paths, emails only @topolab.ai', () => {
   const banned = /\b(powerful|blazing|blazingly|seamless|seamlessly|easy|easily|effortless|effortlessly|cutting-edge|state-of-the-art|lightning|best-in-class|world-class|revolutionary|token|tokens)\b/i;
   const hit = banned.exec(readme);
   assert.equal(hit, null, hit && `"${hit[0]}" at ${readme.slice(Math.max(0, hit.index - 60), hit.index + 60)}`);
   assert.ok(!/\/Users\/|\/private\/tmp\/|\/home\/[a-z]/.test(readme), 'a local path');
   for (const [email] of readme.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) {
-    assert.ok(email.endsWith('@topolab.app'), email);
+    assert.ok(email.endsWith('@topolab.ai'), email);
   }
 });

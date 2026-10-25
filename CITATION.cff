@@ -8,9 +8,9 @@ license: MIT
 repository-code: "https://github.com/topo-lab/tda-wasm"
 url: "https://github.com/topo-lab/tda-wasm#readme"
 authors:
-  - name: "Topolab"
-    email: "hello@topolab.app"
-    website: "https://topolab.app"
+  - name: "topolab"
+    email: "dev@topolab.ai"
+    website: "https://topolab.ai"
 references:
   - type: article
     title: "Ripser: efficient computation of Vietoris–Rips persistence barcodes"

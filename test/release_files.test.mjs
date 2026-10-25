@@ -65,20 +65,19 @@ test('the npm publish job is disabled, manual, provenance-signed and in a protec
   assert.strictEqual((text.match(/npm publish/g) ?? []).length, 1, 'one publish command in the workflow');
 });
 
-test('one spelling "Topolab", one contact address, security contact in SECURITY.md', { skip: !inGit && 'not a git checkout' }, () => {
-  assert.match(read('SECURITY.md'), /security@topolab\.app/);
-  assert.doesNotMatch(read('SECURITY.md'), /hello@topolab\.app/);
+test('one spelling "topolab", one contact address, security contact in SECURITY.md', { skip: !inGit && 'not a git checkout' }, () => {
+  assert.match(read('SECURITY.md'), /security@topolab\.ai/);
+  assert.doesNotMatch(read('SECURITY.md'), /dev@topolab\.ai|topolab\.app/);
   const cff = read('CITATION.cff');
-  assert.match(cff, /authors:\n\s+- name: "Topolab"\n\s+email: "hello@topolab\.app"/);
+  assert.match(cff, /authors:\n\s+- name: "topolab"\n\s+email: "dev@topolab\.ai"/);
   const pkg = JSON.parse(read('package.json'));
-  assert.strictEqual(pkg.author, 'Topolab <hello@topolab.app>');
-  // The LICENSE file is excluded: the licence decision is pending.
+  assert.strictEqual(pkg.author, 'topolab <dev@topolab.ai>');
   const wrong = [];
   for (const f of tracked()) {
     if (f === 'test/private_references.test.mjs' || f === 'test/release_files.test.mjs' || f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/') || f.endsWith('package-lock.json')) continue;
     if (/\.(png|jpg|gz|wasm|ico|woff2?)$/.test(f)) continue;
     const text = readFileSync(join(root, f), 'utf8');
-    if (/TopoLab/.test(text)) wrong.push(`${f}: TopoLab`);
+    if (/TopoLab|(?<![A-Za-z@/.])Topolab(?![A-Za-z])/.test(text)) wrong.push(`${f}: TopoLab/Topolab`);
     if (f !== 'test/release_files.test.mjs') {
       for (const m of text.matchAll(/[A-Za-z0-9._%+-]+@(gmail|googlemail|hotmail|outlook|yahoo|icloud|proton|protonmail)\.[a-z.]+/gi)) wrong.push(`${f}: ${m[0]}`);
     }
@@ -86,13 +85,13 @@ test('one spelling "Topolab", one contact address, security contact in SECURITY.
   assert.deepStrictEqual(wrong, []);
 });
 
-test('contact addresses in tracked source are the two Topolab ones', { skip: !inGit && 'not a git checkout' }, () => {
+test('contact addresses in tracked source are the two topolab ones', { skip: !inGit && 'not a git checkout' }, () => {
   const bad = [];
   for (const f of tracked()) {
     if (f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/')) continue;
     if (!/\.(md|json|ya?ml|toml|cff|txt|ts|mjs|js|rs|sh|py)$/.test(f) || f.endsWith('package-lock.json')) continue;
-    for (const m of readFileSync(join(root, f), 'utf8').matchAll(/\b[A-Za-z0-9._%+-]+@topolab\.app\b/g)) {
-      if (!['hello@topolab.app', 'security@topolab.app'].includes(m[0])) bad.push(`${f}: ${m[0]}`);
+    for (const m of readFileSync(join(root, f), 'utf8').matchAll(/\b[A-Za-z0-9._%+-]+@topolab\.(?:app|ai)\b/g)) {
+      if (!['dev@topolab.ai', 'security@topolab.ai'].includes(m[0])) bad.push(`${f}: ${m[0]}`);
     }
   }
   assert.deepStrictEqual(bad, []);
