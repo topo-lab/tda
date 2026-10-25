@@ -90,7 +90,7 @@
     "zigzag-persistence",
     "interval-approximation"
   ],
-  "author": "Topolab <hello@topolab.app>",
+  "author": "topolab <dev@topolab.ai>",
   "license": "MIT",
   "repository": {
     "type": "git",

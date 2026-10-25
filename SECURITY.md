@@ -6,7 +6,7 @@ Please report security issues privately, not in a public issue:
 
 - through GitHub's private vulnerability reporting (the repository's
   **Security** tab, **Report a vulnerability**), or
-- by email to security@topolab.app.
+- by email to security@topolab.ai.
 
 Include what you ran (the input, or a script that builds it), what happened,
 and the commit you built. We will acknowledge the report and keep you informed

@@ -70,8 +70,8 @@ was published. Changes from the first public release on are in
 - **Private references.** The tracked files no longer name the private
   research folder, workspace paths, report numbers or the agents that
   reviewed changes; `test/private_references.test.mjs` fails if they return.
-- **Repository.** One spelling "Topolab"; contact `hello@topolab.app`,
-  security reports to `security@topolab.app`; `publish = false` on every
+- **Repository.** One spelling "topolab" (lower case since 2026-10-25); contact `dev@topolab.ai`,
+  security reports to `security@topolab.ai` (the domain moved to topolab.ai on 2026-10-25); `publish = false` on every
   crate; CI jobs on `ubuntu-24.04`; `.github/dependabot.yml`; a disabled npm
   publish job (manual, protected environment, `--provenance`).
 
