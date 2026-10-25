@@ -1,8 +1,7 @@
 //! Volume-optimal cycles of (n-1)-homology on filtrations that triangulate a
 //! convex body in R^n, by the merge tree of the dual filtration (Obayashi,
 //! SIAM J. Appl. Algebra Geometry 2018, arXiv:1712.05103, Section 5:
-//! Algorithm 3 and Theorem 9). Written from the paper; no HomCloud code (it
-//! is GPL).
+//! Algorithm 3 and Theorem 9). Written from the paper.
 //!
 //! The (n-1)-pairs are read off the merge tree of the dual graph, whose
 //! nodes are the n-simplices and one exterior node and whose edges are the

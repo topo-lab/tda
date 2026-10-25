@@ -1,6 +1,6 @@
 /**
  * Experimental: volume-optimal cycles (merge-tree / Alexander duality).
- * Obayashi 2018 §5 — clean-room MIT, no HomCloud code.
+ * Obayashi 2018 §5.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert';

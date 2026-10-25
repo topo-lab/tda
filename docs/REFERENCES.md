@@ -176,8 +176,6 @@ Software – ICMS 2014, LNCS 8592, Springer.
   10.1137/1.9781611973730.14. `gudhi/zigzag_persistence.h` and
   `gudhi/filtered_zigzag_persistence.h` are by Clément Maria and Hannah
   Schreiber (`docs/ZIGZAG_BACKEND.md`).
-- This package is independent of the GUDHI project, not affiliated with or
-  endorsed by the GUDHI team.
 
 ---
 
@@ -487,9 +485,8 @@ Geometry. [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
 - **Feature:** Volume-optimal cycles (`volumeOptimalCycles`).
   `rust/tda-core/src/voc` (until 2026-10-15 `archive/cpp:test/native/volume_optimal_cycle.hpp`).
 - Shipped scope: §5 merge-tree / Alexander-duality path for (n−1)-homology
-  on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9). Clean-room —
-  no HomCloud source was opened, translated, or ported (HomCloud is
-  GPL-3.0-or-later). See [`docs/VOLUME_OPTIMAL_CYCLE.md`](./VOLUME_OPTIMAL_CYCLE.md).
+  on convex triangulations in Rⁿ only (Algorithm 3, Theorem 9), written from the
+  paper. See [`docs/VOLUME_OPTIMAL_CYCLE.md`](./VOLUME_OPTIMAL_CYCLE.md).
 
 ### Obayashi, I. (2023) — Stable volumes for persistent homology — **not implemented**
 
@@ -628,7 +625,7 @@ live tests. Full provenance for each is in `THIRD_PARTY_LICENSES.md` and
   indices) under `test/fixtures/homcloud_volume_optimal/`; always-on Node
   tests compare against those committed fixtures (no HomCloud required at
   test time), and optional live tests skip when HomCloud is not installed.
-  No HomCloud source is copied, translated, or ported. See
+  See
   [`docs/VOLUME_OPTIMAL_CYCLE.md`](./VOLUME_OPTIMAL_CYCLE.md).
 - *(reference incomplete in source: no HomCloud version or academic paper
   is cited anywhere in this repository — only the license URL and project
