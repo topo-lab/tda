@@ -38,6 +38,7 @@ const PRESET_EXAMPLES = {
 
 function App() {
   const [points, setPoints] = useState<Point3D[]>(PRESET_EXAMPLES.tetrahedron);
+  const [selectedPreset, setSelectedPreset] = useState<keyof typeof PRESET_EXAMPLES | null>('tetrahedron');
   const [showVertices, setShowVertices] = useState(true);
   const [showEdges, setShowEdges] = useState(true);
   const [showTriangles, setShowTriangles] = useState(true);
@@ -51,6 +52,7 @@ function App() {
   }, [points, computeComplex]);
 
   const loadPreset = (preset: keyof typeof PRESET_EXAMPLES) => {
+    setSelectedPreset(preset);
     setFiltrationThreshold(Infinity);
     if (preset === 'random') {
       const count = 6;
@@ -70,6 +72,7 @@ function App() {
   };
 
   const addRandomPoint = () => {
+    setSelectedPreset(null);
     setFiltrationThreshold(Infinity);
     setPoints(prev => [
       ...prev,
@@ -83,6 +86,7 @@ function App() {
   };
 
   const clearPoints = () => {
+    setSelectedPreset(null);
     setFiltrationThreshold(Infinity);
     setPoints([]);
   };
@@ -160,7 +164,7 @@ function App() {
             </div>
 
             <h3>Persistent Homology</h3>
-            <p className="info-text">Interval counts across the full filtration, not Betti numbers at the selected threshold.</p>
+            <p className="info-text">Interval counts across the whole filtration.</p>
             <div className="stats-grid">
               <div className="stat-card persistence">
                 <div className="stat-value">{persistenceStats.h0}</div>
@@ -200,11 +204,11 @@ function App() {
         <aside className="controls">
           <section className="control-section">
             <h3>Presets</h3>
-            <div className="button-group">
-              <button onClick={() => loadPreset('tetrahedron')}>Tetrahedron</button>
-              <button onClick={() => loadPreset('cube')}>Cube</button>
-              <button onClick={() => loadPreset('weighted')}>Weighted</button>
-              <button onClick={() => loadPreset('random')}>Random</button>
+            <div className="button-group" role="group" aria-label="Point presets">
+              <button type="button" aria-pressed={selectedPreset === 'tetrahedron'} onClick={() => loadPreset('tetrahedron')}>Tetrahedron</button>
+              <button type="button" aria-pressed={selectedPreset === 'cube'} onClick={() => loadPreset('cube')}>Cube</button>
+              <button type="button" aria-pressed={selectedPreset === 'weighted'} onClick={() => loadPreset('weighted')}>Weighted</button>
+              <button type="button" aria-pressed={selectedPreset === 'random'} onClick={() => loadPreset('random')}>Random</button>
             </div>
           </section>
 
@@ -214,7 +218,7 @@ function App() {
               <button onClick={addRandomPoint} className="btn-primary">
                 + Add Random Point
               </button>
-              <button onClick={clearPoints} className="btn-danger">
+              <button onClick={clearPoints} className="btn-danger" disabled={points.length === 0}>
                 Clear All
               </button>
             </div>
@@ -282,9 +286,8 @@ function App() {
           <section className="control-section">
             <h3>About</h3>
             <p className="info-text">
-              The complex and its persistence diagram come from one alphaPersistence call of
-              @topolab/tda-wasm, which runs as WebAssembly in this page. Filtration values are
-              squared radii; a vertex enters at minus its weight.
+              Computed live in your browser by @topolab/tda-wasm. Filtration values are squared
+              radii; a vertex enters at minus its weight.
             </p>
             <p className="info-text">
               <strong>H₀</strong> counts connected components, <strong>H₁</strong> counts loops,

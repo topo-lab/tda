@@ -16,8 +16,10 @@ export function createCanvasPanel(computed, width, height) {
   const dpr = (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
+  canvas.style.width = '100%';
+  canvas.style.height = 'auto';
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'group');
   canvas.className = 'plot-canvas';
   canvas.dataset.role = 'plot';
   const ctx = canvas.getContext('2d');
@@ -33,7 +35,8 @@ export function createCanvasPanel(computed, width, height) {
   const radiusAt = computed.result.scale === 'radius' ? (f) => f : (f) => f / 2;
 
   // Start slightly tilted so depth is visible before the first drag.
-  let rot = dragRotate(dragRotate(IDENTITY3, 40, 0), 0, 28);
+  const initialRotation = () => dragRotate(dragRotate(IDENTITY3, 40, 0), 0, 28);
+  let rot = initialRotation();
   let curT = 0;
   let glyphsOn = false;
   const px = new Float64Array(nPts);
@@ -120,25 +123,44 @@ export function createCanvasPanel(computed, width, height) {
     return { edges: nEdges, simplices: nTris + nEdges + nVerts };
   }
 
-  // Drag to rotate.
-  let dragging = false;
+  // Pointer capture and keyboard controls share the same orbit operation.
+  let activePointer = null;
   let lastX = 0;
   let lastY = 0;
   canvas.addEventListener('pointerdown', (e) => {
-    dragging = true;
+    if (e.button !== 0 || activePointer !== null) return;
+    activePointer = e.pointerId;
     lastX = e.clientX;
     lastY = e.clientY;
+    canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('is-dragging');
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (activePointer !== e.pointerId) return;
     rot = dragRotate(rot, e.clientX - lastX, e.clientY - lastY);
     lastX = e.clientX;
     lastY = e.clientY;
     draw();
   });
-  canvas.addEventListener('pointerup', () => {
-    dragging = false;
+  const endDrag = (e) => {
+    if (activePointer !== e.pointerId) return;
+    activePointer = null;
+    canvas.classList.remove('is-dragging');
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
+  canvas.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const step = e.shiftKey ? 32 : 12;
+    const directions = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (e.key === 'Home') rot = initialRotation();
+    else if (directions[e.key]) rot = dragRotate(rot, ...directions[e.key]);
+    else return;
+    e.preventDefault();
+    draw();
   });
 
   return {
