@@ -41,7 +41,19 @@
       background: #fff;
       cursor: pointer;
     }
-    #play:hover { background: var(--bg); }
+    #play { min-height: 44px; transition: background-color 180ms ease, transform 180ms ease; }
+    #play:hover:not(:disabled) { background: var(--bg); }
+    #play:active:not(:disabled) { transform: scale(0.97); }
+    #play:disabled, #t-slider:disabled { opacity: 0.5; cursor: wait; }
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+    .plot-canvas:focus-visible { outline-offset: -3px; }
+    .plot-canvas.is-dragging { cursor: grabbing; }
+    .orbit-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
+    .panel-error p { overflow-wrap: anywhere; }
+    @media (prefers-reduced-motion: reduce) {
+      #play { transition: none; }
+      #play:active:not(:disabled) { transform: none; }
+    }
     #status { color: var(--muted); font-size: 12px; margin-left: auto; }
     #grid { padding: 14px 18px 40px; }
     .dataset-row h2 {
@@ -59,6 +71,7 @@
       gap: 14px;
     }
     .panel {
+      contain: layout paint;
       width: 372px;
       max-width: 100%;
       background: #fff;
@@ -101,12 +114,12 @@
   <div class="topbar">
     <h1>tda-wasm builders review</h1>
     <label for="t-slider">Filtration t</label>
-    <input id="t-slider" type="range" min="0" max="1" step="0.001" value="0.5">
+    <input id="t-slider" type="range" min="0" max="1" step="0.001" value="0.5" disabled>
     <span id="t-value">0.500</span>
-    <button id="play" type="button">play</button>
+    <button id="play" type="button" disabled>play</button>
     <span id="status" role="status">booting...</span>
   </div>
-  <div id="grid"></div>
+  <main id="grid" aria-busy="true"></main>
   <script type="importmap">
     { "imports": { "@topolab/tda-wasm": "../../dist/index.js" } }
   </script>

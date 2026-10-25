@@ -42,9 +42,7 @@ const CUTOFF_2D = { noisy_circle_2d: 2.0, ellipse_2d: 2.0, dogbone_2d: 1.5 };
 // filtration where the topology actually changes.
 const KFOLD_BOUND = { sphere_3d: 1.2, dense_ring_sparse_ring_3d: 0.6 };
 
-const wingNote =
-  'wings and normals come from wings(): the same normals the ' +
-  'builder used, and the same polygon its birth solver intersects';
+const wingNote = 'wings drawn from the builder\'s own normals';
 
 /** A dataset's flat coordinates as the point cloud the builders take. */
 function cloudOf(data) {

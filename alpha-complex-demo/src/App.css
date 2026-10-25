@@ -26,6 +26,7 @@
 
 .container {
   display: flex;
+  align-items: flex-start;
   max-width: 1600px;
   margin: 0 auto;
   padding: 2rem;
@@ -406,3 +407,14 @@
   /* .app button outranks .button-group button and .btn-secondary, so this wins by specificity. */
   .app button { transition: none; }
 }
+
+/* Controls retain a clear selected state and a predictable touch target. */
+.app button, .checkbox-label { min-height: 44px; touch-action: manipulation; }
+.app button { transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+.app button:focus-visible, .checkbox-label input:focus-visible { outline: 2px solid #93c5fd; outline-offset: 4px; }
+
+.app button:disabled { opacity: .45; cursor: default; }
+.button-group button[aria-pressed='true'] { background: #1d4ed8; border-color: #93c5fd; box-shadow: inset 3px 0 0 #bfdbfe; }
+.checkbox-label { border-radius: 5px; transition: color 160ms ease, background-color 160ms ease; }
+.checkbox-label:hover { color: #f1f5f9; background: #33415566; }
+@media (prefers-reduced-motion: reduce) { .app button, .checkbox-label { transition: none; } .app button:active:not(:disabled) { transform: none; } }

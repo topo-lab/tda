@@ -149,6 +149,13 @@ function buildPanel(spec, computed, persistence) {
   const plotWrap = htmlEl('div', 'plot-wrap');
   plotWrap.appendChild(renderer.svg);
   section.appendChild(plotWrap);
+  if (is3d) {
+    const hint = htmlEl('p', 'orbit-hint', 'Drag or use arrow keys to rotate · Home resets view');
+    hint.id = `orbit-${spec.id}`;
+    renderer.svg.setAttribute('aria-label', `${spec.dataset} — ${spec.title}, 3D geometry`);
+    renderer.svg.setAttribute('aria-describedby', hint.id);
+    section.appendChild(hint);
+  }
 
   const dims = is3d ? [0, 1, 2] : [0, 1];
   const barcode = buildBarcode(persistence.pairs, dims, displayMax);
@@ -177,8 +184,9 @@ function buildPanel(spec, computed, persistence) {
   if (toggles.childNodes.length > 0) header.appendChild(toggles);
 
   let lastF = 0;
-  const update = (t) => {
+  const update = (t, paint = true) => {
     lastF = t * displayMax;
+    if (!paint) return;
     const counts = renderer.update(lastF);
     barcode.setCursor(lastF);
     section.dataset.visibleEdges = String(counts.edges);
@@ -210,6 +218,7 @@ async function boot() {
 
   const grid = document.getElementById('grid');
   const panels = [];
+  let failed = 0;
   const t0 = performance.now();
   for (const dsName of DATASET_ORDER) {
     const row = htmlEl('div', 'dataset-row');
@@ -222,56 +231,115 @@ async function boot() {
     grid.appendChild(row);
     for (const spec of PANELS.filter((p) => p.dataset === dsName)) {
       say(`computing ${spec.id}...`);
-      // Precompute complex + persistence once; slider moves never recompute.
-      const computed = spec.build(tda, ds);
-      // Builders return typed arrays; the panels read { vertices, filtration }
-      // objects.
-      computed.simplices = tda.materialize(computed.result);
-      const finite = computed.simplices.filter((s) => Number.isFinite(s.filtration));
-      const diagram = tda.persistence(tda.flatten(lowerToCofaceMinimum(finite), computed.result.scale));
-      // The barcode reads { dimension, birth, death } objects.
-      const persistence = { pairs: diagramPairs(diagram) };
-      const panel = buildPanel(spec, computed, persistence);
-      cells.appendChild(panel.section);
-      panels.push(panel);
+      // Give the browser a paint between synchronous WASM computations.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      try {
+        // Precompute complex + persistence once; slider moves never recompute.
+        const computed = spec.build(tda, ds);
+        // Builders return typed arrays; the panels read { vertices, filtration }
+        // objects.
+        computed.simplices = tda.materialize(computed.result);
+        const finite = computed.simplices.filter((s) => Number.isFinite(s.filtration));
+        const diagram = tda.persistence(tda.flatten(lowerToCofaceMinimum(finite), computed.result.scale));
+        // The barcode reads { dimension, birth, death } objects.
+        const persistence = { pairs: diagramPairs(diagram) };
+        const panel = buildPanel(spec, computed, persistence);
+        panel.update(Number(document.getElementById('t-slider').value));
+        cells.appendChild(panel.section);
+        panels.push(panel);
+      } catch (error) {
+        failed += 1;
+        console.error(`Panel ${spec.id} failed`, error);
+        const card = htmlEl('section', 'panel panel-error');
+        card.dataset.panel = spec.id;
+        card.appendChild(htmlEl('h3', null, `${spec.dataset} - ${spec.title}`));
+        card.appendChild(htmlEl('p', null, 'This panel could not be computed. Other panels remain available.'));
+        card.appendChild(htmlEl('p', 'note', error instanceof Error ? error.message : String(error)));
+        cells.appendChild(card);
+      }
     }
   }
-  say(`ready - ${panels.length} panels precomputed in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  say(`${panels.length} panels ready in ${((performance.now() - t0) / 1000).toFixed(1)} s${failed ? ` · ${failed} unavailable` : ''}`);
+  grid.setAttribute('aria-busy', 'false');
 
   const slider = document.getElementById('t-slider');
   const tLabel = document.getElementById('t-value');
+  let currentT = Number(slider.value);
+  const visiblePanels = new Set();
+  const pendingPaints = new Set();
+  let paintTimer = 0;
+  // One visible panel per browser turn; repeated input replaces state, not work.
+  const paintNext = () => {
+    paintTimer = 0;
+    const panel = pendingPaints.values().next().value;
+    if (!panel) return;
+    pendingPaints.delete(panel);
+    if (visiblePanels.has(panel)) panel.update(currentT);
+    if (pendingPaints.size) paintTimer = window.setTimeout(paintNext, 32);
+  };
+  const queuePaint = (panel) => {
+    pendingPaints.add(panel);
+    if (!paintTimer) paintTimer = window.setTimeout(paintNext, 32);
+  };
+  const bySection = new Map(panels.map((panel) => [panel.section, panel]));
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const panel = bySection.get(entry.target);
+      if (entry.isIntersecting) {
+        visiblePanels.add(panel);
+        queuePaint(panel);
+      } else {
+        visiblePanels.delete(panel);
+        pendingPaints.delete(panel);
+      }
+    }
+  });
+  for (const panel of panels) observer.observe(panel.section);
   const setT = (t) => {
+    currentT = t;
     tLabel.textContent = t.toFixed(3);
-    for (const p of panels) p.update(t);
+    // Keep the filtration state current everywhere; only visible plots are painted.
+    for (const panel of panels) panel.update(t, false);
+    for (const panel of visiblePanels) queuePaint(panel);
   };
   slider.addEventListener('input', () => setT(Number(slider.value)));
 
-  // Play/pause animation: advances the shared t, wrapping at 1.
+  // At most four filtration updates per second; painting also yields between panels.
   const playBtn = document.getElementById('play');
   let playing = false;
   let lastTick = 0;
+  let playbackTimer = 0;
   const SWEEP_SECONDS = 9;
-  const frame = (now) => {
+  const frame = () => {
     if (!playing) return;
-    const dt = Math.min(0.1, (now - lastTick) / 1000);
+    const now = performance.now();
+    const dt = Math.min(0.5, (now - lastTick) / 1000);
     lastTick = now;
     let t = Number(slider.value) + dt / SWEEP_SECONDS;
     if (t > 1) t = 0;
     slider.value = String(t);
     setT(t);
-    requestAnimationFrame(frame);
+    playbackTimer = window.setTimeout(frame, 250);
   };
-  playBtn.addEventListener('click', () => {
-    playing = !playing;
+  const setPlaying = (value) => {
+    clearTimeout(playbackTimer);
+    playbackTimer = 0;
+    playing = value;
     playBtn.textContent = playing ? 'pause' : 'play';
     if (playing) {
       lastTick = performance.now();
-      requestAnimationFrame(frame);
+      playbackTimer = window.setTimeout(frame, 250);
     }
+  };
+  playBtn.addEventListener('click', () => setPlaying(!playing));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) setPlaying(false);
   });
 
   setT(Number(slider.value));
-  document.body.dataset.ready = '1';
+  slider.disabled = panels.length === 0;
+  playBtn.disabled = panels.length === 0;
+  document.body.dataset.ready = failed ? 'partial' : '1';
 }
 
 boot().catch((err) => {
@@ -279,4 +347,5 @@ boot().catch((err) => {
   const status = document.getElementById('status');
   status.textContent = `BOOT FAILED: ${err.message}`;
   document.body.dataset.ready = 'error';
+  document.getElementById('grid').setAttribute('aria-busy', 'false');
 });
