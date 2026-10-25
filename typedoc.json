@@ -8,7 +8,7 @@
   "entryPointStrategy": "resolve",
   "out": "docs/api",
   "name": "@topolab/tda-wasm",
-  "readme": "none",
+  "readme": "docs/API-INTRODUCTION.md",
   "includeVersion": true,
   "excludeInternal": true,
   "excludePrivate": true,
