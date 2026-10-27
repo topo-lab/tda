@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="The weighted alpha complex of five points, computed by @topolab/tda-wasm in WebAssembly" />
-    <title>Weighted Alpha Complex · tda-wasm</title>
+    <title>Weighted alpha complex · tda-wasm</title>
     <style>
       :root {
         --bg-primary: #0f172a;
@@ -172,19 +172,19 @@
   <body>
     <div class="container">
       <header>
-        <h1>Weighted Alpha Complex</h1>
+        <h1>Weighted alpha complex</h1>
         <p class="subtitle">@topolab/tda-wasm in a browser page</p>
       </header>
 
       <div class="card">
-        <h2>Computation Results</h2>
+        <h2>Computation results</h2>
         <div class="output-container">
           <pre id="out" class="loading">Initializing WebAssembly module...</pre>
         </div>
       </div>
 
       <div class="card">
-        <h2>About This Demo</h2>
+        <h2>About this demo</h2>
         <p style="color: var(--text-secondary); margin-bottom: 1rem;">
           This page loads <code>@topolab/tda-wasm</code> from <code>../../dist</code> and computes the weighted alpha
           complex of five 3D points with <code>alphaComplex</code>. Filtration values are squared radii; a vertex
@@ -193,15 +193,15 @@
         <div class="info-grid">
           <div class="info-item">
             <h3>Technology</h3>
-            <p>C++ compiled to WebAssembly with Emscripten</p>
+            <p>Rust compiled to WebAssembly</p>
           </div>
           <div class="info-item">
             <h3>Algorithm</h3>
-            <p>Weighted Alpha Complex</p>
+            <p>Weighted alpha complex</p>
           </div>
           <div class="info-item">
             <h3>Dimension</h3>
-            <p>3D (x, y, z + weight)</p>
+            <p>3D points with per-point weights</p>
           </div>
           <div class="info-item">
             <h3>Predicates</h3>
@@ -212,7 +212,7 @@
 
       <footer>
         <p>
-          Built with <a href="https://emscripten.org/" target="_blank" rel="noopener">Emscripten</a>
+          Computed with <code>@topolab/tda-wasm</code>
         </p>
       </footer>
     </div>
