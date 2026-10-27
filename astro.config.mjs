@@ -1,0 +1,95 @@
+// @ts-check
+import fs from "node:fs";
+import path from "node:path";
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import react from "@astrojs/react";
+import tailwindcss from "@tailwindcss/vite";
+import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
+import starlightLinksValidator from "starlight-links-validator";
+import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
+
+/**
+ * The site base: SITE_BASE if set; otherwise /tda/ for a Vercel production build (https://topolab.ai/tda/)
+ * and / everywhere else (dev, local preview, Vercel previews).
+ */
+const BASE = process.env.SITE_BASE ?? (process.env.VERCEL_ENV === "production" ? "/tda/" : "/");
+const PKG = "./node_modules/@topolab/tda-wasm/src";
+
+/** The sidebar: nav.json of the shared content, with the API reference group starlight-typedoc generates. */
+const nav = JSON.parse(fs.readFileSync(path.resolve("src/tda-docs/nav.json"), "utf8"));
+/** @param {any} entry */
+const toSidebar = (entry) =>
+  entry.slug === "api"
+    ? typeDocSidebarGroup
+    : entry.items
+      ? { label: entry.label, items: entry.items.map(toSidebar) }
+      : { label: entry.label, slug: entry.slug };
+
+export default defineConfig({
+  site: "https://topolab.ai",
+  base: BASE,
+  trailingSlash: "always",
+  server: { port: 58911 },
+  markdown: { remarkPlugins: [remarkBaseLinks({ base: BASE })] },
+  integrations: [
+    starlight({
+      title: "tda-wasm",
+      description:
+        "Documentation of @topolab/tda-wasm: filtered complexes, persistent homology, zigzag persistence and exact diagram distances, in Rust compiled to WebAssembly.",
+      favicon: "/favicon.svg",
+      customCss: ["./src/styles/global.css"],
+      components: {
+        SiteTitle: "./src/components/SiteTitle.astro",
+        ThemeProvider: "./src/components/ThemeProvider.astro",
+        ThemeSelect: "./src/components/ThemeSelect.astro",
+        Footer: "./src/components/Footer.astro",
+      },
+      expressiveCode: {
+        themes: ["github-dark-default"],
+        styleOverrides: {
+          borderRadius: "0.25rem",
+          borderColor: "var(--night-line)",
+          codeBackground: "var(--night)",
+          codeFontFamily: "var(--font-mono)",
+          uiFontFamily: "var(--font-mono)",
+          frames: {
+            editorBackground: "var(--night)",
+            terminalBackground: "var(--night)",
+            frameBoxShadowCssValue: "none",
+          },
+        },
+      },
+      plugins: [
+        starlightTypeDoc({
+          entryPoints: [`${PKG}/index.ts`, `${PKG}/ladder.ts`, `${PKG}/experimental.ts`],
+          tsconfig: "./typedoc.tsconfig.json",
+          output: "api",
+          sidebar: { label: "API reference", collapsed: true },
+          typeDoc: {
+            entryFileName: "index",
+            plugin: ["./typedoc-core-module.mjs"],
+            excludeInternal: true,
+            excludePrivate: true,
+            excludeProtected: true,
+            sort: ["source-order"],
+            disableSources: true,
+            useCodeBlocks: true,
+            parametersFormat: "table",
+            interfacePropertiesFormat: "table",
+            typeDeclarationFormat: "table",
+            sanitizeComments: true,
+          },
+        }),
+        starlightLinksValidator({ errorOnLocalLinks: false, errorOnRelativeLinks: false }),
+      ],
+      sidebar: nav.map(toSidebar),
+    }),
+    react(),
+  ],
+  vite: {
+    plugins: [tailwindcss()],
+    resolve: { alias: { "@tda-docs/examples": path.resolve("src/tda-docs/examples") } },
+    optimizeDeps: { exclude: ["@topolab/tda-wasm"] },
+  },
+});

@@ -1,0 +1,87 @@
+---
+/**
+ * Starlight's footer (pagination), then the topolab footer contract: brand mark, tagline, chapter nav,
+ * contact dev@topolab.ai, © year topolab.
+ */
+import Default from "@astrojs/starlight/components/Footer.astro";
+import horizontal from "../brand/topolab-horizontal.svg";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const nav = [
+  { href: `${base}/overview/`, label: "Overview" },
+  { href: `${base}/getting-started/`, label: "Getting started" },
+  { href: `${base}/benchmarks/`, label: "Benchmarks" },
+  { href: `${base}/api/`, label: "API reference" },
+  { href: `${base}/references/`, label: "References and licences" },
+  { href: "https://topolab.ai", label: "topolab.ai" },
+];
+---
+
+<Default />
+<div class="topolab-footer not-content">
+  <div>
+    <img src={horizontal.src} width="765.328" height="206.969" alt="topolab" class="mark" />
+    <p class="tagline">Topological data analysis on WebAssembly.</p>
+    <p class="copy">© {new Date().getFullYear()} topolab</p>
+  </div>
+  <nav aria-label="Footer">
+    {nav.map((item) => (
+      <a href={item.href}>{item.label}</a>
+    ))}
+  </nav>
+  <div class="contact">
+    <span>Contact</span>
+    <a href="mailto:dev@topolab.ai">dev@topolab.ai</a>
+  </div>
+</div>
+
+<style>
+  .topolab-footer {
+    display: grid;
+    gap: 2rem;
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 0.5px solid var(--sl-color-hairline-light);
+    font-size: var(--sl-text-sm);
+  }
+  @media (min-width: 50rem) {
+    .topolab-footer {
+      grid-template-columns: 1.2fr 1fr auto;
+    }
+  }
+  .mark {
+    height: 2.25rem;
+    width: auto;
+  }
+  .tagline {
+    margin-top: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+  .copy {
+    margin-top: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: var(--sl-text-2xs);
+    color: var(--sl-color-gray-3);
+  }
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 0.25rem 1rem;
+  }
+  nav a,
+  .contact a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+  nav a:hover,
+  .contact a:hover {
+    color: var(--kicker);
+  }
+  .contact span {
+    display: block;
+    color: var(--sl-color-gray-3);
+  }
+</style>

@@ -1,0 +1,37 @@
+[
+  { "label": "Overview", "slug": "overview" },
+  { "label": "Getting started", "slug": "getting-started" },
+  {
+    "label": "Guides",
+    "items": [
+      { "label": "Alpha complex", "slug": "guides/alpha-complex" },
+      { "label": "Rips complex", "slug": "guides/rips-complex" },
+      { "label": "Čech and witness", "slug": "guides/cech-and-witness" },
+      { "label": "Cubical complexes", "slug": "guides/cubical-complexes" },
+      { "label": "Ellipsoid complexes", "slug": "guides/ellipsoid-complexes" },
+      { "label": "Wing complex", "slug": "guides/wing-complex" },
+      { "label": "Box filtration", "slug": "guides/box-filtration" },
+      { "label": "k-fold cover", "slug": "guides/k-fold-cover" },
+      { "label": "Coupled alpha (2D)", "slug": "guides/coupled-alpha" },
+      { "label": "Zigzag persistence", "slug": "guides/zigzag-persistence" },
+      { "label": "Commutative ladders", "slug": "guides/commutative-ladders" },
+      { "label": "Diagram distances", "slug": "guides/diagram-distances" },
+      { "label": "Vectorizations", "slug": "guides/vectorizations" },
+      { "label": "Volume-optimal cycles", "slug": "guides/volume-optimal-cycles" },
+      { "label": "Prepared complexes", "slug": "guides/prepared-complexes" }
+    ]
+  },
+  {
+    "label": "Concepts",
+    "items": [
+      { "label": "Filtrations and scales", "slug": "concepts/filtrations-and-scales" },
+      { "label": "Numerical contracts", "slug": "concepts/numerical-contracts" },
+      { "label": "Limits, errors and memory", "slug": "concepts/limits-errors-memory" },
+      { "label": "Threads and workers", "slug": "concepts/threads-and-workers" }
+    ]
+  },
+  { "label": "Benchmarks", "slug": "benchmarks" },
+  { "label": "Migrating from 0.2", "slug": "migrating-from-0-2" },
+  { "label": "API reference", "slug": "api" },
+  { "label": "References and licences", "slug": "references" }
+]

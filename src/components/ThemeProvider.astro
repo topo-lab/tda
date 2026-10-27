@@ -1,0 +1,8 @@
+---
+/** The topolab ground is light only (web-ui: no dark-mode bias), so the theme is fixed to light. */
+---
+
+<script is:inline>
+  document.documentElement.dataset.theme = "light";
+  window.StarlightThemeProvider = { updatePickers() {} };
+</script>

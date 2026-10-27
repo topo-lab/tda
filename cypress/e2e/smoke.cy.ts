@@ -1,0 +1,101 @@
+/// <reference types="cypress" />
+import nav from "../../src/tda-docs/nav.json";
+
+type Entry = { label: string; slug: string } | { label: string; items: { label: string; slug: string }[] };
+const SLUGS = (nav as Entry[]).flatMap((e) => ("items" in e ? e.items : [e])).map((e) => e.slug);
+const href = (slug: string) => `/${slug}/`;
+
+describe("every page renders", () => {
+  it("the splash page", () => {
+    cy.visit("/");
+    cy.get("h1").should("contain.text", "tda-wasm");
+    cy.contains("a", "Get started").click();
+    cy.location("pathname").should("eq", "/getting-started/");
+  });
+
+  for (const slug of SLUGS) {
+    it(slug, () => {
+      cy.visit(href(slug));
+      cy.get("main h1").should("not.be.empty");
+      cy.get("main .sl-markdown-content").children().should("have.length.greaterThan", 0);
+      cy.get("nav.sidebar").should("exist");
+    });
+  }
+
+  it("every URL of the sitemap answers with a page", () => {
+    cy.request("/sitemap-0.xml").then(({ body }) => {
+      const paths = [...(body as string).matchAll(/<loc>https:\/\/topolab\.ai(\/[^<]*)<\/loc>/g)].map(
+        (m) => m[1]!,
+      );
+      expect(paths.length).to.be.greaterThan(160);
+      for (const p of paths)
+        cy.request(p)
+          .its("body")
+          .should("match", /<h1[^>]*>[^<]+<\/h1>/);
+    });
+  });
+
+  it("an unknown path is the 404 page", () => {
+    cy.visit("/no-such-page/", { failOnStatusCode: false });
+    cy.get("h1").should("contain.text", "404");
+  });
+});
+
+describe("search", () => {
+  it("finds the alpha complex", () => {
+    cy.visit("/overview/");
+    cy.get("site-search button[data-open-modal]").click();
+    cy.get(".pagefind-ui__search-input").type("alpha");
+    cy.get(".pagefind-ui__result-link").should("have.length.greaterThan", 2);
+    cy.get(".pagefind-ui__results")
+      .should("contain.text", "alphaPersistence")
+      .and("contain.text", "alphaComplex");
+    cy.get(".pagefind-ui__search-input").type(" complex");
+    // Starlight's Pagefind UI lists five pages; the guide is the sixth hit, after the API pages of
+    // alphaComplex, AlphaComplexOptions, AlphaPersistenceOptions, alphaPersistence and AlphaPersistence.
+    cy.contains("button.pagefind-ui__button", "Load more results").click();
+    cy.contains(".pagefind-ui__result-link", /^Alpha complex$/).click();
+    cy.location("pathname").should("eq", "/guides/alpha-complex/");
+    cy.get("main h1").should("have.text", "Alpha complex");
+  });
+});
+
+describe("the live example", () => {
+  it("loads the WebAssembly module and draws the alpha barcode", () => {
+    cy.visit("/getting-started/");
+    cy.get("[data-testid=alpha-example]").scrollIntoView();
+    cy.contains("button", "Run example").should("be.enabled").click();
+    cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
+    cy.get("[data-testid=alpha-example-pairs]").should(
+      "contain.text",
+      "H1: [0.08784717384113927, 0.7881810729424927)",
+    );
+    cy.get("[data-testid=alpha-example]").should("contain.text", "@topolab/tda-wasm 0.3.0");
+    cy.contains("bettiNumbers(diagram, 0.3)").parent().should("contain.text", "[1, 1, 0, 0]");
+  });
+});
+
+describe("phones (390 px)", () => {
+  beforeEach(() => cy.viewport(390, 844));
+  for (const slug of [
+    "",
+    ...SLUGS.filter((s) => s !== "api"),
+    "api",
+    "api/core/functions/alphapersistence",
+    "api/ladder",
+  ]) {
+    it(`no horizontal overflow on /${slug}`, () => {
+      cy.visit(slug === "" ? "/" : href(slug));
+      cy.document().then((doc) => {
+        expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);
+      });
+    });
+  }
+
+  it("the menu opens on a phone", () => {
+    cy.visit("/guides/rips-complex/");
+    cy.get("button.sl-menu-button").click();
+    cy.get("#starlight__sidebar").contains("a", "Box filtration").click();
+    cy.location("pathname").should("eq", "/guides/box-filtration/");
+  });
+});

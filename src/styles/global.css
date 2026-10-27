@@ -1,0 +1,121 @@
+/*
+ * Starlight on the topolab theme: Tailwind 4 in Starlight's cascade layers (@astrojs/starlight-tailwind),
+ * then web-ui's topolab.css (byte-identical copy), then Starlight's variables mapped onto its tokens.
+ */
+@layer base, starlight, theme, components, utilities;
+@import "@astrojs/starlight-tailwind";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./topolab.css";
+
+:root,
+::backdrop,
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-mono);
+
+  --sl-color-white: var(--night);
+  --sl-color-gray-1: var(--slate-12);
+  --sl-color-gray-2: var(--slate-12);
+  --sl-color-gray-3: var(--slate-11);
+  --sl-color-gray-4: var(--slate-9);
+  --sl-color-gray-5: var(--slate-6);
+  --sl-color-gray-6: var(--slate-3);
+  --sl-color-gray-7: var(--slate-2);
+  --sl-color-black: var(--slate-1);
+
+  --sl-color-accent-low: var(--cyan-3);
+  --sl-color-accent: var(--cyan-11);
+  --sl-color-accent-high: var(--cyan-12);
+
+  --sl-color-text: var(--night);
+  --sl-color-text-accent: var(--cyan-11);
+  --sl-color-bg: var(--slate-1);
+  --sl-color-bg-nav: color-mix(in oklab, var(--slate-1) 80%, transparent);
+  --sl-color-bg-sidebar: var(--slate-1);
+  --sl-color-bg-inline-code: var(--slate-3);
+  --sl-color-hairline-light: var(--slate-6);
+  --sl-color-hairline: var(--slate-5);
+
+  /* Asides on the homology hues. */
+  --sl-color-blue-low: var(--cyan-2);
+  --sl-color-blue: var(--h0);
+  --sl-color-blue-high: var(--cyan-11);
+  --sl-color-purple-low: var(--violet-2);
+  --sl-color-purple: var(--h1);
+  --sl-color-purple-high: var(--violet-11);
+  --sl-color-orange-low: var(--amber-2);
+  --sl-color-orange: var(--amber-9);
+  --sl-color-orange-high: var(--amber-11);
+  --sl-color-red-low: var(--red-2);
+  --sl-color-red: var(--h2);
+  --sl-color-red-high: var(--red-11);
+
+  --sl-text-h1: 2.5rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.2rem;
+  --sl-content-width: 46rem;
+}
+
+/* The ground: two faint homology tints and the 48px drafting grid. */
+body {
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, color-mix(in oklab, var(--h0) 7%, transparent), transparent 70%),
+    radial-gradient(50rem 28rem at -10% 20%, color-mix(in oklab, var(--h1) 5%, transparent), transparent 70%),
+    linear-gradient(to right, color-mix(in oklab, var(--border) 35%, transparent) 0.5px, transparent 0.5px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 35%, transparent) 0.5px, transparent 0.5px);
+  background-size:
+    auto,
+    auto,
+    48px 48px,
+    48px 48px;
+  background-attachment: fixed;
+}
+
+header.header {
+  backdrop-filter: blur(8px);
+  border-bottom: 0.5px solid var(--border);
+}
+/* No social links and no theme picker: drop the divider Starlight draws before them. */
+header .social-icons::after {
+  display: none;
+}
+
+h1,
+.sl-markdown-content :is(h2, h3, h4) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Sidebar group labels as the topolab kicker. */
+.sidebar-content .group-label .large {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--kicker);
+}
+
+.sl-markdown-content a {
+  text-decoration-color: var(--border);
+  text-underline-offset: 4px;
+}
+.sl-markdown-content a:hover {
+  color: var(--h1);
+  text-decoration-color: var(--h1);
+}
+
+.sl-markdown-content table {
+  font-size: 0.9rem;
+}
+.sl-markdown-content th {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}

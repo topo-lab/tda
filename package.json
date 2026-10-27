@@ -1,0 +1,56 @@
+{
+  "name": "tda-docs-starlight",
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "content:sync": "node scripts/sync-content.mjs",
+    "content:check": "node scripts/sync-content.mjs --check",
+    "predev": "npm run content:sync",
+    "dev": "astro dev --port 58911",
+    "prebuild": "npm run content:sync",
+    "build": "astro build",
+    "preview": "astro preview --port 58912",
+    "check": "astro check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "cy:run": "cypress run --e2e",
+    "gate": "npm run content:check && npm run format:check && npm run check && npm run build && npm run cy:run",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.4",
+    "@astrojs/react": "^7.1.1",
+    "@astrojs/starlight": "^0.42.7",
+    "@astrojs/starlight-tailwind": "^5.0.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@radix-ui/colors": "^3.0.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@topolab/tda-wasm": "file:vendor/tda-wasm/tda-wasm.tgz",
+    "astro": "^7.2.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.3",
+    "tailwindcss": "^4.3.3",
+    "unist-util-visit": "^5.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "cypress": "^15.21.1",
+    "prettier": "^3.9.10",
+    "prettier-plugin-astro": "^1.1.2",
+    "starlight-links-validator": "^0.27.0",
+    "starlight-typedoc": "^0.23.1",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typescript": "~6.0.3"
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
