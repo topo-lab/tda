@@ -118,12 +118,15 @@ export function AlphaComplexCanvas({
     // Draw in CSS pixels; the transform maps them onto the backing store.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    const palette = getComputedStyle(canvas);
+    const color = (role: string) => palette.getPropertyValue(`--${role}`).trim();
+
     // Clear canvas
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = color('slate-1');
     ctx.fillRect(0, 0, width, height);
 
     if (points.length === 0) {
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = color('slate-11');
       ctx.font = '16px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Add points to visualize', width / 2, height / 2);
@@ -178,8 +181,8 @@ export function AlphaComplexCanvas({
           // Opacity based on filtration value (normalized)
           const opacity = 1 - (simplex.filtration / layers.maxFiltration) * 0.5;
 
-          ctx.fillStyle = `rgba(59, 130, 246, ${opacity * 0.3})`;
-          ctx.strokeStyle = `rgba(59, 130, 246, ${opacity * 0.5})`;
+          ctx.fillStyle = color('blue-9') + Math.round(opacity * 0.3 * 255).toString(16).padStart(2, '0');
+          ctx.strokeStyle = color('blue-9') + Math.round(opacity * 0.5 * 255).toString(16).padStart(2, '0');
           ctx.lineWidth = 1;
 
           ctx.beginPath();
@@ -203,9 +206,10 @@ export function AlphaComplexCanvas({
 
           // Color based on filtration
           const t = simplex.filtration / layers.maxEdgeFiltration;
-          const r = Math.floor(59 + (139 - 59) * t);
-          const g = Math.floor(130 + (92 - 130) * t);
-          const b = Math.floor(246 + (246 - 246) * t);
+          const from = color('blue-9').slice(1);
+          const to = color('violet-9').slice(1);
+          const channel = (offset: number) => Math.round(parseInt(from.slice(offset, offset + 2), 16) * (1 - t) + parseInt(to.slice(offset, offset + 2), 16) * t);
+          const [r, g, b] = [channel(0), channel(2), channel(4)];
 
           ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
           ctx.lineWidth = 2;
@@ -223,28 +227,19 @@ export function AlphaComplexCanvas({
         .map(s => s.vertices[0]));
       projectedPoints.forEach((p, i) => {
         if (!visibleVertices.has(i)) return;
-        // Draw point shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-        ctx.beginPath();
-        ctx.arc(p.x + 2, p.y + 2, 6 + points[i].weight, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Draw point
-        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 6 + points[i].weight);
-        gradient.addColorStop(0, '#8b5cf6');
-        gradient.addColorStop(1, '#6d28d9');
-        ctx.fillStyle = gradient;
+        // Flat point colour keeps the geometry legible without decorative shading.
+        ctx.fillStyle = color('violet-9');
         ctx.beginPath();
         ctx.arc(p.x, p.y, 6 + points[i].weight, 0, Math.PI * 2);
         ctx.fill();
 
         // Draw outline
-        ctx.strokeStyle = '#a78bfa';
+        ctx.strokeStyle = color('violet-8');
         ctx.lineWidth = 2;
         ctx.stroke();
 
         // Draw label
-        ctx.fillStyle = '#f1f5f9';
+        ctx.fillStyle = color('slate-12');
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(i.toString(), p.x, p.y - 12 - points[i].weight);
@@ -261,21 +256,21 @@ export function AlphaComplexCanvas({
     ctx.lineWidth = 2;
 
     // X axis (red)
-    ctx.strokeStyle = '#ef4444';
+    ctx.strokeStyle = color('red-9');
     ctx.beginPath();
     ctx.moveTo(origin.x, origin.y);
     ctx.lineTo(xAxis.x, xAxis.y);
     ctx.stroke();
 
     // Y axis (green)
-    ctx.strokeStyle = '#22c55e';
+    ctx.strokeStyle = color('green-9');
     ctx.beginPath();
     ctx.moveTo(origin.x, origin.y);
     ctx.lineTo(yAxis.x, yAxis.y);
     ctx.stroke();
 
     // Z axis (blue)
-    ctx.strokeStyle = '#3b82f6';
+    ctx.strokeStyle = color('blue-9');
     ctx.beginPath();
     ctx.moveTo(origin.x, origin.y);
     ctx.lineTo(zAxis.x, zAxis.y);

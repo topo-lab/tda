@@ -106,7 +106,7 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Alpha Complex Visualizer</h1>
+        <h1>Alpha complex visualizer</h1>
         <p className="subtitle">Weighted alpha complexes of 3D points and their persistence diagrams</p>
       </header>
 
@@ -116,7 +116,7 @@ function App() {
             {isLoading && (
               <div className="loading" role="status">
                 <div className="spinner"></div>
-                <p>Loading WASM module...</p>
+                <p>Loading the computation engine…</p>
               </div>
             )}
 
@@ -143,7 +143,7 @@ function App() {
           </div>
 
           <div className="stats-section">
-            <h3>Simplicial Complex</h3>
+            <h3>Simplicial complex</h3>
             <div className="stats-grid">
               <div className="stat-card">
                 <div className="stat-value">{stats.vertices}</div>
@@ -163,7 +163,7 @@ function App() {
               </div>
             </div>
 
-            <h3>Persistent Homology</h3>
+            <h3>Persistent homology</h3>
             <p className="info-text">Interval counts across the whole filtration.</p>
             <div className="stats-grid">
               <div className="stat-card persistence">
@@ -228,7 +228,7 @@ function App() {
           </section>
 
           <section className="control-section">
-            <h3>Display Options</h3>
+            <h3>Display options</h3>
             <label className="checkbox-label">
               <input
                 type="checkbox"
@@ -290,8 +290,8 @@ function App() {
               radii; a vertex enters at minus its weight.
             </p>
             <p className="info-text">
-              <strong>H₀</strong> counts connected components, <strong>H₁</strong> counts loops,
-              and <strong>H₂</strong> counts voids.
+              The Betti numbers <strong>β₀</strong>, <strong>β₁</strong> and <strong>β₂</strong> count
+              connected components, independent loops and cavities at the selected scale.
             </p>
           </section>
         </aside>
