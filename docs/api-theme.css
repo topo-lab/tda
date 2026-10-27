@@ -1,0 +1,168 @@
+/* Official @radix-ui/colors 3.0.0 sRGB scales. Source: https://www.radix-ui.com/colors */
+:root {
+  --dim-toolbar-border-bottom-width: 0.5px;
+  --light-color-background: #fcfcfd;
+  --light-color-background-secondary: #f9f9fb;
+  --light-color-background-active: #e8e8ec;
+  --light-color-background-warning: #fff7c2;
+  --light-color-warning-text: #ab6400;
+  --light-color-accent: #cdced6;
+  --light-color-active-menu-item: #def7f9;
+  --light-color-text: #1c2024;
+  --light-color-contrast-text: #1c2024;
+  --light-color-text-aside: #60646c;
+  --light-color-link: #107d98;
+  --light-color-focus-outline: #3db9cf;
+  --light-color-icon-background: #f9f9fb;
+  --light-color-icon-text: #60646c;
+  --light-color-comment-tag-text: #60646c;
+  --light-color-comment-tag: #f0f0f3;
+  --light-color-document: #1c2024;
+  --light-color-ts-keyword: #0d74ce;
+  --light-color-ts-variable: #0d74ce;
+  --light-color-ts-class: #0d74ce;
+  --light-color-ts-constructor: #0d74ce;
+  --light-color-ts-parameter: #0d74ce;
+  --light-color-ts-project: #6550b9;
+  --light-color-ts-module: #6550b9;
+  --light-color-ts-namespace: #6550b9;
+  --light-color-ts-function: #6550b9;
+  --light-color-ts-method: #6550b9;
+  --light-color-ts-call-signature: #6550b9;
+  --light-color-ts-type-alias: #6550b9;
+  --light-color-ts-reference: #6550b9;
+  --light-color-ts-enum: #ab6400;
+  --light-color-ts-enum-member: #ab6400;
+  --light-color-ts-property: #ab6400;
+  --light-color-ts-index-signature: #ab6400;
+  --light-color-ts-type-parameter: #ab6400;
+  --light-color-ts-interface: #218358;
+  --light-color-ts-accessor: #ce2c31;
+  --light-color-ts-get-signature: #ce2c31;
+  --light-color-ts-set-signature: #ce2c31;
+  --light-color-ts-constructor-signature: #0d74ce;
+  --light-color-alert-note: #0d74ce;
+  --light-color-alert-tip: #218358;
+  --light-color-alert-important: #6550b9;
+  --light-color-alert-warning: #ab6400;
+  --light-color-alert-caution: #ce2c31;
+  --light-hl-0: #1c2024;
+  --light-hl-1: #1c2024;
+  --light-hl-2: #1c2024;
+  --light-hl-3: #1c2024;
+  --light-hl-4: #1c2024;
+  --light-hl-5: #1c2024;
+  --light-hl-6: #1c2024;
+  --light-hl-7: #1c2024;
+  --light-hl-8: #1c2024;
+  --light-hl-9: #1c2024;
+  --light-hl-10: #1c2024;
+  --light-hl-11: #1c2024;
+  --light-hl-12: #1c2024;
+  --light-hl-13: #1c2024;
+  --light-hl-14: #1c2024;
+  --light-hl-15: #1c2024;
+  --light-hl-16: #1c2024;
+  --light-hl-17: #1c2024;
+  --light-hl-18: #1c2024;
+  --light-hl-19: #1c2024;
+  --light-hl-20: #1c2024;
+  --light-hl-21: #1c2024;
+  --light-hl-22: #1c2024;
+  --light-hl-23: #1c2024;
+  --light-hl-24: #1c2024;
+  --light-hl-25: #1c2024;
+  --light-hl-26: #1c2024;
+  --light-hl-27: #1c2024;
+  --light-hl-28: #1c2024;
+  --light-hl-29: #1c2024;
+  --dark-color-background: #111113;
+  --dark-color-background-secondary: #18191b;
+  --dark-color-background-active: #272a2d;
+  --dark-color-background-warning: #302008;
+  --dark-color-warning-text: #ffca16;
+  --dark-color-accent: #43484e;
+  --dark-color-active-menu-item: #082c36;
+  --dark-color-text: #edeef0;
+  --dark-color-contrast-text: #edeef0;
+  --dark-color-text-aside: #b0b4ba;
+  --dark-color-link: #4ccce6;
+  --dark-color-focus-outline: #11809c;
+  --dark-color-icon-background: #18191b;
+  --dark-color-icon-text: #b0b4ba;
+  --dark-color-comment-tag-text: #b0b4ba;
+  --dark-color-comment-tag: #212225;
+  --dark-color-document: #edeef0;
+  --dark-color-ts-keyword: #70b8ff;
+  --dark-color-ts-variable: #70b8ff;
+  --dark-color-ts-class: #70b8ff;
+  --dark-color-ts-constructor: #70b8ff;
+  --dark-color-ts-parameter: #70b8ff;
+  --dark-color-ts-project: #baa7ff;
+  --dark-color-ts-module: #baa7ff;
+  --dark-color-ts-namespace: #baa7ff;
+  --dark-color-ts-function: #baa7ff;
+  --dark-color-ts-method: #baa7ff;
+  --dark-color-ts-call-signature: #baa7ff;
+  --dark-color-ts-type-alias: #baa7ff;
+  --dark-color-ts-reference: #baa7ff;
+  --dark-color-ts-enum: #ffca16;
+  --dark-color-ts-enum-member: #ffca16;
+  --dark-color-ts-property: #ffca16;
+  --dark-color-ts-index-signature: #ffca16;
+  --dark-color-ts-type-parameter: #ffca16;
+  --dark-color-ts-interface: #3dd68c;
+  --dark-color-ts-accessor: #ff9592;
+  --dark-color-ts-get-signature: #ff9592;
+  --dark-color-ts-set-signature: #ff9592;
+  --dark-color-ts-constructor-signature: #70b8ff;
+  --dark-color-alert-note: #70b8ff;
+  --dark-color-alert-tip: #3dd68c;
+  --dark-color-alert-important: #baa7ff;
+  --dark-color-alert-warning: #ffca16;
+  --dark-color-alert-caution: #ff9592;
+  --dark-hl-0: #edeef0;
+  --dark-hl-1: #edeef0;
+  --dark-hl-2: #edeef0;
+  --dark-hl-3: #edeef0;
+  --dark-hl-4: #edeef0;
+  --dark-hl-5: #edeef0;
+  --dark-hl-6: #edeef0;
+  --dark-hl-7: #edeef0;
+  --dark-hl-8: #edeef0;
+  --dark-hl-9: #edeef0;
+  --dark-hl-10: #edeef0;
+  --dark-hl-11: #edeef0;
+  --dark-hl-12: #edeef0;
+  --dark-hl-13: #edeef0;
+  --dark-hl-14: #edeef0;
+  --dark-hl-15: #edeef0;
+  --dark-hl-16: #edeef0;
+  --dark-hl-17: #edeef0;
+  --dark-hl-18: #edeef0;
+  --dark-hl-19: #edeef0;
+  --dark-hl-20: #edeef0;
+  --dark-hl-21: #edeef0;
+  --dark-hl-22: #edeef0;
+  --dark-hl-23: #edeef0;
+  --dark-hl-24: #edeef0;
+  --dark-hl-25: #edeef0;
+  --dark-hl-26: #edeef0;
+  --dark-hl-27: #edeef0;
+  --dark-hl-28: #edeef0;
+  --dark-hl-29: #edeef0;
+}
+html { font-size: 16px; }
+body :where(*) { font-size: inherit; }
+body, button, input, select, textarea, code, pre { font-size: 16px; }
+h1 { font-size: 24px; line-height: 1.25; }
+h2, h3, h4, h5, h6 { font-size: 16px; line-height: 1.5; font-weight: 650; }
+.tsd-page-title h1 { margin-block: 16px; }
+.tsd-signature, .tsd-description, .tsd-comment, .tsd-navigation, .tsd-index-content { font-size: 16px; }
+.tsd-sources, .tsd-tag, footer, .tsd-generator { font-size: 12px; }
+*, *::before, *::after { border-width: 0.5px; }
+pre, code, button, select, input, .tsd-panel, .tsd-tag { border-radius: 4px; box-shadow: none; }
+.tsd-alert { border-left: none; border: 0.5px solid var(--color-accent); padding: 12px; }
+pre { padding: 16px; font-size: 12px; line-height: 1.6; }
+pre code { font-size: 12px; line-height: inherit; }
+.tsd-signature { overflow-wrap: anywhere; }
