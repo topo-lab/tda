@@ -23,5 +23,6 @@
     "notDocumented": false
   },
   "treatWarningsAsErrors": true,
-  "skipErrorChecking": false
+  "skipErrorChecking": false,
+  "customCss": "docs/api-theme.css"
 }
