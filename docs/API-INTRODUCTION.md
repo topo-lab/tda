@@ -24,9 +24,10 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 ```
 
 `pairs[k]` is a flat array `[birth, death, birth, death, …]` for the
-homology of dimension `k`; `Infinity` is a class that never dies. The
-comment after each `console.log` is the value it prints, written as
-JavaScript.
+homology of dimension `k`. A death of `Infinity` means the class is still
+alive at the end of the computed filtration. With a finite cutoff, it may
+die at a larger scale. The comment after each `console.log` is the value
+it prints, written as JavaScript.
 
 ## API reference
 
