@@ -41,6 +41,14 @@ describe("every page renders", () => {
   });
 });
 
+/** Types a query into the open search dialog and checks the first result's link. */
+function firstResult(query: string, href: string) {
+  cy.get(".pagefind-ui__search-input").clear().type(query);
+  cy.get(".pagefind-ui__result-link").should(($links) => {
+    expect($links.first().attr("href"), `first result for "${query}"`).to.eq(href);
+  });
+}
+
 describe("search", () => {
   it("finds the alpha complex", () => {
     cy.visit("/overview/");
@@ -51,12 +59,19 @@ describe("search", () => {
       .should("contain.text", "alphaPersistence")
       .and("contain.text", "alphaComplex");
     cy.get(".pagefind-ui__search-input").type(" complex");
-    // Starlight's Pagefind UI lists five pages; the guide is the sixth hit, after the API pages of
-    // alphaComplex, AlphaComplexOptions, AlphaPersistenceOptions, alphaPersistence and AlphaPersistence.
-    cy.contains("button.pagefind-ui__button", "Load more results").click();
-    cy.contains(".pagefind-ui__result-link", /^Alpha complex$/).click();
+    cy.get(".pagefind-ui__result-link").first().should("have.text", "Alpha complex").click();
     cy.location("pathname").should("eq", "/guides/alpha-complex/");
     cy.get("main h1").should("have.text", "Alpha complex");
+  });
+
+  it("lists the guide first for a concept and the API page first for a symbol", () => {
+    cy.visit("/");
+    cy.get("site-search button[data-open-modal]").click();
+    firstResult("rips complex", "/guides/rips-complex/");
+    firstResult("zigzag persistence", "/guides/zigzag-persistence/");
+    firstResult("cubical complex", "/guides/cubical-complexes/");
+    firstResult("alphaPersistence", "/api/core/functions/alphapersistence/");
+    firstResult("ripsPersistence", "/api/core/functions/ripspersistence/");
   });
 });
 
