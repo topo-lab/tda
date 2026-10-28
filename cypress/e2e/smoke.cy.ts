@@ -68,7 +68,7 @@ describe("the live example", () => {
     cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
     cy.get("[data-testid=alpha-example-pairs]").should(
       "contain.text",
-      "H1: [0.08784717384113927, 0.7881810729424927)",
+      "H1: [0.08786725000000002, 0.7883927373008658)",
     );
     cy.get("[data-testid=alpha-example]").should("contain.text", "@topolab/tda-wasm 0.3.0");
     cy.contains("bettiNumbers(diagram, 0.3)").parent().should("contain.text", "[1, 1, 0, 0]");
@@ -125,6 +125,15 @@ describe("phones (390 px)", () => {
       });
     });
   }
+
+  it("the table of which function to call fits the phone", () => {
+    cy.visit("/getting-started/");
+    cy.contains("table", "cechPersistence").then(($table) => {
+      expect($table[0]!.scrollWidth, "table scrollWidth").to.be.at.most($table[0]!.clientWidth);
+      expect($table.find("th")).to.have.length(2);
+    });
+    cy.contains("p", "For the Čech diagram, cechPersistence is the one call.").should("exist");
+  });
 
   it("the menu opens on a phone", () => {
     cy.visit("/guides/rips-complex/");

@@ -8,13 +8,29 @@ import "./alpha-example.css";
  * `@topolab/tda-wasm` from the site that renders it. No colour literal: theme variables only.
  */
 
-/** The input of the printed example: twelve points around the unit circle, in the plane z = 0. */
+/**
+ * The input of the printed example: twelve points around the unit circle at angles 30i degrees, radii
+ * 1 + 0.15 sin(3i), in the plane z = 0, to three decimals. Literals, not Math.sin and Math.cos at run
+ * time: those can differ in the last bit between JavaScript engines, and so would the printed H1 death.
+ */
+export const EXAMPLE_ROWS: readonly (readonly number[])[] = [
+  [1, 0, 0],
+  [0.884, 0.511, 0],
+  [0.479, 0.83, 0],
+  [0, 1.062, 0],
+  [-0.46, 0.796, 0],
+  [-0.951, 0.549, 0],
+  [-0.887, 0, 0],
+  [-0.975, -0.563, 0],
+  [-0.432, -0.748, 0],
+  [0, -1.143, 0],
+  [0.426, -0.738, 0],
+  [0.996, -0.575, 0],
+];
+
+/** The input of the printed example, as fresh rows. */
 export function exampleRows(): number[][] {
-  return Array.from({ length: 12 }, (_, i) => {
-    const t = (2 * Math.PI * i) / 12;
-    const r = 1 + 0.15 * Math.sin(3 * i);
-    return [r * Math.cos(t), r * Math.sin(t), 0];
-  });
+  return EXAMPLE_ROWS.map((row) => [...row]);
 }
 
 type Bar = { dim: number; birth: number; death: number };

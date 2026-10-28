@@ -108,17 +108,18 @@ import { load, pointCloud, alphaPersistence } from '@topolab/tda-wasm';
 
 await load();
 
-// Twelve points around the unit circle, radii 1 + 0.15 sin(3i), in the plane z = 0.
+// Twelve points around the unit circle at angles 30i degrees, radii 1 + 0.15 sin(3i), in the
+// plane z = 0, to three decimals: literals, so every browser computes from the same numbers.
 // Alpha takes points in three dimensions; an exactly planar cloud is built at its affine rank, 2.
-const rows = Array.from({ length: 12 }, (_, i) => {
-  const t = (2 * Math.PI * i) / 12;
-  const r = 1 + 0.15 * Math.sin(3 * i);
-  return [r * Math.cos(t), r * Math.sin(t), 0];
-});
+const rows = [
+  [1, 0, 0], [0.884, 0.511, 0], [0.479, 0.83, 0], [0, 1.062, 0],
+  [-0.46, 0.796, 0], [-0.951, 0.549, 0], [-0.887, 0, 0], [-0.975, -0.563, 0],
+  [-0.432, -0.748, 0], [0, -1.143, 0], [0.426, -0.738, 0], [0.996, -0.575, 0]
+];
 const diagram = alphaPersistence(pointCloud(rows));
 
 console.log(diagram.scale);                // 'squaredRadius'
-console.log(Array.from(diagram.pairs[1])); // [0.08784717384113927, 0.7881810729424927]
+console.log(Array.from(diagram.pairs[1])); // [0.08786725000000002, 0.7883927373008658]
 ```
 
 <AlphaExample client:visible />
@@ -127,15 +128,17 @@ In H0, eleven components are born at the vertices (value `-0`, a vertex of the u
 
 ## Which function do I call?
 
-| You have | Call | Notes |
-|---|---|---|
-| points, and want the Rips diagram | `ripsPersistence` | `maxDim`, `maxEdgeLength`, `coeff` |
-| points in 3D (a planar cloud with z = 0), and want the alpha diagram | `alphaPersistence` | unweighted or weighted |
-| points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
-| an image or a volume | `cubicalPersistence` | `{ values, shape }`, NumPy axis order |
-| a complex you built or got from a `…Complex` function | `persistence` | |
-| two diagrams | `diagramBottleneck`, `diagramWasserstein` | exact, with the matching |
-| a diagram, and a vector for a model | `bettiCurve`, `persistenceLandscape`, `persistenceImage` | |
+| You have | Call |
+|---|---|
+| points, and want the Rips diagram | `ripsPersistence`, with `maxDim`, `maxEdgeLength`, `coeff` |
+| points in 3D (a planar cloud with z = 0), and want the alpha diagram | `alphaPersistence`, unweighted or weighted |
+| points, and want the **Čech** diagram | **`cechPersistence`**, with `maxRadius` (see below) |
+| an image or a volume | `cubicalPersistence`, with `{ values, shape }` in NumPy axis order |
+| a complex you built or got from a `…Complex` function | `persistence` |
+| two diagrams | `diagramBottleneck`, `diagramWasserstein`: exact, with the matching |
+| a diagram, and a vector for a model | `bettiCurve`, `persistenceLandscape`, `persistenceImage` |
+
+For the Čech diagram, `cechPersistence` is the one call. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially.
 
 ## A complex, step by step
 
