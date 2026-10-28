@@ -77,7 +77,7 @@ export default defineConfig({
           sidebar: { label: "API reference", collapsed: true },
           typeDoc: {
             entryFileName: "index",
-            plugin: ["./typedoc-core-module.mjs"],
+            plugin: ["./typedoc-core-module.mjs", "./typedoc-union-cells.mjs"],
             excludeInternal: true,
             excludePrivate: true,
             excludeProtected: true,

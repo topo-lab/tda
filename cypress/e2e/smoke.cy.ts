@@ -164,6 +164,14 @@ describe("the API reference", () => {
       });
     });
   }
+
+  it("writes a union in a table cell without a bar before its first member", () => {
+    cy.visit("/api/core/functions/ripscomplex/");
+    cy.contains(".sl-markdown-content td", "PointCloud")
+      .invoke("text")
+      .should("match", /^PointCloud \| DistanceMatrix$/);
+    cy.get(".sl-markdown-content td").each(($td) => expect($td.text().trim()).not.to.match(/^\|/));
+  });
 });
 
 describe("phones (390 px)", () => {
