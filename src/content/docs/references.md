@@ -7,7 +7,7 @@ description: The papers each method of @topolab/tda-wasm follows, the software i
 
 Every function of the package is this package's own Rust, compiled to WebAssembly. Where a method follows a published paper, the paper is listed below with what it is used for. Where code derives from another implementation, the entry says so; the licence and notice of that code are summarised under [Third-party notices](#third-party-notices). Citations for the research belong to the papers, not to this package.
 
-Some entries give only surnames or an arXiv identifier: the package's own sources give no more, and nothing has been added from outside them.
+Some entries give only surnames and an arXiv identifier.
 
 ## Papers the methods follow
 
@@ -35,12 +35,6 @@ U. Bauer and H. Edelsbrunner (2017). *The Morse theory of Čech and Delaunay com
 
 Used for: the [Delaunay–Čech complex](/guides/cech-and-witness/) (`delaunayCechComplex`) and `cechPersistence` for points in dimension 1 to 3, for its theorem only: the Čech, Delaunay–Čech and alpha filtrations of a finite point set in general position have homotopy-equivalent sublevel sets, compatibly with the inclusions, so their persistence diagrams are the same. The construction is this package's own.
 
-### Biswas et al.
-
-R. Biswas, S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
-
-Used for: the [coupled alpha complex](/guides/coupled-alpha/), for its theorems only (Lemmas 3.4–3.5, Theorem 3.8: the nerve and homotopy statements for the subcomplex and complex inclusions). No construction from this paper is implemented, and no code of its authors' package is included.
-
 ### Boissonnat, Guibas and Oudot 2009
 
 J.-D. Boissonnat, L. J. Guibas and S. Y. Oudot (2009). *Manifold reconstruction in arbitrary dimensions using witness complexes*. Discrete & Computational Geometry 42.
@@ -58,6 +52,12 @@ Used for: the Rips-type [ellipsoid complex](/guides/ellipsoid-complexes/) (`elli
 C. Chen and M. Kerber (2011). *Persistent homology computation with a twist*. 27th European Workshop on Computational Geometry (EuroCG 2011), pp. 197–200.
 
 Used for: the homology reduction of the Rust reducer (persistence of explicit complexes, of every builder's complex and of cubical grids of 1 axis or of 4 and more axes).
+
+### Cultrera di Montesano et al.
+
+S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
+
+Used for: the [coupled alpha complex](/guides/coupled-alpha/), for its theorems only (Lemmas 3.4–3.5, Theorem 3.8: the nerve and homotopy statements for the subcomplex and complex inclusions). No construction from this paper is implemented, and no code of its authors' package is included.
 
 ### de Silva and Carlsson 2004
 
@@ -137,9 +137,9 @@ M. Kerber, D. Morozov and A. Nigmetov (2017). *Geometry Helps to Compare Persist
 
 Used for: the [bottleneck distance](/guides/diagram-distances/) (`diagramBottleneck`): the search over candidate values with augmenting paths over a k-d tree follows its §3 (and Efrat, Itai and Katz 2001). The code is that of `@topolab/ot-wasm`'s core, so both packages give the same values. Hera's code is not included (it was vendored until 2026-10-05).
 
-### Le Breton
+### Le Breton, Szustakowski and Piraud
 
-Le Breton. *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables*. [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
+T. Le Breton, K. Szustakowski and M. Piraud. *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables*. [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
 
 Used for: [cubical persistence](/guides/cubical-complexes/) of 2D images with the V-construction, following the primal and planar-dual union-find of §§3.1 and 4.1; the same union-find with Alexander duality is applied to the T-construction and to 3D volumes. The authors' source code and lookup tables are not used.
 

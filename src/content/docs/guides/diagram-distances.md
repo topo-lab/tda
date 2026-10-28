@@ -8,7 +8,7 @@ description: The exact bottleneck and Wasserstein distances between two persiste
 `diagramBottleneck(D, E)` and `diagramWasserstein(D, E, { order, internalP })` compare the pairs of one homology dimension, each a flat `[birth, death, …]` array (`A.pairs[k]` of a diagram), and return `{ distance, matching }`. Both are exact.
 
 - **Bottleneck**: the exact bottleneck distance with the L∞ ground metric, with an optimal matching. The search follows §3 of [Kerber, Morozov and Nigmetov 2017](/references/#kerber-morozov-and-nigmetov-2017) (candidate values, augmenting paths over a k-d tree).
-- **Wasserstein**: the exact Wasserstein distance of order `order`, solved as a transport problem with the diagonal as one extra node on each side, by network simplex (the pivot derived from [LEMON](/references/#lemon)). The result is the rooted q-distance, not its q-th power.
+- **Wasserstein**: the exact Wasserstein distance of order q = `order`, solved as a transport problem with the diagonal as one extra node on each side, by network simplex (the pivot derived from [LEMON](/references/#lemon)). The result is the rooted q-distance, not its q-th power.
 
 Both run the code of `@topolab/ot-wasm`'s diagram distances, copied verbatim, with its signatures, checks and messages: the two packages return the same values.
 

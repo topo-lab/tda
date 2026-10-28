@@ -120,7 +120,7 @@ Essential assignments other than ξss (ξcc, ξtot, boundary caps) and partial i
 
 ## Speed
 
-Measured 2026-10-04, Apple silicon, Node 24, WebAssembly, median of 3, H_1 over GF(2), every other point kept, on Rips thinning ladders (ℓ is the largest edge length). An in-repository measurement, not part of the reviewed [benchmarks](/benchmarks/).
+Measured 2026-10-04, Apple silicon, Node 24, WebAssembly, median of 3, H1 over GF(2), every other point kept, on Rips thinning ladders (ℓ is the largest edge length). An in-repository measurement, not part of the reviewed [benchmarks](/benchmarks/).
 
 | Cloud | Simplices | CL(4) | CL(8) | CL(16) | CL(4) decomposition |
 |---|---:|---:|---:|---:|---:|

@@ -22,6 +22,11 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Package and function names keep their case. */
+.tda-ex__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
 .tda-ex__body {
   padding: 1rem;
 }
@@ -116,6 +121,12 @@
   fill: var(--muted-foreground);
   font-family: var(--font-mono);
   font-size: 10px;
+}
+/* The barcode is drawn 560 units wide; on a phone it is scaled to about half, so the labels are set larger. */
+@media (max-width: 640px) {
+  .tda-ex__axis {
+    font-size: 16px;
+  }
 }
 .tda-ex__slider {
   display: grid;

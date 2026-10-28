@@ -46,6 +46,18 @@ export function fmt(x: number): string {
   return Number(x.toPrecision(5)).toString();
 }
 
+/** Axis ticks at round values (1, 2 or 5 times a power of ten), from 0 up to `max`. */
+export function niceTicks(max: number, count = 4): number[] {
+  if (!(max > 0) || !Number.isFinite(max)) return [0];
+  const raw = max / count;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const r = raw / power;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * power;
+  const ticks: number[] = [];
+  for (let i = 0; i * step <= max * (1 + 1e-9); i++) ticks.push(Number((i * step).toPrecision(12)));
+  return ticks;
+}
+
 const W = 320;
 const PAD = 16;
 
@@ -74,7 +86,7 @@ function Barcode({ bars, t, tMax }: { bars: Bar[]; t: number; tMax: number }) {
   const left = 34;
   const right = width - 14;
   const sx = (v: number) => left + (Math.min(v, tMax) / tMax) * (right - left);
-  const ticks = [0, tMax / 4, tMax / 2, (3 * tMax) / 4, tMax];
+  const ticks = niceTicks(tMax);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="tda-ex__barcode" role="img" aria-label="Barcode of the alpha filtration, squared radius on the horizontal axis">
       {bars.map((bar, i) => {
@@ -161,8 +173,10 @@ export function AlphaExample() {
   return (
     <div className="tda-ex not-content" data-testid="alpha-example">
       <div className="tda-ex__bar-top">
-        <span>live · alphaPersistence</span>
-        <span>{result ? `@topolab/tda-wasm ${result.version}` : "@topolab/tda-wasm"}</span>
+        <span>
+          live · <span className="tda-ex__id">alphaPersistence</span>
+        </span>
+        <span className="tda-ex__id">{result ? `@topolab/tda-wasm ${result.version}` : "@topolab/tda-wasm"}</span>
       </div>
       <div className="tda-ex__body">
         <div className="tda-ex__actions">

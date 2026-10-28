@@ -24,7 +24,7 @@ The complexes, persistence engines, diagram distances and representations are th
 | Coupled alpha complex (2D) | `coupledAlphaComplex` | Experimental | [Coupled alpha (2D)](/guides/coupled-alpha/) |
 | Persistent homology of any explicit complex | `persistence` | Stable | [Filtrations and scales](/concepts/filtrations-and-scales/) |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable | [Zigzag persistence](/guides/zigzag-persistence/) |
-| Commutative ladders CL(n), n ≤ 4 | `@topolab/tda-wasm/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
+| Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda-wasm/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable | [Diagram distances](/guides/diagram-distances/) |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental | [Vectorizations](/guides/vectorizations/) |
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental | [Volume-optimal cycles](/guides/volume-optimal-cycles/) |
@@ -50,7 +50,7 @@ No other file of the package's `dist/` is exported. `tda.wasm` is about 1.6 MB (
 | | Needs | Tested |
 |---|---|---|
 | Node.js | 22 or later | 22 and 24 |
-| Browsers | WebAssembly SIMD, bulk memory and reference types: Chrome 91, Firefox 89, Safari 16.4 or later by the feature list | current Chrome, Edge, Firefox and WebKit (Playwright), macOS Safari and Safari in the iOS 27.1 Simulator, direct and bundled by Vite, esbuild and webpack |
+| Browsers | WebAssembly SIMD, bulk memory and reference types: Chrome 96, Firefox 89, Safari 16.4 or later by the feature list | current Chrome, Edge, Firefox and WebKit (Playwright), macOS Safari and Safari in the iOS 27.1 Simulator, direct and bundled by Vite, esbuild and webpack |
 | Operating systems | none beyond the above | macOS (arm64) and a Linux container; **not** Windows, native Linux x86-64, Android or a physical iPhone or iPad |
 
 The minimum browser versions come from the WebAssembly features the module uses, not from running those versions. Every test ran on one Apple M2 Ultra; [Numerical contracts](/concepts/numerical-contracts/#platforms-the-contracts-were-tested-on) lists what was and was not tested. The module does not need WebAssembly exceptions. Rosetta for Linux (Docker Desktop's linux/amd64 containers on Apple silicon) mis-executes two x86-64 patterns V8 emits for f64x2 lane reads; the module avoids both. The module declares a 4 GiB maximum memory, which a browser or device may not supply; see [Limits, errors and memory](/concepts/limits-errors-memory/).

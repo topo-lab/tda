@@ -18,7 +18,7 @@ The minimizer is among them, so the smallest feasible value is the birth. Faces 
 Two properties make the complex useful:
 
 - The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding (closed Voronoi cells). Restricting the alpha complex of the whole cloud to the survivors does not give these values.
-- The whole complex has, at every radius, the homotopy type of the union of all the balls, and the inclusion of the colour-0 subcomplex models the inclusion of the survivors' union into it. The compatible nerve and homotopy statements are Lemmas 3.4–3.5 and Theorem 3.8 of [Biswas et al.](/references/#biswas-et-al) (Chromatic Alpha Complexes).
+- The whole complex has, at every radius, the homotopy type of the union of all the balls, and the inclusion of the colour-0 subcomplex models the inclusion of the survivors' union into it. The compatible nerve and homotopy statements are Lemmas 3.4–3.5 and Theorem 3.8 of [Cultrera di Montesano et al.](/references/#cultrera-di-montesano-et-al) (Chromatic Alpha Complexes).
 
 There is no `coupledAlphaPersistence`: the whole complex has the diagram of the planar alpha complex of all the points, and its use is the inclusion of the survivors' subcomplex, which `persistence` of either complex does not give. The function emits the complex; the maps come from persistence of the two subcomplexes, or from the [commutative-ladder engine](/guides/commutative-ladders/).
 

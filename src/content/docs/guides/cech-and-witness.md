@@ -34,11 +34,11 @@ console.log(full.filtrations.length, dc.filtrations.length); // 92, 27
 console.log(Array.from(persistence(full).pairs[1])); // [0.3826834323650899, 1]
 ```
 
-The H1 pair is half the Rips pair of the same points (`2 sin(π/8)` and `2 sin(3π/8)` on the edge-length scale; see the [Rips guide](/guides/rips-complex/)): `sin(π/8)` is half a side, and 1 is the radius of the circle the points lie on.
+The H1 birth is half the Rips birth of the same points (`2 sin(π/8)` on the edge-length scale; see the [Rips guide](/guides/rips-complex/)): an edge enters at half its length, and `sin(π/8)` is half a side. The death is not half the Rips death (`2 sin(3π/8)`, half of it 0.924…): the loop is filled at 1, the radius of the circle the points lie on, when the balls first cover its centre.
 
 ### Values and ties
 
-These points lie on one circle up to rounding: every triangle's exact radius rounds to 1, and both complexes value those triangles at 1. A value is within 2^-44 of its exact radius, and within an ulp of it in the common case ([Numerical contracts](/concepts/numerical-contracts/)). On input in general position the two diagrams agree bit for bit below `maxSimplexDim`; on input whose ties are not exact in double precision (grids at 0.1 spacing, points on a circle) they agree to within a few ulps.
+These points lie on one circle up to rounding: every triangle that is not obtuse has exact radius 1, its circumradius, and both complexes value those triangles at 1; an obtuse triangle takes half its longest side. A value is within 2^-44 of its exact radius, and within an ulp of it in the common case ([Numerical contracts](/concepts/numerical-contracts/)). On input in general position the two diagrams agree bit for bit below `maxSimplexDim`; on input whose ties are not exact in double precision (grids at 0.1 spacing, points on a circle) they agree to within a few ulps.
 
 Where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface; the full Čech builder then raises such a coface to its faces' values (a face is never lowered), so its output is a filtration `persistence` accepts.
 
