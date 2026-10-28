@@ -124,6 +124,48 @@ describe("the sidebar", () => {
   });
 });
 
+/** Indices of the characters of `el`'s text that start a new line box. */
+function lineStarts(el: HTMLElement): number[] {
+  const starts: number[] = [];
+  const range = document.createRange();
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let index = 0;
+  let lastTop: number | null = null;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let i = 0; i < (node as Text).length; i++, index++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const rect = range.getClientRects()[0];
+      if (!rect) continue;
+      if (lastTop !== null && rect.top > lastTop + 2) starts.push(index);
+      lastTop = rect.top;
+    }
+  }
+  return starts;
+}
+
+describe("the API reference", () => {
+  for (const width of [1440, 320]) {
+    it(`breaks long names in the sidebar only between their words at ${width}px`, () => {
+      cy.viewport(width, 800);
+      cy.visit("/api/core/interfaces/coupledalphacomplexoptions/");
+      if (width < 800) cy.get("button.sl-menu-button").click();
+      cy.get('#starlight__sidebar a[href$="/coupledalphacomplexoptions/"] > span').should(
+        "have.html",
+        "Coupled<wbr>Alpha<wbr>Complex<wbr>Options",
+      );
+      cy.get('#starlight__sidebar a[href*="/api/"] > span').each(($span) => {
+        const span = $span[0]!;
+        const text = span.textContent ?? "";
+        for (const i of lineStarts(span))
+          expect(/[a-z0-9]/.test(text[i - 1]!) && /[A-Z]/.test(text[i]!), `${text} wraps at ${i}`).to.eq(
+            true,
+          );
+      });
+    });
+  }
+});
+
 describe("phones (390 px)", () => {
   beforeEach(() => cy.viewport(390, 844));
   for (const slug of [
