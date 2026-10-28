@@ -41,6 +41,7 @@ export default defineConfig({
       customCss: ["./src/styles/global.css"],
       components: {
         Head: "./src/components/Head.astro",
+        Sidebar: "./src/components/Sidebar.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
         ThemeProvider: "./src/components/ThemeProvider.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
