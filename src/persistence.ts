@@ -14,7 +14,7 @@ import {
   num,
   oneOf,
   options,
-  points
+  points as checkPoints
 } from './check.js';
 import type { PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
@@ -335,18 +335,18 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
  * cocycles are refused (an `Error`) and cycles are computed on the collapsed
  * filtration instead (still cycles of the Rips complex, of the same bars).
  */
-export function ripsPersistence(points_: PointCloud | DistanceMatrix, opts?: RipsPersistenceOptions): RipsPersistence {
+export function ripsPersistence(points: PointCloud | DistanceMatrix, opts?: RipsPersistenceOptions): RipsPersistence {
   module();
   const o = options<RipsPersistenceOptions>(opts, 'opts');
-  const matrix = isMatrix(points_, 'points');
-  const n = matrix ? distanceMatrix(points_, 'points') : points(points_, 'points');
+  const matrix = isMatrix(points, 'points');
+  const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points');
   const maxDim = o.maxDim === undefined ? 1 : int(o.maxDim, 'maxDim', 0, 9);
   const maxEdgeLength = o.maxEdgeLength === undefined ? Infinity : nonNegative(o.maxEdgeLength, 'maxEdgeLength');
   const coeff = checkCoeff(o.coeff);
   const request = representativeRequest(o.representatives, maxDim);
   const minPersistence = checkMinPersistence(o.minPersistence);
   return call((m) => {
-    const head = matrix ? [(points_ as DistanceMatrix).distances, n] : [(points_ as PointCloud).coords, (points_ as PointCloud).d];
+    const head = matrix ? [(points as DistanceMatrix).distances, n] : [(points as PointCloud).coords, (points as PointCloud).d];
     if (request === null) {
       const flat: Float64Array = matrix
         ? m.ripsPersistenceFromDistanceMatrixFlat(...head, maxDim, maxEdgeLength, coeff)

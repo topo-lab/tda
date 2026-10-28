@@ -1773,10 +1773,10 @@ A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices,
 
 Each returns a filtered complex as typed arrays with the scale its values measure (`Complex`), simplices in the documented order: value, then dimension, then lexicographic on the increasing vertex lists, each simplex listing its vertices in increasing order. Read the scale before comparing values across builders.
 
-##### `ripsComplex(points_, opts)`
+##### `ripsComplex(points, opts)`
 
 ```typescript
-ripsComplex(points_: PointCloud | DistanceMatrix, opts: RipsComplexOptions): Complex
+ripsComplex(points: PointCloud | DistanceMatrix, opts: RipsComplexOptions): Complex
 ```
 
 The Vietoris–Rips complex of a point cloud or of a distance matrix: every point a vertex at 0, every pair at distance `<= maxEdgeLength` an edge at that distance, every clique of up to `maxSimplexDim + 1` points a simplex at its longest edge. Built by the Rust core (clique enumeration over a sorted neighbour graph); distances in double precision in GUDHI's order, so the values are GUDHI's `Rips_complex`'s, bit for bit. A distance matrix is read in its strict lower triangle, as GUDHI reads it; its entries must not be NaN or negative (`Infinity` is an absent edge). Complexes above 2^25 simplices are refused (an `Error`). Values on the `'edgeLength'` scale.
@@ -1788,10 +1788,10 @@ Options (`RipsComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Emission order**
 
-##### `cechComplex(points_, opts)`
+##### `cechComplex(points, opts)`
 
 ```typescript
-cechComplex(points_: PointCloud, opts: CechComplexOptions): Complex
+cechComplex(points: PointCloud, opts: CechComplexOptions): Complex
 ```
 
 The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered; WASM_HONESTY.md, row "Čech: filtration monotonicity").
@@ -1803,10 +1803,10 @@ Options (`CechComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**
 
-##### `delaunayCechComplex(points_, opts)`
+##### `delaunayCechComplex(points, opts)`
 
 ```typescript
-delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex
+delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex
 ```
 
 The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram is the Čech complex's, from a far smaller complex. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
@@ -1819,10 +1819,10 @@ Options (`DelaunayCechComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**
 
-##### `alphaComplex(points_, opts?)`
+##### `alphaComplex(points, opts?)`
 
 ```typescript
-alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex
+alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex
 ```
 
 The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), a vertex at minus its weight. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
@@ -1835,10 +1835,10 @@ Options (`AlphaComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**, **Geometry provenance**
 
-##### `coupledAlphaComplex(points_, opts)`
+##### `coupledAlphaComplex(points, opts)`
 
 ```typescript
-coupledAlphaComplex(points_: PointCloud, opts: CoupledAlphaComplexOptions): Complex
+coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex
 ```
 
 The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells; Reani and Bobrowski, "A Coupled Alpha Complex", Definition 3.1). A simplex is born at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding, and the whole complex has, at every radius, the homotopy type of the union of all the balls, so the two rows of a commutative ladder come from one call (see docs/COUPLED_ALPHA_2D.md). Vertex ids are input indices, coincident points included. No flag completion and no perturbation.
@@ -1855,10 +1855,10 @@ Options (`CoupledAlphaComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Coupled alpha**
 
-##### `witnessComplex(points_, opts)`
+##### `witnessComplex(points, opts)`
 
 ```typescript
-witnessComplex(points_: PointCloud, opts: WitnessComplexOptions): Complex
+witnessComplex(points: PointCloud, opts: WitnessComplexOptions): Complex
 ```
 
 The Euclidean (relaxed weak) witness complex of a point cloud (de Silva and Carlsson 2004, relaxed as by Boissonnat, Guibas and Oudot 2009, on squared distances): a set of landmarks is a simplex at the smallest `a <= maxSquaredRelaxation` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'squaredRelaxation'`). Landmarks are chosen by deterministic farthest-point sampling; vertex ids index the landmarks in selection order, not the input points. The strong witness complex is not implemented.
@@ -1871,10 +1871,10 @@ Options (`WitnessComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Witness**
 
-##### `kFoldCoverComplex(points_, opts)`
+##### `kFoldCoverComplex(points, opts)`
 
 ```typescript
-kFoldCoverComplex(points_: PointCloud, opts: KFoldCoverComplexOptions): KFoldCoverComplex
+kFoldCoverComplex(points: PointCloud, opts: KFoldCoverComplexOptions): KFoldCoverComplex
 ```
 
 The k-fold cover complex of unweighted points in three dimensions: the order-k Delaunay mosaic filtered by the squared radius function (scale `'squaredRadius'`), the exact nerve of the k-fold cover, so its persistence is the k-fold cover's (Edelsbrunner and Osang, "The Multi-cover Persistence of Euclidean Balls", SoCG 2018). `k = 1` is the alpha complex. The input must be genuinely three-dimensional and must not repeat a point; exactly cospherical input that makes two order-k sites coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic is a pure function of the input.
@@ -1887,10 +1887,10 @@ Options (`KFoldCoverComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **k-fold cover degeneracy**, **k-fold cover: what it refuses**
 
-##### `ellipsoidRipsComplex(points_, opts)`
+##### `ellipsoidRipsComplex(points, opts)`
 
 ```typescript
-ellipsoidRipsComplex(points_: PointCloud, opts: EllipsoidRipsComplexOptions): Complex
+ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex
 ```
 
 The Rips-type ellipsoid complex of points in two or three dimensions (arXiv:2408.11450, Canova, Kališnik, Moser, Rieck, Žegarac): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. A flag complex, as the paper builds it (Definition 2.2), not a nerve. Values are twice the birth radius, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex`.
@@ -1904,10 +1904,10 @@ Options (`EllipsoidRipsComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ellipsoid solver**, **q = 1 equals Rips**
 
-##### `ellipsoidCechComplex(points_, opts)`
+##### `ellipsoidCechComplex(points, opts)`
 
 ```typescript
-ellipsoidCechComplex(points_: PointCloud, opts: EllipsoidCechComplexOptions): Complex
+ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex
 ```
 
 The ellipsoidal Čech complex, a nerve (arXiv:2606.01548, Giunti, Hill, Ye): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex born no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`.
@@ -1921,10 +1921,10 @@ Options (`EllipsoidCechComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Ellipsoidal Čech solver**, **Ellipsoidal Čech: filtration monotonicity**
 
-##### `wingComplex(points_, opts)`
+##### `wingComplex(points, opts)`
 
 ```typescript
-wingComplex(points_: PointCloud, opts: WingComplexOptions): Complex
+wingComplex(points: PointCloud, opts: WingComplexOptions): Complex
 ```
 
 The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve), written from Weng and Zhao, AIMS Mathematics 11(1):785–809, 2026 (no reference implementation is available). Pair births are analytic; the 1-skeleton is expanded to a flag complex by the Rust core. Values on the wing scale ε (`'epsilon'`).
@@ -1939,10 +1939,10 @@ Options (`WingComplexOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
-##### `boxFiltration(points_, opts)`
+##### `boxFiltration(points, opts)`
 
 ```typescript
-boxFiltration(points_: PointCloud, opts: BoxFiltrationOptions): BoxFiltration
+boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration
 ```
 
 The box filtration of points in two or three dimensions, a nerve (Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). Simplices are born when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
@@ -1971,10 +1971,10 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical
 
 #### Shapes for drawing (`@topolab/tda-wasm`)
 
-##### `ellipsoids(points_, opts)`
+##### `ellipsoids(points, opts)`
 
 ```typescript
-ellipsoids(points_: PointCloud, opts: EllipsoidOptions): EllipsoidGeometry[]
+ellipsoids(points: PointCloud, opts: EllipsoidOptions): EllipsoidGeometry[]
 ```
 
 The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them.
@@ -1986,10 +1986,10 @@ Options (`EllipsoidOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ellipsoid oracles**
 
-##### `wings(points_, opts)`
+##### `wings(points, opts)`
 
 ```typescript
-wings(points_: PointCloud, opts: WingOptions): WingGeometry[]
+wings(points: PointCloud, opts: WingOptions): WingGeometry[]
 ```
 
 The wings `wingComplex` builds, for renderers that draw them.
@@ -2025,10 +2025,10 @@ Options (`PersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
 
-##### `ripsPersistence(points_, opts?)`
+##### `ripsPersistence(points, opts?)`
 
 ```typescript
-ripsPersistence(points_: PointCloud | DistanceMatrix, opts?: RipsPersistenceOptions): RipsPersistence
+ripsPersistence(points: PointCloud | DistanceMatrix, opts?: RipsPersistenceOptions): RipsPersistence
 ```
 
 The Vietoris–Rips persistence diagram of a point cloud or of a distance matrix, H₀ up to dimension `maxDim`, by the Rust core without building the complex (persistent cohomology with clearing, implicit coboundaries and apparent pairs, after Bauer's Ripser; an edge collapse before H₂ and up). Distances are computed in double precision in GUDHI's order, so the diagram is GUDHI's, value for value, on dimensions 0 to `maxDim`; the classes a truncated complex reports in dimension `maxDim + 1` are not reported. A distance matrix is read in its strict lower triangle; `Infinity` entries are absent edges and entries must be non-negative. Within a dimension the pairs come in the engine's order.
@@ -2045,10 +2045,10 @@ Options (`RipsPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**, **Rust core**, **Rust core: limits**
 
-##### `cechPersistence(points_, opts)`
+##### `cechPersistence(points, opts)`
 
 ```typescript
-cechPersistence(points_: PointCloud, opts: CechPersistenceOptions): BuilderPersistence<Complex>
+cechPersistence(points: PointCloud, opts: CechPersistenceOptions): BuilderPersistence<Complex>
 ```
 
 The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech complex's (Bauer and Edelsbrunner, Trans. AMS 2017), and `complex: true` returns that complex; above dimension 3 on the full Čech complex, whose values are monotone as built (see `cechComplex`). Homology up to `maxSimplexDim`; in that top dimension a truncated full Čech complex has classes only the truncation creates, the Delaunay–Čech complex none once `maxSimplexDim` reaches the point dimension.
@@ -2063,10 +2063,10 @@ Options (`CechPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**
 
-##### `alphaPersistence(points_, opts?)`
+##### `alphaPersistence(points, opts?)`
 
 ```typescript
-alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence
+alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence
 ```
 
 The persistence of `alphaComplex`, built and reduced in one call: homology up to dimension 3.
@@ -2082,10 +2082,10 @@ Options (`AlphaPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha persistence**
 
-##### `kFoldCoverPersistence(points_, opts)`
+##### `kFoldCoverPersistence(points, opts)`
 
 ```typescript
-kFoldCoverPersistence(points_: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex>
+kFoldCoverPersistence(points: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex>
 ```
 
 The persistence of `kFoldCoverComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
@@ -2101,10 +2101,10 @@ Options (`KFoldCoverPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**
 
-##### `ellipsoidRipsPersistence(points_, opts)`
+##### `ellipsoidRipsPersistence(points, opts)`
 
 ```typescript
-ellipsoidRipsPersistence(points_: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence<Complex>
+ellipsoidRipsPersistence(points: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence<Complex>
 ```
 
 The persistence of `ellipsoidRipsComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
@@ -2121,10 +2121,10 @@ Options (`EllipsoidRipsPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**
 
-##### `ellipsoidCechPersistence(points_, opts)`
+##### `ellipsoidCechPersistence(points, opts)`
 
 ```typescript
-ellipsoidCechPersistence(points_: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence<Complex>
+ellipsoidCechPersistence(points: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence<Complex>
 ```
 
 The persistence of `ellipsoidCechComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
@@ -2141,10 +2141,10 @@ Options (`EllipsoidCechPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**
 
-##### `wingPersistence(points_, opts)`
+##### `wingPersistence(points, opts)`
 
 ```typescript
-wingPersistence(points_: PointCloud, opts: WingPersistenceOptions): BuilderPersistence<Complex>
+wingPersistence(points: PointCloud, opts: WingPersistenceOptions): BuilderPersistence<Complex>
 ```
 
 The persistence of `wingComplex`, built and reduced in one call: homology up to `maxSimplexDim`.
@@ -2162,10 +2162,10 @@ Options (`WingPersistenceOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
-##### `boxFiltrationPersistence(points_, opts)`
+##### `boxFiltrationPersistence(points, opts)`
 
 ```typescript
-boxFiltrationPersistence(points_: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration>
+boxFiltrationPersistence(points: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration>
 ```
 
 The persistence of `boxFiltration`, built and reduced in one call: homology up to `maxSimplexDim`.
