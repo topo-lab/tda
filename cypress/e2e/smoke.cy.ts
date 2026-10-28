@@ -72,6 +72,40 @@ describe("the live example", () => {
     );
     cy.get("[data-testid=alpha-example]").should("contain.text", "@topolab/tda-wasm 0.3.0");
     cy.contains("bettiNumbers(diagram, 0.3)").parent().should("contain.text", "[1, 1, 0, 0]");
+    // Identifiers keep their case under the uppercase kicker; the barcode's ticks are round values.
+    cy.get("[data-testid=alpha-example] .tda-ex__id")
+      .first()
+      .should("have.text", "alphaPersistence")
+      .and("have.css", "text-transform", "none");
+    cy.get(".tda-ex__barcode text").then(($t) => {
+      const ticks = [...$t].map((t) => t.textContent ?? "").filter((t) => /^[\d.]+$/.test(t));
+      expect(ticks).to.deep.eq(["0", "0.2", "0.4", "0.6", "0.8"]);
+    });
+  });
+});
+
+describe("the sidebar", () => {
+  it("scrolls to the current page on a deep link into the API reference", () => {
+    cy.viewport(1440, 600);
+    cy.visit("/api/core/interfaces/zigzagpersistence/");
+    cy.get("#starlight__sidebar").then(($pane) => {
+      const box = $pane[0]!.getBoundingClientRect();
+      const link = $pane[0]!.querySelector('[aria-current="page"]')!.getBoundingClientRect();
+      expect(link.top, "link top").to.be.at.least(box.top);
+      expect(link.bottom, "link bottom").to.be.at.most(box.bottom);
+    });
+  });
+
+  it("keeps its scroll position when a sidebar link is followed", () => {
+    cy.viewport(1440, 600);
+    cy.visit("/api/core/functions/ripspersistence/");
+    cy.get("#starlight__sidebar")
+      .invoke("scrollTop")
+      .then((before) => {
+        cy.get('#starlight__sidebar a[href$="/api/core/functions/zigzagpersistence/"]').click();
+        cy.location("pathname").should("eq", "/api/core/functions/zigzagpersistence/");
+        cy.get("#starlight__sidebar").invoke("scrollTop").should("eq", before);
+      });
   });
 });
 
