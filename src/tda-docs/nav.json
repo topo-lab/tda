@@ -31,7 +31,6 @@
     ]
   },
   { "label": "Benchmarks", "slug": "benchmarks" },
-  { "label": "Migrating from 0.2", "slug": "migrating-from-0-2" },
   { "label": "API reference", "slug": "api" },
   { "label": "References and licences", "slug": "references" }
 ]
