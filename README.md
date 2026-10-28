@@ -99,7 +99,7 @@ see [Building from source](#building-from-source).
 | | Needs | Tested |
 |---|---|---|
 | Node.js | 22 or later | 22 and 24 |
-| Browsers | WebAssembly SIMD, bulk memory and reference types: Chrome 91, Firefox 89, Safari 16.4 or later by the feature list | current Chrome, Edge, Firefox and WebKit (Playwright), macOS Safari and Safari in the iOS 27.1 Simulator, direct and bundled by Vite, esbuild and webpack |
+| Browsers | WebAssembly SIMD, bulk memory and reference types: Chrome 96, Firefox 89, Safari 16.4 or later by the feature list (SIMD sets Firefox and Safari, reference types Chrome) | current Chrome, Edge, Firefox and WebKit (Playwright), macOS Safari and Safari in the iOS 27.1 Simulator, direct and bundled by Vite, esbuild and webpack |
 | Operating systems | none beyond the above | macOS (arm64) and a Linux container; **not** Windows, native Linux x86-64, Android or a physical iPhone or iPad |
 
 The minimum browser versions come from the WebAssembly features the module
@@ -187,7 +187,7 @@ comments.
 | You have | Call | Notes |
 |---|---|---|
 | points, and want the Rips diagram | `ripsPersistence` | `maxDim`, `maxEdgeLength`, `coeff` |
-| points in 2D or 3D, and want the alpha diagram | `alphaPersistence` | unweighted or weighted |
+| points in 3D (a planar cloud with z = 0), and want the alpha diagram | `alphaPersistence` | unweighted or weighted |
 | points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
 | an image or a volume | `cubicalPersistence` | `{ values, shape }`, NumPy axis order |
 | a complex you built or got from a `…Complex` function | `persistence` | |
@@ -2931,8 +2931,7 @@ expansion range, including extreme finite coordinate scales.
 
 ## WebAssembly allocation failure and recovery
 
-Every engine call is guarded, including main-module, ladder and
-CPU preprocessing calls used by WebGPU where those modules are present.
+Every engine call is guarded, main-module and ladder calls alike.
 A wasm-only global allocator delegates to Rust's current `System` allocator.
 On a null allocation or realloc it writes requested bytes, alignment, function
 id, current large-stage id and committed wasm pages into a fixed static record before Rust aborts with
@@ -2994,7 +2993,7 @@ Native builds have no wasm32 address-space limit. This contract covers a live
 JavaScript host and WebAssembly memory exhaustion. It cannot recover an OS kill,
 a JavaScript engine terminating on host heap exhaustion, or failure to allocate
 even the replacement instance and its JavaScript error object. JS-only input
-materialization and GPU device-memory errors retain their existing contracts.
+materialization errors retain their existing contracts.
 The wasm allocator record is for single-threaded, unshared-memory builds.
 
 ## Input size limits
