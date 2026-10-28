@@ -59,7 +59,10 @@ describe("search", () => {
       .should("contain.text", "alphaPersistence")
       .and("contain.text", "alphaComplex");
     cy.get(".pagefind-ui__search-input").type(" complex");
-    cy.get(".pagefind-ui__result-link").first().should("have.text", "Alpha complex").click();
+    cy.get(".pagefind-ui__result-link").first().should("have.text", "Alpha complex");
+    // The ranking fields are not listed under the results.
+    cy.get(".pagefind-ui__result-tag").should("not.be.visible");
+    cy.get(".pagefind-ui__result-link").first().click();
     cy.location("pathname").should("eq", "/guides/alpha-complex/");
     cy.get("main h1").should("have.text", "Alpha complex");
   });
