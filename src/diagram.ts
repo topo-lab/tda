@@ -75,9 +75,9 @@ function cut<T>(out: Float64Array, rows: number, length: number, as: (part: Floa
 
 /**
  * The Betti numbers at `t`, read off the diagram: entry `k` is the number of
- * pairs of `H_k` with `birth <= t < death`, an essential class (death
+ * pairs of Hₖ with `birth <= t < death`, an essential class (death
  * `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the
- * rank of `H_k` of the complex of the simplices valued `<= t`. One entry per
+ * rank of Hₖ of the complex of the simplices valued `<= t`. One entry per
  * dimension of the diagram. Computed by the Rust core
  * (rust/tda-core/src/representations/betti.rs), by binary search in each
  * dimension's sorted births and finite deaths.

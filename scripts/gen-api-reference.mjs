@@ -77,7 +77,7 @@ export const ENTRY_POINTS = [
       {
         title: 'Persistence',
         blurb:
-          'Each returns a diagram `{ pairs, scale, coeff }`, `pairs[k]` the pairs of `H_k` as ' +
+          'Each returns a diagram `{ pairs, scale, coeff }`, `pairs[k]` the pairs of Hₖ as ' +
           '`[birth, death, …]`, essential classes with `death = Infinity`. A builder\'s `…Persistence` ' +
           'function builds and reduces in one call and takes the builder\'s options plus `coeff` and ' +
           '`complex`.',

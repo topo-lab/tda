@@ -61,9 +61,9 @@ export interface Grid {
  * Every builder lists its simplices in one documented order: by value
  * (`-0` equal to `+0`), then by dimension, then lexicographically on the
  * increasing vertex lists (as Python sorts lists). Values never decrease,
- * and every face comes before its cofaces. One exception: where the input's
- * ties are not exact in double precision the full Čech complex can carry a
- * face one ulp above a coface; it is listed by its values as built.
+ * and every face comes before its cofaces. (Where the input's ties are not
+ * exact in double precision, the full Čech builder raises a coface to its
+ * faces' values; see `cechComplex`.)
  *
  * A function that takes simplices (`persistence`, `volumeOptimalCycles`,
  * `flatten`, the ladder filtrations) accepts each simplex's vertices in any
@@ -124,7 +124,7 @@ export interface CubicalComplex {
 }
 
 /**
- * A persistence diagram. `pairs[k]` lists the classes of `H_k` as
+ * A persistence diagram. `pairs[k]` lists the classes of Hₖ as
  * `[birth, death, birth, death, …]`, essential classes with
  * `death = Infinity`, one array per homology dimension from 0 to the highest
  * the call computes (empty arrays included). Pairs of length zero are left
@@ -132,7 +132,7 @@ export interface CubicalComplex {
  * `death − birth <= minPersistence`.
  */
 export interface Diagram {
-  /** `pairs[k]`: the pairs of `H_k`, `[birth, death, …]`. */
+  /** `pairs[k]`: the pairs of Hₖ, `[birth, death, …]`. */
   pairs: Float64Array[];
   /** The quantity the values measure. */
   scale: Scale;

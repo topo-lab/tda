@@ -17,7 +17,7 @@ import {
   num,
   oneOf,
   options,
-  points,
+  points as checkPoints,
   positive,
   sized,
   u32
@@ -142,18 +142,18 @@ export interface RipsComplexOptions {
  * 2^25 simplices are refused (an `Error`). Values on the `'edgeLength'`
  * scale.
  */
-export function ripsComplex(points_: PointCloud | DistanceMatrix, opts: RipsComplexOptions): Complex {
+export function ripsComplex(points: PointCloud | DistanceMatrix, opts: RipsComplexOptions): Complex {
   module();
   const o = options<RipsComplexOptions>(opts, 'opts');
-  const matrix = isMatrix(points_, 'points');
-  const n = matrix ? distanceMatrix(points_, 'points') : points(points_, 'points');
+  const matrix = isMatrix(points, 'points');
+  const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points');
   const maxEdgeLength = positive(o.maxEdgeLength, 'maxEdgeLength');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
   return call((m) => {
     if (matrix) {
-      return complexOf(m.ripsComplexFromMatrixFlat((points_ as DistanceMatrix).distances, n, maxEdgeLength, cap), 'edgeLength');
+      return complexOf(m.ripsComplexFromMatrixFlat((points as DistanceMatrix).distances, n, maxEdgeLength, cap), 'edgeLength');
     }
-    const { coords, d } = points_ as PointCloud;
+    const { coords, d } = points as PointCloud;
     return complexOf(m.ripsComplexFlat(coords, d, maxEdgeLength, cap), 'edgeLength');
   });
 }
@@ -182,13 +182,13 @@ export interface CechComplexOptions {
  * its faces' values (a face is never lowered; WASM_HONESTY.md, row "Čech:
  * filtration monotonicity").
  */
-export function cechComplex(points_: PointCloud, opts: CechComplexOptions): Complex {
+export function cechComplex(points: PointCloud, opts: CechComplexOptions): Complex {
   module();
   const o = options<CechComplexOptions>(opts, 'opts');
-  points(points_, 'points', { min: 2 });
+  checkPoints(points, 'points', { min: 2 });
   const maxRadius = positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) => complexOf(m.cechComplexFlat(coords, d, maxRadius, cap), 'radius'));
 }
 
@@ -206,14 +206,14 @@ export interface CechPersistenceOptions extends CechComplexOptions, BuilderPersi
  * Čech complex has classes only the truncation creates, the Delaunay–Čech
  * complex none once `maxSimplexDim` reaches the point dimension.
  */
-export function cechPersistence(points_: PointCloud, opts: CechPersistenceOptions): BuilderPersistence {
+export function cechPersistence(points: PointCloud, opts: CechPersistenceOptions): BuilderPersistence {
   module();
   const o = options<CechPersistenceOptions>(opts, 'opts');
-  points(points_, 'points', { min: 2 });
+  checkPoints(points, 'points', { min: 2 });
   const maxRadius = positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
   const f = fused(o);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) =>
     persistenceOf(m.cechPipeline(coords, d, maxRadius, cap, f.coeff, f.complex), 'radius', f, cap, f.complex,
       (raw) => complexOf(raw, 'radius'))
@@ -281,14 +281,14 @@ export interface DelaunayCechComplexOptions {
  * with a symbolic perturbation of fixed priority, so the complex is a pure
  * function of the input.
  */
-export function delaunayCechComplex(points_: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex {
+export function delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex {
   module();
   const o = options<DelaunayCechComplexOptions>(opts, 'opts');
-  points(points_, 'points', { dims: [1, 2, 3] });
+  checkPoints(points, 'points', { dims: [1, 2, 3] });
   const maxRadius = positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
   const flat = tolerance(checkFlatTolerance(o.flatTolerance));
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) => {
     const raw = m.delaunayCechComplexFlat(coords, d, maxRadius, cap, flat);
     return { ...complexOf(raw, 'radius'), ...flattenedOf(raw) };
@@ -321,8 +321,8 @@ export interface AlphaComplexOptions {
 }
 
 /** `[x, y, z, weight] * n` for the engine, after the checks of the alpha functions. */
-function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coords: Float64Array; cutoff: number; flat: number } {
-  const n = points(points_, 'points', { dims: [3] });
+function alphaArgs(points: PointCloud, o: Partial<AlphaComplexOptions>): { coords: Float64Array; cutoff: number; flat: number } {
+  const n = checkPoints(points, 'points', { dims: [3] });
   const weights = o.weights === undefined ? null : numbers(o.weights, 'weights');
   if (weights !== null) {
     sized(weights.length, n, 'weights', 'one weight per point');
@@ -336,9 +336,9 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
   const flat = tolerance(checkFlatTolerance(o.flatTolerance));
   const coords = new Float64Array(4 * n);
   for (let i = 0; i < n; i++) {
-    coords[4 * i] = points_.coords[3 * i]!;
-    coords[4 * i + 1] = points_.coords[3 * i + 1]!;
-    coords[4 * i + 2] = points_.coords[3 * i + 2]!;
+    coords[4 * i] = points.coords[3 * i]!;
+    coords[4 * i + 1] = points.coords[3 * i + 1]!;
+    coords[4 * i + 2] = points.coords[3 * i + 2]!;
     coords[4 * i + 3] = weights === null ? 0 : weights[i]!;
   }
   return { coords, cutoff: Number.isFinite(max) ? max : 0, flat };
@@ -354,9 +354,9 @@ function alphaArgs(points_: PointCloud, o: Partial<AlphaComplexOptions>): { coor
  * values but rarely wanted; the filtration is monotone, so a cutoff leaves a
  * closed complex.
  */
-export function alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex {
+export function alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex {
   module();
-  const { coords, cutoff, flat } = alphaArgs(points_, options<AlphaComplexOptions>(opts, 'opts'));
+  const { coords, cutoff, flat } = alphaArgs(points, options<AlphaComplexOptions>(opts, 'opts'));
   return call((m) => {
     const raw = m.weightedAlphaComplexFlat(coords, cutoff, flat);
     return { ...complexOf(raw, 'squaredRadius'), ...flattenedOf(raw) };
@@ -367,10 +367,10 @@ export function alphaComplex(points_: PointCloud, opts?: AlphaComplexOptions): F
 export interface AlphaPersistenceOptions extends AlphaComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link alphaComplex}, built and reduced in one call: homology up to dimension 3. */
-export function alphaPersistence(points_: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence {
+export function alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence {
   module();
   const o = options<AlphaPersistenceOptions>(opts, 'opts');
-  const { coords, cutoff, flat } = alphaArgs(points_, o);
+  const { coords, cutoff, flat } = alphaArgs(points, o);
   const f = fused(o);
   return call((m) => {
     const raw = m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex, flat);
@@ -408,7 +408,7 @@ export interface CoupledAlphaComplexOptions {
  * each birth found by enumerating every candidate minimizer of a planar
  * convex problem in IEEE binary128 (quadruple precision, in software).
  * Dimension 3 holds the whole nerve for generic input; dimension 2
- * suffices for H0, H1 and their inclusion maps.
+ * suffices for H₀, H₁ and their inclusion maps.
  * Cell membership uses a relative tolerance of 1e-12 after the input is
  * translated and scaled to unit size.
  *
@@ -418,10 +418,10 @@ export interface CoupledAlphaComplexOptions {
  * survivors' subcomplex, which {@link persistence} of either complex does
  * not give.
  */
-export function coupledAlphaComplex(points_: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
+export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
   module();
   const o = options<CoupledAlphaComplexOptions>(opts, 'opts');
-  const n = points(points_, 'points', { dims: [2] });
+  const n = checkPoints(points, 'points', { dims: [2] });
   if (n > 24) throw new RangeError(`points must hold at most 24 points, got ${n}`);
   const colors = o.colors;
   if (colors === null || typeof colors !== 'object' || typeof (colors as ArrayLike<number>).length !== 'number') {
@@ -435,7 +435,7 @@ export function coupledAlphaComplex(points_: PointCloud, opts: CoupledAlphaCompl
   }
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3, 3);
-  return call((m) => complexOf(m.coupledAlphaComplex2DFlat(points_.coords, c, cutoff, cap), 'squaredRadius'));
+  return call((m) => complexOf(m.coupledAlphaComplex2DFlat(points.coords, c, cutoff, cap), 'squaredRadius'));
 }
 
 // ---------------------------------------------------------------------------
@@ -464,14 +464,14 @@ export interface WitnessComplexOptions {
  * selection order, not the input points. The strong witness complex is not
  * implemented.
  */
-export function witnessComplex(points_: PointCloud, opts: WitnessComplexOptions): Complex {
+export function witnessComplex(points: PointCloud, opts: WitnessComplexOptions): Complex {
   module();
   const o = options<WitnessComplexOptions>(opts, 'opts');
-  points(points_, 'points');
+  checkPoints(points, 'points');
   const landmarks = int(o.landmarks, 'landmarks', 1);
   const relaxation = nonNegative(o.maxSquaredRelaxation, 'maxSquaredRelaxation');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) => complexOf(m.euclideanWitnessComplexFlat(coords, d, landmarks, relaxation, cap), 'squaredRelaxation'));
 }
 
@@ -534,8 +534,8 @@ export interface KFoldCoverComplexOptions {
   maxSimplexDim?: number;
 }
 
-function kFoldArgs(points_: PointCloud, o: Partial<KFoldCoverComplexOptions>): { k: number; cutoff: number; cap: number } {
-  const n = points(points_, 'points', { dims: [3] });
+function kFoldArgs(points: PointCloud, o: Partial<KFoldCoverComplexOptions>): { k: number; cutoff: number; cap: number } {
+  const n = checkPoints(points, 'points', { dims: [3] });
   const k = int(o.k, 'k', 1);
   if (n < k + 3) throw new RangeError(`points must hold at least k + 3 points (k = ${k}), got ${n}`);
   const max = o.maxSquaredRadius === undefined ? Infinity : positive(o.maxSquaredRadius, 'maxSquaredRadius');
@@ -580,23 +580,23 @@ function kFoldOf(raw: Raw): KFoldCoverComplex {
  * coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic
  * is a pure function of the input.
  */
-export function kFoldCoverComplex(points_: PointCloud, opts: KFoldCoverComplexOptions): KFoldCoverComplex {
+export function kFoldCoverComplex(points: PointCloud, opts: KFoldCoverComplexOptions): KFoldCoverComplex {
   module();
-  const { k, cutoff, cap } = kFoldArgs(points_, options<KFoldCoverComplexOptions>(opts, 'opts'));
-  return call((m) => kFoldOf(m.kFoldCoverComplexFlat(points_.coords, k, cutoff, cap)));
+  const { k, cutoff, cap } = kFoldArgs(points, options<KFoldCoverComplexOptions>(opts, 'opts'));
+  return call((m) => kFoldOf(m.kFoldCoverComplexFlat(points.coords, k, cutoff, cap)));
 }
 
 /** Options of {@link kFoldCoverPersistence}. */
 export interface KFoldCoverPersistenceOptions extends KFoldCoverComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link kFoldCoverComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function kFoldCoverPersistence(points_: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex> {
+export function kFoldCoverPersistence(points: PointCloud, opts: KFoldCoverPersistenceOptions): BuilderPersistence<KFoldCoverComplex> {
   module();
   const o = options<KFoldCoverPersistenceOptions>(opts, 'opts');
-  const { k, cutoff, cap } = kFoldArgs(points_, o);
+  const { k, cutoff, cap } = kFoldArgs(points, o);
   const f = fused(o);
   return call((m) =>
-    persistenceOf(m.kFoldCoverPipeline(points_.coords, k, cutoff, cap, f.coeff, f.complex), 'squaredRadius', f, cap,
+    persistenceOf(m.kFoldCoverPipeline(points.coords, k, cutoff, cap, f.coeff, f.complex), 'squaredRadius', f, cap,
       f.complex, kFoldOf)
   );
 }
@@ -622,8 +622,8 @@ export interface EllipsoidOptions {
 }
 
 /** The engine's axes ratio (`0` selects `'pca'`), after the checks of the ellipsoid functions. */
-function ellipsoidArgs(points_: PointCloud, o: Partial<EllipsoidOptions>): { neighbors: number; ratio: number } {
-  points(points_, 'points', { dims: [2, 3], min: 2 });
+function ellipsoidArgs(points: PointCloud, o: Partial<EllipsoidOptions>): { neighbors: number; ratio: number } {
+  checkPoints(points, 'points', { dims: [2, 3], min: 2 });
   const neighbors = int(o.neighbors, 'neighbors', 2);
   if (o.axes === 'pca') return { neighbors, ratio: 0 };
   if (typeof o.axes !== 'number') throw new TypeError(`axes must be a number or 'pca', got ${kind(o.axes)}`);
@@ -650,10 +650,10 @@ export interface EllipsoidGeometry {
  * The ellipsoids the two ellipsoid complexes fit at every point (the same
  * fitting, so a drawing matches the complex), for renderers that draw them.
  */
-export function ellipsoids(points_: PointCloud, opts: EllipsoidOptions): EllipsoidGeometry[] {
+export function ellipsoids(points: PointCloud, opts: EllipsoidOptions): EllipsoidGeometry[] {
   module();
-  const { neighbors, ratio } = ellipsoidArgs(points_, options<EllipsoidOptions>(opts, 'opts'));
-  const { coords, d } = points_;
+  const { neighbors, ratio } = ellipsoidArgs(points, options<EllipsoidOptions>(opts, 'opts'));
+  const { coords, d } = points;
   const flat: Float64Array = call((m) => m.computeEllipsoidGeometry(coords, d, neighbors, ratio));
   const stride = 2 * d + d * d;
   const out: EllipsoidGeometry[] = [];
@@ -691,13 +691,13 @@ export interface EllipsoidRipsComplexOptions extends EllipsoidOptions {
  * are twice the birth radius, on the Rips scale (`'edgeLength'`), so
  * `axes: 1` (balls) reproduces {@link ripsComplex}.
  */
-export function ellipsoidRipsComplex(points_: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
+export function ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
   module();
   const o = options<EllipsoidRipsComplexOptions>(opts, 'opts');
-  const { neighbors, ratio } = ellipsoidArgs(points_, o);
+  const { neighbors, ratio } = ellipsoidArgs(points, o);
   const cutoff = o.maxEdgeLength === undefined ? 0 : positive(o.maxEdgeLength, 'maxEdgeLength');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) => complexOf(m.ellipsoidRipsComplexFlat(coords, d, neighbors, ratio, cap, cutoff), 'edgeLength'));
 }
 
@@ -705,14 +705,14 @@ export function ellipsoidRipsComplex(points_: PointCloud, opts: EllipsoidRipsCom
 export interface EllipsoidRipsPersistenceOptions extends EllipsoidRipsComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link ellipsoidRipsComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function ellipsoidRipsPersistence(points_: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence {
+export function ellipsoidRipsPersistence(points: PointCloud, opts: EllipsoidRipsPersistenceOptions): BuilderPersistence {
   module();
   const o = options<EllipsoidRipsPersistenceOptions>(opts, 'opts');
-  const { neighbors, ratio } = ellipsoidArgs(points_, o);
+  const { neighbors, ratio } = ellipsoidArgs(points, o);
   const cutoff = o.maxEdgeLength === undefined ? 0 : positive(o.maxEdgeLength, 'maxEdgeLength');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
   const f = fused(o);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) =>
     persistenceOf(m.ellipsoidRipsPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'edgeLength',
       f, cap, f.complex, (raw) => complexOf(raw, 'edgeLength'))
@@ -738,13 +738,13 @@ export interface EllipsoidCechComplexOptions extends EllipsoidOptions {
  * born no earlier here (at half the value, on the radius scale), and
  * `axes: 1` reproduces {@link cechComplex}.
  */
-export function ellipsoidCechComplex(points_: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
+export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
   module();
   const o = options<EllipsoidCechComplexOptions>(opts, 'opts');
-  const { neighbors, ratio } = ellipsoidArgs(points_, o);
+  const { neighbors, ratio } = ellipsoidArgs(points, o);
   const cutoff = o.maxRadius === undefined ? 0 : positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) => complexOf(m.ellipsoidCechComplexFlat(coords, d, neighbors, ratio, cap, cutoff), 'radius'));
 }
 
@@ -752,14 +752,14 @@ export function ellipsoidCechComplex(points_: PointCloud, opts: EllipsoidCechCom
 export interface EllipsoidCechPersistenceOptions extends EllipsoidCechComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link ellipsoidCechComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function ellipsoidCechPersistence(points_: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence {
+export function ellipsoidCechPersistence(points: PointCloud, opts: EllipsoidCechPersistenceOptions): BuilderPersistence {
   module();
   const o = options<EllipsoidCechPersistenceOptions>(opts, 'opts');
-  const { neighbors, ratio } = ellipsoidArgs(points_, o);
+  const { neighbors, ratio } = ellipsoidArgs(points, o);
   const cutoff = o.maxRadius === undefined ? 0 : positive(o.maxRadius, 'maxRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 2);
   const f = fused(o);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) =>
     persistenceOf(m.ellipsoidCechPipeline(coords, d, neighbors, ratio, cap, cutoff, f.coeff, f.complex), 'radius', f,
       cap, f.complex, (raw) => complexOf(raw, 'radius'))
@@ -785,8 +785,8 @@ export interface WingOptions {
 }
 
 /** The engine's `normals` (`[k]` or the 2n normals), after the checks of the wing functions. */
-function wingArgs(points_: PointCloud, o: Partial<WingOptions>): { q: number; theta: number; normals: Float64Array } {
-  const n = points(points_, 'points', { dims: [2], min: 2 });
+function wingArgs(points: PointCloud, o: Partial<WingOptions>): { q: number; theta: number; normals: Float64Array } {
+  const n = checkPoints(points, 'points', { dims: [2], min: 2 });
   const q = num(o.q, 'q');
   if (!(q >= 0 && q <= 1)) throw new RangeError(`q must lie in [0, 1], got ${q}`);
   const theta = num(o.theta, 'theta');
@@ -839,10 +839,10 @@ export interface WingGeometry {
 }
 
 /** The wings {@link wingComplex} builds, for renderers that draw them. */
-export function wings(points_: PointCloud, opts: WingOptions): WingGeometry[] {
+export function wings(points: PointCloud, opts: WingOptions): WingGeometry[] {
   module();
-  const { q, theta, normals } = wingArgs(points_, options<WingOptions>(opts, 'opts'));
-  const coords = points_.coords;
+  const { q, theta, normals } = wingArgs(points, options<WingOptions>(opts, 'opts'));
+  const coords = points.coords;
   const flat: Float64Array = call((m) => m.computeWingGeometry(coords, q, theta, normals));
   const stride = 19;
   const out: WingGeometry[] = [];
@@ -877,28 +877,28 @@ export interface WingComplexOptions extends WingOptions {
  * births are analytic; the 1-skeleton is expanded to a flag complex by the
  * Rust core. Values on the wing scale ε (`'epsilon'`).
  */
-export function wingComplex(points_: PointCloud, opts: WingComplexOptions): Complex {
+export function wingComplex(points: PointCloud, opts: WingComplexOptions): Complex {
   module();
   const o = options<WingComplexOptions>(opts, 'opts');
-  const { q, theta, normals } = wingArgs(points_, o);
+  const { q, theta, normals } = wingArgs(points, o);
   const maxEpsilon = o.maxEpsilon === undefined ? Infinity : positive(o.maxEpsilon, 'maxEpsilon');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
-  return call((m) => complexOf(m.wingComplexFlat(points_.coords, q, theta, normals, cap, maxEpsilon), 'epsilon'));
+  return call((m) => complexOf(m.wingComplexFlat(points.coords, q, theta, normals, cap, maxEpsilon), 'epsilon'));
 }
 
 /** Options of {@link wingPersistence}. */
 export interface WingPersistenceOptions extends WingComplexOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link wingComplex}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function wingPersistence(points_: PointCloud, opts: WingPersistenceOptions): BuilderPersistence {
+export function wingPersistence(points: PointCloud, opts: WingPersistenceOptions): BuilderPersistence {
   module();
   const o = options<WingPersistenceOptions>(opts, 'opts');
-  const { q, theta, normals } = wingArgs(points_, o);
+  const { q, theta, normals } = wingArgs(points, o);
   const maxEpsilon = o.maxEpsilon === undefined ? Infinity : positive(o.maxEpsilon, 'maxEpsilon');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);
   const f = fused(o);
   return call((m) =>
-    persistenceOf(m.wingPipeline(points_.coords, q, theta, normals, cap, maxEpsilon, f.coeff, f.complex), 'epsilon',
+    persistenceOf(m.wingPipeline(points.coords, q, theta, normals, cap, maxEpsilon, f.coeff, f.complex), 'epsilon',
       f, cap, f.complex, (raw) => complexOf(raw, 'epsilon'))
   );
 }
@@ -964,8 +964,8 @@ export interface BoxFiltrationOptions {
   boxes?: boolean;
 }
 
-function boxArgs(points_: PointCloud, o: Partial<BoxFiltrationOptions>) {
-  points(points_, 'points', { dims: [2, 3] });
+function boxArgs(points: PointCloud, o: Partial<BoxFiltrationOptions>) {
+  checkPoints(points, 'points', { dims: [2, 3] });
   const stepSize = finite(o.stepSize, 'stepSize');
   if (!(stepSize > 0)) throw new RangeError(`stepSize must be positive, got ${stepSize}`);
   const growth = num(o.growth, 'growth');
@@ -1026,10 +1026,10 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
  * intersection tests exact. Duplicate, collinear and coincident points are
  * accepted.
  */
-export function boxFiltration(points_: PointCloud, opts: BoxFiltrationOptions): BoxFiltration {
+export function boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration {
   module();
-  const a = boxArgs(points_, options<BoxFiltrationOptions>(opts, 'opts'));
-  const { coords, d } = points_;
+  const a = boxArgs(points, options<BoxFiltrationOptions>(opts, 'opts'));
+  const { coords, d } = points;
   return call((m) => boxOf(d, a.boxes)(m.boxFiltrationFlat(coords, d, a.stepSize, a.growth, a.maxSteps, a.cap, a.boxes)));
 }
 
@@ -1037,12 +1037,12 @@ export function boxFiltration(points_: PointCloud, opts: BoxFiltrationOptions): 
 export interface BoxFiltrationPersistenceOptions extends BoxFiltrationOptions, BuilderPersistenceOptions {}
 
 /** The persistence of {@link boxFiltration}, built and reduced in one call: homology up to `maxSimplexDim`. */
-export function boxFiltrationPersistence(points_: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration> {
+export function boxFiltrationPersistence(points: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration> {
   module();
   const o = options<BoxFiltrationPersistenceOptions>(opts, 'opts');
-  const a = boxArgs(points_, o);
+  const a = boxArgs(points, o);
   const f = fused(o);
-  const { coords, d } = points_;
+  const { coords, d } = points;
   return call((m) =>
     persistenceOf(m.boxFiltrationPipeline(coords, d, a.stepSize, a.growth, a.maxSteps, a.cap, a.boxes, f.coeff, f.complex),
       'growthRadius', f, a.cap, f.complex, boxOf(d, a.boxes))
