@@ -166,7 +166,7 @@ export function persistence(complex: ComplexLike, opts?: PersistenceOptions): Di
 export interface RepresentativesOptions {
   /**
    * `'cycles'` (default): for every finite pair a cycle (simplices with zero
-   * boundary, all present at the birth: for H1 the edges of a loop), from a
+   * boundary, all present at the birth: for H₁ the edges of a loop), from a
    * homology reduction over the death simplices. `'cocycles'`: for every
    * pair, essential ones included, the reduction column of the cohomology
    * pass (what ripser.py's `do_cocycles` returns).
@@ -317,9 +317,9 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
 
 /**
  * The Vietoris–Rips persistence diagram of a point cloud or of a distance
- * matrix, H_0 to H_maxDim, by the Rust core without building the complex
+ * matrix, H₀ up to dimension `maxDim`, by the Rust core without building the complex
  * (persistent cohomology with clearing, implicit coboundaries and
- * apparent pairs, after Bauer's Ripser; an edge collapse before H_2 and up).
+ * apparent pairs, after Bauer's Ripser; an edge collapse before H₂ and up).
  * Distances are computed in double precision in GUDHI's order, so the
  * diagram is GUDHI's, value for value, on dimensions 0 to `maxDim`; the
  * classes a truncated complex reports in dimension `maxDim + 1` are not
@@ -391,7 +391,7 @@ export interface CubicalPersistenceOptions {
 /**
  * The sublevel-set persistence diagram of an image or a volume, homology up
  * to the number of axes. 2-D and 3-D grids run the Rust core (union-find
- * with Alexander duality; H1 of volumes by a cohomology reduction over
+ * with Alexander duality; H₁ of volumes by a cohomology reduction over
  * `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer
  * (rust/tda-core/src/persistence) over its cells. The T diagram
  * is GUDHI's bitmap complex's in every case (its test oracle), up to the
@@ -486,7 +486,7 @@ export interface ZigzagPersistenceOptions {
 /** The diagram of a zigzag. */
 export interface ZigzagPersistence {
   /**
-   * `indexPairs[k]`: the bars of `H_k` on operation indices,
+   * `indexPairs[k]`: the bars of Hₖ on operation indices,
    * `[birth, death, …]`: the class exists after operation `birth` and no
    * longer after operation `death`, `Infinity` when it is alive after the
    * last operation. In no particular order. Without values, the bars no
@@ -494,7 +494,7 @@ export interface ZigzagPersistence {
    */
   indexPairs: Float64Array[];
   /**
-   * `pairs[k]`, present when every operation has a value: the bars of `H_k`
+   * `pairs[k]`, present when every operation has a value: the bars of Hₖ
    * on those values, each endpoint the value of its operation (copied
    * through), `Infinity` for a class alive after the last operation; on
    * non-increasing values the two endpoints are swapped so that
@@ -611,7 +611,7 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
 
 /**
  * Volume-optimal cycles as typed arrays (`materialize()` builds the
- * objects). Result `r` is the pair `(births[r], deaths[r])` of `H_dim`; its
+ * objects). Result `r` is the pair `(births[r], deaths[r])` in dimension `dim`; its
  * volume is the `(dim + 1)`-simplices in rows `volumeOffsets[r] ..
  * volumeOffsets[r + 1]` of `volumeVertices` (`dim + 2` vertex ids a row,
  * increasing), its boundary, the cycle, the `dim`-simplices in rows
@@ -675,7 +675,7 @@ function cyclesOf(out: Float64Array, dim: number): VolumeOptimalCycles {
 }
 
 /**
- * Experimental: volume-optimal cycles of `H_dim`, by the merge-tree /
+ * Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree /
  * Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5).
  * Meaningful for triangulations of convex
  * domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of

@@ -124,7 +124,7 @@ export interface CubicalComplex {
 }
 
 /**
- * A persistence diagram. `pairs[k]` lists the classes of `H_k` as
+ * A persistence diagram. `pairs[k]` lists the classes of Hₖ as
  * `[birth, death, birth, death, …]`, essential classes with
  * `death = Infinity`, one array per homology dimension from 0 to the highest
  * the call computes (empty arrays included). Pairs of length zero are left
@@ -132,7 +132,7 @@ export interface CubicalComplex {
  * `death − birth <= minPersistence`.
  */
 export interface Diagram {
-  /** `pairs[k]`: the pairs of `H_k`, `[birth, death, …]`. */
+  /** `pairs[k]`: the pairs of Hₖ, `[birth, death, …]`. */
   pairs: Float64Array[];
   /** The quantity the values measure. */
   scale: Scale;

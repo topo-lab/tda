@@ -368,7 +368,7 @@ function intervalsFrom(flat: Uint32Array): LadderInterval[] {
 // Interval approximation and the connected persistence diagram
 // ---------------------------------------------------------------------------
 
-/** The source-sink interval approximation of `H_q` (arrays in interval order). */
+/** The source-sink interval approximation of the homology in degree `q` (arrays in interval order). */
 export interface IntervalApproximation {
   readonly n: number;
   /** The homology dimension. */
@@ -388,7 +388,7 @@ export interface IntervalApproximation {
 }
 
 /**
- * The source-sink interval approximation of `H_q` of a ladder filtration,
+ * The source-sink interval approximation of the homology in degree `q` of a ladder filtration,
  * from `n(n+1)/2` zigzag persistence computations.
  */
 export function intervalApproximation(f: LadderFiltration, opts: LadderOptions): IntervalApproximation {
@@ -634,7 +634,7 @@ export function clnCatalogue(n: number): readonly CLnIndecomposable[] {
   return cat;
 }
 
-/** The decomposition of `H_q` of a ladder filtration on CL(n), `n ≤ 4`. */
+/** The decomposition of the homology in degree `q` of a ladder filtration on CL(n), `n ≤ 4`. */
 export interface CL4Decomposition {
   /** The ladder length of the input, 1 … 4. */
   readonly n: number;
@@ -652,7 +652,7 @@ export interface CL4Decomposition {
 }
 
 /**
- * The exact indecomposable decomposition of `H_q` over GF(p) of a ladder
+ * The exact indecomposable decomposition of the degree-`q` homology over GF(p) of a ladder
  * filtration on CL(n), `n ≤ 4`: 76 zigzag persistence computations (one per
  * course), then `d = A⁻¹ r` solved exactly. For `n < 4` the filtration is
  * extended by zero into CL(4) — every entry column shifted by `4 − n`, so the
@@ -691,7 +691,7 @@ export function decomposeCL4(f: LadderFiltration, opts: LadderOptions): CL4Decom
 }
 
 /**
- * The course function (4.1) of `H_q`: the multiplicity of the longest
+ * The course function (4.1) of the degree-`q` homology: the multiplicity of the longest
  * interval in the tour along an alternating zigzag course, labels as
  * `[column, row]` (`F(1) → F(2) ← F(3) → …`). One zigzag computation.
  */
@@ -717,7 +717,7 @@ export interface RipsThinningOptions {
   readonly keep: ArrayLike<boolean | number>;
   /** The edge lengths `ℓ_1 < … < ℓ_n`, strictly increasing: a simplex enters at the first `ℓ_i` at least its diameter (its longest edge). Required. */
   readonly edgeLengths: ArrayLike<number>;
-  /** The largest simplex dimension built (H_q needs q + 1), an integer from 0 to 8. Default 2. */
+  /** The largest simplex dimension built (degree `q` needs `q + 1`), an integer from 0 to 8. Default 2. */
   readonly maxSimplexDim?: number;
 }
 
