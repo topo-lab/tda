@@ -220,24 +220,6 @@ complexes*. Transactions of the American Mathematical Society, 369(5),
   covered by the triangulation's symbolic perturbation (`WASM_HONESTY.md`, row
   "Delaunay–Čech").
 
-### Biswas, R., Cultrera di Montesano, S., Draganov, O., Edelsbrunner, H., & Saghafian, M. — Chromatic Alpha Complexes
-
-Biswas, R., Cultrera di Montesano, S., Draganov, O., Edelsbrunner, H., &
-Saghafian, M. *Chromatic Alpha Complexes*.
-[arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
-
-- **Feature:** Coupled Alpha Complex (2D), for its theorems only: Lemmas
-  3.4–3.5 and Theorem 3.8, the nerve and homotopy statements for the
-  sub-complex/complex inclusions that `docs/COUPLED_ALPHA_2D.md` relies on.
-  No construction from this paper is implemented.
-- Its authors' package `chromatic_tda` (AGPL-3.0-or-later) was not installed
-  or run. One file of it, the 97-line public wrapper
-  `chromatic_tda/entities/chromatic_alpha_complex.py` (a constructor and the
-  docstring of its sub-complex selectors; no geometry), was read while the
-  research plan that asked for this builder was written, to learn which
-  selector names the survivor sub-complex. No code from it is in this
-  repository.
-
 ### Canova, Kališnik, Moser, Rieck, & Žegarac — Persistent Homology via Ellipsoids
 
 Canova, Kališnik, Moser, Rieck, & Žegarac. *Persistent Homology via
@@ -272,6 +254,24 @@ EuroCG 2011.
   Computational Geometry, 2011, pp. 197–200) in
   `rust/tda-core/src/persistence/mod.rs` and
   `archive/cpp:test/native/twist_persistence.hpp`; no DOI or arXiv identifier.
+
+### Cultrera di Montesano, S., Draganov, O., Edelsbrunner, H., & Saghafian, M. — Chromatic Alpha Complexes
+
+Cultrera di Montesano, S., Draganov, O., Edelsbrunner, H., & Saghafian, M.
+*Chromatic Alpha Complexes*.
+[arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
+
+- **Feature:** Coupled Alpha Complex (2D), for its theorems only: Lemmas
+  3.4–3.5 and Theorem 3.8, the nerve and homotopy statements for the
+  sub-complex/complex inclusions that `docs/COUPLED_ALPHA_2D.md` relies on.
+  No construction from this paper is implemented.
+- Its authors' package `chromatic_tda` (AGPL-3.0-or-later) was not installed
+  or run. One file of it, the 97-line public wrapper
+  `chromatic_tda/entities/chromatic_alpha_complex.py` (a constructor and the
+  docstring of its sub-complex selectors; no geometry), was read while the
+  research plan that asked for this builder was written, to learn which
+  selector names the survivor sub-complex. No code from it is in this
+  repository.
 
 ### de Silva, V., & Carlsson, G. (2004) — Topological estimation using witness complexes
 
@@ -461,10 +461,10 @@ Homology*. Springer, section 2.2.
   (`CubicalCellsView` in historical `src/persistent_cohomology.cpp`, since 2026-10-05;
   GUDHI's bitmap complex before).
 
-### Le Breton — Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables
+### Le Breton, T., Szustakowski, K., & Piraud, M. — Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables
 
-Le Breton. *Fast Cubical Persistent Homology on 2D and 3D Images via
-Union-Find, Pruning, and Lookup Tables*.
+Le Breton, T., Szustakowski, K., & Piraud, M. *Fast Cubical Persistent
+Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables*.
 [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
 
 - **Feature:** Vertex Cubical Persistence (2D V-filtration), following the
@@ -473,8 +473,6 @@ Union-Find, Pruning, and Lookup Tables*.
   core (`rust/tda-core/src/cubical`, which applies the same union-find with
   Alexander duality to the T-construction and to 3D volumes). Does not use the
   authors' source code or generated lookup-table artifacts.
-- *(reference incomplete in source: only the surname "Le Breton" is given,
-  no given name or venue beyond the arXiv identifier.)*
 
 ### Obayashi, I. (2018) — Volume Optimal Cycle
 

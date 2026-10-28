@@ -1227,8 +1227,8 @@ console.log(Array.from(cubicalPersistence({ values: shell, shape: [3, 3, 3] }).p
 For a 2D **vertex lower-star filtration (V-filtration)**, pass
 `construction: 'V'`: each value belongs to a grid vertex, and every edge and
 square enters at the largest value of its vertices. The implementation is the
-Rust core's primal/planar-dual union-find over F₂ (Le Breton,
-arXiv:2606.04801, §§3.1 and 4.1). It returns the positive-length H₀ and H₁
+Rust core's primal/planar-dual union-find over F₂ (Le Breton, Szustakowski
+and Piraud, arXiv:2606.04801, §§3.1 and 4.1). It returns the positive-length H₀ and H₁
 intervals and the essential H₀ interval. The two constructions differ where
 pixels touch only at a corner:
 
@@ -1246,7 +1246,7 @@ console.log(Array.from(cubicalPersistence(image, { construction: 'V' }).pairs[0]
 ```
 
 This implementation follows the primal/dual union-find construction in Le
-Breton, *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find,
+Breton, Szustakowski and Piraud, *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find,
 Pruning, and Lookup Tables* ([arXiv:2606.04801](https://arxiv.org/abs/2606.04801)).
 It does not copy the authors' source code or generated lookup-table
 artifacts. The V-construction covers 2D images only (another shape is a
