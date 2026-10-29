@@ -65,4 +65,4 @@ The Wasserstein values are compared with the independent exact SciPy assignment 
 
 In the [benchmarks](/benchmarks/) (one Apple M2 Ultra, Node 24.4.0, one thread, 2026-10-20), the bottleneck stage was 21.8× (n = 50) and 21.4× (n = 200) faster than GUDHI's CGAL bottleneck, and the Wasserstein-2 stage 2.77× and 2.74× faster than GUDHI's POT Wasserstein.
 
-API: [`diagramBottleneck`, `diagramWasserstein`](/api/).
+API: [`diagramBottleneck`, `diagramWasserstein`](/api/js/).

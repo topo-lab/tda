@@ -95,4 +95,4 @@ The JSON ground-truth fixture is insert-only; insertions and removals are checke
 
 The [ladder engine](/guides/commutative-ladders/) has a zigzag implementation of its own, over GF(p), that is not exposed as a function.
 
-API: [`zigzagPersistence`, `insertOp`, `removeOp`](/api/).
+API: [`zigzagPersistence`, `insertOp`, `removeOp`](/api/js/).

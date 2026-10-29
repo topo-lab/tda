@@ -3,14 +3,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
-  "rewrites": [{ "source": "/tda/:path*", "destination": "/:path*" }],
+  "rewrites": [{ "source": "/tda/docs/:path*", "destination": "/:path*" }],
   "headers": [
     {
-      "source": "/(tda/)?_astro/(.*)",
+      "source": "/(tda/docs/)?_astro/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/(tda/)?(.*)\\.txt",
+      "source": "/(tda/docs/)?(.*)\\.txt",
       "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
     }
   ]

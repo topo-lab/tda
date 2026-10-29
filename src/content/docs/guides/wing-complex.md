@@ -85,4 +85,4 @@ The paper uses exact second-derivative normals and does not address the failure 
 
 - [Filtrations and scales](/concepts/filtrations-and-scales/): the `'epsilon'` scale; flag complexes and nerves.
 - [Ellipsoid complexes](/guides/ellipsoid-complexes/): the other anisotropic flag complex, with a nerve counterpart.
-- [API reference](/api/): `wings`, `wingComplex`, `wingPersistence`, `WingOptions`, `WingComplexOptions`, `WingGeometry`, `WingNormalSource`.
+- [API reference](/api/js/): `wings`, `wingComplex`, `wingPersistence`, `WingOptions`, `WingComplexOptions`, `WingGeometry`, `WingNormalSource`.

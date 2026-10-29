@@ -132,4 +132,4 @@ Measured 2026-10-04, Apple silicon, Node 24, WebAssembly, median of 3, H1 over G
 
 The CL(n) columns are the interval approximation. GF(3) cost 7–20 % more than GF(2). The cost is `n(n+1)/2` zigzags (76 for the CL(4) decomposition), each roughly linear in the insertions and removals of its walk.
 
-API: [`@topolab/tda-wasm/ladder`](/api/).
+API: [`@topolab/tda-wasm/ladder`](/api/js/).
