@@ -57,7 +57,6 @@
     "docs": "typedoc",
     "docs:api": "node scripts/gen-api-reference.mjs",
     "docs:api:check": "node scripts/gen-api-reference.mjs --check",
-    "demo:e2e": "cypress run --config-file alpha-complex-demo/cypress.config.mjs",
     "demo:assets": "node scripts/vendor_demo_assets.mjs",
     "test:rust": "cd rust && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --release",
     "prepare:publication": "node scripts/prepare-publication.mjs .",
