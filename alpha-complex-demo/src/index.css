@@ -1,8 +1,0 @@
-@import './radix.css';
-:root { font: 16px/1.5 system-ui, sans-serif; color-scheme: dark; color: var(--slate-12); background: var(--slate-1); font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
-button, input { font: inherit; }
-button { cursor: pointer; }
-a { color: var(--cyan-11); }
-button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--cyan-8); outline-offset: 3px; }

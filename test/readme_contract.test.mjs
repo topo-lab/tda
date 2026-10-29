@@ -303,7 +303,7 @@ test('every file, test and link the README names exists', () => {
     else assert.ok(anchors.has(anchor), `link to #${anchor}: no such heading`);
   }
   // Repository paths in code spans.
-  const prefixes = 'docs|test|benchmarks|src|rust|scripts|examples|demos|ladder|dist|third_party|alpha-complex-demo';
+  const prefixes = 'docs|test|benchmarks|src|rust|scripts|examples|demos|ladder|dist|third_party';
   for (const [, path] of readme.matchAll(new RegExp(`\`((?:${prefixes})/[^\`\\s*…]*)\``, 'g'))) {
     if (path.startsWith('docs/api')) continue;
     assert.ok(existsSync(new URL(path, root)), `${path}: no such file`);

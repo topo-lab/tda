@@ -2642,8 +2642,6 @@ python3 -m http.server 8000
 # Open: http://localhost:8000/demos/wasm_demo.html
 ```
 
-`alpha-complex-demo/` is a React app (Vite) that depends on the package
-(`"@topolab/tda-wasm": "file:.."`) and loads it with `load()`;
 `examples/node/example.mjs` is the Node version and `examples/ladder/` builds
 connected persistence diagrams end to end.
 
@@ -2878,7 +2876,6 @@ tda-wasm/
 ├── test/                          # node:test suites and the recorded fixtures
 ├── benchmarks/                    # timings and comparisons
 ├── demos/, examples/              # demos and usage examples
-├── alpha-complex-demo/            # React demo app
 ├── scripts/                       # build scripts, generators, checks
 └── docs/                          # design notes, migration, references
 ```
