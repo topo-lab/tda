@@ -99,7 +99,7 @@
   "bugs": {
     "url": "https://github.com/topo-lab/tda-wasm/issues"
   },
-  "homepage": "https://github.com/topo-lab/tda-wasm#readme",
+  "homepage": "https://topolab.ai/tda/docs/",
   "sideEffects": false,
   "devDependencies": {
     "@types/node": "^22.20.5",

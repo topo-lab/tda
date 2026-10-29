@@ -6,7 +6,7 @@ abstract: "Topological data analysis in WebAssembly for the browser and Node.js,
 version: "0.3.0"
 license: MIT
 repository-code: "https://github.com/topo-lab/tda-wasm"
-url: "https://github.com/topo-lab/tda-wasm#readme"
+url: "https://topolab.ai/tda/docs/"
 authors:
   - name: "topolab"
     email: "dev@topolab.ai"
