@@ -127,4 +127,4 @@ Largest successful calls, `construction 'T'`, values uniform in [0, 1], measured
 - [Filtrations and scales](/concepts/filtrations-and-scales/): the `'value'` scale.
 - [Vectorizations](/guides/vectorizations/): `bettiCurve` on an image diagram, as above.
 - [Zigzag persistence](/guides/zigzag-persistence/): the other function on the caller's own values.
-- [API reference](/api/): `cubicalComplex`, `cubicalPersistence`, `CubicalPersistenceOptions`, `CubicalComplex`, `Grid`.
+- [API reference](/api/js/): `cubicalComplex`, `cubicalPersistence`, `CubicalPersistenceOptions`, `CubicalComplex`, `Grid`.

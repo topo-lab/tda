@@ -81,4 +81,4 @@ This compares the package with itself, not with another library, in an in-reposi
 
 Being experimental, the entry point, its options, its result shape or its existence can change in any release; the package's `CHANGELOG.md` lists every change that affects a caller.
 
-API: [`@topolab/tda-wasm/experimental`](/api/).
+API: [`@topolab/tda-wasm/experimental`](/api/js/).

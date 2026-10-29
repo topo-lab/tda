@@ -10,10 +10,11 @@ import starlightLinksValidator from "starlight-links-validator";
 import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
 
 /**
- * The site base: SITE_BASE if set; otherwise /tda/ for a Vercel production build (https://topolab.ai/tda/)
- * and / everywhere else (dev, local preview, Vercel previews).
+ * The site base: SITE_BASE if set; otherwise /tda/docs/ for a Vercel production build
+ * (https://topolab.ai/tda/docs/, docs/URL_HIERARCHY.md in topolab-site) and / everywhere else (dev, local
+ * preview, Vercel previews).
  */
-const BASE = process.env.SITE_BASE ?? (process.env.VERCEL_ENV === "production" ? "/tda/" : "/");
+const BASE = process.env.SITE_BASE ?? (process.env.VERCEL_ENV === "production" ? "/tda/docs/" : "/");
 const PKG = "./node_modules/@topolab/tda-wasm/src";
 
 /** The sidebar: nav.json of the shared content, with the API reference group starlight-typedoc generates. */
@@ -73,7 +74,8 @@ export default defineConfig({
         starlightTypeDoc({
           entryPoints: [`${PKG}/index.ts`, `${PKG}/ladder.ts`, `${PKG}/experimental.ts`],
           tsconfig: "./typedoc.tsconfig.json",
-          output: "api",
+          // Per language: api/js/ now; api/python/ and api/rust/ beside it when those bindings ship.
+          output: "api/js",
           sidebar: { label: "API reference", collapsed: true },
           typeDoc: {
             entryFileName: "index",

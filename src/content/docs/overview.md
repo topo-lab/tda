@@ -63,7 +63,7 @@ The module's glue (wasm-bindgen) contains no `eval` and no `Function(` construct
 
 Each feature carries one of two labels, shown in the table above.
 
-- **Stable**: the function is documented in the [API reference](/api/), tested against the independent references named in [Numerical contracts](/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
+- **Stable**: the function is documented in the [API reference](/api/js/), tested against the independent references named in [Numerical contracts](/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
 - **Experimental**: the function works and is tested, but it promises less. Its options, defaults or result shape can change in any release, it can be removed, and its numerical contract says how far its values are checked (several are not claimed to match a reference bit for bit).
 
 The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda-wasm/ladder` is experimental as a whole. `@topolab/tda-wasm/experimental` holds only `prepareComplex`, whose handle owns memory inside WebAssembly.

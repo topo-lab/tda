@@ -160,4 +160,4 @@ Largest successful calls, measured on an Apple M2 Ultra; the conditions are on [
 
 - [Filtrations and scales](/concepts/filtrations-and-scales/): edge lengths against radii.
 - [Ellipsoid complexes](/guides/ellipsoid-complexes/): `axes: 1` reproduces `ripsComplex`.
-- [API reference](/api/): `ripsComplex`, `ripsPersistence`, `RipsPersistenceOptions`, `RepresentativesOptions`, `RipsRepresentatives`, `RipsRepresentative`, `materialize`.
+- [API reference](/api/js/): `ripsComplex`, `ripsPersistence`, `RipsPersistenceOptions`, `RepresentativesOptions`, `RipsRepresentatives`, `RipsRepresentative`, `materialize`.

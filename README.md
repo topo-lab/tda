@@ -25,7 +25,7 @@ The live example (`AlphaExample`) is a React island (`@astrojs/react`, `client:v
 
 ## Build and gate
 
-`npm run build` (Astro, Pagefind, starlight-links-validator). The base is `SITE_BASE` if set, else `/tda/` for a
+`npm run build` (Astro, Pagefind, starlight-links-validator). The base is `SITE_BASE` if set, else `/tda/docs/` for a
 Vercel production build and `/` everywhere else. `npm run gate`: content check, `astro check`, build, Cypress
 against `npm run preview` (port 58912).
 

@@ -3,7 +3,8 @@ import nav from "../../src/tda-docs/nav.json";
 
 type Entry = { label: string; slug: string } | { label: string; items: { label: string; slug: string }[] };
 const SLUGS = (nav as Entry[]).flatMap((e) => ("items" in e ? e.items : [e])).map((e) => e.slug);
-const href = (slug: string) => `/${slug}/`;
+// nav.json's "api" entry stands for the generated reference, which lives per language: /api/js/ for now.
+const href = (slug: string) => (slug === "api" ? "/api/js/" : `/${slug}/`);
 
 describe("every page renders", () => {
   it("the splash page", () => {
@@ -73,8 +74,8 @@ describe("search", () => {
     firstResult("rips complex", "/guides/rips-complex/");
     firstResult("zigzag persistence", "/guides/zigzag-persistence/");
     firstResult("cubical complex", "/guides/cubical-complexes/");
-    firstResult("alphaPersistence", "/api/core/functions/alphapersistence/");
-    firstResult("ripsPersistence", "/api/core/functions/ripspersistence/");
+    firstResult("alphaPersistence", "/api/js/core/functions/alphapersistence/");
+    firstResult("ripsPersistence", "/api/js/core/functions/ripspersistence/");
   });
 });
 
@@ -105,7 +106,7 @@ describe("the live example", () => {
 describe("the sidebar", () => {
   it("scrolls to the current page on a deep link into the API reference", () => {
     cy.viewport(1440, 600);
-    cy.visit("/api/core/interfaces/zigzagpersistence/");
+    cy.visit("/api/js/core/interfaces/zigzagpersistence/");
     cy.get("#starlight__sidebar").then(($pane) => {
       const box = $pane[0]!.getBoundingClientRect();
       const link = $pane[0]!.querySelector('[aria-current="page"]')!.getBoundingClientRect();
@@ -116,12 +117,12 @@ describe("the sidebar", () => {
 
   it("keeps its scroll position when a sidebar link is followed", () => {
     cy.viewport(1440, 600);
-    cy.visit("/api/core/functions/ripspersistence/");
+    cy.visit("/api/js/core/functions/ripspersistence/");
     cy.get("#starlight__sidebar")
       .invoke("scrollTop")
       .then((before) => {
-        cy.get('#starlight__sidebar a[href$="/api/core/functions/zigzagpersistence/"]').click();
-        cy.location("pathname").should("eq", "/api/core/functions/zigzagpersistence/");
+        cy.get('#starlight__sidebar a[href$="/api/js/core/functions/zigzagpersistence/"]').click();
+        cy.location("pathname").should("eq", "/api/js/core/functions/zigzagpersistence/");
         cy.get("#starlight__sidebar").invoke("scrollTop").should("eq", before);
       });
   });
@@ -151,7 +152,7 @@ describe("the API reference", () => {
   for (const width of [1440, 320]) {
     it(`breaks long names in the sidebar only between their words at ${width}px`, () => {
       cy.viewport(width, 800);
-      cy.visit("/api/core/interfaces/coupledalphacomplexoptions/");
+      cy.visit("/api/js/core/interfaces/coupledalphacomplexoptions/");
       if (width < 800) cy.get("button.sl-menu-button").click();
       cy.get('#starlight__sidebar a[href$="/coupledalphacomplexoptions/"] > span').should(
         "have.html",
@@ -169,7 +170,7 @@ describe("the API reference", () => {
   }
 
   it("writes a union in a table cell without a bar before its first member", () => {
-    cy.visit("/api/core/functions/ripscomplex/");
+    cy.visit("/api/js/core/functions/ripscomplex/");
     cy.contains(".sl-markdown-content td", "PointCloud")
       .invoke("text")
       .should("match", /^PointCloud \| DistanceMatrix$/);
@@ -183,8 +184,8 @@ describe("phones (390 px)", () => {
     "",
     ...SLUGS.filter((s) => s !== "api"),
     "api",
-    "api/core/functions/alphapersistence",
-    "api/ladder",
+    "api/js/core/functions/alphapersistence",
+    "api/js/ladder",
   ]) {
     it(`no horizontal overflow on /${slug}`, () => {
       cy.visit(slug === "" ? "/" : href(slug));
