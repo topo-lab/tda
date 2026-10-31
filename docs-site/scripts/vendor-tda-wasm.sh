@@ -4,7 +4,7 @@
 #   scripts/vendor-tda-wasm.sh --tarball <path|url> --sha256 <hex> --commit <sha>
 #       Vendor a tarball built elsewhere; refuses it unless its sha256 matches.
 #   scripts/vendor-tda-wasm.sh --commit <sha> [--repo <git url|path>]
-#       Clone the repo (default https://github.com/topo-lab/tda-wasm.git) at <sha> and
+#       Clone the repo (default: the tda-wasm checkout this site sits in) at <sha> and
 #       run its own `npm ci && npm run build && npm pack`. Needs node/npm, Rust with
 #       wasm32-unknown-unknown, wasm-bindgen-cli and binaryen's wasm-opt (no Emscripten).
 #
@@ -19,7 +19,7 @@
 set -eu
 
 usage() { sed -n '4,9p' "$0" >&2; exit 2; }
-TARBALL= SHA= COMMIT= REPO=https://github.com/topo-lab/tda-wasm.git
+TARBALL= SHA= COMMIT= REPO=
 while [ $# -gt 0 ]; do
   case "$1" in
     --tarball) TARBALL="$2"; shift 2 ;;
@@ -33,6 +33,7 @@ done
 if [ -n "$TARBALL" ] && [ -z "$SHA" ]; then usage; fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+[ -n "$REPO" ] || REPO="$(git -C "$ROOT/.." rev-parse --show-toplevel)"
 DEST="$ROOT/vendor/tda-wasm"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/tda-wasm-vendor.XXXXXX")"
 echo "work dir: $WORK"

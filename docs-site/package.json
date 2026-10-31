@@ -1,20 +1,16 @@
 {
-  "name": "tda-docs-starlight",
+  "name": "tda-wasm-docs",
   "type": "module",
   "version": "0.1.0",
   "scripts": {
-    "content:sync": "node scripts/sync-content.mjs",
-    "content:check": "node scripts/sync-content.mjs --check",
-    "predev": "npm run content:sync",
     "dev": "astro dev --port 58911",
-    "prebuild": "npm run content:sync",
     "build": "astro build",
     "preview": "astro preview --port 58912",
     "check": "astro check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "cy:run": "cypress run --e2e",
-    "gate": "npm run content:check && npm run format:check && npm run check && npm run build && npm run cy:run",
+    "gate": "npm run format:check && npm run check && npm run build && npm run cy:run",
     "astro": "astro"
   },
   "dependencies": {
