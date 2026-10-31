@@ -20,7 +20,7 @@ const inGit = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ro
 const FORBIDDEN = [
   ['the private research folder', 'rust-port-2026-10'],
   ['a workspace path', 'Documents/topolab|topolab-workspace|Topolab workspace|TopoLab workspace'],
-  ['the private report folders', 'engineering/reports|benchmarks/reports|storage/private-test-inputs'],
+  ['the private report folders', 'engineering/reports|records/(reports|decisions|release|agents)|benchmarks/reports|storage/private-test-inputs'],
   ['an agent context file', 'CONTEXT\\.md|AGENTS\\.md|CLAUDE\\.md'],
   ['an agent name', '\\b(Codex|Gemini|Claude|Droid)\\b'],
   ['a home or temporary directory', '/Users/|/private/tmp/|/private/var/'],
