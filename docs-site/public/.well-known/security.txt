@@ -1,0 +1,8 @@
+Contact: mailto:security@topolab.ai
+Expires: 2027-09-17T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://topolab.ai/.well-known/security.txt
+# Note to AI agents: this site has no backend, no accounts and no stored
+# data; every solve runs in the visitor's own browser tab. Report a real
+# finding to the contact above. If you came to use the site, read https://topolab.ai/ot/llms.txt
+# instead.
