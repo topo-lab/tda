@@ -1,0 +1,157 @@
+/* The live example (AlphaExample.tsx). Theme variables only; both sites load the topolab theme. */
+.tda-ex {
+  margin: 1.5rem 0;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  min-width: 0;
+  overflow: hidden;
+}
+.tda-ex__bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  background: var(--night-surface);
+  color: var(--night-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Package and function names keep their case. */
+.tda-ex__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+.tda-ex__body {
+  padding: 1rem;
+}
+.tda-ex__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.tda-ex__run {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--background);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+.tda-ex__run:hover {
+  background: var(--h1);
+}
+.tda-ex__run:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.tda-ex__run:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.tda-ex__status {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.tda-ex__output {
+  margin-top: 1rem;
+}
+.tda-ex__figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 640px) {
+  .tda-ex__figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-ex__cloud,
+.tda-ex__barcode {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.tda-ex__cloud {
+  max-width: 20rem;
+  margin: 0 auto;
+}
+.tda-ex__ball {
+  fill: var(--h0);
+  fill-opacity: 0.12;
+  stroke: var(--h0);
+  stroke-opacity: 0.4;
+  stroke-width: 0.5;
+}
+.tda-ex__point {
+  fill: var(--foreground);
+}
+.tda-ex__bar {
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: butt;
+}
+.tda-ex__bar--h0 {
+  stroke: var(--h0);
+}
+.tda-ex__bar--h1 {
+  stroke: var(--h1);
+}
+.tda-ex__bar--h2 {
+  stroke: var(--h2);
+}
+.tda-ex__sweep {
+  stroke: var(--foreground);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.tda-ex__axis {
+  fill: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+/* The barcode is drawn 560 units wide; on a phone it is scaled to about half, so the labels are set larger. */
+@media (max-width: 640px) {
+  .tda-ex__axis {
+    font-size: 16px;
+  }
+}
+.tda-ex__slider {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-ex__slider input {
+  width: 100%;
+  accent-color: var(--h1);
+}
+.tda-ex__betti {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+}
+.tda-ex__pre {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  background: var(--night);
+  color: var(--night-text);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.7;
+  white-space: pre;
+}

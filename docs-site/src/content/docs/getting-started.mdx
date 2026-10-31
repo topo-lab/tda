@@ -1,0 +1,174 @@
+---
+title: Getting started
+description: Install @topolab/tda-wasm, load its WebAssembly module in a browser, a Web Worker or Node, and compute a first diagram.
+---
+
+import { AlphaExample } from '@tda-docs/examples/AlphaExample';
+
+## Install
+
+```bash
+npm install @topolab/tda-wasm
+```
+
+The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types (see [Platforms](/overview/#platforms)). The WebAssembly module, `tda.wasm`, about 1.6 MB (about 0.6 MB gzipped), is part of the package.
+
+## Loading the module
+
+Call `await load()` once per thread before the functions that need the module. Until it resolves they throw `Error('@topolab/tda-wasm is not loaded: await load() first')`. `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are plain TypeScript and need no module.
+
+`load()` without an argument reads the binary next to the package's code, `new URL('./tda.wasm', import.meta.url)`. It writes nothing to `globalThis`. Calling it again while a load is in progress or done returns the same promise and ignores the argument; a failed load is not kept, so a later call can retry. `isLoaded()` says whether a load has resolved, and `version()` is the version the module was built as (the package's, `'0.3.0'`).
+
+### In the browser
+
+A bundler that understands `new URL(…, import.meta.url)` emits `tda.wasm` as an asset and rewrites the URL; the browser then fetches it. Vite 8 and webpack 5 do (tested with production builds).
+
+esbuild does not rewrite the URL: it leaves the expression as it is, and `import.meta.url` is then the bundle's own URL. Copy the package's `dist/tda.wasm` next to the bundle (and, if you use `@topolab/tda-wasm/ladder`, its `dist/ladder/tda_ladder_bg.wasm` into a `ladder` folder there), or pass `load` a URL. Without the file, `load()` rejects with `fetching the WebAssembly module failed: 404` and nothing is loaded.
+
+Otherwise serve `@topolab/tda-wasm/tda.wasm` yourself and pass its location or its contents. `load` takes a URL (or its string), a `Request`, a `Response` or a promise of one, the bytes (an `ArrayBuffer` or a view), or a compiled `WebAssembly.Module`:
+
+```js
+await load('/assets/tda.wasm');
+await load(fetch(url));
+await load(bytes);
+```
+
+A `Response` served as `application/wasm` is compiled with `WebAssembly.compileStreaming`. The Content Security Policy needs `wasm-unsafe-eval` in `script-src`, and no `unsafe-eval` (see [Content Security Policy](/overview/#content-security-policy)).
+
+### In a Web Worker
+
+Every call is synchronous and the module is single-threaded, so a long computation on the main thread freezes the page. Load the module once in the worker and post the results back: they are plain data (typed arrays, numbers, strings and booleans), so `postMessage` keeps all of it.
+
+```js
+// tda.worker.js
+import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+
+const ready = load(); // once per worker
+
+self.onmessage = async ({ data }) => {
+  await ready;
+  try {
+    self.postMessage({ diagram: ripsPersistence(pointCloud(data.rows), { maxDim: 1 }) });
+  } catch (e) {
+    self.postMessage({ error: `${e.name}: ${e.message}` });
+  }
+};
+```
+
+```js
+// main.js
+const worker = new Worker(new URL('./tda.worker.js', import.meta.url), { type: 'module' });
+worker.onmessage = ({ data }) => {
+  if (data.error) throw new Error(data.error);
+  console.log(data.diagram.scale, Array.from(data.diagram.pairs[1])); // 'edgeLength', [1, 1.4142135623730951]
+};
+worker.postMessage({ rows: [[0, 0], [1, 0], [1, 1], [0, 1]] });
+```
+
+A worker keeps the page responsive; it does not increase the memory available to WebAssembly. See [Threads and workers](/concepts/threads-and-workers/).
+
+### In Node
+
+Node reads `tda.wasm` from the package with `fs`; nothing else is needed:
+
+```js
+import { load } from '@topolab/tda-wasm';
+
+await load();
+```
+
+## First computation
+
+Save as `quickstart.mjs` in a project that has the package installed and run `node quickstart.mjs`.
+
+```js
+import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+
+await load(); // once, before the first call
+
+// The corners of a unit square. The four components merge as the edges
+// appear at distance 1; the loop they close is born then and is filled at
+// the diagonal, 2^(1/2).
+const points = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
+const diagram = ripsPersistence(points, { maxDim: 1 });
+
+console.log(diagram.scale);                // 'edgeLength'
+console.log(Array.from(diagram.pairs[0])); // [0, 1, 0, 1, 0, 1, 0, Infinity]
+console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
+```
+
+`pairs[k]` is a flat array `[birth, death, birth, death, …]` for the homology of dimension `k`. A death of `Infinity` means the class is still alive at the end of the computed filtration; with a finite cutoff, it may die at a larger scale. The comment after each `console.log` is the value it prints, written as JavaScript. Rips values are edge lengths, twice the radius of the balls (see [Filtrations and scales](/concepts/filtrations-and-scales/)).
+
+## Run it in the browser
+
+The button below runs this code in this page, with the package's own WebAssembly module. Alpha values are squared radii: the loop below is born at squared radius 0.0878… and filled at 0.788….
+
+```js
+import { load, pointCloud, alphaPersistence } from '@topolab/tda-wasm';
+
+await load();
+
+// Twelve points around the unit circle at angles 30i degrees, radii 1 + 0.15 sin(3i), in the
+// plane z = 0, to three decimals: literals, so every browser computes from the same numbers.
+// Alpha takes points in three dimensions; an exactly planar cloud is built at its affine rank, 2.
+const rows = [
+  [1, 0, 0], [0.884, 0.511, 0], [0.479, 0.83, 0], [0, 1.062, 0],
+  [-0.46, 0.796, 0], [-0.951, 0.549, 0], [-0.887, 0, 0], [-0.975, -0.563, 0],
+  [-0.432, -0.748, 0], [0, -1.143, 0], [0.426, -0.738, 0], [0.996, -0.575, 0]
+];
+const diagram = alphaPersistence(pointCloud(rows));
+
+console.log(diagram.scale);                // 'squaredRadius'
+console.log(Array.from(diagram.pairs[1])); // [0.08786725000000002, 0.7883927373008658]
+```
+
+<AlphaExample client:visible />
+
+In H0, eleven components are born at the vertices (value `-0`, a vertex of the unweighted alpha complex enters at minus its weight, 0) and die as the edges appear; one is essential. H2 and H3 are empty.
+
+## Which function do I call?
+
+| You have | Call |
+|---|---|
+| points, and want the Rips diagram | `ripsPersistence`, with `maxDim`, `maxEdgeLength`, `coeff` |
+| points in 3D (a planar cloud with z = 0), and want the alpha diagram | `alphaPersistence`, unweighted or weighted |
+| points, and want the **Čech** diagram | **`cechPersistence`**, with `maxRadius` (see below) |
+| an image or a volume | `cubicalPersistence`, with `{ values, shape }` in NumPy axis order |
+| a complex you built or got from a `…Complex` function | `persistence` |
+| two diagrams | `diagramBottleneck`, `diagramWasserstein`: exact, with the matching |
+| a diagram, and a vector for a model | `bettiCurve`, `persistenceLandscape`, `persistenceImage` |
+
+For the Čech diagram, `cechPersistence` is the one call. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially.
+
+## A complex, step by step
+
+The same in steps, with an alpha complex: build the complex, reduce it, read the Betti numbers at one value. A `{ vertices, offsets, filtrations, scale }` complex is plain data you can inspect, store or pass on.
+
+```js
+import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda-wasm';
+
+await load();
+
+// The four vertices of a regular tetrahedron with edges of length 2 sqrt(2).
+const points = pointCloud([
+  [1, 1, 1],
+  [1, -1, -1],
+  [-1, 1, -1],
+  [-1, -1, 1]
+]);
+
+const complex = alphaComplex(points);           // { vertices, offsets, filtrations, scale }
+console.log(complex.filtrations.length);        // 15
+console.log(complex.scale);                     // 'squaredRadius'
+
+const diagram = persistence(complex);           // { pairs, scale, coeff }
+console.log(diagram.pairs.map((p) => p.length / 2)); // [4, 3, 1, 0]
+// H2: the four triangles close a cavity at squared radius 8/3, the solid fills it at 3.
+console.log(Array.from(diagram.pairs[2]));      // [2.6666666666666665, 3]
+console.log(Array.from(bettiNumbers(diagram, 2.8))); // [1, 0, 1, 0]
+
+// The same diagram in one call; the complex stays in WebAssembly.
+console.log(Array.from(alphaPersistence(points).pairs[2])); // [2.6666666666666665, 3]
+```
+
+A typed array in a comment is written as an array, and several printed arguments are separated by commas. Each [guide](/guides/alpha-complex/) covers one family of complexes; the [API reference](/api/js/) lists every function and option.
