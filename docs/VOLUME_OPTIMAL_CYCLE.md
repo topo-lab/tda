@@ -94,10 +94,10 @@ the std::map implementation it replaced (the native
 on `archive/cpp`; `test/witness_voc.test.mjs` against a recording of the
 old build, which stays).
 
-### TypeScript (`@topolab/tda-wasm`)
+### TypeScript (`@topolab/tda`)
 
 ```ts
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 await tda.load();
 
 tda.volumeOptimalCycles(

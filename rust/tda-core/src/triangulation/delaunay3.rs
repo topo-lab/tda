@@ -4,7 +4,7 @@
 //! vertex, exact predicates (`predicates.rs`) and Simulation of Simplicity on
 //! the lifted heights. The insertion semantics follow Geogram's `Delaunay3d`
 //! in weighted mode (Bruno Levy, Inria, BSD-3-Clause; see
-//! THIRD_PARTY_LICENSES.md), which this module replaced in tda-wasm:
+//! THIRD_PARTY_LICENSES.md), which this module replaced here:
 //!
 //! * the first tetrahedron is made of the first four affinely independent
 //!   sites in array order;

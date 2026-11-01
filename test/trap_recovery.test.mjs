@@ -68,7 +68,7 @@ WebAssembly.instantiate = async (...args) => {
 };
 
 const square = () => tda.pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
-const notLoaded = { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' };
+const notLoaded = { name: 'Error', message: '@topolab/tda is not loaded: await load() first' };
 
 test('T1: unload() clears the loader state although a cleanup throws, runs the others, then reports the error', async () => {
   await tda.load(smallMemory(bytes));

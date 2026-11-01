@@ -1,6 +1,6 @@
-# docs-site: the tda-wasm documentation
+# docs-site: the topolab TDA documentation
 
-The documentation of `@topolab/tda-wasm` on Astro + Starlight, served at topolab.ai/tda/docs/ and themed to the
+The documentation of topolab TDA (`@topolab/tda`) on Astro + Starlight, served at topolab.ai/tda/docs/ and themed to the
 topolab brand: web-ui's `topolab.css` (byte-identical copy, through `@astrojs/starlight-tailwind` and Tailwind 4),
 Space Grotesk and IBM Plex Mono from `@fontsource`, the outlined logo SVGs of web-ui in `src/brand/`, light theme
 only. It lives in the library repository (records decision 0013), so a change to the API and its documentation
@@ -28,5 +28,5 @@ The live example (`AlphaExample`) is a React island (`@astrojs/react`, `client:v
 Vercel production build and `/` everywhere else. `npm run gate`: format check, `astro check`, build, Cypress
 against `npm run preview` (port 58912).
 
-`vendor/tda-wasm/` is the npm tarball of `@topolab/tda-wasm` 0.3.0 the site installs, as any user would, with its
-PROVENANCE.json. `scripts/vendor-tda-wasm.sh --commit <sha>` rebuilds it from this repository at that commit.
+`vendor/tda/` is the npm tarball of `@topolab/tda` 0.3.0 the site installs, as any user would, with its
+PROVENANCE.json. `scripts/vendor-tda.sh --commit <sha>` rebuilds it from this repository at that commit.

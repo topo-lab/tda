@@ -973,12 +973,12 @@
           "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_vineyard.py"
         }
       ],
-      "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; tda-wasm computes static and zigzag persistence.",
+      "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; topolab TDA computes static and zigzag persistence.",
       "legacyRecord": {
         "name": "vineyards",
         "source_file": "tests/test_vineyard.py",
         "source_test": "test_vineyard",
-        "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; tda-wasm computes static and zigzag persistence."
+        "reason": "Vineyards track diagram updates continuously across 1-parameter filtration families; topolab TDA computes static and zigzag persistence."
       }
     },
     {
@@ -1013,12 +1013,12 @@
           "url": "https://github.com/mrzv/dionysus/blob/a1703fe977f85540fa05b56e59192ba936173779/tests/test_freudenthal.py"
         }
       ],
-      "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in tda-wasm public API.",
+      "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in topolab TDA public API.",
       "legacyRecord": {
         "name": "freudenthal_triangulation",
         "source_file": "tests/test_freudenthal.py",
         "source_test": "test_freudenthal",
-        "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in tda-wasm public API."
+        "reason": "Freudenthal triangulation is a specialized grid subdivision generator not in topolab TDA public API."
       }
     },
     {

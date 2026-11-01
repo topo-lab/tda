@@ -74,4 +74,4 @@ benchmarks/rust_core/data/
 release/
 
 # The docs site installs the packed library like any user; that tarball is committed.
-!docs-site/vendor/tda-wasm/tda-wasm.tgz
+!docs-site/vendor/tda/tda.tgz

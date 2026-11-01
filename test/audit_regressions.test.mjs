@@ -24,7 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { module as engine } from '../dist/load.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');

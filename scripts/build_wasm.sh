@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the WebAssembly module of @topolab/tda-wasm: the Rust crate
+# Builds the WebAssembly module of @topolab/tda: the Rust crate
 # rust/tda-wasm (wasm-bindgen over tda-core, ot-diagram and musl-math) for
 # wasm32-unknown-unknown, into
 #

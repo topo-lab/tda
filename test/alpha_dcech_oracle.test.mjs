@@ -32,7 +32,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as api from '@topolab/tda-wasm';
+import * as api from '@topolab/tda';
 import { call } from '../dist/load.js';
 import { cases, rawCases } from './fixtures/alpha_dcech/inputs.mjs';
 import { runCase, runRaw } from './fixtures/alpha_dcech/record.mjs';

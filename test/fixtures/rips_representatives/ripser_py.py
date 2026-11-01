@@ -4,15 +4,15 @@
 
 Each case runs `ripser(D, maxdim, coeff, distance_matrix=True,
 do_cocycles=True)` (no threshold: ripser.py cuts at the enclosing radius) on
-the Euclidean distance matrix computed the way tda-wasm computes it (sum of
+the Euclidean distance matrix computed the way topolab TDA computes it (sum of
 squared coordinate differences in coordinate order, then sqrt, in double), so
 both sides see the same edge lengths; ripser.py rounds them to float32.
 
 Recorded per case: the diagram (float32 values, as Python floats) and, per
 dimension >= 1, one cocycle per bar in ripser.py's order, each a list of
 [v_0, ..., v_k, c] rows with c in [0, coeff) (ripser.py's own normalization).
-The test checks these cocycles with the same checker as tda-wasm's (on the
-float32 filtration) and compares them with tda-wasm's cocycles.
+The test checks these cocycles with the same checker as topolab TDA's (on the
+float32 filtration) and compares them with topolab TDA's cocycles.
 """
 import json
 import math

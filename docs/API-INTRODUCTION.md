@@ -8,7 +8,7 @@ Save as `quickstart.mjs` in a project that has the package installed and run
 `node quickstart.mjs`.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load(); // once, before the first call
 

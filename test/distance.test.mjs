@@ -3,7 +3,7 @@
  *
  * diagramBottleneck and diagramWasserstein, one homology dimension at a time
  * (each a flat [birth, death, ...] array, such as D.pairs[k]). The code is
- * @topolab/ot-wasm's (rust/ot-diagram, through rust/tda-wasm): exact
+ * @topolab/ot's (rust/ot-diagram, through rust/tda-wasm): exact
  * bottleneck, exact Wasserstein (network simplex on the diagonal-augmented
  * transport problem), and ot-wasm's checks and messages, word for word. The
  * 0.2 calls without a dimension matched the points of every dimension
@@ -18,7 +18,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 await tda.load();
 
@@ -261,7 +261,7 @@ test('the distances need the module loaded', async () => {
       () => tda.diagramBottleneck([], []),
     ];
     for (const call of calls) {
-      assert.throws(call, { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' });
+      assert.throws(call, { name: 'Error', message: '@topolab/tda is not loaded: await load() first' });
     }
   } finally {
     await tda.load();

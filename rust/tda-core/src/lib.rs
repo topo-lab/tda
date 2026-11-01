@@ -1,4 +1,4 @@
-//! Persistent homology engines for tda-wasm.
+//! Persistent homology engines for topolab TDA.
 //!
 //! * [`rips`]: Vietoris–Rips persistence of a point cloud or a distance
 //!   matrix. H0 by union-find; higher dimensions by persistent cohomology with

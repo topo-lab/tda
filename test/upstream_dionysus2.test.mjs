@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 await tda.load();
 

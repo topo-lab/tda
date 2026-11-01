@@ -1,11 +1,11 @@
 ---
 title: Overview
-description: What @topolab/tda-wasm computes, where it runs, how stable each part is, and its licence.
+description: What topolab TDA computes, where it runs, how stable each part is, and its licence.
 ---
 
 ## What it computes
 
-`@topolab/tda-wasm` is topological data analysis in WebAssembly, for the browser and Node.js. It builds a filtered complex from points or from an image, computes its persistent homology, and compares or summarises the diagrams. Everything runs on the caller's machine, with no runtime dependency and nothing native to install.
+topolab TDA is topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly; its npm package is `@topolab/tda`. It builds a filtered complex from points or from an image, computes its persistent homology, and compares or summarises the diagrams. Everything runs on the caller's machine, with no runtime dependency and nothing native to install.
 
 The complexes, persistence engines, diagram distances and representations are this package's own Rust, compiled to WebAssembly with wasm-bindgen: no C or C++, and no GUDHI, Boost, Eigen or CGAL header is compiled. One source file is an edited port of GUDHI's farthest-point sampling (MIT, with GUDHI's notice; see [References and licences](/references/)).
 
@@ -24,11 +24,11 @@ The complexes, persistence engines, diagram distances and representations are th
 | Coupled alpha complex (2D) | `coupledAlphaComplex` | Experimental | [Coupled alpha (2D)](/guides/coupled-alpha/) |
 | Persistent homology of any explicit complex | `persistence` | Stable | [Filtrations and scales](/concepts/filtrations-and-scales/) |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable | [Zigzag persistence](/guides/zigzag-persistence/) |
-| Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda-wasm/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
+| Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable | [Diagram distances](/guides/diagram-distances/) |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental | [Vectorizations](/guides/vectorizations/) |
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental | [Volume-optimal cycles](/guides/volume-optimal-cycles/) |
-| Prepared complexes | `prepareComplex` (`@topolab/tda-wasm/experimental`) | Experimental | [Prepared complexes](/guides/prepared-complexes/) |
+| Prepared complexes | `prepareComplex` (`@topolab/tda/experimental`) | Experimental | [Prepared complexes](/guides/prepared-complexes/) |
 
 Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2.
 
@@ -36,12 +36,12 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 
 | Import | What it holds |
 |---|---|
-| `@topolab/tda-wasm` | Loading (`load`, `unload`, `isLoaded`, `version`), every complex builder, persistence, zigzag, volume-optimal cycles, diagram functions, `pointCloud`, `materialize`, `flatten` |
-| `@topolab/tda-wasm/ladder` | Commutative ladders, a WebAssembly module of its own with its own `load`, `unload`, `isLoaded` and `version`; experimental as a whole |
-| `@topolab/tda-wasm/experimental` | APIs that may change or go away in any release and that leave the plain-data contract of the root: today only `prepareComplex` |
-| `@topolab/tda-wasm/tda.wasm` | The main WebAssembly binary, for `load(source)` |
-| `@topolab/tda-wasm/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
-| `@topolab/tda-wasm/package.json` | The package metadata |
+| `@topolab/tda` | Loading (`load`, `unload`, `isLoaded`, `version`), every complex builder, persistence, zigzag, volume-optimal cycles, diagram functions, `pointCloud`, `materialize`, `flatten` |
+| `@topolab/tda/ladder` | Commutative ladders, a WebAssembly module of its own with its own `load`, `unload`, `isLoaded` and `version`; experimental as a whole |
+| `@topolab/tda/experimental` | APIs that may change or go away in any release and that leave the plain-data contract of the root: today only `prepareComplex` |
+| `@topolab/tda/tda.wasm` | The main WebAssembly binary, for `load(source)` |
+| `@topolab/tda/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
+| `@topolab/tda/package.json` | The package metadata |
 
 No other file of the package's `dist/` is exported. `tda.wasm` is about 1.6 MB (about 0.6 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
@@ -66,7 +66,7 @@ Each feature carries one of two labels, shown in the table above.
 - **Stable**: the function is documented in the [API reference](/api/js/), tested against the independent references named in [Numerical contracts](/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
 - **Experimental**: the function works and is tested, but it promises less. Its options, defaults or result shape can change in any release, it can be removed, and its numerical contract says how far its values are checked (several are not claimed to match a reference bit for bit).
 
-The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda-wasm/ladder` is experimental as a whole. `@topolab/tda-wasm/experimental` holds only `prepareComplex`, whose handle owns memory inside WebAssembly.
+The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds only `prepareComplex`, whose handle owns memory inside WebAssembly.
 
 The version is 0.3.0. A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog. The fields of a `TOO_LARGE` error marked as diagnostics in its type (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of the stable API.
 

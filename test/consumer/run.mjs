@@ -42,9 +42,9 @@ const npmCli = process.env.npm_execpath ?? resolve(dirname(process.execPath), '.
 const tsc = join(root, 'node_modules/typescript/bin/tsc');
 
 const ENTRY = {
-  '@topolab/tda-wasm': 'ROOT_VALUES',
-  '@topolab/tda-wasm/ladder': 'LADDER_VALUES',
-  '@topolab/tda-wasm/experimental': 'EXPERIMENTAL_VALUES'
+  '@topolab/tda': 'ROOT_VALUES',
+  '@topolab/tda/ladder': 'LADDER_VALUES',
+  '@topolab/tda/experimental': 'EXPERIMENTAL_VALUES'
 };
 /** Files that are type-checked but not run (or only helpers): they do not count for coverage. */
 const NOT_RUN = new Set(['rejected.ts', 'expect.ts']);
@@ -150,7 +150,7 @@ try {
   mkdirSync(project);
   writeFileSync(join(project, 'package.json'), JSON.stringify({ name: 'tda-wasm-consumer', private: true, type: 'module' }, null, 2));
   run(process.execPath, [npmCli, 'install', join(work, filename), '--offline', '--no-audit', '--no-fund', '--ignore-scripts'], project);
-  const installed = join(project, 'node_modules/@topolab/tda-wasm');
+  const installed = join(project, 'node_modules/@topolab/tda');
   const deps = readdirSync(join(project, 'node_modules')).filter((d) => !d.startsWith('.'));
   if (deps.join() !== '@topolab') fail(`the install brought more than the package: ${deps.join(', ')}`);
   console.log(`installed ${filename} (${run('tar', ['-tzf', join(work, filename)], work).trim().split('\n').length} files)`);

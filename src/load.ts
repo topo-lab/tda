@@ -59,7 +59,7 @@ async function instantiate(module: WebAssembly.Module): Promise<Engine> {
 
 /**
  * Load the module. Without `source` it is read from `tda.wasm` next to the
- * package's code (`@topolab/tda-wasm/tda.wasm`): from the file in Node, by
+ * package's code (`@topolab/tda/tda.wasm`): from the file in Node, by
  * `fetch` in a browser, where bundlers that understand
  * `new URL(…, import.meta.url)` resolve it. Nothing is written to
  * `globalThis`.
@@ -78,7 +78,7 @@ export function load(source?: LoadSource): Promise<void> {
         (m: Engine) => {
           if (mine !== generation) {
             // unload() ran while this load was in flight: it wins
-            throw new Error('@topolab/tda-wasm: unload() was called while load() was in progress');
+            throw new Error('@topolab/tda: unload() was called while load() was in progress');
           }
           engine = m;
           engineVersion = m.version() as string;
@@ -143,7 +143,7 @@ export function version(): string {
 
 /** @internal The loaded module; throws when none is. */
 export function module(): Engine {
-  if (engine === undefined) throw new Error('@topolab/tda-wasm is not loaded: await load() first');
+  if (engine === undefined) throw new Error('@topolab/tda is not loaded: await load() first');
   return engine;
 }
 

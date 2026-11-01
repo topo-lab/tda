@@ -49,7 +49,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { GENERATOR_VERSION, alphaCases, delaunayCechCases } from './fixtures/sweep_sizes/inputs.mjs';
 import { complexDigest, setDigest, countsByDimension, simplexTreeOrder, diagramSummary } from './fixtures/flat_api/digest.mjs';
 

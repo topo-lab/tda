@@ -1,6 +1,6 @@
 # Development history
 
-The development record of `@topolab/tda-wasm` before its first public release.
+The development record of topolab TDA before its first public release.
 It is kept as the evidence record that SPEC.md, WASM_HONESTY.md and the
 benchmarks cite: what changed, why, and the measurements and oracles that
 checked it. The dates are development dates, not releases: no version below

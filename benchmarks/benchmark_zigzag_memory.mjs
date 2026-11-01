@@ -25,7 +25,7 @@ import { resolve } from 'node:path';
 import { loadCloud, noisyCircle, windowZigzag, updownZigzag, insertOnly } from '../test/fixtures/zigzag_filtrations.mjs';
 
 const dist = process.argv[3] ? resolve(process.argv[3]) : null;
-const tda = await import(dist ? pathToFileURL(`${dist}/index.js`).href : '@topolab/tda-wasm');
+const tda = await import(dist ? pathToFileURL(`${dist}/index.js`).href : '@topolab/tda');
 
 const fixture = (file) => ({ name: file.replace('.json', ''), cloud: () => loadCloud(file) });
 const circle = (n) => ({ name: `circle n=${n}`, cloud: () => noisyCircle(n, 42) });

@@ -1,6 +1,6 @@
 # tda-wasm (Rust crate): the WebAssembly module
 
-The module `@topolab/tda-wasm` ships (`dist/tda.wasm` and its glue
+The module `@topolab/tda` ships (`dist/tda.wasm` and its glue
 `dist/pkg/tda_wasm.js`): this crate, built with wasm-bindgen for
 `wasm32-unknown-unknown` over the engine crates (`tda-core`, `ot-diagram`,
 `musl-math`). No C++, no Emscripten, no C ABI. Until 2026-10-16 the package

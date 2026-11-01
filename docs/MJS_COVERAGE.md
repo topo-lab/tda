@@ -10,7 +10,7 @@ headers held) or by a port to Rust; the third column names those tests
 
 
 A map, not a completeness certificate. Dedicated `.mjs` files exercise the
-built `.wasm` through the package's functions (`@topolab/tda-wasm`, after
+built `.wasm` through the package's functions (`@topolab/tda`, after
 `await load()`). The Rust tests (`cargo test --workspace`, under
 `rust/tda-core/tests/` unless named otherwise) exercise the Rust ports
 directly. Headers with no public WASM export are not claimed as

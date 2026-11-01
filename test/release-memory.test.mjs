@@ -2,7 +2,7 @@
 // request must not poison the loaded instance. No approximate fallback.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, diagramWasserstein } from '@topolab/tda-wasm';
+import { load, diagramWasserstein } from '@topolab/tda';
 await load();
 
 test('diagram Wasserstein guards its dense memory budget and remains usable', () => {

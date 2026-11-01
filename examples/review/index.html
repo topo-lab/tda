@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>tda-wasm complex builders - human review</title>
+  <title>topolab TDA complex builders - human review</title>
   <style>
     :root {
       --ink: #0f172a;
@@ -112,7 +112,7 @@
 </head>
 <body>
   <div class="topbar">
-    <h1>tda-wasm builders review</h1>
+    <h1>topolab TDA builders review</h1>
     <label for="t-slider">Filtration t</label>
     <input id="t-slider" type="range" min="0" max="1" step="0.001" value="0.5" disabled>
     <span id="t-value">0.500</span>
@@ -121,7 +121,7 @@
   </div>
   <main id="grid" aria-busy="true"></main>
   <script type="importmap">
-    { "imports": { "@topolab/tda-wasm": "../../dist/index.js" } }
+    { "imports": { "@topolab/tda": "../../dist/index.js" } }
   </script>
   <script type="module" src="./main.mjs"></script>
 </body>

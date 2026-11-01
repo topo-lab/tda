@@ -18,7 +18,7 @@ Vertex ids in the result index into `mosaicVertices`, not into the points. A ver
 ## Example
 
 ```js
-import { load, pointCloud, kFoldCoverComplex, kFoldCoverPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, kFoldCoverComplex, kFoldCoverPersistence } from '@topolab/tda';
 
 await load();
 

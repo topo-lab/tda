@@ -1,6 +1,6 @@
 ---
 title: References and licences
-description: The papers each method of @topolab/tda-wasm follows, the software it derives code from, its licence and its third-party notices.
+description: The papers each method of @topolab/tda follows, the software it derives code from, its licence and its third-party notices.
 ---
 
 ## How to read this page
@@ -123,7 +123,7 @@ Used for: the landmarks of the [witness complex](/guides/cech-and-witness/#witne
 
 Y. Hiraoka, K. Nakashima, I. Obayashi and C. Xu (2023). *Refinement of Interval Approximations for Fully Commutative Quivers*. [arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2).
 
-Used for: [commutative ladders](/guides/commutative-ladders/) (`@topolab/tda-wasm/ladder`): intervals (4.2), essential vertices (Def. 3.3), the source-sink assignment (Ex. 3.14, Ex. 4.3), compressed multiplicities (Def. 3.16), the interval approximation and its Möbius inversion (Def. 3.25, Rem. 3.26), δ̃ and the connected persistence diagram (Defs. 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3 Alg. 3), and the thinning and clique models (§5.2, §5.3.1). Implemented from the paper; its authors' code was not used.
+Used for: [commutative ladders](/guides/commutative-ladders/) (`@topolab/tda/ladder`): intervals (4.2), essential vertices (Def. 3.3), the source-sink assignment (Ex. 3.14, Ex. 4.3), compressed multiplicities (Def. 3.16), the interval approximation and its Möbius inversion (Def. 3.25, Rem. 3.26), δ̃ and the connected persistence diagram (Defs. 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3 Alg. 3), and the thinning and clique models (§5.2, §5.3.1). Implemented from the paper; its authors' code was not used.
 
 ### Kaczynski, Mischaikow and Mrozek 2004
 
@@ -135,7 +135,7 @@ Used for: the cubical boundary with its signs, for the persistence of [cubical g
 
 M. Kerber, D. Morozov and A. Nigmetov (2017). *Geometry Helps to Compare Persistence Diagrams*. ACM Journal of Experimental Algorithmics 22, 1.4.
 
-Used for: the [bottleneck distance](/guides/diagram-distances/) (`diagramBottleneck`): the search over candidate values with augmenting paths over a k-d tree follows its §3 (and Efrat, Itai and Katz 2001). The code is that of `@topolab/ot-wasm`'s core, so both packages give the same values. Hera's code is not included (it was vendored until 2026-10-05).
+Used for: the [bottleneck distance](/guides/diagram-distances/) (`diagramBottleneck`): the search over candidate values with augmenting paths over a k-d tree follows its §3 (and Efrat, Itai and Katz 2001). The code is that of `@topolab/ot`'s core, so both packages give the same values. Hera's code is not included (it was vendored until 2026-10-05).
 
 ### Le Breton, Szustakowski and Piraud
 
@@ -193,11 +193,11 @@ Used for: the conventions the package's regular (weighted Delaunay) triangulatio
 
 ## Licence
 
-`@topolab/tda-wasm` is released under the MIT License, "Copyright (c) 2026 topolab". The full text is the `LICENSE` file in the package.
+`@topolab/tda` is released under the MIT License, "Copyright (c) 2026 topolab". The full text is the `LICENSE` file in the package.
 
 ## Third-party notices
 
-The WebAssembly modules are compiled from this package's Rust crates, the diagram-distance code of `@topolab/ot-wasm` (topolab's own, MIT) copied verbatim, the wasm-bindgen runtime crates and the Rust standard library. No C or C++ is compiled, and no GUDHI, Boost, Eigen or CGAL header. The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package.
+The WebAssembly modules are compiled from this package's Rust crates, the diagram-distance code of `@topolab/ot` (topolab's own, MIT) copied verbatim, the wasm-bindgen runtime crates and the Rust standard library. No C or C++ is compiled, and no GUDHI, Boost, Eigen or CGAL header. The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package.
 
 | Component | Licence | What is included |
 |---|---|---|
@@ -217,4 +217,4 @@ Where a crate is offered as "MIT OR Apache-2.0", the package takes the MIT branc
 
 ## Citing the package
 
-To cite the software itself: topolab, *tda-wasm*, version 0.3.0 (`@topolab/tda-wasm`), MIT, [topolab.ai](https://topolab.ai), contact dev@topolab.ai. The package metadata asks that, while 0.3.0 has no published release, you also give the commit you used. Cite the papers above for the methods.
+To cite the software itself: topolab, *topolab TDA*, version 0.3.0 (`@topolab/tda`), MIT, [topolab.ai](https://topolab.ai), contact dev@topolab.ai. The package metadata asks that, while 0.3.0 has no published release, you also give the commit you used. Cite the papers above for the methods.

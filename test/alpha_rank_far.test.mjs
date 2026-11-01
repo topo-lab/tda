@@ -27,7 +27,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alphaComplex, delaunayCechComplex, load } from '@topolab/tda-wasm';
+import { alphaComplex, delaunayCechComplex, load } from '@topolab/tda';
 import { rng } from './fixtures/triangulation/inputs.mjs';
 
 await load();

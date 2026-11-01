@@ -1,7 +1,7 @@
 import { report } from './report.js';
 // A bundle whose wasm file was not put next to it: load() must reject with
 // the fetch failure and leave nothing loaded.
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 window.__tda = { done: false };
 (async () => {

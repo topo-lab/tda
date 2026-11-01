@@ -8,7 +8,7 @@ the counterpart of which of our functions and how their outputs are compared.
 Implementation ids on our side are the keys of adapter.mjs OURS; on the Python
 side the keys of py_worker.py IMPLS. An API that renames functions needs only
 adapter.mjs and the `ours` ids below updated. The ids are those of the 0.3 API
-(`@topolab/tda-wasm`); results recorded on earlier builds name the 0.2 methods.
+(`@topolab/tda`); results recorded on earlier builds name the 0.2 methods.
 
 The plan is build-aware: `plan(public)` keeps the pairs whose function the
 measured build exports (`public["functions"]`, read from its declarations by

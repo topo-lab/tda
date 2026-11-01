@@ -1,5 +1,5 @@
 // Records cases.txt for rust/tda-core/tests/persistence.rs: complexes built
-// through the public API of @topolab/tda-wasm 0.3 and the diagrams the C++
+// through the public API of @topolab/tda 0.3 and the diagrams the C++
 // reducer (archive/cpp:test/native/twist_persistence.hpp at 2bfbddcb;
 // test/native from 2026-10-11, archive/cpp since 2026-10-16) gives them.
 //

@@ -29,7 +29,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: packageRoot, encoding: 'utf8' }
     );
     const [{ filename, files }] = JSON.parse(output);
-    assert.strictEqual(filename, 'topolab-tda-wasm-0.3.0.tgz');
+    assert.strictEqual(filename, 'topolab-tda-0.3.0.tgz');
     const packagedPaths = new Set(files.map(file => file.path));
 
     for (const required of [
@@ -64,11 +64,11 @@ test('packed package imports by name and runs its bundled WASM', () => {
     const fixture = join(scratch, 'consumer');
     const scope = join(fixture, 'node_modules', '@topolab');
     mkdirSync(scope, { recursive: true });
-    renameSync(join(scratch, 'package'), join(scope, 'tda-wasm'));
-    const installed = join(scope, 'tda-wasm');
+    renameSync(join(scratch, 'package'), join(scope, 'tda'));
+    const installed = join(scope, 'tda');
 
     const consumer = `
-      import * as tda from '@topolab/tda-wasm';
+      import * as tda from '@topolab/tda';
       import { readFileSync } from 'node:fs';
       import { fileURLToPath } from 'node:url';
       await tda.load();
@@ -97,13 +97,13 @@ test('packed package imports by name and runs its bundled WASM', () => {
       if (tda.diagramWasserstein([0, 1], [], { order: 2 }).distance !== 0.5) {
         throw new Error('packaged WASM did not compute the exact Wasserstein distance');
       }
-      // The binary is exported at @topolab/tda-wasm/tda.wasm and loads from bytes.
-      const bytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/tda.wasm')));
+      // The binary is exported at @topolab/tda/tda.wasm and loads from bytes.
+      const bytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/tda.wasm')));
       tda.unload();
       await tda.load(bytes);
       if (!tda.isLoaded()) throw new Error('load(bytes) failed');
 
-      const ladder = await import('@topolab/tda-wasm/ladder');
+      const ladder = await import('@topolab/tda/ladder');
       await ladder.load();
       if (ladder.version() !== '0.3.0') throw new Error('ladder version ' + ladder.version());
       // A hollow triangle in both rows, filled at column 2 in the upper row
@@ -120,11 +120,11 @@ test('packed package imports by name and runs its bundled WASM', () => {
       if (record.couplings.length !== 1 || c.upper.death !== 2 || c.lower.death !== 3 || record.upper[0].death !== 2 || record.lower[0].death !== 3) {
         throw new Error('packaged ladder engine did not compute the expected diagram: ' + JSON.stringify(record));
       }
-      const ladderBytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm')));
+      const ladderBytes = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm')));
       if (ladderBytes.length < 1000) throw new Error('ladder.wasm');
 
       // The experimental entry uses the root's loaded module.
-      const { prepareComplex } = await import('@topolab/tda-wasm/experimental');
+      const { prepareComplex } = await import('@topolab/tda/experimental');
       const prepared = prepareComplex({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] });
       if (prepared.persistence({ coeff: 3 }).pairs[0].length !== 4) throw new Error('prepared persistence');
       prepared.dispose();
@@ -150,9 +150,9 @@ test('packed package imports by name and runs its bundled WASM', () => {
         type Diagram,
         type PointCloud,
         type Simplex,
-      } from '@topolab/tda-wasm';
-      import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from '@topolab/tda-wasm/ladder';
-      import { prepareComplex, type PreparedComplex } from '@topolab/tda-wasm/experimental';
+      } from '@topolab/tda';
+      import { intervalApproximation, type CpdRecordV1, type LadderFiltration } from '@topolab/tda/ladder';
+      import { prepareComplex, type PreparedComplex } from '@topolab/tda/experimental';
 
       void load();
       const simplices: Simplex[] = [{ vertices: [0], filtration: 0 }];

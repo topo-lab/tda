@@ -1,6 +1,6 @@
 # Performance Benchmarks
 
-Benchmarks for tda-wasm (WebAssembly), with an optional comparison against
+Benchmarks for topolab TDA (WebAssembly), with an optional comparison against
 native Python GUDHI.
 
 ## What is measured
@@ -107,7 +107,7 @@ changed (`node benchmarks/engine_routing/bench.mjs <before-dist> <after-dist>`).
 [RESULTS_ELLIPSOID.md](RESULTS_ELLIPSOID.md) covers the ellipsoid complex,
 including baselines against the paper's own reference implementation.
 [ladder_decomposition/](ladder_decomposition/README.md) compares the CL(4)
-decomposition of `tda-wasm/ladder` with commutazzio's (agreement and
+decomposition of `@topolab/tda/ladder` with commutazzio's (agreement and
 timings, [RESULTS.md](ladder_decomposition/RESULTS.md)); commutazzio is
 installed without fzzpy, so FZZ is not installed and never runs there.
 

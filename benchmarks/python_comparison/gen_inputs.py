@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inputs for the tda-wasm vs Python comparison (benchmarks/python_comparison).
+"""Inputs for the topolab TDA vs Python comparison (benchmarks/python_comparison).
 
 Every input either side reads is written here, once, as a raw little-endian
 array file plus an entry in data/manifest.json (dtype, shape, sha256). Both

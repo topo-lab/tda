@@ -12,7 +12,7 @@ specification and WASM honesty files at the repository root.
 | MJS_COVERAGE.md | Map of the former `src/geom/` headers to the tests that pin their Rust ports (not a coverage claim) |
 | [ZIGZAG_BACKEND.md](./ZIGZAG_BACKEND.md) | Zigzag: the FastZigzag engine (the only one since 2026-10-05), the GUDHI path it replaced, licence wall, measurements |
 | [COUPLED_ALPHA_2D.md](./COUPLED_ALPHA_2D.md) | Planar coupled alpha complex of a two-colour cloud: definition, solver, conventions, limits, tests, use with the ladder engine |
-| [LADDER.md](./LADDER.md) | Commutative ladders (`@topolab/tda-wasm/ladder`): exact decomposition on CL(n), n ≤ 4, the interval approximation and the connected persistence diagram |
+| [LADDER.md](./LADDER.md) | Commutative ladders (`@topolab/tda/ladder`): exact decomposition on CL(n), n ≤ 4, the interval approximation and the connected persistence diagram |
 | [NUMERICAL_CONTRACTS.md](./NUMERICAL_CONTRACTS.md) | Numerical contracts: pair identity, distance units and tolerances, experimental scopes, how to regenerate references |
 | [REFERENCES.md](./REFERENCES.md) | References and provenance: vendored and derived software, papers implemented, external test oracles |
 | ELLIPSOID_ELLPHI_ORACLE.md | Ellipsoid complexes: the `t-uda/ellphi` (MIT) oracle and how the fixtures use it |

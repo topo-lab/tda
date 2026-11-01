@@ -15,7 +15,7 @@ import { describe, test, before } from 'node:test';
 import assert from 'node:assert';
 import {
   load, unload, alphaComplex, alphaPersistence, persistence, bettiNumbers, flatten
-} from '@topolab/tda-wasm';
+} from '@topolab/tda';
 
 // GUDHI official 5-point weighted alpha complex example
 const FIVE_POINTS = {
@@ -118,7 +118,7 @@ describe('Persistent homology on alpha complex', () => {
     try {
       assert.throws(
         () => persistence(flatten([{ vertices: [0], filtration: 0 }])),
-        { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' }
+        { name: 'Error', message: '@topolab/tda is not loaded: await load() first' }
       );
     } finally {
       await load();

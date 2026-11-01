@@ -10,7 +10,7 @@
 //! ORACLES
 //!  * The C++ reducer it replaces. tests/fixtures/persistence/cases.txt is
 //!    recorded by generate.mjs in that folder (provenance in its README.md)
-//!    through the public API of @topolab/tda-wasm 0.3: each complex as the
+//!    through the public API of @topolab/tda 0.3: each complex as the
 //!    arrays the API returned (vertex lists increasing), and its diagram over
 //!    Z/2, Z/3, Z/5, Z/7, Z/46337 and Z/2147483647 as `persistence(complex,
 //!    { coeff })` returns it, one `[birth, death, ...]` array per dimension

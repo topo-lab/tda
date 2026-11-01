@@ -25,7 +25,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alphaComplex, delaunayCechComplex, kFoldCoverComplex, load } from '@topolab/tda-wasm';
+import { alphaComplex, delaunayCechComplex, kFoldCoverComplex, load } from '@topolab/tda';
 
 await load();
 

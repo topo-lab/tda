@@ -2,7 +2,7 @@
   "schema": "topoLab.cpd.v1",
   "title": "Connected persistence diagram of a Rips thinning ladder on CL(8): the dogbone_2d cloud and every other point of it, H_1",
   "synthetic": false,
-  "provenance": "Computed, not drawn: @topolab/tda-wasm/ladder on test/fixtures/datasets/dogbone_2d.json (66 points) and the 33 points of even index, Vietoris–Rips complexes up to dimension 2 at the edge lengths 0.1625, 0.325, 0.4875, 0.65, 0.8125, 0.975, 1.1375, 1.3 (a simplex enters at the first edge length not below its diameter), H_1 over GF(2).",
+  "provenance": "Computed, not drawn: @topolab/tda/ladder on test/fixtures/datasets/dogbone_2d.json (66 points) and the 33 points of even index, Vietoris–Rips complexes up to dimension 2 at the edge lengths 0.1625, 0.325, 0.4875, 0.65, 0.8125, 0.975, 1.1375, 1.3 (a simplex enters at the first edge length not below its diameter), H_1 over GF(2).",
   "generator": "examples/ladder/rips_thinning_cpd.mjs (examples/ladder/cpd_dogbone_thinning.json)",
   "todo": "",
   "citation": "Hiraoka, Nakashima, Obayashi, Xu, \"Refinement of Interval Approximations for Fully Commutative Quivers\", arXiv:2310.03649: Definition 3.16 (ξ-compressed multiplicity), Example 3.14 and Remark 4.9 (source-sink assignment ξss), Definition 3.25 and Remark 3.26 (interval approximation by Möbius inversion), Definition 4.5 (δ̃), Definition 4.7 (connected persistence diagram), Proposition 4.6 (rows are the row diagrams), Proposition 6.2 (a negative multiplicity witnesses a non-interval summand), (4.2).",

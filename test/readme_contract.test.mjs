@@ -55,14 +55,14 @@ const flat = (text) => text.replace(/\n>[ ]?/g, '\n').replace(/\s+/g, ' ');
 // Order matters for the first two tests: they run before anything loads the module.
 
 test('a function that needs the module throws the README\'s Error before load()', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   assert.equal(tda.isLoaded(), false);
-  assert.ok(flat(readme).includes("Error('@topolab/tda-wasm is not loaded: await load() first')"));
-  assert.throws(() => tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 0]])), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
+  assert.ok(flat(readme).includes("Error('@topolab/tda is not loaded: await load() first')"));
+  assert.throws(() => tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 0]])), (e) => e.constructor === Error && e.message === '@topolab/tda is not loaded: await load() first');
   // The pure TypeScript functions the README lists need no module; the Betti functions do.
   const D = { pairs: [Float64Array.of(0, Infinity)], scale: 'value', coeff: 2 };
-  assert.throws(() => tda.bettiNumbers(D, 1), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
-  assert.throws(() => tda.bettiCurve(D, [0]), (e) => e.constructor === Error && e.message === '@topolab/tda-wasm is not loaded: await load() first');
+  assert.throws(() => tda.bettiNumbers(D, 1), (e) => e.constructor === Error && e.message === '@topolab/tda is not loaded: await load() first');
+  assert.throws(() => tda.bettiCurve(D, [0]), (e) => e.constructor === Error && e.message === '@topolab/tda is not loaded: await load() first');
   assert.deepEqual(tda.materialize(tda.flatten([{ vertices: [0], filtration: 0 }])), [{ vertices: [0], filtration: 0 }]);
   assert.deepEqual(tda.insertOp(0, [], 0), { type: 'insert', cell: 0, boundary: [], dim: 0 });
 });
@@ -71,7 +71,7 @@ test('load() reads tda.wasm next to the code, writes nothing to globalThis, and 
   assert.match(readme, /new URL\('\.\/tda\.wasm', import\.meta\.url\)/);
   assert.match(readFileSync(new URL('src/load.ts', root), 'utf8'), /new URL\('\.\/tda\.wasm', import\.meta\.url\)/);
   assert.match(flat(readme), /`load` writes nothing to `globalThis`/);
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   const before = Object.getOwnPropertyNames(globalThis).sort();
   const first = tda.load();
   assert.equal(tda.load(), first, 'a second load() returns the same promise');
@@ -83,17 +83,17 @@ test('load() reads tda.wasm next to the code, writes nothing to globalThis, and 
 
 test('installation: the npm install line, the exports and the binaries; the tarball route is under Development', () => {
   const install = section('Installation');
-  assert.equal(pkg.name, '@topolab/tda-wasm');
-  assert.match(install, /```bash\nnpm install @topolab\/tda-wasm\n```/);
+  assert.equal(pkg.name, '@topolab/tda');
+  assert.match(install, /```bash\nnpm install @topolab\/tda\n```/);
   // The version is stated once, in package.json; the README names the file by a placeholder.
   const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-<version>.tgz`;
   assert.ok(section('Development').includes(tarball), `README names another npm pack file than ${tarball}`);
   assert.ok(!install.includes('git clone'), 'building from source is not the install path');
   assert.deepEqual(Object.keys(pkg.exports), ['.', './ladder', './experimental', './tda.wasm', './ladder.wasm', './package.json']);
-  for (const specifier of ['@topolab/tda-wasm/ladder', '@topolab/tda-wasm/experimental']) {
+  for (const specifier of ['@topolab/tda/ladder', '@topolab/tda/experimental']) {
     assert.ok(flat(install).includes(specifier), `${specifier} is not in the README's installation section`);
   }
-  for (const [specifier, file] of [['@topolab/tda-wasm/tda.wasm', './tda.wasm'], ['@topolab/tda-wasm/ladder.wasm', './ladder.wasm']]) {
+  for (const [specifier, file] of [['@topolab/tda/tda.wasm', './tda.wasm'], ['@topolab/tda/ladder.wasm', './ladder.wasm']]) {
     assert.ok(install.includes(specifier), `${specifier} is not in the README`);
     assert.ok(existsSync(new URL(pkg.exports[file], root)), `${pkg.exports[file]} is not built`);
   }
@@ -117,7 +117,7 @@ test('npm test runs the ot-diagram copy check first; every npm script the README
 });
 
 test('the scales table: each function reports its row\'s scale and checks its row\'s cutoff by that name', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   await tda.load();
   const octagon = [];
   for (let i = 0; i < 8; i++) octagon.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
@@ -176,7 +176,7 @@ test('the scales table: each function reports its row\'s scale and checks its ro
 });
 
 test('defaults and the dimensions a diagram lists, as the README states them', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   await tda.load();
   assert.match(flat(subsection('Scales and cutoffs')), /`maxSimplexDim` \(default 3; 2 for the ellipsoid complexes\), the homology of `ripsPersistence` by `maxDim` \(default 1\)/);
   const rows = [];
@@ -206,7 +206,7 @@ test('defaults and the dimensions a diagram lists, as the README states them', a
 });
 
 test('errors: TypeError, RangeError or Error, with the messages the README prints; only TOO_LARGE has a code', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   await tda.load();
   const errors = subsection('Errors');
   assert.match(flat(errors), /`TOO_LARGE` is the only error with a `code`/);
@@ -229,7 +229,7 @@ test('errors: TypeError, RangeError or Error, with the messages the README print
 });
 
 test('coefficient fields: every prime up to 2147483647, the bound in src/check.ts, and why', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   const { MAX_COEFF } = await import('../dist/check.js');
   await tda.load();
   assert.equal(MAX_COEFF, 2147483647);
@@ -246,7 +246,7 @@ test('coefficient fields: every prime up to 2147483647, the bound in src/check.t
 });
 
 test('results are plain data: structuredClone gives them back whole', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   await tda.load();
   const rows = [];
   for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
@@ -327,7 +327,7 @@ test('the generated API Reference sits under "## API Reference", markers once ea
 });
 
 test('the intro states what the package is and what GUDHI is to it', () => {
-  assert.ok(readme.startsWith('# @topolab/tda-wasm\n'));
+  assert.ok(readme.startsWith('# @topolab/tda\n'));
   const intro = flat(readme.slice(0, readme.indexOf('\n## ')));
   assert.match(intro, /GUDHI, like ripser\.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against/);
   assert.match(intro, /`rust\/tda-core\/src\/geometry\/sampling\.rs`, is an edited port of GUDHI's farthest-point sampling/);

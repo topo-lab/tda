@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install @topolab/tda-wasm, load its WebAssembly module in a browser, a Web Worker or Node, and compute a first diagram.
+description: Install @topolab/tda, load its WebAssembly module in a browser, a Web Worker or Node, and compute a first diagram.
 ---
 
 import { AlphaExample } from '@tda-docs/examples/AlphaExample';
@@ -8,14 +8,14 @@ import { AlphaExample } from '@tda-docs/examples/AlphaExample';
 ## Install
 
 ```bash
-npm install @topolab/tda-wasm
+npm install @topolab/tda
 ```
 
 The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types (see [Platforms](/overview/#platforms)). The WebAssembly module, `tda.wasm`, about 1.6 MB (about 0.6 MB gzipped), is part of the package.
 
 ## Loading the module
 
-Call `await load()` once per thread before the functions that need the module. Until it resolves they throw `Error('@topolab/tda-wasm is not loaded: await load() first')`. `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are plain TypeScript and need no module.
+Call `await load()` once per thread before the functions that need the module. Until it resolves they throw `Error('@topolab/tda is not loaded: await load() first')`. `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are plain TypeScript and need no module.
 
 `load()` without an argument reads the binary next to the package's code, `new URL('./tda.wasm', import.meta.url)`. It writes nothing to `globalThis`. Calling it again while a load is in progress or done returns the same promise and ignores the argument; a failed load is not kept, so a later call can retry. `isLoaded()` says whether a load has resolved, and `version()` is the version the module was built as (the package's, `'0.3.0'`).
 
@@ -23,9 +23,9 @@ Call `await load()` once per thread before the functions that need the module. U
 
 A bundler that understands `new URL(…, import.meta.url)` emits `tda.wasm` as an asset and rewrites the URL; the browser then fetches it. Vite 8 and webpack 5 do (tested with production builds).
 
-esbuild does not rewrite the URL: it leaves the expression as it is, and `import.meta.url` is then the bundle's own URL. Copy the package's `dist/tda.wasm` next to the bundle (and, if you use `@topolab/tda-wasm/ladder`, its `dist/ladder/tda_ladder_bg.wasm` into a `ladder` folder there), or pass `load` a URL. Without the file, `load()` rejects with `fetching the WebAssembly module failed: 404` and nothing is loaded.
+esbuild does not rewrite the URL: it leaves the expression as it is, and `import.meta.url` is then the bundle's own URL. Copy the package's `dist/tda.wasm` next to the bundle (and, if you use `@topolab/tda/ladder`, its `dist/ladder/tda_ladder_bg.wasm` into a `ladder` folder there), or pass `load` a URL. Without the file, `load()` rejects with `fetching the WebAssembly module failed: 404` and nothing is loaded.
 
-Otherwise serve `@topolab/tda-wasm/tda.wasm` yourself and pass its location or its contents. `load` takes a URL (or its string), a `Request`, a `Response` or a promise of one, the bytes (an `ArrayBuffer` or a view), or a compiled `WebAssembly.Module`:
+Otherwise serve `@topolab/tda/tda.wasm` yourself and pass its location or its contents. `load` takes a URL (or its string), a `Request`, a `Response` or a promise of one, the bytes (an `ArrayBuffer` or a view), or a compiled `WebAssembly.Module`:
 
 ```js
 await load('/assets/tda.wasm');
@@ -41,7 +41,7 @@ Every call is synchronous and the module is single-threaded, so a long computati
 
 ```js
 // tda.worker.js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 const ready = load(); // once per worker
 
@@ -72,7 +72,7 @@ A worker keeps the page responsive; it does not increase the memory available to
 Node reads `tda.wasm` from the package with `fs`; nothing else is needed:
 
 ```js
-import { load } from '@topolab/tda-wasm';
+import { load } from '@topolab/tda';
 
 await load();
 ```
@@ -82,7 +82,7 @@ await load();
 Save as `quickstart.mjs` in a project that has the package installed and run `node quickstart.mjs`.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load(); // once, before the first call
 
@@ -104,7 +104,7 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 The button below runs this code in this page, with the package's own WebAssembly module. Alpha values are squared radii: the loop below is born at squared radius 0.0878… and filled at 0.788….
 
 ```js
-import { load, pointCloud, alphaPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, alphaPersistence } from '@topolab/tda';
 
 await load();
 
@@ -145,7 +145,7 @@ For the Čech diagram, `cechPersistence` is the one call. For points in dimensio
 The same in steps, with an alpha complex: build the complex, reduce it, read the Betti numbers at one value. A `{ vertices, offsets, filtrations, scale }` complex is plain data you can inspect, store or pass on.
 
 ```js
-import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda-wasm';
+import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda';
 
 await load();
 

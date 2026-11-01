@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { load, alphaComplex, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda-wasm';
+import { load, alphaComplex, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda';
 
 // volumeOptimalCycles takes the complex as typed arrays and returns typed
 // arrays (VolumeOptimalCycles); these checks were written for Simplex[] in

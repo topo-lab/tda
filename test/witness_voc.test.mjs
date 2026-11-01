@@ -141,7 +141,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, alphaComplex, witnessComplex, volumeOptimalCycles, materialize, flatten } from '@topolab/tda-wasm';
+import { load, alphaComplex, witnessComplex, volumeOptimalCycles, materialize, flatten } from '@topolab/tda';
 import { module as loadedModule } from '../dist/load.js';
 import { witnessCases, witnessErrorCases, vocCases, vocErrorCases } from './fixtures/witness_voc/inputs.mjs';
 import {

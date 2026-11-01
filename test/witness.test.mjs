@@ -48,7 +48,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { load, unload, witnessComplex, materialize } from '@topolab/tda-wasm';
+import { load, unload, witnessComplex, materialize } from '@topolab/tda';
 
 await load();
 

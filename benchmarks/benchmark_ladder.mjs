@@ -1,7 +1,7 @@
 /**
- * Commutative-ladder engine benchmark (WASM path, @topolab/tda-wasm/ladder).
+ * Commutative-ladder engine benchmark (WASM path, @topolab/tda/ladder).
  *
- * Times the two computations of @topolab/tda-wasm/ladder on Rips thinning
+ * Times the two computations of @topolab/tda/ladder on Rips thinning
  * ladders (upper row: Rips of a cloud; lower row: Rips of every other point):
  *
  *   approx   intervalApproximation on CL(n): n(n+1)/2 zigzag computations
@@ -24,8 +24,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { pointCloud } from '@topolab/tda-wasm';
-import { load, version, ripsThinningLadder, intervalApproximation, decomposeCL4 } from '@topolab/tda-wasm/ladder';
+import { pointCloud } from '@topolab/tda';
+import { load, version, ripsThinningLadder, intervalApproximation, decomposeCL4 } from '@topolab/tda/ladder';
 import { lcg } from '../test/fixtures/ladder_filtrations.mjs';
 
 const arg = (name, fallback) => {
@@ -135,7 +135,7 @@ for (const [name, points, rmax] of clouds) {
 
 if (jsonOut) {
   const meta = {
-    engine: `@topolab/tda-wasm/ladder ${version()} (wasm32, wasm-bindgen 0.2.129, wasm-opt -O3)`,
+    engine: `@topolab/tda/ladder ${version()} (wasm32, wasm-bindgen 0.2.129, wasm-opt -O3)`,
     node: process.version,
     platform: `${process.platform} ${process.arch}`,
     date: new Date().toISOString(),

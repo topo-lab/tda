@@ -1,7 +1,7 @@
 # Third-Party Licenses
 
 The WebAssembly binary distributed with this package (`dist/tda.wasm`,
-exported as `@topolab/tda-wasm/tda.wasm`, with its glue
+exported as `@topolab/tda/tda.wasm`, with its glue
 `dist/pkg/tda_wasm.js`) is compiled from the Rust crates in `rust/`:
 `rust/tda-wasm`, `rust/tda-core` and `rust/musl-math`, this package's own
 code (musl-math a port of musl's MIT code, see "Rust core"), and
@@ -730,8 +730,8 @@ installed or run.
   `diagramWasserstein` and `diagramBottleneck`. Every file but `lib.rs` is a
   verbatim copy of ot-wasm's `crates/ot-core/src/` (`persistence.rs`,
   `emd.rs`, `emd/assignment.rs`, `util.rs`, `error.rs` at commit `24b6ee2`;
-  ot-wasm is topolab's own, MIT), so `@topolab/tda-wasm` and
-  `@topolab/ot-wasm` run the same code. `rust/ot-diagram/UPSTREAM.json`
+  ot-wasm is topolab's own, MIT), so `@topolab/tda` and
+  `@topolab/ot` run the same code. `rust/ot-diagram/UPSTREAM.json`
   records the commit and each file's SHA-256, and
   `scripts/sync-ot-diagram.mjs --check` (run by `npm test` and CI) fails when
   a copy differs. ot-core's bottleneck distance follows Efrat–Itai–Katz and

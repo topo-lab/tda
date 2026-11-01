@@ -25,7 +25,7 @@
  *   4.7) as a `topoLab.cpd.v1` record (docs/LADDER.md).
  *
  * The engine is the Rust workspace `ladder/` compiled to `dist/ladder/` by
- * `scripts/build_ladder.sh` (exported as `@topolab/tda-wasm/ladder.wasm`), a
+ * `scripts/build_ladder.sh` (exported as `@topolab/tda/ladder.wasm`), a
  * module of its own beside the package root's. Call {@link load} once; the
  * functions are then plain calls. A bad argument throws a `TypeError` (wrong
  * type) or a `RangeError` (out of range) whose message names the parameter;
@@ -138,7 +138,7 @@ let generation = 0;
 
 /**
  * Load the engine. Without `source` it is read from `ladder.wasm` next to
- * the package's code (`@topolab/tda-wasm/ladder.wasm`): from the file in
+ * the package's code (`@topolab/tda/ladder.wasm`): from the file in
  * Node, by `fetch` in a browser, where bundlers that understand
  * `new URL(…, import.meta.url)` resolve it. Nothing is written to
  * `globalThis`.
@@ -162,7 +162,7 @@ export function load(source?: LoadSource): Promise<void> {
           if (mine !== generation) {
             // unload() ran while this load was in flight: it wins
             raw.__ladder_unload();
-            throw new Error('@topolab/tda-wasm/ladder: unload() was called while load() was in progress');
+            throw new Error('@topolab/tda/ladder: unload() was called while load() was in progress');
           }
           loaded = true;
         },
@@ -199,7 +199,7 @@ export function isLoaded(): boolean {
 }
 
 function engine(): RawLadder {
-  if (!loaded) throw new Error('@topolab/tda-wasm/ladder is not loaded: await load() first');
+  if (!loaded) throw new Error('@topolab/tda/ladder is not loaded: await load() first');
   return raw;
 }
 
@@ -501,7 +501,7 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
     title: meta.title,
     synthetic: false,
     provenance: meta.provenance,
-    generator: meta.generator ?? `@topolab/tda-wasm/ladder ${version()} (connectedPersistenceDiagram)`,
+    generator: meta.generator ?? `@topolab/tda/ladder ${version()} (connectedPersistenceDiagram)`,
     todo: '',
     citation: CITATION,
     ladder: {
@@ -678,7 +678,7 @@ export function decomposeCL4(f: LadderFiltration, opts: LadderOptions): CL4Decom
   });
   const listed = summands.reduce((acc, s) => acc + s.multiplicity, 0);
   const total = multiplicities.reduce((acc, m) => acc + m, 0);
-  if (listed !== total) throw new Error('@topolab/tda-wasm/ladder: a summand meets the padded columns (engine bug)');
+  if (listed !== total) throw new Error('@topolab/tda/ladder: a summand meets the padded columns (engine bug)');
   return {
     n: flat.n,
     dim: q,

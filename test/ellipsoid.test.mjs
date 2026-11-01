@@ -16,7 +16,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 await tda.load();
 
@@ -358,7 +358,7 @@ test('ellipsoid functions reject invalid arguments', () => {
 
 test('ellipsoid functions require the module to be loaded', async () => {
   const points = { coords: Float64Array.of(0, 0, 1, 1), d: 2 };
-  const notLoaded = { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' };
+  const notLoaded = { name: 'Error', message: '@topolab/tda is not loaded: await load() first' };
   tda.unload();
   try {
     assert.throws(() => tda.ellipsoidRipsComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }), notLoaded);

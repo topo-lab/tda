@@ -25,7 +25,7 @@ There is no `coupledAlphaPersistence`: the whole complex has the diagram of the 
 ## Example
 
 ```js
-import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda';
 
 await load();
 
@@ -47,8 +47,8 @@ The four survivors form a square whose loop is born at squared radius 0.5 and fi
 Take squared radii `t_1 < … < t_n`. A simplex enters the upper row at the first column `c` with value `≤ t_c`, and the lower row at the same column if all its vertices have colour 0 (never otherwise). The rows then nest and every square commutes, which is the input `decomposeCL4` and `intervalApproximation` take:
 
 ```js
-import { load as loadTda, pointCloud, coupledAlphaComplex } from '@topolab/tda-wasm';
-import { load, decomposeCL4 } from '@topolab/tda-wasm/ladder';
+import { load as loadTda, pointCloud, coupledAlphaComplex } from '@topolab/tda';
+import { load, decomposeCL4 } from '@topolab/tda/ladder';
 
 await loadTda();
 await load();

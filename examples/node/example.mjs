@@ -1,10 +1,10 @@
 // The weighted alpha complex of five points, from Node.
 // Run after the build: node examples/node/example.mjs (the package resolves its own name).
-import { load, alphaComplex, pointCloud, materialize } from '@topolab/tda-wasm';
+import { load, alphaComplex, pointCloud, materialize } from '@topolab/tda';
 
 async function main() {
   try {
-    console.log('Loading @topolab/tda-wasm...');
+    console.log('Loading @topolab/tda...');
 
     // Without an argument, load() reads dist/tda.wasm next to the package's code.
     await load();

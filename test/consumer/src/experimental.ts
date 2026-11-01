@@ -1,6 +1,6 @@
-/** `@topolab/tda-wasm/experimental`, typed: a prepared complex answering two queries. */
-import { flatten, persistence, type Complex, type Diagram, type PersistenceOptions } from '@topolab/tda-wasm';
-import { prepareComplex, type PreparedComplex } from '@topolab/tda-wasm/experimental';
+/** `@topolab/tda/experimental`, typed: a prepared complex answering two queries. */
+import { flatten, persistence, type Complex, type Diagram, type PersistenceOptions } from '@topolab/tda';
+import { prepareComplex, type PreparedComplex } from '@topolab/tda/experimental';
 import { expect, same } from './expect.js';
 
 export function useExperimental(): void {

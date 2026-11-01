@@ -1,6 +1,6 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, flatten, persistence, persistenceLandscape, persistenceImage, bettiNumbers, bettiCurve } from '@topolab/tda-wasm';
+import { load, flatten, persistence, persistenceLandscape, persistenceImage, bettiNumbers, bettiCurve } from '@topolab/tda';
 const pairs = [0, 1]; // one dimension's pairs: [birth, death, …]
 const simplex = flatten([{vertices:[0],filtration:0}]);
 const range = (message) => ({ name: 'RangeError', message });

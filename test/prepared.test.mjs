@@ -1,4 +1,4 @@
-// prepareComplex (@topolab/tda-wasm/experimental). Failure cases written
+// prepareComplex (@topolab/tda/experimental). Failure cases written
 // before the prototype: wrong diagrams/order/fields, stale reads after input
 // mutation, result aliasing, invalid inputs accepted, reuse after disposal or
 // unload/reload, leaked handles on construction errors, and worker/CSP
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {Worker} from 'node:worker_threads';
 import {load, unload, flatten, persistence} from '../dist/index.js';
-import {prepareComplex} from '@topolab/tda-wasm/experimental';
+import {prepareComplex} from '@topolab/tda/experimental';
 import {module} from '../dist/load.js';
 await load();
 
@@ -87,7 +87,7 @@ test('prototype works in a real Node worker and returns cloneable diagrams', asy
 });
 
 test('the prepared complex works without JavaScript string code generation', () => {
-  const root=import.meta.resolve('@topolab/tda-wasm'), prepared=import.meta.resolve('@topolab/tda-wasm/experimental');
+  const root=import.meta.resolve('@topolab/tda'), prepared=import.meta.resolve('@topolab/tda/experimental');
   const source=`import{load,unload}from${JSON.stringify(root)};import{prepareComplex}from${JSON.stringify(prepared)};
     await load();const h=prepareComplex({vertices:[0,1,0,1],offsets:[0,1,2,4],filtrations:[0,0,1]});
     if(h.persistence().pairs[0].length!==4)throw Error('diagram');unload();if(!h.disposed)throw Error('lifecycle');console.log('PREPARED CSP PASS');`;

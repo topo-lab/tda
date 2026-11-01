@@ -1,5 +1,5 @@
 /**
- * `@topolab/tda-wasm/experimental`: APIs that may change or go away in any
+ * `@topolab/tda/experimental`: APIs that may change or go away in any
  * release, outside the plain-data contract of the root entry point.
  *
  * `prepareComplex` keeps a validated complex in the module's memory for

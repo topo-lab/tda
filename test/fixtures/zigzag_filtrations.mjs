@@ -29,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { insertOp, removeOp } from '@topolab/tda-wasm';
+import { insertOp, removeOp } from '@topolab/tda';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'datasets');
 

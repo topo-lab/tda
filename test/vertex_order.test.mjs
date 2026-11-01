@@ -22,8 +22,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as tda from '@topolab/tda-wasm';
-import * as ladder from '@topolab/tda-wasm/ladder';
+import * as tda from '@topolab/tda';
+import * as ladder from '@topolab/tda/ladder';
 
 await tda.load();
 await ladder.load();

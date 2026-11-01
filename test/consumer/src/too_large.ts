@@ -4,7 +4,7 @@
  * `load()`. `limited` is the package's module with a 64 MiB memory maximum
  * (made by the runner), so a 4,096-point Rips call does not fit.
  */
-import { isLoaded, load, ripsPersistence, unload, type CapacityDetails, type CapacityError, type PointCloud, type RipsPersistence } from '@topolab/tda-wasm';
+import { isLoaded, load, ripsPersistence, unload, type CapacityDetails, type CapacityError, type PointCloud, type RipsPersistence } from '@topolab/tda';
 import { expect } from './expect.js';
 
 export function isTooLarge(e: unknown): e is CapacityError {

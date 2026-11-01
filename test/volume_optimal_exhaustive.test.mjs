@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda-wasm';
+import { load, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda';
 
 // volumeOptimalCycles takes the complex as typed arrays and returns typed
 // arrays (VolumeOptimalCycles); these checks were written for Simplex[] in

@@ -1,5 +1,5 @@
 /**
- * Every value export of `@topolab/tda-wasm`, called the way an application
+ * Every value export of `@topolab/tda`, called the way an application
  * would call it, with the exported types in the annotations. The expected
  * values are the README's examples (pinned by test/readme_examples.test.mjs)
  * or exact by hand.
@@ -89,7 +89,7 @@ import {
   type WitnessComplexOptions,
   type ZigzagOp,
   type ZigzagPersistence
-} from '@topolab/tda-wasm';
+} from '@topolab/tda';
 import { expect, firstPair, same } from './expect.js';
 
 const circle = (n: number, rx = 1, ry = rx): number[][] =>

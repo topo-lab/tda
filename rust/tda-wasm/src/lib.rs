@@ -1,4 +1,4 @@
-//! The WebAssembly module of `@topolab/tda-wasm` (`dist/tda.wasm`, built by
+//! The WebAssembly module of `@topolab/tda` (`dist/tda.wasm`, built by
 //! `scripts/build_wasm.sh`): wasm-bindgen over [`tda_core`] and
 //! [`ot_diagram`] (README.md). Each export keeps the name, the arguments and
 //! the result of the Embind binding it replaced on 2026-10-16 (the glue in

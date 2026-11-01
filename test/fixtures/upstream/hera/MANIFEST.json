@@ -66149,10 +66149,10 @@
           "url": "https://github.com/anigmetov/hera/blob/afeff7fd1a0e16e371060dbda03bd6cec230ecd0/bottleneck/tests/test_hera_bottleneck.cpp"
         }
       ],
-      "reason": "tda-wasm accepts persistence diagrams as numeric arrays/typed arrays, not DIPHA binary files",
+      "reason": "topolab TDA accepts persistence diagrams as numeric arrays/typed arrays, not DIPHA binary files",
       "legacyRecord": {
         "category": "DIPHA binary format (.pd.dipha)",
-        "reason": "tda-wasm accepts persistence diagrams as numeric arrays/typed arrays, not DIPHA binary files"
+        "reason": "topolab TDA accepts persistence diagrams as numeric arrays/typed arrays, not DIPHA binary files"
       }
     },
     {

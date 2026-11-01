@@ -1,7 +1,7 @@
 /**
  * Builds the test app (test/browser/app, with checks.mjs and encode.mjs
  * beside it) with each bundler, from a consumer directory whose
- * node_modules/@topolab/tda-wasm is the unpacked tarball. Nothing here reads
+ * node_modules/@topolab/tda is the unpacked tarball. Nothing here reads
  * the source tree of the package.
  *
  * Each builder gets the app directory (entry `main.js` or `negative.js`) and
@@ -23,7 +23,7 @@ const TDA_WASM = ['dist/tda.wasm', 'dist/ladder/tda_ladder_bg.wasm'];
 
 const page = (script, { module }) => `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>tda-wasm bundled</title></head>
+<head><meta charset="utf-8"><title>topolab TDA bundled</title></head>
 <body>
 <script ${module ? 'type="module"' : 'defer'} src="./${script}"></script>
 </body>

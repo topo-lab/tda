@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs commutazzio into its own venv for the CL(4) decomposition
 # comparison in this directory, WITHOUT fzzpy and therefore without FZZ.
-# Nothing here is a dependency of tda-wasm.
+# Nothing here is a dependency of topolab TDA.
 #
 #   benchmarks/ladder_decomposition/install_commutazzio.sh <workdir>
 #

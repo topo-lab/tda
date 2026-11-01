@@ -1,5 +1,5 @@
 /**
- * Performance benchmark suite for @topolab/tda-wasm.
+ * Performance benchmark suite for @topolab/tda.
  * Measures WebAssembly performance; results comparable with benchmark_native.py
  * (native Python GUDHI) via compare_results.py.
  *
@@ -14,7 +14,7 @@
  * script runs, not a measurement to record).
  */
 
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 // Builders return typed arrays ({ vertices, offsets, filtrations, scale });
 // persistence returns a diagram { pairs, scale, coeff }, pairs[k] the
 // [birth, death, …] of H_k.
@@ -89,7 +89,7 @@ class WasmBenchmark {
   constructor() {
     this.results = {
       metadata: {
-        package: '@topolab/tda-wasm',
+        package: '@topolab/tda',
         date: new Date().toISOString(),
         node: process.version,
         cpu: os.cpus()[0]?.model ?? 'unknown',
@@ -312,7 +312,7 @@ class WasmBenchmark {
 
   async runAllBenchmarks() {
     console.log('='.repeat(70));
-    console.log('@topolab/tda-wasm Performance Benchmark');
+    console.log('@topolab/tda Performance Benchmark');
     console.log(`Node ${process.version} | warmup=${WARMUP}, runs=${RUNS}, reporting median`);
     console.log('='.repeat(70));
 

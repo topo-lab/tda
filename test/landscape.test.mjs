@@ -76,7 +76,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { load, persistenceLandscape } from '@topolab/tda-wasm';
+import { load, persistenceLandscape } from '@topolab/tda';
 // The loaded Emscripten module, for the flat export (internal hook, oracle tests only).
 import { module } from '../dist/load.js';
 import {
@@ -271,7 +271,7 @@ describe('refusals (L10, L11)', () => {
     assert.throws(() => persistenceLandscape(OK, {}), typeError('grid must be a Float64Array or an array of numbers, got undefined'));
   });
   test('before load()', () => {
-    assert.deepEqual(beforeLoad, { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' });
+    assert.deepEqual(beforeLoad, { name: 'Error', message: '@topolab/tda is not loaded: await load() first' });
     assert.equal(oracle.notInitialized, 'Module not initialized. Call initialize() first.', "0.2's message, recorded");
     report.checks++;
   });

@@ -31,7 +31,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -369,7 +369,7 @@ test('ellipsoidCechComplex - requires the module to be loaded', async () => {
   try {
     assert.throws(
       () => tda.ellipsoidCechComplex(points, { neighbors: 2, axes: 2, maxSimplexDim: 1 }),
-      { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' });
+      { name: 'Error', message: '@topolab/tda is not loaded: await load() first' });
   } finally {
     await tda.load();
   }

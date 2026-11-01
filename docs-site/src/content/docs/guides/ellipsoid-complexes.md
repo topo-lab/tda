@@ -25,7 +25,7 @@ The ellipsoidal Čech complex is a nerve: at every radius the sets are ellipsoid
 Values are twice the birth radius, on the Rips scale, which matches the reference implementation's own radius-to-Rips conversion. At value `f`, ellipsoid `i` has semi-axes `(f / 2) · semiAxes` along its frame.
 
 ```js
-import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellipsoids } from '@topolab/tda-wasm';
+import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellipsoids } from '@topolab/tda';
 
 await load();
 
@@ -51,7 +51,7 @@ Without `maxEdgeLength` every pair of ellipsoids eventually touches, so the prox
 Values are the radius, the scale of every Čech complex: half the value the Rips-type builder gives a simplex. At value `r`, ellipsoid `i` has semi-axes `r · semiAxes`.
 
 ```js
-import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda';
 
 await load();
 

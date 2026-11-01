@@ -16,7 +16,7 @@
  * --quick runs the first case only (a check that the script runs).
  */
 
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { writeFileSync } from 'node:fs';
 
 const WARMUP = 2;

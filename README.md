@@ -1,16 +1,16 @@
-# @topolab/tda-wasm
+# @topolab/tda
 
-Topological data analysis in WebAssembly, for the browser and Node.js. Build a
-complex from points or from an image (Rips, alpha, Čech, Delaunay–Čech, cubical
-and others), compute its persistent homology, and compare or summarise the
-diagrams (Betti numbers and curves, landscapes, images, bottleneck and
-Wasserstein distances). Everything runs on the caller's machine, with no
-runtime dependency and nothing native to install.
+topolab TDA: topological data analysis for the browser and Node.js, in Rust
+compiled to WebAssembly. Build a complex from points or from an image (Rips,
+alpha, Čech, Delaunay–Čech, cubical and others), compute its persistent
+homology, and compare or summarise the diagrams (Betti numbers and curves,
+landscapes, images, bottleneck and Wasserstein distances). Everything runs on
+the caller's machine, with no runtime dependency and nothing native to install.
 
 The complexes, persistence computations and diagram functions of the Features
 table are this package's own Rust (`rust/`: every builder, the regular
 triangulations and exact predicates, the persistence engines, the diagram
-distances of `@topolab/ot-wasm` and the representations) in
+distances of `@topolab/ot` and the representations) in
 one module built with wasm-bindgen, and commutative ladders in a second
 module. No GUDHI header is compiled into the module;
 one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
@@ -33,9 +33,9 @@ tests compare against.
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of [arXiv:2404.05859](https://arxiv.org/abs/2404.05859). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved in closed form |
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (Edelsbrunner–Osang "Almost Nerve" lemma), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
-| **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda-wasm/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
+| **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
-| **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot-wasm`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
+| **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md`, `WASM_HONESTY.md` |
 | **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit on transport arcs |
 | **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
@@ -43,8 +43,8 @@ tests compare against.
 | **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
-| **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda-wasm/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda-wasm/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
+| **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
+| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
 
 ## Stability
 
@@ -63,7 +63,7 @@ The Status column of the Features table gives each feature one of two labels.
 
 The label is attached to the feature, not to the entry point. Most
 experimental functions are exported from the root next to the stable ones.
-`@topolab/tda-wasm/ladder` is experimental as a whole. `@topolab/tda-wasm/experimental` holds the APIs that may change or go
+`@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds the APIs that may change or go
 away in any release and that leave the plain-data contract of the root: today
 only `prepareComplex`, whose handle owns memory inside WebAssembly.
 
@@ -77,7 +77,7 @@ the stable API.
 ## Installation
 
 ```bash
-npm install @topolab/tda-wasm
+npm install @topolab/tda
 ```
 
 The package is ES-module only and has no runtime dependencies. It needs
@@ -86,11 +86,11 @@ reference types (see [Requirements](#requirements)). The WebAssembly module,
 `dist/tda.wasm`, about 1.6 MB (about 0.6 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
-The package exports `@topolab/tda-wasm`, `@topolab/tda-wasm/ladder`,
-`@topolab/tda-wasm/experimental` (APIs that may
+The package exports `@topolab/tda`, `@topolab/tda/ladder`,
+`@topolab/tda/experimental` (APIs that may
 change in any release, see [Stability](#stability)), the two WebAssembly
-binaries `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm` (for
-`load(source)`), and `@topolab/tda-wasm/package.json`; no other file of
+binaries `@topolab/tda/tda.wasm` and `@topolab/tda/ladder.wasm` (for
+`load(source)`), and `@topolab/tda/package.json`; no other file of
 `dist/` is exported. To build the package from its source repository instead,
 see [Building from source](#building-from-source).
 
@@ -122,7 +122,7 @@ used by your application.
 ### Loading the WebAssembly module
 
 Call `await load()` once per thread before the functions that need the module;
-until it resolves they throw `Error('@topolab/tda-wasm is not loaded: await
+until it resolves they throw `Error('@topolab/tda is not loaded: await
 load() first')`. `load()` without an argument reads the binary next to the
 package's code, `new URL('./tda.wasm', import.meta.url)`:
 
@@ -136,7 +136,7 @@ package's code, `new URL('./tda.wasm', import.meta.url)`:
   `ladder` folder there), or pass `load` a URL.
   Without the file, `load()` rejects with `fetching the WebAssembly module
   failed: 404` and nothing is loaded.
-- **Otherwise** serve `@topolab/tda-wasm/tda.wasm` yourself and pass its URL,
+- **Otherwise** serve `@topolab/tda/tda.wasm` yourself and pass its URL,
   or pass the bytes, a `Response` (or a promise of one) or a compiled
   `WebAssembly.Module`: `await load('/assets/tda.wasm')`,
   `await load(fetch(url))`, `await load(bytes)`.
@@ -148,9 +148,9 @@ that its memory (which wasm never shrinks) can be reclaimed; results already
 returned stay valid. `isLoaded()` says whether a load has resolved, and
 `version()` is the version the module was built as (the package's).
 
-`@topolab/tda-wasm/ladder` has its own `load`, `unload`, `isLoaded` and
+`@topolab/tda/ladder` has its own `load`, `unload`, `isLoaded` and
 `version`, and reads `ladder.wasm` the same way
-(`@topolab/tda-wasm/ladder.wasm`). In a Web Worker, load once in the worker and
+(`@topolab/tda/ladder.wasm`). In a Web Worker, load once in the worker and
 post results back: they are plain data (see [Data](#data)).
 
 ## Quick start
@@ -159,7 +159,7 @@ Save as `quickstart.mjs` in a project that has the package installed and run
 `node quickstart.mjs`.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load(); // once, before the first call
 
@@ -201,7 +201,7 @@ the Betti numbers at one value. A `{ vertices, offsets, filtrations, scale }`
 complex is plain data you can inspect, store or pass on.
 
 ```js
-import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda-wasm';
+import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda';
 
 await load();
 
@@ -249,7 +249,7 @@ must be non-negative and not NaN). Options such as `weights`, `normals`,
 array of numbers (converted).
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -285,7 +285,7 @@ to 16 axes.
 > pass tests on square images.
 
 ```js
-import { load, cubicalPersistence } from '@topolab/tda-wasm';
+import { load, cubicalPersistence } from '@topolab/tda';
 
 await load();
 
@@ -335,7 +335,7 @@ Every function that takes simplices accepts each simplex's vertices in any
 order and sorts them; a vertex listed twice in one simplex is a `RangeError`.
 That holds for a complex (`persistence`, `volumeOptimalCycles`), for
 `flatten`, which returns the lists sorted, and for the ladder filtrations
-(`@topolab/tda-wasm/ladder`); zigzag operations name their faces by cell id,
+(`@topolab/tda/ladder`); zigzag operations name their faces by cell id,
 in any order. Every simplex the package returns (complexes, Rips
 representatives, volume-optimal cycles and their boundaries) lists its
 vertices in increasing order; a Rips representative's coefficients orient
@@ -402,7 +402,7 @@ data at unit scale, removes the artifacts; scale it with the data.
 have values (`indexPairs` then keeps every bar), and in operations otherwise.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -459,7 +459,7 @@ A call fails in one of four ways, and each has its own signature:
 the package's own.
 
 ```js
-import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda';
 
 await load();
 
@@ -482,7 +482,7 @@ catch it, shrink the input and call again. TypeScript users can narrow it with
 the exported type `CapacityError`.
 
 ```ts
-import { ripsPersistence, type CapacityError } from '@topolab/tda-wasm';
+import { ripsPersistence, type CapacityError } from '@topolab/tda';
 
 function isTooLarge(e: unknown): e is CapacityError {
   return e instanceof RangeError && (e as CapacityError).code === 'TOO_LARGE';
@@ -550,7 +550,7 @@ The real projective plane is where the field shows: over Z/2 it has a loop and
 a void, over any odd prime neither.
 
 ```js
-import { load, flatten, persistence, bettiNumbers } from '@topolab/tda-wasm';
+import { load, flatten, persistence, bettiNumbers } from '@topolab/tda';
 
 await load();
 
@@ -582,7 +582,7 @@ complex: the Rust core computes the pairs of H0 to H`maxDim` with GUDHI's
 values (see [Rust persistence core](#rust-persistence-core)).
 
 ```js
-import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@topolab/tda';
 
 await load();
 
@@ -622,7 +622,7 @@ the full complex's 1,994,733, so `cechPersistence` is also the call that fits in
 memory.
 
 ```js
-import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, persistence } from '@topolab/tda';
 
 await load();
 
@@ -672,7 +672,7 @@ squared radius, finite and non-negative); a vertex enters at minus its weight.
 monotone, so what is left is a closed complex.
 
 ```js
-import { load, pointCloud, alphaComplex, alphaPersistence, bettiNumbers } from '@topolab/tda-wasm';
+import { load, pointCloud, alphaComplex, alphaPersistence, bettiNumbers } from '@topolab/tda';
 
 await load();
 
@@ -716,7 +716,7 @@ This is a **flag complex**, which is what the paper builds and says it builds (D
 Values are **twice the birth radius**, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex` exactly, and the cutoff is `maxEdgeLength`. This matches the reference implementation's own radius-to-Rips conversion.
 
 ```js
-import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellipsoids } from '@topolab/tda-wasm';
+import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellipsoids } from '@topolab/tda';
 
 await load();
 
@@ -767,7 +767,7 @@ So the persistence of this filtration is the persistence of the growing union of
 Values are **the radius** (scale `'radius'`, cutoff `maxRadius`), the scale of every Čech complex: half the value the Rips-type builder gives a simplex.
 
 ```js
-import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -810,7 +810,7 @@ Written in this repository from Weng–Zhao, *Persistent homology via curvature-
 `normals` is either a neighbour count `k >= 2` (the builder estimates unit normals by an osculating-circle fit on the `k` nearest neighbours) or the unit normals themselves, `[x0, y0, x1, y1, …]`.
 
 ```js
-import { load, pointCloud, wingComplex, wingPersistence, wings } from '@topolab/tda-wasm';
+import { load, pointCloud, wingComplex, wingPersistence, wings } from '@topolab/tda';
 
 await load();
 
@@ -865,7 +865,7 @@ points: a vertex of the order-k mosaic stands for a k-subset of the input (the
 k points nearest to its order-k Voronoi domain).
 
 ```js
-import { load, pointCloud, kFoldCoverComplex, kFoldCoverPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, kFoldCoverComplex, kFoldCoverPersistence } from '@topolab/tda';
 
 await load();
 
@@ -937,7 +937,7 @@ full. That is the opposite of the situation for the wing and ellipsoid
 complexes above, which are flag complexes with no nerve claim available.
 
 ```js
-import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topolab/tda';
 
 await load();
 
@@ -1000,7 +1000,7 @@ Other limits worth knowing:
 *Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `rust/tda-core/src/geometry/witness.rs`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`, which breaks exact ties by its own slot order, as this package did until 2026-10-05, so grids and repeated points can get other landmarks than they did then. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'squaredRelaxation'`, cutoff `maxSquaredRelaxation`).
 
 ```js
-import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda';
 
 await load();
 
@@ -1030,7 +1030,7 @@ the alpha complex of all the points, and its use is the inclusion of the
 survivors' subcomplex.
 
 ```js
-import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda';
 
 await load();
 
@@ -1060,7 +1060,7 @@ complex has `ripsPersistence`, which builds no complex;
 for the witness and coupled alpha complexes call `persistence`.
 
 ```js
-import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence } from '@topolab/tda';
 
 await load();
 
@@ -1088,7 +1088,7 @@ Rust core (so `load()` first, as for every other function of a diagram); the
 cost is one persistence computation plus O((pairs + grid) log pairs).
 
 ```js
-import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@topolab/tda';
 
 await load();
 
@@ -1114,10 +1114,10 @@ Dionysus and giotto-tda to 2; `internalP`, the ground metric `L_p`, defaults to
 `Infinity` (GUDHI's). Essential points are matched among their own kind by
 their finite coordinate; different counts give `Infinity` (as GUDHI and Hera),
 with an empty matching. Both are exact, and both are the code of
-`@topolab/ot-wasm`, with its signatures, checks and messages.
+`@topolab/ot`, with its signatures, checks and messages.
 
 ```js
-import { load, diagramBottleneck, diagramWasserstein } from '@topolab/tda-wasm';
+import { load, diagramBottleneck, diagramWasserstein } from '@topolab/tda';
 
 await load();
 
@@ -1146,7 +1146,7 @@ To compare two point clouds, compare their diagrams one dimension at a time,
 carry no tent.
 
 ```js
-import { load, persistenceLandscape } from '@topolab/tda-wasm';
+import { load, persistenceLandscape } from '@topolab/tda';
 
 await load();
 
@@ -1169,7 +1169,7 @@ defaults to `'auto'`: the finite pairs' births and persistences padded by
 row-major, the shape of an image (`cubicalPersistence` takes it).
 
 ```js
-import { load, persistenceImage } from '@topolab/tda-wasm';
+import { load, persistenceImage } from '@topolab/tda';
 
 await load();
 
@@ -1197,7 +1197,7 @@ carry both -0 and +0, the minimum in the IEEE total order). They are computed
 by the Rust core, without building a bitmap.
 
 ```js
-import { load, cubicalComplex, cubicalPersistence, bettiCurve } from '@topolab/tda-wasm';
+import { load, cubicalComplex, cubicalPersistence, bettiCurve } from '@topolab/tda';
 
 await load();
 
@@ -1233,7 +1233,7 @@ intervals and the essential H₀ interval. The two constructions differ where
 pixels touch only at a corner:
 
 ```js
-import { load, cubicalPersistence } from '@topolab/tda-wasm';
+import { load, cubicalPersistence } from '@topolab/tda';
 
 await load();
 
@@ -1273,7 +1273,7 @@ Dionysus 2 sequences (`test/python_zigzag.test.mjs`) and the barcodes the GUDHI
 engine gave before it was removed (`test/no_gudhi.test.mjs`).
 
 ```js
-import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda-wasm';
+import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda';
 
 await load();
 
@@ -1308,7 +1308,7 @@ simplices on the cloud, the thing to draw (finite bars only).
 `maxDim`; `[]` returns none).
 
 ```js
-import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda';
 
 await load();
 
@@ -1356,7 +1356,7 @@ the smallest volume, and that volume as a list of top-dimensional simplices.
 `H_dim`, `volumeOptimalCycles(complex, { dim, pair: [birth, death] })` for one.
 
 ```js
-import { load, flatten, materialize, volumeOptimalCycles } from '@topolab/tda-wasm';
+import { load, flatten, materialize, volumeOptimalCycles } from '@topolab/tda';
 
 await load();
 
@@ -1400,7 +1400,7 @@ case the lists are empty rather than wrong.
 A builder's result goes in as it comes:
 
 ```js
-import { load, pointCloud, alphaComplex, volumeOptimalCycles, materialize } from '@topolab/tda-wasm';
+import { load, pointCloud, alphaComplex, volumeOptimalCycles, materialize } from '@topolab/tda';
 
 await load();
 
@@ -1413,7 +1413,7 @@ console.log(Array.from(cycles.volumeVertices)); // [0, 1, 2, 3]
 console.log(materialize(cycles)[0].volumeSimplices); // [[0, 1, 2, 3]]
 ```
 
-### Commutative ladders (`@topolab/tda-wasm/ladder`)
+### Commutative ladders (`@topolab/tda/ladder`)
 
 A ladder filtration gives each simplex the column (1..n) at which it enters
 the lower row and the column at which it enters the upper row of CL(n) (0 for
@@ -1426,8 +1426,8 @@ copy of it with Rips complexes at given edge lengths. The options are
 `load()`; see [`docs/LADDER.md`](docs/LADDER.md).
 
 ```js
-import { pointCloud } from '@topolab/tda-wasm';
-import { load, ripsThinningLadder, decomposeCL4, intervalApproximation, connectedPersistenceDiagram, intervalName } from '@topolab/tda-wasm/ladder';
+import { pointCloud } from '@topolab/tda';
+import { load, ripsThinningLadder, decomposeCL4, intervalApproximation, connectedPersistenceDiagram, intervalName } from '@topolab/tda/ladder';
 
 await load();
 
@@ -1448,7 +1448,7 @@ const record = connectedPersistenceDiagram(a, { title: 'Octagon and its square',
 console.log(record.schema, record.couplings.length); // 'topoLab.cpd.v1', 1
 ```
 
-### Prepared complexes (`@topolab/tda-wasm/experimental`, experimental)
+### Prepared complexes (`@topolab/tda/experimental`, experimental)
 
 `prepareComplex(complex)` makes the checks `persistence` makes, copies the
 complex into the module's memory, and puts it in the documented order with
@@ -1483,8 +1483,8 @@ two queries with preparation and disposal were 1.5x and 1.6x faster than two
 against another library; an in-repository measurement, `benchmarks/prepared.mjs`).
 
 ```js
-import { load, flatten } from '@topolab/tda-wasm';
-import { prepareComplex } from '@topolab/tda-wasm/experimental';
+import { load, flatten } from '@topolab/tda';
+import { prepareComplex } from '@topolab/tda/experimental';
 
 await load();
 
@@ -1519,7 +1519,7 @@ the same WebAssembly module as everything else (`rust/tda-wasm`), so there
 is nothing extra to load and no second wasm memory.
 
 ```js
-import { load, pointCloud, ripsPersistence, cubicalPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, cubicalPersistence } from '@topolab/tda';
 
 await load();
 
@@ -1588,7 +1588,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 <!-- Generated by scripts/gen-api-reference.mjs from src/index.ts, src/ladder.ts
      and src/experimental.ts. Do not edit by hand: run `npm run docs:api`. -->
 
-### `@topolab/tda-wasm`
+### `@topolab/tda`
 
 | Export | Kind | What it is |
 |---|---|---|
@@ -1703,7 +1703,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ZigzagPersistence` | interface | The diagram of a zigzag. |
 | `ZigzagPersistenceOptions` | interface | Options of `zigzagPersistence`. |
 
-#### Loading (`@topolab/tda-wasm`)
+#### Loading (`@topolab/tda`)
 
 One module per thread: `load()` once, then plain calls. Every function that needs the module throws an `Error` until `load()` resolves; `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are pure TypeScript and need none.
 
@@ -1713,7 +1713,7 @@ One module per thread: `load()` once, then plain calls. Every function that need
 load(source?: LoadSource): Promise<void>
 ```
 
-Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda-wasm/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
+Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
 
 Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
 
@@ -1741,7 +1741,7 @@ version(): string
 
 The package version the loaded module was built as (equal to the package's).
 
-#### Point clouds and objects (`@topolab/tda-wasm`)
+#### Point clouds and objects (`@topolab/tda`)
 
 ##### `pointCloud(rows)`
 
@@ -1769,7 +1769,7 @@ flatten(simplices: Simplex[], scale?: Scale): Complex
 
 A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. Vertex ids must be integers that fit 32 bits, distinct within a simplex, and values numbers; anything else is refused rather than truncated.
 
-#### Complexes (`@topolab/tda-wasm`)
+#### Complexes (`@topolab/tda`)
 
 Each returns a filtered complex as typed arrays with the scale its values measure (`Complex`), simplices in the documented order: value, then dimension, then lexicographic on the increasing vertex lists, each simplex listing its vertices in increasing order. Read the scale before comparing values across builders.
 
@@ -1969,7 +1969,7 @@ Every cell of the cubical complex of an image or a volume, T-construction (each 
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical axis order**
 
-#### Shapes for drawing (`@topolab/tda-wasm`)
+#### Shapes for drawing (`@topolab/tda`)
 
 ##### `ellipsoids(points, opts)`
 
@@ -2002,7 +2002,7 @@ Options (`WingOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
-#### Persistence (`@topolab/tda-wasm`)
+#### Persistence (`@topolab/tda`)
 
 Each returns a diagram `{ pairs, scale, coeff }`, `pairs[k]` the pairs of Hₖ as `[birth, death, …]`, essential classes with `death = Infinity`. A builder's `…Persistence` function builds and reduces in one call and takes the builder's options plus `coeff` and `complex`.
 
@@ -2247,9 +2247,9 @@ Options (`VolumeOptimalCyclesOptions`):
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
 
-#### Reading diagrams (`@topolab/tda-wasm`)
+#### Reading diagrams (`@topolab/tda`)
 
-Functions of one diagram, or of one homology dimension's pairs (`D.pairs[k]`), and the distances between two diagrams of one dimension: the code, signatures, checks and messages of `@topolab/ot-wasm`'s `diagramWasserstein` and `diagramBottleneck`.
+Functions of one diagram, or of one homology dimension's pairs (`D.pairs[k]`), and the distances between two diagrams of one dimension: the code, signatures, checks and messages of `@topolab/ot`'s `diagramWasserstein` and `diagramBottleneck`.
 
 ##### `bettiNumbers(diagram, t)`
 
@@ -2326,7 +2326,7 @@ The exact bottleneck distance (L∞ ground metric) between two persistence diagr
 
 Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 
-### `@topolab/tda-wasm/ladder`
+### `@topolab/tda/ladder`
 
 | Export | Kind | What it is |
 |---|---|---|
@@ -2360,9 +2360,9 @@ Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 | `unload` | function | Drop the engine, so that its memory can be reclaimed. |
 | `version` | function | The version of the loaded engine (equal to the package's). |
 
-#### Loading (`@topolab/tda-wasm/ladder`)
+#### Loading (`@topolab/tda/ladder`)
 
-A WebAssembly module of its own (`@topolab/tda-wasm/ladder.wasm`), loaded apart from the root's.
+A WebAssembly module of its own (`@topolab/tda/ladder.wasm`), loaded apart from the root's.
 
 ##### `load(source?)`
 
@@ -2370,7 +2370,7 @@ A WebAssembly module of its own (`@topolab/tda-wasm/ladder.wasm`), loaded apart 
 load(source?: LoadSource): Promise<void>
 ```
 
-Load the engine. Without `source` it is read from `ladder.wasm` next to the package's code (`@topolab/tda-wasm/ladder.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
+Load the engine. Without `source` it is read from `ladder.wasm` next to the package's code (`@topolab/tda/ladder.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
 
 Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
 
@@ -2398,7 +2398,7 @@ version(): string
 
 The version of the loaded engine (equal to the package's).
 
-#### Ladder filtrations (`@topolab/tda-wasm/ladder`)
+#### Ladder filtrations (`@topolab/tda/ladder`)
 
 ##### `ripsThinningLadder(cloud, opts)`
 
@@ -2493,14 +2493,14 @@ clnCatalogue(n: number): readonly CLnIndecomposable[]
 
 The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zero in `cl4Catalogue` — 3, 11, 29 and 76 of them for n = 1…4.
 
-### `@topolab/tda-wasm/experimental`
+### `@topolab/tda/experimental`
 
 | Export | Kind | What it is |
 |---|---|---|
 | `prepareComplex` | function | **Experimental.** Validate, copy and prepare `complex` once, for repeated persistence queries (other fields, other `minPersistence` cutoffs). |
 | `PreparedComplex` | interface | A complex validated, copied and prepared once by `prepareComplex` (canonical simplex order and boundary indices held in the module's memory), answering `PreparedComplex.persistence` without repeating that work. |
 
-#### Prepared complexes (`@topolab/tda-wasm/experimental`)
+#### Prepared complexes (`@topolab/tda/experimental`)
 
 Experimental: may change or go away in any release. Uses the module the root's `load()` loaded; the handle owns native memory until `dispose()` or `unload()`.
 
@@ -2568,8 +2568,8 @@ To use a local build in another project, pack the checkout and install the
 tarball:
 
 ```bash
-npm pack                                              # in the checkout: topolab-tda-wasm-<version>.tgz
-npm install /path/to/topolab-tda-wasm-<version>.tgz   # in your project
+npm pack                                         # in the checkout: topolab-tda-<version>.tgz
+npm install /path/to/topolab-tda-<version>.tgz   # in your project
 ```
 
 ### Scripts
@@ -2722,9 +2722,9 @@ fastest-configuration rule and are not repeated here.
 │   JavaScript / TypeScript application    │
 ├──────────────────────────────────────────┤
 │   TypeScript API (src/*.ts)              │
-│   ├── @topolab/tda-wasm: load, checks,   │
+│   ├── @topolab/tda: load, checks,   │
 │   │   diagrams, Betti numbers            │
-│   └── @topolab/tda-wasm/ladder ──────────┼──► ladder.wasm (ladder/, Rust)
+│   └── @topolab/tda/ladder ──────────┼──► ladder.wasm (ladder/, Rust)
 ├──────────────────────────────────────────┤
 │   wasm-bindgen bindings, tda.wasm        │
 │   (rust/tda-wasm: checks, results)       │
@@ -2834,9 +2834,9 @@ npm run test:browser:apple -- --targets direct --memory-4gib
 - Every result is a copy made when the call returns: typed arrays that own no
   wasm memory. Nothing needs to be freed, and the root and `/ladder` entry
   points return no handles. The one exception is the
-  experimental `prepareComplex` (`@topolab/tda-wasm/experimental`), whose
+  experimental `prepareComplex` (`@topolab/tda/experimental`), whose
   handle holds a native snapshot until `dispose()` or `unload()`; see
-  [Prepared complexes](#prepared-complexes-topolabtda-wasmexperimental-experimental).
+  [Prepared complexes](#prepared-complexes-topolabtdaexperimental-experimental).
 - Inside a call, Rust frees what it allocated; every argument is copied in
   and every result copied out, and the TypeScript layer creates nothing to
   delete.
@@ -2848,7 +2848,7 @@ npm run test:browser:apple -- --targets direct --memory-4gib
 ```
 tda-wasm/
 ├── src/
-│   ├── index.ts                   # @topolab/tda-wasm: the public entry point
+│   ├── index.ts                   # @topolab/tda: the public entry point
 │   ├── load.ts                    # load, unload, isLoaded, version; calls into the module
 │   ├── memory.ts # capacity-error interfaces
 │   ├── source.ts                  # what load() accepts, compiled to a WebAssembly.Module
@@ -2860,8 +2860,8 @@ tda-wasm/
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten
-│   ├── ladder.ts                  # @topolab/tda-wasm/ladder
-│   ├── experimental.ts            # @topolab/tda-wasm/experimental (may change in any release)
+│   ├── ladder.ts                  # @topolab/tda/ladder
+│   ├── experimental.ts            # @topolab/tda/experimental (may change in any release)
 ├── dist/                          # build outputs (not committed)
 │   ├── tda.wasm, pkg/tda_wasm.js  # the module and its wasm-bindgen glue
 │   ├── ladder/                    # the ladder engine (wasm-bindgen)

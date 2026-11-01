@@ -387,7 +387,7 @@ fn brute_wq(x: &[[f64; 2]], y: &[[f64; 2]], q: f64) -> f64 {
 
 #[test]
 fn far_pairs_do_not_set_the_tolerance() {
-    // The case that exposed it, through the public API of tda-wasm.
+    // The case that exposed it, through the public API of `@topolab/tda`.
     let x = [1e6, 1e6 + 3.0, 2e6, 2e6 + 0.5];
     let y = [1e6 + 1.0, 1e6 + 2.5];
     for q in [1.0, 2.0, 3.0, 5.0] {

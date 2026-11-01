@@ -1,5 +1,5 @@
 /**
- * @topolab/tda-wasm side of the comparison: a persistent worker driven by run_bench.py.
+ * @topolab/tda side of the comparison: a persistent worker driven by run_bench.py.
  *
  *   node --expose-gc js_worker.mjs --dist <dir>
  *

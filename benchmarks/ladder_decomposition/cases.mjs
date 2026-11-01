@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Writes the ladder filtrations both engines decompose, one JSON file per
- * case, so that @topolab/tda-wasm/ladder and commutazzio read byte-identical
+ * case, so that @topolab/tda/ladder and commutazzio read byte-identical
  * inputs:
  * `{ name, family, n, simplices, lower, upper }`, simplices listed faces
  * first, entry columns 1..n with 0 for "never". Every case has n ≤ 4: the
@@ -26,8 +26,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pointCloud } from '@topolab/tda-wasm';
-import { load, ripsThinningLadder, cl4Catalogue } from '@topolab/tda-wasm/ladder';
+import { pointCloud } from '@topolab/tda';
+import { load, ripsThinningLadder, cl4Catalogue } from '@topolab/tda/ladder';
 import { exampleXa, exampleXb, realizeModule, recordArrows, lcg } from '../../test/fixtures/ladder_filtrations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));

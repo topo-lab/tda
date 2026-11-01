@@ -9,7 +9,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

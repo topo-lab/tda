@@ -1,10 +1,10 @@
 ---
 title: Prepared complexes
-description: prepareComplex from @topolab/tda-wasm/experimental keeps a validated complex in the module's memory for repeated persistence queries over other fields or cutoffs.
+description: prepareComplex from @topolab/tda/experimental keeps a validated complex in the module's memory for repeated persistence queries over other fields or cutoffs.
 ---
 
 :::caution[Experimental]
-`@topolab/tda-wasm/experimental` holds the APIs that may change or go away in any release and that leave the plain-data contract of the root entry point. Today it holds only `prepareComplex`, whose handle owns memory inside WebAssembly.
+`@topolab/tda/experimental` holds the APIs that may change or go away in any release and that leave the plain-data contract of the root entry point. Today it holds only `prepareComplex`, whose handle owns memory inside WebAssembly.
 :::
 
 ## What it does
@@ -16,8 +16,8 @@ It uses the module the root's `load()` loaded. The root entry point is unchanged
 ## Example
 
 ```js
-import { load, flatten } from '@topolab/tda-wasm';
-import { prepareComplex } from '@topolab/tda-wasm/experimental';
+import { load, flatten } from '@topolab/tda';
+import { prepareComplex } from '@topolab/tda/experimental';
 
 await load();
 
@@ -81,4 +81,4 @@ This compares the package with itself, not with another library, in an in-reposi
 
 Being experimental, the entry point, its options, its result shape or its existence can change in any release; the package's `CHANGELOG.md` lists every change that affects a caller.
 
-API: [`@topolab/tda-wasm/experimental`](/api/js/).
+API: [`@topolab/tda/experimental`](/api/js/).

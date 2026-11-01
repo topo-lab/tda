@@ -1,5 +1,5 @@
 {
-  "name": "tda-wasm-docs",
+  "name": "tda-docs",
   "type": "module",
   "version": "0.1.0",
   "scripts": {
@@ -22,7 +22,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@radix-ui/colors": "^3.0.0",
     "@tailwindcss/vite": "^4.3.3",
-    "@topolab/tda-wasm": "file:vendor/tda-wasm/tda-wasm.tgz",
+    "@topolab/tda": "file:vendor/tda/tda.tgz",
     "astro": "^7.2.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

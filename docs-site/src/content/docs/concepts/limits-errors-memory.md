@@ -17,7 +17,7 @@ A call fails in one of four ways, and each has its own signature:
 `TOO_LARGE` is the only error with a `code`. There is no other error class of the package's own.
 
 ```js
-import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda';
 
 await load();
 
@@ -30,14 +30,14 @@ console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrat
 console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 1)]))); // 'RangeError: zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices'
 ```
 
-A call before `load()` throws `Error('@topolab/tda-wasm is not loaded: await load() first')`.
+A call before `load()` throws `Error('@topolab/tda is not loaded: await load() first')`.
 
 ## `TOO_LARGE`: the input does not fit
 
 The module declares a 4 GiB maximum, but a browser or a device may grant less, and one allocation cannot exceed 2,147,483,647 bytes. When the module cannot allocate what a call needs, the call throws a `RangeError` whose `code` is `'TOO_LARGE'`. This is the expected way to learn that an input is too big: catch it, shrink the input and call again. TypeScript users can narrow it with the exported type `CapacityError`.
 
 ```ts
-import { ripsPersistence, type CapacityError } from '@topolab/tda-wasm';
+import { ripsPersistence, type CapacityError } from '@topolab/tda';
 
 function isTooLarge(e: unknown): e is CapacityError {
   return e instanceof RangeError && (e as CapacityError).code === 'TOO_LARGE';

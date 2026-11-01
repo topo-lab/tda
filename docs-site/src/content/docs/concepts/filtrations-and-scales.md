@@ -16,7 +16,7 @@ A point cloud is `{ coords: Float64Array, d }`: `n` points of `d` coordinates, r
 The Rips functions also take a distance matrix `{ distances: Float64Array }`, `n × n` row-major, of which only the strict lower triangle is read (`Infinity` is an absent edge; entries must be non-negative and not NaN). Options such as `weights`, `normals`, `grid` and the pairs given to the diagram functions are a `Float64Array` or an array of numbers (converted).
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -113,7 +113,7 @@ Values are computed in double precision. On symmetric input (a crystal lattice, 
 Every function that returns a diagram (`persistence`, `ripsPersistence`, `cubicalPersistence`, `zigzagPersistence` and each builder's `…Persistence`) takes `minPersistence`, GUDHI's `min_persistence`: a finite pair is kept only when `death − birth > minPersistence`; essential pairs are always kept. The default 0 changes nothing. The representatives of `ripsPersistence` and the cycles of `volumeOptimalCycles` (which takes the option too) lose exactly the entries of the pairs left out. A threshold far above an ulp of the values and far below any bar that matters, such as `minPersistence: 1e-12` for lattice data at unit scale, removes the artifacts; scale it with the data. `zigzagPersistence` measures the bars on the operations' values when they have values, and in operations otherwise.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -135,7 +135,7 @@ Zigzag persistence is over Z/2 only. 2D cubical diagrams and H0 and H2 of volume
 The real projective plane is where the field shows: over Z/2 it has a loop and a void, over any odd prime neither.
 
 ```js
-import { load, flatten, persistence, bettiNumbers } from '@topolab/tda-wasm';
+import { load, flatten, persistence, bettiNumbers } from '@topolab/tda';
 
 await load();
 

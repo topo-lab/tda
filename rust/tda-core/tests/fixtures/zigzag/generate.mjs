@@ -1,5 +1,5 @@
 // Records cases.txt for rust/tda-core/tests/zigzag.rs: zigzags given to the
-// public API of @topolab/tda-wasm 0.3 (zigzagPersistence) and what the C++
+// public API of @topolab/tda 0.3 (zigzagPersistence) and what the C++
 // engine (archive/cpp:test/native/zigzag_fast.hpp and zigzagPersistenceFlat
 // in historical src/persistent_cohomology.cpp at 333ecb76; the engine was in
 // test/native from 2026-10-11, on archive/cpp since 2026-10-16) returned,

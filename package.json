@@ -1,8 +1,8 @@
 {
-  "name": "@topolab/tda-wasm",
+  "name": "@topolab/tda",
   "version": "0.3.0",
   "private": true,
-  "description": "WebAssembly TDA toolkit: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence in Rust, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled.",
+  "description": "topolab TDA, the WebAssembly build of its Rust core: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence, exact diagram distances and persistence representations. No GUDHI, Boost, Eigen or CGAL header is compiled.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {

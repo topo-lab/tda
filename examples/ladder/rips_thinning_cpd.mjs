@@ -31,7 +31,7 @@ import {
   intervalApproximation,
   connectedPersistenceDiagram,
   decomposeCL4,
-} from '@topolab/tda-wasm/ladder';
+} from '@topolab/tda/ladder';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -65,7 +65,7 @@ const kept = keep.filter(Boolean).length;
 const record = connectedPersistenceDiagram(approx, {
   title: `Connected persistence diagram of a Rips thinning ladder on CL(${n}): the ${dataset} cloud and every other point of it, H_${dim}`,
   provenance:
-    `Computed, not drawn: @topolab/tda-wasm/ladder on test/fixtures/datasets/${dataset}.json (${count} points) ` +
+    `Computed, not drawn: @topolab/tda/ladder on test/fixtures/datasets/${dataset}.json (${count} points) ` +
     `and the ${kept} points of even index, Vietoris–Rips complexes up to dimension ${dim + 1} at the edge lengths ` +
     `${edgeLengths.join(', ')} (a simplex enters at the first edge length not below its diameter), H_${dim} over GF(${coeff}).`,
   rows: {

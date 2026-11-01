@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { load, boxFiltration, materialize } from '@topolab/tda-wasm';
+import { load, boxFiltration, materialize } from '@topolab/tda';
 await load();
 const cases = [];
 let seed = 20261004;

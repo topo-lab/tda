@@ -9,7 +9,7 @@ browsers.
 ## What was measured
 
 - **Machine:** one Apple M2 Ultra (24 cores, 128 GiB), macOS, arm64.
-- **This package:** `@topolab/tda-wasm` as WebAssembly in Node 24.4.0, **one
+- **This package:** `@topolab/tda` as WebAssembly in Node 24.4.0, **one
   numerical thread**. (The same runs also timed Chrome and native Rust; they
   are not summarised here.)
 - **Dates:** Stage S (the smallest size of each pipeline) and Stage M (the
@@ -46,7 +46,7 @@ harness, not in this package.
 
 ## Whole-pipeline results
 
-"Ours" is `@topolab/tda-wasm` in Node 24, one thread.
+"Ours" is `@topolab/tda` in Node 24, one thread.
 
 ### Stage S: the smallest size of each pipeline (2026-10-20)
 
@@ -122,7 +122,7 @@ comparison with the table above:
   taken before the fastest-configuration rule and are not repeated here; they
   stay in `docs/DEVELOPMENT_HISTORY.md` (in the source repository) as dated
   history.
-- Optimal transport (P5) is the subject of `@topolab/ot-wasm`, not of this
+- Optimal transport (P5) is the subject of `@topolab/ot`, not of this
   package.
 
 ## What changed with the fairness audit

@@ -9,7 +9,7 @@ auto.
 ## Contents
 
 30 cases, each over the fields 2, 3, 5, 7, 46337 and 2147483647 (180
-diagrams), 876 KB, all built through the public API of @topolab/tda-wasm 0.3:
+diagrams), 876 KB, all built through the public API of @topolab/tda 0.3:
 
 - 23 simplicial complexes: `ripsComplex` of points and of distance matrices
   (one with `Infinity` entries), `alphaComplex` in 3D (random points,

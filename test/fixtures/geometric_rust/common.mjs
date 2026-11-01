@@ -1,5 +1,5 @@
 // The recording and replay of the geometric builders' oracles (box, ellipsoid,
-// ellipsoidal Čech and wing): what a build of @topolab/tda-wasm returns
+// ellipsoidal Čech and wing): what a build of @topolab/tda returns
 // through its public API, written so that the Rust ports
 // (rust/tda-core/tests/*_fixtures.rs, which have no JSON parser) and the API
 // tests (test/*_oracle.test.mjs) read the same file.

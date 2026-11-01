@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 echo "### Container: $(nproc) CPUs | $(uname -m) | node $(node --version) | $(python --version)"
 
 echo
-echo "### [1/4] tda-wasm (Node) ###"
+echo "### [1/4] topolab TDA (Node) ###"
 node benchmark_wasm.mjs
 
 echo

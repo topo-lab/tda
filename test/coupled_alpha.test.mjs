@@ -21,8 +21,8 @@ import {
   persistence,
   materialize,
   flatten
-} from '@topolab/tda-wasm';
-import { load as loadLadder, decomposeCL4 } from '@topolab/tda-wasm/ladder';
+} from '@topolab/tda';
+import { load as loadLadder, decomposeCL4 } from '@topolab/tda/ladder';
 
 await load();
 await loadLadder();
@@ -185,7 +185,7 @@ test('rigid motion, scale and relabelling carry through', () => {
 
 test('invalid input is refused before it reaches the module, and the module survives a C++ error', async () => {
   unload();
-  assert.throws(() => coupled([0, 0], [0]), { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' });
+  assert.throws(() => coupled([0, 0], [0]), { name: 'Error', message: '@topolab/tda is not loaded: await load() first' });
   await load();
   const cases = [
     [[0, 0], [2], undefined, 2, 'RangeError', 'colors[0] must be 0 or 1, got 2'],

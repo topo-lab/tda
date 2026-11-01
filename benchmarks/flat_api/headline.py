@@ -5,7 +5,7 @@
 
 Median milliseconds of each method in the run on the build before the flat
 API and in the run on the flat API build, with the ratio Python median / ours
-of the same run (> 1 = tda-wasm faster); the before run also had the merged
+of the same run (> 1 = topolab TDA faster); the before run also had the merged
 `*Flat` twins, shown beside the object form.
 """
 import json, sys

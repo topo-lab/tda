@@ -24,7 +24,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert';
 import v8 from 'node:v8';
 import vm from 'node:vm';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 // A full garbage collection before each reading, so that the results'
 // garbage (wings() returns 1000 objects a call) is not counted as growth:

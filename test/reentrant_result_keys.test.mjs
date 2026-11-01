@@ -15,7 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { module } from '../dist/load.js';
 
 const square = () => tda.pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);

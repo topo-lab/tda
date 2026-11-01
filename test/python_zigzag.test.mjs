@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda-wasm';
+import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda';
 const fixture=JSON.parse(readFileSync(process.env.TDA_ZIGZAG_ORACLE_FILE || new URL('./fixtures/python_zigzag.json',import.meta.url),'utf8'));
 await load();
 // The fixture keeps the 0.2 records: { op_type (0 insert, 1 remove), cell_id, dimension, filtration, boundary }
