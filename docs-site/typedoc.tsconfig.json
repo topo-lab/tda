@@ -1,5 +1,5 @@
 {
-  "//": "The compiler options of @topolab/tda-wasm's own tsconfig.json (not shipped in its package), so TypeDoc reads its types as the package declares them.",
+  "//": "The compiler options of @topolab/tda's own tsconfig.json (not shipped in its package), so TypeDoc reads its types as the package declares them.",
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM"],
@@ -22,5 +22,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["node_modules/@topolab/tda-wasm/src/*.ts"]
+  "include": ["node_modules/@topolab/tda/src/*.ts"]
 }

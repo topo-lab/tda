@@ -1,6 +1,6 @@
 ---
 title: Benchmarks
-description: Whole-pipeline timings of @topolab/tda-wasm against the fastest measured configuration of other packages that give the same outputs, at two sizes, on one machine.
+description: Whole-pipeline timings of @topolab/tda against the fastest measured configuration of other packages that give the same outputs, at two sizes, on one machine.
 ---
 
 These are the only speed figures the package states. Each is a whole pipeline, from the input to the last output, timed end to end on one machine, against the fastest measured configuration of another package that produces the same outputs. They are not a promise for other sizes, inputs, machines or browsers.
@@ -8,7 +8,7 @@ These are the only speed figures the package states. Each is a whole pipeline, f
 ## What was measured
 
 - **Machine:** one Apple M2 Ultra (24 cores, 128 GiB), macOS, arm64.
-- **This package:** `@topolab/tda-wasm` as WebAssembly in Node 24.4.0, **one numerical thread**. (The same runs also timed Chrome and native Rust; they are not summarised here.)
+- **This package:** `@topolab/tda` as WebAssembly in Node 24.4.0, **one numerical thread**. (The same runs also timed Chrome and native Rust; they are not summarised here.)
 - **Dates:** Stage S (the smallest size of each pipeline) and Stage M (the middle size) were run on 2026-10-20, with the competitor configurations re-measured after a fairness audit on 2026-10-20 and 2026-10-21 (below). Larger sizes have not been run.
 - **Method:** each number is the median of five interleaved rounds after a warm-up of at least 200 ms in a fresh worker, with the order of the implementations reversed on odd rounds. A call was only timed while the machine's one-minute load was below 18. Imports and reading the input are not timed. A call over 120 seconds counts as a stop, not as a time.
 - **Checks:** every output is compared with the reference outputs before a ratio is allowed (diagrams, distance matrices, volume-optimal cycle objectives and chains, zigzag barcodes), with a tolerance chosen per output kind and per package. A different definition, or a failed check, gets no ratio. Agreement on these inputs is not a proof for all inputs.
@@ -19,7 +19,7 @@ The full benchmark report (every implementation, stage, configuration choice and
 
 ## Whole-pipeline results
 
-"Ours" is `@topolab/tda-wasm` in Node 24, one thread.
+"Ours" is `@topolab/tda` in Node 24, one thread.
 
 ### Stage S: the smallest size of each pipeline (2026-10-20)
 
@@ -85,7 +85,7 @@ Some single stages where it is faster than the fastest other package, for compar
 - Another machine, another operating system, x86-64, or a browser other than the Chrome column of the full report. Safari, Firefox and phones were not timed.
 - Several threads: every package was held to one numerical thread.
 - A pipeline other than the ones named. Per-function figures from earlier in-repository runs (the 0.2 builds, the size sweeps of October 2026) were taken before the fastest-configuration rule and are not repeated here. Earlier in-repository measurements, which also predate that rule, found small inputs (below about 15 to 61 points, depending on the function) where the module was slower than the native library.
-- Optimal transport (P5) is the subject of `@topolab/ot-wasm`, not of this package.
+- Optimal transport (P5) is the subject of `@topolab/ot`, not of this package.
 
 ## What changed with the fairness audit
 

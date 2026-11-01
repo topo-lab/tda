@@ -7,7 +7,7 @@ description: One module instance per thread, synchronous calls, results that cro
 
 The WebAssembly module is single-threaded: its memory is not shared, it starts no threads, and no shared-memory or atomics build is supported. Benchmarks hold it, like the packages it is compared with, to one numerical thread. Every function call is synchronous and runs on the thread that makes it.
 
-A loaded module belongs to the thread (the page, a Web Worker, a Node worker thread) whose `load()` instantiated it. Call `await load()` once in each thread that computes; until it resolves, the functions that need the module throw `Error('@topolab/tda-wasm is not loaded: await load() first')`. `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are plain TypeScript and need no module.
+A loaded module belongs to the thread (the page, a Web Worker, a Node worker thread) whose `load()` instantiated it. Call `await load()` once in each thread that computes; until it resolves, the functions that need the module throw `Error('@topolab/tda is not loaded: await load() first')`. `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are plain TypeScript and need no module.
 
 `load()` writes nothing to `globalThis`. Each `load()` instantiates the module with a glue instance of its own, so a module object dropped by `unload()` keeps working for whoever still holds it, and two loads never instantiate at once: a new load waits for the previous one to settle.
 
@@ -25,7 +25,7 @@ The one exception is the handle of the experimental [`prepareComplex`](/guides/p
 
 ## The ladder module
 
-`@topolab/tda-wasm/ladder` is a WebAssembly module of its own (`@topolab/tda-wasm/ladder.wasm`), loaded apart from the root's, with its own `load`, `unload`, `isLoaded` and `version`. A thread that uses both loads both. See [Commutative ladders](/guides/commutative-ladders/).
+`@topolab/tda/ladder` is a WebAssembly module of its own (`@topolab/tda/ladder.wasm`), loaded apart from the root's, with its own `load`, `unload`, `isLoaded` and `version`. A thread that uses both loads both. See [Commutative ladders](/guides/commutative-ladders/).
 
 ## `unload()`
 

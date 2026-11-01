@@ -9,7 +9,7 @@ const href = (slug: string) => (slug === "api" ? "/api/js/" : `/${slug}/`);
 describe("every page renders", () => {
   it("the splash page", () => {
     cy.visit("/");
-    cy.get("h1").should("contain.text", "tda-wasm");
+    cy.get("h1").should("contain.text", "topolab TDA");
     cy.contains("a", "Get started").click();
     cy.location("pathname").should("eq", "/getting-started/");
   });
@@ -89,7 +89,7 @@ describe("the live example", () => {
       "contain.text",
       "H1: [0.08786725000000002, 0.7883927373008658)",
     );
-    cy.get("[data-testid=alpha-example]").should("contain.text", "@topolab/tda-wasm 0.3.0");
+    cy.get("[data-testid=alpha-example]").should("contain.text", "@topolab/tda 0.3.0");
     cy.contains("bettiNumbers(diagram, 0.3)").parent().should("contain.text", "[1, 1, 0, 0]");
     // Identifiers keep their case under the uppercase kicker; the barcode's ticks are round values.
     cy.get("[data-testid=alpha-example] .tda-ex__id")

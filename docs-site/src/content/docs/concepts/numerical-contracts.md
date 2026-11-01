@@ -68,7 +68,7 @@ Ordinary simplex persistence, cubical top-cell persistence and 2D vertex lower-s
 
 ## Diagram distances
 
-`diagramWasserstein(D, E, { order, internalP })` and `diagramBottleneck(D, E)` each take the pairs of one homology dimension (`D.pairs[k]`) and return the distance and an optimal matching. They run the code of `@topolab/ot-wasm`'s core, copied verbatim, so they return what the functions of the same names in `@topolab/ot-wasm` return, with the same checks and messages.
+`diagramWasserstein(D, E, { order, internalP })` and `diagramBottleneck(D, E)` each take the pairs of one homology dimension (`D.pairs[k]`) and return the distance and an optimal matching. They run the code of `@topolab/ot`'s core, copied verbatim, so they return what the functions of the same names in `@topolab/ot` return, with the same checks and messages.
 
 The Wasserstein distance is exact: the transport problem with the diagonal as one extra node on each side, solved by a network simplex. The ground metric is L_internalP, default `Infinity`. `order`, the order q, is required, finite and at least 1; `order: Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The result is the rooted q-distance, not its q-th power. Tests compare it with an independent exact SciPy assignment value at 1e-12 relative on 24 diagram pairs, and with GUDHI 3.12 + POT's exact solver and a brute force over partial matchings.
 

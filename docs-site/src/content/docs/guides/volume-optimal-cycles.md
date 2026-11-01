@@ -18,7 +18,7 @@ For (n − 1)-homology of a triangulation of a convex set in Rⁿ (every lower s
 ## Example
 
 ```js
-import { load, flatten, materialize, volumeOptimalCycles } from '@topolab/tda-wasm';
+import { load, flatten, materialize, volumeOptimalCycles } from '@topolab/tda';
 
 await load();
 
@@ -58,7 +58,7 @@ console.log(JSON.stringify(one) === JSON.stringify(shell)); // true
 `cycleSimplices` is the boundary you draw; `volumeSimplices` is what it encloses. A builder's result goes in as it comes:
 
 ```js
-import { load, pointCloud, alphaComplex, volumeOptimalCycles, materialize } from '@topolab/tda-wasm';
+import { load, pointCloud, alphaComplex, volumeOptimalCycles, materialize } from '@topolab/tda';
 
 await load();
 

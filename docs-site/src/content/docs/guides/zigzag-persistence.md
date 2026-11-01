@@ -33,7 +33,7 @@ Ids may be reused after a removal. The order of a boundary list is not significa
 ## Example
 
 ```js
-import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda-wasm';
+import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda';
 
 await load();
 
@@ -65,7 +65,7 @@ A bar can be born by an insertion or by a removal (removing a p-cell creates a (
 For long sequences, `PackedZigzag` avoids one JavaScript object per operation: `{ records: Float64Array, withValues?: boolean }`, each record `[kind, cell, dim, value, boundaryLength, ...boundary]`, `kind` 0 for an insertion and 1 for a removal (removals use `dim = 0` and no boundary). Set `withValues` when the value column supplies the monotone operation values. The engine validates the same cell-complex and value rules as object input.
 
 ```js
-import { load, zigzagPersistence } from '@topolab/tda-wasm';
+import { load, zigzagPersistence } from '@topolab/tda';
 
 await load();
 

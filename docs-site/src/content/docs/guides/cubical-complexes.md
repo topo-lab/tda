@@ -16,7 +16,7 @@ It does not transpose the picture: it reads the flat array with the wrong stride
 :::
 
 ```js
-import { load, cubicalPersistence } from '@topolab/tda-wasm';
+import { load, cubicalPersistence } from '@topolab/tda';
 
 await load();
 
@@ -44,7 +44,7 @@ const diagram = cubicalPersistence({ values, shape: [height, width] });
 By default each value belongs to a top-dimensional cell (a pixel, a voxel), and every lower cell enters at the smallest value of the top cells containing it: the **top-dimensional-cell filtration**.
 
 ```js
-import { load, cubicalComplex, cubicalPersistence, bettiCurve } from '@topolab/tda-wasm';
+import { load, cubicalComplex, cubicalPersistence, bettiCurve } from '@topolab/tda';
 
 await load();
 
@@ -87,7 +87,7 @@ For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value 
 The two constructions differ where pixels touch only at a corner:
 
 ```js
-import { load, cubicalPersistence } from '@topolab/tda-wasm';
+import { load, cubicalPersistence } from '@topolab/tda';
 
 await load();
 

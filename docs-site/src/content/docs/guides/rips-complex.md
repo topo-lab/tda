@@ -12,7 +12,7 @@ description: Vietoris–Rips complexes and diagrams of point clouds and distance
 ## Example
 
 ```js
-import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@topolab/tda';
 
 await load();
 
@@ -42,7 +42,7 @@ The classes a truncated complex reports in dimension `maxDim + 1` are not report
 Both functions take a point cloud `{ coords: Float64Array, d }` or a distance matrix `{ distances: Float64Array }`, `n × n` row-major, of which only the strict lower triangle is read, as GUDHI reads it. `Infinity` is an absent edge; entries must be non-negative and not NaN.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -69,7 +69,7 @@ console.log(copy.pairs[1] instanceof Float64Array, copy.scale, copy.coeff); // t
 On symmetric input, lengths equal in exact geometry come out one or two ulps apart, and the diagram holds bars about `1e-16` long. `minPersistence` leaves out the finite pairs with `death − birth <= minPersistence`; essential pairs are always kept.
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load();
 
@@ -91,7 +91,7 @@ console.log(ripsPersistence(lattice, { minPersistence: 1e-12 }).pairs[1].length)
 - `dims`: the homology dimensions, default every dimension up to `maxDim`; each entry an integer from 0 to `maxDim`; `[]` returns none.
 
 ```js
-import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda';
 
 await load();
 

@@ -19,7 +19,7 @@ Four functions turn a diagram into numbers for plots or models. All run in the R
 Entry `k` counts the pairs of `H_k` with `birth <= t < death`, an essential class (death `Infinity`) at every `t >= birth`, `t = Infinity` included: the rank of `H_k` of the complex of the simplices valued `<= t`. `bettiCurve(diagram, grid)` gives `curves[k][i] = bettiNumbers(diagram, grid[i])[k]`; the grid may be in any order and must not hold NaN. Both work by binary search in each dimension's sorted births and finite deaths.
 
 ```js
-import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@topolab/tda';
 
 await load();
 
@@ -40,7 +40,7 @@ console.log(Array.from(curves[1]));             // [0, 0, 1, 1, 0]
 `persistenceLandscape(pairs, { grid, layers })` returns `layers` arrays, `landscape[k − 1][i] = λ_k(grid[i])`. λ_k(t) is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). Essential pairs carry no tent. Each value is one tent evaluated as `min(t − birth, death − t)`, so the result does not depend on how the work is ordered.
 
 ```js
-import { load, persistenceLandscape } from '@topolab/tda-wasm';
+import { load, persistenceLandscape } from '@topolab/tda';
 
 await load();
 
@@ -60,7 +60,7 @@ console.log(Array.from(second));                // [0, 0, 1, 0, 0]
 `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })` follows [Adams et al. 2017](/references/#adams-et-al-2017) (JMLR 18): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres. Each pixel's terms are added in the order of the pairs.
 
 ```js
-import { load, persistenceImage } from '@topolab/tda-wasm';
+import { load, persistenceImage } from '@topolab/tda';
 
 await load();
 

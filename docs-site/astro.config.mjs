@@ -15,7 +15,7 @@ import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
  * preview, Vercel previews).
  */
 const BASE = process.env.SITE_BASE ?? (process.env.VERCEL_ENV === "production" ? "/tda/docs/" : "/");
-const PKG = "./node_modules/@topolab/tda-wasm/src";
+const PKG = "./node_modules/@topolab/tda/src";
 
 /** The sidebar: nav.json of the shared content, with the API reference group starlight-typedoc generates. */
 const nav = JSON.parse(fs.readFileSync(path.resolve("src/tda-docs/nav.json"), "utf8"));
@@ -35,9 +35,9 @@ export default defineConfig({
   markdown: { remarkPlugins: [remarkBaseLinks({ base: BASE })] },
   integrations: [
     starlight({
-      title: "tda-wasm",
+      title: "topolab TDA",
       description:
-        "Documentation of @topolab/tda-wasm: filtered complexes, persistent homology, zigzag persistence and exact diagram distances, in Rust compiled to WebAssembly.",
+        "Documentation of topolab TDA: filtered complexes, persistent homology, zigzag persistence and exact diagram distances, in Rust compiled to WebAssembly.",
       favicon: "/favicon.svg",
       /**
        * Search ranks a title match through the concept and symbol fields Head.astro writes, not through
@@ -101,6 +101,6 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     resolve: { alias: { "@tda-docs/examples": path.resolve("src/tda-docs/examples") } },
-    optimizeDeps: { exclude: ["@topolab/tda-wasm"] },
+    optimizeDeps: { exclude: ["@topolab/tda"] },
   },
 });

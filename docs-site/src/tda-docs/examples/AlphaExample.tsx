@@ -5,7 +5,7 @@ import "./alpha-example.css";
  * The live example of the Getting started page: runs the code printed above it with the package's
  * WebAssembly module, in this page, then draws the cloud with its balls of radius √t and the barcode,
  * and reads the Betti numbers at t with `bettiNumbers`. Shared by both documentation sites; it imports
- * `@topolab/tda-wasm` from the site that renders it. No colour literal: theme variables only.
+ * `@topolab/tda` from the site that renders it. No colour literal: theme variables only.
  */
 
 /**
@@ -161,7 +161,7 @@ export function AlphaExample() {
     setStatus("running");
     setError("");
     try {
-      const tda = await import("@topolab/tda-wasm");
+      const tda = await import("@topolab/tda");
       await tda.load();
       const start = performance.now();
       const diagram = tda.alphaPersistence(tda.pointCloud(rows));
@@ -192,7 +192,7 @@ export function AlphaExample() {
         <span>
           live · <span className="tda-ex__id">alphaPersistence</span>
         </span>
-        <span className="tda-ex__id">{result ? `@topolab/tda-wasm ${result.version}` : "@topolab/tda-wasm"}</span>
+        <span className="tda-ex__id">{result ? `@topolab/tda ${result.version}` : "@topolab/tda"}</span>
       </div>
       <div className="tda-ex__body">
         <div className="tda-ex__actions">

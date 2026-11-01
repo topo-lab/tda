@@ -1,15 +1,15 @@
 ---
 /**
- * The product mark as tda-site sets it: "tda-wasm" typeset in the display face with the hyphen on the H1
- * hue, then "by" and the outlined topolab wordmark (web-ui's brand SVG, never typeset).
+ * The product mark "TDA by topolab": "TDA" typeset in the display face, then "by" and the outlined topolab
+ * wordmark (web-ui's brand SVG, never typeset).
  */
 import wordmark from "../brand/topolab-wordmark.svg";
 const { siteTitleHref } = Astro.locals.starlightRoute;
 ---
 
-<a href={siteTitleHref} class="site-title" aria-label="tda-wasm home">
+<a href={siteTitleHref} class="site-title" aria-label="TDA by topolab, home">
   <span class="product-mark" translate="no">
-    tda<span class="sep">-</span>wasm
+    TDA
   </span>
   <span class="by">
     <span>by</span>
@@ -31,9 +31,6 @@ const { siteTitleHref } = Astro.locals.starlightRoute;
     font-weight: 600;
     letter-spacing: -0.02em;
     font-size: 1rem;
-  }
-  .sep {
-    color: var(--h1);
   }
   .by {
     display: none;

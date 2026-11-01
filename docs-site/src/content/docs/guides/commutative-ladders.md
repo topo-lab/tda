@@ -4,12 +4,12 @@ description: Persistence modules over the commutative ladder CL(n) from a ladder
 ---
 
 :::caution[Experimental as a whole]
-`@topolab/tda-wasm/ladder` is experimental: its options, defaults or result shapes can change in any release. See [Overview](/overview/) for the stability labels.
+`@topolab/tda/ladder` is experimental: its options, defaults or result shapes can change in any release. See [Overview](/overview/) for the stability labels.
 :::
 
 ## What is computed
 
-`@topolab/tda-wasm/ladder` computes persistence modules over the commutative ladder CL(n) from data. Two computations, both over GF(p) and both by zigzag persistence of subcomplexes of the input (the representation of CL(n), its bases and matrices, is never formed):
+`@topolab/tda/ladder` computes persistence modules over the commutative ladder CL(n) from data. Two computations, both over GF(p) and both by zigzag persistence of subcomplexes of the input (the representation of CL(n), its bases and matrices, is never formed):
 
 - **`decomposeCL4`**, CL(n) for n ≤ 4, exact: the multiplicity of each of the 76 indecomposables of CL(4) (55 intervals and the 21 non-intervals N1…N21) in `H_q` of a ladder filtration, from the ranks of the 76 alternating zigzag courses and the inverse of their 76 × 76 matrix (§4.1). CL(1), CL(2) and CL(3) embed in CL(4) by extension by zero, and the summands are reported on CL(n) (3, 11 and 29 indecomposables).
 - **`intervalApproximation`** and **`connectedPersistenceDiagram`**, CL(n) for any n: the source-sink interval approximation δ (Definition 3.25, Remark 3.26) and the connected persistence diagram (Definitions 4.5, 4.7), written as a `topoLab.cpd.v1` record.
@@ -18,7 +18,7 @@ The mathematics is from [Hiraoka, Nakashima, Obayashi and Xu 2023](/references/#
 
 ## Loading
 
-The ladder engine is a WebAssembly module of its own (`@topolab/tda-wasm/ladder.wasm`, about 0.19 MB), loaded apart from the root's, with its own `load`, `unload`, `isLoaded` and `version`. They behave as the root's: `load(source?)` reads `ladder.wasm` next to the package's code when no source is given, and a second call returns the same promise. See [Getting started](/getting-started/).
+The ladder engine is a WebAssembly module of its own (`@topolab/tda/ladder.wasm`, about 0.19 MB), loaded apart from the root's, with its own `load`, `unload`, `isLoaded` and `version`. They behave as the root's: `load(source?)` reads `ladder.wasm` next to the package's code when no source is given, and a second call returns the same promise. See [Getting started](/getting-started/).
 
 ## Input: a ladder filtration
 
@@ -51,8 +51,8 @@ Vertices of CL(n) are written `[column, row]`, row 1 the lower row. `flattenLadd
 `ripsThinningLadder` builds the thinning model (§5.2 of the paper) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. Rips of a subset is the full subcomplex of Rips of the whole cloud, so the rows nest.
 
 ```js
-import { pointCloud } from '@topolab/tda-wasm';
-import { load, ripsThinningLadder, decomposeCL4, intervalApproximation, connectedPersistenceDiagram, intervalName } from '@topolab/tda-wasm/ladder';
+import { pointCloud } from '@topolab/tda';
+import { load, ripsThinningLadder, decomposeCL4, intervalApproximation, connectedPersistenceDiagram, intervalName } from '@topolab/tda/ladder';
 
 await load();
 
@@ -132,4 +132,4 @@ Measured 2026-10-04, Apple silicon, Node 24, WebAssembly, median of 3, H1 over G
 
 The CL(n) columns are the interval approximation. GF(3) cost 7–20 % more than GF(2). The cost is `n(n+1)/2` zigzags (76 for the CL(4) decomposition), each roughly linear in the insertions and removals of its walk.
 
-API: [`@topolab/tda-wasm/ladder`](/api/js/).
+API: [`@topolab/tda/ladder`](/api/js/).

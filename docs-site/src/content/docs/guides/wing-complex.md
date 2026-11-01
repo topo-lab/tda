@@ -12,7 +12,7 @@ Each point carries a wing, a concave hexagon set by the point's unit normal, the
 ## Example
 
 ```js
-import { load, pointCloud, wingComplex, wingPersistence, wings } from '@topolab/tda-wasm';
+import { load, pointCloud, wingComplex, wingPersistence, wings } from '@topolab/tda';
 
 await load();
 

@@ -1,9 +1,9 @@
 ---
-title: tda-wasm
-description: Documentation of @topolab/tda-wasm, topological data analysis on WebAssembly.
+title: topolab TDA
+description: Documentation of topolab TDA (@topolab/tda), topological data analysis in Rust compiled to WebAssembly.
 template: splash
 hero:
-  title: tda-wasm
+  title: topolab TDA
   tagline: Topological data analysis on WebAssembly. Filtered complexes, persistent homology, zigzag persistence and exact diagram distances, from a Rust core compiled to WebAssembly, in the browser and in Node.
   actions:
     - text: Get started
@@ -35,11 +35,11 @@ Each builder returns its filtration values on a named scale, the `scale` field o
 ## Load once, then plain calls
 
 ```bash
-npm install @topolab/tda-wasm
+npm install @topolab/tda
 ```
 
 ```js
-import { load, pointCloud, ripsPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
 await load(); // once, before the first call
 

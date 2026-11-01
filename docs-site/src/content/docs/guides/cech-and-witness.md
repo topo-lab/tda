@@ -16,7 +16,7 @@ Do not build `cechComplex` and pass it to `persistence` for a diagram. `cechComp
 :::
 
 ```js
-import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, persistence } from '@topolab/tda';
 
 await load();
 
@@ -75,7 +75,7 @@ Largest successful calls, measured on an Apple M2 Ultra; the conditions are on [
 Landmarks are chosen from the input points by deterministic farthest-point sampling ([Gonzalez 1985](/references/#gonzalez-1985)): the greedy permutation from the fixed starting index 0, an exact tie going to the smallest index, so the same input always gives the same landmarks. Vertex ids in the result index the landmarks in selection order, **not** the input points. Nearest landmarks come from a kd-tree (2D and 3D, more than 64 landmarks) or a scan of all landmarks (otherwise).
 
 ```js
-import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda';
 
 await load();
 

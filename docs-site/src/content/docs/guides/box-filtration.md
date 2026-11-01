@@ -14,7 +14,7 @@ Each point starts as a degenerate box and grows, one step of `stepSize` (π in t
 ## Example
 
 ```js
-import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topolab/tda-wasm';
+import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topolab/tda';
 
 await load();
 
@@ -34,7 +34,7 @@ console.log(Array.from(D.pairs[1]));            // [0.9, 1.4000000000000001]
 The fused call has the pairs `persistence(boxFiltration(…))` has, and with `complex: true` it also returns the box filtration, extras included:
 
 ```js
-import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence } from '@topolab/tda-wasm';
+import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence } from '@topolab/tda';
 
 await load();
 
