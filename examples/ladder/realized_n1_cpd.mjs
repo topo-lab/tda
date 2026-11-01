@@ -22,7 +22,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, intervalApproximation, connectedPersistenceDiagram, decomposeCL4 } from '@topolab/tda-wasm/ladder';
+import { load, intervalApproximation, connectedPersistenceDiagram, decomposeCL4 } from '@topolab/tda/ladder';
 import { realizeModule, recordArrows } from '../../test/fixtures/ladder_filtrations.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -41,7 +41,7 @@ const cpd = connectedPersistenceDiagram(approx, {
   title: 'Connected persistence diagram of a filtration whose H_1 is the non-interval N1 of CL(4)',
   provenance:
     `Computed, not drawn: a ${filtration.simplices.length}-simplex 2-complex built so that its H_1 is N1 ` +
-    '(the representative in cl4_courses.json; loops for basis vectors, discs for relations), H_1 over GF(5) by @topolab/tda-wasm/ladder. ' +
+    '(the representative in cl4_courses.json; loops for basis vectors, discs for relations), H_1 over GF(5) by @topolab/tda/ladder. ' +
     'The filtration is constructed, not measured from data.',
   rows: { 1: 'the lower row of the constructed filtration', 2: 'the upper row of the constructed filtration' },
   generator: `examples/ladder/realized_n1_cpd.mjs (${relative(root, out)})`,

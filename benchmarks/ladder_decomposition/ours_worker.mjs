@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @topolab/tda-wasm/ladder (wasm in Node) over the same line protocol as
+ * @topolab/tda/ladder (wasm in Node) over the same line protocol as
  * cz_worker.py.
  *
  *   {"op": "decomp", "case": NAME, "dim": q, "prime": p}   decomposeCL4 (n ≤ 4),
@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
-import { load, decomposeCL4, flattenLadderFiltration } from '@topolab/tda-wasm/ladder';
+import { load, decomposeCL4, flattenLadderFiltration } from '@topolab/tda/ladder';
 
 const data = process.argv[2];
 await load();

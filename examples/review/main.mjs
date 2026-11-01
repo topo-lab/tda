@@ -4,11 +4,11 @@
  * one shared t slider. Slider moves only re-filter precomputed simplices —
  * nothing is recomputed per tick.
  *
- * `@topolab/tda-wasm` resolves through the import map in index.html to the
+ * `@topolab/tda` resolves through the import map in index.html to the
  * built package (dist/index.js); load() fetches dist/tda.wasm next to it.
  */
 
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { PANELS, DATASET_ORDER, CHIP_TEXT } from './panels.mjs';
 import { sortedFiniteSimplices, displayMaxFiltration } from './lib/filtration.mjs';
 import { barcodeLayout, cursorX, diagramPairs } from './lib/barcode.mjs';

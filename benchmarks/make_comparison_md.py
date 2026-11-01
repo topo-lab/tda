@@ -17,7 +17,7 @@ def load(name):
 
 
 def ratio(wasm_ms, other_ms):
-    """tda-wasm time as a multiple of the other package's time."""
+    """topolab TDA time as a multiple of the other package's time."""
     if other_ms <= 0:
         return 'n/a'
     return f'{wasm_ms / other_ms:.2f}x'
@@ -35,21 +35,21 @@ def main():
     lines = []
     add = lines.append
 
-    add('# tda-wasm vs native packages — comparative benchmark')
+    add('# topolab TDA vs native packages — comparative benchmark')
     add('')
     add(f'- Environment: {platform.platform()}, '
         f'{multiprocessing.cpu_count()} CPUs (all three packages ran here, '
         'back to back, in one session — identical hardware, kernel and libc)')
     add(f'- Date: {wasm["metadata"].get("date", "?")}')
-    add(f'- tda-wasm: Node {wasm["metadata"].get("node", "?")}')
+    add(f'- topolab TDA: Node {wasm["metadata"].get("node", "?")}')
     build = wasm['metadata'].get('build')
     if build and build.get('engine') == 'wasm-bindgen':
-        add(f'- tda-wasm build: {build.get("rust", "?")}, wasm-bindgen '
+        add(f'- topolab TDA build: {build.get("rust", "?")}, wasm-bindgen '
             f'{build.get("wasm_bindgen", "?")}, {build.get("wasm_opt", "?")}; '
             f'{build.get("sources", "?")}')
     elif build:
         # Builds before 2026-10-16 (Emscripten, scripts/build_ph.sh).
-        add(f'- tda-wasm build: emsdk {build.get("emscripten", "?")}, '
+        add(f'- topolab TDA build: emsdk {build.get("emscripten", "?")}, '
             f'BUILD_MODE={build.get("build_mode", "?")}, '
             f'{build.get("cxx_standard", "?")}; GUDHI headers from '
             f'GUDHI {build.get("gudhi_version", build.get("gudhi_include_dir", "?"))}; '
@@ -62,19 +62,19 @@ def main():
         f'median of {wasm["metadata"]["runs"]} measured runs, wall clock, '
         'single process. Datasets are bit-identical across packages '
         '(shared LCG, seed 42).')
-    add('- Ratio column: tda-wasm time / other time '
-        '(< 1.00x means tda-wasm is faster).')
+    add('- Ratio column: topolab TDA time / other time '
+        '(< 1.00x means topolab TDA is faster).')
     add('')
 
     # --- headline: cross-package end-to-end task ---
     add('## Rips persistence end-to-end (point cloud -> diagram)')
     add('')
     add('Threshold 2.0 over unit-square 2D points (complete graph; '
-        'worst-case simplex growth). tda-wasm and GUDHI build the full '
+        'worst-case simplex growth). topolab TDA and GUDHI build the full '
         '2-skeleton simplex tree; ripser (maxdim=1, same H0/H1 output) works '
         'from implicit cofacets and never materializes the complex.')
     add('')
-    add('| Points | tda-wasm (ms) | GUDHI native (ms) | vs GUDHI | '
+    add('| Points | topolab TDA (ms) | GUDHI native (ms) | vs GUDHI | '
         'ripser.py (ms) | vs ripser |')
     add('|---:|---:|---:|---:|---:|---:|')
     ripser_md1 = {r['n_points']: r for r in ripser['rips_end_to_end']
@@ -116,7 +116,7 @@ def main():
          'n_pairs', 'pairs'),
         ('persistence_image', 'Persistence image (20x20)', 'n_pairs', 'pairs'),
     ]
-    add('## tda-wasm vs native GUDHI, per operation')
+    add('## topolab TDA vs native GUDHI, per operation')
     add('')
     for key, title, size_key, unit in sections:
         wasm_rows = wasm.get(key, [])
@@ -125,7 +125,7 @@ def main():
             continue
         add(f'### {title}')
         add('')
-        add('| Size | tda-wasm (ms) | GUDHI native (ms) | Ratio |')
+        add('| Size | topolab TDA (ms) | GUDHI native (ms) | Ratio |')
         add('|---:|---:|---:|---:|')
         for w in wasm_rows:
             size = w[size_key]
@@ -142,7 +142,7 @@ def main():
     if not exact_wasserstein:
         add('## Recorded but NOT comparable')
         add('')
-        add('- **Wasserstein distance**: tda-wasm uses Hera\'s auction-based '
+        add('- **Wasserstein distance**: topolab TDA uses Hera\'s auction-based '
             'optimal transport at its default 0.01 relative-error tolerance; '
             'GUDHI uses POT exact optimal transport. Both approximate the same '
             'quantity, but one is an epsilon-approximation and the other is '
@@ -153,20 +153,20 @@ def main():
             v_row = ', '.join(f'{r["n_pairs"]}: {fmt(r["duration_ms"])} ms'
                               for r in wasm.get('wasserstein', []))
             add(f'  - GUDHI exact OT (pairs: ms) — {w_row}')
-            add(f'  - tda-wasm Hera OT (pairs: ms) — {v_row}')
+            add(f'  - topolab TDA Hera OT (pairs: ms) — {v_row}')
         add('')
 
     add('## Caveats')
     add('')
-    add('- tda-wasm timings include JS<->WASM input/output conversion on '
+    add('- topolab TDA timings include JS<->WASM input/output conversion on '
         'every call; native timings operate on pre-built numpy arrays. The '
         '"persistence" and "betti curve" sections additionally rebuild the '
         'simplex tree inside the timer on the wasm side only. Both '
         'asymmetries favor native GUDHI.')
     add('- Landscape/image implementations differ in grid/weighting details '
-        '(GUDHI representations vs tda-wasm); same parameters, but treat '
+        '(GUDHI representations vs topolab TDA); same parameters, but treat '
         'these rows as order-of-magnitude comparisons.')
-    add('- Single-threaded throughout. tda-wasm builds alpha complexes in '
+    add('- Single-threaded throughout. topolab TDA builds alpha complexes in '
         'src/geom over its regular triangulations (the Geogram Delaunay PSM '
         'until 2026-10-15): exact predicates for the '
         'triangulation combinatorics, double-precision filtration values '

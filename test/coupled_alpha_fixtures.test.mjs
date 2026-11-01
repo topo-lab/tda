@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { load, coupledAlphaComplex } from '@topolab/tda-wasm';
+import { load, coupledAlphaComplex } from '@topolab/tda';
 
 await load();
 

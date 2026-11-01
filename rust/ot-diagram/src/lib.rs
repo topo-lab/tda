@@ -10,7 +10,7 @@
 //! `npm test` and CI) fails when a copy differs from the recorded file, and
 //! `scripts/sync-ot-diagram.mjs --from <ot-wasm checkout>` copies a newer
 //! ot-core. So `diagramWasserstein` and `diagramBottleneck` of
-//! `@topolab/tda-wasm` and of `@topolab/ot-wasm` run the same code.
+//! `@topolab/tda` and of `@topolab/ot` run the same code.
 //!
 //! `persistence.rs` computes its powers with `musl_math::pow` (this
 //! workspace's port of musl's `pow`; ot-wasm holds a copy of the crate), not

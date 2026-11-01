@@ -226,7 +226,7 @@ export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): Per
 }
 
 // ---------------------------------------------------------------------------
-// Distances: the code, signatures and messages of @topolab/ot-wasm's
+// Distances: the code, signatures and messages of @topolab/ot's
 // ---------------------------------------------------------------------------
 
 /** Options of {@link diagramWasserstein}. */

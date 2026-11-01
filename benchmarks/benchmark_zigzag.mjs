@@ -38,7 +38,7 @@
  * Read the numbers in docs/ZIGZAG_BACKEND.md.
  */
 
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { module } from '../dist/load.js';
 import { loadCloud, noisyCircle, windowZigzag, updownZigzag, insertOnly } from '../test/fixtures/zigzag_filtrations.mjs';
 import { performance } from 'node:perf_hooks';
@@ -199,7 +199,7 @@ const jsonFlag = process.argv.indexOf('--json');
 if (jsonFlag !== -1 && process.argv[jsonFlag + 1]) {
   writeFileSync(process.argv[jsonFlag + 1], JSON.stringify({
     metadata: {
-      package: '@topolab/tda-wasm',
+      package: '@topolab/tda',
       date: new Date().toISOString(),
       node: process.version,
       cpu: os.cpus()[0]?.model ?? 'unknown',

@@ -12367,10 +12367,10 @@
           "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
         }
       ],
-      "reason": "Sliced Wasserstein distance is not part of the tda-wasm core diagram distance API",
+      "reason": "Sliced Wasserstein distance is not part of the topolab TDA core diagram distance API",
       "legacyRecord": {
         "feature": "sliced_wasserstein",
-        "reason": "Sliced Wasserstein distance is not part of the tda-wasm core diagram distance API"
+        "reason": "Sliced Wasserstein distance is not part of the topolab TDA core diagram distance API"
       }
     },
     {
@@ -12385,10 +12385,10 @@
           "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
         }
       ],
-      "reason": "Heat kernel diagram distance is not part of the tda-wasm core API",
+      "reason": "Heat kernel diagram distance is not part of the topolab TDA core API",
       "legacyRecord": {
         "feature": "heat_distance",
-        "reason": "Heat kernel diagram distance is not part of the tda-wasm core API"
+        "reason": "Heat kernel diagram distance is not part of the topolab TDA core API"
       }
     },
     {
@@ -12403,10 +12403,10 @@
           "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
         }
       ],
-      "reason": "Modified Gromov-Hausdorff distance on persistence diagrams is not part of the tda-wasm API",
+      "reason": "Modified Gromov-Hausdorff distance on persistence diagrams is not part of the topolab TDA API",
       "legacyRecord": {
         "feature": "gromov_hausdorff",
-        "reason": "Modified Gromov-Hausdorff distance on persistence diagrams is not part of the tda-wasm API"
+        "reason": "Modified Gromov-Hausdorff distance on persistence diagrams is not part of the topolab TDA API"
       }
     },
     {
@@ -12421,10 +12421,10 @@
           "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
         }
       ],
-      "reason": "Persistent entropy vectorization is not part of the tda-wasm core API",
+      "reason": "Persistent entropy vectorization is not part of the topolab TDA core API",
       "legacyRecord": {
         "feature": "persistent_entropy",
-        "reason": "Persistent entropy vectorization is not part of the tda-wasm core API"
+        "reason": "Persistent entropy vectorization is not part of the topolab TDA core API"
       }
     },
     {
@@ -12439,10 +12439,10 @@
           "url": "https://github.com/scikit-tda/persim/blob/096a25fe38644d31c6aabb880a24a05046c03559/test/test_distances.py"
         }
       ],
-      "reason": "Persim strips points with infinite death time (essential classes) and warns, whereas tda-wasm preserves essential classes and strictly matches them with infinite penalties on count mismatch per topological definitions",
+      "reason": "Persim strips points with infinite death time (essential classes) and warns, whereas topolab TDA preserves essential classes and strictly matches them with infinite penalties on count mismatch per topological definitions",
       "legacyRecord": {
         "feature": "bottleneck/wasserstein dropping non-finite death times with warning",
-        "reason": "Persim strips points with infinite death time (essential classes) and warns, whereas tda-wasm preserves essential classes and strictly matches them with infinite penalties on count mismatch per topological definitions"
+        "reason": "Persim strips points with infinite death time (essential classes) and warns, whereas topolab TDA preserves essential classes and strictly matches them with infinite penalties on count mismatch per topological definitions"
       }
     },
     {

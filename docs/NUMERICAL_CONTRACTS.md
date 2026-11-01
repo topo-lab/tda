@@ -309,7 +309,7 @@ ot-wasm's ot-core code, copied verbatim into `rust/ot-diagram`
 (`UPSTREAM.json` records the ot-wasm commit and each file's SHA-256;
 `node scripts/sync-ot-diagram.mjs --check`, run by `npm test`, fails on any
 difference), so they return what the functions of the same names in
-`@topolab/ot-wasm` return, with ot-core's checks and messages.
+`@topolab/ot` return, with ot-core's checks and messages.
 
 Wasserstein is exact since 2026-10-05: the transport problem with the
 diagonal as one extra node on each side, solved by ot-core's network simplex;

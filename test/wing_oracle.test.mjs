@@ -30,8 +30,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from '@topolab/tda-wasm';
-import * as pkg from '@topolab/tda-wasm';
+import { load } from '@topolab/tda';
+import * as pkg from '@topolab/tda';
 import { call, outcome, readCases } from './fixtures/geometric_rust/common.mjs';
 
 await load();

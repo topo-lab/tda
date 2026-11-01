@@ -19,7 +19,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 let memory;
 const instantiate = WebAssembly.instantiate;

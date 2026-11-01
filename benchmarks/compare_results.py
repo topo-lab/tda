@@ -167,7 +167,7 @@ def main():
     native_results, wasm_results = load_results(native_file, wasm_file)
 
     print("=" * 80)
-    print("tda-wasm vs Native Python GUDHI Performance Comparison")
+    print("topolab TDA vs Native Python GUDHI Performance Comparison")
     print("=" * 80)
 
     # Compare each operation

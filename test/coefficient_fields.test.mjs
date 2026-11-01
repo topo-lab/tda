@@ -39,7 +39,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { Filtration, checkCycle, checkCocycle } from './fixtures/rips_representatives/check.mjs';
 
 await tda.load();

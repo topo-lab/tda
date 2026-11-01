@@ -73,9 +73,9 @@ function packedFiles() {
 
 test('the README has an npm install line and a quick start that the examples test runs', () => {
   const readme = read('README.md');
-  assert.match(readme, /## Installation\n\n```bash\nnpm install @topolab\/tda-wasm\n```/);
+  assert.match(readme, /## Installation\n\n```bash\nnpm install @topolab\/tda\n```/);
   const quick = readme.slice(readme.indexOf('\n## Quick start\n'), readme.indexOf('\n## Data\n'));
-  assert.match(quick, /```js\nimport \{ load, pointCloud, ripsPersistence \} from '@topolab\/tda-wasm';/);
+  assert.match(quick, /```js\nimport \{ load, pointCloud, ripsPersistence \} from '@topolab\/tda';/);
   assert.match(quick, /node quickstart\.mjs/);
   // test/readme_examples.test.mjs pins the heading of the first js block and runs it.
   assert.match(read('test/readme_examples.test.mjs'), /'Quick start',\n\s+'A complex, step by step'/);
@@ -150,7 +150,7 @@ test('the stability labels are defined, and every feature row carries one', () =
   const stability = readme.slice(readme.indexOf('\n## Stability\n'), readme.indexOf('\n## Installation\n'));
   assert.match(stability, /\*\*Stable\*\*/);
   assert.match(stability, /\*\*Experimental\*\*/);
-  assert.match(stability, /@topolab\/tda-wasm\/experimental/);
+  assert.match(stability, /@topolab\/tda\/experimental/);
   const rows = readme.slice(readme.indexOf('\n## Features\n'), readme.indexOf('\n## Stability\n')).split('\n').filter((l) => l.startsWith('| **'));
   assert.ok(rows.length >= 20);
   for (const row of rows) assert.match(row, /\| (Stable|Experimental) \|/, row.slice(0, 40));

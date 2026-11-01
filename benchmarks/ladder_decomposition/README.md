@@ -1,6 +1,6 @@
-# CL(4) decomposition: tda-wasm/ladder and commutazzio
+# CL(4) decomposition: `@topolab/tda/ladder` and commutazzio
 
-Compares the CL(4) decomposition of `tda-wasm/ladder` (`decomposeCL4`, wasm in
+Compares the CL(4) decomposition of `@topolab/tda/ladder` (`decomposeCL4`, wasm in
 Node) with commutazzio's (`CLInvariants.total_decomposition_computation`),
 the implementation of arXiv:2310.03649 by its authors, on the same 115 ladder
 filtrations with n ≤ 4:
@@ -13,7 +13,7 @@ filtrations with n ≤ 4:
 
 Results: [RESULTS.md](RESULTS.md), written by `report.py` from the two results
 files. Only the CL(4) decomposition is compared; no other function of
-`tda-wasm/ladder` is checked or timed here.
+`@topolab/tda/ladder` is checked or timed here.
 
 ## FZZ is not installed and never runs
 

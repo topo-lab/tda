@@ -1,4 +1,4 @@
-# Commutative ladders: `@topolab/tda-wasm/ladder`
+# Commutative ladders: `@topolab/tda/ladder`
 
 Persistence modules over the commutative ladder CL(n), computed from data:
 
@@ -17,8 +17,8 @@ The engine is the Rust workspace `ladder/` (crate `tda-ladder`:
 pure Rust, `#![forbid(unsafe_code)]`, no runtime dependencies; crate
 `tda-ladder-wasm`: the wasm-bindgen surface), built by
 `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
-[`src/ladder.ts`](../src/ladder.ts), exported as `@topolab/tda-wasm/ladder`
-(its binary as `@topolab/tda-wasm/ladder.wasm`), a module of its own beside
+[`src/ladder.ts`](../src/ladder.ts), exported as `@topolab/tda/ladder`
+(its binary as `@topolab/tda/ladder.wasm`), a module of its own beside
 the package root's.
 
 The mathematics is from
@@ -194,11 +194,11 @@ have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
 - **Field.** The papers fix an arbitrary field; the engine takes any GF(p),
   `p < 2^31`; results can depend on `p` (they do for the record's N1 over GF(2)).
 
-## API (`@topolab/tda-wasm/ladder`)
+## API (`@topolab/tda/ladder`)
 
 ```ts
 import { load, intervalApproximation, connectedPersistenceDiagram,
-         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningLadder } from '@topolab/tda-wasm/ladder';
+         decomposeCL4, courseRank, cl4Catalogue, clnCatalogue, ripsThinningLadder } from '@topolab/tda/ladder';
 
 await load();                       // Node reads ladder.wasm from the package; browsers fetch it
 const f = { n: 4, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
@@ -220,7 +220,7 @@ compiled `WebAssembly.Module` instead, and writes nothing to `globalThis`;
 `[b2,d2]_2 ⊔ [b1,d1]_1`. `ripsThinningLadder` takes a point cloud
 `{ coords, d }`, the strictly increasing edge lengths `ℓ_1 < … < ℓ_n` (a
 simplex enters at the first `ℓ_i` at least its diameter) and `maxSimplexDim`
-(default 2). A record's `generator` is `@topolab/tda-wasm/ladder <version>
+(default 2). A record's `generator` is `@topolab/tda/ladder <version>
 (connectedPersistenceDiagram)` unless the caller gives one.
 
 `flattenLadderFiltration` gives the typed-array form every function also

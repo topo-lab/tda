@@ -1,4 +1,4 @@
-// prepareComplex (@topolab/tda-wasm/experimental) against ordinary persistence.
+// prepareComplex (@topolab/tda/experimental) against ordinary persistence.
 // Run only on a quiet machine (one-minute load average below 6); see
 // docs/PREPARED-COMPLEX-INVESTIGATION.md. Args: spec-directory result.json. Preparation/disposal are timed separately
 // from reused queries; every ordinary/prepared output must agree exactly.

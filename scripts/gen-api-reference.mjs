@@ -33,7 +33,7 @@ export const END_MARKER = '<!-- END GENERATED API REFERENCE -->';
  */
 export const ENTRY_POINTS = [
   {
-    specifier: '@topolab/tda-wasm',
+    specifier: '@topolab/tda',
     source: 'src/index.ts',
     groups: [
       {
@@ -103,7 +103,7 @@ export const ENTRY_POINTS = [
         blurb:
           'Functions of one diagram, or of one homology dimension\'s pairs (`D.pairs[k]`), and the ' +
           'distances between two diagrams of one dimension: the code, signatures, checks and messages ' +
-          'of `@topolab/ot-wasm`\'s `diagramWasserstein` and `diagramBottleneck`.',
+          'of `@topolab/ot`\'s `diagramWasserstein` and `diagramBottleneck`.',
         functions: [
           'bettiNumbers',
           'bettiCurve',
@@ -116,12 +116,12 @@ export const ENTRY_POINTS = [
     ]
   },
   {
-    specifier: '@topolab/tda-wasm/ladder',
+    specifier: '@topolab/tda/ladder',
     source: 'src/ladder.ts',
     groups: [
       {
         title: 'Loading',
-        blurb: 'A WebAssembly module of its own (`@topolab/tda-wasm/ladder.wasm`), loaded apart from the root\'s.',
+        blurb: 'A WebAssembly module of its own (`@topolab/tda/ladder.wasm`), loaded apart from the root\'s.',
         functions: ['load', 'unload', 'isLoaded', 'version']
       },
       {
@@ -141,7 +141,7 @@ export const ENTRY_POINTS = [
     ]
   },
   {
-    specifier: '@topolab/tda-wasm/experimental',
+    specifier: '@topolab/tda/experimental',
     source: 'src/experimental.ts',
     groups: [
       {

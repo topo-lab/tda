@@ -19,7 +19,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alphaComplex, load } from '@topolab/tda-wasm';
+import { alphaComplex, load } from '@topolab/tda';
 import { heavyCases } from './fixtures/alpha_dcech/inputs.mjs';
 
 await load();

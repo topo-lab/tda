@@ -1,4 +1,4 @@
-"""Agreement of the CL(4) decompositions of @topolab/tda-wasm/ladder and
+"""Agreement of the CL(4) decompositions of @topolab/tda/ladder and
 commutazzio on identical ladder filtrations.
 
     <venv>/bin/python benchmarks/ladder_decomposition/compare.py [--quick]

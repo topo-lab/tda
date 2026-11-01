@@ -23,7 +23,7 @@ import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { load, alphaComplex, persistence, materialize } from '@topolab/tda-wasm';
+import { load, alphaComplex, persistence, materialize } from '@topolab/tda';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

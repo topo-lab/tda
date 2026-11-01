@@ -1,8 +1,8 @@
 /**
- * Every value export of `@topolab/tda-wasm/ladder`, typed as a user would
+ * Every value export of `@topolab/tda/ladder`, typed as a user would
  * type it. The octagon and its square are the README's example.
  */
-import { pointCloud } from '@topolab/tda-wasm';
+import { pointCloud } from '@topolab/tda';
 import {
   cl4Catalogue,
   clnCatalogue,
@@ -33,7 +33,7 @@ import {
   type LoadSource,
   type PointCloud,
   type RipsThinningOptions
-} from '@topolab/tda-wasm/ladder';
+} from '@topolab/tda/ladder';
 import { expect, same } from './expect.js';
 
 export async function useLadder(expectedVersion: string, source?: LoadSource): Promise<void> {

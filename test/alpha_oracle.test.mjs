@@ -126,7 +126,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, alphaComplex, alphaPersistence, persistence, materialize } from '@topolab/tda-wasm';
+import { load, alphaComplex, alphaPersistence, persistence, materialize } from '@topolab/tda';
 import { module as loadedModule } from '../dist/load.js';
 import { oracleCases, errorCases, nanValueCases, INVALID_FIELDS } from './fixtures/alpha_oracle/inputs.mjs';
 import {

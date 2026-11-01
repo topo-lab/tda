@@ -21,7 +21,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { countLaneReads, rewriteLaneReads } from '../scripts/f64_lane_reads.mjs';
 import { laneCopyModule, probeModule, runProbe } from './fixtures/rosetta_probe.mjs';
 

@@ -1,4 +1,4 @@
-"""Timings of the CL(4) decomposition in @topolab/tda-wasm/ladder (wasm in Node)
+"""Timings of the CL(4) decomposition in @topolab/tda/ladder (wasm in Node)
 and in commutazzio (CPython) on identical inputs.
 
     <venv>/bin/python benchmarks/ladder_decomposition/bench.py [--rounds 5] [--warmup 1] [--settle 0.5]

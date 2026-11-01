@@ -84,7 +84,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { module } from '../dist/load.js';
 import { LA_LIMIT, cases, largeFieldCases, dataset } from './fixtures/rips_representatives/inputs.mjs';
 import { uniform } from './fixtures/engine_routing/inputs.mjs';

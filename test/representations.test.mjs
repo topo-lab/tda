@@ -17,7 +17,7 @@ import {
   bettiCurve,
   persistenceLandscape,
   persistenceImage,
-} from '@topolab/tda-wasm';
+} from '@topolab/tda';
 
 await load();
 

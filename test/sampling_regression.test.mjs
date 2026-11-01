@@ -16,7 +16,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { load, unload, isLoaded, witnessComplex, materialize } from '@topolab/tda-wasm';
+import { load, unload, isLoaded, witnessComplex, materialize } from '@topolab/tda';
 
 /** The module, loaded afresh when a test before unloaded it. */
 async function instance() {

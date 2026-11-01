@@ -25,7 +25,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, alphaComplex, alphaPersistence, delaunayCechComplex, diagramBottleneck } from '@topolab/tda-wasm';
+import { load, alphaComplex, alphaPersistence, delaunayCechComplex, diagramBottleneck } from '@topolab/tda';
 
 await load();
 

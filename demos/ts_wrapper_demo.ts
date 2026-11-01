@@ -1,5 +1,5 @@
 /**
- * TypeScript demo: @topolab/tda-wasm from TypeScript
+ * TypeScript demo: @topolab/tda from TypeScript
  *
  * Loads the module, computes the weighted alpha complex of six points and
  * its persistence diagram, and shows the errors a bad argument throws. Types
@@ -32,7 +32,7 @@ function refusal(f: () => unknown): string {
 }
 
 async function main() {
-  console.log('=== @topolab/tda-wasm from TypeScript ===\n');
+  console.log('=== @topolab/tda from TypeScript ===\n');
 
   // 1. Load the module once; without an argument, load() reads dist/tda.wasm.
   console.log('Loading the WebAssembly module...');

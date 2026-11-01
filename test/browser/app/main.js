@@ -2,9 +2,9 @@ import { report } from './report.js';
 // The page every target runs: the package imported by name, bundled (or, for
 // the "direct" targets, resolved by the browser through an import map), then
 // the shared checks. The result is left in window.__tda for the runner.
-import * as tda from '@topolab/tda-wasm';
-import * as experimental from '@topolab/tda-wasm/experimental';
-import * as ladder from '@topolab/tda-wasm/ladder';
+import * as tda from '@topolab/tda';
+import * as experimental from '@topolab/tda/experimental';
+import * as ladder from '@topolab/tda/ladder';
 import { runChecks } from './checks.mjs';
 
 const wasmEntries = () => [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.wasm(\?|#|$)/.test(n) && !n.includes('does-not-exist')))];

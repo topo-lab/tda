@@ -31,7 +31,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 // Oracle hook (not public API): the engine's own bindings, which take the
 // extents fastest axis first (GUDHI's `sizes`, the 0.2 `dimensions`).
 import { module } from '../dist/load.js';

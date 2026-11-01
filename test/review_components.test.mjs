@@ -3,7 +3,7 @@
  * (examples/review/lib/*.mjs). These are DOM-free by contract: importing the
  * page itself or anything DOM-touching here is a bug.
  *
- * The page computes diagrams with @topolab/tda-wasm 0.3 ({ pairs:
+ * The page computes diagrams with @topolab/tda 0.3 ({ pairs:
  * Float64Array[] }, pairs[k] = [birth, death, …], death = Infinity for an
  * essential class) and hands the barcode and the slider range the
  * { dimension, birth, death } objects diagramPairs builds from them; the

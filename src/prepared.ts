@@ -1,6 +1,6 @@
 /**
  * Prepared complexes: a native snapshot of a complex that answers repeated
- * persistence queries. Exported only from `@topolab/tda-wasm/experimental`
+ * persistence queries. Exported only from `@topolab/tda/experimental`
  * (src/experimental.ts).
  */
 import { call, module, onUnload } from './load.js';

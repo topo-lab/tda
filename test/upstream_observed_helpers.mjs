@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 const revive = x => Array.isArray(x) ? x.map(revive) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k,v]) => [k,revive(v)])) : x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x;
 const flat = x => Float64Array.from(x.flat());

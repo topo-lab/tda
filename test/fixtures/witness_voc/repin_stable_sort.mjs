@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, volumeOptimalCycles, materialize, flatten } from '@topolab/tda-wasm';
+import { load, volumeOptimalCycles, materialize, flatten } from '@topolab/tda';
 import { vocCases } from './inputs.mjs';
 import { vocSummary, vocRecord } from './digest.mjs';
 

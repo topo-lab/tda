@@ -69,8 +69,8 @@ function declared(file) {
 
 const sorted = (list) => [...list].sort();
 
-test('package.json: @topolab/tda-wasm 0.3.0, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
-  assert.equal(manifest.name, '@topolab/tda-wasm');
+test('package.json: @topolab/tda 0.3.0, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
+  assert.equal(manifest.name, '@topolab/tda');
   assert.equal(manifest.version, '0.3.0');
   assert.equal(manifest.private, true);
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './experimental', './ladder', './ladder.wasm', './package.json', './tda.wasm']);
@@ -79,49 +79,49 @@ test('package.json: @topolab/tda-wasm 0.3.0, private, exports ., ./ladder, ./exp
 });
 
 test('the root exports the documented values, and its declarations the documented types', async () => {
-  const root = await import('@topolab/tda-wasm');
+  const root = await import('@topolab/tda');
   assert.deepEqual(Object.keys(root).sort(), sorted(ROOT_VALUES));
   for (const name of ROOT_VALUES) assert.equal(typeof root[name], 'function', name);
   assert.deepEqual(declared(`${PKG}dist/index.d.ts`), sorted([...ROOT_VALUES, ...ROOT_TYPES]));
 });
 
 test('./ladder exports the documented values and types', async () => {
-  const ladder = await import('@topolab/tda-wasm/ladder');
+  const ladder = await import('@topolab/tda/ladder');
   assert.deepEqual(Object.keys(ladder).sort(), sorted(LADDER_VALUES));
   assert.deepEqual(declared(`${PKG}dist/ladder.d.ts`), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
 });
 
 test('./experimental exports prepareComplex and its handle type only; the root does not', async () => {
-  const experimental = await import('@topolab/tda-wasm/experimental');
+  const experimental = await import('@topolab/tda/experimental');
   assert.deepEqual(Object.keys(experimental).sort(), sorted(EXPERIMENTAL_VALUES));
   assert.equal(typeof experimental.prepareComplex, 'function');
   assert.deepEqual(declared(`${PKG}dist/experimental.d.ts`), sorted([...EXPERIMENTAL_VALUES, ...EXPERIMENTAL_TYPES]));
-  const root = await import('@topolab/tda-wasm');
+  const root = await import('@topolab/tda');
   for (const name of [...EXPERIMENTAL_VALUES, ...EXPERIMENTAL_TYPES]) assert.equal(name in root, false, name);
   assert.equal(declared(`${PKG}dist/index.d.ts`).includes('PreparedComplex'), false);
 });
 
 test('no 0.2 name survives as an alias', async () => {
-  const root = await import('@topolab/tda-wasm');
+  const root = await import('@topolab/tda');
   for (const old of [
     'GudhiPersistentCohomology', 'GudhiAlphaComplex', 'getDefaultInstance', 'ComplexHandle',
     'createInsertOp', 'createRemoveOp', 'lifetime', 'flatComplexStats', 'simplexVertices', 'handleFinalizerStats'
   ]) {
     assert.equal(old in root, false, old);
   }
-  const ladder = await import('@topolab/tda-wasm/ladder');
+  const ladder = await import('@topolab/tda/ladder');
   for (const old of ['initLadder', 'ladderVersion', 'ladderIntervalName']) assert.equal(old in ladder, false, old);
 });
 
-test('the binaries resolve at @topolab/tda-wasm/tda.wasm and /ladder.wasm; built files are private', () => {
-  assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/tda.wasm')), `${PKG}dist/tda.wasm`);
-  assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm')), `${PKG}dist/ladder/tda_ladder_bg.wasm`);
-  assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/package.json')), `${PKG}package.json`);
+test('the binaries resolve at @topolab/tda/tda.wasm and /ladder.wasm; built files are private', () => {
+  assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda/tda.wasm')), `${PKG}dist/tda.wasm`);
+  assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm')), `${PKG}dist/ladder/tda_ladder_bg.wasm`);
+  assert.equal(fileURLToPath(import.meta.resolve('@topolab/tda/package.json')), `${PKG}package.json`);
   for (const path of [
     'dist/index.js', 'dist/prepared.js', 'dist/experimental.js', 'dist/pkg/tda_wasm.js', 'dist/tda.wasm', 'dist/load.js', 'dist/ladder/tda_ladder.js', 'persistent_cohomology',
     'persistent_cohomology_types', 'types', 'dist/persistent_cohomology.wasm', 'src/index.ts'
   ]) {
-    assert.throws(() => import.meta.resolve(`@topolab/tda-wasm/${path}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' }, path);
+    assert.throws(() => import.meta.resolve(`@topolab/tda/${path}`), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' }, path);
   }
 });
 
@@ -135,16 +135,16 @@ test("the README's API reference lists every export of each entry point, and not
     // the names in the first column of the section's export table
     return [...body.matchAll(/^\| `([A-Za-z0-9_]+)` \|/gm)].map((m) => m[1]).sort();
   };
-  assert.deepEqual(section('@topolab/tda-wasm'), sorted([...ROOT_VALUES, ...ROOT_TYPES]));
-  assert.deepEqual(section('@topolab/tda-wasm/ladder'), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
-  assert.deepEqual(section('@topolab/tda-wasm/experimental'), sorted([...EXPERIMENTAL_VALUES, ...EXPERIMENTAL_TYPES]));
+  assert.deepEqual(section('@topolab/tda'), sorted([...ROOT_VALUES, ...ROOT_TYPES]));
+  assert.deepEqual(section('@topolab/tda/ladder'), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
+  assert.deepEqual(section('@topolab/tda/experimental'), sorted([...EXPERIMENTAL_VALUES, ...EXPERIMENTAL_TYPES]));
 });
 
 test('version() of both modules is the package version', async () => {
-  const tda = await import('@topolab/tda-wasm');
+  const tda = await import('@topolab/tda');
   await tda.load();
   assert.equal(tda.version(), manifest.version);
-  const ladder = await import('@topolab/tda-wasm/ladder');
+  const ladder = await import('@topolab/tda/ladder');
   await ladder.load();
   assert.equal(ladder.version(), manifest.version);
 });

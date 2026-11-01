@@ -12,7 +12,7 @@ natively, and `test/coupled_alpha_fixtures.test.mjs` checks the module.
 ## `cases.txt`
 
 84 calls of `coupledAlphaComplex` through the public API of
-@topolab/tda-wasm 0.3, 169 KB, written by `generate.mjs` from a release build
+@topolab/tda 0.3, 169 KB, written by `generate.mjs` from a release build
 of main at `c1dc2de7` (Emscripten 4.0.15, rustc 1.98.1, Node 24.4.0):
 
 - the shapes of `test/coupled_alpha.test.mjs` (a square around its centre,

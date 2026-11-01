@@ -65,7 +65,7 @@ const log = (...a) => console.log(...a);
 const failures = [];
 const fail = (where, what) => { failures.push(`${where}: ${what}`); log(`  FAIL ${where}: ${what}`); };
 
-// 1. The package as shipped: npm pack, unpacked as node_modules/@topolab/tda-wasm of a consumer directory.
+// 1. The package as shipped: npm pack, unpacked as node_modules/@topolab/tda of a consumer directory.
 if (!existsSync(join(PKG, 'dist/tda.wasm')) || !existsSync(join(PKG, 'dist/index.js'))) {
   console.error('run.mjs: dist/ is not built; run npm run build first');
   process.exit(2);
@@ -77,7 +77,7 @@ try {
   const packed = JSON.parse(execFileSync(process.execPath, [NPM, 'pack', '--json', '--ignore-scripts', '--pack-destination', work], { cwd: PKG, encoding: 'utf8' }));
   const tarball = join(work, packed[0].filename);
   const consumer = join(work, 'consumer');
-  const packageDir = join(consumer, 'node_modules/@topolab/tda-wasm');
+  const packageDir = join(consumer, 'node_modules/@topolab/tda');
   await mkdir(dirname(packageDir), { recursive: true });
   execFileSync('tar', ['-xzf', tarball, '-C', work]);
   await cp(join(work, 'package'), packageDir, { recursive: true });
@@ -195,7 +195,7 @@ try {
       if (!outcome?.done) fail(where, 'page did not return a completed result');
       if (t.negative) {
         const r = outcome?.result;
-        const ok = r && r.rejected === true && /^fetching the WebAssembly module failed: 404/.test(r.message) && r.isLoaded === false && r.notLoadedError === '@topolab/tda-wasm is not loaded: await load() first';
+        const ok = r && r.rejected === true && /^fetching the WebAssembly module failed: 404/.test(r.message) && r.isLoaded === false && r.notLoadedError === '@topolab/tda is not loaded: await load() first';
         if (!ok) fail(where, `a bundle without the wasm file did not fail cleanly: ${JSON.stringify(outcome)}`);
       } else if (outcome?.error) {
         fail(where, `the page threw: ${outcome.error}`);

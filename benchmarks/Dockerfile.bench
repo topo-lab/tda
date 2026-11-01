@@ -1,5 +1,5 @@
 # Comparative TDA benchmark container.
-# All packages (tda-wasm under Node, GUDHI + ripser.py under CPython) run in
+# All packages (topolab TDA under Node, GUDHI + ripser.py under CPython) run in
 # THIS container so hardware, kernel, and toolchain are identical.
 #
 # Build (from repo root):

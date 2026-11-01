@@ -35,7 +35,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as api from '@topolab/tda-wasm';
+import * as api from '@topolab/tda';
 import { call } from '../dist/load.js';
 import { cases } from './fixtures/kfold_port/inputs.mjs';
 import { run, ORACLE } from './fixtures/kfold_port/record.mjs';

@@ -1,5 +1,5 @@
 /**
- * @topolab/tda-wasm/ladder: the commutative-ladder engine through its
+ * @topolab/tda/ladder: the commutative-ladder engine through its
  * TypeScript wrapper (dist/ladder.js over dist/ladder/, built by
  * scripts/build_ladder.sh).
  *
@@ -36,8 +36,8 @@ import {
   flattenLadderFiltration,
   intervalName,
   clnCatalogue,
-} from '@topolab/tda-wasm/ladder';
-import * as tda from '@topolab/tda-wasm';
+} from '@topolab/tda/ladder';
+import * as tda from '@topolab/tda';
 import {
   exampleXa,
   exampleXb,
@@ -49,7 +49,7 @@ import {
 
 const record = JSON.parse(readFileSync(new URL('../ladder/fixtures/cl4_courses.json', import.meta.url), 'utf8'));
 const PACKAGE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
-const NOT_LOADED = { name: 'Error', message: '@topolab/tda-wasm/ladder is not loaded: await load() first' };
+const NOT_LOADED = { name: 'Error', message: '@topolab/tda/ladder is not loaded: await load() first' };
 
 /** What a call throws (or `null`), recorded so the state of a fresh import can be checked inside a test. */
 function outcome(f) {
@@ -196,7 +196,7 @@ test('Example 4.10: coupled in X_a, not in X_b', () => {
     const rb = connectedPersistenceDiagram(b, { title: 'X_b', provenance: 'arXiv:2310.03649 Example 4.10, filtration X_b' });
     assertCpdRecord(ra);
     assertCpdRecord(rb);
-    assert.equal(ra.generator, `@topolab/tda-wasm/ladder ${PACKAGE_VERSION} (connectedPersistenceDiagram)`);
+    assert.equal(ra.generator, `@topolab/tda/ladder ${PACKAGE_VERSION} (connectedPersistenceDiagram)`);
     assert.equal(ra.homologyDimension, 1);
     assert.match(ra.multiplicity, new RegExp(`^Computed over GF\\(${coeff}\\)\\.`));
     for (const r of [ra, rb]) {

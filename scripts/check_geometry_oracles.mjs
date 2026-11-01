@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { load, ellipsoids, ellipsoidCechComplex, ellipsoidRipsComplex, wings, wingComplex, materialize } from '@topolab/tda-wasm';
+import { load, ellipsoids, ellipsoidCechComplex, ellipsoidRipsComplex, wings, wingComplex, materialize } from '@topolab/tda';
 await load();
 let seed=20261004;
 const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);

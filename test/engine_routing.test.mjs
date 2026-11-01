@@ -203,7 +203,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { module as engine } from '../dist/load.js';
 import {
   ripsCases, ripsErrorCases, ripsMatrixCases, ripsMatrixErrorCases, cubicalCases, vertexCubicalCases,

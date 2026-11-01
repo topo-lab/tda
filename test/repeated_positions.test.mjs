@@ -14,13 +14,13 @@
  * (`precision='exact'`): every simplex with its value, and the Z/2 intervals.
  * Values must agree to 1e-9 relative (the alpha values are double-precision
  * power spheres, GUDHI's exact ones rounded once). Equal-weight copies are
- * not in that fixture: GUDHI keeps the last of them, tda-wasm the first
+ * not in that fixture: GUDHI keeps the last of them, topolab TDA the first
  * (checked here directly).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { alphaComplex, alphaPersistence, load } from '@topolab/tda-wasm';
+import { alphaComplex, alphaPersistence, load } from '@topolab/tda';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/triangulation/gudhi_repeated_positions.json', import.meta.url), 'utf8'));
 await load();

@@ -1,7 +1,7 @@
 # References and provenance
 
 This page collects every citation this repository actually makes: the
-software `@topolab/tda-wasm` compiles or vendors, the papers whose
+software `@topolab/tda` compiles or vendors, the papers whose
 algorithms are implemented in `src/geom`, `rust/` and `ladder/`,
 and the external tools used only to generate or check test fixtures (never
 shipped in the `.wasm`). It exists so that a claim on the README's Features table, in
@@ -96,7 +96,7 @@ Persistence Diagrams*. ACM Journal of Experimental Algorithmics, 22, 1.4.
   `diagramBottleneck` run ot-wasm's ot-core code itself, its files copied
   verbatim into `rust/ot-diagram` (`UPSTREAM.json` records the ot-wasm commit
   and each file's SHA-256; `scripts/sync-ot-diagram.mjs --check` checks the
-  copies), the same code as `@topolab/ot-wasm`'s. The network simplex pivot
+  copies), the same code as `@topolab/ot`'s. The network simplex pivot
   of the Wasserstein distance is derived from LEMON (below); the bottleneck
   search follows this paper's §3 (candidate values, augmenting paths over a
   k-d tree). Hera's values remain a test oracle only (ot-wasm's fixture,
@@ -436,7 +436,7 @@ Hiraoka, Y., Nakashima, K., Obayashi, I., & Xu, C. (2023). *Refinement of
 Interval Approximations for Fully Commutative Quivers*.
 [arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2). CC BY 4.0.
 
-- **Feature:** commutative ladders, `@topolab/tda-wasm/ladder` (`ladder/`,
+- **Feature:** commutative ladders, `@topolab/tda/ladder` (`ladder/`,
   `src/ladder.ts`, `docs/LADDER.md`): intervals (4.2), essential vertices
   (Def 3.3), the source-sink assignment (Ex 3.14, Ex 4.3), compressed
   multiplicities (Def 3.16), the interval approximation and its Möbius

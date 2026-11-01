@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load, kFoldCoverComplex, materialize, pointCloud } from '@topolab/tda-wasm';
+import { load, kFoldCoverComplex, materialize, pointCloud } from '@topolab/tda';
 const fixture=JSON.parse(readFileSync(process.env.TDA_KFOLD_ORACLE_FILE || new URL('./fixtures/python_kfold_live.json',import.meta.url),'utf8'));
 await load();
 function key(vertices) {

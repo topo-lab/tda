@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Run the @topolab/tda-wasm vs Python comparison and write results/<label>.json.
+"""Run the @topolab/tda vs Python comparison and write results/<label>.json.
 
-    python run_bench.py --dist <@topolab/tda-wasm dist dir> [--label NAME] [--out-dir DIR]
+    python run_bench.py --dist <@topolab/tda dist dir> [--label NAME] [--out-dir DIR]
                         [--only REGEX] [--merge-into RESULTS.json] [--python PY] [--node NODE]
 
 `--out-dir DIR` writes <label>.json, the per-group files and the worker log
@@ -607,7 +607,7 @@ def main():
     groups = [g for g in cases.plan(public, cases.SWEEP_GROUPS if sweep else None)
               if not args.only or re.search(args.only, g["id"])]
     over_cap = {}  # (family, side, impl) -> the size at which the implementation went over the cap
-    result["meta"]["api"] = f"@topolab/tda-wasm {public.get('version')}"
+    result["meta"]["api"] = f"@topolab/tda {public.get('version')}"
     log(f"{len(groups)} groups; dist {args.dist}; load {os.getloadavg()}")
     for g in groups:
         t0 = time.time()

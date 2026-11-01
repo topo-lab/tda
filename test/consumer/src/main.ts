@@ -10,13 +10,13 @@ import { useExperimental } from './experimental.js';
 import { useLadder } from './ladder.js';
 import { useTooLarge } from './too_large.js';
 
-const manifest = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/package.json')), 'utf8')) as { version: string };
+const manifest = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/package.json')), 'utf8')) as { version: string };
 
 await useRoot(manifest.version);
 useExperimental();
 // The ladder engine loads by default, and from the bytes of its exported binary.
 await useLadder(manifest.version);
-await useLadder(manifest.version, readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm'))));
+await useLadder(manifest.version, readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm'))));
 await useTooLarge(readFileSync(new URL('../limited.wasm', import.meta.url)));
 
 console.log('consumer ok');

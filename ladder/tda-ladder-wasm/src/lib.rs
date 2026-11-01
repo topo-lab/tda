@@ -4,7 +4,7 @@
 //! out. Every function validates its input and throws a JS `Error` carrying
 //! the engine's message rather than trapping. The logic lives in [`api`]
 //! (natively testable); this file only adapts types. The typed TypeScript
-//! wrapper is `src/ladder.ts` of the tda-wasm package.
+//! wrapper is `src/ladder.ts` of the `@topolab/tda` package.
 
 #![deny(unsafe_code)]
 

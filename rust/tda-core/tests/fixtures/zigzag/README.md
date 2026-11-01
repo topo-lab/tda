@@ -11,7 +11,7 @@ the same order, the same values bit for bit and the same error texts.
 
 210 cases, 404 KB:
 
-- 102 calls of the public API of @topolab/tda-wasm 0.3 (`zigzagPersistence`)
+- 102 calls of the public API of @topolab/tda 0.3 (`zigzagPersistence`)
   that return bars: GUDHI's two documented examples, one zigzag per
   interval type of the read-back rule, a cell that comes back, ids at both
   ends of the 32-bit range, a square 2-cell, the 20- and 300-sphere with two

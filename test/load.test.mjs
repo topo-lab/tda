@@ -33,12 +33,12 @@ const globalsNow = () => ({
   symbols: Object.getOwnPropertySymbols(globalThis).map(String).sort()
 });
 
-const tda = await import('@topolab/tda-wasm');
+const tda = await import('@topolab/tda');
 const PKG = fileURLToPath(new URL('..', import.meta.url));
 const manifest = JSON.parse(readFileSync(`${PKG}package.json`, 'utf8'));
-const WASM_URL = import.meta.resolve('@topolab/tda-wasm/tda.wasm');
+const WASM_URL = import.meta.resolve('@topolab/tda/tda.wasm');
 const wasm = readFileSync(fileURLToPath(WASM_URL));
-const notLoaded = { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' };
+const notLoaded = { name: 'Error', message: '@topolab/tda is not loaded: await load() first' };
 const square = () => tda.pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
 
 test('before load: functions that need the module throw an Error', () => {
@@ -64,11 +64,11 @@ test('load() and unload() write nothing to globalThis (L6)', async () => {
   await tda.load();
   tda.ripsPersistence(square());
   assert.deepEqual(globalsNow(), { names: NAMES, symbols: SYMBOLS });
-  const ladder = await import('@topolab/tda-wasm/ladder');
+  const ladder = await import('@topolab/tda/ladder');
   await ladder.load();
   ladder.version();
   ladder.unload();
-  await ladder.load(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/ladder.wasm'))));
+  await ladder.load(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm'))));
   assert.deepEqual(globalsNow(), { names: NAMES, symbols: SYMBOLS });
   // 0.2 set these three; the generated glue makes its own require.
   for (const name of ['require', '__filename', '__dirname']) assert.equal(name in globalThis, false, name);
@@ -78,7 +78,7 @@ test('the same in a CommonJS module that requires the package (L6)', () => {
   const script = `
     const before = Object.getOwnPropertyNames(globalThis).sort().join();
     const symbols = Object.getOwnPropertySymbols(globalThis).length;
-    const tda = require('@topolab/tda-wasm');
+    const tda = require('@topolab/tda');
     tda.load().then(() => {
       tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 1]]));
       const after = Object.getOwnPropertyNames(globalThis).sort().join();

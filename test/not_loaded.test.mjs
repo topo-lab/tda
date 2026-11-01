@@ -1,6 +1,6 @@
 /**
  * Before load(): every function that needs the module throws
- * Error('@topolab/tda-wasm is not loaded: await load() first'), and the
+ * Error('@topolab/tda is not loaded: await load() first'), and the
  * functions that need none work. Load state is process-global, so this file
  * never loads (scripts/run_test_files.mjs runs each file in a process of its own); the
  * error contract once loaded is test/wrapper_error_paths.test.mjs.
@@ -12,9 +12,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
-const NOT_LOADED = { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' };
+const NOT_LOADED = { name: 'Error', message: '@topolab/tda is not loaded: await load() first' };
 
 const P2 = tda.pointCloud([[0, 0], [1, 0], [0, 1], [1, 1.2]]);
 const P3 = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1.2]]);

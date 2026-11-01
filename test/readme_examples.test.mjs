@@ -2,7 +2,7 @@
  * Every ```js block of README.md runs here as written, and what each
  * `console.log` prints is compared with the comment after it.
  *
- * A block is a complete ES module: it imports from '@topolab/tda-wasm' (or
+ * A block is a complete ES module: it imports from '@topolab/tda' (or
  * '/ladder', '/experimental'), loads the module itself and prints with
  * `console.log(…); // <value>`. The test resolves the package specifiers
  * through the package's own `exports` (import.meta.resolve from this file,
@@ -71,7 +71,7 @@ function expectations(block) {
 
 /** The block with the package specifiers resolved as Node resolves them inside the package. */
 function resolved(code) {
-  return code.replace(/from '(@topolab\/tda-wasm(?:\/[a-z.]+)?)'/g, (_, specifier) => `from '${import.meta.resolve(specifier)}'`);
+  return code.replace(/from '(@topolab\/tda(?:\/[a-z.]+)?)'/g, (_, specifier) => `from '${import.meta.resolve(specifier)}'`);
 }
 
 /** Typed arrays as arrays, recursively, so that printed values compare with literals. */
@@ -131,8 +131,8 @@ test('the README examples are where they were (one js block per entry)', () => {
       'Representatives of Rips bars',
       'Volume-optimal cycles',
       'Volume-optimal cycles',
-      'Commutative ladders (`@topolab/tda-wasm/ladder`)',
-      'Prepared complexes (`@topolab/tda-wasm/experimental`, experimental)',
+      'Commutative ladders (`@topolab/tda/ladder`)',
+      'Prepared complexes (`@topolab/tda/experimental`, experimental)',
       'Rust persistence core'
     ]
   );
@@ -146,7 +146,7 @@ describe('README examples, run as written', () => {
     test(`${block.heading} (README.md line ${block.line})`, async () => {
       const expected = expectations(block);
       assert.ok(expected.length > 0, 'an example prints nothing to check');
-      assert.match(block.code, /from '@topolab\/tda-wasm(\/[a-z]+)?'/, 'an example imports the package by its name');
+      assert.match(block.code, /from '@topolab\/tda(\/[a-z]+)?'/, 'an example imports the package by its name');
       const printed = await run(block);
       assert.equal(printed.length, expected.length, 'the example printed another number of times than it has value comments');
       printed.forEach((args, k) => {
@@ -158,7 +158,7 @@ describe('README examples, run as written', () => {
 
 describe('README claims next to the examples', () => {
   test('the octagon loop: the representative pair is the diagram pair, and 2 sin(π/8), 2 sin(3π/8)', async () => {
-    const tda = await import('@topolab/tda-wasm');
+    const tda = await import('@topolab/tda');
     await tda.load();
     const rows = [];
     for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
@@ -185,7 +185,7 @@ describe('README claims next to the examples', () => {
   });
 
   test('volume-optimal cycles: the same answer from the typed arrays, the object list and bare number arrays', async () => {
-    const tda = await import('@topolab/tda-wasm');
+    const tda = await import('@topolab/tda');
     await tda.load();
     const points = tda.pointCloud([[0, 0, 0], [1, 0, 0], [0.5, Math.sqrt(3) / 2, 0], [0.5, Math.sqrt(3) / 6, Math.sqrt(2 / 3)]]);
     const alpha = tda.alphaComplex(points);
@@ -196,7 +196,7 @@ describe('README claims next to the examples', () => {
   });
 
   test('the ellipsoidal Čech 1-skeleton is the Rips-type one halved, bit for bit, and the nerve is a subcomplex', async () => {
-    const tda = await import('@topolab/tda-wasm');
+    const tda = await import('@topolab/tda');
     await tda.load();
     const rows = [];
     for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
@@ -218,7 +218,7 @@ describe('README claims next to the examples', () => {
   });
 
   test('the box filtration values are whole multiples of stepSize', async () => {
-    const tda = await import('@topolab/tda-wasm');
+    const tda = await import('@topolab/tda');
     await tda.load();
     const rows = [];
     for (let i = 0; i < 12; i++) rows.push([Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
@@ -227,7 +227,7 @@ describe('README claims next to the examples', () => {
   });
 
   test('a builder\'s …Persistence gives the pairs of persistence(xComplex(…)) as a multiset, and complex: true the complex', async () => {
-    const tda = await import('@topolab/tda-wasm');
+    const tda = await import('@topolab/tda');
     await tda.load();
     let seed = 7;
     const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;

@@ -11,7 +11,7 @@ that copy is gone, see "History" below.
 ## API
 
 ```ts
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 await tda.load();
 
 const result = tda.ripsPersistence(

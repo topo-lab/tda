@@ -31,7 +31,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 const GLOBALS = [
   ['an empty object', () => ({})],
@@ -110,7 +110,7 @@ const CASES = [
 ];
 
 // Compiled once; every load() of it instantiates a new module.
-const compiled = await WebAssembly.compile(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda-wasm/tda.wasm'))));
+const compiled = await WebAssembly.compile(readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/tda.wasm'))));
 
 /** A new module instance, on which nothing has been called. */
 async function freshModule() {

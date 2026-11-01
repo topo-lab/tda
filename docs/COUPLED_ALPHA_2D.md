@@ -8,7 +8,7 @@ paper's scalable lifted-Delaunay algorithm. No implementation of the paper
 was installed, run or read (see [REFERENCES.md](REFERENCES.md)).
 
 ```js
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 await tda.load();
 const colors = [0, 0, 0, 0, 1];
@@ -57,7 +57,7 @@ for the compatible nerve and homotopy statements. The function emits the
 complex; it does not compute the maps itself. Those come from persistence
 of the two sub-complexes, or from the commutative-ladder engine below.
 
-## Use with `@topolab/tda-wasm/ladder`
+## Use with `@topolab/tda/ladder`
 
 One call gives both rows of a commutative ladder. Take squared radii
 `t_1 < … < t_n`. A simplex enters the upper row at the first column `c`
@@ -67,7 +67,7 @@ square commutes, which is the input `decomposeCL4` and
 `intervalApproximation` take ([LADDER.md](LADDER.md)):
 
 ```js
-import { load, decomposeCL4 } from '@topolab/tda-wasm/ladder';
+import { load, decomposeCL4 } from '@topolab/tda/ladder';
 
 await load();
 const columns = [0.25, 0.5, 0.75, 1];   // t_1 < … < t_4, squared radii

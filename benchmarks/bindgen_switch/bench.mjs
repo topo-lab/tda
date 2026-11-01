@@ -1,4 +1,4 @@
-// Every public function of @topolab/tda-wasm on two builds of the package in
+// Every public function of @topolab/tda on two builds of the package in
 // one Node process: A (before) and B (after), each a dist/ directory with
 // index.js, load.js and tda.wasm (written for the Emscripten module against
 // the wasm-bindgen module, 2026-10-16). Same inputs on both; before any

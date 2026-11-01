@@ -22,15 +22,15 @@ import {
   type Diagram,
   type InsertOp,
   type Scale
-} from '@topolab/tda-wasm';
-import { connectedPersistenceDiagram, decomposeCL4, intervalApproximation, type LadderFiltration } from '@topolab/tda-wasm/ladder';
-import { prepareComplex } from '@topolab/tda-wasm/experimental';
+} from '@topolab/tda';
+import { connectedPersistenceDiagram, decomposeCL4, intervalApproximation, type LadderFiltration } from '@topolab/tda/ladder';
+import { prepareComplex } from '@topolab/tda/experimental';
 // @ts-expect-error built files are private: only the exports map resolves
-import type * as Internal from '@topolab/tda-wasm/dist/index.js';
+import type * as Internal from '@topolab/tda/dist/index.js';
 // @ts-expect-error prepareComplex is exported from ./experimental only
-import { prepareComplex as fromRoot } from '@topolab/tda-wasm';
+import { prepareComplex as fromRoot } from '@topolab/tda';
 // @ts-expect-error a 0.2 name is not kept as an alias
-import { GudhiAlphaComplex } from '@topolab/tda-wasm';
+import { GudhiAlphaComplex } from '@topolab/tda';
 
 export type Unused = [typeof Internal, typeof fromRoot, typeof GudhiAlphaComplex];
 

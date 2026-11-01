@@ -29,7 +29,7 @@ test('the ts example of the Errors section runs as written and the module recove
   assert.ok(block, 'the section has a ts example');
   const js = ts.transpileModule(block[1], { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
   const url = new URL('../dist/index.js', import.meta.url).href;
-  const source = js.replace(/from ['"]@topolab\/tda-wasm['"]/g, `from '${url}'`);
+  const source = js.replace(/from ['"]@topolab\/tda['"]/g, `from '${url}'`);
   await api.load(smallMemory(bytes));
   const warnings = [];
   const warn = console.warn;

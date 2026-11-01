@@ -2,7 +2,7 @@
  * Argument checks shared by the API (internal). A value of the wrong type is
  * a `TypeError`, a value out of range a `RangeError`; both messages name the
  * parameter as the caller wrote it (`maxEdgeLength`, `points.d`). The checks
- * that `@topolab/ot-wasm` also has (`kind` to `sized`) are its own, word for
+ * that `@topolab/ot` also has (`kind` to `sized`) are its own, word for
  * word, so the two packages refuse the same input with the same message.
  */
 

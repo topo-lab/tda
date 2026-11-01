@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { evaluateObservation, checkObservation } from './oracle_cases_helpers.mjs';
 await tda.load();
 // A generated 3x3x3x3 vertex grid whose 80 shell vertices bound a 3-sphere; the

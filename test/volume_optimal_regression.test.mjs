@@ -20,7 +20,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { load, unload, isLoaded, alphaComplex, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda-wasm';
+import { load, unload, isLoaded, alphaComplex, persistence, volumeOptimalCycles, materialize, flatten } from '@topolab/tda';
 
 // volumeOptimalCycles takes the complex as typed arrays and returns typed
 // arrays (VolumeOptimalCycles); these checks were written for Simplex[] in

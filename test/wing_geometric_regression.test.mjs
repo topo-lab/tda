@@ -17,7 +17,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFile } from 'node:fs/promises';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 
 await tda.load();
 

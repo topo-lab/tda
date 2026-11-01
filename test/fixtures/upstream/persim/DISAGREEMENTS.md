@@ -45,7 +45,7 @@ for _ in range(duplicate):
 ```
 When `duplicate > 0`, persim simply duplicates the entire critical-pair piecewise-linear curve `L[-1]`. However, `L[-1]` incorporates future non-duplicate bars that appeared in layer 1 (here, $(3, 6)$). Duplicating the entire layer erroneously copies subsequent unique bars into lower layers.
 
-Therefore, `tda-wasm` correctly matches the mathematical definition.
+Therefore, topolab TDA correctly matches the mathematical definition.
 
 
 ## observed-landscape-94f0d9fb71e7

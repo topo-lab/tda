@@ -145,7 +145,7 @@ const out = arg('--json');
 if (out) {
   writeFileSync(out, JSON.stringify({
     metadata: {
-      package: '@topolab/tda-wasm',
+      package: '@topolab/tda',
       date: new Date().toISOString(),
       node: process.version,
       cpu: os.cpus()[0]?.model ?? 'unknown',

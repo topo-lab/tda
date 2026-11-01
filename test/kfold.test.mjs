@@ -14,7 +14,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { load, alphaComplex, kFoldCoverComplex, kFoldCoverPersistence, persistence, materialize } from '@topolab/tda-wasm';
+import { load, alphaComplex, kFoldCoverComplex, kFoldCoverPersistence, persistence, materialize } from '@topolab/tda';
 
 await load();
 

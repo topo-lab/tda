@@ -42,7 +42,7 @@
  */
 import { before, describe, test } from 'node:test';
 import assert from 'node:assert';
-import { load, insertOp, removeOp, zigzagPersistence, ripsComplex, persistence, materialize } from '@topolab/tda-wasm';
+import { load, insertOp, removeOp, zigzagPersistence, ripsComplex, persistence, materialize } from '@topolab/tda';
 import { loadCloud, windowZigzag, updownZigzag, insertOnly } from './fixtures/zigzag_filtrations.mjs';
 
 // ---------------------------------------------------------------------------

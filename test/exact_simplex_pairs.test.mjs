@@ -28,7 +28,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { load } from '@topolab/tda-wasm';
+import { load } from '@topolab/tda';
 import { module as loadedModule } from '../dist/load.js';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';

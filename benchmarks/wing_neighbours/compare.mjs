@@ -1,4 +1,4 @@
-// Compares the estimated wing normals of two builds of @topolab/tda-wasm
+// Compares the estimated wing normals of two builds of @topolab/tda
 // through the public API (`wings`): the module before the 2026-10-15 change
 // (the k nearest neighbours by std::nth_element on the distance alone) and
 // after it (the k smallest (squared distance, index) pairs, ascending).

@@ -1,6 +1,6 @@
-# tda-wasm against Python, function by function
+# topolab TDA against Python, function by function
 
-Times every public function of a tda-wasm build against its Python counterpart
+Times every public function of a topolab TDA build against its Python counterpart
 on the same input files, and checks that the two outputs agree. Results are in
 [RESULTS.md](RESULTS.md) (two sizes per function, S and L) and
 [SWEEP.md](SWEEP.md) (every function over 6 to 9 sizes, from tiny inputs to L
@@ -26,7 +26,7 @@ Five S/L runs and three size sweeps are recorded:
 |---|---|
 | `gen_inputs.py` | Writes every input both sides read (`data/*.bin` + `data/manifest.json` with dtype, shape, sha256) and the parameters both sides share. Deterministic (numpy `default_rng(20261005)`). |
 | `cases.py` | The plan: groups (one input at one size), which of our functions is paired with which Python call, how outputs are compared, the Python call descriptions, and the functions with no counterpart and why. One function per input family builds a group at a given size; the S/L plan (`GROUPS`) and the size sweeps (`SWEEP_GROUPS`) both call them. `plan(public[, groups])` keeps the pairs that apply to the build being measured (see below). |
-| `adapter.mjs` | **The only file that names tda-wasm API calls**: a map from implementation id to a `prepare` that converts inputs (outside the timer) and returns the closure to time. Also lists the build's public functions from its `.d.ts` files. |
+| `adapter.mjs` | **The only file that names topolab TDA API calls**: a map from implementation id to a `prepare` that converts inputs (outside the timer) and returns the closure to time. Also lists the build's public functions from its `.d.ts` files. |
 | `js_worker.mjs` | Our side: a persistent Node worker. Loads the build once, times closures from `adapter.mjs`, reads results for the agreement check. |
 | `py_worker.py` | Python side: a persistent worker with every Python call. |
 | `run_bench.py` | Orchestrator: starts both workers, interleaves the runs, checks agreement, writes `results/<label>.json`. `--plan sweep` runs the size sweeps. Paths are recorded relative to this checkout; a build or Python environment outside it is recorded as `<dist>`, `<rust-core dist>`, `<ladder dist>` or `<python env>`. |

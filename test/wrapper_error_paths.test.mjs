@@ -30,7 +30,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { call } from '../dist/load.js';
 
 // The module's WebAssembly.Memory, read from each instance load() creates (E3).
@@ -275,7 +275,7 @@ test('E5: load() refuses a bad source with a TypeError and bad bytes, and keeps 
   assert.equal(tda.isLoaded(), false);
   await assert.rejects(tda.load(new Uint8Array([0])), (e) => e instanceof WebAssembly.CompileError);
   assert.equal(tda.isLoaded(), false);
-  assert.throws(() => tda.persistence(C), { name: 'Error', message: '@topolab/tda-wasm is not loaded: await load() first' });
+  assert.throws(() => tda.persistence(C), { name: 'Error', message: '@topolab/tda is not loaded: await load() first' });
   await tda.load();
   assert.equal(tda.isLoaded(), true);
   assert.deepEqual(Array.from(tda.persistence(C).pairs[0]), [0, 1, 0, Infinity]);

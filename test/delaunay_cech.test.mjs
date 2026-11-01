@@ -65,7 +65,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   load, cechComplex, cechPersistence, delaunayCechComplex, persistence, materialize, flatten,
-} from '@topolab/tda-wasm';
+} from '@topolab/tda';
 import { complexDigest, pairsDigest, simplicesToFlat, triples, sortTriples, multisetDigest } from './fixtures/engine_routing/digest.mjs';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 

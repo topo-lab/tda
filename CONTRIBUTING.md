@@ -1,6 +1,6 @@
 # Contributing
 
-`@topolab/tda-wasm` is maintained by a small team. Issues and pull requests are welcome;
+topolab TDA is maintained by a small team. Issues and pull requests are welcome;
 for anything larger than a fix, open an issue first so we can agree on the
 approach before you write it. Security issues go through
 [SECURITY.md](SECURITY.md), not public issues.

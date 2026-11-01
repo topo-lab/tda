@@ -38,7 +38,7 @@ import {
   wingComplex,
   boxFiltration,
   cubicalComplex
-} from '@topolab/tda-wasm';
+} from '@topolab/tda';
 
 await load();
 

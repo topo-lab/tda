@@ -4,7 +4,7 @@
 #   ladder/ (Cargo workspace: tda-ladder, tda-ladder-wasm)  →  dist/ladder/
 #
 # Output: dist/ladder/tda_ladder.js, tda_ladder.d.ts, tda_ladder_bg.wasm (+ .d.ts);
-# the package exports the binary as @topolab/tda-wasm/ladder.wasm.
+# the package exports the binary as @topolab/tda/ladder.wasm.
 # The typed wrapper src/ladder.ts (compiled by `npm run build:ts` to
 # dist/ladder.js) loads it. Requires the Rust wasm32-unknown-unknown target,
 # wasm-bindgen-cli 0.2.129 (matching the crate's wasm-bindgen pin) and,
@@ -38,10 +38,10 @@ rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 wasm-bindgen --target web --out-dir "$OUT_DIR" --out-name tda_ladder "$WASM"
 # The glue keeps the instance in module variables and has no way to drop it;
-# `unload()` of @topolab/tda-wasm/ladder needs one, so the glue gets an
+# `unload()` of @topolab/tda/ladder needs one, so the glue gets an
 # export that forgets the instance and the views of its memory, after which
 # the memory can be reclaimed and the next init instantiates the module
-# afresh (the same patch as @topolab/ot-wasm's scripts/build_wasm.sh). The
+# afresh (the same patch as @topolab/ot's scripts/build_wasm.sh). The
 # variables are read from __wbg_finalize_init, which sets them; the build
 # fails if the glue no longer has that shape.
 node -e '
@@ -53,8 +53,8 @@ if (!fin || !/^let wasmModule, wasmInstance, wasm;$/m.test(src) || caches.length
   console.error("build_ladder.sh: the wasm-bindgen glue no longer keeps its instance as expected; __ladder_unload cannot be added"); process.exit(1);
 }
 const body = ["wasm = undefined;", "wasmInstance = undefined;", "wasmModule = undefined;", ...caches.map((c) => `${c} = null;`)];
-fs.writeFileSync(js, src + "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda-wasm/ladder). */\nexport function __ladder_unload() {\n" + body.map((l) => `    ${l}\n`).join("") + "}\n");
-fs.appendFileSync(dts, "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda-wasm/ladder). */\nexport function __ladder_unload(): void;\n");
+fs.writeFileSync(js, src + "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda/ladder). */\nexport function __ladder_unload() {\n" + body.map((l) => `    ${l}\n`).join("") + "}\n");
+fs.appendFileSync(dts, "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda/ladder). */\nexport function __ladder_unload(): void;\n");
 console.log(`__ladder_unload added (clears ${caches.length} memory views)`);
 ' "$OUT_DIR/tda_ladder.js" "$OUT_DIR/tda_ladder.d.ts"
 node "$ROOT_DIR/scripts/patch_memory_glue.mjs" "$OUT_DIR/tda_ladder.js" "$OUT_DIR/tda_ladder_bg.wasm" "$MAX_MEMORY"

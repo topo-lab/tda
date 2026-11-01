@@ -377,10 +377,10 @@
           "url": "https://github.com/geoo89/rhomboidtiling/blob/87d13fd2523be67d96d4da1ac708014fb84a446d/src/tests_3d.cpp"
         }
       ],
-      "reason": "tda-wasm kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)",
+      "reason": "topolab TDA kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)",
       "legacyRecord": {
         "feature": "2D order-k Delaunay mosaics (tests_2d.cpp)",
-        "reason": "tda-wasm kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)"
+        "reason": "topolab TDA kFoldCoverComplex specifically implements the 3D k-fold cover algorithm (points.d must be 3)"
       }
     },
     {

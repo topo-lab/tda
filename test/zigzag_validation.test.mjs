@@ -14,7 +14,7 @@
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, insertOp, removeOp, zigzagPersistence, cubicalPersistence } from '@topolab/tda-wasm';
+import { load, insertOp, removeOp, zigzagPersistence, cubicalPersistence } from '@topolab/tda';
 
 await load();
 

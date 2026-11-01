@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as tda from '@topolab/tda-wasm';
+import * as tda from '@topolab/tda';
 import { closeLikeGudhi } from './fixtures/flat_api/digest.mjs';
 
 const fixtures = JSON.parse(readFileSync(process.env.TDA_PYTHON_ORACLE_FILE || new URL('./fixtures/python_oracles.json', import.meta.url), 'utf8'));

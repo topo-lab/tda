@@ -6,7 +6,7 @@
 //! in a software binary128 (`coupled_alpha::binary128`).
 //!
 //! ORACLES
-//!  * The C++ builder through the public API of @topolab/tda-wasm 0.3:
+//!  * The C++ builder through the public API of @topolab/tda 0.3:
 //!    tests/fixtures/coupled_alpha/cases.txt, recorded by generate.mjs in that
 //!    folder (provenance in its README.md) from a build of main at c1dc2de7.
 //!    84 calls: the shapes of test/coupled_alpha.test.mjs, coincident points,

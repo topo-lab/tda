@@ -1,5 +1,5 @@
 /**
- * Recovery from a trap of the ladder engine (@topolab/tda-wasm/ladder): an
+ * Recovery from a trap of the ladder engine (@topolab/tda/ladder): an
  * allocation failure or a Rust panic aborts the module
  * (WebAssembly.RuntimeError). The engine must then be dropped, the trap be
  * what the caller is told, nothing run in the trapped instance (no free(),
@@ -56,13 +56,13 @@ WebAssembly.Instance = class extends NativeInstance {
 import {readFile} from 'node:fs/promises';
 import {smallMemory} from './small-memory.mjs';
 const bytes=await readFile(new URL('../dist/ladder/tda_ladder_bg.wasm',import.meta.url));
-const ladder = await import('@topolab/tda-wasm/ladder');
+const ladder = await import('@topolab/tda/ladder');
 const glue = await import('../dist/ladder/tda_ladder.js');
-const tda = await import('@topolab/tda-wasm');
+const tda = await import('@topolab/tda');
 const { exampleXa } = await import('./fixtures/ladder_filtrations.mjs');
 
 const TRAPPED = /input too large for WebAssembly memory/;
-const notLoaded = { name: 'Error', message: '@topolab/tda-wasm/ladder is not loaded: await load() first' };
+const notLoaded = { name: 'Error', message: '@topolab/tda/ladder is not loaded: await load() first' };
 
 /** Leaves the instance about 2 MiB of its 4 GiB to allocate. */
 function reserve(leave=2<<20) {

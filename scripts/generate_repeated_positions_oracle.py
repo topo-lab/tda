@@ -13,7 +13,7 @@ triangulation uses the heaviest copy and hides the others; CGAL's (GUDHI's
 `AlphaComplex(points, weights, precision='exact')`) does. Until 2026-10-15
 tda-wasm triangulated with Geogram, which kept the copy its randomized order
 inserted first, whatever the weights (research report 01, §1.3.1). No input
-holds two copies of one weight: GUDHI keeps the last of equal copies, tda-wasm
+holds two copies of one weight: GUDHI keeps the last of equal copies, topolab TDA
 the first, and both are regular triangulations.
 
 For every input: the simplex tree's simplices as [vertices, value] (squared

@@ -12,8 +12,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as tda from '@topolab/tda-wasm';
-import * as experimental from '@topolab/tda-wasm/experimental';
+import * as tda from '@topolab/tda';
+import * as experimental from '@topolab/tda/experimental';
 import { GENERATOR_VERSION, allCases, calls } from './fixtures/min_persistence_rust/inputs.mjs';
 
 const oracle = JSON.parse(readFileSync(new URL('./fixtures/min_persistence_rust/oracle.json', import.meta.url), 'utf8'));

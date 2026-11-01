@@ -1,6 +1,6 @@
 # Changelog
 
-Every user-visible change to `@topolab/tda-wasm` is listed here. The format
+Every user-visible change to `@topolab/tda` is listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/), under which a 0.x version
 promises no compatibility.
@@ -9,11 +9,11 @@ promises no compatibility.
 
 ### Added
 
-- **Entry points.** `@topolab/tda-wasm` (the root), `@topolab/tda-wasm/ladder`
+- **Entry points.** `@topolab/tda` (the root), `@topolab/tda/ladder`
   (commutative ladders, a WebAssembly module of its own, experimental as a
-  whole) and `@topolab/tda-wasm/experimental` (`prepareComplex`), plus the
-  binaries `@topolab/tda-wasm/tda.wasm` and `@topolab/tda-wasm/ladder.wasm`
-  for `load(source)`, and `@topolab/tda-wasm/package.json`.
+  whole) and `@topolab/tda/experimental` (`prepareComplex`), plus the
+  binaries `@topolab/tda/tda.wasm` and `@topolab/tda/ladder.wasm`
+  for `load(source)`, and `@topolab/tda/package.json`.
 - **Loading.** `load`, `unload`, `isLoaded` and `version` on the root and on
   `./ladder`; the functions that need the module throw until `load()` resolves.
 - **Complexes.** Rips, Čech, Delaunay–Čech, alpha (weighted or unweighted),
@@ -45,6 +45,14 @@ promises no compatibility.
 - **Runtimes.** ES modules only, no runtime dependencies. Node.js 22 or later,
   or a browser with WebAssembly SIMD, bulk memory and reference types.
 - **Licence.** MIT (LICENSE); third-party notices in THIRD_PARTY_LICENSES.md.
+
+### Changed
+
+- **Name.** The library is topolab TDA and its npm package is `@topolab/tda`,
+  renamed from `@topolab/tda-wasm` before the first release: the library is
+  named for what it computes, and this package is the WebAssembly build of its
+  Rust core. Import specifiers, error messages and the `generator` field of a
+  connected persistence diagram name `@topolab/tda`.
 
 The record of development before this release, with the measurements and
 oracles that SPEC.md, WASM_HONESTY.md and the benchmarks cite, is

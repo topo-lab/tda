@@ -1,5 +1,5 @@
 /**
- * The adapter: the ONLY file that names @topolab/tda-wasm API calls.
+ * The adapter: the ONLY file that names @topolab/tda API calls.
  *
  * Each entry of OURS maps a benchmark implementation id (the public function
  * name, plus a `:variant` suffix where one function is measured two ways) to
