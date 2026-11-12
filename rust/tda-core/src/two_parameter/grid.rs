@@ -161,3 +161,106 @@ pub(super) fn grid_reduce(
     }
     out
 }
+
+/// The minimal generators of the image, as [`grid_reduce`] finds them, for a
+/// matrix with few rows: each column is a bit vector of `words` 64-bit
+/// words, filled by `load(column, bits)` when the column is first reduced,
+/// so that only the columns that are not zero are ever held. Returns the
+/// generators in the order found: the column and the rows of its reduced
+/// form at its own grade, increasing.
+pub(super) fn grid_reduce_dense(
+    grades: &[(u32, u32)],
+    rows: usize,
+    nx: usize,
+    mut load: impl FnMut(usize, &mut [u64]),
+) -> Vec<(u32, Vec<u32>)> {
+    let n = grades.len();
+    let words = rows.div_ceil(64).max(1);
+    let mut gens = Vec::new();
+    let mut start = vec![0u32; nx + 1];
+    for g in grades {
+        start[g.0 as usize + 1] += 1;
+    }
+    for x in 0..nx {
+        start[x + 1] += start[x];
+    }
+    let mut by_x = vec![0u32; n];
+    let mut at = start.clone();
+    for (j, g) in grades.iter().enumerate() {
+        by_x[at[g.0 as usize] as usize] = j as u32;
+        at[g.0 as usize] += 1;
+    }
+    let mut pivots = vec![NONE; rows];
+    // The reduced columns that are not zero: column -> slot of the slab.
+    let mut slot = vec![NONE; n];
+    let mut slab: Vec<u64> = Vec::new();
+    let mut free: Vec<u32> = Vec::new();
+    let mut work = vec![0u64; words];
+    let mut queue: BinaryHeap<Reverse<u32>> = BinaryHeap::new();
+    for x in 0..nx {
+        let new = &by_x[start[x] as usize..start[x + 1] as usize];
+        queue.extend(new.iter().map(|&j| Reverse(j)));
+        while let Some(Reverse(j)) = queue.pop() {
+            let ju = j as usize;
+            let first = grades[ju].0 as usize == x;
+            if first {
+                work.fill(0);
+                load(ju, &mut work);
+            } else {
+                let s = slot[ju] as usize * words;
+                work.copy_from_slice(&slab[s..s + words]);
+            }
+            // The largest row can only go down while the column is reduced.
+            let mut top = words;
+            let zero = loop {
+                while top > 0 && work[top - 1] == 0 {
+                    top -= 1;
+                }
+                if top == 0 {
+                    break true;
+                }
+                let p = (top - 1) * 64 + 63 - work[top - 1].leading_zeros() as usize;
+                let k = pivots[p];
+                if k != NONE && k < j {
+                    let s = slot[k as usize] as usize * words;
+                    for (w, other) in work[..top].iter_mut().zip(&slab[s..s + top]) {
+                        *w ^= other;
+                    }
+                } else {
+                    if k != NONE && k != j {
+                        queue.push(Reverse(k));
+                    }
+                    pivots[p] = j;
+                    break false;
+                }
+            };
+            if zero {
+                if slot[ju] != NONE {
+                    free.push(slot[ju]);
+                    slot[ju] = NONE;
+                }
+                continue;
+            }
+            if slot[ju] == NONE {
+                slot[ju] = free.pop().unwrap_or_else(|| {
+                    slab.resize(slab.len() + words, 0);
+                    (slab.len() / words - 1) as u32
+                });
+            }
+            let s = slot[ju] as usize * words;
+            slab[s..s + words].copy_from_slice(&work);
+            if first {
+                let mut list = Vec::new();
+                for (w, &word) in work.iter().enumerate() {
+                    let mut bits = word;
+                    while bits != 0 {
+                        list.push((w * 64) as u32 + bits.trailing_zeros());
+                        bits &= bits - 1;
+                    }
+                }
+                gens.push((j, list));
+            }
+        }
+    }
+    gens
+}

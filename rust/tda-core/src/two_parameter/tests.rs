@@ -212,6 +212,22 @@ fn check(b: &Bifiltration, k: u32, rng: &mut Rng, span: f64, lines: usize) {
 }
 
 #[test]
+fn random_complexes_agree_with_the_definitions_by_row_lists() {
+    // The same comparison on the route that large inputs take after the
+    // chunk reduction (row lists instead of bit vectors).
+    super::presentation::ROW_LISTS_ONLY.with(|c| c.set(true));
+    let mut rng = Rng(0x0bad_cafe_dead_beef);
+    for round in 0..300 {
+        let g = 1 + (round % 5) as u64;
+        let b = random_bifiltration(&mut rng, g);
+        for k in 0..3 {
+            check(&b, k, &mut rng, g as f64, 3);
+        }
+    }
+    super::presentation::ROW_LISTS_ONLY.with(|c| c.set(false));
+}
+
+#[test]
 fn random_complexes_agree_with_the_definitions() {
     let mut rng = Rng(0x2545_f491_4f6c_dd1d);
     for round in 0..600 {

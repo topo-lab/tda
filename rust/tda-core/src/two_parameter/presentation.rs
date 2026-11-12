@@ -2,7 +2,7 @@
 //! of its homology, and what is read off the presentation.
 
 use super::bit_tree::BitTree;
-use super::grid::{grid_reduce, NONE};
+use super::grid::{grid_reduce, grid_reduce_dense, NONE};
 use super::{Firep, GradedMatrix};
 use crate::Error;
 
@@ -142,10 +142,43 @@ pub fn minimal_presentation(firep: &Firep) -> Result<Presentation, Error> {
         high_cols.push(c);
     }
 
+    // The two maps must compose to zero: everything below relies on it.
+    if firep.low_rank > 0 {
+        let mut image = BitTree::new(firep.low_rank);
+        for (p, c) in high_cols.iter().enumerate() {
+            for &r in c {
+                image.add(&low_cols[r as usize]);
+            }
+            if image.max().is_some() {
+                return Err(Error::InvalidInput(format!(
+                    "two-parameter persistence: the composition of the two maps is not zero \
+                     (column {} of the high matrix)",
+                    high_order[p]
+                )));
+            }
+        }
+    }
+
+    // Cancel the local pairs first: a smaller complex with the same homology.
+    let chunked = chunk(mid_grades, low_cols, high_grades, high_cols);
+    let mid_grades = chunked.mid_grades;
+    let high_grades = chunked.high_grades;
+    let mid = mid_grades.len();
+
     // A basis of the kernel of the low map and the minimal generators of
     // the image of the high map, both in the middle module's coordinates.
-    let kernel = grid_reduce(low_cols, &mid_grades, firep.low_rank, nx, true, false);
-    let image = grid_reduce(high_cols, &high_grades, mid, nx, false, true);
+    let kernel = grid_reduce(
+        chunked.low_cols,
+        &mid_grades,
+        firep.low_rank,
+        nx,
+        true,
+        false,
+    );
+    let image_gens = match chunked.high {
+        High::Sparse(cols) => grid_reduce(cols, &high_grades, mid, nx, false, true).gens,
+        High::Dense(d) => grid_reduce_dense(&high_grades, mid, nx, |j, bits| d.load(j, bits)),
+    };
 
     // Generators: the kernel's basis in colexicographic order of the grades.
     let mut gens: Vec<(u32, u32, u32)> = kernel
@@ -163,7 +196,7 @@ pub fn minimal_presentation(firep: &Firep) -> Result<Presentation, Error> {
     // Relations: the generators of the image written in the kernel's basis.
     // A basis vector's largest index is its own column, so the coordinates
     // are read off from the top.
-    let mut relations = image.gens;
+    let mut relations = image_gens;
     relations.sort_unstable_by_key(|r| r.0);
     let mut acc = BitTree::new(mid);
     let mut cols: Vec<Vec<u32>> = Vec::with_capacity(relations.len());
@@ -188,6 +221,233 @@ pub fn minimal_presentation(firep: &Firep) -> Result<Presentation, Error> {
     drop(kernel);
 
     Ok(minimize(xs, ys, row_grades, col_grades, cols))
+}
+
+/// What [`chunk`] leaves: the middle module (grades, and its columns in the
+/// low map) and the high map on it.
+struct Chunked {
+    mid_grades: Vec<(u32, u32)>,
+    low_cols: Vec<Vec<u32>>,
+    high_grades: Vec<(u32, u32)>,
+    high: High,
+}
+
+/// The columns of the high map after the chunk reduction.
+enum High {
+    /// Row lists.
+    Sparse(Vec<Vec<u32>>),
+    /// Few rows are left: bit vectors, made when asked for.
+    Dense(DenseColumns),
+}
+
+/// The kept columns in the rows before the reduction, with what turns a
+/// column into a bit vector over the kept rows: a kept row is its bit, a
+/// cancelled row the bit vector of the local column that cancels it.
+struct DenseColumns {
+    words: usize,
+    cols: Vec<Vec<u32>>,
+    /// Row -> its number among the kept rows, or `NONE`.
+    renumber: Vec<u32>,
+    /// Row -> its line of `table`, or `NONE`.
+    line: Vec<u32>,
+    table: Vec<u64>,
+}
+
+impl DenseColumns {
+    fn add_row(&self, q: u32, bits: &mut [u64]) {
+        let l = self.line[q as usize];
+        if l == NONE {
+            let r = self.renumber[q as usize];
+            bits[r as usize / 64] ^= 1u64 << (r % 64);
+        } else {
+            let s = l as usize * self.words;
+            for (b, t) in bits.iter_mut().zip(&self.table[s..s + self.words]) {
+                *b ^= t;
+            }
+        }
+    }
+
+    fn load(&self, j: usize, bits: &mut [u64]) {
+        for &q in &self.cols[j] {
+            self.add_row(q, bits);
+        }
+    }
+}
+
+/// Bit vectors are used when the kept rows fit in this many words a column
+/// and the table of the local columns in `DENSE_TABLE_WORDS`.
+const DENSE_WORDS: usize = 256;
+const DENSE_TABLE_WORDS: usize = 1 << 25;
+
+#[cfg(test)]
+thread_local! {
+    /// Tests set this to take the row-list route on small inputs too.
+    pub(super) static ROW_LISTS_ONLY: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+fn row_lists_only() -> bool {
+    #[cfg(test)]
+    {
+        ROW_LISTS_ONLY.with(|c| c.get())
+    }
+    #[cfg(not(test))]
+    {
+        false
+    }
+}
+
+/// The chunk reduction of Fugacci and Kerber ("Chunk reduction for
+/// multi-parameter persistent homology", SoCG 2019, section 3), between the
+/// high and the middle module. A column of the high map whose largest row has
+/// the column's grade, after the columns of that grade before it are
+/// subtracted, is a local pair with that row: the two generators cancel. The
+/// local rows are then cleared from the other columns by adding the local
+/// columns, and the local generators are removed from both maps. Rows and
+/// columns keep their order.
+fn chunk(
+    mid_grades: Vec<(u32, u32)>,
+    low_cols: Vec<Vec<u32>>,
+    high_grades: Vec<(u32, u32)>,
+    mut high_cols: Vec<Vec<u32>>,
+) -> Chunked {
+    let mid = mid_grades.len();
+    // Row -> the local column it is the largest row of.
+    let mut local = vec![NONE; mid];
+    let mut is_local = vec![false; high_cols.len()];
+    let mut acc = BitTree::new(mid);
+    let mut pairs: Vec<(u32, u32)> = Vec::new();
+    for c in 0..high_cols.len() {
+        let grade = high_grades[c];
+        let mut loaded = false;
+        loop {
+            let pivot = if loaded {
+                acc.max()
+            } else {
+                high_cols[c].last().copied()
+            };
+            let Some(p) = pivot else { break };
+            if mid_grades[p as usize] != grade {
+                break;
+            }
+            let k = local[p as usize];
+            if k == NONE {
+                local[p as usize] = c as u32;
+                is_local[c] = true;
+                pairs.push((p, c as u32));
+                break;
+            }
+            if !loaded {
+                acc.add(&high_cols[c]);
+                loaded = true;
+            }
+            acc.add(&high_cols[k as usize]);
+        }
+        if loaded {
+            acc.drain_into(&mut high_cols[c]);
+        }
+    }
+    // The rows that stay, renumbered.
+    pairs.sort_unstable();
+    let mut renumber = vec![NONE; mid];
+    let mut kept_mid = Vec::with_capacity(mid - pairs.len());
+    let mut kept_low = Vec::with_capacity(mid - pairs.len());
+    for (r, col) in low_cols.into_iter().enumerate() {
+        if local[r] == NONE {
+            renumber[r] = kept_mid.len() as u32;
+            kept_mid.push(mid_grades[r]);
+            kept_low.push(col);
+        }
+    }
+    let words = kept_mid.len().div_ceil(64).max(1);
+    let dense = words <= DENSE_WORDS
+        && pairs.len().saturating_mul(words) <= DENSE_TABLE_WORDS
+        && !row_lists_only();
+
+    if dense {
+        // The local columns as bit vectors over the kept rows, by increasing
+        // row: the local rows below a column's own are done before it.
+        let mut d = DenseColumns {
+            words,
+            cols: Vec::new(),
+            renumber,
+            line: vec![NONE; mid],
+            table: vec![0u64; pairs.len() * words],
+        };
+        let mut bits = vec![0u64; words];
+        for (l, &(p, c)) in pairs.iter().enumerate() {
+            bits.fill(0);
+            for &q in high_cols[c as usize].iter().filter(|&&q| q != p) {
+                d.add_row(q, &mut bits);
+            }
+            d.table[l * words..(l + 1) * words].copy_from_slice(&bits);
+            d.line[p as usize] = l as u32;
+        }
+        let mut kept_grades = Vec::new();
+        for (c, col) in high_cols.into_iter().enumerate() {
+            if !is_local[c] && !col.is_empty() {
+                kept_grades.push(high_grades[c]);
+                d.cols.push(col);
+            }
+        }
+        return Chunked {
+            mid_grades: kept_mid,
+            low_cols: kept_low,
+            high_grades: kept_grades,
+            high: High::Dense(d),
+        };
+    }
+
+    // Row lists. A local column is cleared first of the local rows below its
+    // own (by increasing row, so that the columns it needs are done): then
+    // it holds its row and rows that stay, and clearing a row from another
+    // column takes one addition.
+    let mut hits: Vec<u32> = Vec::new();
+    let mut clear = |col: &mut Vec<u32>, own: u32, done: &[Vec<u32>], local: &[u32]| {
+        hits.clear();
+        hits.extend(
+            col.iter()
+                .copied()
+                .filter(|&q| q != own && local[q as usize] != NONE),
+        );
+        if hits.is_empty() {
+            return;
+        }
+        acc.add(col);
+        for &q in &hits {
+            acc.add(&done[local[q as usize] as usize]);
+        }
+        acc.drain_into(col);
+    };
+    for &(p, c) in &pairs {
+        let mut col = core::mem::take(&mut high_cols[c as usize]);
+        clear(&mut col, p, &high_cols, &local);
+        high_cols[c as usize] = col;
+    }
+    for c in 0..high_cols.len() {
+        if !is_local[c] && !high_cols[c].is_empty() {
+            let mut col = core::mem::take(&mut high_cols[c]);
+            clear(&mut col, NONE, &high_cols, &local);
+            high_cols[c] = col;
+        }
+    }
+    let mut kept_grades = Vec::new();
+    let mut kept_high = Vec::new();
+    for (c, mut col) in high_cols.into_iter().enumerate() {
+        if is_local[c] || col.is_empty() {
+            continue;
+        }
+        for r in &mut col {
+            *r = renumber[*r as usize];
+        }
+        kept_grades.push(high_grades[c]);
+        kept_high.push(col);
+    }
+    Chunked {
+        mid_grades: kept_mid,
+        low_cols: kept_low,
+        high_grades: kept_grades,
+        high: High::Sparse(kept_high),
+    }
 }
 
 /// Cancels every relation against a generator of its own grade (the largest
