@@ -320,13 +320,15 @@ fn main() {
             let reps = args.get(5).map_or(1, |r| r.parse::<usize>().unwrap());
             let view = cells.view();
             let (mut init, mut update, mut switches, mut text) = (Vec::new(), Vec::new(), 0u64, String::new());
-            let (mut instructions, mut cycles) = (Vec::new(), Vec::new());
+            let (mut instructions, mut cycles, mut init_instructions) = (Vec::new(), Vec::new(), Vec::new());
             for _ in 0..reps {
+                let c = counters();
                 let t0 = Instant::now();
                 let mut dec = Decomposition::new(&view).unwrap();
                 init.push(t0.elapsed().as_nanos());
                 switches = 0;
                 let c0 = counters();
+                init_instructions.push(u128::from(c0.0 - c.0));
                 let t1 = Instant::now();
                 for &i in &swaps {
                     switches += u64::from(dec.transpose_valid(i) == Transposition::Switched);
@@ -339,13 +341,14 @@ fn main() {
             }
             std::fs::write(arg(4), text).unwrap();
             println!(
-                "{{\"impl\":\"tda-core\",\"n\":{},\"swaps\":{},\"init_ns\":{},\"update_ns\":{},\"switches\":{switches},\"update_instructions\":{},\"update_cycles\":{}}}",
+                "{{\"impl\":\"tda-core\",\"n\":{},\"swaps\":{},\"init_ns\":{},\"update_ns\":{},\"switches\":{switches},\"update_instructions\":{},\"update_cycles\":{},\"init_instructions\":{}}}",
                 cells.len(),
                 swaps.len(),
                 json_list(&init),
                 json_list(&update),
                 json_list(&instructions),
-                json_list(&cycles)
+                json_list(&cycles),
+                json_list(&init_instructions)
             );
         }
         "homotopy" => {
