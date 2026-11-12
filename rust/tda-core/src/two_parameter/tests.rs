@@ -2,7 +2,10 @@
 //! boundary matrices for the Hilbert function, and the crate's
 //! one-parameter reducer on the pushed filtration for the barcodes on lines.
 
-use super::{function_rips_points, Bifiltration, Firep, GradedMatrix, Line};
+use super::{
+    function_rips_matrix, function_rips_points, function_rips_presentation_matrix,
+    function_rips_presentation_points, Bifiltration, Firep, GradedMatrix, Line,
+};
 use crate::persistence::{persistence_diagram, FlatComplex};
 use std::collections::{BTreeSet, HashMap};
 
@@ -145,6 +148,17 @@ fn slice_directly(b: &Bifiltration, k: u32, line: &Line) -> Vec<[f64; 2]> {
     bars
 }
 
+/// The Hilbert function as a function on the plane.
+fn hilbert_at(h: &super::HilbertFunction, x: f64, y: f64) -> u32 {
+    let gx = h.xs.partition_point(|&a| a <= x);
+    let gy = h.ys.partition_point(|&a| a <= y);
+    if gx == 0 || gy == 0 {
+        0
+    } else {
+        h.values[(gy - 1) * h.xs.len() + gx - 1]
+    }
+}
+
 fn random_line(rng: &mut Rng, g: f64) -> Line {
     let point = [rng.unit() * g - 0.5, rng.unit() * g - 0.5];
     let direction = match rng.below(6) {
@@ -176,10 +190,16 @@ fn check(b: &Bifiltration, k: u32, rng: &mut Rng, span: f64, lines: usize) {
         }
     }
     let h = p.hilbert_function();
-    for (iy, &y) in h.ys.iter().enumerate() {
-        for (ix, &x) in h.xs.iter().enumerate() {
+    let mut xs: Vec<f64> = b.grades().iter().map(|g| g[0]).collect();
+    let mut ys: Vec<f64> = b.grades().iter().map(|g| g[1]).collect();
+    for axis in [&mut xs, &mut ys] {
+        axis.sort_by(f64::total_cmp);
+        axis.dedup();
+    }
+    for &y in &ys {
+        for &x in &xs {
             assert_eq!(
-                h.values[iy * h.xs.len() + ix] as usize,
+                hilbert_at(&h, x, y) as usize,
                 betti_at(b, k, [x, y]),
                 "Hilbert function of H_{k} at ({x}, {y})"
             );
@@ -290,4 +310,61 @@ fn inputs_are_checked() {
     assert!(Line::new([0.0, 0.0], [0.0, 0.0]).is_err());
     assert!(Line::new([0.0, 0.0], [-1.0, 1.0]).is_err());
     assert!(Line::from_angle([0.0, 0.0], 91.0).is_err());
+}
+
+#[test]
+fn the_pruned_function_rips_presents_the_same_module() {
+    let mut rng = Rng(0x0123_4567_89ab_cdef);
+    for round in 0..120 {
+        let n = 4 + round % 14;
+        // Every third round on a small lattice, where lengths and grades tie.
+        let lattice = round % 3 == 0;
+        let points: Vec<f64> = (0..2 * n)
+            .map(|_| {
+                if lattice {
+                    rng.below(4) as f64
+                } else {
+                    rng.unit()
+                }
+            })
+            .collect();
+        let function: Vec<f64> = (0..n)
+            .map(|_| {
+                if round % 2 == 0 {
+                    rng.below(3) as f64
+                } else {
+                    rng.unit()
+                }
+            })
+            .collect();
+        let threshold = if round % 4 == 0 { 1.5 } else { f64::INFINITY };
+        let full = function_rips_points(&points, 2, &function, threshold, 2).unwrap();
+        let mut matrix = vec![0.0; n * n];
+        for i in 0..n {
+            for j in 0..n {
+                matrix[i * n + j] = crate::rips::graph::euclidean(
+                    &points[2 * j.min(i)..2 * j.min(i) + 2],
+                    &points[2 * j.max(i)..2 * j.max(i) + 2],
+                );
+            }
+        }
+        let full_matrix = function_rips_matrix(&matrix, n, &function, threshold, 2).unwrap();
+        assert_eq!(full.grades().len(), full_matrix.grades().len());
+        for k in 0..2 {
+            let want = full.minimal_presentation(k).unwrap();
+            let fast =
+                function_rips_presentation_points(&points, 2, &function, threshold, k).unwrap();
+            let fast_matrix =
+                function_rips_presentation_matrix(&matrix, n, &function, threshold, k).unwrap();
+            for got in [&fast, &fast_matrix] {
+                assert_eq!(got.betti(), want.betti(), "round {round} degree {k}");
+                let (h, w) = (got.hilbert_function(), want.hilbert_function());
+                assert_eq!(h, w);
+                for _ in 0..4 {
+                    let line = random_line(&mut rng, 3.0);
+                    assert_eq!(got.slice(&line), want.slice(&line));
+                }
+            }
+        }
+    }
 }

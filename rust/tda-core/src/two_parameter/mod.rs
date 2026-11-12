@@ -48,7 +48,10 @@ mod slice;
 mod tests;
 
 pub use presentation::{minimal_presentation, Betti, HilbertFunction, Presentation};
-pub use rips::{function_rips_matrix, function_rips_points};
+pub use rips::{
+    function_rips_matrix, function_rips_points, function_rips_presentation_matrix,
+    function_rips_presentation_points,
+};
 pub use slice::Line;
 
 use crate::complex::Complex;

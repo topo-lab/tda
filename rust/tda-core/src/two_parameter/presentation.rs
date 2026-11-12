@@ -12,7 +12,8 @@ use crate::Error;
 /// of their grades (by `y`, then `x`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Presentation {
-    /// The distinct first coordinates of the input's grades, increasing.
+    /// The distinct first coordinates of the generators' and relations'
+    /// grades, increasing.
     pub(super) xs: Vec<f64>,
     /// The distinct second coordinates, increasing.
     pub(super) ys: Vec<f64>,
@@ -38,7 +39,8 @@ pub struct Betti {
     pub b2: Vec<[f64; 2]>,
 }
 
-/// The dimension of the module at every point of the grid: `values[iy *
+/// The dimension of the module at every point of the grid of the grades of
+/// its generators and relations: `values[iy *
 /// xs.len() + ix]` is the dimension at `(xs[ix], ys[iy])`, which is also the
 /// dimension at every `(x, y)` with `xs[ix] <= x < xs[ix + 1]` and `ys[iy] <=
 /// y < ys[iy + 1]`. The module is zero below `xs[0]` or `ys[0]`.
@@ -233,7 +235,7 @@ fn minimize(
     }
 
     let mut renumber = vec![NONE; rows];
-    let mut kept_rows = Vec::new();
+    let mut kept_rows: Vec<(u32, u32)> = Vec::new();
     for r in 0..rows {
         if local[r] == NONE {
             renumber[r] = kept_rows.len() as u32;
@@ -247,6 +249,32 @@ fn minimize(
         flat.extend(col.iter().map(|&r| renumber[r as usize]));
         offsets.push(flat.len() as u32);
     }
+    // Keep the coordinates that a generator or a relation has: the others
+    // are grades of the input at which nothing of the module changes.
+    let compact = |axis: Vec<f64>,
+                   coordinate: fn(&mut (u32, u32)) -> &mut u32,
+                   rows: &mut [(u32, u32)],
+                   cols: &mut [(u32, u32)]| {
+        let mut used = vec![false; axis.len()];
+        for g in rows.iter_mut().chain(cols.iter_mut()) {
+            used[*coordinate(g) as usize] = true;
+        }
+        let mut new_index = vec![0u32; axis.len()];
+        let mut kept = Vec::new();
+        for (i, v) in axis.into_iter().enumerate() {
+            if used[i] {
+                new_index[i] = kept.len() as u32;
+                kept.push(v);
+            }
+        }
+        for g in rows.iter_mut().chain(cols.iter_mut()) {
+            let c = coordinate(g);
+            *c = new_index[*c as usize];
+        }
+        kept
+    };
+    let xs = compact(xs, |g| &mut g.0, &mut kept_rows, &mut kept_grades);
+    let ys = compact(ys, |g| &mut g.1, &mut kept_rows, &mut kept_grades);
     Presentation {
         xs,
         ys,
@@ -333,7 +361,7 @@ impl Presentation {
         }
     }
 
-    /// The Hilbert function on the grid of the input's grades: at each
+    /// The Hilbert function on the grid of the presentation's grades: at each
     /// point, the sum of `xi_0 - xi_1 + xi_2` over the grades below it.
     pub fn hilbert_function(&self) -> HilbertFunction {
         let nx = self.xs.len();

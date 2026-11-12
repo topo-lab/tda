@@ -1,0 +1,89 @@
+//! Timing of the two-parameter engine on a function-Rips bifiltration:
+//! `cargo run --release -p tda-core --example two_parameter_bench -- <points>
+//! [degree] [threshold] [seed]`. Points on a noisy circle in the plane, the
+//! function the distance to the 5th nearest neighbour (a codensity).
+
+use std::time::Instant;
+use tda_core::two_parameter::{function_rips_points, function_rips_presentation_points, Line};
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let n: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(100);
+    let degree: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
+    let threshold: f64 = args
+        .get(3)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(f64::INFINITY);
+    let mut state: u64 = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(1);
+    let mut unit = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state >> 11) as f64 / (1u64 << 53) as f64
+    };
+    let mut points = Vec::with_capacity(2 * n);
+    for i in 0..n {
+        if i % 5 == 0 {
+            points.push(2.4 * unit() - 1.2);
+            points.push(2.4 * unit() - 1.2);
+        } else {
+            let a = std::f64::consts::TAU * unit();
+            let r = 1.0 + 0.1 * (unit() - 0.5);
+            points.push(r * a.cos());
+            points.push(r * a.sin());
+        }
+    }
+    let mut function = Vec::with_capacity(n);
+    for i in 0..n {
+        let mut d: Vec<f64> = (0..n)
+            .map(|j| (points[2 * i] - points[2 * j]).hypot(points[2 * i + 1] - points[2 * j + 1]))
+            .collect();
+        d.sort_by(f64::total_cmp);
+        function.push(d[5.min(n - 1)]);
+    }
+
+    let full = std::env::var("FULL").is_ok();
+    let mut counts = [0usize; 4];
+    let mut build = std::time::Duration::ZERO;
+    let p = if full {
+        let t = Instant::now();
+        let b =
+            function_rips_points(&points, 2, &function, threshold, degree as usize + 1).unwrap();
+        build = t.elapsed();
+        for &d in b.dims() {
+            counts[d as usize] += 1;
+        }
+        let t = Instant::now();
+        let p = b.minimal_presentation(degree).unwrap();
+        (p, t.elapsed())
+    } else {
+        let t = Instant::now();
+        let p =
+            function_rips_presentation_points(&points, 2, &function, threshold, degree).unwrap();
+        (p, t.elapsed())
+    };
+    let (p, present) = p;
+    let t = Instant::now();
+    let betti = p.betti();
+    let h = p.hilbert_function();
+    let invariants = t.elapsed();
+    let t = Instant::now();
+    let mut bars = 0;
+    let slices = 200;
+    for k in 0..slices {
+        let line = Line::from_angle([0.0, 0.0], 1.0 + 88.0 * k as f64 / slices as f64).unwrap();
+        bars += p.slice(&line).len();
+    }
+    let slice = t.elapsed() / slices;
+    println!(
+        "n={n} degree={degree} cells={:?} build={build:.3?} presentation={present:.3?} \
+         gens={} rels={} xi2={} hilbert={}x{} invariants={invariants:.3?} slice={slice:.3?} bars/slice={}",
+        &counts[..degree as usize + 2],
+        p.num_generators(),
+        p.num_relations(),
+        betti.b2.len(),
+        h.xs.len(),
+        h.ys.len(),
+        bars / slices as usize
+    );
+}
