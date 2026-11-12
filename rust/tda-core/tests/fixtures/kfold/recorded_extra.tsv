@@ -1,5 +1,5 @@
 # The C++ k-fold builder's outcomes (test/native/kfold_cover.hpp) on the inputs of
-# test/native/test_kfold.cpp that cpp_builder.tsv does not hold. Written by
+# test/native/test_kfold.cpp that recorded_builder.tsv does not hold. Written by
 # test/native/record_kfold_native_extra.cpp (clang++ -std=c++17 -O1 -ffp-contract=off,
 # linked with rust/tda-core-c's libtda_core_c.a for the triangulation and exact signs)
 # on 2026-10-16 at base commit 9bbbef70; replayed by

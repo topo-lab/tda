@@ -9,7 +9,7 @@ use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d
 #[test]
 fn kfold_evidence() {
     let path = format!(
-        "{}/tests/fixtures/kfold/cpp_builder.tsv",
+        "{}/tests/fixtures/kfold/recorded_builder.tsv",
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(&path).unwrap();

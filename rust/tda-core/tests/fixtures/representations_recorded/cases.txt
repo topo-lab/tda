@@ -1,7 +1,7 @@
 tda-wasm representations fixture, format 1
 # Recorded by test/native/record_representations_fixture.cpp (em++ 4.0.15 -std=c++17 -O2
 # -ffp-contract=off, musl exp and pow) from test/native/representations_reference.hpp, on
-# 2026-10-16 at tda-wasm 9bbbef70; checked by rust/tda-core/tests/representations_cpp_oracle.rs.
+# 2026-10-16 at tda-wasm 9bbbef70; checked by rust/tda-core/tests/representations_recorded.rs.
 # L|I case input-digest values nans output-digest
 cases 4000 seed 0x7e9a11
 L 0 dc5f574d136f199c 344 0 cdc4beaf7801548e

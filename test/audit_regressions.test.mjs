@@ -2,7 +2,7 @@
  * Wrapper regressions: refused input carries the engine's error class and
  * message; coefficient fields must be prime integers; coordinates and weights
  * must be finite. The k-fold cover is checked on the bundled sphere at every k
- * against counts in rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv.
+ * against counts in rust/tda-core/tests/fixtures/kfold/recorded_builder.tsv.
  * The npm tarball must ship the licence files named by its notices.
  */
 

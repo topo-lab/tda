@@ -4,7 +4,7 @@
  * Written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026,
  * doi:10.3934/math.2026034. Pair births are analytic; this file only checks
  * the TypeScript functions + WASM export. Independent oracles are in
- * rust/tda-core/tests/wing_oracles_from_native.rs.
+ * rust/tda-core/tests/wing_oracles.rs.
  *
  * Eq. 4.3 closed form used here (PDF's "α" is θ):
  *   ε = r sin(φ/2) / (q sin(φ/2) + sin(θ + φ/2))

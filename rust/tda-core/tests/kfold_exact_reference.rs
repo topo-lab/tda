@@ -1570,7 +1570,7 @@ fn rounded_centring_is_not_the_mosaic() {
 /// with the rational definition, rather than comparing tie diagonals.
 #[test]
 fn rerecorded_integer_clouds_are_the_exact_mosaic() {
-    let text = include_str!("fixtures/kfold/cpp_builder.tsv");
+    let text = include_str!("fixtures/kfold/recorded_builder.tsv");
     for cloud in [29usize, 46] {
         let line = text
             .lines()
@@ -1723,8 +1723,8 @@ fn audit_restored_fixture_radii(only_regression: bool) {
         vec![std::fs::read_to_string(path).unwrap()]
     } else {
         vec![
-            include_str!("fixtures/kfold/cpp_builder.tsv").to_string(),
-            include_str!("fixtures/kfold/cpp_native_extra.tsv").to_string(),
+            include_str!("fixtures/kfold/recorded_builder.tsv").to_string(),
+            include_str!("fixtures/kfold/recorded_extra.tsv").to_string(),
         ]
     };
     for text in texts {

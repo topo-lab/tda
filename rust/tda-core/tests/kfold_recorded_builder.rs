@@ -1,4 +1,4 @@
-//! K-fold cover checks against `fixtures/kfold/cpp_builder.tsv`. The fixture
+//! K-fold cover checks against `fixtures/kfold/recorded_builder.tsv`. The fixture
 //! holds inputs as IEEE bits and, per build, either the refusal's class and
 //! text or the number of simplices and an FNV-1a 64 digest of the whole
 //! result: mosaic labels, offsets, vertex ids, every value's bits (-0 included)
@@ -132,7 +132,7 @@ fn hex(s: &str) -> u64 {
 #[test]
 fn the_rust_builder_returns_what_the_cpp_builder_returned() {
     let path = format!(
-        "{}/tests/fixtures/kfold/cpp_builder.tsv",
+        "{}/tests/fixtures/kfold/recorded_builder.tsv",
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -231,7 +231,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned() {
 #[ignore = "re-record helper: prints the build lines"]
 fn print_build_lines() {
     let path = format!(
-        "{}/tests/fixtures/kfold/cpp_builder.tsv",
+        "{}/tests/fixtures/kfold/recorded_builder.tsv",
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(&path).unwrap();

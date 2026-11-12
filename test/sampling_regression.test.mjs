@@ -7,7 +7,7 @@
  * determinism and validates the output structure through the WASM wrapper.
  *
  * rust/tda-core/tests/geometry_witness_properties.rs and
- * geometry_witness_cpp.rs cover numerical correctness; this `.mjs` file covers the
+ * geometry_witness_recorded.rs cover numerical correctness; this `.mjs` file covers the
  * WASM integration layer.
  */
 

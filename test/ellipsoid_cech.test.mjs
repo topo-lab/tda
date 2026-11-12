@@ -2,7 +2,7 @@
  * Ellipsoidal Čech complex (arXiv:2606.01548) through the public API.
  *
  * The numerical correctness of the builder is pinned in
- * rust/tda-core/tests/ellipsoid_cech_cpp_properties.rs, including the
+ * rust/tda-core/tests/ellipsoid_cech_properties.rs, including the
  * paper's published Section 2.4 number. What this suite covers is the WASM boundary: the nerve
  * contract against the flag complex it must be a subcomplex of, the reduction
  * to the Euclidean Čech complex in the isotropic limit, the filtration

@@ -2684,7 +2684,7 @@ Arithmetic is double precision, so near-degenerate input carries rounding; exact
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
 Alpha, Čech, sampling and witness are pinned to fixtures generated from the
 old CGAL-backed binary (`rust/tda-core/tests/fixtures/alpha_native/cgal_alpha.tsv`,
-`cech_dcech/cpp_oracle.txt`, `geometry_witness/witness_cgal.txt`). The two ellipsoid complexes have
+`cech_dcech/recorded.txt`, `geometry_witness/witness_cgal.txt`). The two ellipsoid complexes have
 no CGAL-backed predecessor to record: their birth radii come out of iterative
 solvers, so bit-exact pinning across compilers is neither achievable nor
 meaningful, and they are gated instead on independent verifiers plus
@@ -2694,8 +2694,8 @@ sign-change verifier plus agreement with two external implementations
 independent primal verifier applied to every simplex of a real complex, the
 source paper's own printed Section 2.4 number, and the isotropic reduction to
 the Čech complex. The wing complex and the box filtration have no such oracle; they are pinned to independent
-oracles in `rust/tda-core/tests/wing_oracles_from_native.rs` and
-`rust/tda-core/tests/box_oracles_from_native.rs`.
+oracles in `rust/tda-core/tests/wing_oracles.rs` and
+`rust/tda-core/tests/box_oracles.rs`.
 The box filtration's oracles are an arrangement-vertex enumeration of its
 growth objective and an all-subset nerve simulator that never uses the Helly
 shortcut.

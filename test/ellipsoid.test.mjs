@@ -2,8 +2,8 @@
  * Rips-type ellipsoid complex (arXiv:2408.11450) through the public API.
  *
  * The numerical correctness of the builder is pinned in
- * rust/tda-core/tests/ellipsoid_cpp_properties.rs and
- * ellipsoid_pair_cpp_oracle.rs. What this suite covers is the WASM
+ * rust/tda-core/tests/ellipsoid_properties.rs and
+ * ellipsoid_pair_recorded.rs. What this suite covers is the WASM
  * boundary: the flag-expansion contract, the filtration convention, the axes
  * marshalling, the renderer metadata (`ellipsoids`), and argument validation.
  *

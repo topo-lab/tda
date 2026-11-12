@@ -1,5 +1,5 @@
-//! Additional k-fold cover checks beyond `fixtures/kfold/cpp_builder.tsv`
-//! (`kfold_cpp_builder.rs`). `fixtures/kfold/cpp_native_extra.tsv` uses the
+//! Additional k-fold cover checks beyond `fixtures/kfold/recorded_builder.tsv`
+//! (`kfold_recorded_builder.rs`). `fixtures/kfold/recorded_extra.tsv` uses the
 //! same format and holds ten clouds as IEEE bits (the equatorial tie cloud of
 //! `kfold_exact_side_test_fires_inside_a_mosaic`, built with `std::cos` and
 //! `std::sin` and therefore never regenerated here; the clouds of
@@ -12,7 +12,7 @@
 //! and recorded outcomes on 25 builds of them. The tests here:
 //!
 //! * replay the 25 builds bit for bit (every mosaic label, simplex, value bit
-//!   and diagnostic, through the digest of `kfold_cpp_builder.rs`);
+//!   and diagnostic, through the digest of `kfold_recorded_builder.rs`);
 //! * run properties on the same clouds against
 //!   the Rust builder, the Rust weighted alpha complex, the Rust regular
 //!   triangulation and the Rust exact signs: k = 1 is the alpha complex
@@ -112,7 +112,7 @@ struct Fixture {
 
 fn fixture() -> Fixture {
     let path = format!(
-        "{}/tests/fixtures/kfold/cpp_native_extra.tsv",
+        "{}/tests/fixtures/kfold/recorded_extra.tsv",
         env!("CARGO_MANIFEST_DIR")
     );
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -270,7 +270,7 @@ fn the_rust_builder_returns_what_the_cpp_builder_returned_on_the_extra_inputs() 
     }
     assert!(differ.is_empty(), "{differ:#?}");
     let text = std::fs::read_to_string(format!(
-        "{}/tests/fixtures/kfold/cpp_native_extra.tsv",
+        "{}/tests/fixtures/kfold/recorded_extra.tsv",
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap();

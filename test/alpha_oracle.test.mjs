@@ -12,7 +12,7 @@
  * Checks and their coverage: oracle
  * = this file's recorded digests (alphaComplex, materialize(),
  * alphaPersistence with and without the complex, the raw exports) native  =
- * rust/tda-core/tests/alpha_native_cpp.rs and alpha_native_gudhi.rs (fixtures
+ * rust/tda-core/tests/alpha_native_recorded.rs and alpha_native_gudhi.rs (fixtures
  * recorded from reference builds and GUDHI) live    = this file, alphaPersistence against
  * persistence() of alphaComplex() on the same input in the same build
  *

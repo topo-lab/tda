@@ -1,6 +1,6 @@
 //! Unit tests of the alpha module: properties from the definitions and the
 //! pieces the differential cannot isolate. Fixture comparisons are in
-//! `tests/alpha_dcech_fixtures.rs` and `tests/alpha_native_cpp.rs`.
+//! `tests/alpha_dcech_fixtures.rs` and `tests/alpha_native_recorded.rs`.
 
 use super::delaunay_cech::delaunay_cech_filtration;
 use super::faces::{faces_from_cells, Cells};

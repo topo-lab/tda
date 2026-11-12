@@ -1,5 +1,5 @@
 //! Weighted alpha and Delaunay–Čech builders against
-//! `fixtures/alpha_dcech/cpp_oracle.tsv`. This file regenerates the same
+//! `fixtures/alpha_dcech/recorded.tsv`. This file regenerates the same
 //! seeded inputs (integer arithmetic and + - * /, floor and ldexp on doubles
 //! only, one draw per statement, so every platform gets the same bits) and
 //! requires, per case:
@@ -614,7 +614,7 @@ fn outcome(r: Result<(Bulk, usize, usize), Error>, case: usize) -> String {
 }
 
 fn oracle() -> HashMap<(String, usize), (usize, String, String)> {
-    let text = include_str!("fixtures/alpha_dcech/cpp_oracle.tsv");
+    let text = include_str!("fixtures/alpha_dcech/recorded.tsv");
     let mut out = HashMap::new();
     for l in text.lines().filter(|l| !l.starts_with('#')) {
         let mut it = l.splitn(5, ' ');
@@ -687,7 +687,7 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
     }
     assert_eq!(cases, 1700);
     assert_eq!(fixed, 9);
-    let text = include_str!("fixtures/alpha_dcech/cpp_oracle.tsv");
+    let text = include_str!("fixtures/alpha_dcech/recorded.tsv");
     assert_eq!(
         text.lines()
             .filter(|l| l.starts_with("# before alpha "))
@@ -881,7 +881,7 @@ fn delaunay_cech_is_the_cpp_builders_output_on_the_recorded_corpus() {
     }
     assert_eq!(cases, 1650);
     assert_eq!(fixed, 8);
-    let text = include_str!("fixtures/alpha_dcech/cpp_oracle.tsv");
+    let text = include_str!("fixtures/alpha_dcech/recorded.tsv");
     assert_eq!(
         text.lines()
             .filter(|l| l.starts_with("# before dcech "))

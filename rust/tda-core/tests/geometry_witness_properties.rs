@@ -11,7 +11,7 @@
 //!   (grids, repeated and identical points, dimensions 1 to 5, starts other
 //!   than 0, clamping) and the nearest-landmark table is sorted and complete;
 //! * witness complex (11 property tests; the CGAL-backed build's 20
-//!   complexes are checked in `geometry_witness_cpp.rs`): monotone filtration and closure under faces
+//!   complexes are checked in `geometry_witness_recorded.rs`): monotone filtration and closure under faces
 //!   on those 20 inputs, the dimension cap, vertex ids, determinism,
 //!   relaxation 0 and growth, the landmark clamp, refusals and the
 //!   one-landmark complex.

@@ -1,5 +1,5 @@
 //! The enclosing ball, power sphere, full Čech complex and Delaunay–Čech
-//! filtration against `fixtures/cech_dcech/cpp_oracle.txt`. Doubles are IEEE
+//! filtration against `fixtures/cech_dcech/recorded.txt`. Doubles are IEEE
 //! bits in hex; CGAL values are compared within 1e-9 relative.
 //!
 //! Full Čech values in dimensions 1 to 4 and Delaunay–Čech values are
@@ -33,7 +33,7 @@ use tda_core::geometry::sampling::{choose_n_farthest_points, nearest_landmark_ta
 use tda_core::triangulation::{regular_triangulation_3d, Options3};
 use tda_core::Error;
 
-const FIXTURE: &str = include_str!("fixtures/cech_dcech/cpp_oracle.txt");
+const FIXTURE: &str = include_str!("fixtures/cech_dcech/recorded.txt");
 
 // ---- reading the fixture ----------------------------------------------------------
 
@@ -1621,7 +1621,7 @@ fn against_exact(p: &[f64], dim: usize, m: &SimplexMap) -> (usize, usize, u64) {
 /// from `CECH_RERECORD_OLD` (`name key hex` per simplex). Prints the
 /// comparison of the old and new values with the exact radii.
 #[test]
-#[ignore = "re-records tests/fixtures/cech_dcech/cpp_oracle.txt (report 35)"]
+#[ignore = "re-records tests/fixtures/cech_dcech/recorded.txt (report 35)"]
 fn rerecord_for_the_accuracy_contract() {
     let out_path = std::env::var("CECH_RERECORD_OUT").expect("CECH_RERECORD_OUT");
     let old_path = std::env::var("CECH_RERECORD_OLD").expect("CECH_RERECORD_OLD");

@@ -162,8 +162,8 @@ on them, an edge at (1/2 + 2^-56) 2^-1074 (an external review), and no NaN on
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
 subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
 clouds with GUDHI's exact alpha complex.
-`alpha_dcech_fixtures.rs`, `alpha_native_cpp.rs`, `alpha_native_gudhi.rs`,
-`spheres_native.rs` and `geometry_witness_cpp.rs` check every recorded input
+`alpha_dcech_fixtures.rs`, `alpha_native_recorded.rs`, `alpha_native_gudhi.rs`,
+`spheres_native.rs` and `geometry_witness_recorded.rs` check every recorded input
 against the reference, and `kfold_exact_reference.rs` the k-fold values.
 Measured worst errors against the correctly rounded exact value: 37 ulps
 (5.3e-15) on 10,000 uniform points, 55 ulps (7.4e-15) on 100,000, 59 ulps
@@ -246,7 +246,7 @@ clouds scaled by 2^-1070 to 2^1020 in 2 to 4 dimensions, coordinates up to
 simplices with some allowed value at most it), and the diagram within 2^-44
 in the bottleneck distance of the logarithms of the values where the pairs
 differ from those of the exact values' nearest doubles (the stability
-theorem's guarantee). `cech_dcech_cpp_oracle.rs` (every recorded full Čech
+theorem's guarantee). `cech_dcech_recorded.rs` (every recorded full Čech
 and Delaunay–Čech value, 171,319) and `alpha_dcech_fixtures.rs`
 (1,650 Delaunay–Čech cases) check against the reference live.
 `typical_values_are_within_an_ulp_or_so` requires, on uniform clouds in 1D
@@ -255,7 +255,7 @@ to 4D and noisy tori in 3D and 4D through both builders, a median of at most
 `the_readme_circle_dies_at_one` the README's circle example. Measured: at
 most 2 ulps over the corpus and its larger clouds, at most 1 ulp on the
 1,919,522 Delaunay–Čech values of the benchmark inputs of
-`cpp_alpha_native.tsv` (90% of them the nearest double itself; the C++
+`recorded_alpha_native.tsv` (90% of them the nearest double itself; the C++
 values at most 4 ulps); the pairs equal those of the exact values' nearest
 doubles on every corpus cloud but one (the 0.1-spaced 3^3 lattice, full
 Čech, where exact radii are closer than an ulp; its diagram is within the

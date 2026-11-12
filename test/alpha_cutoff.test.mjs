@@ -12,7 +12,7 @@
  * The exhaustive correctness proof (bounded output is exactly the unbounded
  * output filtered by value, set equality on (vertices, filtration), on both
  * the CGAL-oracle fixture and this same sphere cloud) is
- * rust/tda-core/tests/alpha_native_cpp.rs. These tests cover the JS surface: validation wording and the
+ * rust/tda-core/tests/alpha_native_recorded.rs. These tests cover the JS surface: validation wording and the
  * persistence-preserving behaviour of the cutoff.
  */
 

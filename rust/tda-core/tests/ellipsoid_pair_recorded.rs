@@ -1,5 +1,5 @@
 //! `finalize_ellipsoid` and `pair_birth` against
-//! `fixtures/ellipsoid/cpp_pairs.txt`: 480 pairs of prescribed ellipsoids
+//! `fixtures/ellipsoid/recorded_pairs.txt`: 480 pairs of prescribed ellipsoids
 //! (centres, rotations, semi-axis profiles) in the differential's six
 //! categories: generic ratios, ratios up to 1e9, minor axes down to 1e-7,
 //! identical shapes and frames, centres 1e-8 to 1e-15 apart or coincident,
@@ -33,8 +33,8 @@ fn make(dim: usize, v: &[f64]) -> Result<Ellipsoid, String> {
 
 #[test]
 fn the_pair_solver_reproduces_the_recorded_cpp_pairs() {
-    let path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ellipsoid/cpp_pairs.txt");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/ellipsoid/recorded_pairs.txt");
     let text = fs::read_to_string(&path).unwrap();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     assert_eq!(lines.next(), Some(FORMAT));

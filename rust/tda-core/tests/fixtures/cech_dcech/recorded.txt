@@ -3,7 +3,7 @@
 # spheres.hpp, delaunay_cech.hpp (on the Rust triangulation via regular_triangulation.hpp),
 # and the CGAL-backed values of test/native/cech_fixture.hpp (gen_cech_fixture.mjs);
 # clang++ -std=c++17 -O1 -ffp-contract=off, Apple arm64. Doubles are IEEE-754 bits in hex.
-# Read by rust/tda-core/tests/cech_dcech_cpp_oracle.rs. Never edit; re-record deliberately.
+# Read by rust/tda-core/tests/cech_dcech_recorded.rs. Never edit; re-record deliberately.
 meb regular_tetrahedron 3
 p 3ff0000000000000 3ff0000000000000 3ff0000000000000 3ff0000000000000 bff0000000000000 bff0000000000000 bff0000000000000 3ff0000000000000 bff0000000000000 bff0000000000000 bff0000000000000 3ff0000000000000
 ball 3ca0000000000000 3ca0000000000000 0000000000000000 4008000000000000
