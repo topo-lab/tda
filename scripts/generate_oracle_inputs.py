@@ -6,7 +6,7 @@ Every input is produced here, from a seeded pseudo-random generator
 construction written in this file. No input is copied from another project's
 tests, examples or data. Expected outputs are numbers recorded from external
 tools run on those inputs (development-time oracles, installed outside the
-checkout, never linked or shipped) or from an independent reference written
+checkout) or from an independent reference written
 here (a plain F2 column reduction, a brute-force search):
 
   suite          tools

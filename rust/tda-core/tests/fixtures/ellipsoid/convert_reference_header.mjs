@@ -1,16 +1,10 @@
-// Converts archive/cpp:test/native/ellipsoid_fixture.hpp (written by
-// gen_ellipsoid_fixture.py, in test/native until 2026-10-16 and beside this
-// file since, from the paper's reference implementation, Oracle A, and
-// t-uda/ellphi 0.1.2, Oracle C) into reference_oracles.txt beside this file,
-// so that the data outlives the C++ test that read it
-// (archive/cpp:test/native/test_ellipsoid.cpp; on branch archive/cpp since
-// 2026-10-16). The number texts are copied verbatim, not reparsed.
+// Converts an ellipsoid reference header into reference_oracles.txt beside
+// this file. The header contains the paper's reference implementation
+// (Oracle A) and t-uda/ellphi 0.1.2 (Oracle C) results, written by
+// gen_ellipsoid_fixture.py. Number texts are copied verbatim, not reparsed.
 //
 //   node rust/tda-core/tests/fixtures/ellipsoid/convert_reference_header.mjs
-//   <archive/cpp:test/native/ellipsoid_fixture.hpp>
-//
-// Run once on 2026-10-16 at 9bbbef70; the header is not on main any more, so
-// this script is kept for provenance (run it on a checkout of archive/cpp).
+//   <reference-header.hpp>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

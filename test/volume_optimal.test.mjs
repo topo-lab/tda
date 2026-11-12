@@ -444,10 +444,10 @@ describe('the merge tree reports the diagram, not every merge', () => {
 });
 
 // Results with equal (birth, death) keep the merge tree's creation order (a
-// stable sort since 2026-10-15): the filtration is walked from its end, so the
+// stable sort): the filtration is walked from its end, so the
 // triangle whose birth edge is last in the filtration order comes first. 80
 // copies of one triangle cavity, every fifth born at 1.5 and the rest at 2,
-// all dying at 3; std::sort (introsort above ~30 elements) gave another order.
+// all dying at 3.
 describe('volumeOptimalCycles: order of equal pairs', () => {
   const copies = 80;
   const simplices = [];

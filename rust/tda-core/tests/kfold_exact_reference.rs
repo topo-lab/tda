@@ -15,7 +15,7 @@
 //! Balls", SoCG 2018; the builder cites it and its successor arXiv:2011.03617).
 //! For k = 1 this is the Delaunay mosaic with the smallest empty sphere.
 //!
-//! Nothing below reads the builder's code; everything is exact integer
+//! The reference uses exact integer
 //! arithmetic (`i128`, every operation checked) on the input scaled to
 //! integers by a power of two.
 //!
@@ -58,9 +58,6 @@
 //! triangulations that agree on shared facets; the complex is closed, pure
 //! and of Euler characteristic 1. Every value is compared with the correctly
 //! rounded `R_k`; the allowed distance in ulps is stated per case below.
-//! (Until 2026-10-16 the disjointness and face-to-face checks were missing,
-//! so overlapping tetrahedra with compensating holes passed:
-//! `overlapping_tetrahedra_are_rejected`.)
 
 mod exact_reference;
 
@@ -1042,9 +1039,7 @@ fn describe(name: &str, k: usize, o: &Outcome) -> String {
 /// The build is the definition's mosaic (see the module documentation) and
 /// every value is the double nearest to `R_k`, except the values listed as
 /// `(num, den, ulps)`: `R_k = num/den` in the input's units, and the builder's
-/// value is at most `ulps` ulps from the nearest double (the radii are
-/// computed in double by the power sphere's elimination; the listed values
-/// are those it does not round correctly, measured on 2026-10-16).
+/// value is at most `ulps` ulps from the nearest double.
 fn assert_exact(name: &str, coords: &[f64], k: usize, listed: &[(u128, u128, u64)]) -> Outcome {
     let o = compare(coords, k);
     assert!(o.refused.is_none(), "{}", describe(name, k, &o));
@@ -1163,10 +1158,8 @@ fn a_circle_with_apexes_at_k_2_is_the_definitions_mosaic() {
     );
 }
 
-/// The smallest inputs found (by deleting points while the comparison still
-/// failed) on which the level sweep, before 2026-10-16, returned a complex
-/// that is not the order-2 mosaic. Each is now refused (exactly cospherical
-/// within the depth that matters) or answered by the exact enumeration.
+/// Small inputs that are refused (exactly cospherical within the depth that
+/// matters) or answered by the exact enumeration.
 const FIVE_COSPHERICAL: [[i32; 3]; 5] = [[2, 1, 2], [0, 2, 0], [2, 0, 0], [0, 2, 1], [1, 0, 0]];
 const COLLINEAR_TRIPLE: [[i32; 3]; 5] = [[3, 1, 3], [1, 1, 1], [1, 2, 3], [3, 0, 0], [2, 1, 2]];
 const NON_VERTEX: [[i32; 3]; 6] = [
@@ -1206,11 +1199,8 @@ fn five_cospherical_points_at_k_2() {
     );
 }
 
-/// A collinear triple: the sweep's order-2 complex had two tetrahedra of zero
-/// volume and eight simplices spanning no cell. From 2026-10-16 the exact
-/// enumeration answered (no five of the points are cospherical) with the
-/// definition's mosaic; since 2026-10-17 (exact lifted heights, report 34)
-/// the level sweep's own triangulations give it.
+/// A collinear triple: the level sweep's triangulations give the definition's
+/// order-2 mosaic.
 #[test]
 fn a_collinear_triple_at_k_2() {
     let o = assert_exact(
@@ -1222,13 +1212,8 @@ fn a_collinear_triple_at_k_2() {
     assert!(!o.exact_fallback);
 }
 
-/// The sweep's order-2 complex had a vertex {0,3}, no 2-subset with a
-/// 3-dimensional order-2 Voronoi domain, and Euler characteristic 2: a
-/// spurious 2-cycle that never dies. Now refused (five cospherical points):
-/// from 2026-10-16 by the sweep's check of neighbouring cells (point 5 on
-/// the sphere through points {0,2,3,4}); since 2026-10-17 (exact lifted
-/// heights, report 34) the level-2 triangulation itself finds the order-2
-/// site {0,3} redundant first, and the exact signs meet the zero.
+/// Five cospherical points: the level-2 triangulation finds the order-2 site
+/// {0,3} redundant and the exact signs meet the zero, so the cloud is refused.
 #[test]
 fn a_non_vertex_at_k_2() {
     let m = refused("non-vertex", &points(&NON_VERTEX), 2);
@@ -1240,11 +1225,8 @@ fn a_non_vertex_at_k_2() {
     );
 }
 
-/// Four coplanar points: the sweep's order-2 complex had a tetrahedron of
-/// zero volume and four simplices spanning no cell. From 2026-10-16 the
-/// exact enumeration answered with the definition's mosaic; since
-/// 2026-10-17 (exact lifted heights, report 34) the level sweep's own
-/// triangulations give it.
+/// Four coplanar points: the level sweep's triangulations give the
+/// definition's order-2 mosaic.
 #[test]
 fn four_coplanar_points_at_k_2() {
     let o = assert_exact(
@@ -1327,11 +1309,7 @@ fn lattice_subsets_are_refused_or_the_definitions_mosaic() {
 
 /// The largest distance allowed between a value and the double nearest to
 /// its `R_k` on the corpus: the power sphere's accuracy contract (relative
-/// `2^-44`, at most 512 ulps; report 33). Measured on 2026-10-16, before
-/// that contract: 33,010 ulps (relative 4.8e-12), the edge [4, 14] of `8^3
-/// subset 32 seed 15` at k = 1, valued 98.7500000004691 where `R_1 = 395/4`
-/// (the Gram-system elimination of the power sphere lost digits on thin
-/// tetrahedra).
+/// `2^-44`, at most 512 ulps).
 const CORPUS_MAX_ULPS: u64 = 512;
 
 /// `R_k` of every simplex of `built` in the input's units (`None` when the
@@ -1363,8 +1341,7 @@ fn reference_radii(cloud: &Cloud, k: usize, built: &KFoldCover) -> Vec<Option<Fr
 /// The cases of the k = 1 and k = 2 tests scaled by `2^-t` so that their
 /// values fall in the subnormal range (or round to 0): the same mosaic, and
 /// every value whose unit-scale value is the nearest double of `R_k` is the
-/// nearest double of `R_k 2^-2t` (rounded once; report 33 and an external review
-/// of c757fd1a, where the builder rounded twice).
+/// nearest double of `R_k 2^-2t` (rounded once).
 #[test]
 #[allow(clippy::needless_range_loop)]
 fn scaled_into_the_subnormal_range_values_are_the_nearest_doubles() {
@@ -1466,8 +1443,7 @@ fn print_k1_tables() {
 /// characteristic 1, six volumes 1 summing to the cube's 6, and every simplex
 /// lies in the cube's cell; but 1257 and 1347 share their centroid, which is
 /// inside both. The reference must reject it at k = 1 and, labelling corner i
-/// with its complementary 7-subset, at k = 7 (found by an adversarial review,
-/// 2026-10-16).
+/// with its complementary 7-subset, at k = 7.
 fn malformed_cube(k: usize) -> KFoldCover {
     let tets: [[i32; 4]; 6] = [
         [1, 2, 5, 7],
@@ -1527,11 +1503,8 @@ fn overlapping_tetrahedra_are_rejected() {
     }
 }
 
-/// Issue #77 (report 34): rounded centring silently changed the order-k
-/// mosaic of these 18 integer points. On 5cbd4c5e: at k=3, 12 out-of-cell
-/// and 4 flat simplices; at k=4, 5 extra vertices, 190 out-of-cell and 48
-/// flat simplices, and a radius 2.25 instead of 2.43. Exact translation and
-/// exact subset lifts (report 36) must give the input's mosaic and radii.
+/// Exact translation and exact subset lifts must give the mosaic and radii
+/// of these 18 integer points.
 #[test]
 fn rounded_centring_is_not_the_mosaic() {
     let rows: [[i32; 3]; 18] = [
@@ -1592,7 +1565,7 @@ fn rounded_centring_is_not_the_mosaic() {
     }
 }
 
-/// Report 36 re-records: exact enumeration chooses another triangulation
+/// Exact enumeration chooses another triangulation
 /// on these degenerate k=1 clouds. Check the whole mosaic and each radius
 /// with the rational definition, rather than comparing tie diagonals.
 #[test]

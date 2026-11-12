@@ -36,28 +36,16 @@ The mathematics is from
 - **[DH]** T. K. Dey, T. Hou, *Fast Computation of Zigzag Persistence*, ESA
   2022, [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
 
-No implementation of these papers was installed or run, and none of their
-source was read, while the engine was written: of commutazzio, only the
-README and LICENSE were read, for licence facts. Its licence statements disagree
-(`setup.py` and the MIT notice at the head of `LICENSE` say MIT; the README
-and the GPL-3.0 text in the rest of `LICENSE` say GPL-3.0); RuCPD is GPL-3;
-both depend on FZZ, which is academic-use only. No code from them is
-included, and none is a dependency. The zigzag conversion is ported from
-`archive/cpp:test/native/zigzag_fast.hpp` (from 2026-10-11 archive/cpp:test/native/zigzag_fast.hpp,
-the oracle of the main module's Rust port; on the branch `archive/cpp`
-since 2026-10-16), which was written from [DH] after reading
-Dionysus 2's `zigzag-cone.h` (BSD-3) as prior art. The oracles are our own
-(see *Validation*). commutazzio's CL(4) decomposition was compared with the
-engine's afterwards, as a black box and with fzzpy and FZZ not installed
-(see *Comparison with commutazzio*).
+The zigzag conversion follows [DH]; its read-back follows the value
+convention of Dionysus 2's `zigzag-cone.h` (BSD-3). The tests are described
+in *Validation*. A comparison of the CL(4) decomposition with commutazzio
+is in *Comparison with commutazzio*.
 
 The two Rust zigzag ports remain separate. This crate's
 `tda-ladder/src/zigzag.rs` carries oriented boundaries over GF(p), constructs
 subcomplex tours and reduces the requested homology dimension. The main
 module's `rust/tda-core/src/zigzag.rs` accepts arbitrary cell ids and explicit
-Z/2 boundaries, preserves the C++ input checks and error texts, and reduces
-every dimension in one cone. Sharing that code would change the ladder's
-input and reduction paths; this migration leaves its algorithms unchanged.
+Z/2 boundaries and reduces every dimension in one cone.
 
 ## Input: a ladder filtration
 
@@ -107,14 +95,10 @@ the Explorer records. Interval ends are **inclusive** inside the engine;
 ## How it is computed
 
 **Zigzag persistence over GF(p)** (`zigzag.rs`). The FastZigzag conversion of
-[DH] §3, ported from this package's own C++ engine (`archive/cpp:test/native/zigzag_fast.hpp`
-until 2026-10-11, then archive/cpp:test/native/zigzag_fast.hpp, on the branch
-`archive/cpp` since 2026-10-16; Z/2) to
-Rust and extended to GF(p): every insertion creates a *copy* (non-repetitive
+[DH] §3, extended to GF(p): every insertion creates a *copy* (non-repetitive
 form), the copies are listed by birth and their cones `w·c` by decreasing
 death, with signed cone boundaries `∂(w·v) = v − w`, `∂(w·c) = c − w·∂c`.
-Pairs are read back by [DH] Props 15 and 19 (the rule documented in the C++
-header). The pairs are found by reducing the anti-transposed coboundary
+Pairs are read back by [DH] Props 15 and 19. The pairs are found by reducing the anti-transposed coboundary
 matrix — persistent cohomology with clearing — which yields the same pairs as
 homology (de Silva, Morozov, Vejdemo-Johansson 2011) with 16–27× fewer column
 additions on the Rips ladders measured; GF(2) has a coefficient-free path. For `H_q` only cells of

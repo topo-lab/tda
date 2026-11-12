@@ -1,7 +1,7 @@
 //! Representatives of Rips persistence (cycles and cocycles), checked against
 //! the explicit complex on random small inputs.
 //!
-//! Failure list, written before `rips::representatives`:
+//! Checks:
 //!  1. the pairs differing from `rips_from_points` (collapsed or not) ........ pairs
 //!  2. a finite pair of a requested dimension without a representative or
 //!     with two; an essential pair without a cocycle; a representative of a

@@ -46,19 +46,16 @@ the builder raises the coface to its faces' values (a face is never lowered).
 A raised value is within a few ulps of the exact smallest-enclosing-ball radius
 (at most 7 ulps measured over the symmetric corpus of
 `test/monotone_filtration.test.mjs`; only the full Čech builder needs the
-raise), and since 2026-10-17 within the Čech family's accuracy contract in
+raise), and within the Čech family's accuracy contract in
 dimension 1 to 4 (section "Čech and Delaunay–Čech filtration values"). A
 consumer gets exact values whenever the geometry decides them: a simplex
 whose minimal ball is a face's ball takes that face's value bit for bit
 (`rust/tda-core/src/geometry/cech.rs`, the value rule; the containment test
-that decides it is exact since 2026-10-17).
+that decides it is exact).
 
 ## Alpha and k-fold filtration values
 
-K-fold finite radii are never clipped to the historical bounding-box threshold.
-
-
-Since 2026-10-17 every filtration value of the alpha complex (weighted or not, every
+Every filtration value of the alpha complex (weighted or not, every
 affine rank) and of the k-fold cover is:
 
 - within 2^-44 relatively (at most 512 ulps) of the exact value the
@@ -136,7 +133,7 @@ that was always on before the exact triangulation, not its values (another frame
 Tests: `rust/tda-core/tests/alpha_flat_tolerance.rs` (the complex is the
 exact complex of the projected rows, regular in exact arithmetic).
 
-K-fold combinatorics (2026-10-17). A translation is
+K-fold combinatorics. A translation is
 used only if every coordinate difference is exact; otherwise the builder
 uses a coarser exact translation or the uncentred input. Each order-j site
 is represented by `(sum p, j sum |p|^2)` in the lifted space, an exact
@@ -175,7 +172,7 @@ the persistence pairs equal those of the exact values on every corpus input.
 
 ## Čech and Delaunay–Čech filtration values
 
-Since 2026-10-17 every value of the full Čech complex (`cechComplex`, and
+Every value of the full Čech complex (`cechComplex`, and
 `cechPersistence` above dimension 3) for points in dimension 1 to 4, and of
 the Delaunay–Čech complex (`delaunayCechComplex`, and `cechPersistence` in
 dimension 1 to 3), is, for the radius `r` of the smallest ball enclosing the
@@ -262,23 +259,14 @@ most 2 ulps over the corpus and its larger clouds, at most 1 ulp on the
 values at most 4 ulps); the pairs equal those of the exact values' nearest
 doubles on every corpus cloud but one (the 0.1-spaced 3^3 lattice, full
 Čech, where exact radii are closer than an ulp; its diagram is within the
-bound). Until 2026-10-17 the
-same corpus had values outside the bound on 30 of 83 complexes: radii of 0
-or `+Infinity` once `|a - b|^2` left the double range (from about 2^-511 or
-2^511 in the differences: the full Čech complex then kept every simplex or
-none but the vertices), acute needle triangles 8,192 ulps off (the
-elimination dropped a point at a relative pivot of 1e-12), a tetrahedron at
-1e12 off by 1.5e-8 (the containment slack); and the order or the pairs
-differed from the exact ones on lattices (an integer 2^4 lattice in 4D, a
-0.1-spaced 3^3 lattice) and near-cospherical points.
+bound).
 
 ## Persistence and pair identity
 
 The module's `getPersistentPairs` binding (internal, not part of the public
 API; the pair-identity tests call it) returns the actual birth/death
 simplices of the pairing of the documented index filtration (value, dimension, lexicographic on the increasing vertex lists; dimension 0 by
-the elder rule), computed by this package's reducer since 2026-10-05 (GUDHI's
-cohomology reduction before). A death with infinite filtration has no death
+the elder rule), computed by this package's reducer. A death with infinite filtration has no death
 simplex. Returned vertices are sorted. Pairing can depend on the simplex
 ordering when filtrations tie; it does not identify a unique representative
 cycle. The test corpus compares dimensions and lifetimes against
@@ -294,7 +282,7 @@ carries the quantity its values measure as `scale`. Alpha uses squared radii
 (`'squaredRadius'`); Rips uses edge length (`'edgeLength'`); Čech and
 Delaunay–Čech use the radius (`'radius'`); the Rips-type ellipsoid complex uses
 twice the touch radius (`'edgeLength'`), the ellipsoidal Čech complex the
-intersection radius itself (`'radius'`; twice it until 0.3.0).
+intersection radius itself (`'radius'`).
 The zigzag engine uses F2; 2D cubical persistence (T and V) does not depend
 on the field. Every function that takes `coeff` accepts any prime from 2 to
 2^31 − 1. Compare constructions, units, coefficient fields, top-dimensional and
@@ -311,21 +299,14 @@ ot-wasm's ot-core code, copied verbatim into `rust/ot-diagram`
 difference), so they return what the functions of the same names in
 `@topolab/ot` return, with ot-core's checks and messages.
 
-Wasserstein is exact since 2026-10-05: the transport problem with the
-diagonal as one extra node on each side, solved by ot-core's network simplex;
-Hera's auction and its `relativeError` option were removed on 2026-10-05. The
-ground metric is `L_internalP`, default `Infinity` (the L-infinity metric of
-earlier releases). `order` is required, finite and at least 1; `order:
+Wasserstein is exact: the transport problem with the
+diagonal as one extra node on each side, solved by ot-core's network simplex. The
+ground metric is `L_internalP`, default `Infinity`. `order` is required, finite and at least 1; `order:
 Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The
 result is the rooted q-distance, not its q-th power. Tests compare it with the
 independent exact SciPy assignment value at 1e-12 relative on 24 diagram
 pairs, and (`rust/ot-diagram/tests`) with GUDHI 3.12 + POT's exact solver on
-ot-wasm's fixture and with a brute force over partial matchings; the values
-Hera returned before were above the exact ones by up to 3.7e-4 relatively at
-its default bound (measured on the routing oracle,
-`test/engine_routing.test.mjs`). Against the port the package ran from
-2026-10-05 until 0.3.0, Wasserstein values can differ in the last bits; the
-bottleneck values are the same bit for bit. The solver builds the dense
+ot-wasm's fixture and with a brute force over partial matchings. The solver builds the dense
 (n + 1) x (m + 1) cost matrix, which is limited to 16,777,216 entries: a
 larger problem is refused with a `RangeError` before any allocation (section
 "Diagram Wasserstein memory budget"), and an accepted one may still exhaust
@@ -335,15 +316,11 @@ kind (death `Infinity`; birth `-Infinity`; both); differing counts give
 birth of +Infinity, a death of -Infinity) are refused with a `RangeError` by
 both functions.
 
-The greedy approximations (`computeWassersteinDistanceGreedy` and its
-per-dimension form), the cost of a greedy matching rather than a distance,
-were removed in 0.3.0.
-
 ## Experimental geometry and inverse persistence
 
 | API family | Current independent evidence | Boundary of the claim |
 |---|---|---|
-| Zigzag, on operation indices and on values | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; both forms of `zigzagPersistence`'s result (`indexPairs`, and `pairs` when every operation has a value) compare full intervals (the four entry points of the two former backends until 2026-10-05) | F2, valid face/coface operations (others are refused); this adds a deletion oracle to the older insert-only GUDHI fixture |
+| Zigzag, on operation indices and on values | 24 Dionysus 2.2.3 sequences with 80 operations each, including actual removal and reinsertion; both forms of `zigzagPersistence`'s result (`indexPairs`, and `pairs` when every operation has a value) compare full intervals | F2, valid face/coface operations (others are refused); this adds a deletion oracle to the older insert-only GUDHI fixture |
 | Ellipsoid Čech | Independent NumPy PCA; SciPy constrained minimax primal points and independently fitted dual certificates on all 336 simplices in six 2D/3D complexes; 90 edges also compare to Ellphi 0.1.2 | Numerical radii, ambient dimension 2/3 and shipped size limits; the nerve differs from the ellipsoid flag construction |
 | Ellipsoid flag | All 336 simplices in the same six complexes compare to exhaustive flag expansion of the fresh Ellphi pair births | Pairwise-intersection flag, not a nerve; PCA is compared by shape matrix because frame signs are nonunique |
 | Wing flag complex | GEOS/Shapely polygon intersections for 60 pairs, bisection births and exhaustive flag expansion for 224 simplices in four complexes | Supplied normals, 2D; these comparisons do not validate a normal estimator or a nerve lemma |
@@ -388,10 +365,8 @@ CGAL aliases, and prints 17 significant digits. It changes no rhomboid algorithm
 and records compiler/CGAL provenance outside this checkout.
 
 The manual CI `oracle-check` job runs these fresh comparisons after downloading
-that run's built WASM. Local checks have passed; a remote run must be verified
-separately. The Python reference is GUDHI 3.12.0; the module compiles no GUDHI
-header since 2026-10-05 (its farthest-point sampling is an edited port of
-GUDHI's, MIT; GUDHI's C++ headers were a native test oracle until 2026-10-16, and their diagrams are recorded fixtures since: `rust/tda-core/tests/persistence_gudhi.rs`, `alpha_native_gudhi.rs`).
+that run's built WASM.
+The Python reference is GUDHI 3.12.0.
 
 References: [GUDHI SimplexTree](https://gudhi.inria.fr/python/latest/simplex_tree_ref.html),
 [Dionysus API](https://www.mrzv.org/software/dionysus2/API.html),

@@ -588,7 +588,7 @@ pub fn is_delaunay(coords: &[f64], cx: &Complex) -> bool {
     true
 }
 
-/// The contract of report 33: within `2^-44` of the exact value, relatively,
+/// The accuracy contract: within `2^-44` of the exact value, relatively,
 /// when that value's nearest double is a normal number; that nearest double
 /// otherwise (zero of either sign, subnormal, `+-inf`, or `+inf` for no
 /// sphere).

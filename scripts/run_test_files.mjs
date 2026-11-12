@@ -17,8 +17,8 @@
  * from the wrong offset and the whole file fails with "Unable to deserialize
  * cloned data due to invalid or unsupported version." (or the parent spins
  * forever on a frame that never completes). Where the pipe's reads end
- * depends on how busy the parent is, so the failure is intermittent; it was
- * seen once in ci-local.sh (Node 22.16.0) on 2026-10-16. Upstream fix:
+ * depends on how busy the parent is, so the failure is intermittent.
+ * Upstream fix:
  * nodejs/node#62704 (in 24.18.0; in no 22.x release as of 22.23.3).
  *
  * Here each file runs as `node <file>`: node:test then runs and reports in the

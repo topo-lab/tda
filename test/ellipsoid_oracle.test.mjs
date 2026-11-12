@@ -1,17 +1,14 @@
 /**
- * ellipsoids, ellipsoidRipsComplex and ellipsoidRipsPersistence against the
- * oracle recorded from the C++ builders
- * (archive/cpp:test/native/ellipsoid_complex.hpp) through the public API
- * BEFORE their Rust port: test/fixtures/ellipsoid_rust/rips.txt, written by
- * record.mjs there. Each case is replayed from the points and options stored
+ * ellipsoids, ellipsoidRipsComplex and ellipsoidRipsPersistence against
+ * test/fixtures/ellipsoid_rust/rips.txt, recorded by record.mjs there. Each case is replayed from the points and options stored
  * in the file and compared line by line: every field of the result in its
  * order, every number by its bits (equal shortest decimals are equal
  * doubles), and each refusal by class and message. The fit and the pair
  * solver are + - * /, sqrt and (in 2D) hypot in a fixed order, so nothing is
  * compared up to a tolerance; the 2D fits take musl's hypot, which the module
- * links and the Rust port takes from the libm crate.
+ * takes from the libm crate.
  *
- * FAILURE LIST, written before the port (the case groups of record.mjs):
+ * Checks (the case groups of record.mjs):
  *  E1  the k nearest neighbours by (squared distance, index), ties on grids
  *  E2  the PCA: mean and covariance in neighbour order, the 2x2 closed form
  *      (hypot), the 3x3 cyclic Jacobi, the sort and sign convention

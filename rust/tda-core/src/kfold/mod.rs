@@ -9,9 +9,8 @@
 //! Nerve lemma) [EO'18]. The naive k-wise Čech complex is not such a model.
 //!
 //! The construction follows Edelsbrunner and Osang, "A Simple Algorithm for
-//! Higher-order Delaunay Mosaics and Alpha Shapes", arXiv:2011.03617 [EO'20];
-//! no code of the CGAL-bound rhomboidtiling was used (it is only the oracle
-//! generator of `tests/fixtures/kfold/rhomboidtiling.txt`).
+//! Higher-order Delaunay Mosaics and Alpha Shapes", arXiv:2011.03617 [EO'20].
+//! `tests/fixtures/kfold/rhomboidtiling.txt` records an external oracle.
 //!
 //! * **Combinatorics** (EO'20 Algorithm 1). `Del_1, ..., Del_k` level by
 //!   level, each from one order-1 *weighted* Delaunay triangulation
@@ -46,13 +45,13 @@
 //! 0. The output is a function of the input: the triangulation breaks ties
 //!    by a symbolic perturbation with the Morton rank as priority.
 //! 1. Translations preserve every input bit, and level coordinates and
-//!    lifted heights are exact subset sums (report 36, issue #77).
+//!    lifted heights are exact subset sums.
 //!    If a level reports redundant sites, the exact enumeration decides:
 //!    a relevant zero in-sphere sign is refused; otherwise its mosaic is
 //!    returned with `used_exact_fallback`. The enumeration is O(n^5), at
 //!    most [`EXACT_FALLBACK_MAX_POINTS`] points; above the cap we refuse.
 //!    The exact enumeration also decides, for k >= 2, when the sweep's own
-//!    cells show exact degeneracy (since 2026-10-16): a first-generation
+//!    cells show exact degeneracy: a first-generation
 //!    cell whose `A_on` is coplanar or whose `A_in` is not strictly inside
 //!    the sphere through `A_on`, or two neighbouring first-generation cells
 //!    below level k on one sphere (five or more cospherical points with
@@ -73,37 +72,17 @@
 //!    arithmetic inside it. At every radius the guard uses the full
 //!    absolute-value polynomial, including cross-product
 //!    cancellation. A zero sign (exactly degenerate input: a right
-//!    angle, or the circumcentre on a face plane) counts as inclusion, as in
-//!    the C++. The other reading is not equivalent for |A_on| = 4: it gives
+//!    angle, or the circumcentre on a face plane) counts as inclusion. The other reading is not equivalent for |A_on| = 4: it gives
 //!    mosaic vertices a positive value at k = 1; for |A_on| = 3 it assigns the
-//!    same radius from another circumsphere (until 2026-10-17 a few ulps
-//!    apart on lattice input); `tests.rs` `side_test_ties` pins this.
+//!    same radius from another circumsphere; `tests.rs` `side_test_ties` pins this.
 //! 3. Radii are the power sphere's ([`crate::geometry::power_sphere`]) of the
 //!    input points (not the centred ones), in the units of the scaled cloud,
-//!    within 2^-44 of the exact squared radius relatively (since
-//!    2026-10-17; report 33), then scaled back and rounded once. Finite radii are retained even
+//!    within 2^-44 of the exact squared radius relatively, then scaled back
+//!    and rounded once. Finite radii are retained even
 //!    above `4 (bounding-box diagonal)^2`: eventual contractibility does
 //!    not bound the radii of individual mosaic cells.
-//!
-//! # Equality with the C++ it replaced
-//!
-//! This is a port of `archive/cpp:test/native/kfold_cover.hpp` as of
-//! 2026-10-15 (then `archive/cpp:test/native/kfold_cover.hpp`, the oracle of
-//! the native differential `archive/cpp:test/native/test_rust_kfold.cpp`;
-//! both on the branch `archive/cpp` since 2026-10-16, their recorded outputs
-//! in `tests/fixtures/kfold/`) operation for operation: every sum in the C++
-//! order from `+0.0`, no fused multiply-add, C++ `std::max`/`std::min`
-//! semantics where they were used, the same tolerances, the same checks in
-//! the same order with the same messages, and the same tables in the same
-//! orders, so the simplices, mosaic labels, values (`-0.0` included) and
-//! diagnostics are the C++'s bit for bit. One difference, in a message only:
-//! with three or more copies of one position, the refusal names the two
-//! smallest indices of the lexicographically first repeated position (the C++
-//! named whichever two copies its unstable sort put first).
 
-// Index loops mirror the C++ loops they port, so the operation order can be
-// checked line by line; `!(a <= b)` is the C++ test whose NaN behaviour the
-// port keeps, not a style choice.
+// `!(a <= b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 mod build;
@@ -301,7 +280,7 @@ pub struct Ties {
 }
 
 impl Ties {
-    /// The builder's rule (and the C++'s): a zero sign is inclusion.
+    /// The builder's rule: a zero sign is inclusion.
     pub const INCLUDE: Ties = Ties {
         three: true,
         four: true,
@@ -461,11 +440,7 @@ pub(crate) fn scalbn(x: f64, n: i32) -> f64 {
 /// lowest bit at most 2^177 below the largest), and every later step is a
 /// sign or relative to the cloud's own size, so the builder computes the
 /// same thing at every scale and only the values are scaled back
-/// (`build::from_top_rhomboids`). For a cloud whose squares and lifted
-/// weights stay normal doubles unscaled, nothing changes in the last bit;
-/// beyond that (about 1e-150 or 1e150) the unscaled arithmetic underflowed
-/// or overflowed (until 2026-10-16: a wrong complex at 1e-160, a refusal as
-/// rank 0 from about 1e-162 and as rank 1 from about 1e155).
+/// (`build::from_top_rhomboids`).
 fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     if coords.is_empty() || coords.len() % 3 != 0 {
         return Err(invalid(
@@ -473,7 +448,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         ));
     }
     let n = coords.len() / 3;
-    // Keep the historical translation whenever all differences are exact.
+    // Keep the translation whenever all differences are exact.
     // Being the true centroid is unnecessary: any exact translation works.
     let mut centre = [0.0f64; 3];
     for row in coords.chunks_exact(3) {
@@ -508,7 +483,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
 
     // The exact signs below (orientation, in-sphere, side tests) are exact
     // only on points within their range (`exact::check_exact_range`); refuse
-    // the rest rather than answer, as the C++ builder does since #50.
+    // the rest rather than answer.
     if let Err(Error::InvalidInput(m) | Error::TooLarge(m)) =
         crate::triangulation::exact::check_exact_range(&pts)
     {
@@ -537,7 +512,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         }
     }
 
-    // Rank screening retains the historical tolerance. These rounded
+    // Rank screening uses a tolerance. These rounded
     // differences may refuse a thin cloud, but never feed a geometric sign.
     let mut rank_centre = [0.0; 3];
     for p in pts.chunks_exact(3) {
@@ -550,7 +525,7 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
         .enumerate()
         .map(|(i, x)| x - rank_centre[i % 3]));
     // Affine rank, with the alpha path's relative tolerance. `arg` keeps the
-    // C++'s initial value n when no norm beats 0.
+    // initial value n when no norm beats 0.
     let residual = |e1: Option<&[f64; 3]>, e2: Option<&[f64; 3]>, arg: &mut usize| {
         let mut best = 0.0f64;
         *arg = n;

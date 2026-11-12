@@ -6,11 +6,6 @@ the mathematics in:
 - Ippei Obayashi, *Volume Optimal Cycle: Tightest representative cycle of a
   generator on persistent homology*, SIAM J. Appl. Algebra Geometry (2018);
   [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
-- Background: Escolar–Hiraoka optimal cycles via LP (distinct from volume
-  optimality).
-- Optional later: Obayashi, *Stable volumes for persistent homology*
-  (2023), [arXiv:2109.11711](https://arxiv.org/abs/2109.11711) — **not
-  implemented** in this MVP (API mention / stub only).
 
 ## Sources
 
@@ -53,9 +48,6 @@ path compression.
 
 ### Rust (`rust/tda-core/src/voc`, crate `tda-core`)
 
-Since 2026-10-15 the engine is Rust, a port of the C++ header it replaced
-(`archive/cpp:test/native/volume_optimal_cycle.hpp`, then a test oracle in test/native, on
-the branch `archive/cpp` since 2026-10-16) with the same checks, messages, orders and value bits:
 
 ```rust
 pub struct Simplices<'a>;        // Simplices::new(vertices, offsets, filtrations) checks the CSR shape
@@ -79,20 +71,8 @@ TypeScript cuts into `VolumeOptimalCycles`.
 Faces are found through a hash table per dimension keyed by the sorted vertex
 tuple, and the single-pair function builds only the chosen pair's volume.
 Results with equal (birth, death) come in the order the merge tree created
-them (a stable sort since 2026-10-15; `std::sort` before, whose order of ties
-depended on the standard library), so a single-pair query that matches
-several takes the first in that order. Evidence that the port changes
-nothing: the API oracle recorded from the C++ engine
-(`test/volume_optimal_oracle.test.mjs`, 270 complexes, 3,988 calls, 24
-refusals, byte for byte), the native differential against the C++ and the
-older frozen engine (`benchmarks/rust_voc/`; its harness is on the branch
-`archive/cpp` since 2026-10-16, its case families recorded in
-`test/fixtures/volume_optimal_rust/`), and the unit tests in
-`rust/tda-core/src/voc/tests.rs`. The C++ engine itself was checked against
-the std::map implementation it replaced (the native
-`archive/cpp:test/native/test_volume_optimal_fast.cpp` against `archive/cpp:test/native/volume_optimal_reference.hpp`, both
-on `archive/cpp`; `test/witness_voc.test.mjs` against a recording of the
-old build, which stays).
+them, so a single-pair query that matches
+several takes the first in that order.
 
 ### TypeScript (`@topolab/tda`)
 
@@ -147,12 +127,11 @@ fields in a filtration-record schema; that schema is out of scope for this MVP.
 | Merge-tree / Alexander duality for \(D_{n-1}\) in \(\mathbb{R}^n\) | **Implemented** |
 | Cycle vertex list + volume \(n\)-simplices + cycle \((n-1)\)-simplices | **Implemented** |
 | WASM + TypeScript function + native/Node tests | **Implemented** |
-| General-\(q\) \(\ell^1\) LP volume-optimal cycles (Obayashi §4) | **Deferred** (no GPL solver; in-house LP not shipped) |
-| Stable volumes (arXiv:2109.11711) | **Deferred** (stub / docs only) |
-| Explorer UI wiring | **Out of scope** |
+| General-\(q\) \(\ell^1\) LP volume-optimal cycles (Obayashi §4) | Not implemented |
+| Stable volumes (arXiv:2109.11711) | Not implemented |
 | Infinite-death pairs | **Unsupported** (no volume; API rejects non-finite death) |
 
-## Honesty for Explorer / callers
+## Notes for callers
 
 This API is **experimental**. It reconstructs volume-optimal representatives
 only for **codimension-1** features under the convex-triangulation hypotheses
@@ -160,14 +139,12 @@ above. A long \(H_1\) ring in a 3D alpha complex is **not** covered by the
 merge-tree path (that would need the general-\(q\) LP). Matching a
 `(birth, death)` pair uses filtration values with a numerical tolerance; if
 several simplices share a filtration value, pair identity follows the
-merge-tree edge, not GUDHI’s pair enumeration order. Do not claim HomCloud
-parity or GPL-solver optimality.
+merge-tree edge, not GUDHI’s pair enumeration order.
 
 
 ## HomCloud oracle comparison (external, GPL)
 
-HomCloud is **GPL-3.0-or-later**. This MIT package never vendors or translates
-HomCloud source. Comparison is allowed via:
+Results are compared with HomCloud (GPL-3.0-or-later, run out of tree) through:
 
 1. **Committed JSON fixtures** under
    `test/fixtures/homcloud_volume_optimal/` (HomCloud outputs only: birth,

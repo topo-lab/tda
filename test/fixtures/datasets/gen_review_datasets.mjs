@@ -1,6 +1,6 @@
-// Canonical datasets for cross-complex human review. Deterministic: mulberry32 PRNG,
-// fixed seeds. Same cloud rendered under every applicable complex — the review
-// compares constructions, not datasets.
+// Canonical datasets for cross-complex comparisons. Deterministic:
+// mulberry32 PRNG with fixed seeds. Render the same cloud under every
+// applicable complex to compare constructions.
 import { writeFileSync } from 'node:fs';
 const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const gauss = (rnd) => { const u = 1 - rnd(), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };

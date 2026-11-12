@@ -1,8 +1,6 @@
-//! Unit tests of the k-fold cover builder against its definitions. The
-//! bit-for-bit equality with the C++ it replaced is checked against fixtures
-//! recorded from it (`tests/kfold_cpp_builder.rs`,
-//! `tests/kfold_native_ports.rs`, `test/kfold_port_oracle.test.mjs`); the C++
-//! and its native differential are on the branch `archive/cpp`.
+//! Unit tests of the k-fold cover builder against its definitions. Fixture
+//! comparisons are in `tests/kfold_cpp_builder.rs`,
+//! `tests/kfold_native_ports.rs` and `test/kfold_port_oracle.test.mjs`.
 
 use super::sides::{circumcentre_side_value, dot_diff_sign};
 use super::*;
@@ -157,8 +155,8 @@ fn at_k_1_the_vertices_are_the_points_at_minus_zero() {
     let p = r.cloud(25);
     let c = kfold_cover_complex_3d(&p, 1, f64::INFINITY, 3).unwrap();
     assert_eq!(c.mosaic_vertices, (0..25).collect::<Vec<i32>>());
-    // A vertex's radius is the one-point power sphere's, max(-0.0, 0.0) in
-    // C++'s std::max: -0.0, kept as the C++ kept it.
+    // A vertex's radius is the one-point power sphere's: max(-0.0, 0.0)
+    // with std::max semantics gives -0.0.
     for s in 0..25 {
         assert_eq!(c.values[s].to_bits(), (-0.0f64).to_bits());
     }
@@ -445,8 +443,7 @@ fn the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes() {
         let got = side4([&q[0], &q[1], &q[2], &q[3]], &x, &mut None);
         assert_eq!(got, want, "{q:?} {x:?}");
     };
-    // The review's cases (scratch test of report 17: side4_3d 0, 0, 1, 1
-    // and the quadruple stage 1, 1, -1, 0; the exact signs are 1, 1, 1, -1).
+    // The exact side signs are 1, 1, 1, -1.
     let a = [
         [9.64811450673421e149, 0.0, 0.0],
         [2e-160, 0.010630266909912311, 0.0],
@@ -537,7 +534,7 @@ fn the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes() {
     let mut r = Rng::new(17);
     let mut zeros = 0;
     let mut compared = 0;
-    // Coordinates of every magnitude, as in the review's scratch test.
+    // Coordinates of every magnitude.
     let coord = |r: &mut Rng| -> f64 {
         let u = r.uniform();
         let sign = if r.uniform() < 0.5 { -1.0 } else { 1.0 };
@@ -594,14 +591,10 @@ fn the_quadruple_in_sphere_test_equals_side4_3d_at_mixed_magnitudes() {
     assert!(zeros > 1000, "{zeros} zeros of {compared}");
 }
 
-/// Finding K2 of report 17 in the quadruple stage: differences below
-/// 2^-996 made the old scale (2^-e clamped to 2^1000) overflow Dekker's
-/// split, so the minors were NaN and a sign of NaN came out (a panic in
-/// test builds, -1 in release). The stage now runs only for scale exponents
+/// Differences below 2^-996 can overflow Dekker's split with a scale of
+/// 2^-e clamped to 2^1000. The quadruple stage runs only for scale exponents
 /// within +-900 and returns `side4_3d` otherwise; here `side4_3d` scales by
-/// the query point's larger difference (2^950 to 2^990) and is exact. (Query
-/// points as close as the quadruple would reach the same overflow inside
-/// `side4_3d` itself until #50 lands.)
+/// the query point's larger difference (2^950 to 2^990) and is exact.
 #[test]
 fn the_quadruple_stage_takes_no_scale_beyond_its_range() {
     use super::insphere::side4;
@@ -622,17 +615,13 @@ fn the_quadruple_stage_takes_no_scale_beyond_its_range() {
     }
 }
 
-/// Clouds whose exact fallback met in-sphere signs below the double range
-/// (finding K1 of report 17): integer points of the sphere |p|^2 = 50 (or two
+/// Clouds with in-sphere signs below the double range: integer points of the sphere |p|^2 = 50 (or two
 /// spheres), each moved tangentially by about 1e-159 (or 1e-300), in
 /// antipodal pairs so that the centring is exact, plus one inner antipodal
-/// pair; and the 10-point cloud of finding K1b, which `side4_3d` refused as
-/// exactly cospherical although no 5 of its points are (rational check of
-/// all 252 five-subsets). Before #50 the C++ answered the first two with 125,
-/// 147 and 167 simplices (the quadruple grouping gave 123, 143 and a
-/// refusal). Since #50 the builder refuses all three before any sign is
-/// computed: their finest bit lies more than 2^177 below their largest
-/// coordinate (`exact::check_exact_range`), as the C++ builder does.
+/// pair; and a 10-point cloud with no cospherical five-subset
+/// (rational check of all 252 five-subsets). The builder refuses all three
+/// before any sign is computed: their finest bit lies more than 2^177 below
+/// their largest coordinate (`exact::check_exact_range`).
 #[test]
 fn clouds_beyond_the_exact_range_are_refused_up_front() {
     let six = [
@@ -727,9 +716,8 @@ fn clouds_beyond_the_exact_range_are_refused_up_front() {
     }
 }
 
-/// Since #50 the orientation of the exact enumeration scales the
-/// differences like the other exact signs (`exact::orient3d`, as the C++'s
-/// `tda_orient3d`), so a near-cospherical cloud scaled by 2^400 goes through
+/// The orientation of the exact enumeration scales the differences like the
+/// other exact signs (`exact::orient3d`), so a near-cospherical cloud scaled by 2^400 goes through
 /// the fallback exactly as at scale 1: the same complex, every value times
 /// 2^800 (the raw-coordinate orientation overflows there).
 #[test]
@@ -740,7 +728,6 @@ fn the_exact_fallback_is_the_same_at_every_power_of_two_scale() {
         let scaled: Vec<f64> = s.iter().map(|x| x * f).collect();
         let a = kfold_cover_complex_3d(&s, k, f64::INFINITY, 3).unwrap();
         let b = kfold_cover_complex_3d(&scaled, k, f64::INFINITY, 3).unwrap();
-        // before: both used_exact_fallback=true (report 34).
         assert!(!a.diagnostics.used_exact_fallback && !b.diagnostics.used_exact_fallback);
         assert_eq!(
             (&a.mosaic_vertices, &a.vertices, &a.offsets),
@@ -756,9 +743,8 @@ fn the_exact_fallback_is_the_same_at_every_power_of_two_scale() {
 }
 
 /// 30 points of the 5^3 integer lattice (a seeded shuffle; the same input is
-/// `lattice 5^3 xorshift subset k=1` of the recorded fixtures and a case of
-/// archive/cpp:test/native/test_rust_kfold.cpp). Its mosaic at k = 1 has exactly zero
-/// side signs of both kinds.
+/// `lattice 5^3 xorshift subset k=1` of the recorded fixtures). Its mosaic
+/// at k = 1 has exactly zero side signs of both kinds.
 const TIE_LATTICE: [f64; 90] = [
     0.0, 0.0, 0.0, 2.0, 4.0, 1.0, 2.0, 2.0, 4.0, 3.0, 0.0, 3.0, 3.0, 0.0, 4.0, 4.0, 0.0, 3.0, 2.0,
     0.0, 3.0, 3.0, 0.0, 0.0, 2.0, 0.0, 0.0, 3.0, 3.0, 2.0, 2.0, 1.0, 0.0, 3.0, 4.0, 0.0, 0.0, 1.0,
@@ -768,22 +754,16 @@ const TIE_LATTICE: [f64; 90] = [
 ];
 
 /// The side tests read an exactly zero sign as inclusion (`Ties::INCLUDE`).
-/// Until 2026-10-17 the strict reading of |A_on| = 4 gave 4 mosaic vertices
-/// of this lattice a positive value at k = 1 (where every vertex is at
-/// radius 0) and 4 interval anomalies, which killed mutant M18 of report 13.
-/// That came from the level sweep's triangulation, which the rounded lifted
-/// heights made not regular for the input; with the exact heights (report
-/// 34) both readings give this complex, here and on 6,000 lattice, FCC and
-/// integer-sphere clouds at k = 1 to 3 (and on the perturbed exact
-/// enumeration's rhomboids of this lattice and of `M1_ANOMALIES`): no input
-/// is known that tells them apart on lattices; off them,
-/// `side_test_ties_four_off_the_lattice` kills M18. For |A_on| = 3 it
-/// assigns the same radius from another circumsphere through the same
-/// points; until 2026-10-17 that moved 5 values here by up to 4 ulps (mutant
-/// M19), and since the power sphere's accuracy contract (report 33) both
-/// readings give the same values on this lattice (integer coordinates:
-/// both computations round once). Off the lattices they need not:
-/// `side_test_ties_three_off_the_lattice` kills M19.
+/// Both readings of |A_on| = 4 give this complex on this lattice and on
+/// 6,000 lattice, FCC and integer-sphere clouds at k = 1 to 3 (and on the
+/// perturbed exact enumeration's rhomboids of this lattice and of
+/// `M1_ANOMALIES`). Off the lattices,
+/// `side_test_ties_four_off_the_lattice` distinguishes them.
+/// For |A_on| = 3 the strict reading assigns the same radius from another
+/// circumsphere through the same points. Both readings give the same values
+/// on this lattice (integer coordinates: both computations round once).
+/// Off the lattices they need not:
+/// `side_test_ties_three_off_the_lattice` distinguishes them.
 #[test]
 fn side_test_ties() {
     let full =
@@ -838,8 +818,7 @@ fn side_test_ties() {
     assert_eq!(moved.len(), 0, "{moved:?}");
 }
 
-/// Kills mutant M19 of report 13 (the `|A_on| = 3` side test made strict)
-/// off the lattices (report 33). Points 1, 2 and 3 are point 0 moved along
+/// Checks the `|A_on| = 3` side test off the lattices. Points 1, 2 and 3 are point 0 moved along
 /// the x, y and z axes, so each triangle 0ij has an exact right angle at 0
 /// and the sign of `(p_i - p_0) . (p_j - p_0)` is exactly 0. Both readings
 /// give the same mosaic and the same exact radii (the circumsphere of a
@@ -910,8 +889,7 @@ fn side_test_ties_three_off_the_lattice() {
     assert_eq!(moved, 3);
 }
 
-/// Kills mutant M18 of report 13 (the `|A_on| = 4` side test made strict)
-/// on exact triangulations (report 34). The points are `c + v`, `c - v`,
+/// Checks the `|A_on| = 4` side test on exact triangulations. The points are `c + v`, `c - v`,
 /// `c + (v_y, v_z, v_x)` and `c + (v_z, v_x, v_y)` for integers `c` and `v`
 /// of 27 bits: all four lie on the sphere about `c` of squared radius `|v|^2`,
 /// and `c` is the midpoint of points 0 and 1, so the circumcentre of the
@@ -987,19 +965,12 @@ fn side_test_ties_four_off_the_lattice() {
 }
 
 /// Seven points of the grid {0, 1, 2} x {0, 2, 4} x {0, 1, 2}. Points 1, 2,
-/// 3, 4 and 5 are exactly cospherical with nothing inside, so since
-/// 2026-10-16 the builder refuses this cloud at k = 2 (before, the level sweep
-/// answered with a complex that is not the order-2 mosaic:
-/// `tests/kfold_exact_reference.rs`). The interval sweep is pinned here on
-/// the level sweep's rhomboids directly. With the builder's reading of zero
-/// side signs they leave no interval anomaly. Until 2026-10-17, with the
-/// test-only strict reading of |A_on| = 4, 20 of them (8 `m = 1` rhomboids
-/// with a non-empty A_in) were left out of every interval, which killed
-/// mutant M34 of report 13 (processing them as interval maxima); those
-/// rhomboids came from level triangulations that the rounded lifted heights
-/// made not regular. With the exact heights (report 34) the sweep's
-/// rhomboids give no anomaly under either reading; M34 is killed by
-/// the singleton-contact radius test below.
+/// 3, 4 and 5 are exactly cospherical with nothing inside, so the builder
+/// refuses this cloud at k = 2 (`tests/kfold_exact_reference.rs`).
+/// The interval sweep is checked here on the level sweep's rhomboids directly. With the builder's reading of zero
+/// side signs they leave no interval anomaly. With exact heights the
+/// rhomboids give no anomaly under either reading; the singleton-contact
+/// radius test below distinguishes the interval policies.
 const M1_ANOMALIES: [f64; 21] = [
     2.0, 4.0, 1.0, 2.0, 2.0, 0.0, 1.0, 4.0, 1.0, 0.0, 4.0, 2.0, 1.0, 0.0, 1.0, 2.0, 2.0, 2.0, 1.0,
     0.0, 2.0,
@@ -1050,10 +1021,9 @@ fn m1_rhomboids_with_a_non_empty_a_in_are_never_maxima() {
     );
 }
 
-/// Issue 77's 18 integer points. Before report 36 their rounded
-/// translation silently returned the wrong mosaic. The complete exact
-/// reference (including radii) is in kfold_exact_reference.rs. This unit
-/// check also pins the disappearance of the old anomaly/fallback path.
+/// 18 integer points. The complete exact reference (including radii) is in
+/// kfold_exact_reference.rs. This unit check also checks for interval anomalies
+/// and the exact fallback.
 const M34_ROUNDED_CENTRING: [f64; 54] = [
     -3.0, 6.0, -6.0, 4.0, 1.0, 8.0, -3.0, -6.0, 6.0, 4.0, -7.0, -4.0, 7.0, 4.0, -4.0, -4.0, 1.0,
     -8.0, -4.0, 8.0, -1.0, -1.0, -4.0, 8.0, 1.0, -4.0, 5.0, 1.0, 2.0, 3.0, -6.0, 4.0, -5.0, -3.0,
@@ -1095,11 +1065,8 @@ fn the_issue_77_cloud_needs_no_anomaly_repair() {
 /// points (lower indices) strictly inside its sphere, so the exact
 /// enumeration stops at k of them and never meets the fifth point's exact
 /// zero, which lies on a sphere of depth >= k and cannot change the order-k
-/// mosaic. Reading every point (mutant M9 of report 13) would refuse it.
-/// Until 2026-10-17 the level sweep reported a redundant site at k = 3 and
-/// the builder ran the enumeration; with the exact lifted heights (report
-/// 34) the sweep certifies the mosaic itself, so the enumeration is called
-/// here directly.
+/// mosaic. Reading every point would refuse it. The sweep certifies the
+/// mosaic itself, so the enumeration is called here directly.
 const ZERO_BEYOND_DEPTH: [f64; 48] = [
     0.0, -1.0, -2.0, -4.0, 4.0, -5.0, -6.0, 1.0, 3.0, 4.0, 6.0, -3.0, -4.0, 4.0, 4.0, -3.0, 2.0,
     0.0, -2.0, -3.0, 5.0, 5.0, 3.0, 4.0, 4.0, -5.0, 4.0, 6.0, -1.0, 1.0, -5.0, 3.0, 5.0, -3.0,
@@ -1126,9 +1093,8 @@ fn the_exact_fallback_stops_at_depth_k() {
 /// Ties in the affine-rank check. The farthest points (norm 5) tie, and the
 /// off-plane point (1, 2, t) has large in-plane components, so which tied
 /// point becomes the first axis decides the rank near the tolerance: with
-/// the first of the tied points (the C++ rule, `norm2 > best`) the first
-/// cloud has rank 3 and the second rank 2; with the last (mutant M3 of
-/// report 13) the reverse.
+/// the first of the tied points (`norm2 > best`) the first
+/// cloud has rank 3 and the second rank 2; with the last the reverse.
 #[test]
 fn rank_ties_go_to_the_first_point() {
     let a = [
@@ -1151,8 +1117,7 @@ fn rank_ties_go_to_the_first_point() {
 
 /// The rank-3 test is strict: an octahedron whose third axis has squared
 /// half-length exactly the tolerance `1e-22 * extent^2` (extent 1 + 2^-20,
-/// so both sides are the same double) is flat. Reading `>=` there (mutant N4
-/// of report 13) builds it.
+/// so both sides are the same double) is flat. Reading `>=` there builds it.
 #[test]
 fn rank_three_needs_a_residual_above_the_tolerance() {
     let a = 1.0 + f64::powi(2.0, -20);

@@ -1,42 +1,6 @@
 /**
- * GUDHI out of the WebAssembly module, end to end through the public API,
- * against the oracle recorded from the engine BEFORE the change
- * (test/fixtures/no_gudhi/oracle.json, written by record.mjs from a build of
- * integrate/engine-2026-10 at f99fed34 through the 0.2 API; inputs from
- * inputs.mjs). The calls are the 0.3 API's; the recorded values are compared
- * as recorded.
- *
- * What GUDHI served in that build, and what replaced it: Simplex_tree   held
- * the k-fold, Rips-type ellipsoid, ellipsoidal Čech, wing, box, full Čech and
- * witness complexes, ordered them and fed the reducer (historical
- * simplex_tree_view.hpp). Now: the Rust core's flag builder from edges
- * (ellipsoid-Rips, wing, box) and its explicit-complex path (k-fold,
- * ellipsoidal Čech, full Čech, witness), in the documented order (value,
- * dimension, lexicographic). Persistent_cohomology  getPersistentPairs,
- * computePersistentBettiNumbers and cubical grids other than 2D and 3D. Now:
- * the reducer of archive/cpp:test/native/twist_persistence.hpp (with simplex
- * identities), on the Rust explicit complex or the Rust cubical cells; since
- * 2026-10-11 its Rust port, rust/tda-core/src/persistence. Zigzag_persistence
- * computeZigzagPersistence and computeFilteredZigzagPersistence. Now: the
- * FastZigzag conversion (archive/cpp:test/native/zigzag_fast.hpp; since
- * 2026-10-11 its Rust port, rust/tda-core/src/zigzag.rs) behind the one
- * zigzagPersistence. transcriptions the reducer's dimension-0 pass (GUDHI's
- * union-find and its pair order), the weak witness enumeration and the
- * enclosing-ball value rule are rewritten from their definitions.
- *
- * The 0.3 calls of the 0.2 forms: a builder's complex is xComplex(points,
- * opts); its "Pipeline" is xPersistence(points, { ...opts, coeff }), with
- * `complex: true` for the old Pipeline with simplices; the "two-call" form is
- * persistence(xComplex(...), { coeff }). The Rips Pipeline is
- * ripsPersistence(points, { maxDim: maxSimplexDim - 1 }), which does not
- * report the classes the truncated complex has in dimension maxSimplexDim:
- * its diagram is compared on dimensions 0 to maxDim (the two-call form still
- * compares every dimension). The ellipsoidal Čech values are the radius now,
- * half the recorded ones (the cutoff is maxRadius = maxFiltration / 2):
- * complexes and diagrams of that family are doubled (exact) before they are
- * compared. Diagrams { pairs } are turned back into the recorded
- * [dimension, birth, death] form (triplesOf). The handles are gone, and with
- * them the Handle leg of every builder case (B6, B7).
+ * Public API comparisons against test/fixtures/no_gudhi/oracle.json
+ * (record.mjs; inputs from inputs.mjs).
  *
  * What "the same" means: complexes are compared as SETS (vertex ids, value
  * bits); the simplex order of every builder is the documented one (B9).
@@ -45,13 +9,8 @@
  * simplex, then essential classes by birth simplex, dimension 0 included).
  * Zigzag barcodes are compared as sorted lists. Three differences are
  * expected and checked as such, nothing else:
- *   - persistence()'s refusal of a full Čech complex with an inversion names
- *     the simplices by their position in the list it was given, and that list
- *     (the builder's output) is in the documented order now: the same message
- *     with other positions (normalizeIndices), without the 0.2 wrapper's
- *     "Persistence computation failed: " prefix. Since 2026-10-13 no builder
- *     complex carries such an inversion (B2), so no recording holds this
- *     refusal any longer; the normalization stays for the refusal checks.
+ *   - refusal messages normalize simplex positions (normalizeIndices) and
+ *     strip the recorded wrapper's prefix.
  *   - a birth or death at a zero where the input holds both -0 and +0: the
  *     elder rule takes the older of two equal values by filtration order,
  *     GUDHI's union-find by the edge's endpoint labels, and a cubical cell
@@ -71,33 +30,28 @@
  *     the plain column reduction of that complex (pairing.mjs), every field.
  *
  * Coefficient fields: every case runs over its recorded fields; where they
- * include 46337 (the 0.2 maximum) it also runs over 2147483647 (the 0.3
- * maximum), against the recording over 46337, provided the recordings over
+ * include 46337  it also runs over 2147483647 , against the recording over 46337, provided the recordings over
  * 11 and 46337 agree (so no torsion of the inputs separates two large
  * primes; a case where they differ is listed in the report instead). The
  * plain column reduction of pairing.mjs computes in doubles, exact while
  * p² < 2^53, so the pairing over 2147483647 is checked against its pairing
  * over 46337 on the same condition.
  *
- * Refusals: an input the engine refuses keeps the engine's text (the
- * recording without the 0.2 wrapper's prefix such as "k-fold cover complex
- * computation failed: ") and is a RangeError; an argument the 0.3 API checks
- * itself is a TypeError or RangeError naming the parameter, with the 0.3
- * text written here (the recorded 0.2 wrapper texts no longer exist).
+ * Refusals: an input the engine refuses keeps the engine's text without
+ * the recorded wrapper's prefix, and is a RangeError; an argument the API
+ * checks itself is a TypeError or RangeError naming the parameter.
  *
- * FAILURE LIST, written before the code. "how" names the check.
+ * Checks and their coverage:
  * Builders without the simplex tree
  *  B1  a simplex lost, gained or duplicated, or a value bit moved: the flag
  *      builder's value (largest edge, vertices at 0, a repeated edge at its
  *      smallest value), the explicit path (k-fold, ellipsoidal Čech, full Čech,
  *      witness), the dimension caps 0 and 1 ............ set digests, counts
- *  B2  the full Čech complex's one-ulp facet/coface inversions (36 to 38 on
- *      the recorded build): since 2026-10-13 the builder raises such a
- *      coface to its faces' values instead, so none remain and the three
- *      affected entries are re-recorded ......... set digest, count
+ *  B2  the full Čech complex raises a coface to its faces' values,
+ *      avoiding facet/coface inversions ......... set digest, count
  *  B3  cechPersistence above dimension 3 computed on the raised complex: the
  *      diagram is the lowered complex's (the classes between a face and its
- *      coface are shorter than one ulp and drop out), re-recorded ...
+ *      coface are shorter than one ulp and drop out) ...
  *      .......................................... multisets on the 4D grids
  *  B4  any builder's xPersistence or persistence(xComplex) diagram moved, in
  *      any field (top-dimension and essential classes, zero-length pairs) ... multisets
@@ -105,19 +59,19 @@
  *      diagnostics) moved, on xComplex or on xPersistence's complex ... digests
  *  B6  xPersistence's `complex` not the builder's complex (set digest, and
  *      the builder's result itself), or present without `complex: true` ... set digests
- *  B7  (handle life cycle: gone with the handles, which 0.3 does not have)
+ *
  *  B8  builder refusals change class or text, on xComplex or xPersistence;
- *      a field refused that 0.3 accepts (46349, 2147483647) or accepted that
+ *      a field refused that the API accepts (46349, 2147483647) or accepted that
  *      it refuses ................................................. messages
  *  B9  output not in the documented order or not a filtration order where
  *      the input was one (face before coface, values non-decreasing), alpha
- *      and Delaunay–Čech included now; the wrong scale ............... live
- * Reducer, dimension 0 (elder rule, rewritten)
+ *      and Delaunay–Čech included; the wrong scale ............... live
+ * Reducer, dimension 0 (elder rule)
  *  R1  H0 pairs moved on ties (tied vertex values, tied edge values, signed
  *      zeros, infinities) ......................... multisets, every field
  *  R2  essential H0 classes miscounted or misvalued with many components ... multisets
  *  R3  pairs not in the documented order ........................ live order check
- *  R4  Betti numbers and curves moved (read off the diagram now, one entry
+ *  R4  Betti numbers and curves moved (read off the diagram, one entry
  *      per dimension of the diagram: the recorded arrays plus zeros), at
  *      t = +Infinity too (the essential classes) and on a diagram with a
  *      class born at +Infinity ..................................... arrays
@@ -128,8 +82,7 @@
  *  X2  simplex pairs not THE persistence pairing of the documented index
  *      filtration (birth/death simplices, dimensions, no reuse) ... a separate
  *      JS column reduction of the same filtration, every field
- *  X3  (persistent Betti numbers: gone with computePersistentBettiNumbers,
- *      a function of the diagram X1 compares)
+ *
  *  X4  invalid fields and empty input .................. messages, results
  * Cubical persistence of any dimension
  *  C1  1D, 4D, 5D and 6D grids (random, ties, plateaus, extents of 1, signed
@@ -145,7 +98,7 @@
  *      refused (a face not in the complex, a cell inserted twice, a face
  *      removed before its coface, non-monotone or NaN values;
  *      rust/tda-core/tests/zigzag.rs pins the engine's side) ......... messages
- * Rips representatives (not touched; the task asks that they stay valid)
+ * Rips representatives
  *  P1  a representative cycle with a non-zero boundary, a cocycle with a
  *      non-zero coboundary, a representative off its pair, or pairs other
  *      than ripsPersistence's without representatives ......... live checks
@@ -254,7 +207,9 @@ const FAMILIES = {
 /** Families whose complexes went through GUDHI's simplex tree, so their simplex order changed. */
 const TREE_FAMILIES = new Set(['kfold', 'ellipsoidRips', 'ellipsoidCech', 'wing', 'box', 'cech', 'witness']);
 
-/** { value } or { error: { name, message } } of a call (a raw C++ exception decoded and freed). */
+/**
+ * { value } or { error: { name, message } } of a call.
+ */
 function attempt(run) {
   try {
     return { value: run() };
@@ -347,10 +302,8 @@ function witnessRecord(c, rec) {
 const normalizeIndices = (message) => message?.replace(/simplex \d+/g, 'simplex #');
 
 /**
- * A recorded 0.2 refusal without the wrapper's prefix: the engine's own
- * text, with every vertex list in it increasing (0.2 listed a simplex's
- * vertices decreasing; since 0.3 the messages list them as the complexes
- * do).
+ * A recorded refusal without the wrapper's prefix: the engine's own text,
+ * with every vertex list in increasing order.
  */
 function engineText(recorded, prefix) {
   assert.ok(recorded.startsWith(prefix), `the recording "${recorded}" starts with "${prefix}"`);

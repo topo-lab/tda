@@ -2,10 +2,8 @@
 //
 //   node test/fixtures/no_gudhi/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle describes the engine BEFORE GUDHI was taken out of the module, so
-// run this against a build of the unmodified integration tree (the recording
-// used `integrate/engine-2026-10` at f99fed34, wasm sha256 d377975a44ce...),
-// never against the build under test. Where two paths of that build are meant
+// Record from the reference build, never from the build under test.
+// Where two paths of that build are meant
 // to agree (a builder's complex, its Pipeline with simplices and its Handle's
 // simplices; GUDHI's zigzag and the FastZigzag path), the recorder checks it
 // and refuses to write anything if they do not.

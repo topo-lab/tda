@@ -1,8 +1,6 @@
 //! The weighted alpha and Delaunay–Čech complexes: the bindings
 //! `weightedAlphaComplexFlat`, `weightedAlphaPipeline`,
-//! `delaunayCechComplexFlat` and `cechPipeline` for points in dimension 1 to
-//! 3 (the Embind entry points of the same names until 2026-10-16, with
-//! `archive/cpp:rust/tda-core-c/src/alpha.rs` under them).
+//! `delaunayCechComplexFlat` and `cechPipeline` for points in dimension 1 to 3.
 
 use super::geometry::Pipeline;
 use super::{diagram_values, payload, Failure, Out, Simplices};
@@ -10,9 +8,8 @@ use tda_core::alpha::flatten::Flattened;
 use tda_core::alpha::{self, Bulk};
 use tda_core::Error;
 
-/// `verbatim` of tda-core-c's alpha module: the C++ builders' texts without
-/// a prefix, an invalid input a `RangeError` (status 1), a size limit an
-/// `Error` (status 2).
+/// Builder messages without a prefix: invalid input is a `RangeError`,
+/// a size limit an `Error`.
 fn verbatim(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),

@@ -1,6 +1,5 @@
-//! The oracle for `musl-math`: the results of Emscripten's musl (the libm the
-//! shipped Emscripten module links) on a fixed corpus, recorded as fixtures,
-//! and the check of an implementation against them.
+//! The oracle for `musl-math`: musl results on a fixed corpus, recorded as
+//! fixtures, and the check of an implementation against them.
 //!
 //! The corpus, per function ([`Func`]):
 //!
@@ -25,12 +24,7 @@
 //! payloads or signs); every other result bit for bit, the sign of zero
 //! included.
 //!
-//! `archive/cpp:rust/musl-math-oracle/emscripten/record.sh` recorded the
-//! fixtures (corpus from `examples/record.rs`, results from
-//! `archive/cpp:rust/musl-math-oracle/emscripten/musl_eval.c` built with
-//! emcc). The C recorders left main on 2026-10-16 with the other C and C++
-//! (branch `archive/cpp`, tag `archive/cpp-2026-10-16`); the fixtures they
-//! made stay. `tests/oracle.rs` checks `musl-math` natively; `run_wasm.mjs`
+//! `tests/oracle.rs` checks `musl-math` natively; `run_wasm.mjs`
 //! checks it on `wasm32-unknown-unknown` through the exports at the end of
 //! this file.
 

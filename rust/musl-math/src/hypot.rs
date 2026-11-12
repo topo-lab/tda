@@ -69,7 +69,7 @@ pub fn hypot(x: f64, y: f64) -> f64 {
 mod tests {
     /// `sq`'s low part is musl's left-to-right sum, exact by Dekker's
     /// argument. Grouping it as `xh * xh - hi + (2 * xh * xl + xl * xl)`
-    /// (variant h1 of report 18) rounds the inner sum, and on this pair the
+    /// rounds the inner sum, and on this pair the
     /// result moves by one ulp: musl's is 0.490 ulp from the exact value,
     /// the variant's 0.510 (found in a few 10^9 random pairs).
     #[test]

@@ -1,8 +1,6 @@
 /**
  * The Rust persistence core (rust/tda-core, in the module through
- * rust/tda-wasm; through the C ABI archive/cpp:rust/tda-core-c in the
- * Emscripten module until 2026-10-16) behind ripsPersistence (point clouds
- * and distance matrices) and cubicalPersistence (2D and 3D, constructions T
+ * rust/tda-wasm) behind ripsPersistence (point clouds and distance matrices) and cubicalPersistence (2D and 3D, constructions T
  * and V), for EXACT equality of diagrams: same multiset of (dimension, birth,
  * death), compared with === on the doubles, no tolerance.
  *
@@ -11,20 +9,16 @@
  *     to GUDHI's Rips_complex by test/flat_api.test.mjs) + persistence
  *     (the twist reducer), dimensions 0..maxDim with maxSimplexDim =
  *     maxDim + 1. Above maxDim the complex reports classes that cannot die
- *     for want of higher simplices; those are not compared. (Before the flat
- *     API this compared against GUDHI's own Rips_complex and simplex tree in
- *     the same build; the GUDHI side is now the oracle file of
- *     test/flat_api.test.mjs and the Python fixtures below.)
+ *     for want of higher simplices; those are not compared.
  *   - Rips vs the representative path (ripsPersistence with
  *     `representatives`: the same engine on the uncollapsed filtration, where
  *     ripsPersistence without them collapses edges at maxDim >= 2): the same
- *     diagram. Until 2026-10-05 this side was the vendored Ripser.
+ *     diagram.
  *   - GUDHI 3.12 / ripser.py 0.6.15 / CubicalRipser 0.0.34 (tcripser for the
  *     T-construction, cripser for V) fixtures from
  *     scripts/generate_rust_core_fixtures.py; ripser.py stores float32, so it
  *     is compared after Math.fround.
- *   - The engine's former GUDHI cubical paths and C++ union-find are pinned
- *     by test/engine_routing.test.mjs (recorded before they were removed).
+ *   - Cubical recordings are checked in test/engine_routing.test.mjs.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,8 +1,5 @@
-//! The smallest enclosing ball of points in any dimension (Welzl), ported
-//! from `archive/cpp:test/native/spheres_nd.hpp` (the oracle, archived since
-//! 2026-10-16, its recorded
-//! outputs in `tests/fixtures/{cech_dcech,geometry_witness}/`) operation for
-//! operation.
+//! The smallest enclosing ball of points in any dimension (Welzl).
+//! Recorded outputs are in `tests/fixtures/{cech_dcech,geometry_witness}/`.
 //!
 //! * Welzl's recursion over the points in their given order; a ball is
 //!   computed from its support (at most `dim + 1` points) by
@@ -21,12 +18,10 @@
 //! * Everything is computed relative to the first point, so clouds far from
 //!   the origin keep the low digits the radius lives in.
 //!
-//! Dimensions 1 to 4 run on stack arrays of their size (the C++ had such a
-//! copy for 1 to 3, `detail_nd_small`, bit for bit its generic code); larger
-//! ones on vectors. The two are the same arithmetic in the same order: row
-//! swaps in place of the C++ generic code's permutation array move values,
-//! they never change one. [`min_enclosing_ball_generic`] runs the vector
-//! form in every dimension, and the tests compare the two.
+//! Dimensions 1 to 4 run on stack arrays of their size; larger ones on
+//! vectors. The two use the same arithmetic in the same order.
+//! [`min_enclosing_ball_generic`] runs the vector form in every dimension,
+//! and the tests compare the two.
 
 use super::cpp_max;
 
@@ -56,7 +51,7 @@ pub fn min_enclosing_ball(points: &[f64], dim: usize, center: &mut [f64]) -> f64
 }
 
 /// [`min_enclosing_ball`] through the vector implementation in every
-/// dimension (the C++ generic code's shape). The same ball, bit for bit; the
+/// dimension. The same ball, bit for bit; the
 /// tests and the native differential compare the two.
 #[doc(hidden)]
 pub fn min_enclosing_ball_generic(points: &[f64], dim: usize, center: &mut [f64]) -> f64 {
@@ -64,7 +59,7 @@ pub fn min_enclosing_ball_generic(points: &[f64], dim: usize, center: &mut [f64]
     generic::min_enclosing_ball(points, dim, center)
 }
 
-/// The C++ `detail_nd::ball_of_support` on the points `support` as given
+/// The enclosing ball of the points `support` as given
 /// (not relative to anything): the circumsphere, or the smallest ball through
 /// a subset that contains them all when the circumsphere does not. Writes the
 /// center, returns the squared radius (`-1` for no point). Through the stack
@@ -128,8 +123,8 @@ fn contains_f<const D: usize>(b: &Ball<D>, p: &[f64; D]) -> bool {
 
 /// Gaussian elimination with partial pivoting on the leading `K x K` block,
 /// rows swapped in place. `None` on success (`x` written), or the column
-/// whose pivot vanished relative to that column's scale. `K` is a constant
-/// (the C++ instantiated `solve_k<K>`), so the loops unroll; the operations
+/// whose pivot vanished relative to that column's scale. `K` is a constant,
+/// so the loops unroll; the operations
 /// and their order are those of the loop over a runtime `k`.
 #[inline(always)]
 fn solve_f<const D: usize, const K: usize>(
@@ -220,7 +215,7 @@ fn make_ball_f<const D: usize, const K: usize>(
 }
 
 /// `detail_nd::circumsphere` on 1 to `D + 1` support points: dispatched on
-/// the number of points to [`circumsphere_k`] (the C++ `circumsphere_n<D, N>`).
+/// the number of points to [`circumsphere_k`].
 fn circumsphere_f<const D: usize>(support: &[&[f64; D]]) -> Ball<D> {
     match support.len() - 1 {
         0 => Ball {
@@ -364,7 +359,7 @@ fn fixed<const D: usize>(points: &[f64], center: &mut [f64]) -> f64 {
 }
 
 // ---------------------------------------------------------------------------
-// Any dimension: vectors (the C++ generic code's shape).
+// Any dimension: vectors.
 // ---------------------------------------------------------------------------
 
 mod generic {
@@ -512,11 +507,9 @@ mod generic {
             let mut found = false;
             let m = support.len();
             let mut sub: Vec<&[f64]> = memory_phase::capacity_vec!(m, (m) as u64);
-            // `1u << m` as the C++ computes it in WebAssembly (and on arm64):
-            // a 32-bit shift whose count is taken modulo 32. It differs from
-            // 2^m only for a support of 32 or more points (dimension 31 and
-            // up), where the C++ shift is undefined behaviour and the shipped
-            // module wraps.
+            // `1u << m`: a 32-bit shift whose count is taken modulo 32.
+            // It differs from 2^m only for a support of 32 or more points
+            // (dimension 31 and up).
             for mask in 1u32..1u32.wrapping_shl(m as u32) {
                 sub.clear();
                 for (i, &p) in support.iter().enumerate() {

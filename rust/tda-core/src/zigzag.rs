@@ -1,17 +1,10 @@
-//! Zigzag persistence over Z/2 by conversion to one ordinary filtration: the
-//! Rust port of the C++ zigzag engine the module once ran (the FastZigzag
-//! conversion, the native tests' oracle from 2026-10-11 to 2026-10-16, now
-//! `archive/cpp:test/native/zigzag_fast.hpp` with its recorded outputs in
-//! `tests/fixtures/zigzag/`, and the record and value handling of the entry
-//! point `zigzagPersistenceFlat`, now `zigzag` in `rust/tda-wasm/src/api.rs`,
-//! which calls this module), with the same bars in the same order, the same
-//! values and the same error texts.
+//! Zigzag persistence over Z/2 by conversion to one ordinary filtration.
+//! Recorded outputs are in `tests/fixtures/zigzag/`; the binding is `zigzag`
+//! in `rust/tda-wasm/src/api.rs`.
 //!
 //! The conversion is that of Tamal K. Dey and Tao Hou, "Fast Computation of
 //! Zigzag Persistence", ESA 2022, LIPIcs vol. 244, 43:1-43:15,
-//! arXiv:2204.11080 (the paper is CC BY 4.0; the authors' own code was not
-//! consulted), as the C++ wrote it from the paper after reading Dionysus 2's
-//! `zigzag-cone.h` (BSD-3) as prior art: no code is copied from either.
+//! arXiv:2204.11080 (the paper is CC BY 4.0).
 //!
 //! # The conversion
 //!
@@ -58,14 +51,13 @@
 //!
 //! # The input contract
 //!
-//! As the C++ checks it, in its order and with its texts
-//! (`Error::InvalidInput`): every face of an inserted cell is in the complex
+//! `Error::InvalidInput`: every face of an inserted cell is in the complex
 //! at that moment and has one dimension less, listed once; a vertex has no
 //! face, an edge exactly two, every other cell at least one; a cell is not
 //! inserted while it is in the complex, nor removed while it is not or while
-//! one of its cofaces is (the message names the coface the C++ names: the
+//! one of its cofaces is (the message names the
 //! latest inserted one in the complex, looking further while the id found is
-//! negative). Flat records are read as the C++ reads them, and values must
+//! negative). Values must
 //! be monotone and not NaN when asked for, every number in a message spelled
 //! as `std::to_string` spells a double.
 
@@ -79,11 +71,11 @@ fn invalid(m: String) -> Error {
     Error::InvalidInput(m)
 }
 
-/// A double as C++'s `std::to_string` writes it (`printf("%f")`): six
+/// A double as `std::to_string` writes it (`printf("%f")`): six
 /// digits after the point, correctly rounded (ties to even), every digit of
 /// a large value, `inf`, `-inf`, `nan` and `-nan` for the others. Rust's
 /// fixed-precision formatting is exact with ties to even, so it is
-/// `{:.6}` (checked against Emscripten's musl in the fixtures).
+/// `{:.6}` (checked against musl in the fixtures).
 fn c_fixed(x: f64) -> String {
     if x.is_nan() {
         if x.is_sign_negative() { "-nan" } else { "nan" }.to_string()
@@ -113,7 +105,7 @@ pub struct ZigzagOps {
 
 impl ZigzagOps {
     /// Reads flat records `[op_type, cell_id, dimension, filtration,
-    /// boundary_size, boundary...]` as the C++ reads them: a record cut
+    /// boundary_size, boundary...]`: a record cut
     /// short, a field that is not a 32-bit integer (op_type, cell_id,
     /// dimension, boundary_size, a boundary id; the filtration is any
     /// double), an op_type other than 0 (insert) or 1 (remove), or a
@@ -202,7 +194,7 @@ impl ZigzagOps {
         &self.boundary[self.start[t]..self.start[t + 1]]
     }
 
-    /// The C++'s check of the values of a filtered zigzag: none is NaN, and
+    /// Checks the values of a filtered zigzag: none is NaN, and
     /// they are monotone (all non-decreasing or all non-increasing; equal
     /// values, -0 and +0 among them, take no side), a bar's endpoints being
     /// the values of the operations that create and destroy it.
@@ -354,8 +346,7 @@ struct Cone {
 }
 
 impl Cone {
-    /// Step 1, checking the input contract as the C++ does (its texts, its
-    /// order).
+    /// Step 1: check the input contract.
     fn build(ops: &ZigzagOps) -> Result<Cone, Error> {
         let n = ops.len();
         let too_many = || {
@@ -465,7 +456,7 @@ impl Cone {
                     ));
                 };
                 if live_cofaces[c as usize] != 0 {
-                    // Name one coface as the C++ does: from the latest copy
+                    // Name one coface: from the latest copy
                     // down, among the copies in the complex, the first whose
                     // boundary holds c, looking further while the id found
                     // is negative (its "none yet" mark).
@@ -510,8 +501,7 @@ impl Cone {
     }
 
     /// Step 2: the cone block's order. The copies never removed first, by
-    /// increasing dimension and then by copy (a counting sort: the C++ scans
-    /// every copy once per dimension), then the removed ones (`removed`, in
+    /// increasing dimension and then by copy (a counting sort), then the removed ones (`removed`, in
     /// the order of their removals) in decreasing order of removal.
     fn order(&mut self, removed: &[u32]) {
         let m = self.dim.len();
@@ -681,7 +671,7 @@ pub struct ZigzagBar {
 }
 
 /// The zigzag's bars over Z/2, in the order of the reduction's pairs (see
-/// the module documentation), or the C++'s refusal of an operation that
+/// the module documentation), or a refusal of an operation that
 /// does not make a zigzag of cell complexes.
 pub fn zigzag_bars(ops: &ZigzagOps) -> Result<Vec<ZigzagBar>, Error> {
     let mut bars = Vec::new();
@@ -743,7 +733,7 @@ pub struct ZigzagOutput {
 /// ([`zigzag_bars`]), and with values each bar's endpoints the values of its
 /// operations, copied through (+infinity for a bar alive at the end),
 /// swapped so that birth <= death, a bar of length zero left out (the
-/// difference `death - birth > 0` decides, as in the C++).
+/// difference `death - birth > 0` decides).
 pub fn zigzag_persistence(records: &[f64], with_values: bool) -> Result<ZigzagOutput, Error> {
     let ops = ZigzagOps::from_records(records)?;
     if with_values {
@@ -764,7 +754,7 @@ pub fn zigzag_persistence(records: &[f64], with_values: bool) -> Result<ZigzagOu
             if birth > death {
                 core::mem::swap(&mut birth, &mut death);
             }
-            // NaN (+inf - +inf) is not > 0: left out, as in the C++.
+            // NaN (+inf - +inf) is not > 0: left out.
             if death - birth > 0.0 {
                 out.extend_from_slice(&[f64::from(b.dimension), birth, death]);
             }

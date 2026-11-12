@@ -1,26 +1,12 @@
-//! The bindings' logic, without `JsValue` (natively testable): for each
-//! function of the module, what the Embind entry point it replaced (the glue
-//! in historical `src/persistent_cohomology.cpp`, deleted on 2026-10-16) and
-//! the C ABI under it (`archive/cpp:rust/tda-core-c`, removed from main later
-//! that day with the other C and C++; branch `archive/cpp`, tag
-//! `archive/cpp-2026-10-16`) did together, check for check and message for
-//! message, with the result in the same layout. Every outcome was compared
-//! with that module's on the whole test suite and two edge corpora before the
-//! switch: all identical.
+//! The bindings' logic, without `JsValue` (natively testable).
 //!
-//! The Emscripten module turned a refusal into a C++ exception that its
-//! loader decoded: `std::invalid_argument` became a `RangeError`, everything
-//! else (`std::length_error`, `std::runtime_error`, `std::logic_error`) an
-//! `Error`. Here a refusal is a [`Failure`] that says which, and `lib.rs`
-//! throws it. The C ABI's statuses map as the C++ glue mapped them
-//! (`rustcore::throwStatus`): invalid input (1) to a `RangeError`, too large
-//! (2) and failed (3) to an `Error`.
+//! A refusal is a [`Failure`] that says which error to throw; `lib.rs`
+//! throws it. Invalid input maps to a `RangeError`, too large and failed
+//! computations to an `Error`.
 //!
-//! Integer arguments arrive as Embind's `int` did (`i32`, JavaScript's
-//! ToInt32) and are checked as the glue's `rustcore::u32(value, name)`
-//! checked them; `unsigned` arguments as `u32`. Typed-array arguments arrive
-//! as slices, converted by the same `TypedArray.prototype.set` Embind's
-//! `convertJSArrayToNumberVector` used.
+//! Integer arguments arrive as `i32` (JavaScript's ToInt32); unsigned
+//! arguments as `u32`. Typed-array arguments arrive as slices, converted by
+//! `TypedArray.prototype.set`.
 
 use ot_diagram::persistence::DiagramMatching;
 use ot_diagram::OtError;
@@ -58,12 +44,12 @@ pub mod wing;
 pub struct Failure {
     /// `true` for a `RangeError`, `false` for an `Error`.
     pub range: bool,
-    /// The message, character for character the Emscripten module's.
+    /// The error message.
     pub message: String,
 }
 
 impl Failure {
-    /// A `RangeError` (`std::invalid_argument` in the C++ glue).
+    /// A `RangeError`.
     pub fn range(message: impl Into<String>) -> Self {
         Failure {
             range: true,
@@ -93,9 +79,7 @@ pub fn status(e: Error) -> Failure {
     }
 }
 
-/// `err_payload` of the archived C ABI: invalid input without its prefix (the
-/// texts of the reducer, the zigzag engine and volume-optimal cycles, which
-/// are those of the C++ they replaced), a size limit with it.
+/// Invalid input without its prefix; a size limit with its prefix.
 pub fn payload(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
@@ -158,8 +142,7 @@ pub fn js_number(v: f64) -> String {
     }
 }
 
-/// C++'s `std::to_string(double)`, i.e. `printf("%f")` with Emscripten's
-/// musl: six decimals, every integer digit, `inf`, `nan` (`-nan` with the
+/// `std::to_string(double)`, i.e. `printf("%f")` with musl: six decimals, every integer digit, `inf`, `nan` (`-nan` with the
 /// sign bit set).
 pub fn cpp_to_string(v: f64) -> String {
     if v.is_nan() {
@@ -172,12 +155,11 @@ pub fn cpp_to_string(v: f64) -> String {
 // Results
 // ---------------------------------------------------------------------------
 
-/// A simplicial complex in the flat layout of the C++ glue's
-/// `flatabi::simplicesOf`, in the documented order: vertex ids (increasing
+/// A simplicial complex in the documented order: vertex ids (increasing
 /// within each simplex), CSR offsets (simplices + 1) and one value per
 /// simplex. It holds the complex itself (or a bulk builder's flat arrays) and
 /// lends their arrays, so the binding copies them into JavaScript straight
-/// from the complex, as the glue did, with no second copy in wasm memory.
+/// from the complex, with no second copy in wasm memory.
 pub struct Simplices(SimplicesOf);
 
 enum SimplicesOf {
@@ -420,8 +402,7 @@ pub fn persistence(
 }
 
 /// The native snapshot behind `prepareComplex` (the `PreparedComplex` class
-/// of `lib.rs`; an Embind class until 2026-10-16): a caller's complex
-/// validated and prepared once.
+/// of `lib.rs`): a caller's complex validated and prepared once.
 pub struct Prepared(Complex);
 
 impl Prepared {
@@ -915,10 +896,7 @@ mod tests {
         values
     }
 
-    /// tda-core-c's `js_number` on those inputs, recorded
-    /// (`tests/fixtures/js_number.txt`, by
-    /// `archive/cpp:rust/tda-core-c/examples/record_js_number.rs`, a crate
-    /// now on the branch `archive/cpp`).
+    /// Recorded `js_number` results on these inputs (`tests/fixtures/js_number.txt`).
     #[test]
     fn js_number_is_the_recorded_tda_core_c_s() {
         let expected: Vec<&str> = include_str!("../tests/fixtures/js_number.txt")
@@ -934,8 +912,7 @@ mod tests {
     /// The inputs (0-based) where `js_number` and JavaScript's `String(x)`
     /// differ: each a tie at the 17th significant digit, where ECMAScript
     /// takes the even digit and this spelling the other (both strings read
-    /// back as `x`). Found 2026-10-16; not changed here (ot-wasm spells the
-    /// same way).
+    /// back as `x`). ot-wasm spells them the same way.
     const JS_NUMBER_TIES: [usize; 4] = [171, 2368, 9150, 19486];
 
     /// The same inputs against JavaScript's own `String(x)` (Node 24.4.0,

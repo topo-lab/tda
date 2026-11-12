@@ -10,9 +10,7 @@ that file and needs no Python). Needs gudhi 3.12 and numpy.
 
 Every input holds points at one position with different weights. A regular
 triangulation uses the heaviest copy and hides the others; CGAL's (GUDHI's
-`AlphaComplex(points, weights, precision='exact')`) does. Until 2026-10-15
-tda-wasm triangulated with Geogram, which kept the copy its randomized order
-inserted first, whatever the weights (research report 01, §1.3.1). No input
+`AlphaComplex(points, weights, precision='exact')`) does. No input
 holds two copies of one weight: GUDHI keeps the last of equal copies, topolab TDA
 the first, and both are regular triangulations.
 
@@ -47,7 +45,7 @@ def case(name, points, weights, note):
 def main():
     cases = []
     rng = np.random.default_rng(20261015)
-    # research report 01 §1.3.1: 30 points, a copy of point 0 with weight 0.01
+    # 30 points, a copy of point 0 with weight 0.01
     pts = rng.random((30, 3)).tolist()
     cases.append(case("30 points + a heavier copy of point 0", pts + [pts[0]], [0.0] * 30 + [0.01],
                       "the case of research report 01, 1.3.1, on other random points"))

@@ -2,13 +2,7 @@
 //! Kališnik, Moser, Rieck and Žegarac, "Persistent Homology via Ellipsoids"
 //! (arXiv:2408.11450).
 //!
-//! A port of `archive/cpp:test/native/ellipsoid_complex.hpp` (the native
-//! tests' oracle from 2026-10-15,
-//! `archive/cpp:test/native/ellipsoid_complex.hpp` since 2026-10-16; its
-//! recorded outputs are `test/fixtures/ellipsoid_rust/` and
-//! `tests/fixtures/ellipsoid/cpp_pairs.txt`) and of the ellipsoid entry
-//! points of the C++ glue the module once had (now
-//! `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the derivations:
+//! The construction follows the paper:
 //!
 //! * every point gets an ellipsoid from the PCA of its k nearest neighbours
 //!   (paper Algorithm 1): `Sigma = F^T diag(L^2) F`, `M = Sigma^{-1}`,
@@ -19,15 +13,8 @@
 //!   with a certified enclosure (secant below, tangent above);
 //! * the complex is the FLAG complex of the edges at `2 r*` (the
 //!   Rips-comparable scale), not a nerve (paper Def. 2.2).
-//!
-//! Same operations in the same order as the header, so every value is the
-//! C++'s to the bit: Rust never fuses `a * b + c`, and the 2D eigensolve's
-//! `hypot` is the `libm` crate's, a port of the musl code the Emscripten
-//! build of the C++ linked.
 
-// The port keeps the C++'s comparisons, `!(x > 0.0)` included (true for
-// NaN, where `x <= 0.0` is not), and its index loops over parallel arrays, so
-// that a reader can check it line by line against the header.
+// `!(x > 0.0)` is true for NaN, where `x <= 0.0` is not.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]
 
 pub mod cech;
@@ -38,17 +25,16 @@ use core::fmt;
 use crate::complex::Complex;
 use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, MAX_DIM};
 
-/// A refusal of the ellipsoid builders: the C++ engine's message, verbatim.
+/// A refusal of the ellipsoid builders.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// An argument the builder refuses (the C++ threw
-    /// `std::invalid_argument`; a `RangeError` in JavaScript).
+    /// An argument the builder refuses; a `RangeError` in JavaScript.
     Invalid(String),
-    /// A failure on accepted input (the C++ threw `std::runtime_error`; an
-    /// `Error` in JavaScript): a fitted shape that is not positive definite.
+    /// A failure on accepted input: a fitted shape that is not positive
+    /// definite. An `Error` in JavaScript.
     Failed(String),
     /// A complex past the core's limits ([`crate::Error::TooLarge`]), with the
-    /// core's `input too large: ` prefix, as the C++ passed it on.
+    /// core's `input too large: ` prefix.
     TooLarge(String),
 }
 
@@ -70,9 +56,8 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl From<crate::Error> for Error {
-    /// The flag and explicit builders' errors with the core's prefix, as the
-    /// C++ passed them on (an invalid edge or simplex cannot occur: the
-    /// builders make their own).
+    /// The flag and explicit builders' errors with the core's prefix (an
+    /// invalid edge or simplex cannot occur: the builders make their own).
     fn from(e: crate::Error) -> Self {
         match e {
             crate::Error::InvalidInput(_) => Error::Invalid(e.to_string()),
@@ -82,8 +67,7 @@ impl From<crate::Error> for Error {
 }
 
 /// The `hypot` of the 2D eigensolve: the `libm` crate's, a port of musl's
-/// (Apple's libm differs in about 3% of values). Public for the C ABI's
-/// probe that the native differential runs the C++ oracle with.
+/// (Apple's libm differs in about 3% of values).
 #[doc(hidden)]
 pub fn libm_hypot(x: f64, y: f64) -> f64 {
     libm::hypot(x, y)
@@ -301,16 +285,14 @@ fn nearer(a: (f64, u32), b: (f64, u32)) -> bool {
 }
 
 /// The k points nearest to `query` (itself included), ascending by (squared
-/// distance, index): the header's `std::partial_sort` on those pairs. The
+/// distance, index). The
 /// pairs are distinct, so the answer is unique, and a bounded max-heap gives
 /// it in one pass (O(n log k), comparisons on doubles) instead of a
 /// selection over every pair.
 ///
 /// Not inlined into [`fit_ellipsoids`], and specialised by dimension: the
 /// scan is the hot loop of the fit (n squared distances), and inside the
-/// fit's large body V8 kept fewer of its values in registers (one more spill
-/// and reload per point in the wasm-bindgen module than in the Emscripten
-/// one). The same
+/// fit's large body V8 keeps fewer values in registers. The same
 /// operations in the same order.
 #[inline(never)]
 fn knn_indices(
@@ -756,9 +738,7 @@ fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize) {
     }
 }
 
-/// The checks and the options of the module's ellipsoid entry points
-/// (`makeEllipsoidOptions` of the C++ glue they were ported from), in their
-/// order and with their messages: `axes_ratio > 0` is the fixed ratio,
+/// The checks and options of the ellipsoid entry points: `axes_ratio > 0` is the fixed ratio,
 /// anything else `'pca'`; `max_filtration > 0` is a cutoff, anything else
 /// none.
 pub fn entry_options(

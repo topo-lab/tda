@@ -7,9 +7,7 @@
 #
 # The bundle holds dist/, LICENSE, THIRD_PARTY_LICENSES.md (which reproduces
 # the notices of the code the module derives from) and every
-# third_party/.../*LICEN[CS]E* file that THIRD_PARTY_LICENSES.md names. There
-# are none of the last kind since Geogram, the last vendored code, was removed
-# on 2026-10-15; if the document names such a path again, the file must exist.
+# third_party/.../*LICEN[CS]E* file that THIRD_PARTY_LICENSES.md names.
 # Stops with a message when a file the bundle must carry is missing, or when
 # the tar does not list it afterwards.
 set -euo pipefail

@@ -2,11 +2,7 @@
 //
 //   node test/fixtures/rips_representatives/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle describes the representative methods BEFORE they moved to the
-// Rust core: run it against a build whose
-// computeRipsPersistenceRipserWithRepresentatives(+FromDistanceMatrix) still
-// run the vendored Ripser (the 2026-10-05 recording used a build of
-// feat/engine-routing at 07d79435), never against the build under test.
+// Record from the reference build, never from the build under test.
 //
 // For every case of inputs.mjs it records the diagram (every pair, exact
 // doubles, sorted) and the result of checking every representative cycle

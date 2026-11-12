@@ -1,10 +1,6 @@
 /**
- * volumeOptimalCycles end to end through the public API, against the oracle
- * recorded from the C++ engine BEFORE its Rust port
- * (test/fixtures/volume_optimal_rust/oracle.json, written by record.mjs from
- * a build of port/voc-stable-sort at 9032e69a:
- * archive/cpp:test/native/volume_optimal_cycle.hpp with the stable result
- * sort; inputs from inputs.mjs).
+ * volumeOptimalCycles against test/fixtures/volume_optimal_rust/oracle.json
+ * (record.mjs; inputs from inputs.mjs).
  *
  * Every output array is compared byte for byte (a SHA-256 of all nine, plus
  * the births, deaths and cycle vertices themselves when there are at most 12
@@ -12,7 +8,7 @@
  * defined uniquely, ties included (results with equal (birth, death) in the
  * merge tree's creation order), so nothing is compared up to a tolerance.
  *
- * FAILURE LIST, written before the port (the case groups of inputs.mjs):
+ * Checks (the case groups of inputs.mjs):
  *  V1  the filtration order: value with -0 equal to +0, dimension, sorted
  *      vertex list, input index (shuffled and vertex-reversed inputs)
  *  V2  a vertex set listed twice: the first in that order kept, its sign of

@@ -1,15 +1,13 @@
 //! Exactly coplanar (and collinear-bordered) clouds against GUDHI's exact
 //! alpha complex (Python GUDHI 3.12.0, `AlphaComplex(points,
-//! precision='exact')`, recorded 2026-10-17; report 33).
+//! precision='exact')`).
 //!
 //! The alpha complex is the nerve of the balls clipped to the (power)
 //! Voronoi cells. Three collinear points a, b, c with b between have no
 //! common circle and no common point of their cells (b's cell separates a's
 //! from c's), so neither the triangle abc nor the edge ac belongs to it. The
 //! 2D path's triangulation (symbolic perturbation) contains such zero-area
-//! triangles on the border of the hull, with their long edges; until
-//! 2026-10-17 they were valued +inf (before the accuracy contract, finite
-//! values from a sphere that one point is not on). They are left out now:
+//! triangles on the border of the hull, with their long edges. Left out:
 //! every simplex without an orthogonal sphere, and every simplex all of
 //! whose cofaces were left out for that reason.
 //!

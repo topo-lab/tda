@@ -1,24 +1,14 @@
-//! The Rust ellipsoidal Čech engine (`tda_core::ellipsoid::cech`) against
-//! seeded cases of its native differential answered by the C++ oracle alone
-//! (`test/fixtures/ellipsoid_rust/cech_engine.txt`, written by
-//! `archive/cpp:benchmarks/rust_ellipsoid_cech/differential.cpp record`), so
-//! that the comparison survives the C++ leaving the repository:
+//! The ellipsoidal Čech engine (`tda_core::ellipsoid::cech`) against
+//! `test/fixtures/ellipsoid_rust/cech_engine.txt`:
 //!
 //! * 404 MIR families (1 to 17 members, both dimensions, the eight categories
 //!   of the differential, the (d+1)-subset reduction), every field of the
 //!   certificate bit for bit, and the solver's refusals with their texts;
-//! * 183 complexes in the header's emission order before halving (count,
+//! * 183 complexes in emission order before halving (count,
 //!   an FNV-1a hash of every vertex and value bit, and the full lists for up
-//!   to 400 simplices): the differential's first clouds, the clouds on which
-//!   mutants of the port first differed, and raw engine calls the module
+//!   to 400 simplices): seeded clouds and raw engine calls the module
 //!   never makes (budgets, tolerances, iteration caps, tangent dimensions,
 //!   floors), with the refusals reachable only that way.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use std::fs;
 use std::path::PathBuf;
@@ -34,8 +24,7 @@ fn numbers(s: &str) -> Vec<f64> {
         .collect()
 }
 
-/// `(kind, message)` of a Rust refusal, kinds as the C++ exceptions: 1
-/// `invalid_argument`, 3 `runtime_error`.
+/// `(kind, message)` of a refusal: 1 for invalid input, 3 for a solver failure.
 fn refusal(e: &Error) -> (u32, String) {
     match e {
         Error::Invalid(m) => (1, m.clone()),

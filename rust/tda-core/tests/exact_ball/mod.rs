@@ -1,7 +1,6 @@
 //! An exact reference for the Čech family's filtration values: the radius of
 //! the smallest ball enclosing a finite point set, in any dimension, written
-//! from the definition and independent of the builders' code
-//!. Used with `tests/exact_reference/`
+//! from the definition and independent of the builders' code. Used with `tests/exact_reference/`
 //! (whose `decode` and `ulps` it shares), which a test file must declare
 //! first: `mod exact_reference; mod exact_ball;`.
 //!
@@ -24,7 +23,7 @@
 //! **Radii.** The radius is the square root of that rational. [`round_sqrt`]
 //! gives its nearest double (ties to even, `+inf` beyond the range) by
 //! comparing squares of exact midpoints; [`radius_within_contract`] decides
-//! the contract of report 33 on a radius exactly: `|got - r| <= 2^-44 r`
+//! the accuracy contract on a radius exactly: `|got - r| <= 2^-44 r`
 //! (as `(1 - 2^-44)^2 q <= got^2 <= (1 + 2^-44)^2 q` for `r^2 = q`) when the
 //! nearest double of `r` is in [2^-1021, 2^1023), and that nearest double
 //! bit for bit otherwise.

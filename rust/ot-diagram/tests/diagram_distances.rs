@@ -6,7 +6,7 @@
 //! partial matching for n, m <= 4). ot-wasm runs ot-core's own unit tests;
 //! these run the copy as tda-wasm links it.
 //!
-//! FAILURE LIST, written before the tests. "how" says what catches it.
+//! Checks:
 //!  D1  the copy computes another value than the oracles: Wasserstein off
 //!      GUDHI/POT or the brute force by more than 1e-12 relative, bottleneck
 //!      off GUDHI, Hera or the brute force by more than 4 ulp (ot-wasm's own

@@ -1,30 +1,16 @@
 /**
- * Issue #21: with a global `module` binding (Vitest's module runner, CommonJS
- * wrappers, some bundler shims), every call that reached Geogram's
- * GEO::initialize() threw "Cannot read properties of undefined (reading
- * 'module')". The vendored Geogram ran an EM_ASM block there that tested
- * `this.module`, and `this` is undefined in the ES module the build emits.
- * The block was written to mount the host's working directory and root
- * directory (NODEFS) into the module's file system. It was removed, and since
- * 2026-10-15 Geogram is not compiled into the module at all (the regular
- * triangulations and exact predicates are the Rust core's); the cases stay
- * as a regression test of the entry points under a global `module`.
+ * Entry points must work under a global `module` binding (Vitest's module
+ * runner, CommonJS wrappers and bundler shims).
  *
  * Each case below unloads, sets the global, loads, makes the entry point
  * under test the new instance's first call, and requires the result of the
  * same call on an instance loaded without the global. Each case restores
  * globalThis.module.
  *
- * The cases are the public entry points that reached GEO::initialize()
- * (through archive/cpp:test/native/regular_triangulation.hpp and
- * archive/cpp:test/native/kfold_cover.hpp), the 13 of the 0.2 test (issue
- * #21) under their 0.3 names: weighted alpha on 3D and on planar input
- * (Geogram's "BPOW" and "BPOW2d" then), Delaunay–Čech in 3D and 2D,
- * cechPersistence (Delaunay–Čech in dimensions 1 to 3) and the k-fold cover.
- * 0.2's complex handles are persistence() of the builder's complex in 0.3.
- * The planar coupled alpha complex never reached Geogram; its case builds it
- * and then the weighted alpha complex of its points with weight 0, the
- * comparison test/coupled_alpha.test.mjs makes.
+ * The cases cover weighted alpha on 3D and planar input, Delaunay–Čech
+ * in 3D and 2D, cechPersistence and the k-fold cover. The coupled-alpha
+ * case builds the coupled complex and then the weighted alpha complex
+ * of its points with weight 0 (test/coupled_alpha.test.mjs).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -167,8 +153,7 @@ test('the results compared are not empty; the issue\'s reproduction gives its fi
 });
 
 test('the built glue neither mounts NODEFS nor reads this.module', () => {
-  // The wasm-bindgen glue since 2026-10-16 (the Emscripten glue, dist/tda.mjs,
-  // before): neither has a file system, and neither may read this.module.
+  // The wasm-bindgen glue has no file system and may not read this.module.
   const glue = readFileSync(new URL('../dist/pkg/tda_wasm.js', import.meta.url), 'utf8');
   assert.doesNotMatch(glue, /FS\.mount\(\s*NODEFS/);
   assert.doesNotMatch(glue, /\bthis\.module\b/);

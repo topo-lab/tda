@@ -1,6 +1,4 @@
-//! The documented filtration order of a bulk filtration
-//! (`archive/cpp:test/native/alpha_complex.hpp`'s `filtration_order`,
-//! `order_key` and `radix_sort_by_key`): by value (`-0` equal to `+0`), then
+//! The filtration order of a bulk filtration: by value (`-0` equal to `+0`), then
 //! by dimension, then lexicographically on the increasing vertex lists. That
 //! is a total order, so the result does not depend on how ties arrive.
 
@@ -15,8 +13,7 @@ pub(crate) fn order_key(v: f64) -> u64 {
 }
 
 /// Stable sort of `(keys, ids)` by key: insertion sort up to 64 keys, a
-/// comparison sort of `(key, position)` up to 4,096 (384 in the C++; the
-/// threshold changes no result), else an LSD radix sort, 8 bits per pass
+/// comparison sort of `(key, position)` up to 4,096, else an LSD radix sort, 8 bits per pass
 /// below 2^16 keys and 16 bits above, on the digits that vary (one counting
 /// pass for all of them). Every branch is a stable sort by key, so they all
 /// give the same permutation.

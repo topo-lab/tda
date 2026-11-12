@@ -1,18 +1,5 @@
-//! The Rust landscape and image (`tda_core::representations`) against what
-//! the C++ they replaced computed, so that the comparison outlives the C++.
-//!
-//! `fixtures/representations_cpp/cases.txt` was written by
-//! `archive/cpp:test/native/record_representations_fixture.cpp` (on the
-//! `archive/cpp` branch since the C++ left main) from the C++ landscape
-//! kernel and image loop of
-//! `archive/cpp:test/native/representations_reference.hpp` (the kernel of
-//! `archive/cpp:test/native/representations_reference.hpp`, the loop of
-//! `persistenceImageFlat` at `0657e6e6`), compiled with Emscripten 4.0.15 so
-//! that `exp` and `pow` are musl's, as in the module the C++ ran in (the Rust
-//! calls `musl_math`, the port of the same routines, on every target). It
-//! replaces the native differential
-//! `archive/cpp:benchmarks/rust_representations/differential.cpp` and draws
-//! the same kinds of input: pairs plain, on a tie grid, signed zeros,
+//! Landscape and image (`tda_core::representations`) checks against
+//! `fixtures/representations_cpp/cases.txt`. The input kinds: pairs plain, on a tie grid, signed zeros,
 //! +-1e300, +-1e-300, +-1e3, essential and of length zero; grids sorted or
 //! not, on the pairs' own ends; levels 1 to 69; images of 1x1 to 65x65 pixels
 //! with explicit bounds, sigma from 5e-324 to 1e150 and weight powers from

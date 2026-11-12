@@ -1,14 +1,12 @@
 /**
  * Degeneracy and reproducibility regression tests (WASM).
  *
- * Based on WASM_HONESTY.md facts:
+ * Checks:
  *  - Box filtration: deterministic, bit-identical on all input (no randomized
  *    insertion order).
- *  - Alpha / other Delaunay-backed paths: reproducible on all input since the
- *    Rust triangulations (2026-10-15), duplicate points and cocircular planar
- *    input included (see the Reproducibility row and
- *    test/triangulation_oracle.test.mjs); until then Geogram's randomized
- *    insertion order made them vary on such input.
+ *  - Alpha / other Delaunay-backed paths: reproducible on all input,
+ *   duplicate points and cocircular planar input included
+ *   (test/triangulation_oracle.test.mjs).
  *  - Emission order: every builder lists its simplices in one documented
  *    order (value, then dimension, then lexicographic), and the persistence diagram
  *    does not depend on the order a complex's simplices are given in.

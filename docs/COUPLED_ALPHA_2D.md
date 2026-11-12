@@ -4,8 +4,7 @@
 builds the coupled alpha complex of a planar two-colour point cloud, following [Reani–Bobrowski, Definition 3.1 and §4.2,
 Eq. (7)](https://arxiv.org/abs/2105.08113). It is this repository's own
 bounded solver of the convex problem that defines each birth, not the
-paper's scalable lifted-Delaunay algorithm. No implementation of the paper
-was installed, run or read (see [REFERENCES.md](REFERENCES.md)).
+paper's scalable lifted-Delaunay algorithm.
 
 ```js
 import * as tda from '@topolab/tda';
@@ -117,22 +116,18 @@ module, and under 10 ms in a native `-O2` build of the header.
 
 ## Tests
 
-`rust/tda-core/tests/coupled_alpha_properties.rs` (7 tests, ported on
-2026-10-16 from the C++ `archive/cpp:test/native/test_coupled_alpha.cpp`, which is on the branch
-`archive/cpp` with the rest of the C++) checks all 131 subsets of dimension at most 3 in four small clouds against a separate
+`rust/tda-core/tests/coupled_alpha_properties.rs` (7 tests) checks all 131 subsets of dimension at most 3 in four small clouds against a separate
 disk/halfspace arrangement feasibility oracle. It checks 180 two-degree
 comparisons of homology image ranks against the Čech backend (the minimum
 enclosing ball values): vertical survivor maps, horizontal maps and their
 diagonal composites. It compares a generic one-colour cloud with the
-weighted alpha builder (the C++ test compared the C++ builders; the port
-compares the Rust ones, which fixtures recorded from the C++ pin bit for
-bit: `rust/tda-core/tests/coupled_alpha.rs`), and tests analytic non-flag and loop-filling
+weighted alpha builder, and tests analytic non-flag and loop-filling
 witnesses, closed ties, duplicates, rigid motions, labels, cutoffs and caps.
 
 `test/coupled_alpha.test.mjs` runs the built module. It checks analytic
 values, F2 persistence of both rows, the survivor sub-complex against the
 weighted alpha builder, typed-array input, the input checks, recovery after
-a C++ error, and the CL(4) decomposition of the two-row ladder.
+an error, and the CL(4) decomposition of the two-row ladder.
 
 Before the port to the typed-array API, the builder was also checked out of
 tree against an independent oracle on six random clouds of 10 to 24 points

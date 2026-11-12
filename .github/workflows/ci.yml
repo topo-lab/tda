@@ -226,7 +226,7 @@ jobs:
   # Publishing to npm. DISABLED: `if: false` keeps the job from running, and the
   # package manifest is still "private": true, so npm would refuse it too.
   # Nothing here runs on a push, a pull request or a tag. To enable it, after
-  # the owner has approved the release (docs/PUBLICATION.md):
+  # the owner has approved the release:
   #   1. create the environment `npm-publish` in the repository settings with
   #      required reviewers (a job that names an environment that does not
   #      exist creates an unprotected one, so create it first);

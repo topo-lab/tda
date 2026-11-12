@@ -1,8 +1,7 @@
 // Inputs for the Rips representative oracle (record.mjs) and its test
 // (test/rips_representatives.test.mjs).
 //
-// The oracle records, from a build whose representative methods still ran the
-// vendored Ripser, the diagram of every case below and the result of checking
+// The oracle records the diagram of every case below and the result of checking
 // every representative cycle that build returned (check.mjs). The test runs
 // the same cases through the build under test.
 //

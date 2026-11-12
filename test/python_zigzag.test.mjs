@@ -13,7 +13,7 @@ const sort=bars=>bars.sort((a,b)=>a.dimension-b.dimension||a.birth-b.birth||a.de
 for(const c of fixture.cases) test(`Dionysus true removals and reinsertions ${c.name}`,()=>{
   assert.ok(c.operations.some(op=>op.op_type===1));
   const expectedIndex=c.bars.map(b=>({dimension:b.dimension,birth:b.birth_index,death:b.death_index<0?Infinity:b.death_index}));
-  // One zigzag method since 2026-10-05 (the FastZigzag conversion); Dionysus 2 is the oracle.
+  // The FastZigzag conversion; Dionysus 2 is the oracle.
   const byIndex=zigzagPersistence(c.operations.map(op=>toOp(op)));
   assert.equal(byIndex.pairs,undefined);
   assert.deepEqual(sort(barsOf(byIndex.indexPairs)),sort([...expectedIndex]),'indexPairs');

@@ -1,5 +1,5 @@
 //! The accuracy contract where it is hardest: values outside the normal
-//! range (report 33). There the contract is the nearest double, so a value
+//! range. There the contract is the nearest double, so a value
 //! rounded in one unit and then scaled into the subnormals (two roundings)
 //! breaks it. Checked against the exact reference of `tests/exact_reference/`
 //! for the power sphere, the weighted alpha filtration and the k-fold cover
@@ -40,7 +40,7 @@ fn pow2(e: i32) -> f64 {
     v
 }
 
-/// The cloud of an external review of c757fd1a: the diametral sphere of edge
+/// The diametral sphere of edge
 /// [0, 1] is empty, so its value is `|p1 - p0|^2 / 4 = (1/2 + 2^-56)
 /// 2^-1074`, whose nearest double is 2^-1074. Rounding it at the cloud's
 /// scale first (to `2^-1075` exactly in those units, a tie) and then
@@ -246,10 +246,7 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
     );
 }
 
-/// No value is NaN, on any input the builders accept (report 33). Until
-/// 2026-10-17 the power sphere's arithmetic overflowed to NaN on huge
-/// weights or coordinates (weights near 2^1022, coordinates near 1e154),
-/// and every alpha entry point refused such input; now each value is the
+/// No value is NaN on any input the builders accept. Each value is the
 /// power sphere's (finite, or the nearest double: `+-inf` beyond the range,
 /// `+inf` without a sphere), a vertex's `-w`, or a minimum, maximum or copy
 /// of those. Checked over clouds from 2^-1000 to 2^1000 with weights up to

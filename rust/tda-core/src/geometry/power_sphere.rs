@@ -1,8 +1,5 @@
 //! The power sphere of 1 to 4 weighted points in 3D, and the sign of a
-//! point's power distance to it, with a stated accuracy (since 2026-10-17;
-//! until then a port of the C++ `archive/cpp:test/native/spheres.hpp`,
-//! which solved the Gram system `2 (v_i . v_j) lambda = b` by elimination
-//! and dropped "dependent" points at a relative pivot of 1e-12).
+//! point's power distance to it, with a stated accuracy.
 //!
 //! The sphere orthogonal to the points, centre in their affine hull:
 //! `|c - p_i|^2 = r2 + w_i` for every point (a weight acts as a squared
@@ -59,8 +56,8 @@
 //!    there is no orthogonal sphere and `r2` is `+inf` (centre `p_0`).
 //!
 //! On the 100,000 uniform points of the benchmarks, tier 2 ran for 22,465
-//! of the squared radii the alpha builder computed (0.8%) and tier 3 never
-//! (report 33). The power distance's sign is filtered
+//! of the squared radii the alpha builder computed (0.8%) and tier 3 never.
+//! The power distance's sign is filtered
 //! in double from tier 1's centre and `|x|^2` with their bounds, and
 //! computed exactly (tier 3) when the filter cannot decide.
 

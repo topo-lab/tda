@@ -1,23 +1,13 @@
-//! The Rust ellipsoids and Rips-type ellipsoid complex against cases of the
-//! native differential recorded from the C++ (`test/fixtures/ellipsoid_rust/
-//! engine.txt`, written by
-//! `archive/cpp:benchmarks/rust_ellipsoid/differential.cpp record 40`, with
-//! musl's `hypot` as the module had it): 400 seeded clouds, 40 from each of
+//! Ellipsoids and the Rips-type ellipsoid complex against
+//! `test/fixtures/ellipsoid_rust/engine.txt`: 400 seeded clouds, 40 from each of
 //! the differential's ten categories; clouds whose cutoff is exactly one of
 //! their edge values (balls on integer grids, where the pruning bound equals
 //! the birth, and seeded clouds); and the edge cases, with the engine's own
-//! refusals, which the TypeScript checks keep from the API. It pins, without
-//! the C++, what only the differential did before: the neighbour tie rule,
-//! the solver's convergence test, the cutoff and the pruning bound at
-//! equality, and the refusal texts (review 17, E1 and E2). Outputs are
+//! refusals, which the TypeScript checks keep from the API. It checks the
+//! neighbour tie rule, the solver's convergence test, the cutoff and the pruning bound at
+//! equality, and the refusal texts . Outputs are
 //! compared through a 64-bit FNV-1a hash of their bits (the same bytes, in
 //! the same order, as the recorder hashed).
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

@@ -1,7 +1,6 @@
-//! The cells of a cubical complex as a general cell complex: the port of
-//! `CubicalCellsView` of the C++ glue the module once had, which fed the C++
-//! reducer the grids that are neither 2D nor 3D (`cubical_any_dimension` in
-//! `rust/tda-wasm/src/api.rs` now calls this).
+//! The cells of a cubical complex as a general cell complex, used for grids
+//! that are neither 2D nor 3D (`cubical_any_dimension` in
+//! `rust/tda-wasm/src/api.rs`).
 
 use super::FilteredCells;
 use crate::complex::{alloc, CubicalCells};

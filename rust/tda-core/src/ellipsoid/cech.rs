@@ -4,13 +4,7 @@
 //! which the ellipsoids of ALL its vertices share a point, its minimal
 //! intersection radius (MIR).
 //!
-//! A port of `archive/cpp:test/native/ellipsoid_cech.hpp` (the native tests'
-//! oracle from 2026-10-15, `archive/cpp:test/native/ellipsoid_cech.hpp` since
-//! 2026-10-16; its recorded outputs are
-//! `test/fixtures/ellipsoid_rust/cech*.txt`) and of `buildEllipsoidCech` of
-//! the C++ glue the module once had (now
-//! `rust/tda-wasm/src/api/ellipsoid.rs`); see the header for the derivations,
-//! which this file cites rather than repeats:
+//! The construction follows the paper:
 //!
 //! * the ellipsoids, the pair births and the 1-skeleton are the Rips-type
 //!   builder's ([`super::rips_edges`]), verbatim, so the two complexes share
@@ -29,11 +23,8 @@
 //!   missing, and is raised to its largest facet value (a filtration has
 //!   no face above a coface).
 //!
-//! Same operations in the same order as the header, so every value is the
-//! C++'s to the bit (Rust never fuses `a * b + c`; `std::max`/`std::min`
-//! keep their NaN and -0 semantics through [`cmax`]/[`cmin`]). The clique
-//! expansion is the shared nerve enumerator ([`crate::geometry::nerve`],
-//! written once for this builder and the full Čech complex) with this
+//! The clique expansion is the shared nerve enumerator
+//! ([`crate::geometry::nerve`]) with this
 //! builder's choices: inheritance from the parent only (edges carry no
 //! witness), closure checked after the value, the cutoff `not above`.
 
@@ -201,9 +192,7 @@ fn small_spd_solve(b: &mut [f64], k: usize, rhs: &mut [f64]) -> bool {
 }
 
 /// The Newton system's buffers (`16 x 16` each), kept across solves: every
-/// entry is written before it is read, so they need no clearing, and the
-/// C++ left them uninitialised; zeroing 4 KiB per Newton step was about 15%
-/// of a solve.
+/// entry is written before it is read, so they need no clearing.
 pub struct MirScratch {
     x: [f64; MAX_FAMILY * MAX_FAMILY],
     bm: [f64; MAX_FAMILY * MAX_FAMILY],

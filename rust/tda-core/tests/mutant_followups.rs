@@ -24,7 +24,7 @@ fn ellipse(center: [f64; 2], angle_cos_sin: [f64; 2], semi: [f64; 2]) -> Ellipso
 /// included. After three iterations on this family the gap is `g`; with the
 /// tolerance whose product with `hi` is exactly `g` the solver stops at the
 /// fourth check, converged, with the three-iteration bounds. A strict test
-/// (mutant M17 of `benchmarks/rust_ellipsoid_cech/RESULTS.md`) iterates on.
+/// iterates on.
 #[test]
 fn the_mir_stopping_test_includes_equality() {
     let family = [
@@ -59,7 +59,7 @@ fn the_mir_stopping_test_includes_equality() {
 /// between (operands found by solving `b = a^-1 (2^128 + 1) mod 2^129` for a
 /// 113-bit `b`; the expected bits are that quotient plus one, computed in
 /// exact integer arithmetic). Taking the sticky bit from the wrong end of the
-/// low word (mutant "subnormal product sticky bit" of report 11) rounds the
+/// low word rounds the
 /// tie to even instead.
 #[test]
 fn a_subnormal_binary128_product_keeps_its_sticky_bit() {
@@ -74,8 +74,7 @@ fn a_subnormal_binary128_product_keeps_its_sticky_bit() {
 /// The box filtration's growing line search drops a breakpoint at or below
 /// its snap `1e-12 (1 + |in| + |out|)`: three copies of a point
 /// `t = 1.000000000001e-12` beside the origin, where `t` is exactly its own
-/// snap. Kept (mutant "growing breakpoint kept at the snap", `> to >=`, of
-/// `benchmarks/rust_box/RESULTS.md`), the move is zeroed by `apply_step`'s
+/// snap. Kept (`>` changed to `>=`), the move is zeroed by `apply_step`'s
 /// snap and taken again until the iteration cap: 1,405 descent steps and 4
 /// cap hits instead of none.
 #[test]

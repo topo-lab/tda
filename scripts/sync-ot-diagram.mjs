@@ -3,7 +3,7 @@
  * rust/ot-diagram holds verbatim copies of ot-wasm's crates/ot-core/src files
  * that compute the distances between persistence diagrams, so that
  * `diagramWasserstein` and `diagramBottleneck` of @topolab/tda and of
- * @topolab/ot run the same code (decision u1 of the 2026-10 API review).
+ * @topolab/ot run the same code.
  * rust/ot-diagram/UPSTREAM.json records the ot-wasm commit and the SHA-256 of
  * each copied file.
  *

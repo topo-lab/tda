@@ -140,9 +140,7 @@ export function oracleCases() {
   // vertices can never be hidden, so a full-rank cloud always keeps >= 4.
   add('six_points_one_hidden', [P(0, 0, 0), P(4, 0, 0), P(0, 4, 0), P(0, 0, 4), P(1, 1, 1, 2), P(1.1, 1, 1, 0)], { full: true, covers: 'F8 F10' });
   add('tetra_heavy_corner', [P(0, 0, 0, 9), P(1, 0, 0), P(0, 1, 0), P(0, 0, 1)], { full: true, covers: 'F8 F10' });
-  // Squared coordinates near 1e300: Geogram's predicates overflowed and the
-  // triangulation came back empty, which the builder reported (F17). Since
-  // 2026-10-15 the Rust triangulation triangulates it (re-recorded).
+  // Squared coordinates near 1e300: the triangulation must remain nonempty.
   add('extreme_scale_triangulation_fails', cube(30, 3, 0, 1e150), { covers: 'F17' });
   add('five_points_bipyramid', [P(0, 0, 0), P(1, 0, 0), P(0.5, 0.9, 0), P(0.5, 0.3, 0.8), P(0.5, 0.3, -0.8)], { full: true, covers: 'F10' });
 
@@ -189,14 +187,8 @@ export function oracleCases() {
 }
 
 /**
- * Finite input whose alpha filtration has NaN values (weights near 1e200 on a
- * 1e-100 cloud overflow the power-sphere arithmetic). Not an equality case:
- * the unmodified engine sorted those NaNs with std::stable_sort through
- * GUDHI's simplex tree, whose comparator is then not a strict weak order
- * (undefined behaviour; the 2026-10-04 recording saw the fused call trap with
- * "memory access out of bounds" while the object call returned). The
- * recorder notes what that build did; the test pins the refusal that
- * replaces it (F16).
+ * Finite input with weights near 1e200 on a 1e-100 cloud, exercising the
+ * power-sphere arithmetic at extreme magnitudes (F16).
  */
 export function nanValueCases() {
   return [{ name: 'huge_weights_nan_values_30', points: cube(30, 31, 1e200, 1e-100), maxSquaredRadius: undefined }];

@@ -2,7 +2,7 @@
  * Vietoris-Rips persistence (ripsPersistence, the Rust core) vs the Rips
  * complex + persistence, and the representative path (ripsPersistence with
  * `representatives`, the Rust core on the uncollapsed filtration) on the
- * same input. Until 2026-10-05 the third side was the vendored Ripser.
+ * same input.
  *
  * maxDim = 1 uses implicit 2-cofacets for H1 deaths; the complex needs
  * maxSimplexDim >= 2 to materialize those triangles. All three compute

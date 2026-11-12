@@ -1,24 +1,17 @@
 /**
  * persistenceLandscape, persistenceImage, bettiNumbers and bettiCurve, end to
- * end through the public API, against the oracle recorded from the engines
- * BEFORE their Rust port (test/fixtures/representations/oracle.json, written
- * by record.mjs from a build of main at 0657e6e6: the C++ landscape kernel
- * (archive/cpp:test/native/representations_reference.hpp at that commit), the
- * C++ image loop (persistenceImageFlat of the glue, historical
- * src/persistent_cohomology.cpp at that commit), the Betti numbers and curves
- * of src/diagram.ts; inputs from inputs.mjs; the Rust engines are
- * rust/tda-core/src/representations, bound in rust/tda-wasm/src/api.rs).
+ * end through the public API, against test/fixtures/representations/oracle.json
+ * (record.mjs; inputs from inputs.mjs). The engines are in
+ * rust/tda-core/src/representations, bound in rust/tda-wasm/src/api.rs.
  *
  * Every value is compared bit for bit (NaN canonical: wasm leaves a computed
  * NaN's sign to the host), every count exactly, every refusal by class and
  * message. The landscape is a set of order statistics of tents
  * min(t - b, d - t) and a Betti number a count, so their values do not depend
  * on the order of the work. An image pixel is a sum over the pairs, so it
- * does: the port adds the pairs in the order the C++ did (input order), and
- * this test with the native differential of benchmarks/rust_representations
- * holds it to that.
+ * does: pairs are added in input order, checked here bit for bit.
  *
- * FAILURE LIST, written before the port (the case groups of inputs.mjs):
+ * Checks (the case groups of inputs.mjs):
  *  R1  landscape: a level wrong at 1..4 or past the per-point buffers (layers
  *      20, 33, 40), the number of layers or their type wrong
  *  R2  landscape: a tent counted at t = birth or t = death, or missed inside

@@ -1,21 +1,9 @@
 /**
- * Regressions from the 2026-09-26 pre-production audit. Every test pins an
- * observable behaviour the audit reproduced: the wrapper must not turn a
- * failure into a plausible answer, and a failure must say what it was.
- *
- *  - C++ exceptions used to reach JS as an opaque WebAssembly.Exception, so
- *  every wrapper error read "...computation failed: undefined". Now: the
- *  engine's own message, as a RangeError for a refused input, thrown by the
- *  module itself (the wasm-bindgen module since 2026-10-16; the Emscripten
- *  module before it needed exception helpers to read it). - coeff (0.2
- *  coeffField / modulus): non-prime (and non-integer) fields. - non-finite
- *  input: a missing alpha weight produced all-NaN filtrations; a NaN
- *  coordinate silently became an isolated vertex (or dropped the point). -
- *  k-fold cover on the Explorer's bundled sphere at k >= 4 (oracle: the exact
- *  brute-force enumeration of the C++ archive/cpp:test/native/test_kfold.cpp,
- *  now on the branch archive/cpp; counts recorded from it, and its outcome
- *  pinned in rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv). - the npm
- *  tarball must ship the license files the notice file points at.
+ * Wrapper regressions: refused input carries the engine's error class and
+ * message; coefficient fields must be prime integers; coordinates and weights
+ * must be finite. The k-fold cover is checked on the bundled sphere at every k
+ * against counts in rust/tda-core/tests/fixtures/kfold/cpp_builder.tsv.
+ * The npm tarball must ship the licence files named by its notices.
  */
 
 import { test } from 'node:test';
@@ -38,23 +26,17 @@ const coplanar = (() => {
   return cloud(flat, 3);
 })();
 
-// ---------------------------------------------------------------------------
-// C++ exception messages
-// ---------------------------------------------------------------------------
+// ---- Engine error messages ----
 
 test('a C++ exception reaches the caller with its own message, not "undefined"', () => {
-  // Coplanar cloud: the C++ builder throws std::invalid_argument about the
-  // affine rank; the wrapper has no pre-check for it.
+  // Coplanar cloud: the builder refuses the affine rank; the wrapper has
+  // no pre-check for it.
   assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), {
     name: 'RangeError',
     message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
-  // Weights beyond the range of the power-sphere arithmetic: until
-  // 2026-10-17 the alpha builder refused them ("6 filtration value(s) are
-  // NaN"); since the power sphere's accuracy contract (report 33) their
-  // values are computed (+-Infinity beyond the double range). (A negative
-  // weight, the 0.2 example, is refused by the TypeScript check, before the
-  // engine.)
+  // Weights beyond the double range are computed as +-Infinity. A negative
+  // weight is refused by the TypeScript check before reaching the engine.
   const six = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0.3, 0.6, 0.2], 3);
   const huge = tda.alphaComplex(six, { weights: [1.7e308, 0, 1.7e308, 0, 1.7e308, 0] }).filtrations;
   assert.ok(huge.every((v) => !Number.isNaN(v)));
@@ -62,10 +44,7 @@ test('a C++ exception reaches the caller with its own message, not "undefined"',
 });
 
 test('the module throws the refusal itself: the engine\'s message, as a RangeError or an Error', () => {
-  // The Emscripten module (until 2026-10-16) threw C++ exceptions that the
-  // loader read with getExceptionMessage; without that helper they were the
-  // 0.2 "undefined" messages. The wasm-bindgen module throws the final error
-  // object itself, so even a raw call, outside the loader's call(), carries
+  // The wasm-bindgen module throws the final error object itself, so even a raw call, outside the loader's call(), carries
   // the class and the message.
   const m = engine();
   assert.strictEqual(m.getExceptionMessage, undefined);
@@ -91,15 +70,14 @@ const edge = tda.flatten([
 
 test('a non-prime or non-integer coefficient field is rejected with the reason', () => {
   const three = cloud([0, 0, 1, 0, 0, 1], 2);
-  // Betti numbers are read off a diagram now, so the field reaches them
-  // through persistence() (0.2 computeBettiNumbers / computeBettiCurve took it).
+  // Betti numbers are read off a diagram, so the field reaches them
+  // through persistence().
   const calls = (coeff) => [
     () => tda.persistence(edge, { coeff }),
     () => tda.cubicalPersistence({ values: Float64Array.of(0, 1, 1, 2), shape: [2, 2] }, { coeff }),
     () => tda.cubicalPersistence({ values: Float64Array.of(0, 1, 1, 2, 3, 1, 0, 2), shape: [2, 2, 2] }, { coeff }),
     () => tda.ripsPersistence(three, { coeff }),
-    // The representatives take the same fields (the vendored Ripser they
-    // replaced kept a byte-sized field, [2, 251]).
+    // The representatives take the same fields.
     () => tda.ripsPersistence(three, { coeff, representatives: true }),
   ];
   for (const bad of [0, 1, 4, 6, 9, -3, 2.5, 2.9, NaN, Infinity, 2147483649, 2147483659 /* > 2^31 - 1 */]) {
@@ -110,7 +88,7 @@ test('a non-prime or non-integer coefficient field is rejected with the reason',
   for (const call of calls('3')) assert.throws(call, { name: 'TypeError', message: 'coeff must be a number, got string 3' });
   const reps = tda.ripsPersistence(three, { coeff: 257, representatives: true });
   assert.equal(reps.pairs.reduce((n, p) => n + p.length / 2, 0), 3);
-  // valid primes still reach the engine, up to 2^31 - 1 (46349 was refused by 0.2)
+  // Valid primes reach the engine, up to 2^31 - 1.
   for (const p of [2, 3, 5, 7, 46349, 2147483647]) {
     const D = tda.persistence(edge, { coeff: p });
     assert.strictEqual(D.coeff, p);
@@ -168,8 +146,7 @@ test('k-fold cover of the bundled sphere matches the exact oracle at every k', (
   assert.strictEqual(pts.length, 300);
   // Counts recorded from kfold_cover_complex_3d_brute_force (exact in-sphere
   // signs on the input points). Exact subset lifts now resolve every
-  // level here without enumeration (report 36).
-  // before: k=4 [4010,true], k=5 [4984,true].
+  // level here without enumeration.
   const want = { 1: [590, false], 2: [1754, false], 3: [2894, false], 4: [4010, false], 5: [4984, false] };
   for (const [k, [count, fallback]] of Object.entries(want)) {
     const r = tda.kFoldCoverComplex(cloud(pts, 3), { k: Number(k), maxSquaredRadius: 0.25, maxSimplexDim: 2 });
@@ -200,14 +177,12 @@ test('the npm tarball ships every third_party license file the notice file refer
   assert.ok(files.includes('LICENSE') && files.includes('THIRD_PARTY_LICENSES.md'));
   const notice = readFileSync(join(ROOT, 'THIRD_PARTY_LICENSES.md'), 'utf8');
   const referenced = [...new Set([...notice.matchAll(/third_party\/[\w./-]+/g)].map((m) => m[0]))];
-  // Nothing is vendored since the Geogram PSM was removed (2026-10-15; the
-  // vendored Ripser went on 2026-10-05), so no licence file under
-  // third_party/ is referenced, and any that were would have to be packed.
+  // Every licence file referenced under third_party/ must be packed.
   const missing = referenced.filter((p) => !files.includes(p));
   assert.deepStrictEqual(missing, [], `referenced but not packed: ${missing.join(', ')}`);
   assert.ok(!files.some((p) => p.startsWith('third_party/')), 'nothing under third_party/ is packed');
   // The notices the shipped code needs travel in that file: Inria's for the
-  // conventions of the regular triangulations, ported from Geogram (BSD-3),
+  // conventions of the regular triangulations (Geogram, BSD-3),
   // GUDHI's MIT notice for the port in rust/tda-core/src/geometry/sampling.rs
   // (compiled into the binary, like the rest of the Rust core), LEMON's
   // BSL-1.0 for the network simplex pivot of the Rust core.

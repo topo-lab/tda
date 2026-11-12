@@ -1,7 +1,5 @@
 //! The box filtration: the bindings `boxFiltrationFlat` and
-//! `boxFiltrationPipeline` (the Embind entry points of the same names until
-//! 2026-10-16: `buildBox` and the box extras of the glue, with
-//! `archive/cpp:rust/tda-core-c/src/boxes.rs` under them).
+//! `boxFiltrationPipeline`.
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, Failure, Out, Simplices};
@@ -36,9 +34,8 @@ pub struct BoxExtras {
     pub num_iteration_cap_hits: f64,
 }
 
-/// `buildBox` (`tda_box_filtration`, its `into_parts` included): the C++
-/// builder's message without a prefix, an invalid argument a `RangeError`,
-/// a size limit an `Error`.
+/// Box filtration: the builder's message without a prefix, an invalid
+/// argument a `RangeError`, a size limit an `Error`.
 fn build(
     points: &[f64],
     dimension: i32,

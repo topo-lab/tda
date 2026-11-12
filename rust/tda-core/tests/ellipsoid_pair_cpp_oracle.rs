@@ -1,9 +1,4 @@
-//! The Rust `finalize_ellipsoid` and `pair_birth` against the C++ they
-//! replaced (`archive/cpp:test/native/ellipsoid_complex.hpp`, on branch
-//! `archive/cpp` since 2026-10-16), on the pair half of the native
-//! differential (`archive/cpp:benchmarks/rust_ellipsoid/differential.cpp`,
-//! `checkPairs`), recorded from the C++ alone by
-//! `archive/cpp:test/native/record_ellipsoid_pairs.cpp` into
+//! `finalize_ellipsoid` and `pair_birth` against
 //! `fixtures/ellipsoid/cpp_pairs.txt`: 480 pairs of prescribed ellipsoids
 //! (centres, rotations, semi-axis profiles) in the differential's six
 //! categories: generic ratios, ratios up to 1e9, minor axes down to 1e-7,

@@ -85,7 +85,7 @@ test('GUDHI manifest covers every runnable case exactly once',()=>{
   const bytes=readFileSync(new URL(file.path,root));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256,`${file.path}: compact fixture data changed`);
  }
- // Original observation hashes are provenance for external audit files; runtime needs only compact fixtures.
+ // Runtime needs only compact fixtures.
  for(const file of observations.values())assert.ok(manifest.externalAudit.files.some(f=>f.path===file.path&&f.sha256===file.sha256));
  const recorded=cases.filter(c=>c.observation);
  assert.equal(recorded.length,[...observations.values()].reduce((n,f)=>n+f.count,0));

@@ -1,14 +1,11 @@
-// Records JavaScript's own String(x) (Node 24.4.0, 2026-10-16) for the inputs
+// Records JavaScript's own String(x) (Node 24.4.0) for the inputs
 // of api.rs's js_number tests: 18 named values, then 20,000 xorshift64 draws
 // read as IEEE bits. One string per line, in that order.
 //
 //   node rust/tda-wasm/tests/fixtures/js_number_record.mjs > rust/tda-wasm/tests/fixtures/js_number_javascript.txt
 //
-// js_number.txt beside it holds archive/cpp:rust/tda-core-c's js_number on
-// the same inputs, recorded by
-// archive/cpp:rust/tda-core-c/examples/record_js_number.rs before that crate
-// left main (branch archive/cpp, tag archive/cpp-2026-10-16). The two differ
-// on 4 of the 20,018 inputs, all ties at the 17th significant digit
+// js_number.txt beside it holds `js_number` results on the same inputs.
+// The two differ on 4 of the 20,018 inputs, all ties at the 17th significant digit
 // (ECMAScript takes the even digit; the Rust spelling does not); api.rs lists
 // them.
 const named = [

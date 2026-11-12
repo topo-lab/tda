@@ -1,31 +1,19 @@
-//! The Rust sphere primitives (`tda_core::geometry::ball`,
-//! `tda_core::geometry::power_sphere`) against what the native tests of the
-//! C++ they replaced checked, so that those checks outlive test/native:
+//! Sphere primitives (`tda_core::geometry::ball`,
+//! `tda_core::geometry::power_sphere`):
 //!
-//! * `archive/cpp:test/native/test_spheres.cpp`, ported: the smallest
+//! * the smallest
 //!   enclosing ball and the power sphere on hand-computed cases (a single
 //!   point, a diameter, an inner collinear point, the equilateral triangle,
 //!   an obtuse triangle, the regular tetrahedron, duplicates, two points 1e-6
 //!   apart, a cluster at 1e-6, a cluster of extent 1e-3 offset by 1e8, a
 //!   sliver tetrahedron that CGAL gives r2 ~ 2.56e12) and on random input
 //!   (containment and tightness, orthogonality in every dimension).
-//! * `archive/cpp:test/native/test_power_sphere_fast.cpp`: the C++ power
-//!   sphere on its 60,000 inputs (1 to 4 points; random, repeated, collinear,
-//!   coplanar, nearly degenerate, lattice, weighted, far from the origin),
-//!   recorded as one digest per count and kind by
-//!   `archive/cpp:test/native/record_alpha_family.cpp` in
-//!   `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines; the
-//!   recorder checked both C++ forms against the frozen copy of that test
-//!   first). The Rust gave the same bits until 2026-10-17; since the power
-//!   sphere's accuracy contract (report 33) 24 of the 32 lines were
-//!   re-recorded deliberately (`# before` keeps the C++'s), and every
-//!   squared radius is checked against the exact reference instead.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
+//! * The power sphere on 60,000 inputs (1 to 4 points; random, repeated,
+//!   collinear, coplanar, nearly degenerate, lattice, weighted, far from the
+//!   origin), recorded as one digest per count and kind in
+//!   `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines).
+//!   Every squared radius is also checked against the exact reference.
+//!   Earlier recordings are kept as `# before` comments.
 
 mod alpha_native_common;
 mod exact_reference;
@@ -36,11 +24,9 @@ use tda_core::geometry::power_sphere::{power_sphere, Sphere, WeightedPoint};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv");
 
-/// The `psphere` lines re-recorded on 2026-10-17 (report 33): the power
-/// sphere is no longer the C++'s elimination; its squared radius is within
-/// 2^-44 of the exact one ([`power_spheres_are_within_the_contract`]) and its
-/// centre is the closed form's. Each new line follows the C++'s, kept as a
-/// `# before` comment.
+/// The fixture's `# before psphere` lines. The power sphere's squared
+/// radius is within 2^-44 of the exact one
+/// ([`power_spheres_are_within_the_contract`]); its centre is the closed form's.
 const DELIBERATE_PSPHERE_LINES: usize = 24;
 
 fn meb(points: &[[f64; 3]]) -> ([f64; 3], f64) {
@@ -73,7 +59,7 @@ fn orthogonal(s: &Sphere, wps: &[WeightedPoint], tol: f64) {
     }
 }
 
-// ---- archive/cpp:test/native/test_spheres.cpp: the smallest enclosing ball -----------------------
+// ---- the smallest enclosing ball ----
 
 #[test]
 fn meb_single_point() {
@@ -173,7 +159,7 @@ fn meb_far_from_origin_cluster() {
     }
 }
 
-// ---- archive/cpp:test/native/test_spheres.cpp: the power sphere ------------------------------------
+// ---- the power sphere ----
 
 #[test]
 fn power_sphere_single_point() {
@@ -275,10 +261,9 @@ fn power_sphere_refuses_no_point() {
     assert!(power_sphere(&[]).is_err());
 }
 
-// ---- archive/cpp:test/native/test_power_sphere_fast.cpp, recorded -----------------------------------
+// ---- recorded power spheres ----
 
-/// The 60,000 inputs of `archive/cpp:test/native/test_power_sphere_fast.cpp`
-/// as `(count, kind, points)`.
+/// 60,000 inputs as `(count, kind, points)`.
 fn psphere_trials() -> Vec<(usize, usize, Vec<WeightedPoint>)> {
     let mut out = Vec::with_capacity(60000);
     let mut rng = Mt64::new(20261005);
@@ -409,8 +394,7 @@ fn power_spheres_are_within_the_contract() {
     }
 }
 
-/// Prints the `psphere` lines as the Rust computes them now (for the
-/// deliberate re-record of 2026-10-17).
+/// Prints the `psphere` lines in the fixture format.
 #[test]
 #[ignore = "re-record helper: prints the psphere lines"]
 fn print_psphere_lines() {

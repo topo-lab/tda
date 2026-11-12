@@ -4,8 +4,7 @@ The documentation of topolab TDA (`@topolab/tda`) on Astro + Starlight, served a
 topolab brand: web-ui's `topolab.css` (byte-identical copy, through `@astrojs/starlight-tailwind` and Tailwind 4),
 Space Grotesk and IBM Plex Mono from `@fontsource`, the outlined logo SVGs of web-ui in `src/brand/`, light theme
 only. It lives in the library repository (records decision 0013), so a change to the API and its documentation
-land together; it was the separate repositories topo-lab/tda-docs (site) and topo-lab/tda-docs-content (pages)
-until 2026-11-01. This site's history came along; the pages' earlier history is in the archived tda-docs-content.
+land together.
 
 ## Content
 

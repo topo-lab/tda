@@ -1,6 +1,6 @@
 /**
  * The triangulations and the k-fold cover's exact signs are exact only
- * within a range of magnitudes (research report 09, §2.7 and §9.3). Outside
+ * within a range of magnitudes. Outside
  * it they must refuse the input, never return a wrong complex silently.
  *
  * - Weights far above the squared extent (the underflow window of the
@@ -10,18 +10,16 @@
  *   (weights of 2^960 to 2^1022 on lattices of spacing 2^-100 to 2^-300 were
  *   tried). The Rust tests cover that window.
  * - Delaunay–Čech and alpha: coordinates near 2^1020, whose centroid
- *   overflows. Until 2026-10-16 every site came out hidden; until
- *   2026-10-17 the input was refused; since then (report 34) nothing is
- *   centred and the simplices are those of the unit cloud.
- * - Delaunay–Čech and alpha at 2^600 and 2^-600: the affine rank was
- *   computed from squared norms that overflow (from about 2^512) or
- *   underflow (below about 2^-537), so a 3D cloud came out as a line or a
- *   single point. The simplices must be those of the unit cloud (the
+ *   overflows. No centring is performed and the simplices are those of the
+ *   unit cloud.
+ * - Delaunay–Čech and alpha at 2^600 and 2^-600: squared norms can
+ *   overflow (from about 2^512) or underflow (below about 2^-537).
+ *   The simplices must be those of the unit cloud (the
  *   values may overflow; a refusal is allowed, a wrong complex is not).
  * - k-fold cover: a coordinate whose lowest set bit lies 600 binary orders
  *   below the extent, beyond the bound within which its degree-6 exact
  *   signs are guaranteed not to underflow (the bound is sufficient, not
- *   tight; this input was accepted before without a guarantee).
+ *   tight).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,7 +80,7 @@ test('k-fold cover: a coordinate below the range of its exact signs is refused',
   assert.throws(() => kFoldCoverComplex(cloud(points), { k: 1 }), refused);
 });
 
-// review finding 1: release builds silently discarded the interior vertices.
+// Interior vertices must be retained in release builds.
 for (const k of [600, -537, -600, -1000]) {
   for (const weighted of [false, true]) {
     test(`collinear exact hull and values: 2^${k}, weighted=${weighted}`, () => {

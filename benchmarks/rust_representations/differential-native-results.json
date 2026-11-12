@@ -1,5 +1,0 @@
-{
-  "seed": 8296977,
-  "landscape": {"cases": 200000, "values": 39674565, "mismatches": 0, "nan_values": 0, "refused_by_rust": 0},
-  "image": {"cases": 200000, "values": 14339877, "mismatches": 0, "nan_values": 2263843, "refused_by_rust": 0}
-}

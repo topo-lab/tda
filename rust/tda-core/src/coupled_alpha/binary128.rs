@@ -1,18 +1,11 @@
 //! IEEE 754 binary128 ("quadruple precision") in software, for the coupled
-//! alpha complex, whose C++ original computed in `long double`: binary128
-//! under Emscripten, emulated there by the compiler's soft-float routines.
-//! Stable Rust has no `f128` (it is unstable in 1.98.1, error E0658), so this
-//! module provides the operations the coupled alpha builder uses on a `u128`
-//! bit pattern.
+//! alpha complex. This module provides the operations the coupled alpha
+//! builder uses on a `u128` bit pattern.
 //!
 //! Every operation is correctly rounded with round-to-nearest-even, the only
-//! rounding mode WebAssembly has, so its result is the one IEEE 754 defines
-//! and equals, bit for bit, what the module computed before the port. There
-//! `+ - * /` were `__addtf3`, `__subtf3`, `__multf3` and `__divtf3` from
-//! Rust's `compiler_builtins` (scripts/build_ph.sh links the Rust static
-//! library ahead of Emscripten's compiler-rt, so these symbols resolved to
-//! it), the conversion from `f64` is exact and the one to `f64` correctly
-//! rounded, and square root was musl's correctly rounded `sqrtl`.
+//! rounding mode WebAssembly has, so its result is the one IEEE 754 defines.
+//! The conversion from `f64` is exact and the one to `f64` correctly
+//! rounded.
 //! Results that are NaN follow the same conventions: an invalid operation
 //! returns the positive quiet NaN `0x7fff8000…0`; a NaN operand comes back
 //! with its quiet bit set, and from `+`, `−` and square root also with its
@@ -22,7 +15,7 @@
 //!
 //! [`F128::hypot`] is a transcription of musl's `hypotl` for a 113-bit
 //! significand (`src/math/hypotl.c`, MIT, see THIRD_PARTY_LICENSES.md), the
-//! `std::hypot(long double, long double)` that Emscripten links. It is not
+//! `std::hypot(long double, long double)` operation. It is not
 //! correctly rounded, so it follows musl's operation order exactly.
 //!
 //! Addition and multiplication follow the structure of compiler-rt's
@@ -30,10 +23,7 @@
 //! see THIRD_PARTY_LICENSES.md): alignment with a sticky bit, a 113 × 128-bit
 //! product, one rounding. Division (long division with 15-bit digits estimated
 //! by a 64-bit division) and square root (digit by digit) are written here.
-//! `tests/coupled_alpha.rs` and the differential driver
-//! (`examples/coupled_alpha_differential.rs`, with the Emscripten oracles in
-//! `archive/cpp:test/native/coupled_alpha_oracle/`) compared them with the
-//! module, bit for bit, on 22,000,000 operands; main keeps a sample of 6,720
+//! `tests/coupled_alpha.rs` checks a sample of 6,720 operand results
 //! (`tests/fixtures/coupled_alpha/binary128_ops.txt`).
 
 use core::cmp::Ordering;
@@ -791,7 +781,7 @@ mod tests {
 
     #[test]
     fn split_is_the_modules() {
-        // The bits the Emscripten build stores for musl's 0x1p57L + 1.
+        // The binary128 bits of musl's 0x1p57L + 1.
         assert_eq!(SPLIT.to_bits(), 0x4038_0000_0000_0000_0080_0000_0000_0000);
         assert_eq!(SPLIT, q(2f64.powi(57)) + F128::ONE);
     }

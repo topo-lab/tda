@@ -1,7 +1,5 @@
 // Records cases.txt for rust/tda-core/tests/persistence.rs: complexes built
-// through the public API of @topolab/tda 0.3 and the diagrams the C++
-// reducer (archive/cpp:test/native/twist_persistence.hpp at 2bfbddcb;
-// test/native from 2026-10-11, archive/cpp since 2026-10-16) gives them.
+// through the public API of @topolab/tda 0.3 and their persistence diagrams.
 //
 //   node rust/tda-core/tests/fixtures/persistence/generate.mjs [path/to/dist] ["<what was built>"]
 //
@@ -14,13 +12,13 @@
 //     offsets, filtrations; for the hand-made complexes, the arrays given to
 //     the API), and for every field of FIELDS the diagram of
 //     persistence(complex, { coeff }): the Rust core validates the complex
-//     and puts it in the documented order, the C++ persistence_diagram_auto
+//     and puts it in the documented order, then persistence_diagram_auto
 //     reduces it;
 //   * cubical (grids of 1, 4, 5 and 6 axes only: 2D and 3D grids go to other
 //     engines): the image as the API takes it ({ values, shape }, NumPy
 //     order), the cells of cubicalComplex(image), and the diagram of
 //     cubicalPersistence(image, { coeff }), which reduces those cells with
-//     the same C++ reducer.
+//     the same reducer.
 // A diagram is written as the API returns it: one [birth, death, ...] list
 // per dimension, from 0 to the top one, in the API's order.
 //
@@ -368,7 +366,7 @@ addSimplicial('rp2_ties', 'RP^2 (6 vertices), values 0 and 1', explicit(RP2, mon
   addSimplicial('ties_signed_zeros', 'random clique complex on 12 vertices, values in {-0, +0, 1, 2}', explicit(maximal, monotone(r, [-0, 0, -0, 0, -0, 0, 1, 2])));
 }
 {
-  // archive/cpp:test/native/test_alpha_persistence.cpp's hollow_and_filled_tetrahedra:
+  // Hollow and filled tetrahedra:
   // each face at the smallest value of the listed simplices containing it.
   const listed = [
     [[0, 1, 2], 1], [[0, 1, 3], 1], [[0, 2, 3], 2], [[1, 2, 3], 2], [[4, 5, 6, 7], 0.5],
@@ -379,7 +377,7 @@ addSimplicial('rp2_ties', 'RP^2 (6 vertices), values 0 and 1', explicit(RP2, mon
 addSimplicial('vertices_only', '12 vertices, no edge', explicit(Array.from({ length: 12 }, (_, v) => [v]), ([v]) => (v * 7) % 3));
 addSimplicial('single_vertex_negative_zero', 'one vertex at -0', { vertices: [3], offsets: [0, 1], filtrations: [-0] });
 
-// Cubical grids the C++ reducer takes (neither 2D nor 3D). Random values on
+// Cubical grids the general reducer takes (neither 2D nor 3D). Random values on
 // a small grid leave little topology (in the T-construction a pixel touches
 // up to 3^d - 1 others); a pixel valued by its number of odd coordinates
 // (plus a jitter that leaves ties) gives classes in every dimension.

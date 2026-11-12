@@ -107,9 +107,7 @@ mod tests {
 
     /// musl sums the low part left to right: `lo + r2 * A[0] + r * r2 *
     /// (...) + hi`. On this argument the grouping `lo + (r2 * A[0] + ...) +
-    /// hi` (variant l1 of report 18, which 10^8 random arguments did not
-    /// separate; found among 10^9 arguments with |log x| near 0.3, where the
-    /// low part's rounding is closest to the result's) rounds the other way:
+    /// hi` rounds the other way:
     /// musl's result is 0.503 ulp from log(x), the variant's 0.497.
     #[test]
     fn the_low_part_is_summed_left_to_right() {

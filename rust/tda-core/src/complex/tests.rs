@@ -1,5 +1,5 @@
-//! Brute-force checks of the complex builders, written before them (see the
-//! failure list in test/flat_api.test.mjs; these are the isolated parts):
+//! Brute-force checks of the complex builders (the isolated parts of
+//! test/flat_api.test.mjs):
 //!
 //! * flag complexes against an enumeration of all vertex subsets (set of
 //!   simplices and every value bit), points and matrices, caps 0..5, ties,
@@ -108,7 +108,7 @@ fn dense_edge_missing_facet_matches_linear_reference() {
 }
 
 // Stable payload order at both small-sort cutovers, ties, extreme keys,
-// already-sorted input, and reverse order. Written before the optimization.
+// already-sorted input, and reverse order.
 #[test]
 fn small_fallible_sort_preserves_stable_payloads() {
     for n in [0, 1, 2, 47, 48, 49, 127, 255, 256, 383, 384, 385, 1024] {
@@ -606,7 +606,7 @@ fn explicit_refusals_name_the_problem() {
 
 // ---------------------------------------------------------------------------
 // Builder complexes (Monotonicity::Keep) and the lowered copy for persistence.
-// Failure list, written before the code:
+// Checks:
 //   K1 Keep refuses a non-monotone complex, or changes a value of one
 //   K2 Keep stops refusing what Require refuses for other reasons (missing
 //      face, repeated simplex or vertex, empty simplex, NaN, bad offsets)

@@ -125,7 +125,6 @@
     "docs/NUMERICAL_CONTRACTS.md",
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
-    "WASM_HONESTY.md",
     "SECURITY.md",
     "CITATION.cff",
     "CONTRIBUTING.md",
@@ -133,7 +132,6 @@
     "docs/FIT_ESTIMATES.md",
     "docs/LADDER.md",
     "docs/COUPLED_ALPHA_2D.md",
-    "docs/ZIGZAG_BACKEND.md",
     "docs/REFERENCES.md",
     "docs/VOLUME_OPTIMAL_CYCLE.md",
     "docs/RIPS_REPRESENTATIVES.md"

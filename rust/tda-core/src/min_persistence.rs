@@ -1,9 +1,6 @@
 //! The `minPersistence` filter of every function that returns a persistence
 //! diagram (GUDHI's `min_persistence`): a finite pair is kept when `death -
-//! birth > min_persistence`, an essential pair (`death = +inf`) always. Until
-//! 2026-10-15 the TypeScript wrapper applied it (`isLong`, `longPairs`,
-//! `keepRows`, `keepEntries` in src/diagram_of.ts); the same test in the same
-//! order keeps the same pairs, in the same order.
+//! birth > min_persistence`, an essential pair (`death = +inf`) always.
 
 use crate::rips::{Representatives, RipsRepresentatives};
 

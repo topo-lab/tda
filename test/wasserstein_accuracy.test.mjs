@@ -10,10 +10,8 @@
  * the points of every dimension together as one diagram) are the distance
  * between the concatenations of every dimension's pairs. Tolerances are the
  * Rust oracle test's (rust/ot-diagram/tests/diagram_distances.rs): 1e-12
- * relative for W_q, 4 ulp for the bottleneck. Until 2026-10-05 these methods ran Hera's auction with
- * a relative error bound (default 1%), and this file checked that bound;
- * until 0.3, q = Infinity was the bottleneck distance (now refused: order is
- * finite, diagramBottleneck is the bottleneck).
+ * relative for W_q, 4 ulp for the bottleneck. The Wasserstein order must
+ * be finite; diagramBottleneck computes the bottleneck distance.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

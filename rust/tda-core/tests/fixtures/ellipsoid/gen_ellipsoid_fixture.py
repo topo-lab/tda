@@ -2,25 +2,18 @@
 """Generates ellipsoid_fixture.hpp (beside this file), the reference data of the
 ellipsoid Rips complex; convert_reference_header.mjs turns it into
 reference_oracles.txt, which rust/tda-core/tests/ellipsoid_cpp_properties.rs
-reads. Until 2026-10-16 this script lived in test/native and the header was
-read by test/native/test_ellipsoid.cpp (both on the branch archive/cpp now).
+reads.
 
-Fixture policy for this family (a deliberate, stated deviation from the rest of
-the fixtures, which pin values bit for bit against an earlier build). There is no CGAL-backed predecessor for the ellipsoid complex, and its
-birth radii come out of an iterative solver, so bit-exact pinning across
-compilers is not achievable and would not mean anything if it were. Instead the
-fixture carries three layers:
+Birth radii come from an iterative solver, so comparisons use the
+oracles' tolerances. The fixture carries three layers:
 
-  Oracle A  a-zeg/ellipsoids, the paper's own reference implementation. Used
-            only as a DATA GENERATOR run out of tree; none of its code is
-            vendored, redistributed or transcribed (it carries no licence).
-            Its birth radii come from a bisection with a stated tolerance of
+  Oracle A  a-zeg/ellipsoids, the paper's own reference implementation. Its birth radii come from a bisection with a stated tolerance of
             1e-3, so that is the tolerance we pin against.
   Oracle C  t-uda/ellphi (MIT), an independent solver for the same quantity,
-            installed from PyPI and likewise only run out of tree. It agrees
+            installed from PyPI. It agrees
             with our formulation to double-precision rounding, so it pins the
             births ~six orders tighter than Oracle A can.
-  Oracle B  is NOT recorded here. It is computed inside the C++ test from the
+  Oracle B  is NOT recorded here. It is computed from the
             fixture's own claimed birth radii: for each edge with birth r*,
             assert min_s K(s; r* - delta) < 0 <= min_s K(s; r* + delta) using
             the independent Gilitschenski-Hanebeck pencil evaluation. That test
@@ -44,7 +37,7 @@ Reproducing this file
     ELLIPSOIDS_REPO=$PWD/ellipsoids ./venv/bin/python gen_ellipsoid_fixture.py
 
 Point clouds are drawn from an xorshift64 generator written out below and
-recorded verbatim in the fixture, so the C++ side reads coordinates rather than
+recorded verbatim in the fixture, so tests read coordinates rather than
 re-deriving them. Clouds are in general position: exact k-nearest-neighbour ties
 would make the neighbourhood (and hence the fit) depend on each library's
 unspecified tie-break, which is not a property worth pinning.
@@ -72,8 +65,7 @@ MASK = (1 << 64) - 1
 
 
 def xorshift(seed):
-    """Mirrors the Rng of the C++ test_ellipsoid.cpp (archive/cpp), ported in
-    rust/tda-core/tests/ellipsoid_cpp_properties.rs."""
+    """The xorshift generator used in rust/tda-core/tests/ellipsoid_cpp_properties.rs."""
     s = seed
 
     def nxt():

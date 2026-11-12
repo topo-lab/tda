@@ -4,13 +4,6 @@
 //! exactly the redundant ones (`exact_reference::check_regular`, rationals
 //! from the definition).
 //!
-//! Until 2026-10-17 the predicates read Geogram's lifted rows: coordinates
-//! centred on a rounded centroid, heights `t^2 + |x - c|^2` with
-//! `t = sqrt(W - w)`, all rounded to doubles. The triangulation was then
-//! exact for those rounded sites, not for the input: lattices whose
-//! centroid is not a short binary fraction, points on a sphere and clouds
-//! far from the origin came out with cells whose spheres contain sites.
-//!
 //! The families: lattice subsets (integer, spaced 0.1, far from the
 //! origin, with quarter weights), face-centred cubic subsets, integer
 //! points on concentric spheres, points on a sphere (normalised, so

@@ -21,7 +21,7 @@
 //! * the complex: the same simplices in every dimension (counts and a
 //!   digest of each dimension's simplices in lexicographic order);
 //! * the values: each within 2^-43 of GUDHI's, relatively (ours are within
-//!   2^-44 of the exact value, report 33; GUDHI's conversion of the exact
+//!   2^-44 of the exact value; GUDHI's conversion of the exact
 //!   value to a double is within an ulp of it), zero and infinite values
 //!   equal;
 //! * the exact sweep on these simplices is monotone (the builder's

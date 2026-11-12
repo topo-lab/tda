@@ -1,7 +1,4 @@
-//! Farthest-point sampling, ported from
-//! `archive/cpp:test/native/sampling.hpp` (the oracle, archived since
-//! 2026-10-16, its recorded
-//! outputs in `tests/fixtures/geometry_witness/`), itself an edited port of
+//! Farthest-point sampling, an edited port of
 //! GUDHI 3.11.0's `choose_n_farthest_points`
 //! (include/gudhi/choose_n_farthest_points.h; Siargey Kachanovich and Marc
 //! Glisse, Copyright (C) 2016 Inria; MIT). GUDHI's licence, which applies to
@@ -35,7 +32,7 @@
 //! The greedy permutation (T. F. Gonzalez, Theoret. Comput. Sci. 38, 1985):
 //! the first landmark is the starting point, and each next one is a point
 //! not chosen yet whose distance to the chosen set is largest; among equal
-//! ones, the smallest index (since 2026-10-05; GUDHI takes the first slot of
+//! ones, the smallest index (GUDHI takes the first slot of
 //! its table). Distances are squared, `(point - landmark)` per coordinate,
 //! summed in coordinate order, and a point's distance to the chosen set is
 //! lowered with every new landmark. The table of the points not chosen yet

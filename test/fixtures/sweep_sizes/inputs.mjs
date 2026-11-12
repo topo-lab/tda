@@ -1,6 +1,5 @@
 // Inputs of the size-sweep oracle (record.mjs, test/sweep_sizes.test.mjs):
-// the builders the size sweep found slower than Python on small inputs
-// (benchmarks/python_comparison/SWEEP.md), at the sweep's small sizes and on
+// the weighted alpha and Delaunay–Čech builders at small sizes and on
 // the degenerate inputs their code paths branch on.
 //
 // Deterministic: mulberry32 with fixed seeds, never Math.random; the torus

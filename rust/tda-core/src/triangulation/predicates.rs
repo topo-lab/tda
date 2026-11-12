@@ -2,8 +2,8 @@
 //! proven error bound, and an exact fallback in expansion arithmetic
 //! (`expansion.rs`) when the filter cannot certify the sign.
 //!
-//! Conventions follow Geogram's PCK (Bruno Levy, Inria, BSD-3-Clause; the
-//! vendored copy this module replaced):
+//! Conventions follow Geogram's PCK (Bruno Levy, Inria, BSD-3-Clause; see
+//! THIRD_PARTY_LICENSES.md):
 //!
 //! * `orient3d(p0, p1, p2, p3)` is the sign of det[p1 - p0; p2 - p0; p3 - p0].
 //! * `side4h(p0..p4, h0..h4)` is Geogram's `side4h_3d_exact_SOS`: with
@@ -14,8 +14,7 @@
 //!   (p4, h4) lies below the hyperplane through the lifted (p0..p3, h0..h3),
 //!   i.e. when p4 has negative power distance to the sphere orthogonal to
 //!   p0..p3: p4 is in conflict with the tetrahedron. The heights are the
-//!   exact `h_i = |p_i|^2 - w_i` of the caller's points and weights (since
-//!   2026-10-17; before, heights rounded to doubles): the filter reads them
+//!   exact `h_i = |p_i|^2 - w_i` of the caller's points and weights: the filter reads them
 //!   relative to p0 (`side4h_filter`), the exact stage as expansions or
 //!   integers.
 //! * Ties (r = 0 exactly) are broken by Simulation of Simplicity on the
@@ -375,8 +374,7 @@ impl Frame {
 /// and (S_i + |w_i|) <= M (1 + gamma_7) for the computed maximum M: each
 /// |ht_i - H_i| is at most 8 u M, a height difference's at most 16 u M.
 ///
-/// Error bound. Taking the ht_i as exact inputs, the computation is the one
-/// of the C++ wrapper's filter: each entry a_ij one rounded subtraction,
+/// Error bound. Taking the ht_i as exact inputs: each entry a_ij one rounded subtraction,
 /// each monomial of r 13 rounding factors (four entries, the 2x2 product and
 /// subtraction, the product by a first-column entry, two additions in the
 /// 3x3 sum, the product by a_i4 and three additions), so |fl(r) - r(ht)| is
@@ -818,7 +816,7 @@ pub(crate) fn side4h_slow(
     let wt = |i: usize| if lift.weighted { w[i] } else { 0.0 };
     if frame.all_exact || (0..5).all(|i| frame.height_is_exact(p[i], wt(i), ht[i])) {
         // The heights about c0 are these doubles: their differences are
-        // exact two-term expansions, as the C++ wrapper's exact stage had.
+        // exact two-term expansions.
         let hd: [E2; 4] = std::array::from_fn(|k| E2::diff(ht[0], ht[k + 1]));
         return side4h_exact_with(
             p,
@@ -1297,8 +1295,8 @@ mod tests {
     #[test]
     fn exact_heights_differ_from_rounded_ones() {
         // Five points on the sphere x^2 + y^2 + z^2 = 1 + 2^-52, made of
-        // doubles whose squares are not doubles: rounding the heights, as the
-        // predicates did until 2026-10-17, decides a sign the exact heights
+        // doubles whose squares are not doubles: rounding the heights
+        // decides a sign the exact heights
         // decide otherwise on some of them.
         let mut rng = Rng(4242);
         let mut differ = 0;

@@ -1,38 +1,32 @@
 //! Property tests of the kd-tree, farthest-point sampling and the witness
-//! complex, ported on 2026-10-16 from the native C++ suite (on the branch
-//! `archive/cpp`), where they checked the C++ these Rust modules replaced:
+//! complex:
 //!
-//! * `archive/cpp:test/native/test_kdtree.cpp` (23 tests) against a brute
-//!   force written here: exact k nearest and range answers in (squared
+//! * kd-tree (23 tests) against a brute force written here: exact k nearest and range answers in (squared
 //!   distance, index) order on uniform, duplicate-heavy, lattice, collinear,
 //!   coplanar and identical clouds, the pinned tie-break sequences, the
 //!   far-side equality adversary, refusals of non-finite input,
 //!   insertion-order invariance, repeatability and buffer reuse;
-//! * `archive/cpp:test/native/test_sampling.cpp` (8 tests): farthest-point
+//! * farthest-point sampling (8 tests): farthest-point
 //!   sampling is the greedy permutation with ties to the smallest index
 //!   (grids, repeated and identical points, dimensions 1 to 5, starts other
 //!   than 0, clamping) and the nearest-landmark table is sorted and complete;
-//! * `archive/cpp:test/native/test_witness.cpp` (11 property tests; its
-//!   twelfth, the CGAL-backed build's 20 complexes, is
-//!   `geometry_witness_cpp.rs`): monotone filtration and closure under faces
+//! * witness complex (11 property tests; the CGAL-backed build's 20
+//!   complexes are checked in `geometry_witness_cpp.rs`): monotone filtration and closure under faces
 //!   on those 20 inputs, the dimension cap, vertex ids, determinism,
 //!   relaxation 0 and growth, the landmark clamp, refusals and the
 //!   one-landmark complex.
 //!
-//! Where the Rust API differs from the C++ one the test says so: the tree
-//! takes any dimension >= 1 (the C++ took 2 and 3 and refused 1 and 4), the
-//! query buffers are plain vectors (the C++ had scratch structs), landmark
-//! ids are `u32` (no negative id to refuse), and there is no entry point
-//! taking a ready nearest-landmark table.
+//! The tree takes any dimension >= 1, query buffers are plain vectors,
+//! landmark ids are `u32`, and there is no entry point taking a ready
+//! nearest-landmark table.
 
-// The definition checks mirror the C++ tests' index loops.
 #![allow(clippy::needless_range_loop)]
 
 use tda_core::geometry::kdtree::{KdTree, Neighbor};
 use tda_core::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
 use tda_core::geometry::witness::{witness_complex, WitnessComplex};
 
-/// xorshift64 as the C++ tests drew: `next()` uniform-ish in [-1, 1].
+/// xorshift64: `next()` uniform-ish in [-1, 1].
 struct Rng(u64);
 
 impl Rng {
@@ -47,9 +41,7 @@ impl Rng {
     }
 }
 
-// ---------------------------------------------------------------------------
-// kd-tree (archive/cpp:test/native/test_kdtree.cpp)
-// ---------------------------------------------------------------------------
+// ---- kd-tree ----
 
 fn dist2_flat(pts: &[f64], i: usize, q: &[f64], dim: usize) -> f64 {
     let mut s = 0.0;
@@ -134,7 +126,7 @@ fn kdtree_single_point() {
     assert_eq!(t.range(&q, 5.0).unwrap().len(), 1);
 }
 
-/// The C++ tree refused dimensions other than 2 and 3; the Rust tree takes
+/// The tree takes
 /// any dimension >= 1 and refuses 0. Dimensions 1 and 4 are checked against
 /// the brute force instead.
 #[test]
@@ -230,8 +222,8 @@ fn kdtree_build_tiebreak_determinism_pinned() {
 }
 
 /// The far-side pruning must admit equality (`diff * diff <= worst`): a far
-/// point at exactly the worst distance can win the tie on its index. The C++
-/// adversary (three identical points) is one leaf of the Rust tree (leaves
+/// point at exactly the worst distance can win the tie on its index.
+/// Three identical points are one leaf of the Rust tree (leaves
 /// hold up to 16 points), so it is checked as written and with 64 identical
 /// points, where the split puts the smaller indices on the far side.
 #[test]
@@ -582,8 +574,7 @@ fn kdtree_results_sorted_by_dist2_then_index() {
     }
 }
 
-/// Results are the same whether the buffer was reserved, reused or fresh
-/// (the C++ `KnnScratch::reserve` / `RangeScratch::reserve`).
+/// Results are the same whether the buffer was reserved, reused or fresh.
 #[test]
 fn kdtree_reserved_buffers_preserve_results() {
     let mut rng = Rng(88172645463325252);
@@ -633,9 +624,7 @@ fn kdtree_bulk_range_buffer_reuse() {
     assert_eq!(tree_pairs, brute_pairs);
 }
 
-// ---------------------------------------------------------------------------
-// farthest-point sampling (archive/cpp:test/native/test_sampling.cpp)
-// ---------------------------------------------------------------------------
+// ---- farthest-point sampling ----
 
 fn d2(p: &[f64], dim: usize, a: usize, b: usize) -> f64 {
     let mut s = 0.0;
@@ -717,7 +706,7 @@ fn nlt_sorted_and_complete() {
     }
 }
 
-/// The C++ also refused -1; Rust ids are `u32`, so only the id past the end.
+/// Ids are `u32`, so this checks only the id past the end.
 #[test]
 fn nlt_invalid_landmark_index_refused() {
     let pts = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -818,9 +807,7 @@ fn fps_zero_landmarks_returns_empty() {
     assert!(choose_n_farthest_points(&pts, 3, 0, 0).unwrap().is_empty());
 }
 
-// ---------------------------------------------------------------------------
-// witness complex (archive/cpp:test/native/test_witness.cpp)
-// ---------------------------------------------------------------------------
+// ---- witness complex ----
 
 fn simplices(c: &WitnessComplex) -> Vec<(Vec<u32>, f64)> {
     let mut s = Vec::new();
@@ -952,8 +939,8 @@ fn witness_landmark_count_clamped_to_points() {
     assert!(simplices(&c).iter().all(|(v, _)| v.iter().all(|&x| x <= 2)));
 }
 
-/// The C++ also refused a negative dimension; the Rust dimension is
-/// `usize` (its callers refuse a negative one first), so 0 stands for both.
+/// The dimension is `usize` (callers refuse a negative one first), so 0
+/// stands for both.
 #[test]
 fn witness_validation_rejects_bad_input() {
     let pts = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
@@ -968,10 +955,8 @@ fn witness_validation_rejects_bad_input() {
     assert!(w(&[], 3, 2, 1.0, 2));
 }
 
-/// The C++ `weak_witness_complex_from_table` on an empty table gave an empty
-/// complex; Rust has no table entry point and builds its rows from at least
-/// one point. What remains of the property: a relaxation that allows
-/// nothing (NaN) gives an empty complex, and no point is refused.
+/// The builder constructs rows from at least one point. A relaxation that
+/// allows nothing (NaN) gives an empty complex, and no point is refused.
 #[test]
 fn witness_nothing_witnessed_gives_an_empty_complex() {
     let pts = three_d_cloud(30);

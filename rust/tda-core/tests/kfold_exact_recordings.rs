@@ -1,4 +1,4 @@
-//! Report 36 re-record evidence: for the k-fold builds whose complex changed, whether
+//! Checks whether
 //! the builder's output equals the perturbed exact enumeration (complex and
 //! value bits) and, at k = 1, whether its tetrahedra are a regular
 //! triangulation of the input in exact arithmetic.

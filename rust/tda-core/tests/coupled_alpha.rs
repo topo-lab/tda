@@ -1,14 +1,9 @@
-//! The planar coupled alpha complex `tda_core::coupled_alpha`, the Rust port
-//! of the C++ builder `coupled_alpha_complex_2d`
-//! (archive/cpp:test/native/coupled_alpha_2d.hpp until the port,
-//! archive/cpp:test/native/coupled_alpha_2d.hpp since), which computed in
-//! `long double`: IEEE binary128 in the Emscripten module. The port computes
-//! in a software binary128 (`coupled_alpha::binary128`).
+//! The planar coupled alpha complex `tda_core::coupled_alpha`, computed
+//! in software binary128 (`coupled_alpha::binary128`).
 //!
 //! ORACLES
-//!  * The C++ builder through the public API of @topolab/tda 0.3:
-//!    tests/fixtures/coupled_alpha/cases.txt, recorded by generate.mjs in that
-//!    folder (provenance in its README.md) from a build of main at c1dc2de7.
+//!  * Public API fixtures: tests/fixtures/coupled_alpha/cases.txt, recorded by
+//!    generate.mjs in that folder.
 //!    84 calls: the shapes of test/coupled_alpha.test.mjs, coincident points,
 //!    ±0, collinear, grid and cocircular points, two hexagon rings, 60 seeded
 //!    clouds of ten kinds (uniform, scaled by 10^±30, grids, near-collinear,
@@ -18,23 +13,16 @@
 //!  * The module's binary128 operations: tests/fixtures/coupled_alpha/
 //!    binary128_ops.txt, 6,720 operand pairs (80 of each operation and
 //!    operand class: ties, cancellation, exponent gaps, subnormal and
-//!    overflowing results, NaN, ±∞, ±0) with the result an Emscripten build
-//!    linked like the module computed
-//!    (archive/cpp:test/native/coupled_alpha_oracle).
+//!    overflowing results, NaN, ±∞, ±0) with recorded results.
 //!  * The first 500 point sets of the differential corpus (seed 20261001;
 //!    3 to 13 points of ten kinds, including huge coordinates whose births
 //!    overflow): tests/fixtures/coupled_alpha/differential.txt, the inputs
-//!    with a hash of the Emscripten build's output (every simplex mask and
+//!    with a hash of the recorded output (every simplex mask and
 //!    value bit, or the refusal).
-//!  * Outside `cargo test` (it needed Emscripten), before the drivers moved
-//!    to archive/cpp: the same oracles on 22,000,000 operand pairs and on
-//!    200,161 point sets with 11.5 million simplices
-//!    (examples/coupled_alpha_differential.rs, run by
-//!    archive/cpp:test/native/coupled_alpha_oracle/run.sh), every bit equal.
 //!  * Closed forms: births of a square around its centre.
 //!
 //! FAILURE LIST. "how" names the test that catches it.
-//!  C1  a simplex missing, extra, or valued differently from the C++ builder
+//!  C1  a simplex missing, extra, or valued differently from the recorded fixture
 //!      in any bit, or in another order after the documented ordering
 //!      ............. fixtures_reproduced, differential_sample_matches_the_module
 //!  C2  a refusal with another kind or message ............. fixtures_reproduced,
@@ -47,12 +35,6 @@
 //!      ..................................................... square_closed_forms
 //!  C5  a face valued above its coface (the builder raises values to their
 //!      facets') ......................... fixtures_reproduced (Require below)
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use std::fs;
 use std::path::Path;

@@ -1,33 +1,23 @@
-//! The checks of `archive/cpp:test/native/test_ellipsoid.cpp` (the C++
-//! oracle's own test suite, on branch `archive/cpp` since 2026-10-16), ported
-//! to the shipped Rust ellipsoid builder (`tda_core::ellipsoid`), test for
-//! test, on the same inputs (the same xorshift generator, so the same clouds)
-//! and with the same predicates and tolerances. The C++ ran these against its
-//! own builder; here they run against the Rust, which reproduces the C++ bit
-//! for bit on the recorded cases (`ellipsoid_fixtures.rs`,
-//! `ellipsoid_engine_fixtures.rs`, `ellipsoid_pair_cpp_oracle.rs`), so
-//! nothing they established is lost with the C++.
+//! Property checks of `tda_core::ellipsoid` on xorshift inputs.
+//! Recorded cases are in `ellipsoid_fixtures.rs`,
+//! `ellipsoid_engine_fixtures.rs` and `ellipsoid_pair_cpp_oracle.rs`.
 //!
-//! Oracles, as in the C++ file:
+//! Oracles:
 //!
 //! * B, the verifier: the Gilitschenski-Hanebeck K-function, evaluated here in
 //!   the joint eigenbasis of the two shape matrices by its own Jacobi
-//!   eigensolver and golden-section search (the C++'s `ellipsoid_pencil` and
-//!   `ellipsoid_min_k`, which were test-only code; ported below), must change
+//!   eigensolver and golden-section search, must change
 //!   sign at every birth radius;
 //! * C, t-uda/ellphi 0.1.2 (MIT), and A, the paper's reference implementation
 //!   (only its numbers), recorded in
-//!   `fixtures/ellipsoid/reference_oracles.txt` (moved verbatim from
-//!   `archive/cpp:test/native/ellipsoid_fixture.hpp`);
+//!   `fixtures/ellipsoid/reference_oracles.txt`;
 //! * the paper's structural properties: K monotone in r, the Rips sandwich
 //!   (Prop. 2.5), the isotropic limit equal to the Rips length bit for bit,
 //!   symmetry, scale equivariance, the pruning bound.
 //!
-//! The five eigensolver tests of the C++ file test a crate-private function
-//! and are ported in `src/ellipsoid/linalg_cpp_tests.rs`.
+//! The five eigensolver tests of a crate-private function are in `src/ellipsoid/linalg_cpp_tests.rs`.
 
-// The C++'s comparisons (`!(x > 0.0)`, true for NaN) and index loops over
-// parallel arrays are kept, so that the port can be read against the C++.
+// `!(x > 0.0)` is true for NaN.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]
 
 use std::collections::BTreeMap;
@@ -38,7 +28,7 @@ use tda_core::ellipsoid::{
     fit_ellipsoids, pair_birth, rips_edges, AxesMode, Ellipsoid, Options, RipsEdges,
 };
 
-/// The C++ test's generator, verbatim.
+/// Test input generator.
 struct Rng(u64);
 
 impl Rng {
@@ -84,8 +74,7 @@ fn close(a: f64, b: f64, tol: f64) -> bool {
     (a - b).abs() <= tol
 }
 
-// ---- the K-function verifier (Oracle B), a port of the C++'s test-only
-// ---- ellipsoid_pencil and ellipsoid_min_k
+// ---- the K-function verifier (Oracle B) ----
 
 /// Cyclic Jacobi for a symmetric `dim x dim` matrix (dim <= 3): eigenvalues
 /// and orthonormal eigenvectors as rows. Independent of the crate's solver.

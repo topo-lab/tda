@@ -81,7 +81,7 @@ console.log(Array.from(D.pairs[2]));            // [-1.3333333333333333, -1]
 
 Every cloud is built at its exact affine rank, so a cloud that is flat only up to rounding (points `o + s a + t b` with decimal `a`, `b`) is a 3D complex of very thin tetrahedra. `flatTolerance` (on `alphaComplex`, `alphaPersistence` and `delaunayCechComplex`; a finite number `>= 0`, default off) asks for the projection instead: a cloud of full exact rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result carries `flattened: { rank, maxDistance }`, the dimension used and the largest distance a point moved.
 
-The result is then the exact complex of the projected points (computed in double), not of the input, with the weights unchanged; exactly flat input is never changed. For unweighted input every radius-scale diagram is within bottleneck distance `maxDistance` of the input's; on alpha's squared radii a pair at radius r moves by at most `2 r maxDistance + maxDistance^2`. No such bound is claimed for weighted input. `flatTolerance: 1e-11` reproduces the flattening decisions of the versions before 2026-10-17, not their values.
+The result is then the exact complex of the projected points (computed in double), not of the input, with the weights unchanged; exactly flat input is never changed. For unweighted input every radius-scale diagram is within bottleneck distance `maxDistance` of the input's; on alpha's squared radii a pair at radius r moves by at most `2 r maxDistance + maxDistance^2`. No such bound is claimed for weighted input.
 
 ## Options
 

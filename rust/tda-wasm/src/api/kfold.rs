@@ -1,7 +1,5 @@
 //! The k-fold cover complex: the bindings `kFoldCoverComplexFlat` and
-//! `kFoldCoverPipeline` (the Embind entry points of the same names until
-//! 2026-10-16: `buildKFold` and the k-fold extras of the glue, with
-//! `archive/cpp:rust/tda-core-c/src/kfold.rs` under them).
+//! `kFoldCoverPipeline`.
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, status, Failure, Out, Simplices};

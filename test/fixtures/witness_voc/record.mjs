@@ -2,10 +2,8 @@
 //
 //   node test/fixtures/witness_voc/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle describes the engine BEFORE the witness / volume-optimal-cycle
-// rewrite, so run this against a build of the unmodified tree (the
-// 2026-10-05 recording used a build of feat/engine-routing at 07d79435),
-// never against the build under test. The recorder checks the recording
+// Record from the reference build, never from the build under test.
+// The recorder checks the recording
 // build against itself first (plain array vs Float64Array witness input, the
 // two volume-optimal-cycle methods against each other) and writes nothing if
 // they disagree.

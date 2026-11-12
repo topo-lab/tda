@@ -1,5 +1,5 @@
-//! The Rust wing builder (`tda_core::wing`) against what the C++ builder
-//! returned through the public API, bit for bit: the oracle
+//! The wing builder (`tda_core::wing`) against the recorded API oracle,
+//! bit for bit:
 //! `test/fixtures/wing_rust/cases.txt` (format 2 of
 //! `test/fixtures/geometric_rust/common.mjs`), recorded from the shipped
 //! WebAssembly module, whose `sin` and `cos` are musl's. Run natively, this

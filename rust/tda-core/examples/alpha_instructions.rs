@@ -1,5 +1,5 @@
 //! Retired instructions of the weighted alpha filtration and of its 3D
-//! triangulation on the clouds of report 34 (native, in process, Darwin
+//! triangulation (native, in process, Darwin
 //! rusage_info_v4; input generation outside the measured span). Usage:
 //! `alpha_instructions <workload> [repeats]`; prints
 //! `workload filtration_instructions triangulation_instructions simplices`.
@@ -72,7 +72,7 @@ fn cloud(name: &str) -> Vec<f64> {
         }
         "coplanar_20000" => {
             // o + s a + t b with a, b orthonormal decimals (rounded, so not
-            // exactly coplanar), as the benchmark of report 33.
+            // exactly coplanar).
             let (o, a, b) = ([0.3, -0.2, 0.5], [0.6, 0.48, 0.0], [-0.36, 0.48, 0.8]);
             let mut v = Vec::new();
             for _ in 0..20_000 {

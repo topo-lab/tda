@@ -1,7 +1,5 @@
-//! The Rust ellipsoid builders (`tda_core::ellipsoid`) against what the C++
-//! builders returned through the public API, recorded from the WebAssembly
-//! module before the port (`test/fixtures/ellipsoid_rust/rips.txt`, see
-//! `record.mjs` there): every fitted centre, frame and semi-axis, the
+//! Ellipsoid builders (`tda_core::ellipsoid`) against
+//! `test/fixtures/ellipsoid_rust/rips.txt` (see `record.mjs` there): every fitted centre, frame and semi-axis, the
 //! Rips-type complex in the documented order with every value, bit for bit,
 //! and every refusal with its kind and message. The module's `hypot` is
 //! musl's; run natively, this also shows that the `libm` crate gives the

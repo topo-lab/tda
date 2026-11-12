@@ -1,10 +1,6 @@
 //! The WebAssembly module of `@topolab/tda` (`dist/tda.wasm`, built by
 //! `scripts/build_wasm.sh`): wasm-bindgen over [`tda_core`] and
-//! [`ot_diagram`] (README.md). Each export keeps the name, the arguments and
-//! the result of the Embind binding it replaced on 2026-10-16 (the glue in
-//! historical `src/persistent_cohomology.cpp`, deleted then; it is in the git
-//! history), so the TypeScript layer calls it as it called that module; the
-//! logic is in [`api`] (natively tested), and this file only adapts types:
+//! [`ot_diagram`] (README.md). The logic is in [`api`] (natively tested), and this file only adapts types:
 //! slices in, typed arrays or plain objects of typed arrays out, a
 //! [`api::Failure`] thrown as a `RangeError` or an `Error`.
 //!
@@ -29,9 +25,9 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 use js_sys::{Object, Reflect};
 use wasm_bindgen::prelude::*;
 
-// Flags (Embind `bool`) arrive as `JsValue` and are read with `is_truthy()`:
-// Embind converts by JavaScript truthiness, while a wasm-bindgen `bool`
-// parameter is ToInt32(x) != 0 ('x', 0.5, 2^32, {} and [] differ).
+// Flags arrive as `JsValue` and are read with `is_truthy()` for JavaScript
+// truthiness; a wasm-bindgen `bool` parameter is ToInt32(x) != 0
+// ('x', 0.5, 2^32, {} and [] differ).
 
 pub(crate) fn throw(f: Failure) -> JsValue {
     if f.range {
@@ -52,8 +48,7 @@ pub(crate) fn object(entries: &[(&'static str, JsValue)]) -> JsValue {
 thread_local! {
     /// The result keys already made into JavaScript strings, by the address
     /// of their `'static` text: a key is decoded from UTF-8 once per
-    /// instance instead of on every call (Embind cached its key strings the
-    /// same way). At most a few dozen entries (the literal keys of this
+    /// instance instead of on every call. At most a few dozen entries (the literal keys of this
     /// crate).
     static KEYS: RefCell<Vec<(&'static str, JsValue)>> = const { RefCell::new(Vec::new()) };
 }
@@ -205,7 +200,7 @@ pub fn persistence_flat(
 static LIVE: AtomicUsize = AtomicUsize::new(0);
 
 /// The native snapshot behind `prepareComplex` (src/prepared.ts). `delete()`
-/// frees it (the name the Embind class had and src/prepared.ts calls);
+/// frees it;
 /// wasm-bindgen's `free()` does too.
 #[wasm_bindgen]
 pub struct PreparedComplex(api::Prepared);
@@ -238,8 +233,7 @@ impl PreparedComplex {
         self.0.persistence(coeff_field).map_err(throw)
     }
 
-    /// Frees the object: the Embind class's name for it, which
-    /// src/prepared.ts calls.
+    /// Frees the object, as src/prepared.ts calls it.
     pub fn delete(self) {
         #[cfg(target_arch = "wasm32")]
         crate::oom::enter(11, 15);

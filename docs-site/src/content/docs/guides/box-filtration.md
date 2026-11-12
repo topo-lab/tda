@@ -5,7 +5,7 @@ description: The box filtration of points in two or three dimensions, a nerve of
 
 ## What is computed
 
-`boxFiltration` builds the box filtration of a point cloud in two or three dimensions, written from the definitions of Alvarado, Gupta and Krishnamoorthy, *Box Filtration*, [arXiv:2404.05859](/references/#alvarado-gupta-and-krishnamoorthy); `boxFiltrationPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`. The repository the paper names returned 404 when checked on 2026-09-01, so there is no reference implementation to compare against.
+`boxFiltration` builds the box filtration of a point cloud in two or three dimensions, written from the definitions of Alvarado, Gupta and Krishnamoorthy, *Box Filtration*, [arXiv:2404.05859](/references/#alvarado-gupta-and-krishnamoorthy); `boxFiltrationPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
 
 Each point starts as a degenerate box and grows, one step of `stepSize` (π in the paper) at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself. Growth is worth taking when it covers other points, each worth `growth` (the paper's α), for less than it costs in added width, each unit of which costs `1 − growth`. Because the boxes grow asymmetrically and at different rates per axis, the cover adapts to how the points are laid out. A simplex is born when its boxes first intersect. Values are on scale `'growthRadius'`, the ℓ∞ radius `j · stepSize` within which the boxes grow; vertex `i` is the box grown from point `i`.
 

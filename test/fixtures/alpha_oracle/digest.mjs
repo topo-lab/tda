@@ -93,7 +93,9 @@ export function hexBits(values) {
   return Array.from(u, (b) => b.toString(16).padStart(16, '0'));
 }
 
-/** Message of whatever `run` throws (JS Error or C++ exception), or null. */
+/**
+ * Message of whatever `run` throws, or null.
+ */
 export function errorMessage(module, run) {
   try {
     run();

@@ -1,11 +1,8 @@
 //! The reductions: dimension 0 by the elder rule, dimensions >= 1 by
 //! homology with the twist or by cohomology with clearing, and the pick
-//! between the two. A line-by-line port of the C++ reducer
-//! (archive/cpp:test/native/twist_persistence.hpp; src/geom/ until
-//! 2026-10-11, test/native until 2026-10-16);
-//! the comments name the C++ where the two differ. Generic over the crate's
-//! [`Field`]: over Z/2 the columns carry no coefficients (the C++'s
-//! symmetric differences), over Z/p a `u32` per entry.
+//! between the two. Generic over the crate's [`Field`]: over Z/2 the
+//! columns carry no coefficients (symmetric differences), over Z/p a `u32`
+//! per entry.
 
 use super::diagram::{Diagram, DiagramPair};
 use super::FilteredCells;
@@ -20,7 +17,7 @@ fn invalid(m: String) -> Error {
     Error::InvalidInput(m)
 }
 
-/// Checks a coefficient field as the C++ `validate_coefficient_field` does:
+/// Checks a coefficient field:
 /// `p` must be a prime ("coefficient field must be a prime, got {p}" for
 /// `p <= 1` and for a composite). Every prime an `i32` holds is taken, up to
 /// 2^31 - 1 ([`crate::MAX_MODULUS`]), where the crate's field arithmetic is
@@ -44,12 +41,8 @@ fn top_dimension<C: FilteredCells + ?Sized>(cx: &C) -> usize {
 
 // ---- reading boundaries -----------------------------------------------------
 
-/// Reads boundaries and checks them as the C++ `BoundaryReader` does: the
-/// facet count (`d + 1` for a simplex; two for an edge and at least one
+/// Reads boundaries and checks their facet count (`d + 1` for a simplex; two for an edge and at least one
 /// otherwise for a general cell), then that every facet precedes its coface.
-/// The C++ copies a boundary into a buffer of `top + 1` entries (simplicial)
-/// before counting it; here a view hands over a slice, so a cell listing
-/// more facets is counted, not written past the buffer.
 struct Reader<'c, C: ?Sized> {
     cx: &'c C,
     cell_complex: bool,
@@ -94,17 +87,13 @@ impl<'c, C: FilteredCells + ?Sized> Reader<'c, C> {
     }
 }
 
-// The two checks below are not made by the C++. Both refuse inputs that no
-// simplicial complex, cubical complex or cone has, where the C++ would first
-// reduce with what they catch, after every check the C++ makes up to that
-// point: homology when it reads the cell (after the count and the order),
+// Both checks refuse inputs that no simplicial complex, cubical complex
+// or cone has: homology when it reads the cell (after the count and the order),
 // cohomology after the edges' vertices, before reducing. A trusted view
 // (FilteredCells::is_trusted) skips both.
 
 /// Every facet of cell `k` (dimension `d >= 2`, facets already known to
-/// precede it) has dimension `d - 1`. The C++ reduces such a column anyway:
-/// meaningless pairs, and a row whose pivot entry was set in another
-/// dimension's column store.
+/// precede it) has dimension `d - 1`.
 fn check_facet_dimensions<C: FilteredCells + ?Sized>(
     cx: &C,
     k: u32,
@@ -121,10 +110,9 @@ fn check_facet_dimensions<C: FilteredCells + ?Sized>(
 }
 
 /// Cell `k` (dimension `d >= 2`) lists `f`, its smallest repeated facet,
-/// more than once. The C++ sorts such a column without merging the repeated
-/// rows, so a pivot can stop cancelling, and the reduction then loops
-/// forever (reproduced over Z/2 and Z/3). An edge may list one vertex twice
-/// (a loop; no column is built from an edge's facets).
+/// more than once. Repeated rows can prevent a pivot from cancelling, so
+/// the reduction loops forever. An edge may list one vertex twice (a loop;
+/// no column is built from an edge's facets).
 fn repeated_facet(k: u32, d: u32, f: u32) -> Error {
     invalid(format!(
         "filtered complex: cell {k} of dimension {d} lists cell {f} more than once as a facet"
@@ -136,8 +124,7 @@ fn repeated_facet(k: u32, d: u32, f: u32) -> Error {
 /// four are put in order by a sorting network of branch-free
 /// compare-exchanges (`min` and `max` compile to conditional selects, where
 /// the comparisons of a general sort are unpredictable on such input), more
-/// by the general sort. libc++'s `std::sort`, which the C++ reducer calls,
-/// sorts a few integers by the same networks.
+/// by the general sort.
 #[inline(always)]
 fn sort_small<T: Copy + Ord>(v: &mut [T]) {
     #[inline(always)]
@@ -215,7 +202,7 @@ impl ElderRule {
         self.vertices.push(k);
     }
 
-    /// The slots of the endpoints `a` and `b` of edge `k`, or the C++'s
+    /// The slots of the endpoints `a` and `b` of edge `k`, or an
     /// error naming the first of them that is not a vertex.
     #[inline]
     fn slots(&self, k: u32, a: u32, b: u32) -> Result<(u32, u32), Error> {
@@ -303,8 +290,7 @@ impl ElderRule {
     }
 }
 
-/// Cell `k` of dimension `d` lists `m` facets, not the count its kind has
-/// (the C++ text).
+/// Cell `k` of dimension `d` lists `m` facets, not the count its kind has.
 #[cold]
 #[inline(never)]
 fn wrong_count(k: u32, d: u32, m: usize) -> Error {
@@ -313,7 +299,7 @@ fn wrong_count(k: u32, d: u32, m: usize) -> Error {
     ))
 }
 
-/// A facet of cell `k` does not precede it (the C++ text).
+/// A facet of cell `k` does not precede it.
 #[cold]
 #[inline(never)]
 fn not_preceding(k: u32) -> Error {
@@ -322,7 +308,7 @@ fn not_preceding(k: u32) -> Error {
     ))
 }
 
-/// Edge `edge` lists `vertex`, which is not a vertex (the C++ text).
+/// Edge `edge` lists `vertex`, which is not a vertex.
 #[cold]
 #[inline(never)]
 fn not_a_vertex(edge: u32, vertex: u32) -> Error {
@@ -339,7 +325,7 @@ const NO_COLUMN: usize = usize::MAX;
 /// The reduced columns of one dimension, packed one after another, each
 /// after a header entry holding its length, and found by the offset of that
 /// header: the pivot table maps a row straight to its column, two dependent
-/// loads per reduction step (the C++'s table of column starts takes three).
+/// loads per reduction step.
 struct ColumnStore<E> {
     rows: Vec<u32>,
     /// Over Z/p, parallel to `rows` (the header's slot holds a copy of the
@@ -403,7 +389,6 @@ fn append<T: Copy>(v: &mut Vec<T>, head: T, tail: &[T]) {
 /// has no type-based alias analysis), and that cost a tenth of the time of a
 /// Rips 2-skeleton's homology over Z/2 (1.56 s against 1.42 s), which merges
 /// a column of about 14 entries with one of about 3, forty million times.
-/// The C++ keeps its end pointer in a register.
 struct Work<E> {
     rows: Vec<u32>,
     coefs: Vec<E>,
@@ -448,7 +433,7 @@ impl<E: Copy> Work<E> {
 /// `out = a + factor * b` for the sorted columns `a` (`rows`, `coefs`) and
 /// `b` (column `owner` of `store`), the factor cancelling the entry of `a`
 /// at the pivot (its last entry for homology, its first for cohomology),
-/// zero sums dropped: the C++'s merge. Both columns are without a repeated
+/// zero sums dropped. Both columns are without a repeated
 /// row (a checked view's cell listing a facet twice is refused before any
 /// column is built from it; a trusted view lists none), so the pivot
 /// cancels and the reduction terminates.
@@ -513,8 +498,7 @@ fn add_scaled<F: Field>(
 /// than the column being reduced (about 3 entries against 14 on a Rips
 /// 2-skeleton, 5 against 24 on an alpha complex): for each entry of `b`, the
 /// run of `a` below it is copied by a loop with one comparison per entry,
-/// then the entry cancels or is inserted. Inlined into the reductions, as
-/// the C++ template is.
+/// then the entry cancels or is inserted. Inlined into the reductions.
 #[inline(always)]
 fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: E) {
     out.ensure(a.len() + b.len(), fill);
@@ -584,8 +568,7 @@ pub fn persistence_diagram<C: FilteredCells + ?Sized>(
     }
 }
 
-/// [`persistence_diagram`] over the field `make` builds (where the C++
-/// builds its `Field`: after dimension 0).
+/// [`persistence_diagram`] over the field `make` builds (after dimension 0).
 fn homology<C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
@@ -667,10 +650,9 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                     core::mem::swap(&mut col, &mut scratch);
                 }
             } else {
-                // Facet j carries (-1)^j. The C++ sorts (row, coefficient)
-                // pairs, 1 before p - 1: here the keys `row << 1 | (j odd)`,
-                // the same order, which a trusted view listing a facet twice
-                // (not refused below) also needs to reduce as the C++ does.
+                // Facet j carries (-1)^j. Keys `row << 1 | (j odd)` sort
+                // (row, coefficient) pairs with 1 before p - 1. A trusted view listing a
+                // facet twice (not refused below) also needs this order.
                 entries.clear();
                 for (j, &facet) in facets.iter().enumerate() {
                     entries.push((u64::from(facet) << 1) | (j as u64 & 1));
@@ -759,8 +741,7 @@ pub fn persistence_diagram_cohomology<C: FilteredCells + ?Sized>(
     }
 }
 
-/// [`persistence_diagram_cohomology`] over the field `make` builds (where
-/// the C++ builds its `Field`: after dimension 0).
+/// [`persistence_diagram_cohomology`] over the field `make` builds (after dimension 0).
 fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
@@ -785,7 +766,7 @@ fn cohomology<C: FilteredCells + ?Sized, F: Field>(
     let mut cof_start = alloc(n as usize + 1, 0u32)?;
     // The first cell listing a facet of the wrong dimension, and the first
     // listing a facet twice: refused (the earlier of the two cells) once the
-    // checks the C++ makes before reducing (the edges' vertices) passed.
+    // checks on the edges' vertices passed.
     let mut wrong_dimension: Option<(u32, Error)> = None;
     let mut repeated: Option<(u32, Error)> = None;
     for k in 0..n {

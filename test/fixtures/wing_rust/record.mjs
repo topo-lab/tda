@@ -1,14 +1,12 @@
 // Records cases.txt, the oracle of the wing builders (wings, wingComplex and
-// wingPersistence) for test/wing_oracle.test.mjs and the Rust port's
+// wingPersistence) for test/wing_oracle.test.mjs and
 // rust/tda-core/tests/wing_fixtures.rs:
 //
 //   node test/fixtures/wing_rust/record.mjs <path/to/dist> "<what was built>"
 //
-// Record from a build of the C++ builder
-// (archive/cpp:test/native/wing_complex.hpp, with tied neighbours chosen by
-// index), never from the build under test. Format:
-// ../geometric_rust/common.mjs. `args` is what the C++ entry point received:
-// q, theta, k (0 when the normals are supplied; they are in the options),
+// Record from the reference build, never from the build under test.
+// Format: ../geometric_rust/common.mjs. `args` is what the entry point
+// received: q, theta, k (0 when the normals are supplied; they are in the options),
 // maxSimplexDim (0 for `wings`) and maxEpsilon (`inf` for none), or `-` for a
 // call the TypeScript checks refuse before the engine.
 //

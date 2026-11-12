@@ -1,21 +1,15 @@
 /**
  * The wasm memory a returned complex costs. The module copies a builder's
  * complex into the JavaScript typed arrays of the result; no second copy of
- * it may be made inside wasm memory (the deleted C++ glue copied straight
- * from the complex's own arrays, `flatabi::simplicesOf`). an external review of
- * feat/switch-to-bindgen found one: `simplices_in` cloned the vertex lists,
- * offsets and values into new vectors (4V + 12N + 4 bytes for V vertex
- * entries and N simplices) before the copy out, and the fused builders kept
- * that clone alive while persistence ran.
+ * it may be made inside wasm memory. For V vertex entries and N simplices,
+ * a copy of the vertex lists, offsets and values costs 4V + 12N + 4 bytes.
  *
  * Measure: on a fresh instance each time, how much the module's memory grows
  * during a fused builder with `complex: true` beyond the same call with
  * `complex: false`. The vertex lists the result needs are part of that
  * difference; a further copy of the result is not. Bound: less than one
  * copy's size (4V + 12N + 4); for weighted alpha, whose flat arrays need not
- * exist during the reduction, half of it. With the clone, the difference
- * was 1.50 (the ellipsoid complex), 2.05 (the full Čech complex in 4D),
- * 1.40 (the wing complex) and 0.86 (weighted alpha) times that size.
+ * exist during the reduction, half of it.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

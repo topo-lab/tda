@@ -2,9 +2,7 @@
 //!
 //! `a == b` on slices of integers compiles to a call of `memcmp` (or
 //! `bcmp`). On `wasm32-unknown-unknown` that is compiler_builtins' byte
-//! loop, slower than the `memcmp` of the Emscripten module (Emscripten's,
-//! four bytes at a time) in the k-fold cover's key lookups. [`same`]
-//! compares element by element: the same answer, one load per element.
+//! loop. [`same`] compares element by element: the same answer, one load per element.
 
 /// `a == b`, element by element (no `memcmp`).
 #[inline]

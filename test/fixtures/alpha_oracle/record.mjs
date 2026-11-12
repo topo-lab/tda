@@ -2,9 +2,7 @@
 //
 //   node test/fixtures/alpha_oracle/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle is meant to describe the engine BEFORE a change, so run this
-// against a build of the unmodified tree (the 2026-10-04 recording used a
-// build of feat/flat-abi at 6d655514), never against the build under test.
+// Record from the reference build, never from the build under test.
 // Every path (legacy object method, Flat, Pipeline, Handle, and the two-call
 // computeWeightedAlphaComplex + computePersistence) is run, and the recorder
 // refuses to write anything if they disagree with each other on that build.
@@ -166,7 +164,7 @@ assert.equal(g.complexHandleCount(), 0);
 
 // NaN-valued filtrations: what the recording build did, for the record only
 // (undefined behaviour there; see nanValueCases). Last, on a fresh instance,
-// because a wasm trap does not unwind the C++ stack.
+// because a wasm trap does not unwind the stack.
 const nanValues = {};
 for (const c of nanValueCases()) {
   const fresh = new GudhiPersistentCohomology();

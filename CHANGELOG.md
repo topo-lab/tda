@@ -53,7 +53,3 @@ promises no compatibility.
   named for what it computes, and this package is the WebAssembly build of its
   Rust core. Import specifiers, error messages and the `generator` field of a
   connected persistence diagram name `@topolab/tda`.
-
-The record of development before this release, with the measurements and
-oracles that SPEC.md, WASM_HONESTY.md and the benchmarks cite, is
-`docs/DEVELOPMENT_HISTORY.md` in the source repository.

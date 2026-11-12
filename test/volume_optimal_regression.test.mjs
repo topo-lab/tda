@@ -1,7 +1,7 @@
 /**
  * Volume-optimal cycle regression fixtures — experimental scope limits.
  *
- * Based on docs/VOLUME_OPTIMAL_CYCLE.md and WASM_HONESTY.md:
+ * Based on docs/VOLUME_OPTIMAL_CYCLE.md:
  *  - Shipped scope: ONLY (n-1)-homology on convex triangulations in R^n (§5).
  *  - Deferred: general-q L^1 LP (§4), stable volumes (arXiv:2109.11711).
  *  - The merge-tree algorithm (Obayashi 2018, Algorithm 3 / Theorem 9) uses

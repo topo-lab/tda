@@ -20,7 +20,6 @@ import ts from 'typescript';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const README = join(ROOT, 'README.md');
-const HONESTY_FILE = join(ROOT, 'WASM_HONESTY.md');
 
 export const BEGIN_MARKER = '<!-- BEGIN GENERATED API REFERENCE -->';
 export const END_MARKER = '<!-- END GENERATED API REFERENCE -->';
@@ -155,45 +154,6 @@ export const ENTRY_POINTS = [
   }
 ];
 
-/**
- * Curated pointers from a function to the rows of WASM_HONESTY.md's
- * "Implementation facts" table that qualify it. Every label is checked
- * against WASM_HONESTY.md when the reference is generated, so renaming a row
- * there breaks `npm run docs:api` rather than leaving a dead pointer.
- */
-const HONESTY = {
-  ripsComplex: ['Rips', 'Emission order'],
-  ripsPersistence: ['Rips', 'Rips representatives', 'Rust core', 'Rust core: limits'],
-  cechComplex: ['Geometry provenance', 'Čech: filtration monotonicity'],
-  cechPersistence: ['Delaunay–Čech', 'Geometry provenance', 'Čech: filtration monotonicity'],
-  delaunayCechComplex: ['Delaunay–Čech', 'Geometry provenance'],
-  alphaComplex: ['Alpha', 'Alpha cutoff', 'Geometry provenance'],
-  alphaPersistence: ['Alpha', 'Alpha persistence'],
-  coupledAlphaComplex: ['Coupled alpha'],
-  witnessComplex: ['Witness'],
-  kFoldCoverComplex: ['k-fold cover', 'k-fold cover degeneracy', 'k-fold cover: what it refuses'],
-  kFoldCoverPersistence: ['k-fold cover'],
-  ellipsoidRipsComplex: ['Ellipsoid complex', 'Ellipsoid solver', 'q = 1 equals Rips'],
-  ellipsoidRipsPersistence: ['Ellipsoid complex'],
-  ellipsoidCechComplex: ['Ellipsoidal Čech complex', 'Ellipsoidal Čech solver', 'Ellipsoidal Čech: filtration monotonicity'],
-  ellipsoidCechPersistence: ['Ellipsoidal Čech complex'],
-  ellipsoids: ['Ellipsoid complex', 'Ellipsoid oracles'],
-  wingComplex: ['Wing'],
-  wingPersistence: ['Wing'],
-  wings: ['Wing'],
-  boxFiltration: ['Box filtration', 'Box filtration: quantization', 'Box filtration: what it accepts'],
-  boxFiltrationPersistence: ['Box filtration', 'Box filtration: quantization'],
-  cubicalComplex: ['Cubical cells', 'Cubical axis order'],
-  cubicalPersistence: ['Cubical axis order', 'Rust core', 'Rust core: limits'],
-  persistence: ['Persistence of explicit complexes'],
-  bettiNumbers: ['Betti numbers and curves'],
-  bettiCurve: ['Betti numbers and curves'],
-  zigzagPersistence: ['Zigzag engine', 'Zigzag JSON'],
-  volumeOptimalCycles: ['Volume-optimal cycles'],
-  diagramWasserstein: ['Wasserstein'],
-  diagramBottleneck: ['Bottleneck']
-};
-
 // ---------------------------------------------------------------------------
 // Source extraction
 // ---------------------------------------------------------------------------
@@ -324,50 +284,12 @@ function describeFunction(checker, name, symbol) {
 }
 
 // ---------------------------------------------------------------------------
-// WASM_HONESTY.md pointers
-// ---------------------------------------------------------------------------
-
-function honestyRowLabels() {
-  const labels = new Set();
-  let section = '';
-  for (const line of readFileSync(HONESTY_FILE, 'utf8').split('\n')) {
-    const heading = /^#{2,3}\s+(.*)$/.exec(line);
-    if (heading) {
-      section = heading[1].trim();
-      continue;
-    }
-    if (!/^Implementation facts/.test(section)) continue;
-    const row = /^\|\s*([^|]+?)\s*\|/.exec(line);
-    if (!row) continue;
-    const label = row[1];
-    if (label === 'Area' || /^-+$/.test(label)) continue;
-    labels.add(label);
-  }
-  return labels;
-}
-
-function honestyPointer(name, known) {
-  const labels = HONESTY[name];
-  if (!labels) return null;
-  for (const label of labels) {
-    if (!known.has(label)) {
-      throw new Error(
-        `WASM_HONESTY.md has no "Implementation facts" row labelled "${label}" ` +
-          `(referenced for ${name} in scripts/gen-api-reference.mjs)`
-      );
-    }
-  }
-  return '`WASM_HONESTY.md` § Implementation facts: ' + labels.map((l) => `**${l}**`).join(', ');
-}
-
-// ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
 
 export function generate() {
   const prog = program();
   const checker = prog.getTypeChecker();
-  const known = honestyRowLabels();
   const out = [];
   const counts = {};
   out.push(BEGIN_MARKER);
@@ -419,11 +341,6 @@ export function generate() {
           for (const o of f.options) {
             out.push(`- \`${o.name}${o.optional}: ${o.type}\`${o.doc ? ` — ${o.doc}` : ''}`);
           }
-          out.push('');
-        }
-        const pointer = honestyPointer(name, known);
-        if (pointer) {
-          out.push(`Honesty: ${pointer}`);
           out.push('');
         }
       }

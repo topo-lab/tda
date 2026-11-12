@@ -1,23 +1,14 @@
 /**
- * The error contract, end to end through the real module. (The 0.2 file
- * tested how the wrapper decoded C++ exceptions by injecting a fake module;
- * 0.3 has no injectable module, so every case here goes through
- * dist/tda.wasm. Gone with the fake: the 0.2 "... computation failed: "
- * prefixes, the allocation-failure and vector-release cases of the fake
- * module, whose real counterpart is test/memory.test.mjs, and the
- * initialize() callback, which load() does not take.)
+ * The error contract through dist/tda.wasm; memory failures are covered in
+ * test/memory.test.mjs.
  *
  * FAILURE LIST
- *  E1  an input the engine refuses (a C++ std::invalid_argument or
- *      std::domain_error, a Rust "invalid input: ...") does not reach the
- *      caller as a RangeError carrying the engine's own message, exactly
+ *  E1  an input the engine refuses does not reach the caller as a RangeError carrying the engine's own message, exactly
  *      (no prefix), on xComplex and on xPersistence
  *  E2  an engine size limit (a Rust "input too large: ...") is a RangeError
  *      or a TypeError instead of an Error
  *  E3  call() changes the error the module threw (the module throws the
- *      final RangeError or Error itself since the wasm-bindgen module of
- *      2026-10-16; the Emscripten module's C++ exceptions were decoded
- *      once and freed once here), or many failing calls in a row grow the
+ *      final RangeError or Error itself), or many failing calls in a row grow the
  *      module's memory or break it, so that a later valid call fails or
  *      answers wrongly
  *  E4  a public function lets a wrong type or an out-of-range value through,
@@ -71,11 +62,8 @@ const REFUSED = [
     'zigzag: operation 1 removes cell 3, which is not in the complex'],
 ];
 
-// Until 2026-10-17 the weighted alpha builder refused weights beyond the
-// range of a double ("N filtration value(s) are NaN"); since the power
-// sphere's accuracy contract it
-// computes those values (+-Infinity beyond the range), so that refusal is
-// gone from these lists and is checked as a result instead.
+// The weighted alpha builder computes weights beyond the double range
+// (+-Infinity beyond the range), checked as results here.
 test('E1: huge alpha weights are computed, not refused', () => {
   const values = tda.alphaComplex(sixPoints, { weights: hugeWeights }).filtrations;
   assert.ok(values.length > 0 && values.every((v) => !Number.isNaN(v)));
@@ -93,10 +81,7 @@ test('E1: an input the engine refuses is a RangeError with the engine\'s own mes
   }
 });
 
-// The exactly cospherical refusal of the k-fold cover is thrown as a
-// std::invalid_argument (archive/cpp:test/native/kfold_cover.hpp, "degenerate
-// input": the input is what is refused), which the wrapper turns into a
-// RangeError.
+// Exactly cospherical input to the k-fold cover is refused with a RangeError.
 test('E1: a k-fold cover of exactly cospherical input is refused with a RangeError', () => {
   const grid = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);
@@ -281,19 +266,14 @@ test('E5: load() refuses a bad source with a TypeError and bad bytes, and keeps 
   assert.deepEqual(Array.from(tda.persistence(C).pairs[0]), [0, 1, 0, Infinity]);
 });
 
-// Last: on a fresh module, and reloaded after. On the Emscripten module
-// (until 2026-10-16) each C++ exception that reached JavaScript left the
-// WebAssembly stack pointer 16 to 32 bytes lower, and call() had to restore
-// it or about 2,000 to 4,000 refused calls would trap; the wasm-bindgen
-// module returns its refusals normally, and this pins that no number of them
-// grows the memory or breaks the module.
+// Last: on a fresh module, and reloaded after. Repeated refusals must not
+// grow memory or break the module.
 test('E3: many failing calls in a row neither grow the memory nor break the module', async () => {
   tda.unload();
   await tda.load();
   try {
     const memory = wasmMemory;
-    // One round first: the module starts with little memory (18 pages; the
-    // Emscripten module had 259) and grows once for the first k-fold build;
+    // One round first: the module starts with little memory (18 pages) and grows once for the first k-fold build;
     // what must not happen is growth per call.
     for (const [run] of FAILING) assert.throws(run);
     const before = memory.buffer.byteLength;

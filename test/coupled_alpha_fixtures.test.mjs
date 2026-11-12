@@ -1,8 +1,7 @@
 /**
- * coupledAlphaComplex through the built module against the C++ builder it
- * replaced: rust/tda-core/tests/fixtures/coupled_alpha/cases.txt, recorded
- * through the public API of a build of main at c1dc2de7 (the C++ builder in
- * binary128 `long double`; see the README there). Every call is repeated
+ * coupledAlphaComplex through the built module against recorded binary128
+ * results in rust/tda-core/tests/fixtures/coupled_alpha/cases.txt. Every call
+ * is repeated
  * here and must give the same arrays, every value bit, or the same refusal
  * (error type and message). rust/tda-core/tests/coupled_alpha.rs checks the
  * same file against the Rust core natively.

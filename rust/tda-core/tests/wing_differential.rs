@@ -1,10 +1,5 @@
-//! Seeded cases of the native differential (`benchmarks/rust_wing`) with the
-//! outputs the C++ wing builder gave them, replayed without the C++:
-//! `test/fixtures/wing_rust/differential.txt`, written by
-//! `benchmarks/rust_wing/differential record` from the header
-//! `archive/cpp:test/native/wing_complex.hpp` and the module glue it replaced
-//! (its `sin` and `cos` the libm crate's, as musl's were in the module), then
-//! filtered to the cases that matter (see the file's header).
+//! Seeded cases against `test/fixtures/wing_rust/differential.txt`
+//! (see the file's header for the selection criteria).
 //!
 //! It pins what the API oracle (`wing_fixtures.rs`) cannot reach: the
 //! thresholds that only bulk inputs touch (the curvature clamp 1e6, the
@@ -21,12 +16,6 @@
 //! dimensions, value bits, offsets and vertices in the documented order; the
 //! geometry's, its 19 doubles a point. `WING_DIFFERENTIAL=<file>` replays
 //! another file of the same format (a larger pool) instead.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

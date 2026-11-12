@@ -1,6 +1,4 @@
-//! The planar coupled alpha complex: the binding `coupledAlphaComplex2DFlat`
-//! (the Embind entry point of the same name until 2026-10-16, with
-//! `archive/cpp:rust/tda-core-c/src/coupled_alpha.rs` under it).
+//! The planar coupled alpha complex: the binding `coupledAlphaComplex2DFlat`.
 
 use super::{simplices_of, status, Failure, Out, Simplices};
 use tda_core::complex::{Complex, Monotonicity};

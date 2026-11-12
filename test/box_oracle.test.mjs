@@ -1,8 +1,6 @@
 /**
- * boxFiltration and boxFiltrationPersistence against the oracle recorded from
- * the C++ builder (archive/cpp:test/native/box_filtration.hpp) through the
- * public API BEFORE its Rust port: test/fixtures/box_rust/cases.txt, written
- * by record.mjs there. Each case is replayed from the points and options
+ * boxFiltration and boxFiltrationPersistence against
+ * test/fixtures/box_rust/cases.txt, recorded by record.mjs there. Each case is replayed from the points and options
  * stored in the file and compared line by line: every field of the result in
  * its order, every number by its bits (equal shortest decimals are equal
  * doubles), the grown boxes of every step when asked for, the diagnostics,
@@ -10,7 +8,7 @@
  * and comparisons in a fixed order on integer steps, so nothing is compared
  * up to a tolerance.
  *
- * FAILURE LIST, written before the port (the case groups of record.mjs):
+ * Checks (the case groups of record.mjs):
  *  B1  the step count m (the open neighbourhood: floor + 1), the cap
  *  B2  the growth subproblem: excess and caps, the line search (breakpoint
  *      snap, the slope guard at growth 1/3, 0.6, 2/3), the descent order

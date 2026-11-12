@@ -1,13 +1,9 @@
 // Seeded inputs for the Čech / witness port oracle (test/cech_witness.test.mjs).
 //
-// The oracle (oracle.json, written by record.mjs) describes the engine BEFORE
-// the enclosing ball, the full Čech complex, the kd-tree, farthest-point
-// sampling, the witness complex and the power sphere moved from C++
-// (src/geom) to Rust (rust/tda-core/src/geometry): it was recorded through the
-// public API of a build of main at c1dc2de7. The builders that kept their C++
-// but now call the Rust power sphere (alphaComplex, kFoldCoverComplex) or the
-// Rust Čech value rule (delaunayCechComplex, cechPersistence in dimensions 1
-// to 3) are recorded too.
+// The oracle (oracle.json, written by record.mjs) stores public API
+// outputs for enclosing balls, full Čech complexes, kd-tree queries,
+// farthest-point sampling, witness complexes and power spheres. Alpha,
+// k-fold cover and Delaunay–Čech calls are recorded too.
 //
 // Deterministic on every platform: a 32-bit PRNG and only +, -, *, / and
 // Math.sqrt on its output. Changing a case changes its recorded digests:
@@ -129,8 +125,7 @@ function quantileRadius(points, d, q) {
 
 export function cechCases() {
   const cases = [];
-  // Seeded uniform clouds, every dimension 1 to 8 (4 to 8 are the missing
-  // value-bits recording of report 02 §7).
+  // Seeded uniform clouds, every dimension 1 to 8.
   const sizes = { 1: [10, 25, 40], 2: [12, 24, 36], 3: [12, 22, 32], 4: [10, 18, 26], 5: [10, 16, 22], 6: [9, 14, 20], 7: [9, 13, 18], 8: [8, 12, 16] };
   for (let d = 1; d <= 8; d++) {
     sizes[d].forEach((n, k) => {
@@ -167,11 +162,11 @@ export function cechCases() {
   // Squared sides finite (about 1.4e308) but the Gram system of the ball from
   // scratch overflows to infinity: the dropped-point and subset-search
   // branches of the enclosing ball decide these (and std::max's NaN rule in
-  // its scale), as recorded from the C++.
+  // its scale).
   cases.push({ name: 'overflow_gram_triangle_d2', points: [0, 0, 1.2e154, 0, 0.6e154, 1.0392304845413264e154], d: 2, maxRadius: Infinity, maxSimplexDim: 2, full: true });
   cases.push({ name: 'overflow_gram_d4', points: [...cube(5, 4, 509).map((x) => x * 1.1e154)], d: 4, maxRadius: Infinity, maxSimplexDim: 4, full: true });
   // Clouds near 1e154 where a simplex whose facets are all kept has a NaN
-  // ball from scratch (found by search): C++ std::max keeps the NaN radius
+  // ball from scratch (found by search): std::max keeps the NaN radius
   // and the simplex is dropped; Rust's f64::max would make it 0 and keep it.
   cases.push({ name: 'nan_radius_d3_n7', points: [2.2602683235946037e+153, 2.7738453326690717e+153, 3.2894836466075796e+153, 2.94999857901959e+151, 7.432077341419143e+153, 8.2737589113509569e+153, 2.6372384381600291e+153, 8.205703592712721e+153, 6.6788776705450857e+153, 7.5632125551943507e+153, 2.9569421825531575e+153, 4.3391271528788846e+153, 3.794603414446379e+153, 7.6864054780598026e+151, 7.7140904158521312e+152, 5.3411213523827167e+153, 3.5567214133546946e+153, 7.1330735800589518e+153, 7.8059864049286854e+153, 8.0305922892845933e+153, 2.119991584194754e+153], d: 3, maxRadius: Infinity, maxSimplexDim: 4, full: true });
   cases.push({ name: 'nan_radius_d5_n7', points: [8.5888535982873013e+153, 1.0716217573749227e+154, 7.0947599404003316e+153, 1.061581843079608e+154, 2.3315090776093297e+153, 5.1047774096086792e+153, 1.0407531658516503e+154, 8.315458805684016e+153, 6.1947586468150896e+153, 8.1192277118931759e+152, 1.1475130656728176e+154, 8.7046704801534663e+153, 5.9397464816397913e+152, 6.3960739933362563e+153, 1.0114744265694564e+154, 2.1633135427702986e+153, 1.9429530774477203e+153, 7.5237048735562237e+153, 2.4691865548074421e+152, 1.1786039632300493e+153, 6.5630148059548664e+151, 4.7056042884990399e+153, 1.073652545300675e+154, 5.9434826033797542e+153, 2.1141344277553987e+152, 2.0871019661107335e+153, 5.1058889695185708e+153, 7.6162088525512136e+153, 1.8939973883302951e+153, 5.1524699341431256e+153, 5.1547972621645512e+152, 7.796461404169509e+153, 8.0954919234057212e+152, 4.3112427558807595e+153, 1.028874184948054e+154], d: 5, maxRadius: Infinity, maxSimplexDim: 4, full: true });

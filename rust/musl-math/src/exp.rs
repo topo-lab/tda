@@ -129,8 +129,7 @@ static EXP_TABLE: [u64; 2 * N as usize] = EXP_TAB;
 /// folds into the offset of the two table loads. In the wasm-bindgen module
 /// the data starts after the 1 MiB stack, so that offset is above 2^20, and
 /// V8 on arm64 builds it with two instructions (`movz`, `movk`) and an add
-/// for each load: 3 more instructions per call than the Emscripten module,
-/// whose data started at 1024 (persistenceImage 1.035 to 1.043 times slower). With the address
+/// for each load. With the address
 /// held in a local (hidden from constant folding by [`core::hint::black_box`]
 /// once per [`Exp::new`]) each call adds it to the index once and reads the
 /// second word at offset 8.
@@ -169,9 +168,8 @@ mod tests {
     /// changes only where `tmp` is a midpoint of the result's grid. The term
     /// grows by about `2^-28` units per step of `x`, so each `M` is crossed
     /// at one place: bisecting for the 7.5 million crossings and testing the
-    /// arguments beside them finds 1,707 that separate the groupings (4 s;
-    /// report 28). On this one `r2 * (r2 * (C4 + r * C5))` (variant e3 of
-    /// report 18, not separated by 2.4 * 10^11 targeted arguments) gives
+    /// arguments beside them finds 1,707 that separate the groupings.
+    /// On this one `r2 * (r2 * (C4 + r * C5))` gives
     /// `tmp` one ulp lower and the result one ulp lower: musl's is 0.5019 ulp
     /// from exp(x) (mpmath at 300 bits), the variant's 0.4981.
     #[test]

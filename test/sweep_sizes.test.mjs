@@ -1,43 +1,31 @@
 /**
- * The builders the size sweep found slower than Python on small inputs
- * (benchmarks/python_comparison/SWEEP.md: the weighted alpha complex at 10
- * and 30 points, the Delaunay–Čech complex and the Čech handle and Pipeline
- * at 10 to 50), end to end through the public API, against the oracle
- * recorded from the engine BEFORE they were made faster
- * (test/fixtures/sweep_sizes/oracle.json, written by record.mjs from a build
- * of feat/no-gudhi at a0addb98; inputs from inputs.mjs). The oracle's calls
- * are the 0.2 API's (fixtures/sweep_sizes/run.mjs, kept for record.mjs);
- * the 0.3 calls that stand for them are below, in runAlpha and
- * runDelaunayCech.
+ * Weighted alpha and Delaunay–Čech builders against
+ * test/fixtures/sweep_sizes/oracle.json (record.mjs; inputs from inputs.mjs).
  *
  * What "the same" means here: every complex the same SET (vertex ids, every
  * value bit), every diagram the same MULTISET of pairs with every value bit,
- * in every dimension, and in the same order. The complexes' order changed in
- * 0.3 (documented: value, then dimension, then lexicographic on the
- * increasing vertex lists; the 0.2 order was GUDHI's simplex tree's), so
- * each complex is checked to be in the documented order, and the recorded
- * ordered digest is reproduced from it re-sorted into the 0.2 order
- * (simplexTreeOrder of fixtures/flat_api/digest.mjs). The diagrams' order is
- * unchanged and compared as recorded.
+ * in every dimension, and in the same order. Each complex is checked in the
+ * documented order (value, dimension, lexicographic on increasing vertex
+ * lists), and the recorded digest is reproduced after re-sorting into
+ * simplex-tree order (fixtures/flat_api/digest.mjs). Diagrams compare in
+ * the recorded order.
  *
- * FAILURE LIST, written before the changes: F1 the filtration-order sort
+ * Checks: F1 the filtration-order sort
  * giving another permutation in one of its size classes: up to 64 keys, the
  * comparison range, 8-bit passes, 16-bit passes; equal values (the
- * cospherical grid ties many) ......... documented-order check and the 0.2
+ * cospherical grid ties many) ......... documented-order check and the
  * ordered digests, 15 to 7,843 simplices F2 faces and facet tables
  * (faces_from_cells) losing, duplicating or misindexing a simplex once its
  * buffers are reused or reserved ........ set digests, and the persistence
  * multisets the facet tables drive F3 the Čech ball of a simplex whose
  * vertices tie in a coordinate (repeated points, a grid) found from another
  * vertex order ... values of the repeated-points and grid cases F4 the
- * triangulation stage (archive/cpp:test/native/regular_triangulation.hpp)
+ * triangulation stage
  * dropping a cell or a hidden flag on the paths it branches on: weighted,
  * coplanar, collinear, repeated, one point; 1D and 2D Delaunay–Čech
- * .......... sets F5 the complex and its persistence in two calls (0.2: a
- * handle's numSimplices, simplices() and persistence() over Z/2 and Z/3;
- * handles and complexHandleCount are removed in 0.3, so the leg is now
- * xComplex then persistence(complex, { coeff: 2 and 3 }), recorded values
- * unchanged) ............................... the handle forms F6 the cutoffs:
+ * .......... sets F5 the complex and its persistence in two calls, xComplex then
+ * persistence(complex, { coeff: 2 and 3 }) ....... the two-call forms
+ * F6 the cutoffs:
  * the alpha squared radius, the Delaunay–Čech radius and dimension cap
  * .............................. cutoff and dim-cap cases
  *
@@ -224,10 +212,9 @@ function withoutOrderChecks(form) {
   return out;
 }
 
-/** Keys of an oracle entry that are not forms: its name, and since
- * 2026-10-17 the deliberate re-records' `rerecorded` and `before` (report
- * 33: the alpha values changed with the power sphere's accuracy contract;
- * report 35: the Delaunay–Čech values with the smallest ball's). */
+/**
+ * Keys of an oracle entry that are not forms: `name`, `rerecorded` and `before`.
+ */
 const NOT_FORMS = new Set(['name', 'rerecorded', 'before']);
 
 function compareForms(name, got, want) {

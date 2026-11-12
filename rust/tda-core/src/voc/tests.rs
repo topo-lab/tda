@@ -1,11 +1,7 @@
-//! Unit tests of the volume-optimal cycles: the hand-made cases of the C++
-//! tests (archive/cpp:test/native/test_volume_optimal.cpp), every refusal and
-//! its precedence, the orders the module documents, and properties over
-//! random tie-heavy triangulations. The port is held to the C++ bit for bit
-//! by the API oracles (test/volume_optimal_oracle.test.mjs,
-//! test/witness_voc.test.mjs), fixtures recorded from the C++ (its native
-//! differential, archive/cpp:benchmarks/rust_voc/differential.cpp, is on
-//! archive/cpp).
+//! Unit tests of volume-optimal cycles: hand-made cases, every refusal and
+//! its precedence, the documented orders, and properties over random
+//! tie-heavy triangulations. API fixture comparisons are in
+//! `test/volume_optimal_oracle.test.mjs` and `test/witness_voc.test.mjs`.
 
 use super::*;
 
@@ -88,7 +84,7 @@ fn shuffled(c: &Owned, rng: &mut Rng, reverse: bool) -> Owned {
 }
 
 /// k x k squares split on a diagonal, edge values 1 + j/8 and triangle
-/// values at least 2 + j/8 (as the C++ test's grid_triangulation).
+/// values at least 2 + j/8.
 fn grid(k: i32, rng: &mut Rng) -> Owned {
     use std::collections::BTreeMap;
     let id = |x: i32, y: i32| y * (k + 1) + x;

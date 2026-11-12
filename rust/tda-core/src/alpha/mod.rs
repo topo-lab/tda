@@ -1,15 +1,9 @@
 //! The weighted alpha complex in 3D and the Delaunay–Čech complex of points
 //! in dimension 1 to 3, from points to persistence, on the regular
-//! triangulations of [`crate::triangulation`]. Ported operation for operation
-//! from `archive/cpp:test/native/alpha_complex.hpp` and
-//! `archive/cpp:test/native/delaunay_cech.hpp` (test/native's oracles from
-//! 2026-10-15, `archive/cpp:test/native/` since 2026-10-16), so every value,
-//! simplex and order was the C++'s bit for bit (the fixtures recorded from
-//! that C++: `tests/alpha_dcech_fixtures.rs`, `tests/alpha_native_cpp.rs`,
-//! `tests/cech_dcech_cpp_oracle.rs`). Since 2026-10-17 the weighted alpha
-//! values have a stated accuracy instead (within 2^-44 of the definition's
-//! exact values, [`weighted`]; report 33), and the recordings of the alpha
-//! values were re-recorded deliberately, the C++'s kept under `before`.
+//! triangulations of [`crate::triangulation`]. The weighted alpha values
+//! are within 2^-44 of the definition's exact values ([`weighted`]).
+//! Fixture comparisons: `tests/alpha_dcech_fixtures.rs`,
+//! `tests/alpha_native_cpp.rs`, `tests/cech_dcech_cpp_oracle.rs`.
 
 //! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
 //!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;
@@ -31,12 +25,10 @@
 //! with a facet table ([`Filtration`]); the order ([`FiltrationOrder`]) and
 //! the reducer read them in place ([`Bulk`]).
 //!
-//! Entry points with the checks and messages of the module's C++ glue
-//! (until 2026-10-15; the bindings are in `rust/tda-wasm/src/api/alpha.rs`):
+//! Entry points (bindings in `rust/tda-wasm/src/api/alpha.rs`):
 //! [`alpha_bulk`], [`delaunay_cech_bulk`].
 
-// Index loops mirror the C++ loops they port, so the operation order can be
-// checked line by line; `!(a > b)` keeps the C++ test's NaN behaviour.
+// `!(a > b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 pub mod delaunay_cech;
@@ -195,7 +187,7 @@ impl Bulk {
 
     /// The persistence diagram of the kept complex over Z/`field`: homology
     /// with the twist on the arrays in place (every check of the reducer
-    /// made), as the C++ glue reduced them through `tda_ranked_persistence`.
+    /// made).
     pub fn persistence(&self, field: i32) -> Result<Diagram, Error> {
         let view = RankedView::new(self);
         persistence_diagram(&view, field)
@@ -255,7 +247,7 @@ impl FilteredCells for RankedView<'_> {
 }
 
 /// The weighted alpha complex of `coords` (`[x, y, z, weight]` per point)
-/// with the checks and messages of the module's C++ glue, in their order:
+/// with checks in this order:
 /// the length, at least one point, non-negative weights (quoting the weight
 /// with C's `%f`), then the builder's own refusals (the triangulation's, NaN
 /// values). `max_squared_radius`: the simplices valued above it are left
@@ -326,8 +318,7 @@ pub fn alpha_bulk_flat(
 
 /// The Delaunay–Čech complex of `points` (`dimension` coordinates per point,
 /// 1 to 3): the simplices of dimension `<= max_simplex_dimension` valued
-/// `<= max_radius`, with the checks and messages of the module's C++ glue
-/// in their order. With `cech_checks` (the Čech persistence entry point)
+/// `<= max_radius`. With `cech_checks` (the Čech persistence entry point)
 /// the Čech checks ([`crate::geometry::cech::check`]) come first: at least
 /// two points, `cech_complex:` texts for the radius and the cap.
 pub fn delaunay_cech_bulk(

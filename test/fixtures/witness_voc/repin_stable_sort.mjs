@@ -1,6 +1,5 @@
-// Re-pins oracle.json's volume-optimal-cycle entries after the 2026-10-15
-// change of the result sort from std::sort to std::stable_sort, run against a
-// build with the change:
+// Re-pins oracle.json's volume-optimal-cycle entries with a stable result
+// sort:
 //
 //   node test/fixtures/witness_voc/repin_stable_sort.mjs
 //

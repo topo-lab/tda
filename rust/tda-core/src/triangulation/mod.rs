@@ -1,6 +1,6 @@
 //! Regular (weighted Delaunay) triangulations with exact predicates, the
 //! triangulations under the weighted alpha, Delaunay–Čech and k-fold cover
-//! builders. They replaced the vendored Geogram Delaunay PSM.
+//! builders.
 //!
 //! * [`regular_triangulation_3d`]: sites `[x, y, z, w]`, the finite
 //!   tetrahedra and the hidden (redundant) sites.
@@ -16,9 +16,8 @@
 //!
 //! # What the result is
 //!
-//! The regular triangulation of the input, in exact arithmetic (since
-//! 2026-10-17): every predicate is the exact
-//! sign of its polynomial in the caller's coordinates and weights, with the
+//! The regular triangulation of the input, in exact arithmetic: every
+//! predicate is the exact sign of its polynomial in the caller's coordinates and weights, with the
 //! exact lifted heights `h = |p|^2 - w`. The steps:
 //!
 //! 1. merge the sites at one position (equal coordinates) onto the one of
@@ -27,9 +26,7 @@
 //!    lighter copy too);
 //! 2. the insertion order and the priorities of the symbolic perturbation:
 //!    the Morton order of the coordinates centred on their centroid (summed
-//!    in index order; the centring of the C++ wrapper the module replaced,
-//!    `archive/cpp:test/native/regular_triangulation.hpp`, used for the order
-//!    only). With `deterministic_order` the Morton rank is each site's
+//!    in index order; used for the order only). With `deterministic_order` the Morton rank is each site's
 //!    priority and heights are lowered on ties (Geogram's rule, the
 //!    Delaunay–Čech and k-fold paths). Otherwise the priority is the rank in
 //!    decreasing lexicographic order of the points and heights are raised
@@ -49,15 +46,6 @@
 //! 2D rule: that one is not consistent). The result is therefore the
 //! regular triangulation of the perturbed input: a pure function of the
 //! input, the same on every platform, whatever the insertion order.
-//!
-//! Until 2026-10-17 the predicates read Geogram's BPOW rows instead: the
-//! coordinates centred on their rounded centroid, `t = sqrt(W - w)` and the
-//! heights `((t^2 + x^2) + y^2) + z^2`, each rounded, so the triangulation
-//! was regular for those rounded sites, not for the input; on lattices
-//! whose centroid is not a short binary fraction, on near-cospherical
-//! points and far from the origin the two differ. The output on input in
-//! general position is the same as then, cell for cell and in the same
-//! order (the same insertion order and walk).
 
 // Index loops over the vertices of a simplex read more plainly here than
 // iterator chains.
@@ -113,7 +101,7 @@ pub const MAX_SITES: usize = u32::MAX as usize - 2;
 /// Errors, checked in this order: a length that is not a multiple of 4;
 /// (from four sites on) a negative weight when
 /// [`Options3::require_non_negative_weights`] is set, a non-finite value, or
-/// more than [`MAX_SITES`] sites. The messages are the C++ wrapper's.
+/// more than [`MAX_SITES`] sites.
 pub fn regular_triangulation_3d(
     coords: &[f64],
     opts: Options3,
@@ -226,7 +214,7 @@ pub struct Options2 {
 ///
 /// Errors, checked in this order: a length that is not a multiple of 3;
 /// (from three sites on) a negative weight, a non-finite value, or more than
-/// [`MAX_SITES`] sites. The messages are the C++ wrapper's.
+/// [`MAX_SITES`] sites.
 pub fn regular_triangulation_2d(
     coords: &[f64],
     opts: Options2,
@@ -434,10 +422,7 @@ fn prepare(
         return Ok(None);
     }
     // The Morton order of the coordinates centred on the centroid of all n
-    // input points (summed in index order): the arithmetic of the C++
-    // wrapper, so that the insertion order, and on the deterministic paths
-    // the priorities, are the ones the triangulations had before the
-    // predicates took the input exactly. Centring is used for nothing else;
+    // input points (summed in index order). Centring is used for nothing else;
     // if it overflows, the order is that of the coordinates themselves.
     let mut c = [0.0f64; 3];
     for i in 0..n {
@@ -464,9 +449,7 @@ fn prepare(
     // Morton order so that a row's index is its priority. Otherwise (the
     // weighted alpha path) the decreasing lexicographic order of the points
     // (CGAL's rule), compared where a tie needs it; the rows stay in input
-    // order, so the insertion and the walk are those of the C++ wrapper and
-    // the output lists the same cells in the same order wherever no tie is
-    // broken.
+    // order.
     let (rows, rank_to_row, insert) = if deterministic {
         let mut permuted = memory_phase::capacity_vec!(4 * sites, 4u64 * (sites) as u64);
         for &r in &morton {
@@ -628,9 +611,7 @@ const W_EXP: i32 = 993;
 /// height by 2^(2s), exactly (the scaling of a double by a power of two is
 /// exact in the normal range, and the checks below refuse the rest). So the
 /// scaled input has the same exact signs, and the same perturbed ones; only
-/// the range of the arithmetic changes. Geogram worked on the unscaled
-/// rows, and its output was wrong from coordinates of about 1e80 up and
-/// 1e-80 down (measured: 34 tetrahedra where the 30-point cloud has 109).
+/// the range of the arithmetic changes.
 ///
 /// Why `W_EXP` = 993 (overflow). After scaling, every coordinate has
 /// |x| < 2, so a coordinate difference is below 4, a square below 4 and
@@ -645,8 +626,7 @@ const W_EXP: i32 = 993;
 /// sum r (2D: three terms) below 2^1008: all finite. In the filters,
 /// |a_i|^2 - (w_i - w0) is below 2^995 + 48 and its products by the Delta_k
 /// below 2^1005. The perturbation terms are cubic (2D: quadratic) in the
-/// coordinates. (Until 2026-10-17 the predicates read Geogram's BPOW rows,
-/// with `t = sqrt(W - w)` capped at 2^497 and heights rounded to doubles.)
+/// coordinates.
 ///
 /// Underflow, checked on every call (`lowest_bits_after_scaling`). Every
 /// expansion component is a multiple of the product of the lowest set bits

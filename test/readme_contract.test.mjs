@@ -99,10 +99,7 @@ test('installation: the npm install line, the exports and the binaries; the tarb
   }
   // The tarball is not a source-build route: no build inputs in "files".
   for (const input of ['rust/', 'ladder/', 'third_party/']) assert.ok(!pkg.files.includes(input), input);
-  // "about 1.6 MB" (the wasm-bindgen module since 2026-10-16, about 1.25 MB
-  // until the filtration accuracy contract of 2026-10-17, about 1.3 MB until
-  // the smallest-ball accuracy contract and flatTolerance the same day; the Emscripten module
-  // was about 1.4 MB; both accuracy changes plus flatTolerance are about 1.5 MB; fallible allocation plumbing adds about 0.1 MB)
+  // The README states the approximate module size.
   assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.6 MB/);
   const size = statSync(new URL('dist/tda.wasm', root)).size;
   assert.ok(Math.abs(size - 1.6e6) / 1.6e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.6 MB`);
@@ -286,8 +283,6 @@ test('the project tree lists exactly the TypeScript sources of src/', () => {
     assert.ok(tree.includes(`── ${crate}/`), crate);
     assert.ok(existsSync(new URL(`rust/${crate}/Cargo.toml`, root)), crate);
   }
-  // The C ABI crate and the native C++ suite left main on 2026-10-16
-  // (branch archive/cpp).
   assert.ok(!tree.includes('tda-core-c'), 'the tree lists rust/tda-core-c');
   assert.ok(!/── native\//.test(tree), 'the tree lists test/native');
 });

@@ -7,8 +7,6 @@ description: The papers each method of @topolab/tda follows, the software it der
 
 Every function of the package is this package's own Rust, compiled to WebAssembly. Where a method follows a published paper, the paper is listed below with what it is used for. Where code derives from another implementation, the entry says so; the licence and notice of that code are summarised under [Third-party notices](#third-party-notices). Citations for the research belong to the papers, not to this package.
 
-Some entries give only surnames and an arXiv identifier.
-
 ## Papers the methods follow
 
 ### Adams et al. 2017
@@ -27,7 +25,7 @@ Used for: the [box filtration](/guides/box-filtration/) (`boxFiltration`, `boxFi
 
 U. Bauer (2021). *Ripser: efficient computation of Vietoris–Rips persistence barcodes*. Journal of Applied and Computational Topology 5, 391–423.
 
-Used for: the [Rips persistence](/guides/rips-complex/) of `ripsPersistence` and its representatives: persistent cohomology with clearing, implicit coboundaries, apparent and emergent pairs; the cocycles are its reduction columns. Its cohomology order is also the order of the reducer on explicit complexes and zigzag cones. No Ripser code is included (a copy was vendored until 2026-10-05).
+Used for: the [Rips persistence](/guides/rips-complex/) of `ripsPersistence` and its representatives: persistent cohomology with clearing, implicit coboundaries, apparent and emergent pairs; the cocycles are its reduction columns. Its cohomology order is also the order of the reducer on explicit complexes and zigzag cones.
 
 ### Bauer and Edelsbrunner 2017
 
@@ -45,7 +43,7 @@ Used for: the relaxation of the [weak witness complex](/guides/cech-and-witness/
 
 Canova, Kališnik, Moser, Rieck and Žegarac. *Persistent Homology via Ellipsoids*. [arXiv:2408.11450](https://arxiv.org/abs/2408.11450).
 
-Used for: the Rips-type [ellipsoid complex](/guides/ellipsoid-complexes/) (`ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`): a flag complex, per the paper's own Def. 2.2, not a nerve. Its reference implementation was run only to record test values; none of its code is included.
+Used for: the Rips-type [ellipsoid complex](/guides/ellipsoid-complexes/) (`ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`): a flag complex, per the paper's own Def. 2.2, not a nerve. Its reference implementation was run to record test values.
 
 ### Chen and Kerber 2011
 
@@ -57,7 +55,7 @@ Used for: the homology reduction of the Rust reducer (persistence of explicit co
 
 S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
 
-Used for: the [coupled alpha complex](/guides/coupled-alpha/), for its theorems only (Lemmas 3.4–3.5, Theorem 3.8: the nerve and homotopy statements for the subcomplex and complex inclusions). No construction from this paper is implemented, and no code of its authors' package is included.
+Used for: the [coupled alpha complex](/guides/coupled-alpha/), for its theorems only (Lemmas 3.4–3.5, Theorem 3.8: the nerve and homotopy statements for the subcomplex and complex inclusions).
 
 ### de Silva and Carlsson 2004
 
@@ -75,7 +73,7 @@ Used for: the representative cycles of `ripsPersistence` (`representatives: { ki
 
 T. K. Dey and T. Hou (2022). *Fast Computation of Zigzag Persistence*. ESA 2022, LIPIcs 244, 43:1–43:15. DOI [10.4230/LIPIcs.ESA.2022.43](https://doi.org/10.4230/LIPIcs.ESA.2022.43). [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
 
-Used for: [zigzag persistence](/guides/zigzag-persistence/) (`zigzagPersistence`): the zigzag is converted to one ordinary filtration of a cone complex and reduced over Z/2 by persistent cohomology. The [commutative-ladder](/guides/commutative-ladders/) module has a separate port of the same conversion, extended to GF(p). Written from the paper; no FastZigzag source code is used.
+Used for: [zigzag persistence](/guides/zigzag-persistence/) (`zigzagPersistence`): the zigzag is converted to one ordinary filtration of a cone complex and reduced over Z/2 by persistent cohomology. The [commutative-ladder](/guides/commutative-ladders/) module has a separate port of the same conversion, extended to GF(p). Written from the paper.
 
 ### Dey, Kim and Mémoli 2022
 
@@ -111,7 +109,7 @@ Used for: [commutative ladders](/guides/commutative-ladders/): CL(n) is represen
 
 Giunti, Hill and Ye. *Minimal intersection radius for n growing, non-homogeneous ellipsoids in R^d*. [arXiv:2606.01548](https://arxiv.org/abs/2606.01548).
 
-Used for: the [ellipsoidal Čech complex](/guides/ellipsoid-complexes/) (`ellipsoidCechComplex`, `ellipsoidCechPersistence`), a nerve: the per-simplex minimal intersection radius (Defs. 2.1–2.2), the two-sided dual certificate (Eq. 4), Lemmas 2.8–2.11, Theorems 2.12–2.13 and 2.17, Proposition 2.18. Its reference implementation was not built.
+Used for: the [ellipsoidal Čech complex](/guides/ellipsoid-complexes/) (`ellipsoidCechComplex`, `ellipsoidCechPersistence`), a nerve: the per-simplex minimal intersection radius (Defs. 2.1–2.2), the two-sided dual certificate (Eq. 4), Lemmas 2.8–2.11, Theorems 2.12–2.13 and 2.17, Proposition 2.18.
 
 ### Gonzalez 1985
 
@@ -123,7 +121,7 @@ Used for: the landmarks of the [witness complex](/guides/cech-and-witness/#witne
 
 Y. Hiraoka, K. Nakashima, I. Obayashi and C. Xu (2023). *Refinement of Interval Approximations for Fully Commutative Quivers*. [arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2).
 
-Used for: [commutative ladders](/guides/commutative-ladders/) (`@topolab/tda/ladder`): intervals (4.2), essential vertices (Def. 3.3), the source-sink assignment (Ex. 3.14, Ex. 4.3), compressed multiplicities (Def. 3.16), the interval approximation and its Möbius inversion (Def. 3.25, Rem. 3.26), δ̃ and the connected persistence diagram (Defs. 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3 Alg. 3), and the thinning and clique models (§5.2, §5.3.1). Implemented from the paper; its authors' code was not used.
+Used for: [commutative ladders](/guides/commutative-ladders/) (`@topolab/tda/ladder`): intervals (4.2), essential vertices (Def. 3.3), the source-sink assignment (Ex. 3.14, Ex. 4.3), compressed multiplicities (Def. 3.16), the interval approximation and its Möbius inversion (Def. 3.25, Rem. 3.26), δ̃ and the connected persistence diagram (Defs. 4.5, 4.7), the CL(4) decomposition from course ranks (§4.1, App. A.3 Alg. 3), and the thinning and clique models (§5.2, §5.3.1). Implemented from the paper.
 
 ### Kaczynski, Mischaikow and Mrozek 2004
 
@@ -135,13 +133,13 @@ Used for: the cubical boundary with its signs, for the persistence of [cubical g
 
 M. Kerber, D. Morozov and A. Nigmetov (2017). *Geometry Helps to Compare Persistence Diagrams*. ACM Journal of Experimental Algorithmics 22, 1.4.
 
-Used for: the [bottleneck distance](/guides/diagram-distances/) (`diagramBottleneck`): the search over candidate values with augmenting paths over a k-d tree follows its §3 (and Efrat, Itai and Katz 2001). The code is that of `@topolab/ot`'s core, so both packages give the same values. Hera's code is not included (it was vendored until 2026-10-05).
+Used for: the [bottleneck distance](/guides/diagram-distances/) (`diagramBottleneck`): the search over candidate values with augmenting paths over a k-d tree follows its §3 (and Efrat, Itai and Katz 2001). The code is that of `@topolab/ot`'s core, so both packages give the same values.
 
 ### Le Breton, Szustakowski and Piraud
 
 T. Le Breton, K. Szustakowski and M. Piraud. *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables*. [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
 
-Used for: [cubical persistence](/guides/cubical-complexes/) of 2D images with the V-construction, following the primal and planar-dual union-find of §§3.1 and 4.1; the same union-find with Alexander duality is applied to the T-construction and to 3D volumes. The authors' source code and lookup tables are not used.
+Used for: [cubical persistence](/guides/cubical-complexes/) of 2D images with the V-construction, following the primal and planar-dual union-find of §§3.1 and 4.1; the same union-find with Alexander duality is applied to the T-construction and to 3D volumes.
 
 ### Maria, Boissonnat, Glisse and Yvinec 2014
 
@@ -189,7 +187,7 @@ Used for: the network simplex pivot of the exact [Wasserstein distance](/guides/
 
 B. Lévy. Geogram (Delaunay PSM). BSD-3-Clause.
 
-Used for: the conventions the package's regular (weighted Delaunay) triangulations follow (insertion semantics and the 3D symbolic perturbation), behind the alpha, Delaunay–Čech and k-fold cover complexes. Its code was vendored until 2026-10-15; none is compiled now.
+Used for: the conventions the package's regular (weighted Delaunay) triangulations follow (insertion semantics and the 3D symbolic perturbation), behind the alpha, Delaunay–Čech and k-fold cover complexes.
 
 ## Licence
 
@@ -197,13 +195,13 @@ Used for: the conventions the package's regular (weighted Delaunay) triangulatio
 
 ## Third-party notices
 
-The WebAssembly modules are compiled from this package's Rust crates, the diagram-distance code of `@topolab/ot` (topolab's own, MIT) copied verbatim, the wasm-bindgen runtime crates and the Rust standard library. No C or C++ is compiled, and no GUDHI, Boost, Eigen or CGAL header. The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package.
+The WebAssembly modules are compiled from this package's Rust crates, the diagram-distance code of `@topolab/ot` (topolab's own, MIT) copied verbatim, the wasm-bindgen runtime crates and the Rust standard library. The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package.
 
 | Component | Licence | What is included |
 |---|---|---|
 | GUDHI 3.11.0 `choose_n_farthest_points` | MIT, Copyright (C) 2016 Inria | An edited Rust port: the farthest-point sampling of the witness landmarks |
 | LEMON 1.3.1 `NetworkSimplex` | BSL-1.0 | Parts translated to Rust: the network simplex pivot of `diagramWasserstein` (the crate `ot-diagram` is `MIT AND BSL-1.0`) |
-| Geogram (Delaunay PSM) | BSD-3-Clause | Conventions followed by the regular triangulations; no code compiled since 2026-10-15 |
+| Geogram (Delaunay PSM) | BSD-3-Clause | Conventions followed by the regular triangulations |
 | musl libc `exp`, `log`, `pow`, `hypot` (with Arm optimized-routines) | MIT, Copyright © 2005-2020 Rich Felker, et al.; Copyright (c) 2018, Arm Limited | Ported operation for operation, so every target gives the same bits |
 | musl `hypotl`; LLVM compiler-rt `fp_add_impl.inc`, `fp_mul_impl.inc` | MIT; Apache-2.0 WITH LLVM-exception | The software binary128 arithmetic of the coupled alpha complex: `hypot` transcribed, addition and multiplication following their structure |
 | `libm` 0.2.16 | MIT (with musl, CORE-MATH, Sun, FreeBSD and Arm notices) | `hypot`, `sin` and `cos` of the ellipsoid and wing builders |
@@ -213,7 +211,7 @@ The WebAssembly modules are compiled from this package's Rust crates, the diagra
 | unicode-ident 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | A dependency of wasm-bindgen-shared, in both modules |
 | Rust standard library (toolchain 1.98.1), with dlmalloc 0.2.13, hashbrown and compiler_builtins | MIT OR Apache-2.0; Unicode-3.0 for `core`'s Unicode tables | Linked into both modules by the compiler |
 
-Where a crate is offered as "MIT OR Apache-2.0", the package takes the MIT branch. The commutative-ladder module (`ladder.wasm`) is this package's own code with wasm-bindgen and the crates marked above. Reference implementations used only to record test values (GUDHI, Dionysus 2, HomCloud, ripser.py, CubicalRipser, rhomboidtiling, ellphi and others) are not part of either module.
+Where a crate is offered as "MIT OR Apache-2.0", the package takes the MIT branch. The commutative-ladder module (`ladder.wasm`) is this package's own code with wasm-bindgen and the crates marked above.
 
 ## Citing the package
 

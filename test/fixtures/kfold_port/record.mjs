@@ -3,22 +3,14 @@
 //   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>"
 //   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>" --add
 //       records only the cases of inputs.mjs that oracle.json lacks (each
-//       gets `addedFrom`); the dist must still be a build with the C++
-//       builder.
+//       gets `addedFrom`); use the reference build.
 //   node test/fixtures/kfold_port/record.mjs <path/to/dist> "<what was built>" --rerecord "<reason>" <case>...
-//       records the named cases again, when the C++ builder's result changed
+//       records the named cases again when the builder's result changes
 //       on purpose; the old entry stays under `before` (an entry re-recorded
 //       before is nested whole), the build and the reason under `rerecorded`. Nothing else
-//       in oracle.json changes. Until 2026-10-16 the dist was a build with
-//       the C++ builder; since the module is Rust only, a case the Rust
-//       builder changes on purpose is re-recorded from its own build, with
-//       the change named in the reason and in docs/DEVELOPMENT_HISTORY.md.
+//       in oracle.json changes.
 //
-// The oracle describes the k-fold cover builder BEFORE it moved from C++
-// (archive/cpp:test/native/kfold_cover.hpp) to Rust, so run this against a
-// build of the unmodified tree, never against the build under test. The
-// 2026-10-15 recording used a build of the Geogram-free stack (local branch
-// rebase-all at 0cc7cf3e: Rust triangulation and exact signs, C++ builder).
+// Record from the reference build, never from the build under test.
 // Every case is called twice; a case whose two outputs differ is recorded as
 // unstable.
 //

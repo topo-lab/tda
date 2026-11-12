@@ -1,49 +1,15 @@
 /**
- * The flat API, end to end through the public API, against the oracle recorded
- * from the object API BEFORE it (test/fixtures/flat_api/oracle.json, written
- * by record.mjs from a build of feat/engine-routing at 07d79435; inputs from
- * inputs.mjs).
+ * Flat API comparisons against test/fixtures/flat_api/oracle.json (written
+ * by record.mjs; inputs from inputs.mjs).
  *
- * What changed, and what "the same" means here:
- * computeRipsComplex(+FromDistanceMatrix), computeRipsPipeline,
- * buildRipsComplexHandle  a flag-complex builder in the Rust core (clique
- * enumeration over a sorted neighbour graph) instead of GUDHI's Rips_complex
- * + simplex tree. Same SET of (vertex ids, value bits); the order is the
- * documented one (value, dimension, lexicographic), not GUDHI's.
- * computeCubicalComplex(2D/3D)  a cell builder in the Rust core instead of
- * GUDHI's bitmap. Same cells, same values, same order (GUDHI's bitmap order
- * is the documented one); typed arrays instead of objects. Since 2026-10-05
- * (no GUDHI in the module) a cell whose smallest top cells carry both -0 and
- * +0 is at -0 (the minimum in the IEEE total order), not at the sign GUDHI's
- * propagation order left on it: on an input with both signs of zero the
- * cells, order and numbers are compared with the recording with -0 read as +0
- * (`orderedPositiveZeros`, added by add_positive_zeros.mjs from the recorded
- * build), and every value bit, signs included, with the definition; on every
- * other input the recording is compared bit for bit as before, and the
- * definition too. computePersistence, computeBettiNumbers, computeBettiCurve
- * a flat complex in, validated (closed, monotone) and ordered by the Rust
- * core, reduced by archive/cpp:test/native/twist_persistence.hpp (since
- * 2026-10-11 its Rust port, rust/tda-core/src/persistence): no simplex tree.
- * Same diagram (multiset, every bit) as the old path on the same complex; the
- * old implicit closure is gone (closed input is required). Every builder
- * returns typed arrays; every persistence method returns Float64Array pairs;
- * materialize() rebuilds the old objects.
+ * Complexes compare as sets of (vertex ids, value bits) or in GUDHI's
+ * simplex-tree order, and are also checked in the documented order. Cubical
+ * cells with -0 and +0 cofaces compare numerically with the recording and
+ * bit for bit with the definition (the IEEE total-order minimum).
+ * Persistence diagrams compare as multisets. Ellipsoidal Čech values and
+ * pairs are doubled exactly before comparing with the recording's scale.
  *
- * The 0.3 API (2026-10-11, docs/DEVELOPMENT_HISTORY.md); the oracle is unchanged:
- *   plain functions after load() (ripsComplex, cubicalComplex, persistence,
- *   bettiNumbers and bettiCurve on a diagram, each builder's xComplex and
- *   xPersistence); point clouds { coords: Float64Array, d }, grids
- *   { values, shape } in NumPy's order (the fixtures' extents reversed);
- *   diagrams one [birth, death, …] array per dimension, compared as the old
- *   flat [dimension, birth, death] * m (triplets() below: the same pairs in
- *   the same order). The handles and `withSimplices` are gone (H2, H3
- *   below); the alpha complex is listed in the documented order (A1); the
- *   ellipsoidal Čech values are the radius, half the recorded ones (doubled,
- *   exactly, before they are compared); an empty complex has an empty
- *   diagram; refusals are TypeError or RangeError with the new messages.
- *
- * FAILURE LIST, written before the code. "how" names the check. Items
- * changed by the 0.3 API say so.
+ * Checks:
  * Rips complex builder
  *  R1  a simplex missing or extra against GUDHI's Rips_complex + expansion
  *      (caps 0 to 40, ties, duplicates, thresholds, 1D to 6D) .... set digests
@@ -54,85 +20,68 @@
  *      increasing vertex lists; the vertices of a simplex increasing .. checked
  *      on every output
  *  R4  threshold: d <= t kept (equality included), +Infinity keeps every
- *      pair; 0, negative and NaN refused (NaN used to give vertices only) .. digests, errors
+ *      pair; 0, negative and NaN refused .. digests, errors
  *  R5  distance matrix: strict lower triangle read; a +Infinity entry is an
  *      edge valued +Infinity under the +Infinity threshold (GUDHI); zeros;
- *      negative entries now refused (GUDHI took them: the edge came before
- *      its vertices) ....................................... digests, errors
- *  R6  isolated vertices kept; a single point now accepted ...... digests
- *  R7  Float64Array input = plain array input, bit for bit. 0.3: a plain
- *      array is a TypeError (coordinates and distances); pointCloud(rows)
- *      input = { coords, d } input, bit for bit ........... arrays equal, errors
+ *      negative entries refused ....................................... digests, errors
+ *  R6  isolated vertices kept; a single point accepted ...... digests
+ *  R7  a plain array is a TypeError (coordinates and distances);
+ *      pointCloud(rows) input = { coords, d } input, bit for bit ........... arrays equal, errors
  *  R8  a complex too large for memory refused with a message, not a crash .. error
- *  R9  a fractional simplex-dimension cap refused (embind truncated it) .. error
- *  (0.3: every refusal checked with its class and message)
+ *  R9  a fractional simplex-dimension cap refused  .. error
+ *  Every refusal is checked with its class and message.
  * Cubical complex builder
  *  C1  cells, values and order identical to GUDHI's bitmap (value,
  *      dimension, position) in 1D to 5D, ties, plateaus, signed zeros .... ordered digests
- *  C2  dimensions[i] (0.3: dims[i]) is the number of odd bitmap coordinates
+ *  C2  dims[i] is the number of odd bitmap coordinates
  *      of cells[i] .............................................. checked
- *  C3  the 2D and 3D conveniences = the general builder; typed input =
- *      plain input. 0.3: one function, no conveniences; a plain array is a
- *      TypeError ............................................... errors
- *  C4  invalid grids refused (0.3: RangeError naming image.values or
+ *  C3  plain grid input is a TypeError ........................... errors
+ *  C4  invalid grids refused (RangeError naming image.values or
  *      image.shape) ................................................ errors
  * Persistence of an explicit flat complex
  *  P1  the old diagram (multiset, every bit) on every closed monotone
  *      complex: the builders' outputs, the simplex lists closed by hand,
- *      larger Rips complexes; fields 2 to 46337 (0.3: and 2^31 - 1, against
+ *      larger Rips complexes; fields 2 to 46337 and 2^31 - 1 (against
  *      the Z/46337 recording) ................................... byDim digests
  *  P2  the pair order is a function of the complex, not of how it is
  *      listed: shuffled simplices and shuffled vertex lists give the same
- *      Float64Array (0.3: the same per-dimension arrays) ...... arrays equal
+ *      per-dimension arrays ...... arrays equal
  *  P3  a missing face refused, naming the simplex and the face ... errors
  *  P4  a face valued above a coface refused, naming both; the Čech
  *      builder's one-ulp inversions included where it still has them
- *      (feat/delaunay-cech, merged, changed its values; see checkCechCase)
+ *      (see checkCechCase)
  *      ......................................................... errors, digests
  *  P5  duplicate simplices, a repeated vertex, an empty simplex refused .. errors
  *  P6  malformed CSR (offsets length, start, end, decreasing) refused .. errors
  *  P7  NaN refused; +/-Infinity, -0, negative and large vertex ids accepted .. digests, errors
- *  P8  invalid fields refused with the old messages; empty complex refused.
- *      0.3: RangeError naming coeff; 46349 accepted; the empty complex has
- *      an empty diagram (what the recorded engine gave) ........... errors, values
+ *  P8  invalid fields refused with RangeError naming coeff; 46349
+ *      accepted; the empty complex has an empty diagram ........... errors, values
  *  P9  torsion: RP^2 over Z/2 and Z/3 .......................... digests
- * Betti numbers and curve (one persistence computation each; 0.3: read off
- * the diagram, bettiNumbers(D, t) and bettiCurve(D, grid))
+ * Betti numbers and curve (read off the diagram: bettiNumbers(D, t)
+ * and bettiCurve(D, grid))
  *  B1  numbers at every distinct value, below and above = old (birth == t
- *      counts, death == t does not); length = top dimension of the
- *      subcomplex + 1. 0.3: one entry per dimension of the diagram, the
- *      recorded vector compared padded with zeros; t = +Infinity in a test
+ *      counts, death == t does not); one entry per dimension of the diagram,
+ *      the recorded vector compared padded with zeros; t = +Infinity in a test
  *      of its own (see there) ................................... values
  *  B2  curves on scrambled grids = old, one curve per dimension ... values
- *  B3  empty complex, empty grid, NaN refused as before. 0.3: the empty
- *      complex has no Betti number and no curve, an empty grid gives empty
- *      curves; NaN refused (RangeError naming t or grid) ...... errors, values
- * Pipelines and handles (0.3: the builders' xPersistence; no handles)
- *  H1  Pipeline pairs = computePersistence(builder output) for the builders
- *      in the documented order (same Float64Array), the old multiset for all.
- *      0.3: xPersistence = persistence(xComplex), the same arrays, for every
+ *  B3  the empty complex has no Betti number and no curve; an empty grid
+ *      gives empty curves; NaN refused (RangeError naming t or grid) ...... errors, values
+ * The builders' xPersistence
+ *  H1  xPersistence = persistence(xComplex), the same arrays, for every
  *      builder (every builder lists the documented order); the Rips builder
  *      has no fused call, ripsPersistence (maxDim = k - 1) is checked against
  *      the recorded Pipeline below dimension k ............. arrays, digests
- *  H2  Handle persistence = Pipeline; Handle simplices = builder output;
- *      every handle freed. 0.3: removed with the handles
- *  H3  { withSimplices: true } complex = builder output. 0.3: { complex:
- *      true }, every field of the builder's result (extras included) .. deep equal
+ *  H3  { complex: true }, every field of the builder's result (extras included) .. deep equal
  * Weighted alpha
- *  A1  computeWeightedAlphaComplex = the old Flat arrays, order included;
- *      Float64Array [x, y, z, w]* input = Point3D[] input. 0.3: alphaComplex
- *      lists the documented order: the recorded ordered digest is compared
+ *  A1  alphaComplex lists the documented order: the recorded ordered digest is compared
  *      with the complex re-sorted into the simplex tree's order, and the
  *      documented order is checked; weights as an array = as a Float64Array
  *      ..................................................... ordered digests
  * API shape
  *  S1  builders return typed arrays, persistence returns Float64Array;
- *      materialize() rebuilds the old objects; flatten() turns a Simplex[]
- *      back into a complex. 0.3: materialize(pairs) is removed (refused);
  *      flatten(simplices, scale) = the complex, scale included .... deep equal
- *  S2  the merged *Flat twins and computePersistenceFlat are gone ... typeof
- *  S3  distances and representations take Float64Array pairs and give the
- *      numbers they give for PersistencePair[]. 0.3: one dimension's pairs,
+ *  S2  legacy *Flat twins and computePersistenceFlat are absent ... typeof
+ *  S3  distances and representations take one dimension's pairs;
  *      a number[] gives what the Float64Array gives .............. values
  *
  * Each run writes a report (path printed at the end) with what it compared.
@@ -760,22 +709,20 @@ describe('flat API against the recorded object API', () => {
       complex: tda.witnessComplex, scale: 'squaredRelaxation' }),
   };
   /**
-   * Čech, changed on purpose after the recording by feat/delaunay-cech
-   * (merged): a coface takes the enclosing ball of any facet whose ball
+   * Čech: a coface takes the enclosing ball of any facet whose ball
    * contains the vertex it omits (GUDHI's MEB rule), so a ball shared by a
-   * facet and a coface has one radius instead of two roundings of it (values
-   * moved by at most 6.6e-16 relatively, the simplices unchanged), and the
-   * Pipeline and Handle compute on the Delaunay–Čech complex for points in
+   * facet and a coface has one radius instead of two roundings of it.
+   * cechPersistence computes on the Delaunay–Čech complex for points in
    * dimension 1 to 3. Checked against the recording, as
    * test/engine_routing.test.mjs checks the same recording: the simplices per
    * dimension and the H0 diagram (edges are valued as before). Checked
    * instead of the rest: the strict path refuses the complex exactly when it
-   * still has a face above a coface; the Pipeline (0.3: cechPersistence)
+   * still has a face above a coface; cechPersistence
    * gives the full complex's diagram (closed as insert_simplex_and_subfaces
    * closed it) in every dimension below maxSimplexDimension, and nothing at
    * or above the point dimension; with complex: true it returns the
    * Delaunay–Čech complex, in the documented order, whose two-call diagram
-   * it is (the same arrays). The Handle legs are gone with the handles.
+   * it is (the same arrays).
    */
   function checkCechCase(c, rec, form) {
     const flat = form.complex(form.points, form.opts);

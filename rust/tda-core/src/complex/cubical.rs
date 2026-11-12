@@ -22,11 +22,6 @@
 //! value. The cells claimed by one run of equal values (`-0` and `+0` in one
 //! run) are then sorted by (dimension, position). Cost: one sort of the
 //! pixels plus `3^D` lookups per pixel; no comparison sort of the cells.
-//!
-//! Until 2026-10-05 a grid holding both signs of zero took its cells' signs
-//! from a transcription of GUDHI 3.11's `impose_lower_star_filtration` (the
-//! first smallest coface in that function's visiting order); the values are
-//! the same numbers, only such a zero's sign can differ.
 
 use super::{alloc, radix_sort_fallible, with_capacity};
 use crate::sort::f64_total_key;

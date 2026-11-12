@@ -1,80 +1,25 @@
-//! The Rust weighted alpha builder (`tda_core::alpha`) against what the C++
-//! builder it replaced (`archive/cpp:test/native/alpha_complex.hpp`, itself
-//! checked against the frozen `archive/cpp:test/native/alpha_reference.hpp`)
-//! computed on the inputs of the native tests
-//! `archive/cpp:test/native/test_alpha.cpp`,
-//! `archive/cpp:test/native/test_alpha_fast.cpp` and the check mode of
-//! `archive/cpp:benchmarks/alpha_dcech/bench.cpp`, so that those comparisons
-//! outlive the C++. Also those native tests' property checks, ported to the
-//! Rust, and the CGAL oracle of `archive/cpp:test/native/test_alpha.cpp`.
+//! Weighted alpha builder checks, properties and the CGAL oracle.
 //!
 //! Fixtures (`fixtures/alpha_native/`):
-//! * `cpp_alpha_native.tsv`, written by
-//!   `archive/cpp:test/native/record_alpha_family.cpp` (its header says how):
-//!   per input its digest, the triangulation stage (rank, surviving point,
+//! * `cpp_alpha_native.tsv`: per input its digest, the triangulation stage (rank, surviving point,
 //!   hidden flags, the cells as returned and sorted), the whole filtration
 //!   (every simplex, facet and value bit) and the order at six cutoffs (or
 //!   the refusal); for the inputs with exact duplicates also the filtration
 //!   on the native test's shared triangulation; the builder's refusals; the
 //!   tetrahedra of one cloud at five scales; the large inputs of the
 //!   benchmark (alpha and Delaunay–Čech).
-//! * `cgal_alpha.tsv`: `archive/cpp:test/native/alpha_fixture.hpp` (the
-//!   CGAL-backed build's simplices and values) as bits; compared as
-//!   `archive/cpp:test/native/test_alpha.cpp` compared it, the same simplices
-//!   and values within 1e-9 (1 + |value|).
+//! * `cgal_alpha.tsv`: the CGAL-backed build's simplices and values as
+//!   bits; the same simplices and values within 1e-9 (1 + |value|).
 //!
 //! Every comparison with the recording is on the bits.
 //!
-//! **Deliberate re-record (2026-10-17, report 33).** The `filt`, `props`,
-//! `shared`, `order`, `sorder` and alpha `bench` lines whose outcome changed
-//! with the power sphere's accuracy contract were re-recorded from the Rust
-//! ([`DELIBERATE_LINES`] of them), each after the C++'s line kept as a `#
-//! before` comment; `spheres_native.rs` re-records the `psphere` lines. The
-//! evidence, checked live by [`recorded_inputs_are_within_the_contract`]:
-//! every value of every recorded alpha input is within 2^-44 of the exact
-//! reference (`tests/exact_reference/`). Seven lines of `coplanar_grid_9x9`
-//! (`filt` and six `order`) were re-recorded once more the same day, the
-//! line before kept as one more `# before`: the 2D path's zero-area border
-//! triangles and their long edges, valued `+inf`, are left out since they
-//! are not in the alpha complex (`tests/alpha_coplanar_gudhi.rs`), which
-//! renumbers the simplices the orders list.
-//!
-//! **Delaunay–Čech re-record (2026-10-17, report 35).** Four Delaunay–Čech
-//! `bench` lines changed with the smallest-ball accuracy contract
-//! ([`DELIBERATE_DCECH_BENCH_LINES`]), each after its old line kept as a
-//! `# before` comment. Evidence (a one-off run against `tests/exact_ball/`,
-//! report 35): all 1,919,522 values of the four inputs within the contract,
-//! at most 32 ulps from the exact radius's nearest double (the C++ values:
-//! within it too, at most 4 ulps). Re-recorded once more the same day for
-//! the radii's refinement, the line before kept as one more `# before`: at
-//! most 1 ulp, 90% of the values the nearest double itself.
-//! **Second deliberate re-record (2026-10-17, report 34).** The
-//! triangulations take the input exactly (exact lifted heights; exact rank
-//! and projections below full rank; CGAL's tie rule on the alpha path). 56
-//! lines changed, each after the one it replaces kept as one more
-//! `# before`: those of lattices (`bcc_5`, `cubic_6`, `cubic_with_duplicates`,
-//! `fcc_7`, `grid_3x3`, `alpha_grid_20`: other ties), of exactly cocircular
-//! or coplanar inputs (`square_cocircular`, `coplanar_grid_9x9`: other
-//! ties), of three inputs whose cells are the same but listed in another
-//! order (`cubic_weighted_6`, `collinear_middle_hidden`, `two_points`; the
-//! lower-rank paths now walk the line or plane along an input coordinate),
-//! and of three planes with decimal coefficients (`coplanar_weighted_200`,
-//! `coplanar_70000`, `alpha_coplanar_20000`), which are not exactly flat
-//! and are built in 3D since. The other inputs, the general-position clouds
-//! among them, are unchanged in every line, the cells' order included.
-//! Evidence, checked live by
-//! [`recorded_inputs_are_within_the_contract`]: every recorded input's
-//! cells form a regular triangulation of it in exact arithmetic, and its
-//! values are within the contract of the exact reference with no value
-//! raised by the repair.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
+//! [`recorded_inputs_are_within_the_contract`] checks every value against
+//! the exact reference (`tests/exact_reference/`) within 2^-44, every
+//! input's cells form a regular triangulation of it in exact arithmetic,
+//! and no value is raised by the repair. `# before` comments in the fixture
+//! retain earlier recordings.
 
-// `!(v > bound)` keeps a NaN as the C++ cutoff did.
+// `!(v > bound)` keeps a NaN.
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 mod alpha_native_common;
@@ -92,15 +37,11 @@ use tda_core::triangulation::{regular_triangulation_3d, Options3};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv");
 
-/// The lines re-recorded on 2026-10-17 by this file (`# before` lines other
-/// than `psphere`).
+/// The fixture's `# before` lines other than `psphere`.
 const DELIBERATE_LINES: usize = 122 + DELIBERATE_DCECH_BENCH_LINES;
 
-/// The Delaunay–Čech `bench` lines re-recorded on 2026-10-17 for the
-/// smallest-ball accuracy contract (report 35): the filtration digests of
-/// `dcech_2d_50000`, `dcech_3d_100`, `dcech_3d_10000` and `dcech_3d_50000`
-/// (their orders, counters and the 1D line are unchanged), then once more for
-/// the radii's refinement.
+/// Delaunay–Čech `bench` filtration digests of `dcech_2d_50000`,
+/// `dcech_3d_100`, `dcech_3d_10000` and `dcech_3d_50000`.
 const DELIBERATE_DCECH_BENCH_LINES: usize = 4 + 4;
 const CGAL: &str = include_str!("fixtures/alpha_native/cgal_alpha.tsv");
 
@@ -154,8 +95,7 @@ fn cells_digests(c: &Cells) -> (u64, u64) {
     (raw.0, sorted.0)
 }
 
-/// archive/cpp:test/native/test_alpha_fast.cpp's shared triangulation of
-/// input with exact duplicates: the distinct points triangulated, each group
+/// Shared triangulation of input with exact duplicates: the distinct points triangulated, each group
 /// of coincident points represented by its first copy (even groups) or its
 /// last (odd ones), the other copies hidden.
 fn duplicate_cells(coords: &[f64]) -> Cells {
@@ -278,11 +218,8 @@ fn filtration_for(input: &Input) -> Filtration {
 
 // ---- recorded --------------------------------------------------------------
 
-/// archive/cpp:test/native/test_alpha_fast.cpp:
-/// bulk_bookkeeping_matches_reference_on_a_shared_triangulation,
-/// triangulation_stage_matches_reference,
-/// entry_point_matches_reference_end_to_end (the C++ that equalled the frozen
-/// builder there, recorded).
+/// Checks bulk bookkeeping, the triangulation stage and the entry point
+/// against the recorded fixtures.
 #[test]
 fn fast_inputs_reproduce_the_recorded_cpp() {
     let rows = fixture();
@@ -315,7 +252,7 @@ fn fast_inputs_reproduce_the_recorded_cpp() {
     assert!(checks > 200, "{checks}");
 }
 
-/// archive/cpp:test/native/test_alpha.cpp's clouds, recorded the same way.
+/// Recorded clouds.
 #[test]
 fn test_alpha_clouds_reproduce_the_recorded_cpp() {
     let gabriel = [
@@ -345,8 +282,7 @@ fn test_alpha_clouds_reproduce_the_recorded_cpp() {
     );
 }
 
-/// archive/cpp:test/native/test_alpha_fast.cpp
-/// entry_point_errors_match_reference: the builder's refusals, the C++ texts.
+/// The builder's refusals against the recorded texts.
 #[test]
 fn refusals_are_the_recorded_cpp_texts() {
     let bad: [&[f64]; 3] = [&[], &[0., 0., 0.], &[0., 0., 0., 0., 1., 0., 0., -1.]];
@@ -358,9 +294,8 @@ fn refusals_are_the_recorded_cpp_texts() {
     }
 }
 
-/// archive/cpp:test/native/test_alpha_fast.cpp extreme_scale_is_triangulated:
-/// the same tetrahedra at unit scale and at 1e-150, 1e-80, 1e80, 1e150
-/// (Geogram's predicates overflowed there), the recorded ones.
+/// The same recorded tetrahedra at unit scale and at 1e-150, 1e-80,
+/// 1e80 and 1e150.
 #[test]
 fn extreme_scales_are_triangulated_like_the_unit_scale() {
     let recorded: Vec<_> = fixture()
@@ -405,8 +340,7 @@ fn extreme_scales_are_triangulated_like_the_unit_scale() {
     }
 }
 
-/// archive/cpp:benchmarks/alpha_dcech/bench.cpp check mode: the large inputs
-/// (up to 50,000 points in 3D, 100,000 in 1D, a 20^3 grid, 20,000 coplanar
+/// Large inputs (up to 50,000 points in 3D, 100,000 in 1D, a 20^3 grid, 20,000 coplanar
 /// points), the whole filtration and the unbounded order.
 fn bench_data(name: &str) -> Vec<f64> {
     let uniform = |n: usize, d: usize, seed: u64, wmax: f64| {
@@ -497,7 +431,7 @@ fn benchmark_inputs_reproduce_the_recorded_cpp() {
     }
 }
 
-// ---- the CGAL oracle of archive/cpp:test/native/test_alpha.cpp ---------------------------------------
+// ---- the CGAL oracle ----
 
 struct CgalCase {
     name: String,
@@ -539,8 +473,7 @@ fn simplices_of(f: &Filtration) -> Vec<(Vec<u32>, f64)> {
     out
 }
 
-/// archive/cpp:test/native/test_alpha.cpp alpha_matches_cgal_oracle: the same
-/// simplices, every value within 1e-9 (1 + |value|) of the CGAL-backed
+/// The same simplices, every value within 1e-9 (1 + |value|) of the CGAL-backed
 /// build's.
 #[test]
 fn alpha_matches_the_cgal_oracle() {
@@ -561,7 +494,7 @@ fn alpha_matches_the_cgal_oracle() {
     }
 }
 
-// ---- properties of archive/cpp:test/native/test_alpha.cpp, ported ------------------------------------
+// ---- alpha properties ----
 
 fn grid_3x3() -> Vec<f64> {
     let mut g = Vec::new();
@@ -746,7 +679,7 @@ fn unbounded_forms_are_identical() {
     assert_eq!(filtration_order(&f, f64::INFINITY, 3).unwrap(), none.order);
 }
 
-// ---- properties of archive/cpp:test/native/test_alpha_fast.cpp, ported --------------------------------
+// ---- builder properties ----
 
 /// facet_tables_and_lexicographic_order: every facet entry names the facet
 /// that omits that vertex; vertices ascending; each dimension in strict
@@ -861,13 +794,9 @@ fn filtration_order_is_the_documented_order() {
     }
 }
 
-/// archive/cpp:test/native/test_alpha_fast.cpp's
-/// nan_values_are_refused_by_the_ordering: weights near 1e200 on coordinates
-/// near 1e-100 made the C++ power spheres NaN, and the order refused them.
-/// Since 2026-10-17 (report 33) the power sphere computes every squared
-/// radius (exactly where double arithmetic cannot), so there is no NaN; the
-/// order accepts the complex (the recorded `order` lines of
-/// `huge_weights_nan` were re-recorded for the same reason).
+/// Weights near 1e200 on coordinates near 1e-100. The power sphere computes
+/// every squared radius (exactly where double arithmetic cannot), so there
+/// is no NaN and the order accepts the complex.
 #[test]
 fn huge_weights_give_no_nan_values() {
     let f = weighted_alpha_filtration(&cube(30, 31, 1e200, 1e-100, 0.0)).unwrap();
@@ -905,10 +834,10 @@ fn shared_triangulation_hides_every_extra_copy() {
 // ---- re-record helper (reports 33 and 34) ---------------------------------------
 
 /// Every line of `cpp_alpha_native.tsv` that the builders compute (all but
-/// `input`, `error`, `psphere` and `sphere`), as the Rust builds them now,
+/// `input`, `error`, `psphere` and `sphere`),
 /// in the fixture's format: `cells`, `scells`, `filt`, `props`, `shared`,
 /// the `order`/`sorder` lines at the recorded cutoffs, `extreme` and
-/// `bench`. For the deliberate re-records of 2026-10-17.
+/// `bench`.
 #[test]
 #[ignore = "re-record helper: prints the computed lines"]
 fn print_alpha_lines() {
@@ -1037,7 +966,7 @@ fn recorded_inputs_are_within_the_contract() {
             return 0;
         };
         // The cells: a regular triangulation of the input in exact
-        // arithmetic, at the input's exact rank (report 34).
+        // arithmetic, at the input's exact rank .
         let frame = tda_core::alpha::frame::exact_frame(coords);
         let cells = alpha_cells(coords).unwrap();
         let axes: Vec<usize> = match cells.rank {

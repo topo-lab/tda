@@ -34,8 +34,8 @@ fzzpy, and FZZ never runs:
   results file.
 
 commutazzio imports fzzpy only inside function bodies; its decomposition does
-not reach them. Its source was not read, apart from its `setup.py` (for the
-requirements) and a keyword search for `fzz` that located those imports.
+not reach them. A keyword search for `fzz` located those imports, and
+`setup.py` lists the requirements.
 
 ## Files
 

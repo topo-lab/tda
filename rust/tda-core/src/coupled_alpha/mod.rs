@@ -4,14 +4,9 @@
 //! sets `B(p, r) ∩ Vor(p, points of p's colour)`, each simplex valued by the
 //! smallest squared radius at which they meet.
 //!
-//! A port of the C++ builder `coupled_alpha_complex_2d` (a test oracle in
-//! `archive/cpp:test/native/coupled_alpha_2d.hpp` until 2026-10-16, now
-//! `archive/cpp:test/native/coupled_alpha_2d.hpp`; its recorded outputs are
-//! `tests/fixtures/coupled_alpha/`), written from the published definition,
-//! not from reference code. It computed in `long double`, which is IEEE
-//! binary128 under Emscripten; this port computes in the same arithmetic
-//! ([`binary128`]), operation for operation and in the same order, so its
-//! output is the C++ module's, bit for bit.
+//! The builder follows the published definition and computes in IEEE
+//! binary128 arithmetic ([`binary128`]). Recorded outputs are in
+//! `tests/fixtures/coupled_alpha/`.
 //!
 //! For each site p, its closed ball is cut by its own colour's Voronoi cell.
 //! A simplex is born at `min_x max_{p in simplex} |x − p|²` over the
@@ -40,16 +35,15 @@ const ZERO: F128 = F128::ZERO;
 const ONE: F128 = F128::ONE;
 const TWO: F128 = F128::TWO;
 
-/// 1e-12 rounded to binary128 (the C++ `1e-12L`).
+/// 1e-12 rounded to binary128.
 const TOLERANCE: F128 = F128::from_bits(0x3fd7_1979_9812_dea1_1197_f27f_0f6e_885d);
 
-/// The two kinds of refusal, with the C++ builder's messages verbatim.
+/// The two kinds of refusal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CoupledAlphaError {
-    /// A malformed argument (the C++ `std::invalid_argument`).
+    /// A malformed argument.
     InvalidArgument(String),
-    /// Coordinates or a birth beyond the arithmetic's range (the C++
-    /// `std::overflow_error`).
+    /// Coordinates or a birth beyond the arithmetic's range.
     Overflow(String),
 }
 

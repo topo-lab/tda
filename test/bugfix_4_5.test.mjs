@@ -1,13 +1,7 @@
 /**
- * Regression tests for issues #4 and #5.
- *
- * #4: computeRipsComplex ignored maxSimplexDimension=0 — a falsy-zero gap in
- *     the C++ Rips reimplementation inserted edges unconditionally, so 0
- *     behaved like 1. ripsComplex with maxSimplexDim 0 must return vertices only.
- * #5: computePersistenceLandscape was 1-indexed; level=0 used to return silent
- *     zeros. persistenceLandscape now takes the number of layers (at least 1)
- *     and returns λ_1 … λ_layers, layer k − 1 being the old level k; 0 or a
- *     negative count is refused.
+ * Rips with maxSimplexDim 0 must return vertices only.
+ * persistenceLandscape requires at least one layer and returns λ_1 … λ_layers;
+ * a zero or negative count is refused.
  */
 
 import { describe, test } from 'node:test';

@@ -2,10 +2,8 @@
  * Ellipsoidal Čech complex (arXiv:2606.01548) through the public API.
  *
  * The numerical correctness of the builder is pinned in
- * rust/tda-core/tests/ellipsoid_cech_cpp_properties.rs (the 19 tests and four
- * oracles of the C++ archive/cpp:test/native/test_ellipsoid_cech.cpp, on the
- * branch archive/cpp since 2026-10-16, including the paper's own published
- * Section 2.4 number). What this suite covers is the WASM boundary: the nerve
+ * rust/tda-core/tests/ellipsoid_cech_cpp_properties.rs, including the
+ * paper's published Section 2.4 number. What this suite covers is the WASM boundary: the nerve
  * contract against the flag complex it must be a subcomplex of, the reduction
  * to the Euclidean Čech complex in the isotropic limit, the filtration
  * convention (the radius scale), argument validation, and persistence end to

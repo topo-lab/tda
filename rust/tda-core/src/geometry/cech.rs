@@ -1,9 +1,6 @@
-//! The full Čech complex in any dimension and its value rule, ported from the
-//! C++ `archive/cpp:test/native/cech_complex.hpp` (later the native tests'
-//! oracle, `archive/cpp:test/native/cech_complex.hpp` since 2026-10-16; its
-//! recorded outputs are in `tests/fixtures/{cech_dcech,geometry_witness}/`)
-//! and the Čech checks of the C++ glue the module once had (now
-//! `cech_complex` in `rust/tda-wasm/src/api/geometry.rs`).
+//! The full Čech complex in any dimension and its value rule.
+//! Recorded outputs are in `tests/fixtures/{cech_dcech,geometry_witness}/`;
+//! bindings are in `rust/tda-wasm/src/api/geometry.rs`.
 //!
 //! A simplex enters iff the radius of the smallest ball enclosing its
 //! vertices is `<= max_radius`; its value is that radius (not squared).
@@ -22,14 +19,14 @@
 //!    copied;
 //! 2. otherwise the ball is computed from the vertices.
 //!
-//! **Points in dimension 1 to 4** (since 2026-10-17, report 35): the
+//! **Points in dimension 1 to 4**: the
 //! containment test of rule 1 is exact and rule 2 is the circumscribed ball
 //! of the simplex, whose radius is within 2^-44 of the exact one
-//! ([`super::circumball`], which states the contract). Until then, and still
-//! in **dimension 5 and up**, the test had a relative slack of 1e-10 and rule
-//! 2 ran Welzl's algorithm ([`super::ball`]) on the vertices in
+//! ([`super::circumball`], which states the contract). In
+//! **dimension 5 and up**, the test has a relative slack of 1e-10 and rule
+//! 2 runs Welzl's algorithm ([`super::ball`]) on the vertices in
 //! lexicographic order of their coordinates (ties to the smaller id), with
-//! the radius `sqrt(max(r2, 0))` (C++ `std::max`); no accuracy is stated
+//! the radius `sqrt(max(r2, 0))` (`std::max`); no accuracy is stated
 //! there.
 //!
 //! The value of a kept simplex is raised to the largest value of its facets
@@ -302,15 +299,15 @@ fn exact_nerve<const D: usize>(
 const EDGE_CERTIFIED_LO: f64 = 9.332636185032189e-302;
 const EDGE_CERTIFIED_HI: f64 = 1.0715086071862673e301;
 
-/// `cech_complex` of the C++: every vertex set whose smallest enclosing ball
+/// Every vertex set whose smallest enclosing ball
 /// has radius `<= max_radius`, closed under faces, up to
 /// `max_simplex_dimension`, as a [`Nerve`] (vertices, then each dimension in
-/// lexicographic order: the C++ builder's emission order).
+/// lexicographic order).
 ///
-/// Refusals, in the C++ order and with its messages: `dim` 0, a points
+/// Refusals, in order: `dim` 0, a points
 /// length not a multiple of `dim`, `max_radius <= 0` (a NaN passes and keeps
 /// no edge), a negative `max_simplex_dimension`; more than `max_simplices`
-/// simplices is [`Error::TooLarge`] with the C++ message.
+/// simplices is [`Error::TooLarge`].
 pub fn cech_complex(
     points: &[f64],
     dim: usize,
@@ -405,8 +402,7 @@ pub fn cech_complex(
     nerve::expand(n, &edges, &mut rule, &opts).map_err(|_| budget())
 }
 
-/// The checks of the Čech entry points on their arguments, in the order and
-/// with the messages of the C++ glue (`validateCechPoints`) and builder:
+/// The checks of the Čech entry points on their arguments, in order:
 /// `dimension` positive, `len` a multiple of it, at least 2 points,
 /// `max_radius > 0` (NaN passes), `max_simplex_dimension >= 0`. Returns the
 /// number of points.
@@ -450,10 +446,8 @@ pub fn check(
 /// then [`cech_complex`] with the explicit complex's limit
 /// ([`MAX_SIMPLICES`]) as its budget, refused while it is built
 /// ([`Error::TooLarge`], "the Čech complex would have more than ..."), then
-/// the explicit complex in the documented order. Refusals carry the C++
-/// texts without a prefix; the explicit complex's own refusals (none can
-/// occur on the builder's output) carry `invalid input: ` in front, as they
-/// did when the C++ handed its list to the Rust core.
+/// the explicit complex in the documented order. Refusals carry no prefix; the explicit complex's own refusals (none can
+/// occur on the builder's output) carry `invalid input: ` in front.
 pub fn cech_complex_checked(
     points: &[f64],
     dimension: i32,
@@ -476,8 +470,7 @@ pub fn cech_complex_checked(
 }
 
 /// A builder's nerve as an explicit complex (simplices in the order found;
-/// [`Monotonicity::Keep`], as the C++ glue asked of every builder), with the
-/// explicit path's own refusals prefixed as they were through the C ABI.
+/// [`Monotonicity::Keep`]), with the explicit path's own refusal prefixes.
 pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
     let count = nerve.len();
     let total: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
@@ -517,9 +510,8 @@ pub struct BallLevel<'a> {
     pub values: &'a mut [f64],
 }
 
-/// The Čech value rule over a given complex, dimension by dimension
-/// (`archive/cpp:test/native/delaunay_cech.hpp`'s value pass): an edge's ball
-/// is its diametral ball, a higher simplex's from its facets' balls, by
+/// The Čech value rule over a given complex, dimension by dimension:
+/// an edge's ball is its diametral ball, a higher simplex's from its facets' balls, by
 /// [`circumball::simplex_ball`] in dimension 1 to 4 (the values of
 /// [`cech_complex`], within the contract of [`circumball`]) and by
 /// [`simplex_ball`] above. `levels[0]` stands for dimension 1. No monotonicity repair
@@ -581,8 +573,8 @@ fn values_exact<const D: usize>(points: &[f64], levels: &mut [BallLevel<'_>]) {
     }
 }
 
-/// [`ball_values`] in dimension 5 and up, on slices (the rule before
-/// 2026-10-17: Welzl, containment with a relative slack of 1e-10).
+/// [`ball_values`] in dimension 5 and up, on slices: Welzl, containment
+/// with a relative slack of 1e-10.
 fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
     let point = |v: u32| &points[v as usize * dim..(v as usize + 1) * dim];
     let mut centers: Vec<f64> = Vec::new();

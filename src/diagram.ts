@@ -175,7 +175,7 @@ export interface PersistenceImage {
  * times a Gaussian of standard deviation `sigma` centred at
  * `(birth, persistence)`, evaluated at the pixel centres (the Rust core,
  * rust/tda-core/src/representations/image.rs; each pixel's terms are added
- * in the order of the pairs, as the C++ it replaced did). The result is a
+ * in the order of the pairs). The result is a
  * {@link Grid}-shaped image (it can be fed to {@link cubicalPersistence}).
  */
 export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage {

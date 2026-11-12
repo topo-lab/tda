@@ -4,7 +4,7 @@
 // output array (bytes, little-endian), the births and deaths as hex bits when
 // there are few, or the refusal's class and message.
 //
-// Case groups (report 04 §1.4):
+// Case groups:
 //   alpha    alpha complexes of seeded clouds through tda.alphaComplex: 3D and
 //            planar (z = 0), unweighted and weighted, 4 to 2,000 points;
 //            some also shuffled with every vertex list reversed, some with
@@ -81,7 +81,9 @@ function alphaCase(tda, { n, seed, planar, weighted }) {
   return { vertices: built.vertices, offsets: built.offsets, filtrations: built.filtrations };
 }
 
-/** k x k squares, each split on its diagonal, values on a 1/8 grid (as archive/cpp:test/native/test_volume_optimal_fast.cpp). */
+/**
+ * k x k squares, each split on its diagonal, values on a 1/8 grid.
+ */
 function gridTriangulation(k, seed) {
   const r = rng(seed);
   const step = () => Math.floor(r() * 8);

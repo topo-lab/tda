@@ -91,7 +91,7 @@ Object input is limited by a 1 GiB conversion budget (five doubles per operation
 
 ## Checks and speed
 
-The JSON ground-truth fixture is insert-only; insertions and removals are checked against GUDHI's C++ documentation examples, 24 Dionysus 2 sequences, and the barcodes the GUDHI engine gave before it was removed from the package. In the [benchmarks](/benchmarks/) (one Apple M2 Ultra, Node 24.4.0, one thread, 2026-10-20), the zigzag stage of the dynamic Rips zigzag pipeline was 1.74× faster than Dionysus's `fast_zigzag`, the fastest other engine measured, at n = 200 and at n = 1,000.
+The JSON ground-truth fixture is insert-only; insertions and removals are checked against GUDHI's C++ documentation examples, 24 Dionysus 2 sequences, and barcodes recorded from GUDHI. In the [benchmarks](/benchmarks/) (one Apple M2 Ultra, Node 24.4.0, one thread, 2026-10-20), the zigzag stage of the dynamic Rips zigzag pipeline was 1.74× faster than Dionysus's `fast_zigzag`, the fastest other engine measured, at n = 200 and at n = 1,000.
 
 The [ladder engine](/guides/commutative-ladders/) has a zigzag implementation of its own, over GF(p), that is not exposed as a function.
 

@@ -4,8 +4,7 @@
  * the Rips complex + persistence (ripsComplex: the Rust core's flag builder,
  * whose simplices and value bits test/flat_api.test.mjs pins to GUDHI's
  * Rips_complex), on the committed fixtures rather than on a four-point
- * square. Until 2026-10-05 this file checked the vendored Ripser that served
- * representatives; the cases and conventions are the same. (ripsPersistence
+ * square. (ripsPersistence
  * without representatives, the Rust core's default path, is checked against
  * GUDHI in test/rust_core.test.mjs and test/engine_routing.test.mjs; the
  * representatives themselves in test/rips_representatives.test.mjs.)

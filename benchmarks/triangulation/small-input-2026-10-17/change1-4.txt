@@ -1,4 +1,0 @@
-10: 63194.7 [61882.5, 64611.0] instructions/call
-30: 290797.3 [290490.4, 291300.4] instructions/call
-100: 1483397.7 [1483306.8, 1483613.6] instructions/call
-300: 5416991.8 [5416795.8, 5419168.7] instructions/call

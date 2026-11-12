@@ -11,9 +11,7 @@
 //       records the cases of inputs.mjs that oracle.json does not have yet
 //       (each gets `addedFrom`).
 //
-// The first recording (2026-10-15) was taken from a build of main at
-// c1dc2de7, when every triangulation was Geogram's. Each case is called six
-// times; a case whose outputs differ between calls is recorded as unstable,
+// Each case is called six times; a case whose outputs differ between calls is recorded as unstable,
 // with the distinct outputs' counts only.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

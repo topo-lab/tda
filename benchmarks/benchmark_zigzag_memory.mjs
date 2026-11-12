@@ -5,7 +5,7 @@
  * build exports neither `HEAPU8` nor `wasmMemory`, and Node's `arrayBuffers`
  * accounting reports a flat ~1.1 MB whatever the case. What can be measured is
  * process RSS growth across the single persistence call, with nothing else in
- * the process, which is what docs/ZIGZAG_BACKEND.md records.
+ * the process.
  *
  * Usage:
  *   node --expose-gc benchmarks/benchmark_zigzag_memory.mjs <case> [dist]
@@ -30,7 +30,7 @@ const tda = await import(dist ? pathToFileURL(`${dist}/index.js`).href : '@topol
 const fixture = (file) => ({ name: file.replace('.json', ''), cloud: () => loadCloud(file) });
 const circle = (n) => ({ name: `circle n=${n}`, cloud: () => noisyCircle(n, 42) });
 
-// The three cases docs/ZIGZAG_BACKEND.md measured RSS for, plus the largest
+// Three cases with measured RSS, plus the largest
 // window case.
 export const CASES = [
   { src: circle(1600), shape: 'window', r: 0.08, w: 160 },

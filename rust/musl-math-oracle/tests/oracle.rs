@@ -1,4 +1,4 @@
-//! musl-math against the recorded results of Emscripten's musl (src/lib.rs
+//! musl-math against the recorded results of musl (src/lib.rs
 //! describes the corpus and the fixtures). Bit for bit; a NaN as "is NaN".
 
 use musl_math_oracle::{check_committed, edges, ranges, Func, Imp, RANGE_CASES};

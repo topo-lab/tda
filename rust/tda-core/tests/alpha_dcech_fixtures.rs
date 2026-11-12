@@ -1,17 +1,8 @@
-//! The Rust weighted alpha and Delaunay–Čech builders against what the C++
-//! builders they replaced (2026-10-15) computed, so that the comparison
-//! outlives the C++.
-//!
-//! `fixtures/alpha_dcech/cpp_oracle.tsv` was written by
-//! `archive/cpp:benchmarks/alpha_dcech/record_cpp.cpp` (`run.sh record`) from
-//! `archive/cpp:test/native/alpha_complex.hpp` and
-//! `archive/cpp:test/native/delaunay_cech.hpp`, with the C++ power sphere,
-//! the C++ Čech value rule and the C++ reducer
-//! (`archive/cpp:test/native/twist_persistence.hpp`), compiled with
-//! `-ffp-contract=off`. This file regenerates the same seeded inputs (the
-//! generators below mirror the recorder's line for line: integer arithmetic
-//! and + - * /, floor and ldexp on doubles only, one draw per statement, so
-//! every platform gets the same bits) and requires, per case:
+//! Weighted alpha and Delaunay–Čech builders against
+//! `fixtures/alpha_dcech/cpp_oracle.tsv`. This file regenerates the same
+//! seeded inputs (integer arithmetic and + - * /, floor and ldexp on doubles
+//! only, one draw per statement, so every platform gets the same bits) and
+//! requires, per case:
 //!
 //! * the input's digest (the generators agree);
 //! * for a result: the digest of the whole filtration before the cutoff
@@ -29,72 +20,20 @@
 //! Delaunay–Čech inputs of 11 kinds in dimension 1 to 3, with cutoffs and
 //! dimension caps. NaN is hashed as one bit pattern.
 //!
-//! Since 2026-10-16 the Rust measures the affine rank about a point where the
-//! C++'s rounded centroid overestimated it (far from the origin; docs/DEVELOPMENT_HISTORY.md,
-//! "rank far from the origin"). 17 recorded cases changed for that reason and
-//! are listed in [`RANK_FIXED`]: for them the Rust output must differ from the
-//! recording, with a top dimension equal to the exact affine rank of the input
-//! (`exact_affine_rank`, exact predicates), the recording being the C++'s
-//! "(unexpected)" refusal or another filtration. The fixture is unchanged.
+//! [`RANK_FIXED`] lists cases where the recording differs from the exact
+//! affine rank: the output must differ from the recording, with top dimension
+//! equal to `exact_affine_rank`.
 //!
-//! **Deliberate re-record (2026-10-17, report 33).** The C++ power sphere
-//! solved the Gram system by elimination and its Gabriel tests were plain
-//! doubles; the alpha values carried that error (up to 3e-5 relatively on
-//! near-flat hull tetrahedra of uniform clouds, more on near-flat input).
-//! Since the power sphere's accuracy contract the alpha rows whose outcome
-//! changed were re-recorded from the Rust ([`DELIBERATE_ALPHA_ROWS`] of
-//! them): each new line follows its old one, kept as a `# before` comment.
-//! The evidence is checked here, live: every value of every alpha case is
-//! within the contract of the exact reference (`tests/exact_reference/`,
-//! the definition's sweep in exact arithmetic on the builder's simplices,
-//! then the builder's repair). The rank-fixed cases keep their C++ lines.
+//! Every alpha value is checked against the exact reference
+//! (`tests/exact_reference/`, the definition's sweep in exact arithmetic on
+//! the builder's simplices, then the builder's repair). Every Delaunay–Čech
+//! value is checked against the exact smallest enclosing ball radius
+//! (`tests/exact_ball/`). Every builder's cells, at every affine rank, are
+//! checked to be a regular triangulation of the input in exact arithmetic.
+//! The exact alpha sweep raises no values ([`ALPHA_CASES_REPAIRED`] is 0).
 //!
-//! **Second deliberate re-record (2026-10-17, after an external
-//! review of c757fd1a).** 41 alpha rows changed again, each keeping the
-//! line before it as one more `# before` comment: 28 coplanar clouds (kind
-//! 5) and 2 lattice subsets (kind 2) where the 2D path's zero-area border
-//! triangles and their long edges, valued `+inf`, are now left out (they
-//! are not in the alpha complex; `tests/alpha_coplanar_gudhi.rs`), and 11
-//! clouds at extreme scales (kind 8) with values in [2^-1022, 2^-1021) or
-//! [2^1023, max]: tiers 1 and 2 no longer return those, and the exact tier
-//! rounds them once. Same evidence, checked live.
-//!
-//! **Delaunay–Čech re-record (2026-10-17, report 35).** The Delaunay–Čech
-//! values are now smallest enclosing ball radii within 2^-44 of the exact
-//! ones (`geometry::circumball`): exact containment tests and the
-//! circumscribed ball by minors, where the C++ rule had a relative slack of
-//! 1e-10 and solved the Gram system by elimination. The
-//! [`DELIBERATE_DCECH_ROWS`] dcech rows whose outcome changed were
-//! re-recorded from the Rust, each after its old line kept as a `# before`
-//! comment. Evidence, checked live: every value of every dcech case is
-//! within the contract of the exact radius (`tests/exact_ball/`). The
-//! rank-fixed cases keep their C++ lines. Re-recorded once more the same day
-//! for the radii's refinement (563 rows, each keeping the line it replaces
-//! as one more `# before`).
-//! **Third deliberate re-record (2026-10-17, report 34).** The
-//! triangulations take the input exactly (exact lifted heights, no rounded
-//! centring; an exact affine rank and exact projections below full rank;
-//! CGAL's tie rule on the alpha path). 680 alpha rows (kinds 2, 4, 5, 6, 10,
-//! 11, 15 and 16: lattices, planes, lines, near-degenerate, near-spherical
-//! and offset clouds) and 378 Delaunay–Čech rows (kinds 1, 3, 4, 8, 9 and
-//! 10) changed, each keeping the line before it as one more `# before`; the
-//! general-position kinds are unchanged. Evidence, checked live: the alpha
-//! values within the contract of the exact reference with no value raised
-//! by the repair ([`ALPHA_CASES_REPAIRED`] is 0, was 179), and every
-//! builder's cells, alpha and Delaunay–Čech at every rank, a regular
-//! triangulation of the input in exact arithmetic
-//! (`alpha_corpus_triangulations_are_regular`,
-//! `delaunay_cech_corpus_triangulations_are_regular`). 322 alpha inputs
-//! (planes and lines with decimal coefficients, kinds 4, 5 and 6, and 32
-//! near-degenerate ones, kind 10) are not exactly flat: the rank's
-//! tolerance built them in 2D or 1D, now they are built at their exact rank
-//! (3, or 2 for 11 lines), as GUDHI's exact alpha complex does.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
+//! `# before` comments in the fixture retain earlier recordings;
+//! [`DELIBERATE_ALPHA_ROWS`] and [`DELIBERATE_DCECH_ROWS`] count them.
 
 mod exact_ball;
 mod exact_reference;
@@ -108,28 +47,20 @@ use tda_core::alpha::weighted::weighted_alpha_filtration;
 use tda_core::alpha::{Bulk, Filtration, FiltrationOrder};
 use tda_core::Error;
 
-/// The recorded cases the rank fix of 2026-10-16 changes (see the module
-/// documentation), by family.
+/// Recorded cases whose output differs from the exact affine rank, by family.
 const RANK_FIXED: [(&str, &[usize]); 2] = [
     ("alpha", &[230, 292, 468, 570, 774, 887, 995, 1097, 1284]),
     ("dcech", &[206, 469, 798, 847, 946, 1111, 1145, 1177]),
 ];
 
-/// The alpha lines re-recorded on 2026-10-17 (see the module
-/// documentation): every `# before alpha` line of the fixture (1,330 for
-/// report 33, 680 more after rebasing report 34 onto report 35).
+/// Every `# before alpha` line of the fixture.
 const DELIBERATE_ALPHA_ROWS: usize = 2010;
 
-/// The Delaunay–Čech lines re-recorded on 2026-10-17 for the smallest-ball
-/// accuracy contract (report 35), then for the radii's refinement: every
-/// `# before dcech` line of the fixture.
+/// Every `# before dcech` line of the fixture.
 const DELIBERATE_DCECH_ROWS: usize = 608 + 563 + 378;
 
 /// Alpha cases whose exact sweep is not monotone, so that the repair raises
-/// exact values. 179 until the triangulation took the input exactly
-/// (report 34: the triangulation was not the regular triangulation of the
-/// input on near-cospherical, near-degenerate and coplanar clouds); on a
-/// regular triangulation the sweep is monotone.
+/// exact values. On a regular triangulation the sweep is monotone.
 const ALPHA_CASES_REPAIRED: usize = 0;
 
 fn rank_fixed(family: &str, case: usize) -> bool {
@@ -139,7 +70,7 @@ fn rank_fixed(family: &str, case: usize) -> bool {
 }
 
 /// A case of [`RANK_FIXED`]: the Rust's top dimension is the exact rank, and
-/// the recording is the C++'s "(unexpected)" refusal or another filtration.
+/// the recording is an "(unexpected)" refusal or another filtration.
 fn check_rank_fixed(
     family: &str,
     case: usize,
@@ -159,7 +90,7 @@ fn check_rank_fixed(
     );
 }
 
-// ---- the generators (mirrors of archive/cpp:benchmarks/alpha_dcech/record_cpp.cpp) ----
+// ---- the generators ----
 
 struct Rng(u64);
 
@@ -774,7 +705,7 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
 
 /// Every value of a Delaunay–Čech filtration against the exact smallest
 /// enclosing ball radius of its simplex (`tests/exact_ball/`): `Err` naming
-/// the number outside the contract of report 35.
+/// the number outside the accuracy contract.
 fn check_dcech_values(p: &[f64], dim: usize, f: &Filtration) -> Result<(), String> {
     let mut outside = 0;
     for d in 1..=f.dimension.max(0) as usize {
@@ -797,10 +728,6 @@ fn check_dcech_values(p: &[f64], dim: usize, f: &Filtration) -> Result<(), Strin
 /// of the input in exact arithmetic (`exact_reference::check_regular_in`:
 /// in 3D the tetrahedra; a coplanar or collinear cloud triangulated in the
 /// coordinates its exact frame names, with the points' heights in space).
-/// Until 2026-10-17 the predicates read coordinates centred on a rounded
-/// centroid and heights rounded to doubles, and flat clouds were projected
-/// onto rounded directions (with a tolerance on the rank), so degenerate
-/// inputs were triangulated for slightly different sites (report 34).
 /// Refused inputs are left out. Returns (checked, failures).
 fn cells_are_regular(
     family: &str,
@@ -1015,8 +942,7 @@ fn print_alpha_outcomes() {
     }
 }
 
-/// Prints the Delaunay–Čech outcomes in the fixture's format (for a
-/// deliberate re-record, report 35) and checks every value against the
+/// Prints the Delaunay–Čech outcomes in the fixture's format and checks every value against the
 /// exact smallest enclosing ball radii.
 #[test]
 #[ignore = "re-record helper: prints the dcech lines"]

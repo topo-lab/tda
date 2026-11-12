@@ -9,7 +9,7 @@
 #                          loaded by src/load.ts)
 #   dist/build_info.json   what it was built with
 #
-# No C++, no Emscripten. Needs Rust (rust-toolchain.toml) with the
+# Needs Rust (rust-toolchain.toml) with the
 # wasm32-unknown-unknown target, wasm-bindgen-cli at the version the crate
 # pins, and binaryen's wasm-opt and wasm-dis at ci.yml's BINARYEN_VERSION.
 #
@@ -122,7 +122,7 @@ console.log(`glue: ${n} result copies rewritten, ${names.length} exports in the 
 NODE
 
 RAW_SIZE=$(wc -c < "$STAGE/pkg/tda_wasm_bg.wasm" | tr -d ' ')
-# --low-memory-unused, as emcc passed it to the Emscripten module: lets
+# --low-memory-unused lets
 # wasm-opt fold `load(x + C)` into `load offset=C (x)` when C plus the offset
 # is below 1024 (OptimizeAddedConstants; its only use in binaryen 132). The
 # two differ only when x + C wraps past 2^32, where the folded access traps
@@ -132,8 +132,7 @@ RAW_SIZE=$(wc -c < "$STAGE/pkg/tda_wasm_bg.wasm" | tr -d ' ')
 # 1024 are the last KiB of the stack and no data lives there: a folded
 # access does what the original did or traps, and can trap only with the
 # stack within 1 KiB of overflowing, where the stack-first layout already
-# traps. The module is 9,370 bytes smaller (2026-10-16); its speed
-# difference was within the noise of the measurements.
+# traps.
 wasm-opt -O3 --low-memory-unused --enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
   --enable-mutable-globals --enable-reference-types --enable-multivalue \
   --strip-producers --strip-target-features \

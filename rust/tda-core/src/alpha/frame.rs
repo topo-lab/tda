@@ -2,15 +2,9 @@
 //! triangulations use, shared by the weighted alpha and Delaunay–Čech
 //! builders.
 //!
-//! Since 2026-10-17 the rank is exact, by
-//! exact predicates, and a coplanar (collinear) cloud is triangulated in two
+//! The rank is exact, by exact predicates, and a coplanar (collinear) cloud is triangulated in two
 //! (one) of its own coordinates, with the heights of the points in space:
-//! no projection is rounded. Until then the rank was decided with a
-//! tolerance (directions thinner than about 1e-11 of the extent counted as
-//! flat, a port of the C++ builders' `affine_frame`), and flat clouds were
-//! projected onto rounded orthonormal directions about a rounded centroid:
-//! a nearly flat cloud lost its 3D simplices, and the rounding of the
-//! projection broke the ties of cocircular sites at random.
+//! no projection is rounded.
 
 use crate::geometry::exact_int::{low_exponent, Int};
 use crate::triangulation::orient2d;
@@ -298,8 +292,7 @@ mod tests {
             ])),
             3
         );
-        // However thin: full rank (until 2026-10-17, thinner than 1e-11 of
-        // the extent counted as flat).
+        // However thin: full rank.
         for t in [1e-13, 1e-30, 1e-300] {
             assert_eq!(
                 exact_affine_rank(&pad(&[

@@ -183,9 +183,7 @@ pub(super) fn from_top_rhomboids(
             // [2^-1021, 2^1023), the scaling could round a second time (a
             // subnormal, or an overflow the exact value does not reach): the
             // value is then rounded once in the input's units (the nearest
-            // double there) and brought to these units, exactly (an external
-            // review of c757fd1a: an edge of (1/2 + 2^-56) 2^-1074 came out
-            // as 0).
+            // double there) and brought to these units, exactly.
             if r2 != 0.0
                 && r2 != f64::INFINITY
                 && !(NORMAL_SAFE_LO..NORMAL_SAFE_HI).contains(&scalbn(r2, value_exp))
@@ -286,9 +284,8 @@ pub(super) fn from_top_rhomboids(
     // Unassigned rhomboids are an anomaly (not in general position): they
     // take the smallest value among their cofaces, the count is reported.
     //
-    // No valid exact build in the report 36 corpora reaches this pass.
     // Its policy and the m=1 exclusion have independent mathematical unit
-    // tests (mutants M22 and M34), rather than a kill through rounded input.
+    // tests.
     // There is no equivalence claim for all valid degenerate inputs:
     // after the sweep only vertices and `m = 1` rhomboids with a non-empty
     // A_in can be unassigned (every other unassigned rhomboid is processed as
@@ -488,7 +485,7 @@ pub(super) fn from_top_rhomboids(
 
     // --- deduplicate (smallest value) and sort ----------------------------
     // By size, then lexicographically; equal vertex lists are duplicates
-    // (none occur), kept once at the smaller value as the C++ did.
+    // (none occur), kept once at the smaller value.
     let total: usize = emitted.iter().map(Vec::len).sum();
     let mut vertices: Vec<i32> = memory_phase::capacity_vec!(total * 3, (total) as u64 * 3u64);
     let mut offsets: Vec<u32> = memory_phase::capacity_vec!(total + 1, (total) as u64 + 1u64);

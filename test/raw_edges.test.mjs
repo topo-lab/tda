@@ -4,10 +4,7 @@
  * the engines refuse. The public API never passes most of these (src/check.ts
  * refuses them first), so the rest of the suite does not reach them.
  *
- * Until 2026-10-16 this file ran in the parity build, where every call went
- * to the Emscripten module and to the wasm-bindgen module and the outcomes
- * were compared (every one identical when the package switched). Now it checks that
- * each call returns or throws a RangeError or an Error: none traps.
+ * Checks that each call returns or throws a RangeError or an Error: none traps.
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';

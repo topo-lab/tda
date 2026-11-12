@@ -5,7 +5,7 @@
  *
  * Rounding can put a face one ulp above a coface when the two share one
  * smallest enclosing ball whose radius is recomputed from different point
- * subsets (WASM_HONESTY.md, row "Čech: filtration monotonicity"). The
+ * subsets. The
  * builders raise such a coface to its faces' values (a few ulps at most,
  * faces are never lowered), so the output is a filtration the strict
  * `persistence` accepts.
@@ -204,7 +204,7 @@ describe('the webmcp-tda symmetric-cloud case', () => {
 });
 
 // ---------------------------------------------------------------------------
-// (a2) The symmetric inputs WASM_HONESTY.md measures inversions on
+// (a2) The symmetric inputs with measured inversions
 // ---------------------------------------------------------------------------
 
 describe('cechComplex on the documented symmetric inputs', () => {

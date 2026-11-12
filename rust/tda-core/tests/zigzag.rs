@@ -1,26 +1,19 @@
-//! Tests of `tda_core::zigzag`, the Rust port of the module's zigzag engine:
-//! the FastZigzag conversion (Dey and Hou, ESA 2022; the C++ is the native
-//! tests' oracle `archive/cpp:test/native/zigzag_fast.hpp`) and its entry
-//! point (`zigzagPersistenceFlat`, now `zigzag` in
-//! `rust/tda-wasm/src/api.rs`: the flat records, the check of the values, the
-//! bars on operation indices and on values), reducing the cone filtration
-//! with `tda_core::persistence`.
+//! Tests of `tda_core::zigzag`: the FastZigzag conversion (Dey and Hou,
+//! ESA 2022), flat records, value checks and bars on operation indices and
+//! values, reducing the cone filtration with `tda_core::persistence`.
 //!
-//! The contract is the C++ engine's, bit for bit, through the 0.3 API: the
-//! same bars in the same order, the same values, the same error texts.
-//! `tests/fixtures/zigzag/cases.txt` holds what main's C++ engine returned
-//! through the API (and, for records the API never writes, through the
-//! module's raw export); `generate.mjs` there recorded it.
+//! `tests/fixtures/zigzag/cases.txt` holds recorded API results and, for
+//! records the API never writes, raw module results; `generate.mjs` there
+//! records them.
 //!
-//! Failure list (written before the code; each line names the tests that
-//! guard it):
+//! Checks and the tests that cover them:
 //!
 //!   Z1  a bar wrong, missing or extra on a recorded case: sliding-window and
 //!       oscillating Rips zigzags, insert-only filtrations, random zigzags of
 //!       simplicial and of general cell complexes with cells coming back,
 //!       ids anywhere in the 32-bit range, boundaries in any order, GUDHI's
 //!       documented examples ...................................... fixtures_reproduced
-//!   Z2  the bars in another order than the C++'s (the order of the pairs
+//!   Z2  the bars in another order than the recording (the order of the pairs
 //!       of the cohomology reduction, read back one by one) ........ fixtures_reproduced
 //!   Z3  one of the four interval types of the read-back rule wrong
 //!       (closed-open, closed-closed, open-closed, open-open), or the
@@ -37,15 +30,15 @@
 //!                                                                  betti_oracle
 //!   Z8  an input that is not a zigzag of cell complexes accepted, or
 //!       refused with another text or naming another operation, cell or
-//!       face than the C++: a face not in the complex, a cell inserted
+//!       face than the recording: a face not in the complex, a cell inserted
 //!       twice, removed while absent or while a coface is in, a vertex with
 //!       faces, an edge without two faces ("1 face" / "3 faces"), a cell of
 //!       dimension >= 2 with no face, a face of the wrong dimension, a face
 //!       listed twice (named by its id), a negative dimension; the checks in
-//!       the C++'s order; the coface a refused removal names, the latest one
-//!       inserted that is in the complex, with the C++'s handling of
+//!       the documented order; the coface a refused removal names, the latest one
+//!       inserted that is in the complex, handling
 //!       negative ids ............................... refusals, fixtures_reproduced
-//!   Z9  flat records read otherwise than the C++ reads them: a record cut
+//!   Z9  malformed flat records: a record cut
 //!       short, a field that is not a 32-bit integer (its value printed as
 //!       std::to_string prints a double), an op_type other than 0 or 1, a
 //!       boundary_size out of range; a removal's dimension and boundary
@@ -60,16 +53,10 @@
 //!       present without values asked for .......... values, fixtures_reproduced
 //!   Z12 the empty input: no records, no bars (and no values unless asked
 //!       for) ................................................... empty_input
-//!   Z13 cells of any dimension: the C++ reads dimensions as int, so a chain
+//!   Z13 cells of any dimension: a chain
 //!       of cells up to dimension 300 (a cone up to 301) works ...... high_dimensions,
 //!                                                                  fixtures_reproduced
 //!   Z14 zigzag_bars and zigzag_persistence disagree ............... bars_and_flat_agree
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use tda_core::zigzag::{zigzag_bars, zigzag_persistence, ZigzagBar, ZigzagOps, ZigzagOutput};
 use tda_core::Error;
@@ -173,7 +160,7 @@ impl Rng {
 // ---- fixtures ----------------------------------------------------------------
 
 /// A recorded call: the records, whether values were asked for, and what the
-/// C++ engine returned.
+/// engine returned.
 struct Case {
     name: String,
     records: Vec<f64>,
@@ -737,7 +724,7 @@ fn repetitive() {
     assert_eq!(bars.iter().filter(|b| b.dimension == 0).count(), 6);
 }
 
-// ---- Z8: the input contract, in the C++'s words ------------------------------------------
+// ---- Z8: the input contract ----
 
 #[test]
 fn refusals() {
@@ -798,7 +785,7 @@ fn refusals() {
             vec![ins(0, &[], -1)],
             "zigzag: operation 0 inserts cell 0 of dimension -1",
         ),
-        // The checks in the C++'s order: the dimension first, then the id,
+        // The check order: the dimension first, then the id,
         // then the face count, then each face in the listed order, then
         // repeats.
         (
@@ -851,7 +838,7 @@ fn refusals() {
     }
 
     // The coface a refused removal names: the latest inserted one still in
-    // the complex, read from the latest copy down; the C++ keeps looking
+    // the complex, read from the latest copy down; keep looking
     // while the id it found is negative (its "not found yet" mark), so it
     // names the latest coface with an id >= 0, and when every coface's id is
     // negative, the earliest one.
@@ -978,7 +965,7 @@ fn flat_records() {
     assert_eq!(ops.len(), 3);
     let out = zigzag_persistence(&ok, false).unwrap();
     assert_eq!(out.values, None);
-    // The C++'s output, in its order.
+    // Recorded output, in order.
     assert_eq!(out.indices, vec![0.0, 0.0, -1.0, 0.0, 1.0, 2.0]);
     assert!(ZigzagOps::from_records(&[]).unwrap().is_empty());
 }
@@ -1141,8 +1128,7 @@ fn high_dimensions() {
     // The d-sphere with two cells in each dimension, the cells of dimension
     // k each on the two cells of dimension k - 1 (over Z/2 a boundary of
     // boundary is zero), built up to dimension 300 one cell at a time and
-    // taken down again: a cone of dimension 301, which the C++ (int
-    // dimensions) reduces.
+    // taken down again: a cone of dimension 301.
     let top: i32 = 300;
     let id = |k: i32, side: i32| 2 * k + side;
     let mut ops = Vec::new();

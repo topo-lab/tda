@@ -3,7 +3,7 @@
  * result recorded in Node and the same call in a browser must be equal by
  * Object.is, element by element, and any difference must be reported.
  *
- * FAILURE LIST, written before the code:
+ * Checks:
  *  H1 -0 and 0 encoded alike (Object.is tells them apart)
  *  H2 NaN not equal to NaN, or a NaN of another payload reported as a difference
  *  H3 a one-ulp difference in a Float64Array element missed
@@ -14,7 +14,7 @@
  *  H8 an Error encoded by identity instead of by name and message
  *  H9 a module of Node imported by name from the package's code (the .js files under dist/): esbuild
  *     cannot resolve `import('node:fs/promises')`, webpack 5 fails on the scheme and
- *     Vite warns, in every browser bundle (found by test/browser/run.mjs, 2026-10-16)
+ *     Vite warns, in every browser bundle (test/browser/run.mjs)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

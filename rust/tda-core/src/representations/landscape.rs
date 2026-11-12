@@ -12,19 +12,11 @@
 //!
 //! Every value is one tent evaluated as `min(t - b, d - t)` in double
 //! precision (`u < w ? u : w`), so the result is bit for bit that of
-//! evaluating the definition point by point, whatever order the work takes;
-//! it is the result of the C++ kernel this replaces
-//! (`archive/cpp:test/native/representations_reference.hpp` until 2026-10-15,
-//! then the oracle in
-//! `archive/cpp:test/native/representations_reference.hpp`, on the branch
-//! `archive/cpp` since 2026-10-16; its recorded outputs are
-//! `test/fixtures/landscape/` and `tests/fixtures/representations_cpp/`). A
-//! tent is never zero (`t > b` gives `t - b > 0` in IEEE arithmetic with
+//! evaluating the definition point by point, whatever order the work takes. A tent is never zero (`t > b` gives `t - b > 0` in IEEE arithmetic with
 //! gradual underflow) and never NaN (finite operands), so an empty slot
 //! (`+0`) never ties with one.
 //!
-//! The method is the C++ kernel's, with one change: one call returns every
-//! level from `first` to `last`, where the C++ was called once per level.
+//! One call returns every level from `first` to `last`.
 //!
 //! - The grid is sorted once (a permutation, only when it is not already in
 //!   ascending order), so each pair's tent covers one contiguous run of grid
@@ -33,7 +25,7 @@
 //!   keeps its `last` largest tents in a small descending buffer (levels 1
 //!   and 2 in plain arrays): `O(n log g + s k)` time for `n` pairs, `g` grid
 //!   points, `s` (pair, grid point) incidences and `k = last`, `O(g k)`
-//!   memory. The C++ ran this once per level, `O(s k^2)` for `k` levels.
+//!   memory.
 //! - Above: one sweep over the grid, keeping the pairs whose run holds the
 //!   current point (entered by bucket, left lazily), and selecting ranks
 //!   `first..=last` of their tents (`select_nth_unstable_by`, then a sort of
@@ -53,7 +45,7 @@ fn descending(a: &f64, b: &f64) -> Ordering {
     b.total_cmp(a)
 }
 
-/// The tent of `(b, d)` at `x`, as the C++ wrote it.
+/// The tent of `(b, d)` at `x`.
 #[inline(always)]
 fn tent(x: f64, b: f64, d: f64) -> f64 {
     let u = x - b;

@@ -1,13 +1,12 @@
 // Records cases.txt, the oracle of the box filtration (boxFiltration and
-// boxFiltrationPersistence) for test/box_oracle.test.mjs and the Rust port's
+// boxFiltrationPersistence) for test/box_oracle.test.mjs and
 // rust/tda-core/tests/box_fixtures.rs:
 //
 //   node test/fixtures/box_rust/record.mjs <path/to/dist> "<what was built>"
 //
-// Record from a build of the C++ builder
-// (archive/cpp:test/native/box_filtration.hpp), never from the build under
-// test. Format: ../geometric_rust/common.mjs. `args` is what the C++ entry
-// point received (stepSize, growth, maxSteps with 0 for the paper's m,
+// Record from the reference build, never from the build under test.
+// Format: ../geometric_rust/common.mjs. `args` is what the entry point
+// received (stepSize, growth, maxSteps with 0 for the paper's m,
 // maxSimplexDim, boxes as 0/1), or `-` for a call the TypeScript checks
 // refuse before the engine.
 //
@@ -86,8 +85,7 @@ box('persistence_grid_z3', grid(4, 4), { stepSize: 0.5, growth: 0.5, maxSimplexD
 // Refusals: the engine's own, then the TypeScript checks before it.
 box('step_too_small', { coords: [0, 0, 1e300, 0], d: 2 }, { stepSize: 1e-300, growth: 0.5 });
 box('step_too_small_persistence', { coords: [0, 0, 1e300, 0], d: 2 }, { stepSize: 1e-300, growth: 0.5 }, 'boxFiltrationPersistence');
-// m past the int range (it wrapped to -2^31 until 2026-10-15), unless capped;
-// boxes past 2^28 - 1 doubles (the size wrapped).
+// m past the int range, unless capped; boxes past 2^28 - 1 doubles.
 const pair = { coords: [0, 0, 1, 0], d: 2 };
 box('steps_past_int', pair, { stepSize: 1e-10, growth: 0.5, boxes: true });
 box('steps_past_int_capped', pair, { stepSize: 1e-10, growth: 0.5, maxSteps: 3, boxes: true });
