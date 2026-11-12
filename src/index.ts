@@ -96,6 +96,22 @@ export type {
 } from './complex.js';
 
 export {
+  functionRipsPresentation,
+  bifiltrationPresentation,
+  bigradedBetti,
+  fiberedBarcode
+} from './two_parameter.js';
+export type {
+  Presentation,
+  FunctionRipsPresentationOptions,
+  Bifiltration,
+  BifiltrationPresentationOptions,
+  BigradedBetti,
+  SliceLine,
+  FiberedBarcode
+} from './two_parameter.js';
+
+export {
   persistence,
   ripsPersistence,
   cubicalPersistence,

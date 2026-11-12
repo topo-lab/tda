@@ -30,6 +30,8 @@ pub mod geometry;
 pub mod kfold;
 /// The `getPersistentPairs` test hook.
 pub mod pairs;
+/// Two-parameter persistence (`rust/tda-core/src/two_parameter`).
+pub mod two_parameter;
 /// The wing complex and the wings (`rust/tda-core/src/wing`).
 pub mod wing;
 

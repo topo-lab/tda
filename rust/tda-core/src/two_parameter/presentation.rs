@@ -286,6 +286,93 @@ fn minimize(
 }
 
 impl Presentation {
+    /// A presentation from its arrays (what the accessors of the same names
+    /// return), checked: axes finite and increasing, grid grades in range,
+    /// relations in colexicographic order of their grades, the generators of
+    /// each relation increasing, in range and of grade at most the
+    /// relation's.
+    pub fn from_parts(
+        xs: Vec<f64>,
+        ys: Vec<f64>,
+        generator_grid: Vec<(u32, u32)>,
+        relation_grid: Vec<(u32, u32)>,
+        offsets: Vec<u32>,
+        rows: Vec<u32>,
+    ) -> Result<Presentation, Error> {
+        let bad = |m: &str| Err(Error::InvalidInput(format!("presentation: {m}")));
+        for axis in [&xs, &ys] {
+            if axis.iter().any(|v| !v.is_finite()) || axis.windows(2).any(|w| w[0] >= w[1]) {
+                return bad("the axes must be finite and strictly increasing");
+            }
+        }
+        let in_grid = |g: &(u32, u32)| (g.0 as usize) < xs.len() && (g.1 as usize) < ys.len();
+        if !generator_grid.iter().all(in_grid) || !relation_grid.iter().all(in_grid) {
+            return bad("a grade is outside the axes");
+        }
+        if relation_grid
+            .windows(2)
+            .any(|w| (w[0].1, w[0].0) > (w[1].1, w[1].0))
+        {
+            return bad("the relations must be ordered by the second coordinate, then the first");
+        }
+        let n = relation_grid.len();
+        if offsets.len() != n + 1
+            || offsets[0] != 0
+            || offsets.windows(2).any(|w| w[1] < w[0])
+            || offsets[n] as usize != rows.len()
+        {
+            return bad("offsets must start at 0, not decrease and end at the number of rows");
+        }
+        for j in 0..n {
+            let column = &rows[offsets[j] as usize..offsets[j + 1] as usize];
+            if column.windows(2).any(|w| w[0] >= w[1]) {
+                return bad("the generators of a relation must be strictly increasing");
+            }
+            for &r in column {
+                let Some(g) = generator_grid.get(r as usize) else {
+                    return bad("a relation lists a generator that does not exist");
+                };
+                if g.0 > relation_grid[j].0 || g.1 > relation_grid[j].1 {
+                    return bad("a generator of a relation has a larger grade than the relation");
+                }
+            }
+        }
+        Ok(Presentation {
+            xs,
+            ys,
+            row_grades: generator_grid,
+            col_grades: relation_grid,
+            offsets,
+            rows,
+        })
+    }
+
+    /// The distinct first coordinates of the grades, increasing.
+    pub fn xs(&self) -> &[f64] {
+        &self.xs
+    }
+
+    /// The distinct second coordinates of the grades, increasing.
+    pub fn ys(&self) -> &[f64] {
+        &self.ys
+    }
+
+    /// Grade of each generator as indices `(into xs, into ys)`.
+    pub fn generator_grid(&self) -> &[(u32, u32)] {
+        &self.row_grades
+    }
+
+    /// Grade of each relation as indices `(into xs, into ys)`.
+    pub fn relation_grid(&self) -> &[(u32, u32)] {
+        &self.col_grades
+    }
+
+    /// Grades of the relations among the relations, as indices `(into xs,
+    /// into ys)`, in colexicographic order.
+    pub fn second_syzygy_grid(&self) -> Vec<(u32, u32)> {
+        self.second_syzygies()
+    }
+
     /// Number of generators.
     pub fn num_generators(&self) -> usize {
         self.row_grades.len()
