@@ -1,0 +1,603 @@
+//! Persistence vineyards over Z/2: the pairing of a filtered complex kept
+//! under transpositions of adjacent cells in linear time each, and the vines
+//! of a straight-line homotopy between filtrations of one complex.
+//!
+//! Written from David Cohen-Steiner, Herbert Edelsbrunner and Dmitriy
+//! Morozov, "Vines and vineyards by updating persistence in linear time",
+//! Proc. 22nd Annual Symposium on Computational Geometry (SoCG), 2006,
+//! pp. 119-126, doi:10.1145/1137856.1137877 (Section 3 for the update,
+//! Section 4 for the homotopy). No other implementation's code was copied or
+//! translated.
+//!
+//! # The decomposition
+//!
+//! `D` is the boundary matrix of the complex in a filtration order (every
+//! facet before its cell), over Z/2. The column algorithm reduces it to
+//! `R = D V` with `V` upper triangular and invertible, `R` reduced (no two
+//! nonzero columns end at the same row); the paper writes `D = R U` with
+//! `U` the inverse of `V`. The cell of a zero column creates a class, the
+//! cell of a nonzero column destroys the class created by the cell of the
+//! column's lowest entry, and that pairing depends on the order only
+//! (the paper's Pairing Uniqueness Lemma).
+//!
+//! [`Decomposition`] holds `R` and `V` by columns. `U` is never formed: the
+//! paper's test `U[i, i + 1] = 1` is `V[i, i + 1] = 1` (the product of two
+//! unit upper triangular matrices over Z/2 has the sum of their entries
+//! next to the diagonal there), the row operation "add row `i + 1` of `U`
+//! to row `i`" is the column operation "add column `i` of `V` to column
+//! `i + 1`", and every column operation on `R` is the same one on `V`.
+//!
+//! # A transposition
+//!
+//! Exchanging the cells at positions `i` and `i + 1` (never a facet and its
+//! cell) exchanges rows and columns `i` and `i + 1` of `D`. Cells of
+//! different dimensions share no row or column of `R` or `V`, so nothing
+//! else changes. For cells `a` (at `i`) and `b` (at `i + 1`) of one
+//! dimension, the paper's cases, as [`Decomposition::transpose`] handles
+//! them (column `c` means the column of cell `c`):
+//!
+//! * If `V[a, b] = 1`, column `a` is first added to column `b` (in `V`,
+//!   and in `R`, where it changes something only when `a` destroys).
+//! * Case 1, `a` and `b` both create: if a column `l` ends at `b` and has
+//!   `a`, it ends at `a` after the exchange. With a column `k` ending at
+//!   `a` too, the later of `k` and `l` takes the other: 1.1.1 (`k` before
+//!   `l`) the pairing is unchanged, 1.1.2 (`l` before `k`) `a` and `b`
+//!   exchange their destroyers. With no column `k` (`a` essential, a case
+//!   the paper's list leaves to "there are no columns k and l" although
+//!   the pairing changes), `l` now destroys `a`'s class and `b` is
+//!   essential.
+//! * Case 2, both destroy, with `V[a, b] = 1`: after the addition and the
+//!   exchange, 2.1.1 (column `a` ends above column `b`) `R` is reduced;
+//!   2.1.2 (it ends below) the two columns end at the same row and the
+//!   first is added to the second: `a` and `b` exchange the classes they
+//!   destroy.
+//! * Case 3, `a` destroys and `b` creates, with `V[a, b] = 1` (3.1): the
+//!   addition copies column `a` into the zero column `b`, and after the
+//!   exchange the first is added to the second, which becomes zero: `b`
+//!   destroys what `a` destroyed, `a` creates what `b` created.
+//! * Case 4, `a` creates and `b` destroys, and the sub-cases 2.2 and 3.2
+//!   (`V[a, b] = 0`): the exchange alone.
+//!
+//! Each case is at most two column additions in `R` and two in `V`: linear
+//! time. A column is a list of cells sorted by the cells' fixed names, not
+//! by position (the paper's Figure 5 keeps its lists sorted by the original
+//! row indices for the same reason), so the exchange itself moves nothing,
+//! and the lowest entry of every column is kept up to date from the case
+//! analysis, without scanning a column.
+//!
+//! # The homotopy
+//!
+//! [`vineyard`] takes a complex in a filtration order, its values there
+//! (frame 0, non-decreasing along the order) and further frames of values
+//! on the same cells, every frame monotone (no facet valued above its
+//! cell). Between frames `m` and `m + 1` the value of a cell at time
+//! `m + s` is `(1 - s) f_m + s f_(m+1)` (the paper's straight-line
+//! homotopy, monotone throughout). The order follows the values: two cells
+//! are transposed when the value of the later falls strictly below the
+//! value of the earlier, and cells of equal value keep their order, so a
+//! facet is never transposed with its cell. The transpositions of one
+//! frame are exactly the inversions between the order at its start and the
+//! stable sort of that order by the next frame's values, each made once,
+//! in the order of the times at which the two lines cross (a kinetic sort:
+//! a priority queue of the crossings of adjacent cells). Crossing times
+//! are computed in double precision; crossings at times equal to within
+//! rounding may be taken in either order, and which pairs are transposed
+//! does not depend on rounding.
+//!
+//! A vine is one class followed through time. Between transpositions that
+//! switch the pairing it is carried by one pair of cells (or one cell, if
+//! essential) and its birth and death are linear in time; at a switch
+//! ([`Transposition::Switched`]) the two transposed cells, whose values are
+//! equal there, exchange their roles, and each of the two vines continues
+//! with the other cell. [`Vineyard`] lists every vine as its knots: time
+//! 0, each switch, each frame, with the birth, the death and the cells
+//! that carry the vine from that knot on. The dimension of a vine is
+//! constant.
+
+mod decomposition;
+
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+
+pub use decomposition::{Decomposition, Role, Transposition};
+
+use crate::complex::{Complex, Monotonicity};
+use crate::persistence::{FilteredCells, FlatComplex};
+use crate::Error;
+use decomposition::NONE;
+
+fn invalid(m: String) -> Error {
+    Error::InvalidInput(m)
+}
+
+/// The vines of a homotopy ([`vineyard`]). Vine `v` has the knots
+/// `offsets[v]..offsets[v + 1]` of the knot arrays, in time order: its
+/// state at time 0, at every switch of its pairing, and at every frame.
+/// Between two knots its birth and death are linear in time.
+///
+/// The vines come by dimension, and within a dimension in the order of the
+/// diagram at time 0 ([`crate::persistence::Diagram`]): the classes with a
+/// death by the position of their death cell, then the essential classes
+/// by the position of their birth cell.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Vineyard {
+    /// Homology dimension of each vine.
+    pub dims: Vec<u32>,
+    /// Vine `v` owns the knots `offsets[v]..offsets[v + 1]`.
+    pub offsets: Vec<u32>,
+    /// Time of each knot: frame `m` is at time `m`.
+    pub times: Vec<f64>,
+    /// Birth at each knot.
+    pub births: Vec<f64>,
+    /// Death at each knot, `f64::INFINITY` for an essential class.
+    pub deaths: Vec<f64>,
+    /// The cell that creates the class from each knot to the next.
+    pub birth_cells: Vec<u32>,
+    /// The cell that destroys it, `u32::MAX` for an essential class.
+    pub death_cells: Vec<u32>,
+    /// Number of transpositions made.
+    pub transpositions: u64,
+    /// Number of transpositions that switched the pairing.
+    pub switches: u64,
+}
+
+impl Vineyard {
+    /// Number of vines.
+    pub fn len(&self) -> usize {
+        self.dims.len()
+    }
+
+    /// Whether there is no vine.
+    pub fn is_empty(&self) -> bool {
+        self.dims.is_empty()
+    }
+}
+
+/// A crossing of two adjacent cells, `a` before `b`, at time `t` of the
+/// frame. Ordered so that a max-heap pops the earliest.
+#[derive(Clone, Copy, Debug)]
+struct Crossing {
+    t: f64,
+    a: u32,
+    b: u32,
+}
+
+impl PartialEq for Crossing {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+impl Eq for Crossing {}
+impl PartialOrd for Crossing {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Crossing {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .t
+            .total_cmp(&self.t)
+            .then(other.a.cmp(&self.a))
+            .then(other.b.cmp(&self.b))
+    }
+}
+
+/// When the line from `a0` to `a1` and the line from `b0` to `b1`
+/// (`a0 <= b0`, `a1 > b1`) cross, in `[0, 1]`.
+#[inline]
+fn crossing_time(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
+    let (lead, fall) = (b0 - a0, a1 - b1);
+    let sum = lead + fall;
+    let t = if sum.is_finite() && sum > 0.0 {
+        lead / sum
+    } else {
+        // The differences or their sum overflowed: scale first.
+        let (lead, fall) = (b0 * 0.25 - a0 * 0.25, a1 * 0.25 - b1 * 0.25);
+        let sum = lead + fall;
+        if sum.is_finite() && sum > 0.0 {
+            lead / sum
+        } else {
+            0.5
+        }
+    };
+    t.clamp(0.0, 1.0)
+}
+
+#[inline]
+fn lerp(a: f64, b: f64, s: f64) -> f64 {
+    (1.0 - s) * a + s * b
+}
+
+#[derive(Clone, Copy)]
+struct Knot {
+    vine: u32,
+    birth_cell: u32,
+    death_cell: u32,
+    time: f64,
+    birth: f64,
+    death: f64,
+}
+
+/// The birth and death cells of the class `cell` is in.
+#[inline]
+fn class_of(dec: &Decomposition, cell: u32) -> (u32, u32) {
+    match dec.role(cell) {
+        Role::Creator { death } => (cell, death.unwrap_or(NONE)),
+        Role::Destroyer { birth } => (birth, cell),
+    }
+}
+
+/// The vines of the homotopy through `frames` of the complex `cx`, whose
+/// own values are frame 0 (at time 0; `frames[m]` is at time `m + 1`), over
+/// Z/2. The module documentation defines the homotopy and the vines.
+///
+/// `min_persistence` leaves out the vines whose `death - birth` is at most
+/// that at every knot (with 0, the vines that never leave the diagonal);
+/// essential vines are always kept.
+///
+/// Refused (`Error::InvalidInput`): what [`Decomposition::new`] refuses; a
+/// frame of another length than the complex; a value that is not finite;
+/// values of `cx` that decrease along its order; a frame with a facet
+/// valued above its cell.
+pub fn vineyard<C: FilteredCells + ?Sized>(
+    cx: &C,
+    frames: &[&[f64]],
+    min_persistence: f64,
+) -> Result<Vineyard, Error> {
+    vineyard_with(cx, frames, min_persistence, |_, _, _, _| {})
+}
+
+/// [`vineyard`], calling `observe(decomposition, position, time, outcome)`
+/// after every transposition: the decomposition after it, the position `i`
+/// of the pair transposed (`i` and `i + 1`), the time and what it did.
+pub fn vineyard_with<C, F>(
+    cx: &C,
+    frames: &[&[f64]],
+    min_persistence: f64,
+    mut observe: F,
+) -> Result<Vineyard, Error>
+where
+    C: FilteredCells + ?Sized,
+    F: FnMut(&Decomposition, u32, f64, Transposition),
+{
+    let n = cx.num_cells() as usize;
+    let mut cur: Vec<f64> = (0..n as u32).map(|k| cx.value(k)).collect();
+    if let Some(k) = cur.iter().position(|v| !v.is_finite()) {
+        return Err(invalid(format!(
+            "vineyard: the value of cell {k} is {}; every value must be finite",
+            cur[k]
+        )));
+    }
+    if let Some(k) = cur.windows(2).position(|w| w[1] < w[0]) {
+        return Err(invalid(format!(
+            "vineyard: the values decrease along the order: cell {} has the value {}, below the value {} of cell {k}",
+            k + 1,
+            cur[k + 1],
+            cur[k]
+        )));
+    }
+    for (m, f) in frames.iter().enumerate() {
+        if f.len() != n {
+            return Err(invalid(format!(
+                "vineyard: frame {} has {} values for {n} cells",
+                m + 1,
+                f.len()
+            )));
+        }
+        if let Some(k) = f.iter().position(|v| !v.is_finite()) {
+            return Err(invalid(format!(
+                "vineyard: frame {}: the value of cell {k} is {}; every value must be finite",
+                m + 1,
+                f[k]
+            )));
+        }
+    }
+    let mut dec = Decomposition::new(cx)?;
+    for (m, f) in frames.iter().enumerate() {
+        for k in 0..n as u32 {
+            for &facet in dec.boundary(k) {
+                if f[facet as usize] > f[k as usize] {
+                    return Err(invalid(format!(
+                        "vineyard: frame {} is not monotone: cell {k} has the value {}, below the value {} of its facet {facet}",
+                        m + 1,
+                        f[k as usize],
+                        f[facet as usize]
+                    )));
+                }
+            }
+        }
+    }
+
+    // The vines, in the order of the diagram at time 0.
+    let mut creators: Vec<u32> = (0..n as u32)
+        .filter(|&c| matches!(dec.role(c), Role::Creator { .. }))
+        .collect();
+    let key = |c: u32| match dec.role(c) {
+        Role::Creator { death: Some(d) } => (dec.dimension(c), false, d),
+        _ => (dec.dimension(c), true, c),
+    };
+    creators.sort_unstable_by_key(|&c| key(c));
+    let count = creators.len();
+    let mut vine = vec![NONE; n];
+    let mut knots: Vec<Knot> = Vec::with_capacity(count * (frames.len() + 1));
+    let mut dims = Vec::with_capacity(count);
+    for (id, &c) in creators.iter().enumerate() {
+        vine[c as usize] = id as u32;
+        dims.push(dec.dimension(c));
+        if let Role::Creator { death: Some(d) } = dec.role(c) {
+            vine[d as usize] = id as u32;
+        }
+    }
+    drop(creators);
+    let frame_knots =
+        |dec: &Decomposition, vine: &[u32], values: &[f64], time: f64, knots: &mut Vec<Knot>| {
+            for c in 0..n as u32 {
+                if let Role::Creator { death } = dec.role(c) {
+                    knots.push(Knot {
+                        vine: vine[c as usize],
+                        birth_cell: c,
+                        death_cell: death.unwrap_or(NONE),
+                        time,
+                        birth: values[c as usize],
+                        death: death.map_or(f64::INFINITY, |d| values[d as usize]),
+                    });
+                }
+            }
+        };
+    frame_knots(&dec, &vine, &cur, 0.0, &mut knots);
+
+    let (mut transpositions, mut switches) = (0u64, 0u64);
+    let mut target: Vec<u32> = Vec::new();
+    let mut rank = vec![0u32; n];
+    let mut queue: BinaryHeap<Crossing> = BinaryHeap::new();
+    for (m, next) in frames.iter().enumerate() {
+        // The order at the end of the frame: the stable sort by its values.
+        target.clear();
+        target.extend_from_slice(dec.order());
+        target.sort_by(|&x, &y| {
+            next[x as usize]
+                .partial_cmp(&next[y as usize])
+                .unwrap_or(Ordering::Equal)
+        });
+        for (k, &c) in target.iter().enumerate() {
+            rank[c as usize] = k as u32;
+        }
+        queue.clear();
+        let schedule = |dec: &Decomposition,
+                        cur: &[f64],
+                        rank: &[u32],
+                        queue: &mut BinaryHeap<Crossing>,
+                        i: usize| {
+            let (a, b) = (dec.cell_at(i as u32), dec.cell_at(i as u32 + 1));
+            let (au, bu) = (a as usize, b as usize);
+            if rank[au] > rank[bu] {
+                let t = crossing_time(cur[au], next[au], cur[bu], next[bu]);
+                queue.push(Crossing { t, a, b });
+            }
+        };
+        for i in 0..n.saturating_sub(1) {
+            schedule(&dec, &cur, &rank, &mut queue, i);
+        }
+        let mut now = 0.0f64;
+        while let Some(Crossing { t, a, b }) = queue.pop() {
+            let i = dec.position(a);
+            if dec.position(b) != i.wrapping_add(1) {
+                // No longer adjacent; queued again if they meet again.
+                continue;
+            }
+            now = now.max(t);
+            let outcome = dec.transpose_valid(i);
+            transpositions += 1;
+            if outcome == Transposition::Switched {
+                switches += 1;
+                vine.swap(a as usize, b as usize);
+                for x in [a, b] {
+                    let (birth_cell, death_cell) = class_of(&dec, x);
+                    let at = |c: u32| lerp(cur[c as usize], next[c as usize], now);
+                    knots.push(Knot {
+                        vine: vine[x as usize],
+                        birth_cell,
+                        death_cell,
+                        time: m as f64 + now,
+                        birth: at(birth_cell),
+                        death: if death_cell == NONE {
+                            f64::INFINITY
+                        } else {
+                            at(death_cell)
+                        },
+                    });
+                }
+            }
+            observe(&dec, i, m as f64 + now, outcome);
+            let i = i as usize;
+            if i > 0 {
+                schedule(&dec, &cur, &rank, &mut queue, i - 1);
+            }
+            if i + 2 < n {
+                schedule(&dec, &cur, &rank, &mut queue, i + 1);
+            }
+        }
+        debug_assert_eq!(dec.order(), &target[..]);
+        cur.copy_from_slice(next);
+        frame_knots(&dec, &vine, &cur, (m + 1) as f64, &mut knots);
+    }
+
+    // Knots by vine (they were recorded in time order), then the filter.
+    let mut start = vec![0u32; count + 1];
+    for k in &knots {
+        start[k.vine as usize + 1] += 1;
+    }
+    for v in 0..count {
+        start[v + 1] += start[v];
+    }
+    let mut slot = start.clone();
+    let mut sorted: Vec<Knot> = knots.clone();
+    for k in &knots {
+        let at = &mut slot[k.vine as usize];
+        sorted[*at as usize] = *k;
+        *at += 1;
+    }
+    drop(knots);
+    let mut out = Vineyard {
+        offsets: vec![0],
+        transpositions,
+        switches,
+        ..Vineyard::default()
+    };
+    for v in 0..count {
+        let ks = &sorted[start[v] as usize..start[v + 1] as usize];
+        if !ks.iter().any(|k| k.death - k.birth > min_persistence) {
+            continue;
+        }
+        out.dims.push(dims[v]);
+        for k in ks {
+            out.times.push(k.time);
+            out.births.push(k.birth);
+            out.deaths.push(k.death);
+            out.birth_cells.push(k.birth_cell);
+            out.death_cells.push(k.death_cell);
+        }
+        if out.times.len() >= NONE as usize {
+            return Err(Error::TooLarge(
+                "vineyard: the vines have 2^32 - 1 knots or more".into(),
+            ));
+        }
+        out.offsets.push(out.times.len() as u32);
+    }
+    Ok(out)
+}
+
+/// The ids of simplex `i`, for messages.
+fn ids(vertices: &[i32], offsets: &[u32], i: usize) -> String {
+    let row = &vertices[offsets[i] as usize..offsets[i + 1] as usize];
+    let list: Vec<String> = row.iter().map(|v| v.to_string()).collect();
+    format!("[{}]", list.join(", "))
+}
+
+/// [`vineyard`] of a simplicial complex given as the flat arrays of
+/// [`Complex::from_flat`], in any order, with `frames[0]` its values at
+/// time 0 and `frames[m]` those at time `m`, one per simplex in the
+/// input's order. The cells of the result are indices into the input.
+///
+/// The order at time 0 is the documented order of a [`Complex`] valued by
+/// `frames[0]` (by value, then dimension, then lexicographically on the
+/// increasing vertex lists): the pairing at time 0 is that of
+/// [`crate::persistence`] on the same complex.
+///
+/// Refused: what [`Complex::from_flat`] refuses (a complex that is not
+/// closed, a repeated simplex or vertex), no frame, a frame of another
+/// length, a value that is not finite, a frame that is not monotone.
+pub fn simplicial_vineyard(
+    vertices: &[i32],
+    offsets: &[u32],
+    frames: &[&[f64]],
+    min_persistence: f64,
+) -> Result<Vineyard, Error> {
+    let Some(first) = frames.first() else {
+        return Err(invalid(
+            "vineyard: at least one frame of values is required".into(),
+        ));
+    };
+    let n = first.len();
+    // Valued by its input index, the complex comes back in the input's
+    // order, with every facet as an input index.
+    let index: Vec<f64> = (0..n).map(|i| i as f64).collect();
+    let mut complex = Complex::from_flat_with(vertices, offsets, &index, Monotonicity::Keep)?;
+    drop(index);
+    for (m, f) in frames.iter().enumerate() {
+        if f.len() != n {
+            return Err(invalid(format!(
+                "vineyard: frame {m} has {} values for {n} simplices",
+                f.len()
+            )));
+        }
+        if let Some(i) = f.iter().position(|v| !v.is_finite()) {
+            return Err(invalid(format!(
+                "vineyard: frame {m}: the value of simplex {i} is {}; every value must be finite",
+                f[i]
+            )));
+        }
+    }
+    if n == 0 {
+        return Ok(Vineyard {
+            offsets: vec![0],
+            ..Vineyard::default()
+        });
+    }
+    complex.prepare(true, true)?;
+    let (dims, rows, facets, starts) = (
+        complex.dims(),
+        complex.vertices(),
+        complex.facets(),
+        complex.offsets(),
+    );
+    let row = |i: usize| &rows[starts[i] as usize..starts[i + 1] as usize];
+    for (m, f) in frames.iter().enumerate() {
+        for i in 0..n {
+            if dims[i] == 0 {
+                continue;
+            }
+            for &facet in &facets[starts[i] as usize..starts[i + 1] as usize] {
+                let facet = facet as usize;
+                if f[facet] > f[i] {
+                    return Err(invalid(format!(
+                        "vineyard: frame {m} is not monotone: simplex {i} {} has the value {}, below the value {} of its face {} (simplex {facet}); a face must enter no later than its cofaces",
+                        ids(rows, starts, i),
+                        f[i],
+                        f[facet],
+                        ids(rows, starts, facet),
+                    )));
+                }
+            }
+        }
+    }
+    // The documented order at time 0.
+    let mut order: Vec<u32> = (0..n as u32).collect();
+    order.sort_unstable_by(|&x, &y| {
+        let (x, y) = (x as usize, y as usize);
+        first[x]
+            .partial_cmp(&first[y])
+            .unwrap_or(Ordering::Equal)
+            .then(dims[x].cmp(&dims[y]))
+            .then_with(|| row(x).cmp(row(y)))
+    });
+    let mut place = vec![0u32; n];
+    for (k, &i) in order.iter().enumerate() {
+        place[i as usize] = k as u32;
+    }
+    let mut o_dims = Vec::with_capacity(n);
+    let mut o_values = Vec::with_capacity(n);
+    let mut o_offsets = Vec::with_capacity(n + 1);
+    let mut o_facets: Vec<u32> = Vec::with_capacity(facets.len());
+    o_offsets.push(0u32);
+    for &i in &order {
+        let i = i as usize;
+        o_dims.push(dims[i]);
+        o_values.push(first[i]);
+        if dims[i] > 0 {
+            for &facet in &facets[starts[i] as usize..starts[i + 1] as usize] {
+                o_facets.push(place[facet as usize]);
+            }
+        }
+        o_offsets.push(o_facets.len() as u32);
+    }
+    drop(complex);
+    drop(place);
+    let later: Vec<Vec<f64>> = frames[1..]
+        .iter()
+        .map(|f| order.iter().map(|&i| f[i as usize]).collect())
+        .collect();
+    let later: Vec<&[f64]> = later.iter().map(Vec::as_slice).collect();
+    let view = FlatComplex::simplicial(&o_dims, &o_values, &o_offsets, &o_facets)?;
+    let mut out = vineyard(&view, &later, min_persistence)?;
+    for c in out.birth_cells.iter_mut() {
+        *c = order[*c as usize];
+    }
+    for c in out.death_cells.iter_mut() {
+        if *c != NONE {
+            *c = order[*c as usize];
+        }
+    }
+    Ok(out)
+}
