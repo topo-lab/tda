@@ -1,7 +1,5 @@
-//! The decomposition `R = D V` over Z/2 and its update under a transposition
+//! The decomposition `D = R U` over Z/2 and its update under a transposition
 //! of two adjacent cells (the module documentation states the algorithm).
-
-use std::collections::BinaryHeap;
 
 use crate::persistence::FilteredCells;
 use crate::Error;
@@ -38,89 +36,166 @@ pub enum Role {
     },
 }
 
-/// `a + b` over Z/2 for two columns sorted by cell id, appended to `out`.
+/// `a + b` over Z/2 for two lists sorted by cell name, written to the front
+/// of `out` (grown if needed, never shrunk); returns its length. The loop
+/// has no branch on the data: it always writes the smaller head and keeps
+/// it unless the two heads are equal.
 #[inline]
-fn symmetric_difference(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
-    out.reserve(a.len() + b.len());
-    let (mut i, mut j) = (0, 0);
+fn symmetric_difference(a: &[u32], b: &[u32], out: &mut Vec<u32>) -> usize {
+    let need = a.len() + b.len();
+    if out.len() < need {
+        out.resize(need, 0);
+    }
+    let out = &mut out[..need];
+    let (mut i, mut j, mut k) = (0, 0, 0);
     while i < a.len() && j < b.len() {
         let (x, y) = (a[i], b[j]);
-        if x < y {
-            out.push(x);
-            i += 1;
-        } else if y < x {
-            out.push(y);
-            j += 1;
-        } else {
-            i += 1;
-            j += 1;
-        }
+        out[k] = x.min(y);
+        k += usize::from(x != y);
+        i += usize::from(x <= y);
+        j += usize::from(y <= x);
     }
-    out.extend_from_slice(&a[i..]);
-    out.extend_from_slice(&b[j..]);
+    let rest = if i < a.len() { &a[i..] } else { &b[j..] };
+    out[k..k + rest.len()].copy_from_slice(rest);
+    k + rest.len()
 }
 
-/// Whether the sorted column `col` has the row `cell`.
+/// Whether the sorted list `list` has `cell`.
 #[inline]
-fn has(col: &[u32], cell: u32) -> bool {
-    if col.len() <= 8 {
-        col.contains(&cell)
+fn has(list: &[u32], cell: u32) -> bool {
+    if list.len() <= 16 {
+        list.contains(&cell)
     } else {
-        col.binary_search(&cell).is_ok()
+        list.binary_search(&cell).is_ok()
     }
 }
 
-/// The largest entry of a heap of rows counted mod 2 (removed), or `None`
-/// when everything cancels.
-fn pop_pivot(heap: &mut BinaryHeap<u32>) -> Option<u32> {
-    while let Some(p) = heap.pop() {
-        let mut odd = true;
-        while heap.peek() == Some(&p) {
-            heap.pop();
-            odd = !odd;
-        }
-        if odd {
-            return Some(p);
-        }
-    }
-    None
+/// Where a cell's bit is in a signature.
+#[inline(always)]
+fn shift(cell: u32) -> u32 {
+    cell.wrapping_mul(0x9E37_79B1) >> 26
 }
 
-/// A filtration order of a cell complex with the decomposition `R = D V`
+/// The signature of a list of cells: the union of their bits, `skip` left
+/// out. A cell whose bit is not in it is not in the list.
+#[inline]
+fn signature(list: &[u32], skip: u32) -> u64 {
+    let mut s = 0u64;
+    for &c in list {
+        if c != skip {
+            s |= 1u64 << shift(c);
+        }
+    }
+    s
+}
+
+/// A set of cells with its largest member at hand: a 64-ary tree of bit
+/// masks (the working column of the reduction: adding a column toggles its
+/// rows, the pivot is the largest row left).
+struct Pivots {
+    /// `levels[0]` has one bit per cell; a bit of `levels[h + 1]` says that
+    /// a word of `levels[h]` is not zero. The last level is one word.
+    levels: Vec<Vec<u64>>,
+}
+
+impl Pivots {
+    fn new(cells: usize) -> Pivots {
+        let mut levels = Vec::new();
+        let mut bits = cells.max(1);
+        loop {
+            let words = bits.div_ceil(64);
+            levels.push(vec![0u64; words]);
+            if words == 1 {
+                return Pivots { levels };
+            }
+            bits = words;
+        }
+    }
+
+    #[inline]
+    fn toggle(&mut self, cell: u32) {
+        let mut i = cell as usize;
+        for level in self.levels.iter_mut() {
+            let word = &mut level[i >> 6];
+            let before = *word;
+            *word = before ^ (1u64 << (i & 63));
+            // The level above changes only when the word starts or stops
+            // being zero, and then by the same toggle.
+            if (before == 0) == (*word == 0) {
+                return;
+            }
+            i >>= 6;
+        }
+    }
+
+    #[inline]
+    fn max(&self) -> Option<u32> {
+        let mut i = 0usize;
+        for level in self.levels.iter().rev() {
+            let word = level[i];
+            if word == 0 {
+                return None;
+            }
+            i = (i << 6) | (63 - word.leading_zeros() as usize);
+        }
+        Some(i as u32)
+    }
+}
+
+/// What a transposition reads of the cell at one position of the order: two
+/// neighbouring slots and, most of the time, nothing else.
+#[derive(Clone, Copy, Debug)]
+struct Slot {
+    cell: u32,
+    /// Twice the dimension, plus one if the cell destroys a class.
+    kind: u32,
+    /// A signature that says when a transposition with a neighbour of the
+    /// same dimension needs no repair. For a cell that destroys: of its row
+    /// of `U`, the cell itself left out (the cell after it must be there).
+    /// For a cell that creates: of the column of `R` that ends at it, the
+    /// cell itself left out (the cell before it must be there); 0 without
+    /// such a column.
+    sig: u64,
+}
+
+/// A filtration order of a cell complex with the decomposition `D = R U`
 /// of its boundary matrix over Z/2, kept under transpositions of adjacent
 /// cells ([`Decomposition::transpose`]).
 ///
 /// A cell is named by its index in the complex the decomposition was built
 /// from (its position in the initial order) and keeps that name; its
 /// position in the current order is [`Decomposition::position`]. The
-/// matrices are indexed by cells: column `c` of `R` and of `V` is a list of
-/// cells sorted by name, so a transposition moves no entry.
+/// matrices are indexed by cells: a column of `R` and a row of `U` are
+/// lists of cells sorted by name, so a transposition moves no entry.
 #[derive(Clone, Debug)]
 pub struct Decomposition {
-    dims: Vec<u32>,
     /// Cell -> position in the current order.
     pos: Vec<u32>,
-    /// Position -> cell.
-    cell_at: Vec<u32>,
-    /// The boundary of every cell (sorted by name), CSR.
-    d_offsets: Vec<u32>,
-    d_rows: Vec<u32>,
-    r: Vec<Vec<u32>>,
-    v: Vec<Vec<u32>>,
-    /// The entry of column `c` of `R` latest in the current order; `NONE`
-    /// for a zero column.
+    /// Position -> the cell there, its kind and its signature.
+    slots: Vec<Slot>,
+    /// The entry of column `c` of `R` latest in the order; `NONE` for a
+    /// zero column (the cell creates a class).
     low: Vec<u32>,
     /// The column of `R` whose lowest entry is `c`, or `NONE`.
     killer: Vec<u32>,
+    /// The boundary of every cell (sorted by name), CSR.
+    d_offsets: Vec<u32>,
+    d_rows: Vec<u32>,
+    /// The columns of `R`.
+    r: Vec<Vec<u32>>,
+    /// The rows of `U` of the cells that destroy a class, diagonal entry
+    /// included. The row of a cell that creates a class is the unit row and
+    /// is not stored (empty here): its column of `R` is zero, so `R U` does
+    /// not depend on it.
+    u: Vec<Vec<u32>>,
     scratch: Vec<u32>,
 }
 
 impl Decomposition {
-    /// Reduces the boundary matrix of `cx` in the order given: the column
-    /// algorithm, by decreasing dimension, the column of a cell that a
-    /// reduced column one dimension up has as its lowest entry not reduced
-    /// (it is zero) and its column of `V` set to that reduced column, a
-    /// cycle that ends at the cell.
+    /// Reduces the boundary matrix of `cx` in the order given by the column
+    /// algorithm, every column to the end (a column that becomes zero too:
+    /// the columns added to it are its entries of `U`), with the working
+    /// column a bit set that gives its largest row.
     ///
     /// Refused (`Error::InvalidInput`): a facet that does not precede its
     /// cell or is not one dimension below it, a facet listed twice, a cell
@@ -137,12 +212,16 @@ impl Decomposition {
         let mut d_offsets = Vec::with_capacity(n + 1);
         let mut d_rows: Vec<u32> = Vec::new();
         let mut buf = Vec::new();
-        let mut top = 0u32;
         d_offsets.push(0u32);
         for k in 0..n as u32 {
             let d = cx.dimension(k);
+            if d > u32::MAX / 2 {
+                return Err(Error::TooLarge(format!(
+                    "vineyard: cell {k} has dimension {d}; at most {} is supported",
+                    u32::MAX / 2
+                )));
+            }
             dims.push(d);
-            top = top.max(d);
             if d >= 1 {
                 let facets = cx.facets(k, &mut buf);
                 if facets.is_empty() {
@@ -186,123 +265,101 @@ impl Decomposition {
             d_offsets.push(d_rows.len() as u32);
         }
 
-        let mut by_dim: Vec<Vec<u32>> = vec![Vec::new(); top as usize + 1];
-        if n > 0 {
-            for (k, &d) in dims.iter().enumerate() {
-                by_dim[d as usize].push(k as u32);
-            }
-        }
         let mut r: Vec<Vec<u32>> = vec![Vec::new(); n];
-        let mut v: Vec<Vec<u32>> = vec![Vec::new(); n];
+        let mut u: Vec<Vec<u32>> = vec![Vec::new(); n];
         let mut low = vec![NONE; n];
         let mut killer = vec![NONE; n];
-        let mut heap: BinaryHeap<u32> = BinaryHeap::new();
-        let mut chain: Vec<u32> = Vec::new();
-        for cells in by_dim.iter().skip(1).rev() {
-            for &j in cells {
-                let ju = j as usize;
-                if killer[ju] != NONE {
-                    // Cleared: the column is zero, and V's is a cycle that
-                    // ends at j, the reduced column that has j lowest.
-                    v[ju] = r[killer[ju] as usize].clone();
-                    continue;
-                }
-                heap.clear();
-                heap.extend(&d_rows[d_offsets[ju] as usize..d_offsets[ju + 1] as usize]);
-                chain.clear();
-                chain.push(j);
-                while let Some(p) = pop_pivot(&mut heap) {
-                    let k = killer[p as usize];
-                    if k == NONE {
-                        low[ju] = p;
-                        killer[p as usize] = j;
-                        let col = &mut r[ju];
-                        col.push(p);
-                        while let Some(q) = pop_pivot(&mut heap) {
-                            col.push(q);
-                        }
-                        col.reverse();
-                        break;
+        let mut column = Pivots::new(n);
+        // Cells of different dimensions share no row: one pass in the order,
+        // which also leaves every row of U sorted.
+        for j in 0..n {
+            for &f in &d_rows[d_offsets[j] as usize..d_offsets[j + 1] as usize] {
+                column.toggle(f);
+            }
+            while let Some(p) = column.max() {
+                let k = killer[p as usize];
+                if k == NONE {
+                    low[j] = p;
+                    killer[p as usize] = j as u32;
+                    let col = &mut r[j];
+                    while let Some(q) = column.max() {
+                        col.push(q);
+                        column.toggle(q);
                     }
-                    // Column k has p lowest: adding it cancels p.
-                    let other = &r[k as usize];
-                    heap.extend(&other[..other.len() - 1]);
-                    chain.extend_from_slice(&v[k as usize]);
+                    col.reverse();
+                    u[j].push(j as u32);
+                    break;
                 }
-                chain.sort_unstable();
-                let col = &mut v[ju];
-                let mut i = 0;
-                while i < chain.len() {
-                    let mut e = i + 1;
-                    while e < chain.len() && chain[e] == chain[i] {
-                        e += 1;
-                    }
-                    if (e - i) % 2 == 1 {
-                        col.push(chain[i]);
-                    }
-                    i = e;
+                // Column k ends at p: adding it cancels p, and is the entry
+                // (k, j) of U.
+                for &q in &r[k as usize] {
+                    column.toggle(q);
                 }
+                u[k as usize].push(j as u32);
             }
         }
-        if let Some(vertices) = by_dim.first() {
-            for &j in vertices {
-                let ju = j as usize;
-                v[ju] = if killer[ju] != NONE {
-                    r[killer[ju] as usize].clone()
-                } else {
-                    vec![j]
-                };
-            }
-        }
-        let order: Vec<u32> = (0..n as u32).collect();
-        Ok(Decomposition {
-            dims,
-            pos: order.clone(),
-            cell_at: order,
+
+        let pos: Vec<u32> = (0..n as u32).collect();
+        let slots: Vec<Slot> = (0..n)
+            .map(|c| Slot {
+                cell: c as u32,
+                kind: 2 * dims[c] + u32::from(low[c] != NONE),
+                sig: 0,
+            })
+            .collect();
+        let mut dec = Decomposition {
+            pos,
+            slots,
+            low,
+            killer,
             d_offsets,
             d_rows,
             r,
-            v,
-            low,
-            killer,
+            u,
             scratch: Vec::new(),
-        })
+        };
+        for c in 0..n as u32 {
+            dec.sign(c);
+        }
+        Ok(dec)
     }
 
     /// Number of cells.
     pub fn num_cells(&self) -> u32 {
-        self.dims.len() as u32
+        self.slots.len() as u32
     }
 
     /// Dimension of a cell.
     pub fn dimension(&self, cell: u32) -> u32 {
-        self.dims[cell as usize]
+        self.slots[self.pos[cell as usize] as usize].kind >> 1
     }
 
     /// Position of a cell in the current order.
+    #[inline]
     pub fn position(&self, cell: u32) -> u32 {
         self.pos[cell as usize]
     }
 
     /// The cell at a position of the current order.
+    #[inline]
     pub fn cell_at(&self, position: u32) -> u32 {
-        self.cell_at[position as usize]
+        self.slots[position as usize].cell
     }
 
     /// The current order: the cell at every position.
-    pub fn order(&self) -> &[u32] {
-        &self.cell_at
+    pub fn order(&self) -> Vec<u32> {
+        self.slots.iter().map(|s| s.cell).collect()
     }
 
     /// The role of a cell in the pairing of the current order.
+    #[inline]
     pub fn role(&self, cell: u32) -> Role {
-        let c = cell as usize;
-        if self.low[c] != NONE {
-            Role::Destroyer { birth: self.low[c] }
+        let (low, killer) = (self.low[cell as usize], self.killer[cell as usize]);
+        if low != NONE {
+            Role::Destroyer { birth: low }
         } else {
-            let k = self.killer[c];
             Role::Creator {
-                death: (k != NONE).then_some(k),
+                death: (killer != NONE).then_some(killer),
             }
         }
     }
@@ -313,15 +370,114 @@ impl Decomposition {
         &self.d_rows[self.d_offsets[c] as usize..self.d_offsets[c + 1] as usize]
     }
 
-    /// Column `cell` of `R`, sorted by name (not by position).
+    /// Column `cell` of `R`, sorted by name (not by position): empty for a
+    /// cell that creates a class.
     pub fn r_column(&self, cell: u32) -> &[u32] {
         &self.r[cell as usize]
     }
 
-    /// Column `cell` of `V`, sorted by name; it holds `cell` itself, and
-    /// every other entry is of the same dimension and earlier in the order.
-    pub fn v_column(&self, cell: u32) -> &[u32] {
-        &self.v[cell as usize]
+    /// Row `cell` of `U`, sorted by name, for a cell that destroys a class:
+    /// it holds `cell` itself, and every other entry is of the same
+    /// dimension and later in the order. Empty for a cell that creates a
+    /// class, whose row is the unit row.
+    pub fn u_row(&self, cell: u32) -> &[u32] {
+        &self.u[cell as usize]
+    }
+
+    /// Checks the whole state against the definitions, for tests (time
+    /// proportional to the matrices): the order and the positions agree and
+    /// every facet precedes its cell; `U` is upper triangular with a unit
+    /// diagonal within one dimension; `D = R U`; `R` is reduced, and every
+    /// lowest entry, kind and signature the decomposition keeps is the one
+    /// its matrices give.
+    pub fn validate(&self) -> Result<(), String> {
+        let n = self.num_cells();
+        let mut ends_at = vec![NONE; n as usize];
+        // Column j of R U: the columns of R of the rows of U that have j.
+        let mut product: Vec<Vec<u32>> = vec![Vec::new(); n as usize];
+        for p in 0..n {
+            let s = self.slots[p as usize];
+            let c = s.cell;
+            if self.pos[c as usize] != p {
+                return Err(format!(
+                    "position {p} holds cell {c}, whose position is {}",
+                    self.pos[c as usize]
+                ));
+            }
+            if let Some(&f) = self.boundary(c).iter().find(|&&f| self.position(f) >= p) {
+                return Err(format!("facet {f} does not precede cell {c}"));
+            }
+            let (r, u) = (self.r_column(c), self.u_row(c));
+            if !r.windows(2).all(|w| w[0] < w[1]) || !u.windows(2).all(|w| w[0] < w[1]) {
+                return Err(format!("a column or a row of cell {c} is not sorted"));
+            }
+            if r.is_empty() != u.is_empty() {
+                return Err(format!(
+                    "cell {c}: a row of U is stored exactly for a nonzero column of R"
+                ));
+            }
+            if s.kind & 1 != u32::from(!r.is_empty()) {
+                return Err(format!("cell {c}: stale kind {}", s.kind));
+            }
+            if !u.is_empty() && !u.contains(&c) {
+                return Err(format!("row {c} of U lacks its diagonal entry"));
+            }
+            if let Some(&x) = u
+                .iter()
+                .find(|&&x| self.dimension(x) != s.kind >> 1 || self.position(x) < p)
+            {
+                return Err(format!("U is not upper triangular: row {c} has column {x}"));
+            }
+            for &j in u {
+                product[j as usize].extend_from_slice(r);
+            }
+            let low = r
+                .iter()
+                .copied()
+                .max_by_key(|&x| self.position(x))
+                .unwrap_or(NONE);
+            let recorded = self.low[c as usize];
+            if low != recorded {
+                return Err(format!(
+                    "column {c} of R ends at {low}, recorded {recorded}"
+                ));
+            }
+            if low != NONE {
+                if ends_at[low as usize] != NONE {
+                    return Err(format!(
+                        "R is not reduced: columns {} and {c} end at {low}",
+                        ends_at[low as usize]
+                    ));
+                }
+                ends_at[low as usize] = c;
+            }
+        }
+        for p in 0..n {
+            let s = self.slots[p as usize];
+            let c = s.cell;
+            let column = &mut product[c as usize];
+            column.sort_unstable();
+            let mut sum = Vec::new();
+            for group in column.chunk_by(|a, b| a == b) {
+                if group.len() % 2 == 1 {
+                    sum.push(group[0]);
+                }
+            }
+            if sum != self.boundary(c) {
+                return Err(format!("D != R U at column {c}"));
+            }
+            let killer = self.killer[c as usize];
+            if killer != ends_at[c as usize] {
+                return Err(format!(
+                    "cell {c}: the column ending there is {}, recorded {killer}",
+                    ends_at[c as usize]
+                ));
+            }
+            if s.sig != self.signature_of(c) {
+                return Err(format!("stale signature of cell {c}"));
+            }
+        }
+        Ok(())
     }
 
     /// Transposes the cells at positions `i` and `i + 1` and repairs the
@@ -329,33 +485,54 @@ impl Decomposition {
     /// cell at `i` is a facet of the cell at `i + 1` (the result would not
     /// be a filtration order).
     pub fn transpose(&mut self, i: u32) -> Result<Transposition, Error> {
-        let n = self.cell_at.len();
+        let n = self.slots.len();
         if i as usize + 1 >= n {
             return Err(invalid(format!(
                 "no transposition at position {i} of {n} cells"
             )));
         }
-        let (a, b) = (self.cell_at[i as usize], self.cell_at[i as usize + 1]);
-        if self.dims[b as usize] == self.dims[a as usize] + 1 && has(self.boundary(b), a) {
+        let (a, b) = (self.slots[i as usize], self.slots[i as usize + 1]);
+        if b.kind >> 1 == (a.kind >> 1) + 1 && has(self.boundary(b.cell), a.cell) {
             return Err(invalid(format!(
-                "the cell at position {i} (cell {a}) is a facet of the cell after it (cell {b}); they cannot be transposed"
+                "the cell at position {i} (cell {}) is a facet of the cell after it (cell {}); they cannot be transposed",
+                a.cell, b.cell
             )));
         }
         Ok(self.transpose_valid(i))
     }
 
-    /// `column[dst] += column[src]` in `R` and in `V`.
+    /// The signature a cell's slot must hold (see `Slot::sig`).
+    #[inline]
+    fn signature_of(&self, cell: u32) -> u64 {
+        let c = cell as usize;
+        if self.low[c] != NONE {
+            signature(&self.u[c], cell)
+        } else if self.killer[c] != NONE {
+            signature(&self.r[self.killer[c] as usize], cell)
+        } else {
+            0
+        }
+    }
+
+    /// Recomputes the signature of a cell.
+    #[inline]
+    fn sign(&mut self, cell: u32) {
+        let sig = self.signature_of(cell);
+        let p = self.pos[cell as usize] as usize;
+        self.slots[p].sig = sig;
+    }
+
+    /// Column `dst` of `R` takes column `src`, which in `U` is: row `src`
+    /// takes row `dst` (both cells destroy).
     #[inline]
     fn add(&mut self, src: u32, dst: u32) {
         let (s, d) = (src as usize, dst as usize);
-        for m in [&mut self.r, &mut self.v] {
-            if m[s].is_empty() {
-                continue;
-            }
-            self.scratch.clear();
-            symmetric_difference(&m[s], &m[d], &mut self.scratch);
-            std::mem::swap(&mut m[d], &mut self.scratch);
-        }
+        let len = symmetric_difference(&self.r[s], &self.r[d], &mut self.scratch);
+        self.r[d].clear();
+        self.r[d].extend_from_slice(&self.scratch[..len]);
+        let len = symmetric_difference(&self.u[s], &self.u[d], &mut self.scratch);
+        self.u[s].clear();
+        self.u[s].extend_from_slice(&self.scratch[..len]);
     }
 
     /// [`Decomposition::transpose`] without its two checks, for a
@@ -366,105 +543,134 @@ impl Decomposition {
     #[inline]
     pub fn transpose_valid(&mut self, i: u32) -> Transposition {
         let i = i as usize;
-        let (a, b) = (self.cell_at[i], self.cell_at[i + 1]);
-        let (au, bu) = (a as usize, b as usize);
-        self.cell_at[i] = b;
-        self.cell_at[i + 1] = a;
-        self.pos[au] = i as u32 + 1;
-        self.pos[bu] = i as u32;
-        if self.dims[au] != self.dims[bu] {
+        let (sa, sb) = (self.slots[i], self.slots[i + 1]);
+        self.slots[i] = sb;
+        self.slots[i + 1] = sa;
+        self.pos[sa.cell as usize] = i as u32 + 1;
+        self.pos[sb.cell as usize] = i as u32;
+        // Cells of different dimensions share no row or column. For two of
+        // one dimension, a (first) and b, the exchange alone leaves a
+        // decomposition unless
+        //  * a destroys and U[a, b] = 1 (cases 2.1 and 3.1), or
+        //  * both create and the column of R that ends at b has a, which
+        //    is then its lowest entry (case 1.1).
+        // If a creates, its row of U is the unit row: U[a, b] = 0 (the
+        // paper sets it to 0 in cases 1 and 4); and a column that ends at a
+        // has no entry at b. Either condition fails when the signature
+        // lacks the other cell's bit.
+        let same = (sa.kind ^ sb.kind) < 2;
+        let in_row = (sa.sig >> shift(sb.cell)) & u64::from(sa.kind);
+        let in_column = (sb.sig >> shift(sa.cell)) & u64::from(!(sa.kind | sb.kind));
+        if !same | ((in_row | in_column) & 1 == 0) {
             return Transposition::Unchanged;
         }
-        // V[i, i + 1] = 1: after the exchange V would not be upper
-        // triangular unless column a is first added to column b.
-        let linked = self.v[bu].len() > 1 && has(&self.v[bu], a);
+        self.repair(sa.cell, sb.cell)
+    }
+
+    /// The repair for two cells of one dimension, `a` now after `b`, whose
+    /// signatures allow one of the two conditions of
+    /// [`Decomposition::transpose_valid`].
+    fn repair(&mut self, a: u32, b: u32) -> Transposition {
+        let (au, bu) = (a as usize, b as usize);
         let (low_a, low_b) = (self.low[au], self.low[bu]);
         if low_a == NONE {
-            // a creates a class: its column of R is zero, so the addition
-            // changes V only.
-            if linked {
-                let (s, d) = (au, bu);
-                self.scratch.clear();
-                symmetric_difference(&self.v[s], &self.v[d], &mut self.scratch);
-                std::mem::swap(&mut self.v[d], &mut self.scratch);
-            }
-            if low_b != NONE {
-                // Case 4: b destroys. The rows of a and b are exchanged; b's
-                // is the lowest of no column and a's stays the lowest of its
-                // column, which has no entry in b's.
-                return Transposition::Unchanged;
-            }
-            // Case 1: both create. The column that has b lowest may have a,
-            // which is now below b.
+            // Case 1: both create (were b destroying, the signature tested
+            // was not b's).
             let l = self.killer[bu];
             if l == NONE || !has(&self.r[l as usize], a) {
                 return Transposition::Unchanged;
             }
+            // Column l ends at a now.
             let k = self.killer[au];
             if k == NONE {
-                // a was essential: column l now ends at a, and b is
-                // essential.
+                // a was essential: l destroys its class, and b is essential.
                 self.low[l as usize] = a;
                 self.killer[au] = l;
                 self.killer[bu] = NONE;
+                self.sign(a);
+                self.sign(b);
                 return Transposition::Switched;
             }
-            // Columns k and l both end at a now: the later takes the other.
+            // Case 1.1: columns k and l both end at a: the later takes the
+            // other.
             if self.pos[k as usize] < self.pos[l as usize] {
                 // Case 1.1.1: column l loses a and ends at b again.
                 self.add(k, l);
+                self.sign(k);
+                self.sign(b);
                 return Transposition::Unchanged;
             }
             // Case 1.1.2: column k loses a and ends at b; l ends at a.
             self.add(l, k);
-            self.low[k as usize] = b;
             self.low[l as usize] = a;
+            self.low[k as usize] = b;
             self.killer[au] = l;
             self.killer[bu] = k;
+            self.sign(l);
+            self.sign(a);
+            self.sign(b);
             return Transposition::Switched;
         }
-        // a destroys (cases 2 and 3). Without the link the two columns
-        // exchange positions and nothing else changes: the row of a is the
-        // lowest of no column.
-        if !linked {
+        // a destroys. U[a, b] = 1 would put an entry below the diagonal
+        // after the exchange: row b is first added to row a, which in R
+        // adds column a to column b.
+        if !has(&self.u[au], b) {
             return Transposition::Unchanged;
         }
-        if low_b != NONE && self.pos[low_a as usize] < self.pos[low_b as usize] {
-            // Case 2.1.1: column b takes column a and still ends lower.
-            self.add(a, b);
-            return Transposition::Unchanged;
-        }
-        // Cases 2.1.2 and 3.1. Column b takes column a, the two exchange
-        // positions, and the sum, now first, ends where column a does (b's
-        // own column ends higher, or is zero), so it is added to column a,
-        // which leaves there what column b was. In all: the two columns
-        // exchange their contents and b's then takes a's, in R and in V.
-        self.scratch.clear();
-        symmetric_difference(&self.v[au], &self.v[bu], &mut self.scratch);
-        self.v.swap(au, bu);
-        std::mem::swap(&mut self.v[bu], &mut self.scratch);
-        self.r.swap(au, bu);
-        self.low[bu] = low_a;
-        self.low[au] = low_b;
-        self.killer[low_a as usize] = b;
-        if low_b != NONE {
-            // Case 2.1.2.
-            self.scratch.clear();
-            symmetric_difference(&self.r[au], &self.r[bu], &mut self.scratch);
-            std::mem::swap(&mut self.r[bu], &mut self.scratch);
-            self.killer[low_b as usize] = a;
-        } else {
-            // Case 3.1: b created a class and now destroys the one a
-            // destroyed; a creates. The column that had b lowest has a (or
-            // b's column of V, a cycle, plus that column would be a cycle
-            // ending at a, which creates none), and a is now below b.
+        if low_b == NONE {
+            // Case 3.1: b creates. Its unit row leaves row a with only the
+            // entry (a, b) gone, and column b of R becomes a copy of column
+            // a; after the exchange the two columns end at the same row and
+            // the first (b's) is added to the second (a's), which becomes
+            // zero, and row a to row b, which becomes what row a was. In
+            // all: column a of R and row a of U become b's. b destroys what
+            // a destroyed; a creates, and the column that ended at b, which
+            // has a, ends at a.
+            self.r.swap(au, bu);
+            self.u.swap(au, bu);
+            self.low[bu] = low_a;
+            self.low[au] = NONE;
+            self.killer[low_a as usize] = b;
             let l = self.killer[bu];
             if l != NONE {
                 self.low[l as usize] = a;
                 self.killer[au] = l;
                 self.killer[bu] = NONE;
             }
+            let (pa, pb) = (self.pos[au] as usize, self.pos[bu] as usize);
+            self.slots[pa].kind &= !1;
+            self.slots[pb].kind |= 1;
+            self.sign(a);
+            self.sign(b);
+            return Transposition::Switched;
         }
+        if self.pos[low_a as usize] < self.pos[low_b as usize] {
+            // Case 2.1.1: column b takes column a and still ends lower.
+            self.add(a, b);
+            self.sign(a);
+            self.sign(low_b);
+            return Transposition::Unchanged;
+        }
+        // Case 2.1.2: column b takes column a and now ends where column a
+        // does; after the exchange it is the first of the two and is added
+        // to the second, a's, which leaves there what column b was. In all:
+        // the two columns of R exchange their contents and b's then takes
+        // a's; the two rows of U exchange theirs and a's then takes b's.
+        let len = symmetric_difference(&self.r[au], &self.r[bu], &mut self.scratch);
+        self.r.swap(au, bu);
+        self.r[bu].clear();
+        self.r[bu].extend_from_slice(&self.scratch[..len]);
+        let len = symmetric_difference(&self.u[au], &self.u[bu], &mut self.scratch);
+        self.u.swap(au, bu);
+        self.u[au].clear();
+        self.u[au].extend_from_slice(&self.scratch[..len]);
+        self.low[bu] = low_a;
+        self.low[au] = low_b;
+        self.killer[low_a as usize] = b;
+        self.killer[low_b as usize] = a;
+        self.sign(a);
+        self.sign(b);
+        self.sign(low_a);
         Transposition::Switched
     }
 }

@@ -13,31 +13,30 @@
 //!
 //! `D` is the boundary matrix of the complex in a filtration order (every
 //! facet before its cell), over Z/2. The column algorithm reduces it to
-//! `R = D V` with `V` upper triangular and invertible, `R` reduced (no two
-//! nonzero columns end at the same row); the paper writes `D = R U` with
-//! `U` the inverse of `V`. The cell of a zero column creates a class, the
-//! cell of a nonzero column destroys the class created by the cell of the
-//! column's lowest entry, and that pairing depends on the order only
-//! (the paper's Pairing Uniqueness Lemma).
+//! `R = D V` with `V` upper triangular and invertible and `R` reduced (no
+//! two nonzero columns end at the same row); with `U` the inverse of `V`
+//! that is `D = R U`, the paper's RU-decomposition. The cell of a zero
+//! column of `R` creates a class, the cell of a nonzero column destroys the
+//! class created by the cell of the column's lowest entry, and that pairing
+//! depends on the order only (the paper's Pairing Uniqueness Lemma).
 //!
-//! [`Decomposition`] holds `R` and `V` by columns. `U` is never formed: the
-//! paper's test `U[i, i + 1] = 1` is `V[i, i + 1] = 1` (the product of two
-//! unit upper triangular matrices over Z/2 has the sum of their entries
-//! next to the diagonal there), the row operation "add row `i + 1` of `U`
-//! to row `i`" is the column operation "add column `i` of `V` to column
-//! `i + 1`", and every column operation on `R` is the same one on `V`.
+//! [`Decomposition`] holds `R` by columns and `U` by rows, as the paper
+//! does. A column operation on `R`, "add column `k` to column `l`", is in
+//! `U` the row operation "add row `l` to row `k`". The row of `U` of a cell
+//! that creates a class multiplies a zero column of `R`, so `R U` does not
+//! depend on it: it is kept equal to the unit row and is not stored (this
+//! is the paper's "we may set `U[i, i + 1] = 0`" of its cases 1 and 4,
+//! taken once and for all).
 //!
 //! # A transposition
 //!
 //! Exchanging the cells at positions `i` and `i + 1` (never a facet and its
 //! cell) exchanges rows and columns `i` and `i + 1` of `D`. Cells of
-//! different dimensions share no row or column of `R` or `V`, so nothing
+//! different dimensions share no row or column of `R` or `U`, so nothing
 //! else changes. For cells `a` (at `i`) and `b` (at `i + 1`) of one
 //! dimension, the paper's cases, as [`Decomposition::transpose`] handles
-//! them (column `c` means the column of cell `c`):
+//! them (column `c`, row `c`: those of cell `c`):
 //!
-//! * If `V[a, b] = 1`, column `a` is first added to column `b` (in `V`,
-//!   and in `R`, where it changes something only when `a` destroys).
 //! * Case 1, `a` and `b` both create: if a column `l` ends at `b` and has
 //!   `a`, it ends at `a` after the exchange. With a column `k` ending at
 //!   `a` too, the later of `k` and `l` takes the other: 1.1.1 (`k` before
@@ -45,25 +44,37 @@
 //!   exchange their destroyers. With no column `k` (`a` essential, a case
 //!   the paper's list leaves to "there are no columns k and l" although
 //!   the pairing changes), `l` now destroys `a`'s class and `b` is
-//!   essential.
-//! * Case 2, both destroy, with `V[a, b] = 1`: after the addition and the
-//!   exchange, 2.1.1 (column `a` ends above column `b`) `R` is reduced;
-//!   2.1.2 (it ends below) the two columns end at the same row and the
-//!   first is added to the second: `a` and `b` exchange the classes they
-//!   destroy.
-//! * Case 3, `a` destroys and `b` creates, with `V[a, b] = 1` (3.1): the
+//!   essential. Otherwise (case 1.2) the exchange alone.
+//! * Case 2, both destroy. If `U[a, b] = 1`, row `b` is added to row `a`
+//!   (column `a` to column `b` in `R`) so that `U` stays upper triangular
+//!   after the exchange: 2.1.1 (column `a` ends above column `b`) `R` is
+//!   reduced; 2.1.2 (it ends below) the two columns end at the same row
+//!   after the exchange and the first is added to the second: `a` and `b`
+//!   exchange the classes they destroy. If `U[a, b] = 0` (2.2) the
+//!   exchange alone.
+//! * Case 3, `a` destroys and `b` creates. If `U[a, b] = 1` (3.1) the
 //!   addition copies column `a` into the zero column `b`, and after the
-//!   exchange the first is added to the second, which becomes zero: `b`
-//!   destroys what `a` destroyed, `a` creates what `b` created.
-//! * Case 4, `a` creates and `b` destroys, and the sub-cases 2.2 and 3.2
-//!   (`V[a, b] = 0`): the exchange alone.
+//!   exchange the first is added to the second, which becomes zero: in all
+//!   column `a` and row `a` become `b`'s; `b` destroys what `a` destroyed
+//!   and `a` creates what `b` created. If `U[a, b] = 0` (3.2) the exchange
+//!   alone.
+//! * Case 4, `a` creates and `b` destroys: the exchange alone.
 //!
-//! Each case is at most two column additions in `R` and two in `V`: linear
-//! time. A column is a list of cells sorted by the cells' fixed names, not
-//! by position (the paper's Figure 5 keeps its lists sorted by the original
-//! row indices for the same reason), so the exchange itself moves nothing,
-//! and the lowest entry of every column is kept up to date from the case
-//! analysis, without scanning a column.
+//! Each case is at most one column addition in `R` and one row addition in
+//! `U` after the paper's two are merged where one undoes part of the other
+//! (2.1.2, 3.1): linear time. A column or a row is a list of cells sorted
+//! by the cells' fixed names, not by position (the paper's Figure 5 keeps
+//! its lists sorted by the original row indices for the same reason), so
+//! the exchange itself moves nothing, and the lowest entry of every column
+//! is kept up to date from the case analysis, without scanning a column.
+//!
+//! Most transpositions need no repair. To see that without reading a
+//! column or a row, each position keeps a 64-bit signature next to its
+//! cell: of row `a` of `U` for a cell that destroys, of the column of `R`
+//! that ends at it for a cell that creates. The two conditions under which
+//! something must be repaired (`U[a, b] = 1`; or both create and the
+//! column ending at `b` has `a`) fail whenever the other cell's bit is not
+//! in the signature, and only otherwise is the list itself searched.
 //!
 //! # The homotopy
 //!
@@ -79,7 +90,7 @@
 //! frame are exactly the inversions between the order at its start and the
 //! stable sort of that order by the next frame's values, each made once,
 //! in the order of the times at which the two lines cross (a kinetic sort:
-//! a priority queue of the crossings of adjacent cells). Crossing times
+//! a monotone priority queue of the crossings of adjacent cells). Crossing times
 //! are computed in double precision; crossings at times equal to within
 //! rounding may be taken in either order, and which pairs are transposed
 //! does not depend on rounding.
@@ -96,7 +107,7 @@
 
 mod decomposition;
 
-use std::cmp::Ordering;
+use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
 
 pub use decomposition::{Decomposition, Role, Transposition};
@@ -153,33 +164,70 @@ impl Vineyard {
     }
 }
 
-/// A crossing of two adjacent cells, `a` before `b`, at time `t` of the
-/// frame. Ordered so that a max-heap pops the earliest.
-#[derive(Clone, Copy, Debug)]
-struct Crossing {
-    t: f64,
-    a: u32,
-    b: u32,
+/// The crossings of adjacent cells still to come in one frame, earliest
+/// first: a calendar queue. A crossing of `a` (before `b`) at time `t` in
+/// `[0, 1]` is the key `(bits of t, a, b)`, and the keys come out in
+/// increasing order. The frame is cut into equal spans of time; a crossing
+/// waits in the list of its span, and only the crossings of the span being
+/// played are in a heap. A crossing computed earlier than the span being
+/// played (two times equal to within rounding) joins that heap and comes
+/// out next.
+/// Spans of a frame per cell of the complex (see [`Crossings`]).
+const SPANS_PER_CELL: usize = 2;
+
+struct Crossings {
+    spans: Vec<Vec<Reverse<u128>>>,
+    /// The span being played; its crossings and any earlier one are in `due`.
+    playing: usize,
+    due: BinaryHeap<Reverse<u128>>,
 }
 
-impl PartialEq for Crossing {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other) == Ordering::Equal
+impl Crossings {
+    fn new(cells: usize) -> Crossings {
+        let spans = (SPANS_PER_CELL * cells).clamp(1, 1 << 20);
+        Crossings {
+            spans: vec![Vec::new(); spans],
+            playing: 0,
+            due: BinaryHeap::new(),
+        }
     }
-}
-impl Eq for Crossing {}
-impl PartialOrd for Crossing {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+
+    /// Back to time 0 (every list is empty once a frame has been played).
+    fn rewind(&mut self) {
+        debug_assert!(self.due.is_empty() && self.spans.iter().all(Vec::is_empty));
+        self.playing = 0;
     }
-}
-impl Ord for Crossing {
-    fn cmp(&self, other: &Self) -> Ordering {
-        other
-            .t
-            .total_cmp(&self.t)
-            .then(other.a.cmp(&self.a))
-            .then(other.b.cmp(&self.b))
+
+    #[inline]
+    fn push(&mut self, t: f64, a: u32, b: u32) {
+        // `t + 0.0` is +0 for -0, so the bits of `t` are ordered as `t`.
+        let key = (u128::from((t + 0.0).to_bits()) << 64) | (u128::from(a) << 32) | u128::from(b);
+        let last = self.spans.len() - 1;
+        let span = ((t * self.spans.len() as f64) as usize).min(last);
+        if span <= self.playing {
+            self.due.push(Reverse(key));
+        } else {
+            self.spans[span].push(Reverse(key));
+        }
+    }
+
+    /// The earliest crossing left: its time and its two cells.
+    #[inline]
+    fn pop(&mut self) -> Option<(f64, u32, u32)> {
+        loop {
+            if let Some(Reverse(key)) = self.due.pop() {
+                return Some((
+                    f64::from_bits((key >> 64) as u64),
+                    (key >> 32) as u32,
+                    key as u32,
+                ));
+            }
+            let next = self.spans[self.playing + 1..]
+                .iter()
+                .position(|s| !s.is_empty())?;
+            self.playing += 1 + next;
+            self.due.extend(self.spans[self.playing].drain(..));
+        }
     }
 }
 
@@ -348,39 +396,39 @@ where
     frame_knots(&dec, &vine, &cur, 0.0, &mut knots);
 
     let (mut transpositions, mut switches) = (0u64, 0u64);
-    let mut target: Vec<u32> = Vec::new();
-    let mut rank = vec![0u32; n];
-    let mut queue: BinaryHeap<Crossing> = BinaryHeap::new();
+    // Every cell's value at the start and at the end of the frame.
+    let mut lines: Vec<[f64; 2]> = vec![[0.0; 2]; n];
+    let mut queue = Crossings::new(n);
     for (m, next) in frames.iter().enumerate() {
-        // The order at the end of the frame: the stable sort by its values.
-        target.clear();
-        target.extend_from_slice(dec.order());
-        target.sort_by(|&x, &y| {
-            next[x as usize]
-                .partial_cmp(&next[y as usize])
-                .unwrap_or(Ordering::Equal)
-        });
-        for (k, &c) in target.iter().enumerate() {
-            rank[c as usize] = k as u32;
+        for (c, line) in lines.iter_mut().enumerate() {
+            *line = [cur[c], next[c]];
         }
-        queue.clear();
-        let schedule = |dec: &Decomposition,
-                        cur: &[f64],
-                        rank: &[u32],
-                        queue: &mut BinaryHeap<Crossing>,
-                        i: usize| {
-            let (a, b) = (dec.cell_at(i as u32), dec.cell_at(i as u32 + 1));
-            let (au, bu) = (a as usize, b as usize);
-            if rank[au] > rank[bu] {
-                let t = crossing_time(cur[au], next[au], cur[bu], next[bu]);
-                queue.push(Crossing { t, a, b });
+        // The order at the end of the frame is the stable sort of the
+        // current one by the frame's values: two cells are to be
+        // transposed exactly when the earlier ends strictly above the
+        // later.
+        #[cfg(debug_assertions)]
+        let target = {
+            let mut t = dec.order();
+            t.sort_by(|&x, &y| {
+                next[x as usize]
+                    .partial_cmp(&next[y as usize])
+                    .unwrap_or(Ordering::Equal)
+            });
+            t
+        };
+        queue.rewind();
+        let schedule = |lines: &[[f64; 2]], queue: &mut Crossings, a: u32, b: u32| {
+            let (la, lb) = (lines[a as usize], lines[b as usize]);
+            if la[1] > lb[1] {
+                queue.push(crossing_time(la[0], la[1], lb[0], lb[1]), a, b);
             }
         };
-        for i in 0..n.saturating_sub(1) {
-            schedule(&dec, &cur, &rank, &mut queue, i);
+        for i in 1..n as u32 {
+            schedule(&lines, &mut queue, dec.cell_at(i - 1), dec.cell_at(i));
         }
         let mut now = 0.0f64;
-        while let Some(Crossing { t, a, b }) = queue.pop() {
+        while let Some((t, a, b)) = queue.pop() {
             let i = dec.position(a);
             if dec.position(b) != i.wrapping_add(1) {
                 // No longer adjacent; queued again if they meet again.
@@ -394,7 +442,7 @@ where
                 vine.swap(a as usize, b as usize);
                 for x in [a, b] {
                     let (birth_cell, death_cell) = class_of(&dec, x);
-                    let at = |c: u32| lerp(cur[c as usize], next[c as usize], now);
+                    let at = |c: u32| lerp(lines[c as usize][0], lines[c as usize][1], now);
                     knots.push(Knot {
                         vine: vine[x as usize],
                         birth_cell,
@@ -410,15 +458,16 @@ where
                 }
             }
             observe(&dec, i, m as f64 + now, outcome);
-            let i = i as usize;
+            // b is now at i and a at i + 1: their new neighbours.
             if i > 0 {
-                schedule(&dec, &cur, &rank, &mut queue, i - 1);
+                schedule(&lines, &mut queue, dec.cell_at(i - 1), b);
             }
-            if i + 2 < n {
-                schedule(&dec, &cur, &rank, &mut queue, i + 1);
+            if (i as usize) + 2 < n {
+                schedule(&lines, &mut queue, a, dec.cell_at(i + 2));
             }
         }
-        debug_assert_eq!(dec.order(), &target[..]);
+        #[cfg(debug_assertions)]
+        debug_assert_eq!(dec.order(), target);
         cur.copy_from_slice(next);
         frame_knots(&dec, &vine, &cur, (m + 1) as f64, &mut knots);
     }

@@ -5,8 +5,9 @@
 //!   native gen-rips  <out_dir> <points> <dim> <threshold> <max_dim> <move> <seed>
 //!   native gen-grid  <out_dir> <side> <move> <seed>
 //!   native gen-random <out_dir> <points> <dim> <threshold> <max_dim> <swaps> <seed>
+//!   native gen-strict <out_dir> <points> <dim> <threshold> <max_dim> <mix> <seed>
 //!   native run       <complex.txt> <swaps.bin> <pairs_out.txt> [reps]
-//!   native homotopy  <complex.txt> <f0.bin> <f1.bin> [reps]
+//!   native homotopy  <complex.txt> <f0.bin> <f1.bin> <pairs_out.txt> [reps]
 //!   native scratch   <complex.txt> <swaps.bin> [samples] [reps]
 use std::fmt::Write as _;
 use std::time::Instant;
@@ -14,6 +15,25 @@ use std::time::Instant;
 use tda_core::complex::{Complex, Monotonicity};
 use tda_core::persistence::{persistence_diagram_auto, FlatComplex};
 use tda_core::vineyard::{vineyard_with, Decomposition, Role, Transposition};
+
+/// Retired instructions and CPU cycles of this process so far (Darwin
+/// `rusage_info_v4`); zeros elsewhere.
+#[cfg(target_os = "macos")]
+fn counters() -> (u64, u64) {
+    unsafe extern "C" {
+        fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut std::ffi::c_void) -> i32;
+    }
+    let mut info = [0u64; 38];
+    let status = unsafe { proc_pid_rusage(std::process::id() as i32, 4, info.as_mut_ptr().cast()) };
+    if status != 0 {
+        return (0, 0);
+    }
+    (info[31], info[32])
+}
+#[cfg(not(target_os = "macos"))]
+fn counters() -> (u64, u64) {
+    (0, 0)
+}
 
 struct Rng(u64);
 impl Rng {
@@ -224,6 +244,38 @@ fn main() {
                 println!("{{\"dir\":\"{out}\",\"n\":{},\"swaps\":{},\"switches\":{switches}}}", cells.len(), swaps.len());
             }
         }
+        "gen-strict" => {
+            // Two strict filtration functions on one Rips complex (every
+            // value distinct, every face strictly below its cofaces): g0
+            // and (1 - mix) g0 + mix g1, each of g0, g1 the largest value
+            // of a simplex's facets plus a positive random step.
+            let (n, dim, threshold, max_dim, mix) = (num(3) as usize, num(4) as usize, num(5), num(6) as usize, num(7));
+            let mut rng = Rng(num(8) as u64);
+            let points: Vec<f64> = (0..n * dim).map(|_| rng.f64()).collect();
+            let (vertices, offsets) = rips_simplices(&points, dim, threshold, max_dim);
+            // Valued 0 everywhere, the simplices come by dimension.
+            let cells = Cells::ordered(&vertices, &offsets, &vec![0.0; offsets.len() - 1]);
+            let mut strict = |c: &Cells| -> Vec<f64> {
+                let mut g = vec![0.0f64; c.len()];
+                for k in 0..c.len() {
+                    let (a, b) = (c.offsets[k] as usize, c.offsets[k + 1] as usize);
+                    let below = c.facets[a..b].iter().map(|&f| g[f as usize]).fold(0.0, f64::max);
+                    g[k] = below + 0.01 + rng.f64();
+                }
+                g
+            };
+            let (g0, g1) = (strict(&cells), strict(&cells));
+            let by_row: std::collections::HashMap<Vec<i32>, usize> =
+                (0..cells.len()).map(|k| (cells.row(k).to_vec(), k)).collect();
+            emit(arg(2), &cells.vertices, &cells.starts, &g0, &|c| {
+                (0..c.len())
+                    .map(|k| {
+                        let i = by_row[c.row(k)];
+                        (1.0 - mix) * g0[i] + mix * g1[i]
+                    })
+                    .collect()
+            });
+        }
         "gen-grid" => {
             // The lower-star filtration of a function on the vertices of a
             // triangulated side x side grid; the function moves by `move`.
@@ -268,44 +320,70 @@ fn main() {
             let reps = args.get(5).map_or(1, |r| r.parse::<usize>().unwrap());
             let view = cells.view();
             let (mut init, mut update, mut switches, mut text) = (Vec::new(), Vec::new(), 0u64, String::new());
+            let (mut instructions, mut cycles) = (Vec::new(), Vec::new());
             for _ in 0..reps {
                 let t0 = Instant::now();
                 let mut dec = Decomposition::new(&view).unwrap();
                 init.push(t0.elapsed().as_nanos());
                 switches = 0;
+                let c0 = counters();
                 let t1 = Instant::now();
                 for &i in &swaps {
                     switches += u64::from(dec.transpose_valid(i) == Transposition::Switched);
                 }
                 update.push(t1.elapsed().as_nanos());
+                let c1 = counters();
+                instructions.push(u128::from(c1.0 - c0.0));
+                cycles.push(u128::from(c1.1 - c0.1));
                 text = pairs_text(&dec);
             }
             std::fs::write(arg(4), text).unwrap();
             println!(
-                "{{\"impl\":\"tda-core\",\"n\":{},\"swaps\":{},\"init_ns\":{},\"update_ns\":{},\"switches\":{switches}}}",
+                "{{\"impl\":\"tda-core\",\"n\":{},\"swaps\":{},\"init_ns\":{},\"update_ns\":{},\"switches\":{switches},\"update_instructions\":{},\"update_cycles\":{}}}",
                 cells.len(),
                 swaps.len(),
                 json_list(&init),
-                json_list(&update)
+                json_list(&update),
+                json_list(&instructions),
+                json_list(&cycles)
             );
         }
         "homotopy" => {
             // The whole driver: decomposition, kinetic sort, vines.
             let cells = Cells::read(arg(2));
             let (f0, f1) = (read_f64(arg(3)), read_f64(arg(4)));
-            let reps = args.get(5).map_or(1, |r| r.parse::<usize>().unwrap());
+            let reps = args.get(6).map_or(1, |r| r.parse::<usize>().unwrap());
             let view = FlatComplex::simplicial(&cells.dims, &f0, &cells.offsets, &cells.facets).unwrap();
-            let (mut total, mut swaps, mut switches) = (Vec::new(), 0, 0);
+            let (mut total, mut swaps, mut switches, mut vines) = (Vec::new(), 0, 0, 0);
+            let (mut instructions, mut cycles) = (Vec::new(), Vec::new());
             for _ in 0..reps {
+                let c0 = counters();
                 let t0 = Instant::now();
-                let vines = tda_core::vineyard::vineyard(&view, &[&f1], 0.0).unwrap();
+                let out = tda_core::vineyard::vineyard(&view, &[&f1], 0.0).unwrap();
                 total.push(t0.elapsed().as_nanos());
-                (swaps, switches) = (vines.transpositions, vines.switches);
+                let c1 = counters();
+                instructions.push(u128::from(c1.0 - c0.0));
+                cycles.push(u128::from(c1.1 - c0.1));
+                (swaps, switches, vines) = (out.transpositions, out.switches, out.len());
             }
+            // The final pairing, from the last knot of every vine (not timed).
+            let all = tda_core::vineyard::vineyard(&view, &[&f1], -1.0).unwrap();
+            let mut pairs: Vec<(u32, i64)> = (0..all.len())
+                .map(|v| {
+                    let k = all.offsets[v + 1] as usize - 1;
+                    let d = all.death_cells[k];
+                    (all.birth_cells[k], if d == u32::MAX { -1 } else { i64::from(d) })
+                })
+                .collect();
+            pairs.sort_unstable();
+            let text: String = pairs.iter().map(|(b, d)| format!("{b} {d}\n")).collect();
+            std::fs::write(arg(5), text).unwrap();
             println!(
-                "{{\"impl\":\"tda-core homotopy\",\"n\":{},\"swaps\":{swaps},\"total_ns\":{},\"switches\":{switches}}}",
+                "{{\"impl\":\"tda-core homotopy\",\"n\":{},\"swaps\":{swaps},\"total_ns\":{},\"switches\":{switches},\"vines\":{vines},\"instructions\":{},\"cycles\":{}}}",
                 cells.len(),
-                json_list(&total)
+                json_list(&total),
+                json_list(&instructions),
+                json_list(&cycles)
             );
         }
         "scratch" => {

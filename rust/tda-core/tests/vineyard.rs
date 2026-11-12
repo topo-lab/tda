@@ -1,4 +1,4 @@
-//! Persistence vineyards, `tda_core::vineyard`: the decomposition R = D V
+//! Persistence vineyards, `tda_core::vineyard`: the decomposition D = R U
 //! over Z/2 under transpositions of adjacent cells, and the vines of a
 //! homotopy through frames of values (Cohen-Steiner, Edelsbrunner and
 //! Morozov, SoCG 2006).
@@ -9,8 +9,8 @@
 //!    of an order is unique, so the maintained one must be that one, cell
 //!    for cell. Compared after EVERY transposition.
 //!  * The definition: R reduced with every lowest entry where the
-//!    decomposition says it is, V upper triangular with a unit diagonal
-//!    within one dimension, and R = D V recomputed column by column from
+//!    decomposition says it is, U upper triangular with a unit diagonal
+//!    within one dimension, and D = R U recomputed column by column from
 //!    the stored boundary. Checked after every transposition.
 //!  * The paper's case list: a classifier written here from the paper
 //!    (Section 3), on the public accessors only, names the case of a
@@ -31,8 +31,8 @@
 //!  V3  the pairing changes when the paper says it does not, or the
 //!      reverse; the essential sub-case of case 1 (a class without a death
 //!      exchanges its creator) ........ random_transpositions, hand_cases
-//!  V4  the invariants decay without the pairing showing it yet (V not
-//!      triangular, R != D V) ................... check_invariants, always
+//!  V4  the invariants decay without the pairing showing it yet (U not
+//!      triangular, D != R U) ................... check_invariants, always
 //!  V5  a facet transposed with its cell, a position past the end: refused,
 //!      and the decomposition unchanged ................. refused_transpositions
 //!  V6  general cell complexes (cubical cells), not only simplices
@@ -281,11 +281,16 @@ fn xor(a: &mut Vec<u32>, b: &[u32]) {
     }
 }
 
-/// R reduced with the lowest entries where the roles say, V unit upper
-/// triangular within a dimension, R = D V, the order a filtration order.
+/// R reduced with the lowest entries where the roles say, U unit upper
+/// triangular within a dimension (the row of a cell that creates a class
+/// the unit row), D = R U, the order a filtration order; and the
+/// decomposition's own check of what it keeps beside the matrices.
 fn check_invariants(dec: &Decomposition, ctx: &str) {
+    dec.validate().unwrap_or_else(|e| panic!("{ctx}: {e}"));
     let n = dec.num_cells();
     let mut lowest_of = BTreeMap::new();
+    // Column j of R U, as the rows c of U that have j.
+    let mut rows_with: Vec<Vec<u32>> = vec![Vec::new(); n as usize];
     for c in 0..n {
         assert_eq!(
             dec.cell_at(dec.position(c)),
@@ -299,33 +304,35 @@ fn check_invariants(dec: &Decomposition, ctx: &str) {
             );
         }
         let r = dec.r_column(c);
-        let v = dec.v_column(c);
+        let u = dec.u_row(c);
         assert!(
             r.windows(2).all(|w| w[0] < w[1]),
             "{ctx}: R column {c} not sorted"
         );
         assert!(
-            v.windows(2).all(|w| w[0] < w[1]),
-            "{ctx}: V column {c} not sorted"
+            u.windows(2).all(|w| w[0] < w[1]),
+            "{ctx}: U row {c} not sorted"
         );
-        assert!(v.contains(&c), "{ctx}: V column {c} lacks its diagonal");
-        for &x in v {
+        assert_eq!(
+            r.is_empty(),
+            u.is_empty(),
+            "{ctx}: cell {c}: a row of U goes with a nonzero column of R"
+        );
+        if !u.is_empty() {
+            assert!(u.contains(&c), "{ctx}: U row {c} lacks its diagonal");
+        }
+        for &x in u {
             assert_eq!(
                 dec.dimension(x),
                 dec.dimension(c),
-                "{ctx}: V column {c} mixes dimensions"
+                "{ctx}: U row {c} mixes dimensions"
             );
             assert!(
-                dec.position(x) <= dec.position(c),
-                "{ctx}: V is not upper triangular at column {c} (row {x})"
+                dec.position(x) >= dec.position(c),
+                "{ctx}: U is not upper triangular at row {c} (column {x})"
             );
+            rows_with[x as usize].push(c);
         }
-        let mut dv: Vec<u32> = Vec::new();
-        for &x in v {
-            xor(&mut dv, dec.boundary(x));
-        }
-        dv.sort_unstable();
-        assert_eq!(dv, r, "{ctx}: R != D V at column {c}");
         let low = r.iter().copied().max_by_key(|&x| dec.position(x));
         match (low, dec.role(c)) {
             (None, Role::Creator { .. }) => {}
@@ -339,6 +346,14 @@ fn check_invariants(dec: &Decomposition, ctx: &str) {
             (low, role) => panic!("{ctx}: column {c} ends at {low:?} but its role is {role:?}"),
         }
     }
+    for j in 0..n {
+        let mut ru: Vec<u32> = Vec::new();
+        for &c in &rows_with[j as usize] {
+            xor(&mut ru, dec.r_column(c));
+        }
+        ru.sort_unstable();
+        assert_eq!(ru, dec.boundary(j), "{ctx}: D != R U at column {j}");
+    }
 }
 
 /// The paper's case of the transposition at position `i`, read off the
@@ -348,7 +363,8 @@ fn paper_case(dec: &Decomposition, i: u32) -> (&'static str, bool) {
     if dec.dimension(a) != dec.dimension(b) {
         return ("dimensions differ", false);
     }
-    let linked = dec.v_column(b).contains(&a);
+    // U[a, b]; the row of a cell that creates a class is the unit row.
+    let linked = dec.u_row(a).contains(&b);
     let lowest = |c: u32| match dec.role(c) {
         Role::Destroyer { birth } => Some(dec.position(birth)),
         Role::Creator { .. } => None,
@@ -381,17 +397,12 @@ fn paper_case(dec: &Decomposition, i: u32) -> (&'static str, bool) {
                 ("3.2", false)
             }
         }
-        (None, Some(_)) => {
-            if linked {
-                ("4 linked", false)
-            } else {
-                ("4", false)
-            }
-        }
+        // The row of a is the unit row: U[a, b] = 0, as the paper sets it.
+        (None, Some(_)) => ("4", false),
     }
 }
 
-const CASES: [&str; 12] = [
+const CASES: [&str; 11] = [
     "dimensions differ",
     "1.1.1",
     "1.1.2",
@@ -403,7 +414,6 @@ const CASES: [&str; 12] = [
     "3.1",
     "3.2",
     "4",
-    "4 linked",
 ];
 
 fn valid(dec: &Decomposition, i: u32) -> bool {
@@ -655,7 +665,7 @@ fn hand_cases() {
 fn refused_transpositions() {
     let cells = triangle(&["0", "1", "01", "2", "02", "12", "012"]);
     let mut dec = Decomposition::new(&cells.view()).unwrap();
-    let before = (dec.order().to_vec(), pairing(&dec));
+    let before = (dec.order(), pairing(&dec));
     for (i, text) in [
         (1, "the cell at position 1 (cell 1) is a facet of the cell after it (cell 2); they cannot be transposed"),
         (5, "the cell at position 5 (cell 5) is a facet of the cell after it (cell 6); they cannot be transposed"),
@@ -663,7 +673,7 @@ fn refused_transpositions() {
         (u32::MAX, "no transposition at position 4294967295 of 7 cells"),
     ] {
         assert_eq!(dec.transpose(i), Err(Error::InvalidInput(text.into())));
-        assert_eq!((dec.order().to_vec(), pairing(&dec)), before);
+        assert_eq!((dec.order(), pairing(&dec)), before);
     }
     check_invariants(&dec, "after refusals");
     // A cell and a facet of ANOTHER cell of the next dimension is fine.
@@ -798,8 +808,7 @@ fn homotopy_orders() {
             let mut last: Vec<u32> = (0..n as u32).collect();
             let mut partner = None;
             vineyard_with(&cells.view(), &slices(&later[..j]), 0.0, |dec, _, _, _| {
-                last.clear();
-                last.extend_from_slice(dec.order());
+                last = dec.order();
                 partner = Some((pairing(dec), oracle_pairing(dec)));
             })
             .unwrap();
