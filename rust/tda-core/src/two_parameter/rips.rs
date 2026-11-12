@@ -3,7 +3,7 @@
 //! present at `(a, r)` when its vertices have function value `<= a` and
 //! pairwise distance `<= r`: its grade is `[largest function value,
 //! diameter]` (Carlsson and Zomorodian, "The theory of multidimensional
-//! persistence", Discrete Comput. Geom. 42, 2009, section 1).
+//! persistence", Discrete Comput. Geom. 42, 2009).
 
 use super::{minimal_presentation, Bifiltration, Firep, GradedMatrix, Presentation};
 use crate::complex::Complex;
@@ -209,7 +209,7 @@ fn xor_into(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
 ///   removed, and `e` is replaced by the two other edges of the triangle
 ///   wherever it occurs. This is a local pair of the chunk algorithm
 ///   (Fugacci and Kerber, "Chunk reduction for multi-parameter persistent
-///   homology", SoCG 2019, section 4: the largest row of the triangle's
+///   homology", SoCG 2019, section 3: the largest row of the triangle's
 ///   column is `e`, of the column's grade), and the first case is the same
 ///   pair one dimension up. The complex that is left has the same homology.
 ///

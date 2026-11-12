@@ -368,3 +368,203 @@ fn the_pruned_function_rips_presents_the_same_module() {
         }
     }
 }
+
+/// `dim H_k` of the cells `present` keeps, with the facets `facets` gives.
+fn betti_of(
+    cells: usize,
+    dim: impl Fn(usize) -> u32,
+    facets: impl Fn(usize) -> Vec<u32>,
+    present: impl Fn(usize) -> bool,
+    k: u32,
+) -> usize {
+    let boundary = |d: u32| -> Vec<BTreeSet<u32>> {
+        (0..cells)
+            .filter(|&c| dim(c) == d && present(c))
+            .map(|c| facets(c).into_iter().collect())
+            .collect()
+    };
+    let count = boundary(k).len();
+    let down = if k == 0 { 0 } else { rank(boundary(k)) };
+    count - down - rank(boundary(k + 1))
+}
+
+#[test]
+fn multicritical_complexes_agree_with_the_definitions() {
+    use super::MulticriticalBifiltration;
+    let mut rng = Rng(0x1357_9bdf_2468_ace0);
+    for round in 0..300 {
+        let g = 2 + (round % 4) as u64;
+        let base = random_bifiltration(&mut rng, g);
+        // Up to three grades a cell, each above some grade of every facet.
+        let mut grade_offsets = vec![0u32];
+        let mut grades: Vec<[f64; 2]> = Vec::new();
+        for c in 0..base.len() {
+            let fs = &base.facets()[base.offsets()[c] as usize..base.offsets()[c + 1] as usize];
+            for _ in 0..(1 + rng.below(3)) {
+                let mut grade = [rng.below(g) as f64, rng.below(g) as f64];
+                for &f in fs {
+                    let (lo, hi) = (
+                        grade_offsets[f as usize] as usize,
+                        grade_offsets[f as usize + 1] as usize,
+                    );
+                    let h = grades[lo + rng.below((hi - lo) as u64) as usize];
+                    grade = [grade[0].max(h[0]), grade[1].max(h[1])];
+                }
+                grades.push(grade);
+            }
+            grade_offsets.push(grades.len() as u32);
+        }
+        let b = MulticriticalBifiltration::new(
+            base.dims().to_vec(),
+            grade_offsets,
+            grades,
+            base.offsets().to_vec(),
+            base.facets().to_vec(),
+        )
+        .unwrap();
+        let present = |c: usize, at: [f64; 2]| {
+            b.grades_of(c)
+                .iter()
+                .any(|h| h[0] <= at[0] && h[1] <= at[1])
+        };
+        for k in 0..3 {
+            let p = b.minimal_presentation(k).unwrap();
+            let h = p.hilbert_function();
+            for y in 0..g {
+                for x in 0..g {
+                    let at = [x as f64, y as f64];
+                    let want = betti_of(
+                        b.len(),
+                        |c| u32::from(b.dims()[c]),
+                        |c| b.facets_of(c).to_vec(),
+                        |c| present(c, at),
+                        k,
+                    );
+                    assert_eq!(hilbert_at(&h, at[0], at[1]) as usize, want, "round {round}");
+                }
+            }
+            // Along a line a cell enters at the least push of its grades.
+            for _ in 0..4 {
+                let line = random_line(&mut rng, g as f64);
+                let entry: Vec<[f64; 2]> = (0..b.len())
+                    .map(|c| {
+                        let t = b
+                            .grades_of(c)
+                            .iter()
+                            .map(|&h| line.push(h))
+                            .fold(f64::INFINITY, f64::min);
+                        [t, 0.0]
+                    })
+                    .collect();
+                // The same complex as a one-parameter filtration by `t`,
+                // sliced along the first axis.
+                let flat = Bifiltration::new(
+                    b.dims().to_vec(),
+                    entry
+                        .iter()
+                        .map(|e| [if e[0].is_finite() { e[0] } else { 1e300 }, 0.0])
+                        .collect(),
+                    base.offsets().to_vec(),
+                    base.facets().to_vec(),
+                )
+                .unwrap();
+                let axis = Line::new([0.0, 0.0], [1.0, 0.0]).unwrap();
+                let want: Vec<[f64; 2]> = slice_directly(&flat, k, &axis)
+                    .into_iter()
+                    .filter(|bar| bar[0] < 1e300)
+                    .map(|bar| {
+                        [
+                            bar[0],
+                            if bar[1] >= 1e300 {
+                                f64::INFINITY
+                            } else {
+                                bar[1]
+                            },
+                        ]
+                    })
+                    .collect();
+                assert_eq!(p.slice(&line), want, "round {round} {line:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn degree_rips_is_the_rips_complex_on_the_vertices_of_high_degree() {
+    use crate::complex::Complex;
+    let mut rng = Rng(0x0f1e_2d3c_4b5a_6978);
+    for round in 0..25 {
+        let n = 4 + round % 7;
+        let lattice = round % 2 == 0;
+        let points: Vec<f64> = (0..2 * n)
+            .map(|_| {
+                if lattice {
+                    rng.below(4) as f64
+                } else {
+                    rng.unit()
+                }
+            })
+            .collect();
+        let dist = |i: usize, j: usize| {
+            crate::rips::graph::euclidean(
+                &points[2 * i.min(j)..2 * i.min(j) + 2],
+                &points[2 * i.max(j)..2 * i.max(j) + 2],
+            )
+        };
+        let mut complex = Complex::flag_from_points(&points, 2, f64::INFINITY, 2).unwrap();
+        let b = super::degree_rips(&mut complex).unwrap();
+        complex.prepare(true, true).unwrap();
+        let cells = complex.len();
+        let vertices_of = |c: usize| -> Vec<usize> {
+            complex.vertices()[complex.offsets()[c] as usize..complex.offsets()[c + 1] as usize]
+                .iter()
+                .map(|&v| v as usize)
+                .collect()
+        };
+        // The definition: at (-k, r), the simplices of diameter <= r whose
+        // vertices each have at least k other points within r.
+        let present = |c: usize, k: usize, r: f64| {
+            let vs = vertices_of(c);
+            vs.iter().all(|&v| {
+                (0..n).filter(|&w| w != v && dist(v, w) <= r).count() >= k
+                    && vs.iter().all(|&w| w == v || dist(v, w) <= r)
+            })
+        };
+        let mut scales: Vec<f64> = vec![0.0];
+        for i in 0..n {
+            for j in 0..i {
+                scales.push(dist(i, j));
+            }
+        }
+        scales.sort_by(f64::total_cmp);
+        scales.dedup();
+        for degree in 0..2 {
+            let p = b.minimal_presentation(degree).unwrap();
+            let h = p.hilbert_function();
+            for k in 0..n {
+                for &r in &scales {
+                    let want = betti_of(
+                        cells,
+                        |c| u32::from(complex.dims()[c]),
+                        |c| {
+                            if complex.dims()[c] == 0 {
+                                Vec::new()
+                            } else {
+                                complex.facets()[complex.offsets()[c] as usize
+                                    ..complex.offsets()[c + 1] as usize]
+                                    .to_vec()
+                            }
+                        },
+                        |c| present(c, k, r),
+                        degree,
+                    );
+                    assert_eq!(
+                        hilbert_at(&h, -(k as f64), r) as usize,
+                        want,
+                        "round {round} H_{degree} at degree {k}, scale {r}"
+                    );
+                }
+            }
+        }
+    }
+}

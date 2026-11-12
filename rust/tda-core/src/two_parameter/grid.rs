@@ -7,7 +7,8 @@
 //! the map at `z`; reducing that sub-matrix from left to right, for every
 //! `z`, is what Lesnick and Wright's algorithm does ("Computing minimal
 //! presentations and bigraded Betti numbers of 2-parameter persistent
-//! homology", SIAM J. Appl. Algebra Geom. 6, 2022, Algorithms 2 to 4). In
+//! homology", SIAM J. Appl. Algebra Geom. 6, 2022, the algorithm KerBasis and its
+//! variant for minimal generating sets). In
 //! colexicographic order the sub-matrix at `(x, y)` is a prefix of rows of
 //! `y`, each cut at `x`, so the reduced sub-matrix at `(x, y - 1)` is kept
 //! and only the columns of the last `y` are reduced again; a column that
@@ -16,7 +17,7 @@
 //! is a minimal generator of the image.
 //!
 //! Columns are visited lazily, as in Kerber and Rolle, "Fast minimal
-//! presentations of bi-graded persistence modules", ALENEX 2021, section 3:
+//! presentations of bi-graded persistence modules", ALENEX 2021, section 4:
 //! for each `x` in increasing order, a priority queue of column indices
 //! starts with the columns of that `x`; when a column takes the pivot of a
 //! later column, the later column enters the queue. A column is reduced

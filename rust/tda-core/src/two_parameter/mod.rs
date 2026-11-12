@@ -35,18 +35,22 @@
 //! presentation; it is made minimal by cancelling every relation against a
 //! generator of the same grade. The barcode on a line is the one-parameter
 //! barcode of the presentation with every grade pushed onto the line
-//! (arXiv:1512.00180, section 1.3).
+//! (arXiv:1512.00180, section 1.8).
 //!
-//! Coefficients are Z/2. Grades must be finite.
+//! Coefficients are Z/2. Grades must be finite. Cells with several minimal
+//! grades ([`MulticriticalBifiltration`], [`degree_rips`]) are first
+//! replaced by a chain complex of free modules with the same homology.
 
 mod bit_tree;
 mod grid;
+mod multicritical;
 mod presentation;
 mod rips;
 mod slice;
 #[cfg(test)]
 mod tests;
 
+pub use multicritical::{degree_rips, MulticriticalBifiltration};
 pub use presentation::{minimal_presentation, Betti, HilbertFunction, Presentation};
 pub use rips::{
     function_rips_matrix, function_rips_points, function_rips_presentation_matrix,

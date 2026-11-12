@@ -4,7 +4,7 @@
 //! the module restricted to it is a one-parameter persistence module. Its
 //! presentation is the module's with every grade `g` replaced by the first
 //! point of the line that is `>= g` (the push of `g`; Lesnick and Wright,
-//! arXiv:1512.00180, section 1.3), and its barcode is the reduction of that
+//! arXiv:1512.00180, section 1.8), and its barcode is the reduction of that
 //! matrix with the relations in the order of the line and the generators
 //! eldest first.
 
