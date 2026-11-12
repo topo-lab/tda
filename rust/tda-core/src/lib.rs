@@ -87,6 +87,7 @@ pub mod rips;
 mod slices;
 mod sort;
 pub mod triangulation;
+pub mod two_parameter;
 pub mod vineyard;
 pub mod voc;
 pub mod wing;

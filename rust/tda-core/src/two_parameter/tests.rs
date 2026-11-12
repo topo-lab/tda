@@ -1,0 +1,293 @@
+//! Randomised comparisons with definitions computed directly: ranks of
+//! boundary matrices for the Hilbert function, and the crate's
+//! one-parameter reducer on the pushed filtration for the barcodes on lines.
+
+use super::{function_rips_points, Bifiltration, Firep, GradedMatrix, Line};
+use crate::persistence::{persistence_diagram, FlatComplex};
+use std::collections::{BTreeSet, HashMap};
+
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        (self.next() >> 11) % n
+    }
+    fn unit(&mut self) -> f64 {
+        (self.next() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// A random simplicial complex on at most 7 vertices with random monotone
+/// grades on a `g x g` grid.
+fn random_bifiltration(rng: &mut Rng, g: u64) -> Bifiltration {
+    let n = 3 + rng.below(5);
+    let mut masks: BTreeSet<(u32, u32)> = BTreeSet::new();
+    for _ in 0..(2 + rng.below(6)) {
+        let mut top = 0u32;
+        for _ in 0..(1 + rng.below(4)) {
+            top |= 1 << rng.below(n);
+        }
+        let mut sub = top;
+        while sub != 0 {
+            masks.insert((sub.count_ones() - 1, sub));
+            sub = (sub - 1) & top;
+        }
+    }
+    let cells: Vec<(u32, u32)> = masks.into_iter().collect();
+    let position: HashMap<u32, u32> = cells
+        .iter()
+        .enumerate()
+        .map(|(k, c)| (c.1, k as u32))
+        .collect();
+    let mut dims = Vec::new();
+    let mut grades: Vec<[f64; 2]> = Vec::new();
+    let mut offsets = vec![0u32];
+    let mut facets = Vec::new();
+    for &(d, mask) in &cells {
+        let mut grade = [rng.below(g) as f64, rng.below(g) as f64];
+        if d > 0 {
+            for b in 0..7 {
+                if mask & (1 << b) != 0 {
+                    let f = position[&(mask & !(1 << b))];
+                    facets.push(f);
+                    grade[0] = grade[0].max(grades[f as usize][0]);
+                    grade[1] = grade[1].max(grades[f as usize][1]);
+                }
+            }
+        }
+        dims.push(d as u8);
+        grades.push(grade);
+        offsets.push(facets.len() as u32);
+    }
+    Bifiltration::new(dims, grades, offsets, facets).unwrap()
+}
+
+fn rank(columns: Vec<BTreeSet<u32>>) -> usize {
+    let mut pivots: HashMap<u32, BTreeSet<u32>> = HashMap::new();
+    let mut rank = 0;
+    for mut c in columns {
+        while let Some(&p) = c.iter().next_back() {
+            match pivots.get(&p) {
+                Some(other) => c = c.symmetric_difference(other).copied().collect(),
+                None => {
+                    pivots.insert(p, c);
+                    rank += 1;
+                    break;
+                }
+            }
+        }
+    }
+    rank
+}
+
+/// `dim H_k` of the cells of grade `<= at`.
+fn betti_at(b: &Bifiltration, k: u32, at: [f64; 2]) -> usize {
+    let present = |c: usize| b.grades()[c][0] <= at[0] && b.grades()[c][1] <= at[1];
+    let boundary = |d: u32| -> Vec<BTreeSet<u32>> {
+        (0..b.len())
+            .filter(|&c| u32::from(b.dims()[c]) == d && present(c))
+            .map(|c| {
+                b.facets()[b.offsets()[c] as usize..b.offsets()[c + 1] as usize]
+                    .iter()
+                    .copied()
+                    .collect()
+            })
+            .collect()
+    };
+    let cells = boundary(k).len();
+    let down = if k == 0 { 0 } else { rank(boundary(k)) };
+    cells - down - rank(boundary(k + 1))
+}
+
+/// The barcode of `H_k` along the line, by the one-parameter reducer on the
+/// cells in the order of their pushes.
+fn slice_directly(b: &Bifiltration, k: u32, line: &Line) -> Vec<[f64; 2]> {
+    let push: Vec<f64> = b.grades().iter().map(|&g| line.push(g)).collect();
+    let mut order: Vec<usize> = (0..b.len()).filter(|&c| push[c] < f64::INFINITY).collect();
+    order.sort_by(|&p, &q| {
+        push[p]
+            .total_cmp(&push[q])
+            .then(b.dims()[p].cmp(&b.dims()[q]))
+            .then(p.cmp(&q))
+    });
+    let mut position = vec![u32::MAX; b.len()];
+    for (i, &c) in order.iter().enumerate() {
+        position[c] = i as u32;
+    }
+    let dims: Vec<u8> = order.iter().map(|&c| b.dims()[c]).collect();
+    let values: Vec<f64> = order.iter().map(|&c| push[c]).collect();
+    let mut offsets = vec![0u32];
+    let mut facets = Vec::new();
+    for &c in &order {
+        for &f in &b.facets()[b.offsets()[c] as usize..b.offsets()[c + 1] as usize] {
+            facets.push(position[f as usize]);
+        }
+        offsets.push(facets.len() as u32);
+    }
+    let view = FlatComplex::simplicial(&dims, &values, &offsets, &facets).unwrap();
+    let diagram = persistence_diagram(&view, 2).unwrap();
+    let mut bars: Vec<[f64; 2]> = if (k as usize) < diagram.num_dimensions() {
+        diagram
+            .dimension(k as usize)
+            .iter()
+            .map(|p| [p.birth, p.death])
+            .collect()
+    } else {
+        Vec::new()
+    };
+    bars.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    bars
+}
+
+fn random_line(rng: &mut Rng, g: f64) -> Line {
+    let point = [rng.unit() * g - 0.5, rng.unit() * g - 0.5];
+    let direction = match rng.below(6) {
+        0 => [1.0, 0.0],
+        1 => [0.0, 1.0],
+        2 => [1.0, 1.0],
+        _ => [rng.unit() + 1e-3, rng.unit() + 1e-3],
+    };
+    // Half of the lines pass through grid points, where pushes tie.
+    let point = if rng.below(2) == 0 {
+        [point[0].round(), point[1].round()]
+    } else {
+        point
+    };
+    Line::new(point, direction).unwrap()
+}
+
+fn check(b: &Bifiltration, k: u32, rng: &mut Rng, span: f64, lines: usize) {
+    let p = b.minimal_presentation(k).unwrap();
+    // Minimal: no relation involves a generator of its own grade, and every
+    // generator of a relation is below it.
+    let rows = p.generator_grades();
+    let cols = p.relation_grades();
+    for (j, c) in cols.iter().enumerate() {
+        assert!(!p.relation(j).is_empty());
+        for &r in p.relation(j) {
+            let g = rows[r as usize];
+            assert!(g[0] <= c[0] && g[1] <= c[1] && g != *c, "relation {j}");
+        }
+    }
+    let h = p.hilbert_function();
+    for (iy, &y) in h.ys.iter().enumerate() {
+        for (ix, &x) in h.xs.iter().enumerate() {
+            assert_eq!(
+                h.values[iy * h.xs.len() + ix] as usize,
+                betti_at(b, k, [x, y]),
+                "Hilbert function of H_{k} at ({x}, {y})"
+            );
+        }
+    }
+    for _ in 0..lines {
+        let line = random_line(rng, span);
+        assert_eq!(p.slice(&line), slice_directly(b, k, &line), "{line:?}");
+    }
+}
+
+#[test]
+fn random_complexes_agree_with_the_definitions() {
+    let mut rng = Rng(0x2545_f491_4f6c_dd1d);
+    for round in 0..600 {
+        let g = 1 + (round % 5) as u64;
+        let b = random_bifiltration(&mut rng, g);
+        for k in 0..3 {
+            check(&b, k, &mut rng, g as f64, 6);
+        }
+    }
+}
+
+#[test]
+fn function_rips_agrees_with_the_definitions() {
+    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+    for round in 0..40 {
+        let n = 5 + round % 8;
+        let points: Vec<f64> = (0..2 * n).map(|_| rng.unit()).collect();
+        // A few repeated values, so that grades tie.
+        let function: Vec<f64> = (0..n).map(|_| (rng.below(4) as f64) / 4.0).collect();
+        let b = function_rips_points(&points, 2, &function, f64::INFINITY, 2).unwrap();
+        assert_eq!(b.dims().iter().filter(|&&d| d == 0).count(), n);
+        // The first coordinate of a vertex is its function value.
+        let mut seen: Vec<f64> = (0..b.len())
+            .filter(|&c| b.dims()[c] == 0)
+            .map(|c| b.grades()[c][0])
+            .collect();
+        let mut want = function.clone();
+        seen.sort_by(f64::total_cmp);
+        want.sort_by(f64::total_cmp);
+        assert_eq!(seen, want);
+        for k in 0..2 {
+            check(&b, k, &mut rng, 1.0, 4);
+        }
+    }
+}
+
+#[test]
+fn a_square_that_fills_in() {
+    // Four vertices and four edges at (0, 0); the diagonal at (1, 0) and the
+    // two triangles at (1, 1) and (2, 0): H_1 has one generator at (0, 0),
+    // killed at (1, 1) and at (2, 0).
+    let dims = vec![0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2];
+    let z = [0.0, 0.0];
+    let grades = vec![z, z, z, z, z, z, z, z, [1.0, 0.0], [1.0, 1.0], [2.0, 0.0]];
+    let offsets = vec![0, 0, 0, 0, 0, 2, 4, 6, 8, 10, 13, 16];
+    // Edges 01, 12, 23, 30, 02; triangles 012 and 023.
+    let facets = vec![0, 1, 1, 2, 2, 3, 3, 0, 0, 2, 4, 5, 8, 6, 7, 8];
+    let b = Bifiltration::new(dims, grades, offsets, facets).unwrap();
+    let p = b.minimal_presentation(1).unwrap();
+    let betti = p.betti();
+    assert_eq!(betti.b0, vec![[0.0, 0.0], [1.0, 0.0]]);
+    assert_eq!(betti.b1, vec![[2.0, 0.0], [1.0, 1.0]]);
+    assert_eq!(betti.b2, Vec::<[f64; 2]>::new());
+    let s = 2f64.sqrt();
+    let near = |bars: &[[f64; 2]], want: &[[f64; 2]]| {
+        assert_eq!(bars.len(), want.len(), "{bars:?}");
+        for (b, w) in bars.iter().zip(want) {
+            let close = |a: f64, b: f64| a == b || (a - b).abs() < 1e-12;
+            assert!(close(b[0], w[0]) && close(b[1], w[1]), "{bars:?}");
+        }
+    };
+    // Along the diagonal through the origin both triangles are needed: the
+    // diagonal edge and the first triangle arrive together at the push of
+    // (1, 1), the second triangle at the push of (2, 0).
+    let line = Line::from_angle([0.0, 0.0], 45.0).unwrap();
+    near(&p.slice(&line), &[[0.0, 2.0 * s]]);
+    // Along the first axis the triangle at (1, 1) never arrives. The
+    // diagonal makes a second cycle at 1, and the triangle at (2, 0) kills
+    // the younger of the two classes: [1, 2), and the elder never dies.
+    let line = Line::from_angle([0.0, 0.0], 0.0).unwrap();
+    near(&p.slice(&line), &[[0.0, f64::INFINITY], [1.0, 2.0]]);
+}
+
+#[test]
+fn inputs_are_checked() {
+    let m = |grades: Vec<[f64; 2]>, offsets: Vec<u32>, rows: Vec<u32>| GradedMatrix {
+        grades,
+        offsets,
+        rows,
+    };
+    // A relation below its generator.
+    let bad = Firep {
+        high: m(vec![[0.0, 0.0]], vec![0, 1], vec![0]),
+        low: m(vec![[1.0, 0.0]], vec![0, 0], vec![]),
+        low_rank: 0,
+    };
+    assert!(super::minimal_presentation(&bad).is_err());
+    // The composition is not zero: an edge as a relation on vertices that
+    // are not cycles.
+    let bad = Firep {
+        high: m(vec![[0.0, 0.0]], vec![0, 1], vec![0]),
+        low: m(vec![[0.0, 0.0]], vec![0, 1], vec![0]),
+        low_rank: 1,
+    };
+    assert!(super::minimal_presentation(&bad).is_err());
+    assert!(Line::new([0.0, 0.0], [0.0, 0.0]).is_err());
+    assert!(Line::new([0.0, 0.0], [-1.0, 1.0]).is_err());
+    assert!(Line::from_angle([0.0, 0.0], 91.0).is_err());
+}
