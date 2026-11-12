@@ -120,13 +120,51 @@
 .tda-ex__axis {
   fill: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: 10px;
+  /* 10px at the default root size. rem so the labels follow the root text scale. */
+  font-size: 0.625rem;
 }
 /* The barcode is drawn 560 units wide; on a phone it is scaled to about half, so the labels are set larger. */
 @media (max-width: 640px) {
   .tda-ex__axis {
-    font-size: 16px;
+    font-size: 1rem;
   }
+}
+.tda-ex__figure {
+  margin: 0;
+  min-width: 0;
+}
+.tda-ex__data {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-ex__data summary {
+  cursor: pointer;
+}
+.tda-ex__data table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--foreground);
+}
+.tda-ex__data caption {
+  caption-side: top;
+  margin-bottom: 0.5rem;
+  text-align: start;
+  font-family: var(--font-sans);
+  color: var(--muted-foreground);
+}
+.tda-ex__data th,
+.tda-ex__data td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 0.5px solid var(--border);
+  text-align: start;
+  font-weight: 400;
+}
+.tda-ex__data th {
+  font-weight: 500;
 }
 .tda-ex__slider {
   display: grid;
@@ -147,6 +185,7 @@
   margin: 0.75rem 0 0;
   padding: 0.75rem 1rem;
   overflow-x: auto;
+  color-scheme: dark;
   background: var(--night);
   color: var(--night-text);
   border-radius: var(--radius);

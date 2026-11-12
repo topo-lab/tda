@@ -83,7 +83,7 @@ function Cloud({ rows, t }: { rows: number[][]; t: number }) {
   const x = (v: number) => W / 2 + v * s;
   const y = (v: number) => W / 2 - v * s;
   return (
-    <svg viewBox={`0 0 ${W} ${W}`} className="tda-ex__cloud" role="img" aria-label={`The twelve points with balls of radius ${fmt(Math.sqrt(Math.max(t, 0)))}`}>
+    <svg viewBox={`0 0 ${W} ${W}`} className="tda-ex__cloud" aria-hidden="true">
       {rows.map((p, i) => (
         <circle key={`b${i}`} cx={x(p[0]!)} cy={y(p[1]!)} r={r} className="tda-ex__ball" />
       ))}
@@ -104,7 +104,7 @@ function Barcode({ bars, t, tMax }: { bars: Bar[]; t: number; tMax: number }) {
   const sx = (v: number) => left + (Math.min(v, tMax) / tMax) * (right - left);
   const ticks = niceTicks(tMax);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="tda-ex__barcode" role="img" aria-label="Barcode of the alpha filtration, squared radius on the horizontal axis">
+    <svg viewBox={`0 0 ${width} ${height}`} className="tda-ex__barcode" aria-hidden="true">
       {bars.map((bar, i) => {
         const yy = top + i * rowH + rowH / 2;
         const label = i === 0 || bars[i - 1]!.dim !== bar.dim ? `H${bar.dim}` : null;
@@ -135,6 +135,78 @@ function Barcode({ bars, t, tMax }: { bars: Bar[]; t: number; tMax: number }) {
         </text>
       ))}
     </svg>
+  );
+}
+
+const TABLE_LIMIT = 50;
+
+function persistenceOf(bar: Bar): number {
+  return bar.death === Infinity ? Number.POSITIVE_INFINITY : bar.death - bar.birth;
+}
+
+/** Chart order when every bar fits; otherwise the most persistent rows. */
+function rowsForTable(bars: Bar[]): Bar[] {
+  if (bars.length <= TABLE_LIMIT) return bars;
+  return [...bars].sort((a, b) => persistenceOf(b) - persistenceOf(a)).slice(0, TABLE_LIMIT);
+}
+
+function PointTable({ rows, t }: { rows: number[][]; t: number }) {
+  const radius = Math.sqrt(Math.max(t, 0));
+  return (
+    <table>
+      <caption>
+        {rows.length} points in the example point cloud. Squared radius t = {fmt(t)} (balls of radius {fmt(radius)}).
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Point</th>
+          <th scope="col">x</th>
+          <th scope="col">y</th>
+          <th scope="col">z</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((point, index) => (
+          <tr key={index}>
+            <th scope="row">{index + 1}</th>
+            <td>{fmt(point[0]!)}</td>
+            <td>{fmt(point[1]!)}</td>
+            <td>{fmt(point[2]!)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function BarcodeTable({ bars, t }: { bars: Bar[]; t: number }) {
+  const shown = rowsForTable(bars);
+  const caption =
+    bars.length > shown.length
+      ? `Persistence pairs of the alpha filtration, showing the ${shown.length} longest of ${bars.length} bars. Squared radius t = ${fmt(t)}.`
+      : `Persistence pairs of the alpha filtration, ${bars.length} bars. Squared radius t = ${fmt(t)}.`;
+  return (
+    <table>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Bar</th>
+          <th scope="col">Dimension</th>
+          <th scope="col">Birth</th>
+          <th scope="col">Death</th>
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((bar, index) => (
+          <tr key={index}>
+            <th scope="row">{index + 1}</th>
+            <td>H{bar.dim}</td>
+            <td>{fmt(bar.birth)}</td>
+            <td>{fmt(bar.death)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -210,15 +282,39 @@ export function AlphaExample() {
           </p>
         </div>
         {status === "error" ? (
-          <pre className="tda-ex__pre" role="alert">
+          <pre className="tda-ex__pre" role="alert" tabIndex={0}>
             {error}
           </pre>
         ) : null}
         {result ? (
           <div className="tda-ex__output" data-testid="alpha-example-output">
             <div className="tda-ex__figures">
-              <Cloud rows={rows} t={t} />
-              <Barcode bars={result.bars} t={t} tMax={tMax} />
+              <figure
+                className="tda-ex__figure"
+                aria-label={`The twelve points with balls of radius ${fmt(Math.sqrt(Math.max(t, 0)))}`}
+              >
+                <Cloud rows={rows} t={t} />
+                <details className="tda-ex__data">
+                  <summary>
+                    Data table
+                    <span className="sr-only"> of the point cloud</span>
+                  </summary>
+                  <PointTable rows={rows} t={t} />
+                </details>
+              </figure>
+              <figure
+                className="tda-ex__figure"
+                aria-label="Barcode of the alpha filtration, squared radius on the horizontal axis"
+              >
+                <Barcode bars={result.bars} t={t} tMax={tMax} />
+                <details className="tda-ex__data">
+                  <summary>
+                    Data table
+                    <span className="sr-only"> of the barcode</span>
+                  </summary>
+                  <BarcodeTable bars={result.bars} t={t} />
+                </details>
+              </figure>
             </div>
             <label className="tda-ex__slider">
               <span>
@@ -237,7 +333,13 @@ export function AlphaExample() {
             <p className="tda-ex__betti">
               <code>bettiNumbers(diagram, {fmt(t)})</code> = <span className="num">[{betti.join(", ")}]</span>
             </p>
-            <pre className="tda-ex__pre" data-testid="alpha-example-pairs">
+            <pre
+              className="tda-ex__pre"
+              tabIndex={0}
+              role="region"
+              aria-label="Persistence pairs from the example"
+              data-testid="alpha-example-pairs"
+            >
               {`H0: ${h0.filter((b) => b.death !== Infinity).length} finite pairs born at 0, ${h0.filter((b) => b.death === Infinity).length} essential\n`}
               {`H1: ${h1.map((b) => `[${b.birth}, ${b.death})`).join(" ")}`}
             </pre>

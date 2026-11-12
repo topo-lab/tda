@@ -1,0 +1,10 @@
+---
+/**
+ * Starlight's skip link, retargeted at <main>. The label stays the translated "Skip to content".
+ * The focus style is the theme's .skip-link, which uses an outline so it remains visible in forced colors.
+ */
+---
+
+<a class="skip-link" href="#main-content">
+  {Astro.locals.t("skipLink.label")}
+</a>
