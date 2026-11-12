@@ -1,5 +1,5 @@
 //! Unit tests of the k-fold cover builder against its definitions. Fixture
-//! comparisons are in `tests/kfold_cpp_builder.rs`,
+//! comparisons are in `tests/kfold_recorded_builder.rs`,
 //! `tests/kfold_native_ports.rs` and `test/kfold_port_oracle.test.mjs`.
 
 use super::sides::{circumcentre_side_value, dot_diff_sign};

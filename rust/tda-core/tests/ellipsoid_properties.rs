@@ -1,6 +1,6 @@
 //! Property checks of `tda_core::ellipsoid` on xorshift inputs.
 //! Recorded cases are in `ellipsoid_fixtures.rs`,
-//! `ellipsoid_engine_fixtures.rs` and `ellipsoid_pair_cpp_oracle.rs`.
+//! `ellipsoid_engine_fixtures.rs` and `ellipsoid_pair_recorded.rs`.
 //!
 //! Oracles:
 //!
@@ -15,7 +15,7 @@
 //!   (Prop. 2.5), the isotropic limit equal to the Rips length bit for bit,
 //!   symmetry, scale equivariance, the pruning bound.
 //!
-//! The five eigensolver tests of a crate-private function are in `src/ellipsoid/linalg_cpp_tests.rs`.
+//! The five eigensolver tests of a crate-private function are in `src/ellipsoid/linalg_recorded_tests.rs`.
 
 // `!(x > 0.0)` is true for NaN.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]

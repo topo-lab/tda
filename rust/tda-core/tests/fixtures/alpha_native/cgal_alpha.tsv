@@ -2,7 +2,7 @@
 # CGAL-backed (GPL) WASM build of tda-wasm; GUDHI's alpha complex on CGAL's exact regular
 # triangulation), written out unchanged as IEEE-754 bits by
 # test/native/record_alpha_family.cpp on 2026-10-16 (base commit 9bbbef70). Read by
-# rust/tda-core/tests/alpha_native_cpp.rs, which requires what test_alpha.cpp required:
+# rust/tda-core/tests/alpha_native_recorded.rs, which requires what test_alpha.cpp required:
 # the same simplices, every value within 1e-9 * (1 + |value|).
 # Line: <name> <coords bits, x y z w per point> <simplices, ids ascending, ';' between>
 #       <values bits>; simplices sorted by dimension, then lexicographically.

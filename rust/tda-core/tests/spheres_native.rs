@@ -11,7 +11,7 @@
 //! * The power sphere on 60,000 inputs (1 to 4 points; random, repeated,
 //!   collinear, coplanar, nearly degenerate, lattice, weighted, far from the
 //!   origin), recorded as one digest per count and kind in
-//!   `fixtures/alpha_native/cpp_alpha_native.tsv` (`psphere` lines).
+//!   `fixtures/alpha_native/recorded_alpha_native.tsv` (`psphere` lines).
 //!   Every squared radius is also checked against the exact reference.
 //!   Earlier recordings are kept as `# before` comments.
 
@@ -22,7 +22,7 @@ use alpha_native_common::*;
 use tda_core::geometry::ball::min_enclosing_ball;
 use tda_core::geometry::power_sphere::{power_sphere, Sphere, WeightedPoint};
 
-const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv");
+const FIXTURE: &str = include_str!("fixtures/alpha_native/recorded_alpha_native.tsv");
 
 /// The fixture's `# before psphere` lines. The power sphere's squared
 /// radius is within 2^-44 of the exact one

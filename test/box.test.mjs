@@ -7,7 +7,7 @@
  * filtration value sits exactly on the multiples of π (`stepSize`). The
  * growth solver's oracles (arrangement-vertex enumeration, an independent
  * all-subset nerve simulator) are
- * rust/tda-core/tests/box_oracles_from_native.rs and
+ * rust/tda-core/tests/box_oracles.rs and
  * rust/tda-core/src/boxes/native_oracles.rs.
  *
  * Naming: the paper's growth parameter α is the `growth` option (and the

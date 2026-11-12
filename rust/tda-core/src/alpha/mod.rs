@@ -3,7 +3,7 @@
 //! triangulations of [`crate::triangulation`]. The weighted alpha values
 //! are within 2^-44 of the definition's exact values ([`weighted`]).
 //! Fixture comparisons: `tests/alpha_dcech_fixtures.rs`,
-//! `tests/alpha_native_cpp.rs`, `tests/cech_dcech_cpp_oracle.rs`.
+//! `tests/alpha_native_recorded.rs`, `tests/cech_dcech_recorded.rs`.
 
 //! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
 //!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;

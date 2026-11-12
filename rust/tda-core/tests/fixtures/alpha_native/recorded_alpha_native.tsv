@@ -3,7 +3,7 @@
 # frozen alpha_reference.hpp while recording), the C++ power sphere of test/native/spheres.hpp
 # and the triangulation wrapper test/native/regular_triangulation.hpp, built with clang++
 # -std=c++17 -O1 -ffp-contract=off and linked with rust/tda-core-c (release). Read by
-# rust/tda-core/tests/alpha_native_cpp.rs and spheres_native.rs.
+# rust/tda-core/tests/alpha_native_recorded.rs and spheres_native.rs.
 # input <name> <points> <coords digest>; cells <name> <raw digest> <sorted digest>;
 # filt|shared|props <name> <filtration digest> <simplices> | <name> err <message>;
 # order|sorder <name> <cut bits> ok <order digest> <kept> | err <message>;

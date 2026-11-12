@@ -1,4 +1,4 @@
-//! Shared by `alpha_native_cpp.rs`, `alpha_native_gudhi.rs` and
+//! Shared by `alpha_native_recorded.rs`, `alpha_native_gudhi.rs` and
 //! `spheres_native.rs`: the input generators, digest and fixture reader.
 //!
 //! The fixture inputs use `std::mt19937_64` through

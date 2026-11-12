@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates ellipsoid_fixture.hpp (beside this file), the reference data of the
 ellipsoid Rips complex; convert_reference_header.mjs turns it into
-reference_oracles.txt, which rust/tda-core/tests/ellipsoid_cpp_properties.rs
+reference_oracles.txt, which rust/tda-core/tests/ellipsoid_properties.rs
 reads.
 
 Birth radii come from an iterative solver, so comparisons use the
@@ -65,7 +65,7 @@ MASK = (1 << 64) - 1
 
 
 def xorshift(seed):
-    """The xorshift generator used in rust/tda-core/tests/ellipsoid_cpp_properties.rs."""
+    """The xorshift generator used in rust/tda-core/tests/ellipsoid_properties.rs."""
     s = seed
 
     def nxt():

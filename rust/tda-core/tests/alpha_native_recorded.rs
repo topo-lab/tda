@@ -1,7 +1,7 @@
 //! Weighted alpha builder checks, properties and the CGAL oracle.
 //!
 //! Fixtures (`fixtures/alpha_native/`):
-//! * `cpp_alpha_native.tsv`: per input its digest, the triangulation stage (rank, surviving point,
+//! * `recorded_alpha_native.tsv`: per input its digest, the triangulation stage (rank, surviving point,
 //!   hidden flags, the cells as returned and sorted), the whole filtration
 //!   (every simplex, facet and value bit) and the order at six cutoffs (or
 //!   the refusal); for the inputs with exact duplicates also the filtration
@@ -35,7 +35,7 @@ use tda_core::alpha::weighted::{alpha_cells, filtration_from_cells, weighted_alp
 use tda_core::alpha::{alpha_bulk, Filtration};
 use tda_core::triangulation::{regular_triangulation_3d, Options3};
 
-const FIXTURE: &str = include_str!("fixtures/alpha_native/cpp_alpha_native.tsv");
+const FIXTURE: &str = include_str!("fixtures/alpha_native/recorded_alpha_native.tsv");
 
 /// The fixture's `# before` lines other than `psphere`.
 const DELIBERATE_LINES: usize = 122 + DELIBERATE_DCECH_BENCH_LINES;
@@ -833,7 +833,7 @@ fn shared_triangulation_hides_every_extra_copy() {
 
 // ---- re-record helper (reports 33 and 34) ---------------------------------------
 
-/// Every line of `cpp_alpha_native.tsv` that the builders compute (all but
+/// Every line of `recorded_alpha_native.tsv` that the builders compute (all but
 /// `input`, `error`, `psphere` and `sphere`),
 /// in the fixture's format: `cells`, `scells`, `filt`, `props`, `shared`,
 /// the `order`/`sorder` lines at the recorded cutoffs, `extreme` and

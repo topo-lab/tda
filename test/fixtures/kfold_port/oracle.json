@@ -37983,7 +37983,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -38996,7 +38996,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -39097,7 +39097,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -39217,7 +39217,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -39270,7 +39270,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -39996,7 +39996,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -40116,7 +40116,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -40169,7 +40169,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -44349,7 +44349,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",
@@ -44518,7 +44518,7 @@
     },
     "rerecorded": {
      "from": "build of 79489d93+ (fix/exact-lifted-heights)",
-     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_cpp_builder.rs)"
+     "reason": "2026-10-17, report 34: the k-fold level triangulations are exact for their sites (exact lifted heights, no rounded centring in the triangulation); degenerate clouds change (evidence: rust/tda-core/tests/kfold_exact_reference.rs, kfold_recorded_builder.rs)"
     },
     "before": {
      "kind": "api",

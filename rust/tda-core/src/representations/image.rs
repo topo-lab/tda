@@ -15,7 +15,7 @@
 //! are added in input order, starting from `+0`. Only loop-invariant values
 //! are hoisted (the pixel centres, each pair's squared column distances),
 //! which are the same doubles computed once. Recorded outputs are in
-//! `tests/fixtures/representations_cpp/` and `test/fixtures/landscape/`;
+//! `tests/fixtures/representations_recorded/` and `test/fixtures/landscape/`;
 //! the binding is `persistence_image` in `rust/tda-wasm/src/api.rs`.
 //!
 //! [`auto_bounds`] computes the region for `bounds: 'auto'`.

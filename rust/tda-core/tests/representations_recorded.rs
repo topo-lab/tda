@@ -1,5 +1,5 @@
 //! Landscape and image (`tda_core::representations`) checks against
-//! `fixtures/representations_cpp/cases.txt`. The input kinds: pairs plain, on a tie grid, signed zeros,
+//! `fixtures/representations_recorded/cases.txt`. The input kinds: pairs plain, on a tie grid, signed zeros,
 //! +-1e300, +-1e-300, +-1e3, essential and of length zero; grids sorted or
 //! not, on the pairs' own ends; levels 1 to 69; images of 1x1 to 65x65 pixels
 //! with explicit bounds, sigma from 5e-324 to 1e150 and weight powers from
@@ -15,7 +15,7 @@
 use tda_core::representations::image::{image, Bounds};
 use tda_core::representations::landscape::landscape;
 
-const FIXTURE: &str = include_str!("fixtures/representations_cpp/cases.txt");
+const FIXTURE: &str = include_str!("fixtures/representations_recorded/cases.txt");
 
 struct Rng(u64);
 

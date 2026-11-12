@@ -1,6 +1,6 @@
 //! Growth-solver tests of [`super::solve_expansion`] (private, hence a child
 //! module of `boxes.rs`); tests of the whole builder are in
-//! `tests/box_oracles_from_native.rs`.
+//! `tests/box_oracles.rs`.
 //!
 //! The oracle is the widest minimiser of the growth objective found by
 //! enumerating the vertices of the hyperplane arrangement that its kinks

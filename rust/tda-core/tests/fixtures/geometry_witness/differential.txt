@@ -1,7 +1,7 @@
 # test_rust_geometry.cpp parts A-H: digests of what the C++ geometry computed
 # Recorded 2026-10-16 from the C++ oracles of test/native at base commit 9bbbef70 by
 # test/native/record_geometry_witness.cpp (clang++ -std=c++17 -O1 -ffp-contract=off).
-# Read by rust/tda-core/tests/geometry_witness_cpp.rs. Never edit by hand; a deliberate
+# Read by rust/tda-core/tests/geometry_witness_recorded.rs. Never edit by hand; a deliberate
 # re-record is its own commit.
 # Section C re-recorded 2026-10-17: full Čech values in
 # dimensions 1 to 4 are smallest enclosing ball radii within 2^-44 of the exact ones;

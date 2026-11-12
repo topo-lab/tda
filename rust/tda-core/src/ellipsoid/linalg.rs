@@ -242,5 +242,5 @@ pub(crate) fn eigen_symmetric(a: &[f64], dim: usize, values: &mut [f64], vectors
 }
 
 #[cfg(test)]
-#[path = "linalg_cpp_tests.rs"]
+#[path = "linalg_recorded_tests.rs"]
 mod cpp_tests;
