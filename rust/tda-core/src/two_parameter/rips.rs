@@ -81,6 +81,9 @@ pub fn function_rips_matrix(
     )
 }
 
+/// How many vertices the search for a component of a lens may expand.
+const SEARCH_BUDGET: usize = 32;
+
 /// The neighbourhood graph with its vertices relabelled by function value
 /// and its edges ranked by length.
 struct Graph {
@@ -139,6 +142,15 @@ impl Graph {
     }
 }
 
+/// An edge in the reduced complex.
+#[derive(Clone, Copy)]
+enum Source {
+    /// Kept, with its index among the kept edges.
+    Kept(u32),
+    /// Cancelled against a triangle: the sum of these two edges (ranks).
+    Triangle(u32, u32),
+}
+
 fn push_column(m: &mut GradedMatrix, grade: [f64; 2], rows: &[u32]) {
     m.grades.push(grade);
     m.rows.extend_from_slice(rows);
@@ -176,12 +188,21 @@ fn xor_into(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
 /// it (vertices by function value, then index). Two cancellations are read
 /// off the distances:
 ///
-/// * A triangle that is the last facet, in that order, of a tetrahedron of
-///   its own grade is the sum of the other facets, which come before it with
-///   grades at most its own: it is not a minimal generator of the image, and
-///   leaving it out changes the image at no grade. For the triangle with
-///   longest edge `e` and apex `c` this happens when a vertex before `c` is
-///   nearer to both ends of `e` and to `c` than `e` is long.
+/// * A triangle that is a facet of a tetrahedron of its own grade is the sum
+///   of the other facets, whose grades are at most its own. Fix an edge `e`
+///   and call its lens the vertices nearer to both ends than `e` is long,
+///   two of them adjacent when they are nearer to each other than that. The
+///   triangles on `e` with apex `c` and `w` differ by two triangles with a
+///   shorter longest edge when `c` and `w` are adjacent and `f(w)` is at
+///   most the first coordinate of the first triangle's grade. So, of the
+///   triangles on `e` with one grade (a level of the lens), those whose
+///   apexes are in one connected component of the level are equal modulo
+///   earlier triangles, and a component adjacent to a lower level is zero
+///   modulo earlier triangles. Here: a triangle whose apex has an earlier
+///   neighbour in the lens is left out, and on the lowest level (apexes with
+///   function value at most the edge's) one triangle is kept per component,
+///   as far as a bounded search can tell the components apart. Leaving
+///   these out changes the image at no grade.
 /// * An edge `e` whose first triangle (the first vertex `c` nearer to both
 ///   ends than `e` is long) has the edge's own grade, that is, `f(c)` at most
 ///   the edge's function value, cancels against that triangle: both are
@@ -204,17 +225,27 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
         ..GradedMatrix::default()
     };
     let mut kept_edges = empty();
-    let mut triangles = empty();
     // adjacency[a] is the set of vertices joined to `a` by an edge of
     // smaller rank than the current one.
     let mut adjacency = crate::complex::alloc(n * words, 0u64)?;
     let mut lens = vec![0u64; words];
-    // Each edge written in the kept edges.
-    let mut starts: Vec<usize> = Vec::with_capacity(g.edges.len() + 1);
-    let mut chains: Vec<u32> = Vec::new();
-    starts.push(0);
-    let mut scratch: Vec<u32> = Vec::new();
-    let mut boundary: Vec<u32> = Vec::new();
+    let mut rest = vec![0u64; words];
+    let mut component = vec![0u64; words];
+    let mut pending = vec![0u64; words];
+    let mut reach: Vec<u64> = Vec::new();
+    // One past the last vertex with the same function value as each vertex.
+    let mut level_end = vec![n; n];
+    for i in (0..n.saturating_sub(1)).rev() {
+        level_end[i] = if f[i] == f[i + 1] {
+            level_end[i + 1]
+        } else {
+            i + 1
+        };
+    }
+    // Where each edge went: kept, or cancelled against a triangle.
+    let mut source: Vec<Source> = Vec::new();
+    // The kept triangles: grade and the ranks of the three edges.
+    let mut kept_triangles: Vec<([f64; 2], [u32; 3])> = Vec::new();
 
     for (r, e) in g.edges.iter().enumerate() {
         let (a, b) = (e.0 as usize, e.1 as usize);
@@ -231,59 +262,205 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
             push_column(&mut kept_edges, [top, e.2], &[e.0, e.1]);
         }
         if degree == 1 {
-            let chain = |k: u32| &chains[starts[k as usize]..starts[k as usize + 1]];
-            match local {
-                Some(c) => {
-                    scratch.clear();
-                    xor_into(
-                        chain(g.rank[a * n + c]),
-                        chain(g.rank[b * n + c]),
-                        &mut scratch,
-                    );
-                    chains.extend_from_slice(&scratch);
+            source.push(match local {
+                Some(c) => Source::Triangle(g.rank[a * n + c], g.rank[b * n + c]),
+                None => Source::Kept(kept_edges.len() as u32 - 1),
+            });
+            // The apexes still to look at, in increasing order.
+            rest.copy_from_slice(&lens);
+            let mut from = 0;
+            // The plateau: the vertices with function value at most the
+            // edge's. `reach` holds, for each component found on it, the
+            // vertices known to be in it.
+            let plateau = level_end[b];
+            let plateau_word = (plateau - 1) / 64;
+            let plateau_mask = |v: usize| -> u64 {
+                if (v + 1) * 64 <= plateau {
+                    u64::MAX
+                } else if v * 64 >= plateau {
+                    0
+                } else {
+                    (1u64 << (plateau - v * 64)) - 1
                 }
-                None => chains.push(kept_edges.len() as u32 - 1),
-            }
-            starts.push(chains.len());
-            for w in 0..words {
-                let mut bits = lens[w];
-                while bits != 0 {
-                    let bit = bits.trailing_zeros() as usize;
-                    bits &= bits - 1;
-                    let c = w * 64 + bit;
+            };
+            let mut roots = 0usize;
+            loop {
+                while from < words && rest[from] == 0 {
+                    from += 1;
+                }
+                if from == words {
+                    break;
+                }
+                let bit = rest[from].trailing_zeros() as usize;
+                let c = from * 64 + bit;
+                let near = &adjacency[c * words..(c + 1) * words];
+                rest[from] &= !(1u64 << bit);
+                // An earlier vertex of the lens adjacent to `c` covers it,
+                // and every later vertex of the lens adjacent to itself.
+                let mut cover = None;
+                for v in 0..=from {
+                    let mut common = lens[v] & near[v];
+                    if v == from {
+                        common &= (1u64 << bit) - 1;
+                    }
+                    if common != 0 {
+                        cover = Some(v * 64 + common.trailing_zeros() as usize);
+                        break;
+                    }
+                }
+                if let Some(w) = cover {
+                    let struck = &adjacency[w * words..(w + 1) * words];
+                    for v in from..words {
+                        rest[v] &= !struck[v];
+                    }
+                    if c < plateau {
+                        // The neighbours of `w` on the plateau are in its
+                        // component.
+                        if let Some(i) = (0..roots)
+                            .find(|&i| reach[i * words + w / 64] & (1u64 << (w % 64)) != 0)
+                        {
+                            for v in 0..=plateau_word {
+                                reach[i * words + v] |= lens[v] & plateau_mask(v) & struck[v];
+                            }
+                        }
+                    }
+                    continue;
+                }
+                for v in from..words {
+                    rest[v] &= !near[v];
+                }
+                if c >= plateau {
+                    // Above the edge's own function value the grade of the
+                    // triangle is the apex's: with no earlier neighbour in
+                    // the lens, it is kept.
+                } else {
+                    // On the plateau (apexes whose triangle has the edge's
+                    // grade) one triangle per connected component is enough.
+                    // The search for the component of `c` is bounded: when
+                    // it gives up, the triangle is kept, which is always
+                    // correct.
+                    for v in 0..=plateau_word {
+                        component[v] = lens[v] & plateau_mask(v) & near[v];
+                    }
+                    component[from] |= 1u64 << bit;
+                    let meets = |component: &[u64], reach: &[u64]| {
+                        (0..roots).find(|&i| {
+                            (0..=plateau_word).any(|v| component[v] & reach[i * words + v] != 0)
+                        })
+                    };
+                    let mut merged = meets(&component, &reach);
+                    if merged.is_none() && roots > 0 {
+                        pending[..=plateau_word].copy_from_slice(&component[..=plateau_word]);
+                        let mut budget = SEARCH_BUDGET;
+                        'grow: for (v, &word) in pending.iter().enumerate().take(plateau_word + 1) {
+                            let mut bits = word;
+                            while bits != 0 {
+                                let m = v * 64 + bits.trailing_zeros() as usize;
+                                bits &= bits - 1;
+                                if budget == 0 {
+                                    break 'grow;
+                                }
+                                budget -= 1;
+                                let other = &adjacency[m * words..(m + 1) * words];
+                                for u in 0..=plateau_word {
+                                    component[u] |= lens[u] & plateau_mask(u) & other[u];
+                                }
+                                merged = meets(&component, &reach);
+                                if merged.is_some() {
+                                    break 'grow;
+                                }
+                            }
+                        }
+                    }
+                    if let Some(i) = merged {
+                        for v in 0..=plateau_word {
+                            reach[i * words + v] |= component[v];
+                        }
+                        continue;
+                    }
+                    if reach.len() < (roots + 1) * words {
+                        reach.resize((roots + 1) * words, 0);
+                    }
+                    reach[roots * words..roots * words + plateau_word + 1]
+                        .copy_from_slice(&component[..=plateau_word]);
+                    roots += 1;
                     if local == Some(c) {
                         continue;
                     }
-                    let near = &adjacency[c * words..(c + 1) * words];
-                    let covered = (0..w).any(|v| lens[v] & near[v] != 0)
-                        || lens[w] & near[w] & ((1u64 << bit) - 1) != 0;
-                    if covered {
-                        continue;
-                    }
-                    let chain = |k: u32| &chains[starts[k as usize]..starts[k as usize + 1]];
-                    scratch.clear();
-                    xor_into(
-                        chain(g.rank[a * n + c]),
-                        chain(g.rank[b * n + c]),
-                        &mut scratch,
-                    );
-                    boundary.clear();
-                    xor_into(chain(r as u32), &scratch, &mut boundary);
-                    if boundary.is_empty() {
-                        continue;
-                    }
-                    if triangles.rows.len() + boundary.len() >= u32::MAX as usize {
-                        return Err(Error::TooLarge(
-                            "function-Rips: the reduced boundary matrix has 2^32 entries or more"
-                                .into(),
-                        ));
-                    }
-                    push_column(&mut triangles, [top.max(f[c]), e.2], &boundary);
                 }
+                kept_triangles.push((
+                    [top.max(f[c]), e.2],
+                    [r as u32, g.rank[a * n + c], g.rank[b * n + c]],
+                ));
             }
         }
         adjacency[a * words + b / 64] |= 1 << (b % 64);
         adjacency[b * words + a / 64] |= 1 << (a % 64);
+    }
+
+    // Write the kept triangles in the kept edges. A cancelled edge is the
+    // sum of the two other edges of its triangle, themselves written in the
+    // kept edges: only the edges that the kept triangles reach are expanded.
+    let mut triangles = empty();
+    let mut chains: Vec<u32> = Vec::new();
+    let mut span: Vec<(usize, usize)> = Vec::new();
+    let mut slot = crate::complex::alloc(source.len(), u32::MAX)?;
+    let mut stack: Vec<u32> = Vec::new();
+    let mut scratch: Vec<u32> = Vec::new();
+    let mut boundary: Vec<u32> = Vec::new();
+    for (grade, sides) in &kept_triangles {
+        for &side in sides {
+            stack.push(side);
+            while let Some(&k) = stack.last() {
+                if slot[k as usize] != u32::MAX {
+                    stack.pop();
+                    continue;
+                }
+                match source[k as usize] {
+                    Source::Kept(id) => {
+                        slot[k as usize] = span.len() as u32;
+                        span.push((chains.len(), chains.len() + 1));
+                        chains.push(id);
+                        stack.pop();
+                    }
+                    Source::Triangle(p, q) => {
+                        let (sp, sq) = (slot[p as usize], slot[q as usize]);
+                        if sp == u32::MAX {
+                            stack.push(p);
+                        }
+                        if sq == u32::MAX {
+                            stack.push(q);
+                        }
+                        if sp != u32::MAX && sq != u32::MAX {
+                            let (p, q) = (span[sp as usize], span[sq as usize]);
+                            scratch.clear();
+                            xor_into(&chains[p.0..p.1], &chains[q.0..q.1], &mut scratch);
+                            slot[k as usize] = span.len() as u32;
+                            span.push((chains.len(), chains.len() + scratch.len()));
+                            chains.extend_from_slice(&scratch);
+                            stack.pop();
+                        }
+                    }
+                }
+            }
+        }
+        let chain = |k: u32| {
+            let s = span[slot[k as usize] as usize];
+            &chains[s.0..s.1]
+        };
+        scratch.clear();
+        xor_into(chain(sides[1]), chain(sides[2]), &mut scratch);
+        boundary.clear();
+        xor_into(chain(sides[0]), &scratch, &mut boundary);
+        if boundary.is_empty() {
+            continue;
+        }
+        if triangles.rows.len() + boundary.len() >= u32::MAX as usize {
+            return Err(Error::TooLarge(
+                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into(),
+            ));
+        }
+        push_column(&mut triangles, *grade, &boundary);
     }
     Ok(if degree == 0 {
         let mut vertices = empty();
