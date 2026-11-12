@@ -1736,8 +1736,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `bettiCurve` | function | The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. |
 | `bettiNumbers` | function | The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. |
-| `Bifiltration` | interface | A bifiltered cell complex: cell `k` has dimension `dims[k]`, grade `(grades[2k], grades[2k + 1])` and facets `facets[offsets[k] .. offsets[k + 1]]` (cell indices; none for a vertex). |
-| `bifiltrationPresentation` | function | The minimal presentation of the degree-`degree` homology of any bifiltered cell complex (each cell with one grade), over Z/2. |
+| `Bifiltration` | interface | A bifiltered cell complex: cell `k` has dimension `dims[k]` and facets `facets[offsets[k] .. offsets[k + 1]]` (cell indices; none for a vertex). |
+| `bifiltrationPresentation` | function | The minimal presentation of the degree-`degree` homology of any bifiltered cell complex, one grade a cell or several, over Z/2. |
 | `BifiltrationPresentationOptions` | interface | Options of `bifiltrationPresentation`. |
 | `bigradedBetti` | function | The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane. |
 | `BigradedBetti` | interface | The bigraded Betti numbers of a module and its Hilbert function. |
@@ -1766,6 +1766,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CubicalPersistenceOptions` | interface | Options of `cubicalPersistence`. |
 | `cubicalVineyard` | function | Compute the persistence vineyard of a sequence of images or volumes of the same shape, following the classes of the sublevel-set persistence diagram (T-construction, as in `cubicalPersistence`) across frames over `Z/coeff`. |
 | `CubicalVineyard` | interface | Persistence vineyard of a sequence of images or volumes (`cubicalVineyard`), stored as typed arrays. |
+| `degreeRipsPresentation` | function | The minimal presentation of the degree-`degree` homology of the degree-Rips bifiltration of a point cloud or a distance matrix: at `(−k, r)`, the Rips complex at scale `r` on the points with at least `k` other points within `r`. |
+| `DegreeRipsPresentationOptions` | interface | Options of `degreeRipsPresentation`. |
 | `delaunayCechComplex` | function | The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). |
 | `DelaunayCechComplexOptions` | interface | Options of `delaunayCechComplex`. |
 | `Diagram` | interface | A persistence diagram. |
@@ -2496,7 +2498,7 @@ The exact bottleneck distance (L∞ ground metric) between two persistence diagr
 
 #### Two-parameter persistence (`@topolab/tda`)
 
-Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation` and `bifiltrationPresentation` compute one, and `bigradedBetti` and `fiberedBarcode` read it. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction).
+Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and `bifiltrationPresentation` compute one, and `bigradedBetti` and `fiberedBarcode` read it. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction).
 
 ##### `functionRipsPresentation(points, values, opts?)`
 
@@ -2511,13 +2513,26 @@ Options (`FunctionRipsPresentationOptions`):
 - `degree?: number` — Homology degree, a non-negative integer. Default 1.
 - `maxEdgeLength?: number` — Largest edge kept, non-negative. Default `Infinity` (every pair).
 
+##### `degreeRipsPresentation(points, opts?)`
+
+```typescript
+degreeRipsPresentation(points: PointCloud | DistanceMatrix, opts?: DegreeRipsPresentationOptions): Presentation
+```
+
+The minimal presentation of the degree-`degree` homology of the degree-Rips bifiltration of a point cloud or a distance matrix: at `(−k, r)`, the Rips complex at scale `r` on the points with at least `k` other points within `r`. The first coordinate is minus the degree, so that the complex grows along both axes; it needs no function on the points. Every simplex has one grade per degree its points reach, so the cost grows with the number of simplices times the number of points: for small clouds (about 60 points in degree 1 take a second).
+
+Options (`DegreeRipsPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer. Default 1.
+- `maxEdgeLength?: number` — Largest edge kept, non-negative; degrees are counted among the edges kept. Default `Infinity`.
+
 ##### `bifiltrationPresentation(bifiltration, opts?)`
 
 ```typescript
 bifiltrationPresentation(bifiltration: Bifiltration, opts?: BifiltrationPresentationOptions): Presentation
 ```
 
-The minimal presentation of the degree-`degree` homology of any bifiltered cell complex (each cell with one grade), over Z/2.
+The minimal presentation of the degree-`degree` homology of any bifiltered cell complex, one grade a cell or several, over Z/2.
 
 Options (`BifiltrationPresentationOptions`):
 

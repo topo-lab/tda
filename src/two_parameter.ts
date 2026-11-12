@@ -87,17 +87,57 @@ export function functionRipsPresentation(
   });
 }
 
+/** Options of {@link degreeRipsPresentation}. */
+export interface DegreeRipsPresentationOptions {
+  /** Homology degree, a non-negative integer. Default 1. */
+  degree?: number;
+  /** Largest edge kept, non-negative; degrees are counted among the edges kept. Default `Infinity`. */
+  maxEdgeLength?: number;
+}
+
 /**
- * A bifiltered cell complex: cell `k` has dimension `dims[k]`, grade
- * `(grades[2k], grades[2k + 1])` and facets `facets[offsets[k] ..
- * offsets[k + 1]]` (cell indices; none for a vertex). Every facet's grade
- * must be at most its cell's in both coordinates.
+ * The minimal presentation of the degree-`degree` homology of the
+ * degree-Rips bifiltration of a point cloud or a distance matrix: at
+ * `(−k, r)`, the Rips complex at scale `r` on the points with at least `k`
+ * other points within `r`. The first coordinate is minus the degree, so that
+ * the complex grows along both axes; it needs no function on the points.
+ * Every simplex has one grade per degree its points reach, so the cost
+ * grows with the number of simplices times the number of points: for small
+ * clouds (about 60 points in degree 1 take a second).
+ */
+export function degreeRipsPresentation(points: PointCloud | DistanceMatrix, opts?: DegreeRipsPresentationOptions): Presentation {
+  module();
+  const o = options<DegreeRipsPresentationOptions>(opts, 'opts');
+  const matrix = isMatrix(points, 'points');
+  const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points');
+  const degree = o.degree === undefined ? 1 : int(o.degree, 'degree', 0, 254);
+  const threshold = o.maxEdgeLength === undefined ? Infinity : nonNegative(o.maxEdgeLength, 'maxEdgeLength');
+  return call((m) => {
+    if (matrix) {
+      return presentationOf(m.degreeRipsPresentationFromMatrixFlat((points as DistanceMatrix).distances, n, threshold, degree), degree);
+    }
+    const { coords, d } = points as PointCloud;
+    return presentationOf(m.degreeRipsPresentationFlat(coords, d, threshold, degree), degree);
+  });
+}
+
+/**
+ * A bifiltered cell complex: cell `k` has dimension `dims[k]` and facets
+ * `facets[offsets[k] .. offsets[k + 1]]` (cell indices; none for a vertex).
+ * Without `gradeOffsets` each cell has one grade, `(grades[2k], grades[2k +
+ * 1])`, and every facet's grade must be at most its cell's in both
+ * coordinates. With `gradeOffsets` the bifiltration is multicritical: cell
+ * `k` is present from each of the grades number `gradeOffsets[k]` to
+ * `gradeOffsets[k + 1]` of `grades` on, and a facet must be present wherever
+ * its cell is.
  */
 export interface Bifiltration {
   /** Dimension of each cell. */
   dims: Uint8Array;
-  /** `[x, y]` for each cell. */
+  /** `[x, y]` for each grade: one per cell, or as `gradeOffsets` says. */
   grades: Float64Array;
+  /** Multicritical only: offsets of the cells' grades (one more than the cells), counted in grades. */
+  gradeOffsets?: Uint32Array;
   /** CSR offsets of the facets (one more than the cells). */
   offsets: Uint32Array;
   /** Facets as cell indices. */
@@ -119,7 +159,7 @@ function typed<T>(v: unknown, ctor: { new (...a: never[]): T; name: string }, na
 
 /**
  * The minimal presentation of the degree-`degree` homology of any
- * bifiltered cell complex (each cell with one grade), over Z/2.
+ * bifiltered cell complex, one grade a cell or several, over Z/2.
  */
 export function bifiltrationPresentation(bifiltration: Bifiltration, opts?: BifiltrationPresentationOptions): Presentation {
   module();
@@ -130,6 +170,10 @@ export function bifiltrationPresentation(bifiltration: Bifiltration, opts?: Bifi
   const offsets = typed<Uint32Array>(b.offsets, Uint32Array, 'bifiltration.offsets');
   const facets = typed<Uint32Array>(b.facets, Uint32Array, 'bifiltration.facets');
   const degree = o.degree === undefined ? 1 : int(o.degree, 'degree', 0, 254);
+  if (b.gradeOffsets !== undefined) {
+    const gradeOffsets = typed<Uint32Array>(b.gradeOffsets, Uint32Array, 'bifiltration.gradeOffsets');
+    return call((m) => presentationOf(m.multicriticalPresentationFlat(dims, gradeOffsets, grades, offsets, facets, degree), degree));
+  }
   return call((m) => presentationOf(m.bifiltrationPresentationFlat(dims, grades, offsets, facets, degree), degree));
 }
 

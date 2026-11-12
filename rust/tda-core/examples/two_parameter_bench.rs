@@ -69,6 +69,33 @@ fn main() {
         }
     }
 
+    // DEGREE_RIPS=1: the degree-Rips bifiltration instead (no function).
+    if std::env::var("DEGREE_RIPS").is_ok() {
+        let t = Instant::now();
+        let mut complex = tda_core::complex::Complex::flag_from_points(
+            &points,
+            dim,
+            threshold,
+            degree as usize + 1,
+        )
+        .unwrap();
+        let b = tda_core::two_parameter::degree_rips(&mut complex).unwrap();
+        let build = t.elapsed();
+        let f = b.firep(degree);
+        let t = Instant::now();
+        let p = tda_core::two_parameter::minimal_presentation(&f).unwrap();
+        println!(
+            "degree-Rips n={n} degree={degree} cells={} high={} mid={} build={build:.3?} \
+             presentation={:.3?} gens={} rels={}",
+            b.len(),
+            f.high.len(),
+            f.low.len(),
+            t.elapsed(),
+            p.num_generators(),
+            p.num_relations()
+        );
+        return;
+    }
     if let Ok(path) = std::env::var("POINTS") {
         use std::io::Write;
         let mut w = std::io::BufWriter::new(std::fs::File::create(&path).unwrap());

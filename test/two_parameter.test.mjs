@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import {
   load,
   functionRipsPresentation,
+  degreeRipsPresentation,
   bifiltrationPresentation,
   bigradedBetti,
   fiberedBarcode,
@@ -122,6 +123,38 @@ test('the complex and the distances give the same module', () => {
       assert.deepEqual(fiberedBarcode(fast, lines), fiberedBarcode(full, lines));
     }
   }
+});
+
+test('degree-Rips: an isolated point joins only at degree 0', () => {
+  // A unit square and a far point. The far point has no neighbour within 2.
+  const points = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1], [5, 5]]);
+  const p0 = degreeRipsPresentation(points, { degree: 0 });
+  const b0 = bigradedBetti(p0);
+  const at = (x, y) => {
+    let ix = -1, iy = -1;
+    while (ix + 1 < b0.xs.length && b0.xs[ix + 1] <= x) ix++;
+    while (iy + 1 < b0.ys.length && b0.ys[iy + 1] <= y) iy++;
+    return ix < 0 || iy < 0 ? 0 : b0.hilbert[iy * b0.xs.length + ix];
+  };
+  assert.equal(at(0, 0.5), 5);   // five points, no edge
+  assert.equal(at(0, 1), 2);     // the square and the far point
+  assert.equal(at(-1, 0.5), 0);  // nobody has a neighbour within 0.5
+  assert.equal(at(-2, 1), 1);    // degree 2 at scale 1: the square only
+  assert.equal(at(-3, 1), 0);
+  assert.equal(at(-3, 1.5), 1);  // the diagonals give degree 3
+  // H1 of the square at degree 2: born at 1, dead at √2.
+  const p1 = degreeRipsPresentation(points, { degree: 1 });
+  assert.deepEqual(pairsOf(fiberedBarcode(p1, { point: [-2, 0], angle: 90 }).pairs), [[1, Math.SQRT2]]);
+  // The same module from the explicit multicritical bifiltration of two points and an edge.
+  const two = degreeRipsPresentation(pointCloud([[0, 0], [3, 0]]), { degree: 0 });
+  const explicit = bifiltrationPresentation({
+    dims: Uint8Array.of(0, 0, 1),
+    gradeOffsets: Uint32Array.of(0, 2, 4, 6),
+    grades: Float64Array.of(0, 0, -1, 3, 0, 0, -1, 3, 0, 3, -1, 3),
+    offsets: Uint32Array.of(0, 0, 0, 2),
+    facets: Uint32Array.of(0, 1)
+  }, { degree: 0 });
+  assert.deepEqual(bigradedBetti(two), bigradedBetti(explicit));
 });
 
 test('several lines in one call, and a presentation that survives structuredClone', () => {

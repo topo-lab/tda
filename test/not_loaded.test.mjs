@@ -49,6 +49,7 @@ const NEEDS_MODULE = {
   boxFiltrationPersistence: () => tda.boxFiltrationPersistence(P2, { stepSize: 0.25, growth: 0.5 }),
   cubicalComplex: () => tda.cubicalComplex(img),
   functionRipsPresentation: () => tda.functionRipsPresentation(P2, [0, 1, 2, 3]),
+  degreeRipsPresentation: () => tda.degreeRipsPresentation(P2),
   bifiltrationPresentation: () => tda.bifiltrationPresentation({ dims: Uint8Array.of(0), grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), facets: new Uint32Array(0) }, { degree: 0 }),
   bigradedBetti: () => tda.bigradedBetti(PRES),
   fiberedBarcode: () => tda.fiberedBarcode(PRES, { point: [0, 0], angle: 45 }),

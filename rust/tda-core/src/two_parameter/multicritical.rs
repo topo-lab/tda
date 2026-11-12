@@ -329,3 +329,28 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
     }
     MulticriticalBifiltration::new(dims, grade_offsets, grades, offsets, facets)
 }
+
+/// The minimal presentation of `H_degree` of the degree-Rips bifiltration
+/// of a point cloud (`points` row-major, `dim` coordinates per point), edges
+/// up to `threshold`.
+pub fn degree_rips_presentation_points(
+    points: &[f64],
+    dim: usize,
+    threshold: f64,
+    degree: u32,
+) -> Result<Presentation, Error> {
+    let mut complex = Complex::flag_from_points(points, dim, threshold, degree as usize + 1)?;
+    degree_rips(&mut complex)?.minimal_presentation(degree)
+}
+
+/// The minimal presentation of `H_degree` of the degree-Rips bifiltration
+/// of a dense row-major `n x n` distance matrix.
+pub fn degree_rips_presentation_matrix(
+    matrix: &[f64],
+    n: usize,
+    threshold: f64,
+    degree: u32,
+) -> Result<Presentation, Error> {
+    let mut complex = Complex::flag_from_matrix(matrix, n, threshold, degree as usize + 1)?;
+    degree_rips(&mut complex)?.minimal_presentation(degree)
+}

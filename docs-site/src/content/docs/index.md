@@ -25,7 +25,7 @@ The complexes, persistence engines, diagram distances and representations are Ru
 | Persistent homology of any explicit complex | `persistence` | Stable | [Filtrations and scales](/concepts/filtrations-and-scales/) |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable | [Zigzag persistence](/guides/zigzag-persistence/) |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Stable | [Vineyards](/guides/vineyards/) |
-| Two-parameter persistence: minimal presentations, bigraded Betti numbers, Hilbert function, barcodes along lines | `functionRipsPresentation`, `bifiltrationPresentation`, `bigradedBetti`, `fiberedBarcode` | Experimental | [Two-parameter persistence](/guides/two-parameter-persistence/) |
+| Two-parameter persistence: minimal presentations, bigraded Betti numbers, Hilbert function, barcodes along lines | `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`, `bigradedBetti`, `fiberedBarcode` | Experimental | [Two-parameter persistence](/guides/two-parameter-persistence/) |
 | Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable | [Diagram distances](/guides/diagram-distances/) |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental | [Vectorizations](/guides/vectorizations/) |

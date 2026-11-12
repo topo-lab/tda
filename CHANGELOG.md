@@ -35,9 +35,10 @@ follow [Semantic Versioning](https://semver.org/).
   `volumeOptimalCycles`. The `coeff` option takes any prime `p` up to
   2^31 − 1 (`Z/p`); zigzag persistence is over Z/2.
 - **Two-parameter persistence** (experimental, over Z/2).
-  `functionRipsPresentation` and `bifiltrationPresentation` compute a minimal
-  presentation of the homology of a function-Rips bifiltration or of any
-  bifiltered complex; `bigradedBetti` gives the bigraded Betti numbers and
+  `functionRipsPresentation`, `degreeRipsPresentation` and
+  `bifiltrationPresentation` compute a minimal presentation of the homology
+  of a function-Rips or degree-Rips bifiltration or of any bifiltered
+  complex, one grade a cell or several; `bigradedBetti` gives the bigraded Betti numbers and
   the Hilbert function, and `fiberedBarcode` the barcode along one or
   several lines. `demos/two_parameter_demo.html` shows them.
 - **Vineyards.** `vineyard(complex, frames)` follows persistence classes

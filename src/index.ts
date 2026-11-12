@@ -97,6 +97,7 @@ export type {
 
 export {
   functionRipsPresentation,
+  degreeRipsPresentation,
   bifiltrationPresentation,
   bigradedBetti,
   fiberedBarcode
@@ -104,6 +105,7 @@ export {
 export type {
   Presentation,
   FunctionRipsPresentationOptions,
+  DegreeRipsPresentationOptions,
   Bifiltration,
   BifiltrationPresentationOptions,
   BigradedBetti,

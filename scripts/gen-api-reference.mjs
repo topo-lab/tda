@@ -120,12 +120,14 @@ export const ENTRY_POINTS = [
         blurb:
           'Persistent homology over two parameters at once, over Z/2. A module is carried by its ' +
           'minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain ' +
-          'object of typed arrays: `functionRipsPresentation` and `bifiltrationPresentation` compute ' +
+          'object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and ' +
+          '`bifiltrationPresentation` compute ' +
           'one, and `bigradedBetti` and `fiberedBarcode` read it. The algorithms are those of ' +
           'Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and ' +
           'Rolle (the lazy bigraded reduction).',
         functions: [
           'functionRipsPresentation',
+          'degreeRipsPresentation',
           'bifiltrationPresentation',
           'bigradedBetti',
           'fiberedBarcode'

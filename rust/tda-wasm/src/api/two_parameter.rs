@@ -1,5 +1,7 @@
 //! Two-parameter persistence: the bindings `functionRipsPresentationFlat`,
-//! `functionRipsPresentationFromMatrixFlat`, `bifiltrationPresentationFlat`,
+//! `functionRipsPresentationFromMatrixFlat`, `degreeRipsPresentationFlat`,
+//! `degreeRipsPresentationFromMatrixFlat`, `bifiltrationPresentationFlat`,
+//! `multicriticalPresentationFlat`,
 //! `presentationInvariantsFlat` and `presentationSliceFlat`, over
 //! `rust/tda-core/src/two_parameter`.
 //!
@@ -11,8 +13,9 @@
 
 use super::{non_negative as to_u32, payload, Failure, Out};
 use tda_core::two_parameter::{
+    degree_rips_presentation_matrix, degree_rips_presentation_points,
     function_rips_presentation_matrix, function_rips_presentation_points, Bifiltration, Line,
-    Presentation,
+    MulticriticalBifiltration, Presentation,
 };
 
 /// A presentation as the six arrays.
@@ -131,6 +134,68 @@ pub fn bifiltration(
     let b = Bifiltration::new(dims.to_vec(), grades, offsets.to_vec(), facets.to_vec())
         .map_err(payload)?;
     b.minimal_presentation(degree)
+        .map(|p| flat(&p))
+        .map_err(payload)
+}
+
+/// `multicriticalPresentationFlat`: cell `k` has the grades
+/// `grades[2 * grade_offsets[k]..2 * grade_offsets[k + 1]]`.
+pub fn multicritical(
+    dims: &[u8],
+    grade_offsets: &[u32],
+    grades: &[f64],
+    offsets: &[u32],
+    facets: &[u32],
+    degree: i32,
+) -> Out<Flat> {
+    let degree = to_u32(degree, "degree")?;
+    if grades.len() % 2 != 0 {
+        return Err(Failure::range("grades must hold two coordinates per grade"));
+    }
+    let grades = grades.chunks_exact(2).map(|c| [c[0], c[1]]).collect();
+    let b = MulticriticalBifiltration::new(
+        dims.to_vec(),
+        grade_offsets.to_vec(),
+        grades,
+        offsets.to_vec(),
+        facets.to_vec(),
+    )
+    .map_err(payload)?;
+    b.minimal_presentation(degree)
+        .map(|p| flat(&p))
+        .map_err(payload)
+}
+
+/// `degreeRipsPresentationFlat`.
+pub fn degree_rips_points(
+    points: &[f64],
+    dimension: i32,
+    threshold: f64,
+    degree: i32,
+) -> Out<Flat> {
+    let dim = to_u32(dimension, "dimension")? as usize;
+    let degree = to_u32(degree, "degree")?;
+    degree_rips_presentation_points(points, dim, threshold, degree)
+        .map(|p| flat(&p))
+        .map_err(payload)
+}
+
+/// `degreeRipsPresentationFromMatrixFlat`.
+pub fn degree_rips_matrix(
+    matrix: &[f64],
+    num_points: i32,
+    threshold: f64,
+    degree: i32,
+) -> Out<Flat> {
+    let n = to_u32(num_points, "num_points")? as usize;
+    let degree = to_u32(degree, "degree")?;
+    if matrix.len() != n * n {
+        return Err(Failure::range(format!(
+            "matrix must hold {n} x {n} entries, got {}",
+            matrix.len()
+        )));
+    }
+    degree_rips_presentation_matrix(matrix, n, threshold, degree)
         .map(|p| flat(&p))
         .map_err(payload)
 }

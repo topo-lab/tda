@@ -63,6 +63,50 @@ pub fn bifiltration_presentation_flat(
         .and_then(presentation)
 }
 
+#[wasm_bindgen(js_name = multicriticalPresentationFlat)]
+pub fn multicritical_presentation_flat(
+    dims: &[u8],
+    grade_offsets: &[u32],
+    grades: &[f64],
+    offsets: &[u32],
+    facets: &[u32],
+    degree: i32,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(51, 5);
+    t::multicritical(dims, grade_offsets, grades, offsets, facets, degree)
+        .map_err(throw)
+        .and_then(presentation)
+}
+
+#[wasm_bindgen(js_name = degreeRipsPresentationFlat)]
+pub fn degree_rips_presentation_flat(
+    points: &[f64],
+    dimension: i32,
+    threshold: f64,
+    degree: i32,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(52, 5);
+    t::degree_rips_points(points, dimension, threshold, degree)
+        .map_err(throw)
+        .and_then(presentation)
+}
+
+#[wasm_bindgen(js_name = degreeRipsPresentationFromMatrixFlat)]
+pub fn degree_rips_presentation_from_matrix_flat(
+    matrix: &[f64],
+    num_points: i32,
+    threshold: f64,
+    degree: i32,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(53, 5);
+    t::degree_rips_matrix(matrix, num_points, threshold, degree)
+        .map_err(throw)
+        .and_then(presentation)
+}
+
 /// `{ syzygies, hilbert }`.
 #[wasm_bindgen(js_name = presentationInvariantsFlat)]
 pub fn presentation_invariants_flat(

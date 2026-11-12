@@ -31,7 +31,8 @@ const names={
  persistence_wasserstein:'diagramWasserstein',persistence_bottleneck:'diagramBottleneck',matmul_f32:'GpuMatmul',
  weightedAlphaComplexFlat:'alphaComplex',euclideanWitnessComplexFlat:'witnessComplex',
  functionRipsPresentationFlat:'functionRipsPresentation',functionRipsPresentationFromMatrixFlat:'functionRipsPresentation',
- bifiltrationPresentationFlat:'bifiltrationPresentation',presentationInvariantsFlat:'bigradedBetti',presentationSliceFlat:'fiberedBarcode',
+ bifiltrationPresentationFlat:'bifiltrationPresentation',multicriticalPresentationFlat:'bifiltrationPresentation',
+ degreeRipsPresentationFlat:'degreeRipsPresentation',degreeRipsPresentationFromMatrixFlat:'degreeRipsPresentation',presentationInvariantsFlat:'bigradedBetti',presentationSliceFlat:'fiberedBarcode',
  computeEllipsoidGeometry:'ellipsoids',computeWingGeometry:'wings',constructor:'prepareComplex'
 };
 const blocks=[];

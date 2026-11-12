@@ -1,6 +1,6 @@
 ---
 title: Two-parameter persistence
-description: Minimal presentations, bigraded Betti numbers, the Hilbert function and the barcode along a line (the fibered barcode) of a two-parameter persistence module over Z/2, for function-Rips bifiltrations and for any bifiltered complex.
+description: Minimal presentations, bigraded Betti numbers, the Hilbert function and the barcode along a line (the fibered barcode) of a two-parameter persistence module over Z/2, for function-Rips and degree-Rips bifiltrations and for any bifiltered complex.
 ---
 
 ## What is computed
@@ -9,12 +9,12 @@ A bifiltration is a complex whose cells each carry a grade `(x, y)`; the cells o
 
 | Object | Function | Meaning |
 |---|---|---|
-| Minimal presentation | `functionRipsPresentation`, `bifiltrationPresentation` | Generators and relations with their grades, and each relation as a sum of generators; the smallest such description of the module. |
+| Minimal presentation | `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation` | Generators and relations with their grades, and each relation as a sum of generators; the smallest such description of the module. |
 | Bigraded Betti numbers | `bigradedBetti` | The grades of the generators (ξ₀), of the relations (ξ₁) and of the relations among relations (ξ₂), with multiplicity. |
 | Hilbert function | `bigradedBetti` | The dimension of the module at every point of the plane. |
 | Fibered barcode | `fiberedBarcode` | For a line of non-negative slope, the barcode of the module restricted to the line. |
 
-Coefficients are Z/2. Each cell has one grade (the bifiltration is one-critical).
+Coefficients are Z/2.
 
 ## The function-Rips bifiltration
 
@@ -42,9 +42,17 @@ console.log(Array.from(bar.pairs));  // [1, 1.414…]
 
 Degrees 0 and 1 are computed from the distances without building the complex, and take thousands of points (see [How it is computed](#how-it-is-computed)). Higher degrees build the complex up to dimension `degree + 1`.
 
+## The degree-Rips bifiltration
+
+`degreeRipsPresentation(points, { degree, maxEdgeLength })` needs no function: at `(−k, r)` it is the Rips complex at scale `r` on the points with at least `k` other points within `r` (Blumberg and Lesnick, "Stability of 2-parameter persistent homology"; the default bifiltration of a point cloud in RIVET). The first coordinate is minus the degree, so that the complex grows along both axes: `(0, r)` is the Rips complex, and moving left keeps the points in denser regions.
+
+A simplex here has several minimal grades (one per degree its points reach), so the bifiltration is multicritical, and the cost grows with the number of simplices times the number of points. There is no fast path for it yet: about 60 points in degree 1 take a second, 100 points over ten.
+
 ## Any bifiltered complex
 
 `bifiltrationPresentation({ dims, grades, offsets, facets }, { degree })` takes cells in any order: `dims[k]` the dimension of cell `k`, `(grades[2k], grades[2k + 1])` its grade, and `facets[offsets[k] .. offsets[k + 1]]` the indices of its facets (none for a vertex). Every facet must have a grade at most its cell's in both coordinates; anything else is refused with a `RangeError` naming the cell.
+
+With `gradeOffsets` the complex is multicritical: cell `k` has the grades number `gradeOffsets[k]` to `gradeOffsets[k + 1]` of `grades` and is present from each of them on, and a facet must be present wherever its cell is. The module is computed from a chain complex of free modules with the same homology (the free implicit representation of [Lesnick and Wright 2015](/references/#lesnick-and-wright-2015), section 5.2): one generator per cell and grade, and one relation per pair of consecutive grades of a cell.
 
 ## The presentation
 
@@ -78,6 +86,6 @@ What is left is reduced as above. For one cloud of 1,000 points (a noisy circle 
 ## Limits
 
 - Z/2 coefficients only.
-- One grade per cell. Multicritical bifiltrations, such as the degree-Rips bifiltration, are not built.
+- The degree-Rips bifiltration and other multicritical input go through the general reduction, with no cancellation beforehand.
 - Function-Rips input in degrees 0 and 1 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
 - Grades must be finite.

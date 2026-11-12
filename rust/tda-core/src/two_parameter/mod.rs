@@ -50,7 +50,10 @@ mod slice;
 #[cfg(test)]
 mod tests;
 
-pub use multicritical::{degree_rips, MulticriticalBifiltration};
+pub use multicritical::{
+    degree_rips, degree_rips_presentation_matrix, degree_rips_presentation_points,
+    MulticriticalBifiltration,
+};
 pub use presentation::{minimal_presentation, Betti, HilbertFunction, Presentation};
 pub use rips::{
     function_rips_matrix, function_rips_points, function_rips_presentation_matrix,
