@@ -719,8 +719,7 @@ mod native_oracles;
 mod tests {
     /// The size limit admits exactly `MAX_EXTENT_DOUBLES` doubles at most:
     /// `(steps + 1) * per_step` up to it fits, one step more does not. A
-    /// test on `>=` (mutant "size limit off by one" of
-    /// `benchmarks/rust_box/RESULTS.md`, which the builder could reach only
+    /// test on `>=` (an off-by-one the builder could reach only
     /// with a 2 GiB buffer) refuses the largest that fits.
     #[test]
     fn the_extent_limit_admits_its_bound() {

@@ -1,19 +1,13 @@
-# Coupled alpha fixtures: the C++ builder's output
+# Coupled alpha fixtures
 
-These files hold what the C++ coupled alpha builder (`archive/cpp:test/native/coupled_alpha_2d.hpp`
-at `c1dc2de7`, `archive/cpp:test/native/coupled_alpha_2d.hpp` from the Rust port to
-2026-10-16, `archive/cpp:test/native/coupled_alpha_2d.hpp` since; the Emscripten
-drivers of `archive/cpp:test/native/coupled_alpha_oracle/` named below are on that branch
-too)
-computed in the Emscripten module, where its `long double` is IEEE binary128.
-`rust/tda-core/tests/coupled_alpha.rs` checks the Rust port against them
+Recorded outputs of the coupled alpha builder, computed in IEEE binary128.
+`rust/tda-core/tests/coupled_alpha.rs` checks the Rust builder against them
 natively, and `test/coupled_alpha_fixtures.test.mjs` checks the module.
 
 ## `cases.txt`
 
 84 calls of `coupledAlphaComplex` through the public API of
-@topolab/tda 0.3, 169 KB, written by `generate.mjs` from a release build
-of main at `c1dc2de7` (Emscripten 4.0.15, rustc 1.98.1, Node 24.4.0):
+@topolab/tda 0.3, 169 KB, written by `generate.mjs`:
 
 - the shapes of `test/coupled_alpha.test.mjs` (a square around its centre,
   an equilateral triangle with a cutoff), one point, coincident points of one
@@ -36,26 +30,14 @@ of main at `c1dc2de7` (Emscripten 4.0.15, rustc 1.98.1, Node 24.4.0):
 `vertices`, `offsets` and `values` (hexadecimal bits) as the API returned
 them, or `error <JavaScript type> <message>`.
 
-Re-record only from a build of the C++ builder, never from the build under
-test:
-
-```sh
-git worktree add ../wt-c1dc2de7 c1dc2de7 && cd ../wt-c1dc2de7
-npm ci && npm run build:ts && npm run build:wasm
-node <this folder>/generate.mjs dist "tda-wasm c1dc2de7 (main), npm run build:wasm (release) && npm run build:ts"
-```
-
 ## `binary128_ops.txt`
 
 6,720 binary128 operations, 701 KB: 80 operand pairs of each operation and
 operand class that `examples/coupled_alpha_differential.rs ops-gen` draws
-(seed 20261015, 2,000,000 per operation), with the result
-`archive/cpp:test/native/coupled_alpha_oracle/ops_driver.c` computed in Emscripten,
-linked as the module was. One line per operation: name, operand a, operand
+(seed 20261015, 2,000,000 per operation), with the recorded binary128 result. One line per operation: name, operand a, operand
 b, result, each 32 hexadecimal digits. Operations: `add`, `sub`, `mul`,
 `div`, `sqrt`, `hypot` (musl's `hypotl`), `from_f64`, `to_f64` (the double's
 bits in the low 64), `compare` (bits: <, ==, >, <=, >=, unordered), `fabs`,
 `isfinite`. Classes include rounding ties, cancellation, exponent gaps of 0
 to 130, carries with a sticky bit, subnormal operands and results (products
-near a halfway point among them), results near overflow, NaN, ±∞ and ±0. Written by `archive/cpp:test/native/coupled_alpha_oracle/run.sh` followed by
-`coupled_alpha_differential ops-sample <work>/ops.bin <work>/ops.oracle.out binary128_ops.txt 80`.
+near a halfway point among them), results near overflow, NaN, ±∞ and ±0.

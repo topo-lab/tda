@@ -2475,8 +2475,7 @@ The ordinary `persistence(complex)` stays stateless; nothing here caches a calle
 - `wasm-bindgen-cli` 0.2.129 (`cargo install wasm-bindgen-cli --locked --version 0.2.129`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
 - Node.js 22 or later (the local test gate runs Node 22 and 24)
 
-No C or C++ compiler and no Emscripten: the repository has no C or C++
-(`scripts/check_no_cpp.sh` fails if one comes back).
+No C or C++ compiler is needed.
 GUDHI's Python package is used by some tests and fixture generators only.
 
 ```bash

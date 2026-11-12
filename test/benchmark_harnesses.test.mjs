@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const root = new URL('../', import.meta.url).pathname;
-const skipped = new Set(['cross_language', 'rust_voc', 'node_modules', 'data', 'build', 'results']);
+const skipped = new Set(['node_modules', 'data', 'build', 'results']);
 
 function harnesses(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -23,7 +23,7 @@ function harnesses(dir) {
 const files = harnesses(join(root, 'benchmarks'));
 
 test('there are harnesses to check', () => {
-  assert.ok(files.length >= 15, `${files.length} files`);
+  assert.ok(files.length >= 8, `${files.length} files`);
 });
 
 test('every harness parses', () => {

@@ -1,11 +1,8 @@
-# Zigzag fixtures: the C++ engine's bars
+# Zigzag fixtures
 
-`cases.txt` holds what the C++ zigzag engine of the module (the FastZigzag
-conversion of `archive/cpp:test/native/zigzag_fast.hpp`, reduced by the C++ reducer of
-`archive/cpp:test/native/twist_persistence.hpp`, behind `zigzagPersistenceFlat` in
-historical `src/persistent_cohomology.cpp`) returned, for `rust/tda-core/tests/zigzag.rs`,
-which checks that the Rust port (`tda_core::zigzag`) gives the same bars in
-the same order, the same values bit for bit and the same error texts.
+`cases.txt` holds recorded zigzag bars for `rust/tda-core/tests/zigzag.rs`,
+which checks that `tda_core::zigzag` gives the same bars in the same order,
+the same values bit for bit and the same error texts.
 
 ## Contents
 
@@ -24,9 +21,8 @@ the same order, the same values bit for bit and the same error texts.
   non-decreasing with ties, non-increasing, signed zeros, infinities at both
   ends, and values near 1e300.
 - 45 refusals through the API: every way an operation sequence is not a
-  zigzag of cell complexes, in the C++'s order of checks, including which
-  coface a refused removal names (the C++ keeps looking past a coface with
-  a negative id), and every way the values are refused (a NaN, a change of
+  zigzag of cell complexes, including which
+  coface a refused removal names, and every way the values are refused (a NaN, a change of
   direction, with the values spelled as `std::to_string` spells a double:
   ties to even, signed zeros, infinities, every digit of 1e300).
 - 63 calls of the module's raw export with flat records the API never
@@ -50,23 +46,7 @@ refuse with the same text. Values that must survive bit for bit are the
 shortest decimal that reads back to the same double, with `inf`, `-inf`,
 `-0` and `nan` spelled out.
 
-## Provenance
+## Regenerating
 
-Recorded on 2026-10-11 by
-
-```bash
-npm ci && npm run build:wasm && npm run build:ts   # BUILD_MODE=release
-node rust/tda-core/tests/fixtures/zigzag/generate.mjs dist \
-  "tda-wasm 333ecb76 (main), npm run build:wasm (release) && npm run build:ts"
-```
-
-from a build of tda-wasm at commit `333ecb76a2163b74e08c12374d8f68de92ec586b`
-(main after the Rust reducer, PR #25; the zigzag engine and the C++ reducer
-it reduces with as they are there) with Emscripten 4.0.15, rustc 1.98.1 and
-Node v24.4.0. The same lines head `cases.txt`. Every input comes from a
-seeded generator: a second run on the same build wrote the same bytes.
-Regenerate only from the generator, and only against a build of the C++
-engine (main at `333ecb76`: since 2026-10-11 the module runs the Rust port,
-and the C++ engine and reducer were `archive/cpp:test/native/zigzag_fast.hpp` and
-`archive/cpp:test/native/twist_persistence.hpp`, outside the module; since 2026-10-16
-they are on the branch `archive/cpp`, as `archive/cpp:test/native/…`).
+`cases.txt` is a recording: do not edit it. Every input comes from the seeded
+generator `generate.mjs`.

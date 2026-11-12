@@ -10,9 +10,7 @@ approach before you write it. Security issues go through
 Prerequisites are listed in the README ([Build from Source](README.md#build-from-source)):
 Rust 1.98.1 with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli`
 0.2.129, binaryen 132 (`wasm-opt`, `wasm-dis`) and Node 22 or 24. No C or C++ compiler
-and no Emscripten: main is Rust (plus TypeScript and WGSL), and
-`scripts/check_no_cpp.sh` (run by `scripts/ci-local.sh` and CI) fails when
-a C or C++ file is tracked.
+is needed: main is Rust (plus TypeScript and WGSL).
 
 Recorded fixtures live in `rust/tda-core/tests/fixtures/**` and
 `test/fixtures/**`; a change that alters one of them is a behaviour
