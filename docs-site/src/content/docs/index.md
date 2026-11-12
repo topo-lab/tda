@@ -25,13 +25,14 @@ The complexes, persistence engines, diagram distances and representations are Ru
 | Persistent homology of any explicit complex | `persistence` | Stable | [Filtrations and scales](/concepts/filtrations-and-scales/) |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable | [Zigzag persistence](/guides/zigzag-persistence/) |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Stable | [Vineyards](/guides/vineyards/) |
+| Two-parameter persistence: minimal presentations, bigraded Betti numbers, Hilbert function, barcodes along lines | `functionRipsPresentation`, `bifiltrationPresentation`, `bigradedBetti`, `fiberedBarcode` | Experimental | [Two-parameter persistence](/guides/two-parameter-persistence/) |
 | Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable | [Diagram distances](/guides/diagram-distances/) |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental | [Vectorizations](/guides/vectorizations/) |
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental | [Volume-optimal cycles](/guides/volume-optimal-cycles/) |
 | Prepared complexes | `prepareComplex` (`@topolab/tda/experimental`) | Experimental | [Prepared complexes](/guides/prepared-complexes/) |
 
-Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2.
+Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence and two-parameter persistence are over Z/2.
 
 ## Entry points
 

@@ -21,8 +21,24 @@ fn main() {
         state ^= state << 17;
         (state >> 11) as f64 / (1u64 << 53) as f64
     };
-    let mut points = Vec::with_capacity(2 * n);
+    // DIM > 2: uniform points in the unit cube of that dimension instead.
+    let dim: usize = std::env::var("DIM")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(2);
+    // LEVELS > 0: the function rounded to that many values (grades then tie).
+    let levels: usize = std::env::var("LEVELS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let mut points = Vec::with_capacity(dim * n);
     for i in 0..n {
+        if dim != 2 {
+            for _ in 0..dim {
+                points.push(unit());
+            }
+            continue;
+        }
         if i % 5 == 0 {
             points.push(2.4 * unit() - 1.2);
             points.push(2.4 * unit() - 1.2);
@@ -36,10 +52,21 @@ fn main() {
     let mut function = Vec::with_capacity(n);
     for i in 0..n {
         let mut d: Vec<f64> = (0..n)
-            .map(|j| (points[2 * i] - points[2 * j]).hypot(points[2 * i + 1] - points[2 * j + 1]))
+            .map(|j| {
+                (0..dim)
+                    .map(|c| (points[dim * i + c] - points[dim * j + c]).powi(2))
+                    .sum::<f64>()
+                    .sqrt()
+            })
             .collect();
         d.sort_by(f64::total_cmp);
         function.push(d[5.min(n - 1)]);
+    }
+    if levels > 0 {
+        let top = function.iter().cloned().fold(0.0, f64::max);
+        for v in &mut function {
+            *v = (*v / top * levels as f64).ceil();
+        }
     }
 
     let full = std::env::var("FULL").is_ok();
@@ -48,7 +75,7 @@ fn main() {
     let p = if full {
         let t = Instant::now();
         let b =
-            function_rips_points(&points, 2, &function, threshold, degree as usize + 1).unwrap();
+            function_rips_points(&points, dim, &function, threshold, degree as usize + 1).unwrap();
         build = t.elapsed();
         for &d in b.dims() {
             counts[d as usize] += 1;
@@ -59,7 +86,7 @@ fn main() {
     } else {
         let t = Instant::now();
         let p =
-            function_rips_presentation_points(&points, 2, &function, threshold, degree).unwrap();
+            function_rips_presentation_points(&points, dim, &function, threshold, degree).unwrap();
         (p, t.elapsed())
     };
     let (p, present) = p;

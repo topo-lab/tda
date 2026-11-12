@@ -86,7 +86,7 @@
 
   <div class="layout">
     <figure>
-      <figcaption>points, shaded by function value (dark = dense)</figcaption>
+      <figcaption>points, shaded by function value (strong = dense)</figcaption>
       <canvas id="cloud" width="600" height="600" aria-label="The point cloud"></canvas>
       <dl>
         <dt>points</dt><dd id="statPoints">–</dd>
@@ -353,7 +353,7 @@
       $('statPoints').textContent = n.toLocaleString('en');
       $('statSimplices').textContent = simplices.toLocaleString('en');
       $('statPresentation').textContent = `${state.betti.b0.length / 2} / ${state.betti.b1.length / 2}`;
-      $('statTime').textContent = `${elapsed.toFixed(0)} ms`;
+      $('statTime').textContent = `${elapsed < 1 ? '< 1' : elapsed.toFixed(0)} ms`;
       $('status').textContent = ''; $('status').classList.remove('error');
     } catch (error) {
       $('status').textContent = String(error.message || error); $('status').classList.add('error');

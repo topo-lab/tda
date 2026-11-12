@@ -89,6 +89,10 @@ E. G. Escolar and Y. Hiraoka (2016). *Optimal Cycles for Persistent Homology Via
 
 A. Garin, T. Heiss, K. Maggs, B. Bleile and V. Robins (2020). *Duality in Persistent Homology of Images*. SoCG 2020 Young Researchers Forum. [arXiv:2005.04597](https://arxiv.org/abs/2005.04597).
 
+### Fugacci and Kerber 2019
+
+U. Fugacci and M. Kerber (2019). *Chunk Reduction for Multi-Parameter Persistent Homology*. SoCG 2019, LIPIcs 129, 37:1–37:14. [arXiv:1812.08580](https://arxiv.org/abs/1812.08580).
+
 ### Giunti, Hill and Ye
 
 Giunti, Hill and Ye. *Minimal intersection radius for n growing, non-homogeneous ellipsoids in R^d*. [arXiv:2606.01548](https://arxiv.org/abs/2606.01548).
@@ -117,6 +121,10 @@ M. Joldes, J.-M. Muller and V. Popescu (2017). *Tight and Rigorous Error Bounds 
 
 T. Kaczynski, K. Mischaikow and M. Mrozek (2004). *Computational Homology*. Springer, section 2.2.
 
+### Kerber and Rolle 2021
+
+M. Kerber and A. Rolle (2021). *Fast Minimal Presentations of Bi-graded Persistence Modules*. ALENEX 2021. [arXiv:2010.15623](https://arxiv.org/abs/2010.15623).
+
 ### Kerber, Morozov and Nigmetov 2017
 
 M. Kerber, D. Morozov and A. Nigmetov (2017). *Geometry Helps to Compare Persistence Diagrams*. ACM Journal of Experimental Algorithmics 22, 1.4.
@@ -124,6 +132,14 @@ M. Kerber, D. Morozov and A. Nigmetov (2017). *Geometry Helps to Compare Persist
 ### Le Breton, Szustakowski and Piraud
 
 T. Le Breton, K. Szustakowski and M. Piraud. *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables*. [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
+
+### Lesnick and Wright 2015
+
+M. Lesnick and M. Wright (2015). *Interactive Visualization of 2-D Persistence Modules*. [arXiv:1512.00180](https://arxiv.org/abs/1512.00180).
+
+### Lesnick and Wright 2022
+
+M. Lesnick and M. Wright (2022). *Computing Minimal Presentations and Bigraded Betti Numbers of 2-Parameter Persistent Homology*. SIAM Journal on Applied Algebra and Geometry 6(2). [arXiv:1902.05708](https://arxiv.org/abs/1902.05708).
 
 ### Maria, Boissonnat, Glisse and Yvinec 2014
 

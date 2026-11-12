@@ -36,6 +36,12 @@
 //! * [`zigzag`]: zigzag persistence over Z/2 by the FastZigzag conversion
 //!   (Dey and Hou, ESA 2022) to one ordinary filtration of a cone, reduced
 //!   by [`persistence`].
+//! * [`two_parameter`]: two-parameter persistent homology over Z/2: minimal
+//!   presentations by the bigraded reduction of Lesnick and Wright (2022)
+//!   with the lazy queue of Kerber and Rolle (2021), bigraded Betti numbers,
+//!   the Hilbert function and the barcode along a line (Lesnick and Wright
+//!   2015), for any one-critical bifiltration and, from the distances alone,
+//!   for function-Rips bifiltrations in degrees 0 and 1.
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.
