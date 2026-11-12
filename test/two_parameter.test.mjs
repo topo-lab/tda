@@ -125,6 +125,24 @@ test('the complex and the distances give the same module', () => {
   }
 });
 
+test('degree 2: the octahedron, and a centre that fills it', () => {
+  // The six vertices of an octahedron: a sphere from edge length √2 until the three diagonals of length 2.
+  const rows = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const p = functionRipsPresentation(pointCloud(rows), [0, 0, 0, 0, 0, 0], { degree: 2 });
+  const b = bigradedBetti(p);
+  assert.deepEqual(pairsOf(b.b0), [[0, Math.SQRT2]]);
+  assert.deepEqual(pairsOf(b.b1), [[0, 2]]);
+  assert.equal(b.b2.length, 0);
+  // With the centre at value 1 (distance 1 from every vertex) the sphere is filled from (1, √2) on.
+  const q = functionRipsPresentation(pointCloud([...rows, [0, 0, 0]]), [0, 0, 0, 0, 0, 0, 1], { degree: 2 });
+  const c = bigradedBetti(q);
+  assert.deepEqual(pairsOf(c.b0), [[0, Math.SQRT2]]);
+  assert.deepEqual(pairsOf(c.b1), [[1, Math.SQRT2], [0, 2]]);
+  assert.deepEqual(pairsOf(c.b2), [[1, 2]]);
+  assert.deepEqual(pairsOf(fiberedBarcode(q, { point: [0, 0], angle: 90 }).pairs), [[Math.SQRT2, 2]]);
+  assert.equal(fiberedBarcode(q, { point: [1, 0], angle: 90 }).pairs.length, 0);
+});
+
 test('degree-Rips: an isolated point joins only at degree 0', () => {
   // A unit square and a far point. The far point has no neighbour within 2.
   const points = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1], [5, 5]]);
