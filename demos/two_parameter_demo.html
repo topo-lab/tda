@@ -242,12 +242,15 @@
     for (const t of ticks(view.y0, view.y1, 6)) { const y = view.sy(t); g.beginPath(); g.moveTo(view.left - 5 * ratio, y); g.lineTo(view.left, y); g.stroke(); g.fillText(short(t), view.left - 8 * ratio, y); }
     g.save(); g.translate(14 * ratio, view.top + view.h / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('distance r', 0, 0); g.restore();
     // Betti numbers: one dot per grade, area proportional to multiplicity.
+    // Smaller and fainter when there are many, so that they do not hide the shading.
+    const crowd = (b0.length + b1.length + b2.length) / 2;
+    const base = crowd > 600 ? 1.3 : crowd > 200 ? 1.7 : 2.2;
     const dots = (grades, color) => {
       const count = new Map();
       for (let i = 0; i < grades.length; i += 2) { const key = grades[i] + ',' + grades[i + 1]; count.set(key, (count.get(key) || 0) + 1); }
-      g.fillStyle = color; g.globalAlpha = 0.8;
+      g.fillStyle = color; g.globalAlpha = crowd > 600 ? 0.6 : 0.8;
       for (const [key, m] of count) { const [x, y] = key.split(',').map(Number);
-        g.beginPath(); g.arc(view.sx(x), view.sy(y), (2.2 + 1.3 * Math.sqrt(m)) * ratio, 0, 2 * Math.PI); g.fill(); }
+        g.beginPath(); g.arc(view.sx(x), view.sy(y), (base + 0.6 * base * Math.sqrt(m - 1)) * ratio, 0, 2 * Math.PI); g.fill(); }
       g.globalAlpha = 1;
     };
     dots(b2, css('--xi2')); dots(b1, css('--xi1')); dots(b0, css('--xi0'));
@@ -287,15 +290,16 @@
     const bars = []; for (let i = 0; i < result.pairs.length; i += 2) bars.push([result.pairs[i], result.pairs[i + 1]]);
     bars.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
     // Each bar in the lane nearest the line where it overlaps no bar already placed (longest first).
-    const lanes = []; const maxLanes = 40; let shownCount = 0;
+    const lanes = []; const maxLanes = 24; let shownCount = 0;
     g.strokeStyle = css($('degree').value === '1' ? '--h1' : '--h0'); g.lineWidth = 2.5 * ratio; g.lineCap = 'butt';
+    const pitch = bars.length > 30 ? 3.5 : 4.5;
     for (const [b, d] of bars) {
       const p = at(b); const q = Number.isFinite(d) ? at(d) : [p[0] + far * ux, p[1] + far * uy];
       const from = p[0] * ux + p[1] * uy, to = q[0] * ux + q[1] * uy, gap = 3 * ratio;
       let lane = lanes.findIndex((taken) => taken.every(([f, t]) => to + gap < f || from - gap > t));
       if (lane < 0) { if (lanes.length >= maxLanes) continue; lane = lanes.length; lanes.push([]); }
       lanes[lane].push([from, to]); shownCount++;
-      const off = (7 + 4.5 * lane) * ratio;
+      const off = (7 + pitch * lane) * ratio;
       g.beginPath(); g.moveTo(p[0] + off * nx, p[1] + off * ny); g.lineTo(q[0] + off * nx, q[1] + off * ny); g.stroke();
     }
     g.restore();
@@ -415,6 +419,13 @@
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.betti) { drawCloud(); renderLayer(); drawPlane(); } }, 120); });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.betti) { drawCloud(); renderLayer(); drawPlane(); } });
 
+  // ?dataset=two&n=600&k=8&degree=0&angle=30 sets the controls.
+  const query = new URLSearchParams(location.search);
+  for (const id of ['dataset', 'n', 'k', 'degree', 'angle']) {
+    const value = query.get(id);
+    if (value !== null && [...($(id).options || [{ value }])].some((o) => o.value === value)) $(id).value = value;
+  }
+  state.line.angle = Number($('angle').value);
   try { await load(); compute(); }
   catch (error) { $('status').textContent = `The module did not load: ${error.message || error}`; $('status').classList.add('error'); }
 </script>
