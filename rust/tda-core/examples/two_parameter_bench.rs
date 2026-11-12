@@ -69,7 +69,17 @@ fn main() {
         }
     }
 
-    let full = std::env::var("FULL").is_ok();
+    if let Ok(path) = std::env::var("POINTS") {
+        use std::io::Write;
+        let mut w = std::io::BufWriter::new(std::fs::File::create(&path).unwrap());
+        for i in 0..n {
+            for c in 0..dim {
+                write!(w, "{:?} ", points[dim * i + c]).unwrap();
+            }
+            writeln!(w, "{:?}", function[i]).unwrap();
+        }
+    }
+    let full = std::env::var("FULL").is_ok() || std::env::var("SCC").is_ok();
     let mut counts = [0usize; 4];
     let mut build = std::time::Duration::ZERO;
     let p = if full {
@@ -80,6 +90,41 @@ fn main() {
         for &d in b.dims() {
             counts[d as usize] += 1;
         }
+        // SCC=path: the chain complex around `degree` in scc2020 format (the
+        // input of mpfree and 2pac), then exit.
+        if let Ok(path) = std::env::var("SCC") {
+            use std::io::Write;
+            let f = b.firep(degree);
+            let mut w = std::io::BufWriter::new(std::fs::File::create(&path).unwrap());
+            writeln!(
+                w,
+                "scc2020\n2\n{} {} {}",
+                f.high.len(),
+                f.low.len(),
+                f.low_rank
+            )
+            .unwrap();
+            for m in [&f.high, &f.low] {
+                for j in 0..m.len() {
+                    write!(w, "{:?} {:?} ;", m.grades[j][0], m.grades[j][1]).unwrap();
+                    let mut rows = m.column(j).to_vec();
+                    rows.sort_unstable();
+                    for r in rows {
+                        write!(w, " {r}").unwrap();
+                    }
+                    writeln!(w).unwrap();
+                }
+            }
+            // The grades of the lowest module: the vertices (or nothing).
+            let below = degree.checked_sub(1);
+            for (k, &d) in b.dims().iter().enumerate() {
+                if Some(u32::from(d)) == below {
+                    writeln!(w, "{:?} {:?}", b.grades()[k][0], b.grades()[k][1]).unwrap();
+                }
+            }
+            return;
+        }
+
         let t = Instant::now();
         let p = b.minimal_presentation(degree).unwrap();
         (p, t.elapsed())
@@ -90,6 +135,16 @@ fn main() {
         (p, t.elapsed())
     };
     let (p, present) = p;
+    // BETTI=path: the grades of the generators, then of the relations.
+    if let Ok(path) = std::env::var("BETTI") {
+        use std::io::Write;
+        let mut w = std::io::BufWriter::new(std::fs::File::create(&path).unwrap());
+        for (tag, grades) in [("g", p.generator_grades()), ("r", p.relation_grades())] {
+            for g in grades {
+                writeln!(w, "{tag} {:?} {:?}", g[0], g[1]).unwrap();
+            }
+        }
+    }
     let t = Instant::now();
     let betti = p.betti();
     let h = p.hilbert_function();

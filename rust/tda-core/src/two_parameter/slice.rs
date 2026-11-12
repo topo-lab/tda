@@ -36,7 +36,7 @@ impl Line {
                     .into(),
             ));
         }
-        let norm = direction[0].hypot(direction[1]);
+        let norm = musl_math::hypot(direction[0], direction[1]);
         Ok(Line {
             point,
             direction: [direction[0] / norm, direction[1] / norm],
