@@ -12,6 +12,7 @@
 import Default from "@astrojs/starlight/components/Head.astro";
 import grotesk from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
 import plexMono from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import popoverPolyfill from "@oddbird/popover-polyfill?url";
 
 const { id, entry } = Astro.locals.starlightRoute;
 const title = entry.data.title;
@@ -22,5 +23,16 @@ const search = id.startsWith("api/")
 
 <link rel="preload" href={grotesk} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={plexMono} as="font" type="font/woff2" crossorigin />
+<meta name="color-scheme" content="light" />
+<meta name="text-scale" content="scale" />
+<meta name="theme-color" content="#fcfcfd" />
 <meta data-pagefind-meta={`${search.field}[content]`} content={search.value} />
 <Default />
+<script is:inline type="module" define:vars={{ popoverPolyfill }}>
+  if (!HTMLElement.prototype.hasOwnProperty("popover")) {
+    await import(popoverPolyfill);
+  }
+</script>
+<script>
+  import "../scripts/page-a11y.ts";
+</script>

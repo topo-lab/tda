@@ -8,10 +8,38 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./topolab.css";
 
+/*
+ * Metric-matched local fallbacks, measured from the shipped woff2 files against Arial and
+ * Courier New (hhea ascent/descent, OS/2 xAvgCharWidth). size-adjust matches x-width; the
+ * overrides then put the fallback's line box on the web font's em square.
+ * Space Grotesk: 559/1000 vs Arial 904/2048. IBM Plex Mono: 600/1000 vs Courier New 1229/2048.
+ */
+@font-face {
+  font-family: "Space Grotesk Fallback";
+  src: local("Arial");
+  size-adjust: 126.64%;
+  ascent-override: 77.7%;
+  descent-override: 23.06%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "IBM Plex Mono Fallback";
+  src: local("Courier New");
+  size-adjust: 99.98%;
+  ascent-override: 102.52%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}
+
 :root,
 ::backdrop,
 :root[data-theme="light"],
 [data-theme="light"] ::backdrop {
+  /* The site is light only. A dark theme is a design decision, not declared here. */
+  color-scheme: light;
+  --font-sans: "Space Grotesk Variable", "Space Grotesk Fallback", sans-serif;
+  --font-display: "Space Grotesk Variable", "Space Grotesk Fallback", sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, monospace;
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
 
@@ -151,4 +179,47 @@ h1,
   :has(.pagefind-ui__result-tag:not([data-pagefind-ui-meta="concept"], [data-pagefind-ui-meta="symbol"]))
 ) {
   display: none;
+}
+
+/* Code surfaces are already night-coloured. Their UA widgets follow that, not the light page. */
+.expressive-code {
+  color-scheme: dark;
+}
+
+/*
+ * Focus stays an outline, including in forced colors, where box-shadow is dropped.
+ * transparent becomes the system color under forced-colors.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Starlight's menu styles :popover-open. The polyfill cannot implement that pseudo-class, so the
+ * same open state is also written against its class. :is() keeps the rule in browsers that lack
+ * :popover-open.
+ */
+#starlight__sidebar:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+.sl-menu-button:has(~ :is(:popover-open, .\:popover-open)) .open-menu {
+  display: none;
+}
+.sl-menu-button:not(:has(~ :is(:popover-open, .\:popover-open))) .close-menu {
+  display: none;
+}
+[data-theme="light"] .sl-menu-button:has(~ :is(:popover-open, .\:popover-open)) {
+  background-color: var(--sl-color-gray-5);
+  box-shadow: none;
+}
+body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
+  overflow: hidden;
+}
+@media (min-width: 50rem) {
+  body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
+    overflow: auto;
+  }
 }
