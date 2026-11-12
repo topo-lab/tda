@@ -39,6 +39,7 @@ import {
   ripsComplex,
   ripsPersistence,
   version,
+  vineyard,
   volumeOptimalCycles,
   wingComplex,
   wingPersistence,
@@ -82,6 +83,8 @@ import {
   type Simplex,
   type Vec,
   type VolumeOptimalCycle,
+  type Vineyard,
+  type VineyardOptions,
   type VolumeOptimalCycles,
   type WingGeometry,
   type WingNormalSource,
@@ -265,6 +268,19 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const h0 = Array.from(Z.pairs[0] ?? []);
   const bars = [0, 2, 4].filter((i) => i < h0.length).map((i) => `${h0[i]}-${h0[i + 1]}`).sort();
   expect(bars.join() === ['0-Infinity', '1-2', '3-Infinity'].sort().join(), `zigzag H0 bars ${bars.join()}`);
+
+  // --- vineyard ------------------------------------------------------------
+  // Two vertices that exchange their values under an edge: one transposition,
+  // which switches the pairing; each of the two vines gets a knot at 1/2.
+  const frames: Vec[] = [[1, 0, 2]];
+  const vineyardOptions: VineyardOptions = { minPersistence: 0 };
+  const vines: Vineyard = vineyard({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 1, 2] }, frames, vineyardOptions);
+  expect(vines.coeff === 2 && vines.transpositions === 1 && vines.switches === 1, 'vineyard counts');
+  same(vines.offsets, [0, 3, 6], 'vineyard offsets');
+  same(vines.times, [0, 0.5, 1, 0, 0.5, 1], 'vineyard knot times');
+  same(vines.births, [1, 0.5, 1, 0, 0.5, 0], 'vineyard births');
+  same(vines.birthSimplices, [1, 0, 0, 0, 1, 1], 'vineyard birth simplices');
+  same(vines.deathSimplices, [2, 2, 2, -1, -1, -1], 'vineyard death simplices');
 
   // --- volume-optimal cycles ----------------------------------------------
   const cycles: VolumeOptimalCycles = volumeOptimalCycles(alphaComplex(tetra), { dim: 2 });

@@ -94,6 +94,7 @@ export const ENTRY_POINTS = [
           'zigzagPersistence',
           'insertOp',
           'removeOp',
+          'vineyard',
           'volumeOptimalCycles'
         ]
       },

@@ -27,6 +27,10 @@ promises no compatibility.
   `zigzagPersistence` with `insertOp` and `removeOp`, and
   `volumeOptimalCycles`. The `coeff` option takes any prime `p` up to
   2^31 − 1 (`Z/p`); zigzag persistence is over Z/2.
+- **Vineyards.** `vineyard(complex, frames)`: the classes of a diagram
+  followed through a straight-line homotopy of the values on one complex, by
+  the transposition update of Cohen-Steiner, Edelsbrunner and Morozov (SoCG
+  2006), over Z/2; the vines as typed arrays of knots. Experimental.
 - **Diagrams.** `bettiNumbers`, `bettiCurve`, `persistenceLandscape`,
   `persistenceImage`, and the exact `diagramBottleneck` and
   `diagramWasserstein`.

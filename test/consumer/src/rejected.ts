@@ -16,6 +16,7 @@ import {
   pointCloud,
   removeOp,
   ripsPersistence,
+  vineyard,
   volumeOptimalCycles,
   zigzagPersistence,
   type CapacityError,
@@ -51,6 +52,8 @@ export function rejected(diagram: Diagram, error: CapacityError, f: LadderFiltra
   const op: InsertOp = removeOp(0);
   // @ts-expect-error zigzag takes operations, not cell ids
   zigzagPersistence([0, 1, 2]);
+  // @ts-expect-error frames is an array of value arrays, not one array of numbers
+  vineyard(complex, [0, 1, 2]);
   // @ts-expect-error materialize takes a complex, cycles or representatives
   materialize({ births: new Float64Array(0) });
   // @ts-expect-error scale is one of the documented quantities

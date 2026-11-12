@@ -128,6 +128,7 @@ test('the README examples are where they were (one js block per entry)', () => {
       'Cubical complexes (images and volumes)',
       'Cubical complexes (images and volumes)',
       'Zigzag persistence',
+      'Vineyards',
       'Representatives of Rips bars',
       'Volume-optimal cycles',
       'Volume-optimal cycles',

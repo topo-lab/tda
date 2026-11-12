@@ -332,13 +332,13 @@ impl Decomposition {
         let n = self.cell_at.len();
         if i as usize + 1 >= n {
             return Err(invalid(format!(
-                "vineyard: no transposition at position {i} of {n} cells"
+                "no transposition at position {i} of {n} cells"
             )));
         }
         let (a, b) = (self.cell_at[i as usize], self.cell_at[i as usize + 1]);
         if self.dims[b as usize] == self.dims[a as usize] + 1 && has(self.boundary(b), a) {
             return Err(invalid(format!(
-                "vineyard: the cell at position {i} (cell {a}) is a facet of the cell after it (cell {b}); they cannot be transposed"
+                "the cell at position {i} (cell {a}) is a facet of the cell after it (cell {b}); they cannot be transposed"
             )));
         }
         Ok(self.transpose_valid(i))
@@ -358,10 +358,13 @@ impl Decomposition {
         }
     }
 
-    /// [`Decomposition::transpose`] for a transposition known to be valid
-    /// (`i + 1` a position, the cell at `i` not a facet of the next).
+    /// [`Decomposition::transpose`] without its two checks, for a
+    /// transposition known to be valid (`i + 1` a position, the cell at `i`
+    /// not a facet of the next). Past the last position it panics; on a
+    /// facet and its cell it exchanges them, and the decomposition is then
+    /// not that of a filtration order.
     #[inline]
-    pub(super) fn transpose_valid(&mut self, i: u32) -> Transposition {
+    pub fn transpose_valid(&mut self, i: u32) -> Transposition {
         let i = i as usize;
         let (a, b) = (self.cell_at[i], self.cell_at[i + 1]);
         let (au, bu) = (a as usize, b as usize);

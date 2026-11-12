@@ -265,13 +265,13 @@ where
     let mut cur: Vec<f64> = (0..n as u32).map(|k| cx.value(k)).collect();
     if let Some(k) = cur.iter().position(|v| !v.is_finite()) {
         return Err(invalid(format!(
-            "vineyard: the value of cell {k} is {}; every value must be finite",
+            "the value of cell {k} is {}; every value must be finite",
             cur[k]
         )));
     }
     if let Some(k) = cur.windows(2).position(|w| w[1] < w[0]) {
         return Err(invalid(format!(
-            "vineyard: the values decrease along the order: cell {} has the value {}, below the value {} of cell {k}",
+            "the values decrease along the order: cell {} has the value {}, below the value {} of cell {k}",
             k + 1,
             cur[k + 1],
             cur[k]
@@ -280,14 +280,14 @@ where
     for (m, f) in frames.iter().enumerate() {
         if f.len() != n {
             return Err(invalid(format!(
-                "vineyard: frame {} has {} values for {n} cells",
+                "frame {} has {} values for {n} cells",
                 m + 1,
                 f.len()
             )));
         }
         if let Some(k) = f.iter().position(|v| !v.is_finite()) {
             return Err(invalid(format!(
-                "vineyard: frame {}: the value of cell {k} is {}; every value must be finite",
+                "frame {}: the value of cell {k} is {}; every value must be finite",
                 m + 1,
                 f[k]
             )));
@@ -299,7 +299,7 @@ where
             for &facet in dec.boundary(k) {
                 if f[facet as usize] > f[k as usize] {
                     return Err(invalid(format!(
-                        "vineyard: frame {} is not monotone: cell {k} has the value {}, below the value {} of its facet {facet}",
+                        "frame {} is not monotone: cell {k} has the value {}, below the value {} of its facet {facet}",
                         m + 1,
                         f[k as usize],
                         f[facet as usize]
@@ -495,9 +495,7 @@ pub fn simplicial_vineyard(
     min_persistence: f64,
 ) -> Result<Vineyard, Error> {
     let Some(first) = frames.first() else {
-        return Err(invalid(
-            "vineyard: at least one frame of values is required".into(),
-        ));
+        return Err(invalid("at least one frame of values is required".into()));
     };
     let n = first.len();
     // Valued by its input index, the complex comes back in the input's
@@ -508,13 +506,13 @@ pub fn simplicial_vineyard(
     for (m, f) in frames.iter().enumerate() {
         if f.len() != n {
             return Err(invalid(format!(
-                "vineyard: frame {m} has {} values for {n} simplices",
+                "frame {m} has {} values for {n} simplices",
                 f.len()
             )));
         }
         if let Some(i) = f.iter().position(|v| !v.is_finite()) {
             return Err(invalid(format!(
-                "vineyard: frame {m}: the value of simplex {i} is {}; every value must be finite",
+                "frame {m}: the value of simplex {i} is {}; every value must be finite",
                 f[i]
             )));
         }
@@ -542,7 +540,7 @@ pub fn simplicial_vineyard(
                 let facet = facet as usize;
                 if f[facet] > f[i] {
                     return Err(invalid(format!(
-                        "vineyard: frame {m} is not monotone: simplex {i} {} has the value {}, below the value {} of its face {} (simplex {facet}); a face must enter no later than its cofaces",
+                        "frame {m} is not monotone: simplex {i} {} has the value {}, below the value {} of its face {} (simplex {facet}); a face must enter no later than its cofaces",
                         ids(rows, starts, i),
                         f[i],
                         f[facet],

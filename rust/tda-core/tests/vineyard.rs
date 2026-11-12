@@ -657,10 +657,10 @@ fn refused_transpositions() {
     let mut dec = Decomposition::new(&cells.view()).unwrap();
     let before = (dec.order().to_vec(), pairing(&dec));
     for (i, text) in [
-        (1, "vineyard: the cell at position 1 (cell 1) is a facet of the cell after it (cell 2); they cannot be transposed"),
-        (5, "vineyard: the cell at position 5 (cell 5) is a facet of the cell after it (cell 6); they cannot be transposed"),
-        (6, "vineyard: no transposition at position 6 of 7 cells"),
-        (u32::MAX, "vineyard: no transposition at position 4294967295 of 7 cells"),
+        (1, "the cell at position 1 (cell 1) is a facet of the cell after it (cell 2); they cannot be transposed"),
+        (5, "the cell at position 5 (cell 5) is a facet of the cell after it (cell 6); they cannot be transposed"),
+        (6, "no transposition at position 6 of 7 cells"),
+        (u32::MAX, "no transposition at position 4294967295 of 7 cells"),
     ] {
         assert_eq!(dec.transpose(i), Err(Error::InvalidInput(text.into())));
         assert_eq!((dec.order().to_vec(), pairing(&dec)), before);
@@ -1108,29 +1108,26 @@ fn simplicial_errors() {
         Err(Error::InvalidInput(m)) => m,
         other => panic!("accepted: {other:?}"),
     };
-    assert_eq!(
-        run(&[]),
-        "vineyard: at least one frame of values is required"
-    );
+    assert_eq!(run(&[]), "at least one frame of values is required");
     assert_eq!(
         run(&[&[0.0, 0.0, 1.0], &[0.0, 0.0]]),
-        "vineyard: frame 1 has 2 values for 3 simplices"
+        "frame 1 has 2 values for 3 simplices"
     );
     assert_eq!(
         run(&[&[0.0, 0.0, f64::INFINITY]]),
-        "vineyard: frame 0: the value of simplex 2 is inf; every value must be finite"
+        "frame 0: the value of simplex 2 is inf; every value must be finite"
     );
     assert_eq!(
         run(&[&[0.0, 0.0, 1.0], &[0.0, f64::NAN, 1.0]]),
-        "vineyard: frame 1: the value of simplex 1 is NaN; every value must be finite"
+        "frame 1: the value of simplex 1 is NaN; every value must be finite"
     );
     assert_eq!(
         run(&[&[0.0, 0.0, 1.0], &[0.0, 2.0, 1.0]]),
-        "vineyard: frame 1 is not monotone: simplex 2 [0, 1] has the value 1, below the value 2 of its face [1] (simplex 1); a face must enter no later than its cofaces"
+        "frame 1 is not monotone: simplex 2 [0, 1] has the value 1, below the value 2 of its face [1] (simplex 1); a face must enter no later than its cofaces"
     );
     assert_eq!(
         run(&[&[3.0, 0.0, 1.0]]),
-        "vineyard: frame 0 is not monotone: simplex 2 [0, 1] has the value 1, below the value 3 of its face [0] (simplex 0); a face must enter no later than its cofaces"
+        "frame 0 is not monotone: simplex 2 [0, 1] has the value 1, below the value 3 of its face [0] (simplex 0); a face must enter no later than its cofaces"
     );
     // What Complex::from_flat refuses, with its text.
     let open = simplicial_vineyard(&[0, 0, 1], &[0, 1, 3], &[&[0.0, 1.0]], 0.0);
@@ -1153,19 +1150,19 @@ fn core_errors() {
     };
     assert_eq!(
         run(&[0.0, 2.0, 1.0], &[]),
-        "vineyard: the values decrease along the order: cell 2 has the value 1, below the value 2 of cell 1"
+        "the values decrease along the order: cell 2 has the value 1, below the value 2 of cell 1"
     );
     assert_eq!(
         run(&[0.0, f64::NEG_INFINITY, 1.0], &[]),
-        "vineyard: the value of cell 1 is -inf; every value must be finite"
+        "the value of cell 1 is -inf; every value must be finite"
     );
     assert_eq!(
         run(&[0.0, 1.0, 2.0], &[&[0.0, 1.0]]),
-        "vineyard: frame 1 has 2 values for 3 cells"
+        "frame 1 has 2 values for 3 cells"
     );
     assert_eq!(
         run(&[0.0, 1.0, 2.0], &[&[0.0, 1.0, 2.0], &[0.0, 5.0, 2.0]]),
-        "vineyard: frame 2 is not monotone: cell 2 has the value 2, below the value 5 of its facet 1"
+        "frame 2 is not monotone: cell 2 has the value 2, below the value 5 of its facet 1"
     );
 }
 
