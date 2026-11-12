@@ -90,7 +90,7 @@
 //! frame are exactly the inversions between the order at its start and the
 //! stable sort of that order by the next frame's values, each made once,
 //! in the order of the times at which the two lines cross (a kinetic sort:
-//! a monotone priority queue of the crossings of adjacent cells). Crossing times
+//! a priority queue of the crossings of adjacent cells). Crossing times
 //! are computed in double precision; crossings at times equal to within
 //! rounding may be taken in either order, and which pairs are transposed
 //! does not depend on rounding.
