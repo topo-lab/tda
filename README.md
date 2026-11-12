@@ -2506,7 +2506,7 @@ Persistent homology over two parameters at once, over Z/2. A module is carried b
 functionRipsPresentation(points: PointCloud | DistanceMatrix, values: ArrayLike<number>, opts?: FunctionRipsPresentationOptions): Presentation
 ```
 
-The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. `values[i]` is the function at point `i` (for instance a codensity, so that dense regions come first). Degrees 0 and 1 never build the complex and take thousands of points; higher degrees build it up to dimension `degree + 1`.
+The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. `values[i]` is the function at point `i` (for instance a codensity, so that dense regions come first). Degrees 0, 1 and 2 never build the complex (degrees 0 and 1 take thousands of points, degree 2 hundreds); higher degrees build it up to dimension `degree + 1`.
 
 Options (`FunctionRipsPresentationOptions`):
 

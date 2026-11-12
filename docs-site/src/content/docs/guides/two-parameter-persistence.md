@@ -40,7 +40,7 @@ const bar = fiberedBarcode(p, { point: [0, 0], angle: 90 });
 console.log(Array.from(bar.pairs));  // [1, 1.414…]
 ```
 
-Degrees 0 and 1 are computed from the distances without building the complex, and take thousands of points (see [How it is computed](#how-it-is-computed)). Higher degrees build the complex up to dimension `degree + 1`.
+Degrees 0, 1 and 2 are computed from the distances without building the complex (see [How it is computed](#how-it-is-computed)): degrees 0 and 1 take thousands of points, degree 2 hundreds. Higher degrees build the complex up to dimension `degree + 1`.
 
 ## The degree-Rips bifiltration
 
@@ -81,11 +81,13 @@ For the function-Rips bifiltration in degrees 0 and 1 most of the complex is can
 - Fix an edge `e` and call its lens the points nearer to both of its ends than `e` is long. Two triangles on `e` whose apexes are adjacent in the lens differ by triangles with a shorter longest edge, so one triangle is kept for each group of apexes that cannot be joined this way (found by a bounded search; a triangle the search cannot decide is kept).
 - An edge whose first triangle has the edge's own grade cancels against it, and is replaced by the two other edges of that triangle wherever it occurs.
 
+Degree 2 is the same one dimension up: a triangle on `e` whose apex has an earlier neighbour in the lens cancels against the tetrahedron on `e` with those two apexes, and a tetrahedron is kept only when no earlier neighbour of its later apex is adjacent to its earlier one.
+
 What is left is reduced as above. For one cloud of 1,000 points (a noisy circle with outliers, the function the distance to the 5th nearest neighbour) in degree 1, the complex has 166,667,500 simplices, and 1,845 edges and 1,064 triangles reach the matrix reduction.
 
 ## Limits
 
 - Z/2 coefficients only.
 - The degree-Rips bifiltration and other multicritical input go through the general reduction, with no cancellation beforehand.
-- Function-Rips input in degrees 0 and 1 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
+- Function-Rips input in degrees 0, 1 and 2 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
 - Grades must be finite.

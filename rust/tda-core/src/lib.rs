@@ -41,7 +41,8 @@
 //!   with the lazy queue of Kerber and Rolle (2021), bigraded Betti numbers,
 //!   the Hilbert function and the barcode along a line (Lesnick and Wright
 //!   2015), for any one-critical bifiltration and, from the distances alone,
-//!   for function-Rips bifiltrations in degrees 0 and 1.
+//!   for function-Rips bifiltrations in degrees 0, 1 and 2; multicritical
+//!   bifiltrations and the degree-Rips bifiltration.
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.

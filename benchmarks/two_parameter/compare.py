@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""H1 minimal presentation of one function-Rips bifiltration: the Rust core
+"""Minimal presentation of H1 (or H2) of one function-Rips bifiltration: the Rust core
 (native, one thread, and the WebAssembly module in Node) against 2pac on its
 native input (distance matrix and function), RIVET's console on points with a
 function, and mpfree on the chain complex in scc2020 format.
 
-    python compare.py <points> [repeats] [--no-mpfree] [--no-rivet]
+    python compare.py <points> [repeats] [--degree=2] [--no-mpfree] [--no-rivet]
+                      [--no-general] [--no-2pac-homology]
 
 Needs numpy; TWO_PARAMETER_TOOLS names the folder that holds the built tools
 (2pac/build/2pac, rivet/build/rivet_console,
@@ -19,7 +20,11 @@ W = os.environ.get("WORK", os.path.join(HERE, "work"))
 os.makedirs(W, exist_ok=True)
 B = os.environ["TWO_PARAMETER_TOOLS"]
 OURS = os.path.join(ROOT, "rust/target/release/examples/two_parameter_bench")
-n = sys.argv[1]; reps = int(sys.argv[2]) if len(sys.argv) > 2 else 3
+n = sys.argv[1]; reps = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 3
+# --degree=2: the same for H2, against 2pac only (the others would read every tetrahedron).
+K = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--degree=")), 1)
+if K != 1:
+    sys.argv += ["--no-mpfree", "--no-rivet", "--no-general"]
 with_mpfree = "--no-mpfree" not in sys.argv
 def run(cmd, env=None):
     t = time.perf_counter()
@@ -30,7 +35,7 @@ def sig(v):
 # Ours, and the points it used.
 best = 1e9
 for _ in range(reps):
-    _, out, _ = run([OURS, n, "1"], {"BETTI": f"{W}/ours{n}.betti", "POINTS": f"{W}/p{n}.txt"})
+    _, out, _ = run([OURS, n, str(K)], {"BETTI": f"{W}/ours{n}.betti", "POINTS": f"{W}/p{n}.txt"})
     m = re.search(r"presentation=([0-9.]+)(µs|ms|s)", out)
     best = min(best, float(m.group(1)) * {"µs": 1e-6, "ms": 1e-3, "s": 1}[m.group(2)])
 ours_t = best
@@ -55,7 +60,7 @@ if "--no-general" not in sys.argv:
     same = open(f"{W}/general{n}.betti").read() == open(f"{W}/ours{n}.betti").read()
     results.append(("ours, native, general route: explicit complex to minimal presentation, 1 thread", best, "same output (exact)" if same else "OUTPUT DIFFERS"))
 # The WebAssembly module on the same points.
-_, out, code = run(["node", os.path.join(HERE, "wasm.mjs"), f"{W}/p{n}.txt", str(reps)])
+_, out, code = run(["node", os.path.join(HERE, "wasm.mjs"), f"{W}/p{n}.txt", str(reps), str(K)])
 m = re.search(r"best_ms=([0-9.]+) generators=(\d+) relations=(\d+)", out)
 if m:
     same = (int(m.group(2)), int(m.group(3))) == (len(ours_g), len(ours_r))
@@ -67,14 +72,14 @@ def twopac(label, flags, pattern, env=None):
     for _ in range(reps):
         bet = f"{W}/2pac{n}.betti"
         if os.path.exists(bet): os.remove(bet)
-        wall, out, code = run([f"{B}/2pac/build/2pac", "-f", f"{W}/p{n}.bin", "-n", "1", *flags, "--save-betti", bet], env)
+        wall, out, code = run([f"{B}/2pac/build/2pac", "-f", f"{W}/p{n}.bin", "-n", str(K), *flags, "--save-betti", bet], env)
         out = re.sub(r"\x1b\[[0-9;]*m", "", out)
         ms = re.findall(pattern + r"\s+([0-9.]+)ms", out)
         if code != 0 or not ms:
             verdict = f"failed (exit {code})"; continue
         best = min(best, float(ms[-1]) / 1e3)
         blocks = open(bet).read().split("=")
-        parts = blocks[1].split("-") if len(blocks) > 1 else ["", "", ""]
+        parts = blocks[K].split("-") if len(blocks) > K else ["", "", ""]
         def grades(text):
             out = []
             for l in text.strip().split("\n"):
@@ -85,11 +90,13 @@ def twopac(label, flags, pattern, env=None):
         g, r = grades(parts[0]), grades(parts[1])
         verdict = "same output (6 digits)" if (g, r) == (ours_g6, ours_r6) else f"OUTPUT DIFFERS ({len(g)} gens, {len(r)} rels)"
     results.append((label, best, verdict))
-twopac("2pac cohomology route, coned (its threads)", ["-h", "--cone"], r"Compute H\^3\(N\*\(K\)\)")
-twopac("2pac cohomology route, coned, OMP_NUM_THREADS=1", ["-h", "--cone"], r"Compute H\^3\(N\*\(K\)\)", {"OMP_NUM_THREADS": "1"})
+COHOMOLOGY = r"Compute H\^%d\(N\*\(K\)\)" % (K + 2)
+HOMOLOGY = r"Compute H_%d\(K\)" % K
+twopac("2pac cohomology route, coned (its threads)", ["-h", "--cone"], COHOMOLOGY)
+twopac("2pac cohomology route, coned, OMP_NUM_THREADS=1", ["-h", "--cone"], COHOMOLOGY, {"OMP_NUM_THREADS": "1"})
 if "--no-2pac-homology" not in sys.argv:
-    twopac("2pac homology route (its threads)", ["-c"], r"Compute H_1\(K\)")
-    twopac("2pac homology route, OMP_NUM_THREADS=1", ["-c"], r"Compute H_1\(K\)", {"OMP_NUM_THREADS": "1"})
+    twopac("2pac homology route (its threads)", ["-c"], HOMOLOGY)
+    twopac("2pac homology route, OMP_NUM_THREADS=1", ["-c"], HOMOLOGY, {"OMP_NUM_THREADS": "1"})
 def rivet(threads):
     from fractions import Fraction
     with open(f"{W}/r{n}.txt", "w") as fh:
@@ -139,7 +146,7 @@ if with_mpfree:
     os.remove(scc)
 for leftover in (f"{W}/p{n}.bin", f"{W}/r{n}.txt"):
     if os.path.exists(leftover): os.remove(leftover)
-print(f"n={n} triangles={N*(N-1)*(N-2)//6} generators={len(ours_g)} relations={len(ours_r)} load={os.getloadavg()[0]:.0f}")
+print(f"n={n} degree={K} triangles={N*(N-1)*(N-2)//6} generators={len(ours_g)} relations={len(ours_r)} load={os.getloadavg()[0]:.0f}")
 for label, t, verdict in results:
     ratio = "" if label.startswith("ours, native") or t >= 1e9 else f"  {t / ours_t:8.1f}x ours"
     print(f"  {t*1e3:12.3f} ms{ratio:>16}  {verdict:28}  {label}")

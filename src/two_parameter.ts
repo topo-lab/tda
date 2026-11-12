@@ -58,8 +58,9 @@ function presentationOf(raw: Omit<Presentation, 'degree'>, degree: number): Pres
  * simplex on a set of points is present at `(a, r)` when every point has
  * function value `<= a` and every pair is at distance `<= r`. `values[i]` is
  * the function at point `i` (for instance a codensity, so that dense
- * regions come first). Degrees 0 and 1 never build the complex and take
- * thousands of points; higher degrees build it up to dimension `degree + 1`.
+ * regions come first). Degrees 0, 1 and 2 never build the complex (degrees 0
+ * and 1 take thousands of points, degree 2 hundreds); higher degrees build it
+ * up to dimension `degree + 1`.
  */
 export function functionRipsPresentation(
   points: PointCloud | DistanceMatrix,
