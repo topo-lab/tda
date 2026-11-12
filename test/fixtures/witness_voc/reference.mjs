@@ -1,15 +1,14 @@
 /**
  * Test-only references for the Euclidean witness complex, written from the
  * definitions (see rust/tda-core/src/geometry/witness.rs and rust/tda-core/src/geometry/sampling.rs for
- * the same definitions; nothing here is shared with them).
+ * the same definitions).
  *
  *   farthestPointLandmarks   the greedy permutation (Gonzalez 1985) seeded at
  *       index 0: each next landmark is a point not chosen yet whose squared
  *       distance to the chosen set is largest, the smallest index on a tie.
- *   slotOrderLandmarks       the rule of the engine before 2026-10-05 (GUDHI's
- *       choose_n_farthest_points): the same distances, but a chosen point's
+ *   slotOrderLandmarks       GUDHI's choose_n_farthest_points rule: the same distances, but a chosen point's
  *       slot is refilled by the last slot's point and a tie goes to the first
- *       slot. Only to relate recordings made before that date.
+ *       slot. Used to relate the recorded fixtures.
  *   witnessComplex           the relaxed weak witness complex by brute force
  *       over every set of at most maxSimplexDimension + 1 landmarks: s is
  *       a-witnessed by w when D - a <= m (D the largest squared distance from w

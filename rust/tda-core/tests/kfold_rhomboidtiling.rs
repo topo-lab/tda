@@ -1,34 +1,20 @@
 //! The Rust k-fold cover builder against an oracle independent of every
 //! builder in this repository: the order-k Delaunay mosaics of
 //! geoo89/rhomboidtiling (CGAL, exact arithmetic), recorded as
-//! `fixtures/kfold/rhomboidtiling.txt`. That file is a byte-for-byte copy of
-//! `archive/cpp:test/native/kfold_fixture.txt` (written by
-//! `archive/cpp:test/native/gen_kfold_fixture.py` from the oracle's CLI with
-//! 17 significant digits; rhomboidtiling is used as a fixture generator only,
-//! never vendored), so that the checks of
-//! `archive/cpp:test/native/test_kfold.cpp` that used it outlive the C++
-//! suite:
+//! `fixtures/kfold/rhomboidtiling.txt`, written by
+//! `fixtures/kfold/gen_kfold_fixture.py` with 17 significant digits:
 //!
 //! * `kfold_matches_the_rhomboidtiling_oracle`: 15 FULL cases (the reference
 //!   example, uniform clouds of 20 and 50 points, jittered FCC and HCP close
 //!   packings of 48 points; k = 1 to 4): every cell below the case's cutoff,
 //!   by its k-subsets, with its squared radius (relative 1e-11, 1e-7 on the
-//!   lattices, as measured on the C++), and the mosaic's cell counts per
+//!   lattices), and the mosaic's cell counts per
 //!   dimension over all radii;
 //! * `kfold_cell_counts_match_the_oracle_at_scale`: 10 SUMMARY cases (200
 //!   uniform points, FCC/HCP at 128 and 512 points; k = 2 to 4), cell counts;
 //! * `kfold_reproduces_the_fcc_hcp_discrimination`: the H0 signature of
 //!   Osang–Edelsbrunner–Saadatfar (Soft Matter 17, 2021) that tells FCC from
 //!   HCP in the 4-fold cover of the n = 512 packings.
-//!
-//! (`kfold_cpp_builder.rs` pins the Rust builder's bits on the same clouds to
-//! the C++ builder's; this file keeps the independent oracle.)
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use std::collections::BTreeMap;
 
@@ -151,8 +137,7 @@ fn labelled(c: &KFoldCover) -> BTreeMap<Label, f64> {
     out
 }
 
-/// archive/cpp:test/native/test_kfold.cpp's `expand_oracle_cell`: the
-/// generation-g slice { A_in ∪ Q : Q ⊆ A_on, |Q| = g } of a rhomboid, the
+/// The generation-g slice { A_in ∪ Q : Q ⊆ A_on, |Q| = g } of a rhomboid, the
 /// generation-2 octahedron of a 4-rhomboid split along the main diagonal as
 /// the builder splits it.
 fn expand(cell: &Cell, k: i32, out: &mut BTreeMap<Label, f64>) {
@@ -275,8 +260,7 @@ fn kfold_cell_counts_match_the_oracle_at_scale() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// H0 persistence of the filtration by union-find with the elder rule
-/// (archive/cpp:test/native/test_kfold.cpp's `h0_persistence`).
+/// H0 persistence of the filtration by union-find with the elder rule.
 fn h0_persistence(c: &KFoldCover) -> Vec<(f64, f64)> {
     let nv = c.diagnostics.num_mosaic_vertices;
     let mut birth = vec![0.0; nv];
@@ -324,8 +308,7 @@ fn density(features: &[(f64, f64)], birth: f64, death: f64, n: usize) -> f64 {
 #[test]
 fn kfold_reproduces_the_fcc_hcp_discrimination() {
     // In squared-radius coordinates: A = (6/16, 4/6) present in HCP and absent
-    // in FCC; B = (6/16, 3/4) about twice as frequent in FCC. Measured through
-    // the C++ builder: A = 0.000 (FCC) / 0.574 (HCP), B = 1.338 / 0.764.
+    // in FCC; B = (6/16, 3/4) about twice as frequent in FCC. Measured: A = 0.000 (FCC) / 0.574 (HCP), B = 1.338 / 0.764.
     let fx = fixture();
     let (mut a, mut b) = ([-1.0f64; 2], [-1.0f64; 2]);
     for c in &fx.summary {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fresh small-case rhomboidtiling comparisons, with full mosaic cell values.
 
-The external CLI is never linked into the package. The recorded cell keys are
+The recorded cell keys are
 intersection/union of order-k mosaic vertex labels, so tests can also recognize
 simplices introduced by triangulating a non-simplicial mosaic cell.
 """

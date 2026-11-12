@@ -1,19 +1,18 @@
 /**
- * load(), unload(), isLoaded() and version() of the package root (row t01):
+ * load(), unload(), isLoaded() and version() of the package root:
  * load is shared while in progress, kept when done, dropped on failure (so
  * it can be retried); unload drops the module; and neither writes anything
  * to globalThis. The tests run in order on one module graph (this file's
  * process).
  *
- * FAILURE LIST, written before the tests:
+ * Checks:
  *  L1 a failed load kept, so a corrected retry still rejects
  *  L2 a second load while one is in flight instantiating a second module
  *  L3 unload not dropping the module, or results tied to the dropped memory
  *  L4 a load overtaken by unload() keeping its instance
  *  L5 one of the documented sources not accepted: a file URL, bytes, a
  *     compiled WebAssembly.Module, a Response, a promise of a Response
- *  L6 a write to globalThis (0.2 set require, __filename and __dirname in
- *     Node): own property names and symbols differ after load, in an ES
+ *  L6 a write to globalThis: own property names and symbols differ after load, in an ES
  *     module and in a CommonJS one (Node's require(esm))
  *  L7 version() reading the module on every call (a UTF-8 decode of the
  *     string each time; the module's version cannot change), or a version

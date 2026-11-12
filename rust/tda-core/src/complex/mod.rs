@@ -39,9 +39,7 @@
 //! ordinals is the vertex list in increasing id order, and colex order on
 //! the ordinals is the lexicographic order on those lists, backwards; so
 //! [`Complex::prepare`] gets the order above by a stable sort by value of
-//! the blocks read last row first, at no cost over the colex order this
-//! module documented until 2026-10-11 (the vertex lists were decreasing
-//! then, the ordinals in increasing id order).
+//! the blocks read last row first.
 //!
 //! # Facets
 //!

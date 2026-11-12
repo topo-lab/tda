@@ -1,10 +1,6 @@
-//! The independent oracles of the native wing suite
-//! (`archive/cpp:test/native/test_wing.cpp`, base 9bbbef70, until
-//! 2026-10-16), ported test for test onto the shipped Rust builder
-//! (`tda_core::wing`), so that they outlive the C++.
+//! Independent oracles for `tda_core::wing`.
 //!
-//! Weng and Zhao's wing complexes have no reference implementation, so the
-//! oracles are independent of the builder's 2x2 birth solver:
+//! The oracles are independent of the builder's 2x2 birth solver:
 //!
 //! 1. the circle closed form (Eq. 4.3 re-derived, alpha := theta);
 //! 2. Theorems 1-2: 16 two-point sign cases at q = 0 (with the paper's T2.1
@@ -13,25 +9,12 @@
 //!    (each wing = 2 parallelograms = 4 convex pair checks);
 //! 4. Fig. 13's H1 births through the flag filtration.
 //!
-//! The C++ checked the C++ builder
-//! (`archive/cpp:test/native/wing_complex.hpp`); the recorded fixtures
-//! (`test/fixtures/wing_rust/*`, `wing_fixtures.rs`, `wing_differential.rs`)
-//! show the Rust builder gives the C++'s bits on their inputs. These tests
-//! check the Rust builder against the oracles directly, on the native suite's
-//! own inputs. Only the entry points changed: the C++'s `WingVertex` is a
-//! [`NormalFit`], `resolve_wing_vertices` is [`wing::resolve_normals`],
-//! `wing_edge_births` is [`wing::edge_births`], `wing_complex` is
-//! [`wing::complex`] (whose list is compared in the documented order), and
-//! `wing_geometry` is [`wing::geometry`] (19 doubles a point; the one-point
-//! case, which the Rust entry refuses, goes through [`wing::resolve_normals`]
-//! as the C++ header's did). Inputs use the `libm` crate's sin and cos; every
-//! comparison is the C++'s tolerance or exact.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
+//! Recorded-fixture comparisons are in `wing_fixtures.rs` and
+//! `wing_differential.rs` (`test/fixtures/wing_rust/*`). These tests check the
+//! builder against the oracles directly. Inputs use the `libm` crate's sin
+//! and cos. [`wing::geometry`] returns 19 doubles per point; the one-point
+//! case goes through [`wing::resolve_normals`] because the geometry entry
+//! point refuses it.
 
 #![allow(
     clippy::needless_range_loop,
@@ -92,8 +75,7 @@ fn vrot(v: V2, ang: f64) -> V2 {
     v2(v.x * c - v.y * s, v.x * s + v.y * c)
 }
 
-/// The C++'s `wv(x, y, nx, ny)`: a vertex with a supplied normal (taken as
-/// given, as the C++ `WingVertex` was).
+/// A vertex with a supplied normal, taken as given.
 fn wv(x: f64, y: f64, nx: f64, ny: f64) -> NormalFit {
     NormalFit {
         x,
@@ -487,7 +469,7 @@ fn rejects_non_finite_coordinates() {
 
 // ---- Theorems 1-2: 16 sign cases at q = 0 -----------------------------------
 //
-// Paper erratum, T2.1 (case 1 of Theorem 2), recorded in the C++ test: in the
+// Paper erratum, T2.1 (case 1 of Theorem 2): in the
 // paper's own box alpha_{x,y} < pi/2, phi_{x,y} in (0, alpha/2), theta in
 // (0, phi), the wings never meet (eps_{0,theta} = +inf by Eq. 3.7, so the
 // printed (3.12) is vacuous), the (5.1) chain has two of three inequalities
@@ -1000,8 +982,7 @@ fn geometry_normals(g: &[f64]) -> Vec<f64> {
     records(g).iter().flat_map(|r| [r.nx(), r.ny()]).collect()
 }
 
-/// The C++'s deterministic jitter (a 32-bit LCG), so the noisy cloud is the
-/// native suite's.
+/// Deterministic jitter from a 32-bit LCG.
 fn lcg_unit(state: &mut u32) -> f64 {
     *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
     f64::from(*state >> 8) / 16_777_216.0 - 0.5
@@ -1012,7 +993,7 @@ fn noisy_circle(n: usize, r: f64, jitter: f64, seed: u32) -> Vec<f64> {
     let mut state = seed;
     for i in 0..n {
         let a = 2.0 * PI * i as f64 / n as f64;
-        // The C++ evaluated the two pushes in order: x's jitter first.
+        // Evaluate x's jitter first.
         let jx = lcg_unit(&mut state);
         pts.push((r + jitter * jx) * libm::cos(a));
         let jy = lcg_unit(&mut state);
@@ -1206,10 +1187,9 @@ fn wing_geometry_reports_both_kappa_clamp_paths() {
 
 #[test]
 fn wing_geometry_isolated_point_reports_the_placeholder_normal() {
-    // One point: no neighbours, so nothing to estimate. The Rust entry points
-    // refuse fewer than 2 points (as the module glue did before the C++
-    // header was reached), so the header's one-point path is checked where it
-    // lives in Rust: the normal resolution.
+    // One point: no neighbours, so nothing to estimate. The builder entry
+    // points refuse fewer than 2 points, so this path is checked through normal
+    // resolution.
     let fits = wing::resolve_normals(&[0.5, -0.25], &[4.0]).unwrap();
     assert_eq!(fits.len(), 1);
     assert_eq!(fits[0].source, source::ISOLATED);
@@ -1240,8 +1220,7 @@ fn wing_geometry_rejects_the_same_inputs_the_builder_rejects() {
 
 #[test]
 fn estimate_wing_normals_is_the_flat_projection_of_the_fits() {
-    // The C++'s estimate_wing_normals flattened the fits; Rust has no separate
-    // flat function: the k mode's normals are the fits', normalised again
+    // There is no separate flat function: the k mode's normals are the fits', normalised again
     // (resolve_normals), and the geometry reports those.
     let pts = noisy_circle(20, 1.0, 0.2, 3);
     let fits = wing::estimate_normal_fits(&pts, 5).unwrap();

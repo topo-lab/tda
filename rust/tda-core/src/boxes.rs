@@ -1,11 +1,7 @@
 //! The box filtration of a point cover in R^2 or R^3 (E. Alvarado,
 //! P. Gupta, B. Krishnamoorthy, "Box Filtration", arXiv:2404.05859).
 //!
-//! A port of `archive/cpp:test/native/box_filtration.hpp` (`test/native`'s
-//! oracle from 2026-10-15, `archive/cpp:test/native/box_filtration.hpp` since
-//! 2026-10-16; main keeps its recorded outputs, `test/fixtures/box_rust/`),
-//! written there from the paper; see that header for the derivations, which
-//! this file cites rather than repeats:
+//! The construction follows the paper:
 //!
 //! * every point is a degenerate pivot box `[x, x]`; at step `j` it grows
 //!   inside the open l-infinity neighbourhood of radius `j * pi` around its
@@ -18,19 +14,13 @@
 //!   boxes: the flag complex of the intersection graph is the nerve);
 //! * every value is a multiple of `pi`.
 //!
-//! Same operations in the same order as the header, so the boxes and the
-//! values are the C++'s to the bit (Rust never fuses `a * b + c`). The flag
-//! expansion is the core's ([`Complex::flag_from_edges`]), as it was when the
-//! C++ built the edges.
+//! The flag expansion is the core's ([`Complex::flag_from_edges`]).
 //!
-//! One behaviour differs from the C++ header: when the buffer of every box
-//! at every step (at most 2^28 - 1 doubles) cannot be allocated, the C++
-//! threw `std::bad_alloc`; here it is [`Error::TooLarge`] with a message
+//! When the buffer of every box at every step (at most 2^28 - 1 doubles)
+//! cannot be allocated, the result is [`Error::TooLarge`] with a message
 //! saying so.
 
-// The port keeps the C++'s comparisons, `!(x > 0.0)` included (true for
-// NaN, where `x <= 0.0` is not), and its index loops over parallel arrays, so
-// that a reader can check it line by line against the header.
+// `!(x > 0.0)` is true for NaN, where `x <= 0.0` is not.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]
 
 use crate::complex::Complex;
@@ -52,15 +42,13 @@ pub const MAX_EXTENT_DOUBLES: usize = (1 << 28) - 1;
 /// extents over without a second buffer of their size.
 pub const EXTRA_CAPACITY: usize = 10;
 
-/// A refusal of [`box_filtration`]: the C++ builder's message, verbatim.
+/// A refusal of [`box_filtration`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// An argument the builder refuses (the C++ threw
-    /// `std::invalid_argument`; a `RangeError` in JavaScript).
+    /// An argument the builder refuses; a `RangeError` in JavaScript.
     Invalid(String),
-    /// More than the builder can hold (the C++ threw `std::length_error`;
-    /// an `Error` in JavaScript). The flag builder's own limit arrives with
-    /// the core's `input too large: ` prefix, as it did from the C++.
+    /// More than the builder can hold; an `Error` in JavaScript. The flag
+    /// builder's own limit arrives with the core's `input too large: ` prefix.
     TooLarge(String),
 }
 
@@ -82,8 +70,8 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl From<crate::Error> for Error {
-    /// The flag builder's errors with the core's prefix, as the C++ passed
-    /// them on (an invalid edge cannot occur: the builder makes its own).
+    /// The flag builder's errors with the core's prefix (an invalid edge cannot
+    /// occur: the builder makes its own).
     fn from(e: crate::Error) -> Self {
         match e {
             crate::Error::InvalidInput(_) => Error::Invalid(e.to_string()),
@@ -215,8 +203,8 @@ fn line_search(
         }
         scratch.in_slack[p] = in_best;
         scratch.out_slack[p] = out_best;
-        // A breakpoint that rounds to zero is snapped away (see the header:
-        // left in, the walk livelocks on it).
+        // A breakpoint that rounds to zero is snapped away:
+        // left in, the walk livelocks on it.
         let snap = 1.0e-12 * (1.0 + in_best.abs() + out_best.abs());
         if direction > 0 {
             let t = in_best - out_best;
@@ -408,7 +396,7 @@ fn solve_expansion(problem: &Problem, alpha: f64, scratch: &mut Scratch) -> Solu
     solution
 }
 
-/// The box filtration and what the C++ reported with it.
+/// The box filtration and its diagnostics.
 #[derive(Debug)]
 pub struct BoxFiltration {
     /// The flag complex of the box-intersection graph (by Helly, the nerve),
@@ -452,7 +440,7 @@ const STEP_TOO_SMALL: &str = "box_filtration: step size too small for this point
 /// Smallest `j` with the whole cloud inside `B(V, j * pi)` for some pivot
 /// box `V` (the paper's m), capped by `max_steps` when that is positive
 /// (`box_filtration_step_count`). The neighbourhood is open: the next
-/// integer above the ratio, not its ceiling. A count past the C++'s int is
+/// integer above the ratio, not its ceiling. A count past the i32 range is
 /// refused unless the cap is below it.
 fn step_count(points: &[f64], dim: usize, step_size: f64, max_steps: i32) -> Result<usize, Error> {
     let count = points.len() / dim;
@@ -493,7 +481,7 @@ fn step_count(points: &[f64], dim: usize, step_size: f64, max_steps: i32) -> Res
     Ok(m as usize)
 }
 
-/// Builds the box filtration (`box_filtration` and `buildBox` of the C++).
+/// Builds the box filtration.
 ///
 /// * `dimension`: 2 or 3; `points`: `dimension` coordinates per point;
 /// * `step_size`: pi > 0, the growth increment and the value grid;
@@ -501,8 +489,6 @@ fn step_count(points: &[f64], dim: usize, step_size: f64, max_steps: i32) -> Res
 /// * `max_steps`: cap on m, non-positive for the paper's m;
 /// * `max_simplex_dim`: the largest simplex dimension;
 /// * `keep_extents`: return the boxes of every step.
-///
-/// The checks and their messages are the C++'s, in its order.
 pub fn box_filtration(
     points: &[f64],
     dimension: i32,
@@ -793,8 +779,8 @@ mod tests {
 
     #[test]
     fn kept_extents_leave_room_for_the_builders_numbers() {
-        // The C ABI appends the 10 numbers to the extents in place: no
-        // second buffer of the size of the extents (review 17, B1).
+        // Append the 10 numbers to the extents in place, avoiding a second buffer
+        // of the size of the extents.
         let b = box_filtration(&PAIR, 2, 0.25, 0.5, 0, 1, true).unwrap();
         assert!(b.box_extents.capacity() >= b.box_extents.len() + EXTRA_CAPACITY);
     }

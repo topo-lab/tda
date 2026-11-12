@@ -182,7 +182,7 @@ export function landscapeErrorCases() {
 
 /**
  * Calls of the module's own vector export (VectorPersistencePair in, VectorDouble
- * out), which the wrapper used until 2026-10-05: its values are recorded too.
+ * out); its values are recorded too.
  */
 export function rawExportCases() {
   return landscapeCases().filter((c) => c.form === 'objects' && c.diagram.length <= 300 && c.points.length <= 128).slice(0, 40);

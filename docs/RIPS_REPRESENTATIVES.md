@@ -3,10 +3,7 @@
 `ripsPersistence` with the `representatives` option returns a Vietoris–Rips
 diagram and, for every pair of the dimensions you ask for, a chain that
 stands for it: a **cycle** to draw, or a **cocycle**. Both come from the Rust
-core (`rust/tda-core/src/rips/reps.rs`), inside the one wasm module. Until
-2026-10-05 the cycles came from a vendored copy of Ripser
-(`computeRipsPersistenceRipserWithRepresentatives*`, `third_party/ripser`);
-that copy is gone, see "History" below.
+core (`rust/tda-core/src/rips/reps.rs`), inside the one wasm module.
 
 ## API
 
@@ -48,13 +45,6 @@ tda.materialize(result.representatives)  // RipsRepresentative[]
   `simplices` are vertex lists, ascending (a simplex is oriented by that
   order), in filtration order; `coefficients` are in `(-coeff/2, coeff/2]`
   (all 1 over Z/2); `vertices` are the distinct vertices touched.
-- Until the integration of the flat API (integrate/engine-2026-10) the result
-  was an object: the pairs as objects with their dimension,
-  `pairsByDimension`, `essentialCount`, `representatives` materialized on
-  first read, and the typed arrays as the non-enumerable `flatPairs` and
-  `flatRepresentatives`. From then until 0.3.0 the typed-array result
-  carried the diagram itself as `pairs`, flat `[dimension, birth, death] * m`,
-  and `pairIndex` counted pairs across dimensions.
 
 The diagram is the one `ripsPersistence` returns without `representatives`,
 as a multiset in each dimension, every value bit (the order within a
@@ -188,13 +178,12 @@ memory bound refuses instead of aborting, and that the cycles of the
 collapsed filtration (the fallback) are cycles at the birth that pair
 invertibly with the uncollapsed cocycles, bar value by bar value.
 
-## What is not claimed
+## Limits
 
 - Not shortest, minimal or canonical. A shorter homologous cycle may exist;
   a different `maxEdgeLength`, `coeff` or `maxDim` may give a different loop for the
   same bar; for a cloud with several holes the cycles are one of many valid
-  bases. The cycles are not the old Ripser build's (both pass the same
-  checks) and the cocycles are not ripser.py's (cohomologous at the birth
+  bases. The cocycles are not ripser.py's (cohomologous at the birth
   where that is determined).
 - No cycle for an essential class (cocycles do have one).
 - Not every input: past the 256 MiB bound cocycles are refused (cycles fall
@@ -209,28 +198,24 @@ invertibly with the uncollapsed cocycles, bar value by bar value.
 `benchmarks/benchmark_rips_representatives.mjs`
 (`benchmarks/benchmark_results_rips_representatives.json`), medians of 5
 after 2 warmups, release build, Node v24.4.0, Apple M2 Ultra, other work
-running (load average 9 to 11). "Ripser" is the removed path, timed on the
-build it was recorded from (07d79435) right before, every dimension; the
-other columns are this build. Milliseconds:
+running (load average 9 to 11). Milliseconds:
 
-| fixture | n | maxDim | threshold | Ripser cycles | pairs only | cycles | cycles, H1 | cocycles |
-|---|---|---|---|---:|---:|---:|---:|---:|
-| noisy_circle_2d | 60 | 1 | enclosing | 1.59 | 0.44 | 0.40 | 0.39 | 0.27 |
-| ellipse_2d | 60 | 1 | enclosing | 1.00 | 0.09 | 0.11 | 0.12 | 0.11 |
-| dogbone_2d | 66 | 1 | enclosing | 1.24 | 0.12 | 0.14 | 0.15 | 0.12 |
-| sphere_3d | 150 | 1 | 0.7 | 4.07 | 0.29 | 0.46 | 0.43 | 0.28 |
-| sphere_3d | 150 | 1 | enclosing | 11.09 | 0.67 | 0.81 | 0.86 | 0.73 |
-| sphere_3d | 150 | 2 | 0.45 | 3.24 | 0.22 | 0.29 | 0.26 | 0.19 |
-| sphere_3d | 150 | 2 | enclosing | 268.66 | 39.29 | 65.19 | 64.24 | 64.58 |
-| dense_ring_sparse_ring_3d | 240 | 1 | enclosing | 20.46 | 2.00 | 2.15 | 2.11 | 2.05 |
-| dense_ring_sparse_ring_3d | 240 | 2 | 0.6 | 31.86 | 0.52 | 1.46 | 1.48 | 1.49 |
+| fixture | n | maxDim | threshold | pairs only | cycles | cycles, H1 | cocycles |
+|---|---|---|---|---:|---:|---:|---:|
+| noisy_circle_2d | 60 | 1 | enclosing | 0.44 | 0.40 | 0.39 | 0.27 |
+| ellipse_2d | 60 | 1 | enclosing | 0.09 | 0.11 | 0.12 | 0.11 |
+| dogbone_2d | 66 | 1 | enclosing | 0.12 | 0.14 | 0.15 | 0.12 |
+| sphere_3d | 150 | 1 | 0.7 | 0.29 | 0.46 | 0.43 | 0.28 |
+| sphere_3d | 150 | 1 | enclosing | 0.67 | 0.81 | 0.86 | 0.73 |
+| sphere_3d | 150 | 2 | 0.45 | 0.22 | 0.29 | 0.26 | 0.19 |
+| sphere_3d | 150 | 2 | enclosing | 39.29 | 65.19 | 64.24 | 64.58 |
+| dense_ring_sparse_ring_3d | 240 | 1 | enclosing | 2.00 | 2.15 | 2.11 | 2.05 |
+| dense_ring_sparse_ring_3d | 240 | 2 | 0.6 | 0.52 | 1.46 | 1.48 | 1.49 |
 
 Against ripser.py 0.6.15 `ripser(X, maxdim=1, coeff=2, do_cocycles=True)`
-(no threshold on either side), with the protocol and harness of the
-`bench/python-comparison` branch (`benchmarks/python_comparison/`, bare
-calls on the same input files, 7 alternated rounds, agreement checked
-outside the timer, load average 10 to 14; ours asks for H1 representatives,
-as the rows there did). Minimum / median milliseconds, ratio of medians =
+(no threshold on either side; bare calls on the same input files, 7
+alternated rounds, agreement checked outside the timer, load average 10 to
+14; ours asks for H1 representatives). Minimum / median milliseconds, ratio of medians =
 ripser.py / ours:
 
 | input | ripser.py cocycles | ours, cycles | ratio | ours, cocycles | ratio |
@@ -239,32 +224,3 @@ ripser.py / ours:
 | 200 x 200 matrix | 11.45 / 12.11 | 2.14 / 2.22 | 5.46 | 2.01 / 2.04 | 5.95 |
 | 1,000-point torus, points | 795.41 / 829.98 | 133.48 / 138.91 | 5.97 | 136.46 / 139.30 | 5.96 |
 | 1,000 x 1,000 matrix | 803.91 / 833.52 | 141.20 / 147.87 | 5.64 | 141.56 / 146.55 | 5.69 |
-
-The removed Ripser path measured 0.78 / 0.67 / 0.70 / 0.73 in the same rows
-(ripser.py faster). On feat/rust-representatives, rows `:objects` that
-materialized every representative object inside the timer added about 0.1 ms
-at 200 points and at most 2 ms at 1,000 (two runs). The committed harness
-has no such rows.
-
-The integrated build (integrate/engine-2026-10) was measured with the
-committed harness: `benchmarks/python_comparison/RESULTS.md`, run
-`integrated`, 2026-10-05, load 8 to 23. In the same four rows, the ratios
-were 5.95 / 5.65 / 6.12 / 5.93 for cycles and 6.48 / 6.49 / 5.96 / 5.96 for
-cocycles.
-
-## History
-
-- 2026-09: representative cycles added on a vendored Ripser (master
-  `01add51`, with a hand back-port of the `tight-representative-cycles`
-  branch, `f545200`), float32 values.
-- 2026-10-05 (engine routing): that copy switched to double; Rips persistence
-  itself moved to the Rust core.
-- 2026-10-05: representatives moved to the Rust core, cocycles added, the
-  vendored Ripser removed with its build flags and the four Ripser files the
-  package shipped. The module (`persistent_cohomology.wasm` then; `tda.wasm`
-  since 0.3.0) went from 1,588,901 to 1,566,706 bytes (gzip -9 571,178 ->
-  565,633; brotli 424,860 -> 421,038). Migration table in docs/DEVELOPMENT_HISTORY.md.
-- 0.3.0: the representatives are the `representatives` option of
-  `ripsPersistence` (`{ kind, dims }`), indexed within each dimension's
-  pairs (`dims`, `pairIndex`, `births`, `deaths`); coefficient fields up to
-  2^31 − 1. Migration table in docs/DEVELOPMENT_HISTORY.md (2026-10-10).

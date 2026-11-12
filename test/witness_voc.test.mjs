@@ -1,36 +1,12 @@
 /**
  * Euclidean witness complex and volume-optimal cycles, end to end through the
- * public API, against the oracle recorded from the engine BEFORE they were
- * rewritten for speed (test/fixtures/witness_voc/oracle.json, written by
- * record.mjs from a build of feat/engine-routing at 07d79435; inputs from
- * inputs.mjs).
+ * public API, against test/fixtures/witness_voc/oracle.json
+ * (record.mjs; inputs from inputs.mjs).
  *
- * What changed, and what "the same" means here:
- *   witnessComplex (0.2: computeEuclideanWitnessComplex)  returns typed
- *       arrays (`materialize()` gives the objects; the statistics the removed
- *       flatComplexStats() gave are computed from `offsets` here) instead of
- *       embind objects; nearest landmarks come from the kd-tree (dims 2, 3)
- *       or a partial selection (other dims), only as far as the enumeration
- *       reads them; simplices live in a hash map instead of
- *       std::map<std::vector<int>, double>. The same set of simplices with
- *       the same value bits and the same statistics; the order is the
- *       documented one (see "No GUDHI" below).
- *   volumeOptimalCycles (0.2: computeVolumeOptimalCycle and
- *       computeVolumeOptimalCyclesMergeTree; `dim` is the old ambientDim
- *       minus one, `pair` the single pair)  takes a complex as typed arrays
- *       (a Simplex[] goes through flatten()) and returns typed arrays
- *       (`VolumeOptimalCycles`; `materialize()` gives the result objects);
- *       the merge tree runs on hash maps and flat arrays instead of
- *       std::map<std::vector<int>>. The same results: every field, every
- *       value bit, the same order of results, of volume simplices and of
- *       boundary simplices. The objects carry `dim` (was `dimension`) and no
- *       `method` (always "merge_tree"); they are compared with the recording
- *       under the recorded field names (`recorded()` below).
- *
- * FAILURE LIST, written before the code. "how" names the check.
+ * Checks and their coverage:
  * Witness complex
  *  W1  nearest-landmark ties (grids, duplicate points, symmetric clouds)
- *      broken otherwise than the old stable sort (ascending landmark id) .... set
+ *      broken otherwise than ascending landmark id .... set
  *      digests on 2D/3D integer grids, duplicated clouds, identical points
  *  W2  a witness row cut too short: the enumeration reads past what was
  *      materialized (relaxation sweep 0 .. +Infinity, dimension cap sweep up to
@@ -52,23 +28,21 @@
  *  W8  farthest-point sampling picks another landmark on a tie or rounds a
  *      distance differently (relabels the complex) .... set digests with every
  *      point a landmark, grids, duplicates
- *  W9  the typed-array result in another order than the old object list
+ *  W9  the typed-array result in another order than the recording
  *      (GUDHI filtration order, vertex order inside a simplex) ......... ordered
  *      digests, every case
  *  W10 the objects and statistics differ from the eager ones (lazy `.simplices`,
  *      `vertices`, `dimension`, `dimensionCounts`; `materialize()` and the
  *      counts from `offsets`) ............................... compared with the oracle
- *  W11 coordinates other than a Float64Array (0.2 took a number[] as well;
- *      0.3 refuses one with a TypeError) ....................................... errors
+ *  W11 coordinates other than a Float64Array refused with a TypeError ....................................... errors
  *  W12 refusals: points.d <= 0, length not a multiple, no point, landmarks
  *      < 1, maxSquaredRelaxation < 0, maxSimplexDim < 0, NaN/Infinity
- *      coordinate: RangeErrors naming the parameter (0.3's messages) ........ errors
+ *      coordinate: RangeErrors naming the parameter  ........ errors
  *  W13 degenerate clouds: one point, two points, identical points, collinear
  *      points in 3D (kd-tree splits on a constant axis), one landmark ........ set
  *      digests
- *  W14 NaN relaxation: the old engine returned an empty complex (every
- *      comparison false), and the raw engine still does; witnessComplex
- *      refuses NaN since 0.3 (a RangeError) ............ ordered digest, errors
+ *  W14 NaN relaxation: the raw engine returns an empty complex (every
+ *      comparison false); witnessComplex refuses NaN with a RangeError ............ ordered digest, errors
  * Volume-optimal cycles
  *  V1  filtration order (value, dimension, vertex list) and deduplication (the
  *      earliest occurrence of a vertex set wins) ......... results on shuffled
@@ -85,36 +59,31 @@
  *      cycleVertices
  *  V6  zero-persistence merges must stay silent; tied values ................ results
  *      on alpha complexes and on complexes with tied values
- *  V7  result order: (birth, death) with std::sort's order on exact ties must
- *      stay the old one .......... results on two congruent cavities (equal pairs)
+ *  V7  result order: (birth, death), with tied results in the recorded order .......... results on two congruent cavities (equal pairs)
  *  V8  single pair: tolerance 1e-9, longest persistence among matches, the
  *      first in sorted order on ties, the not-found shape (found false,
  *      target birth/death echoed) ... exact, inside and outside the
  *      tolerance, absent pairs, ties
  *  V9  flatten(Simplex[]), plain flat arrays, a builder's complex and the same
  *      complex in the recorded (simplex-tree) order give the same results
- *  V10 vertex ids embind used to truncate (1.5, 2^31) are refused with a
+ *  V10 invalid vertex ids (1.5, 2^31) are refused with a
  *      message; a non-array vertex list too ............................... errors
  *  V11 malformed flat input (offsets too short, not ending at the vertex count,
  *      decreasing, values not finite) refused with a message ................. errors
  *  V12 dim 0 (ambientDim 1: H0 through edges) and 1 (H1) .................. results
- *  V13 nothing embind-allocated survives a call (no vector crosses) ... mock module
- *      in wrapper_error_paths.test.mjs (the handle count here went with the
- *      handles in 0.3)
+ *
  *  V14 the 5,000-point alpha complex (7,407 cycles) ............... result digest
  *
- * No GUDHI in the module (2026-10-05, test/no_gudhi.test.mjs): the witness
- * complex no longer goes through GUDHI's simplex tree; the Rust core puts it in
- * the documented order (value, dimension, lexicographic). W9 therefore compares the
- * typed arrays re-sorted into the recorded (simplex-tree) order, byte for
+ * The Rust core puts the witness complex in the documented order (value,
+ * dimension, lexicographic). W9 compares the typed arrays re-sorted into the recorded (simplex-tree) order, byte for
  * byte, and checks the documented order itself; `materialize()` lists the same
  * objects in the new order. The same holds of the alpha complexes the
  * volume-optimal-cycle cases are built on (`alphaComplex` lists the
- * documented order since 0.3): their recorded input digest is compared after
+ * documented order): their recorded input digest is compared after
  * re-sorting into the simplex-tree order, and the cycles of both orders are
  * the recorded ones.
  *
- * Landmarks by the definition (2026-10-05): the farthest-point sampling is
+ * Landmarks by the definition: the farthest-point sampling is
  * the greedy permutation with an exact tie going to the smallest index
  * (rust/tda-core/src/geometry/sampling.rs); the recording was made with GUDHI's rule, which
  * broke a tie by a slot order of its own. Where the two rules part (exact
@@ -247,7 +216,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       assert.ok(rec, `no oracle entry for ${c.name}`);
       if (Number.isNaN(c.args[3])) {
         // W14: the engine still returns the recorded (empty) complex for a
-        // NaN relaxation; the wrapper refuses NaN since 0.3.
+        // NaN relaxation; the wrapper refuses NaN.
         assert.throws(() => witness(c.args), { name: 'RangeError', message: 'maxSquaredRelaxation must be non-negative, got NaN' });
         const [points, dim, numLandmarks, a, maxDim] = c.args;
         const r = raw.euclideanWitnessComplexFlat(Float64Array.from(points), dim, numLandmarks, a, maxDim);
@@ -362,7 +331,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
         forms = { objects: flatten(c.simplices), flat: simplicesToFlat(c.simplices) };
         assert.equal(complexDigest(forms.flat), rec.inputDigest, `${c.name}: input`);
       } else {
-        // alphaComplex lists the documented order since 0.3: the recorded
+        // alphaComplex lists the documented order: the recorded
         // input is its simplex-tree order, the same simplices and value bits.
         const built = alphaComplex({ coords: Float64Array.from(c.alpha.flatMap((p) => [p.x, p.y, p.z])), d: 3 });
         assert.ok(c.alpha.every((p) => p.weight === 0), `${c.name}: unweighted`);

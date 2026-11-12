@@ -1,8 +1,6 @@
 //! A kd-tree over flat coordinates: exact k-nearest-neighbour and range
-//! queries by squared Euclidean distance, ties broken by point index. Ported
-//! from `archive/cpp:test/native/kdtree.hpp` (the oracle, archived since
-//! 2026-10-16, its recorded
-//! outputs in `tests/fixtures/geometry_witness/`), written from Bentley (CACM
+//! queries by squared Euclidean distance, ties broken by point index.
+//! Follows Bentley (CACM
 //! 18(9), 1975) with bucket leaves as in Friedman, Bentley and Finkel (ACM
 //! TOMS 3(3), 1977).
 //!
@@ -19,11 +17,11 @@
 //!   index).
 //!
 //! A distance is `(point - query)` per coordinate, squared, summed in
-//! coordinate order: the bits of `(query - point)` too. Any dimension `>= 1`
-//! (the C++ took 2 and 3); 2 and 3 run on code specialised to them.
-//! Coordinates, queries and radii must be finite (refused otherwise, with
-//! the C++ messages); magnitudes beyond about 1e150 overflow the squared
-//! distances to `+inf`, which is not refused (as in the C++).
+//! coordinate order: the bits of `(query - point)` too. Any dimension `>= 1`;
+//! 2 and 3 run on code specialised to them.
+//! Coordinates, queries and radii must be finite (refused otherwise);
+//! magnitudes beyond about 1e150 overflow the squared distances to `+inf`,
+//! which is not refused.
 
 use crate::Error;
 

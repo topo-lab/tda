@@ -5,10 +5,9 @@
 //! every `t >= birth`, `t = +inf` included: the rank of `H_k` of the complex
 //! of the cells valued `<= t`. It is computed as (the number of births
 //! `<= t`) minus (the number of finite deaths `<= t`), each by binary search
-//! in the sorted births and finite deaths of the dimension, as
-//! `src/diagram.ts` did in TypeScript until 2026-10-15 (its counts are the
-//! oracle of `test/representations_oracle.test.mjs`). A count does not
-//! depend on how the work is ordered.
+//! in the sorted births and finite deaths of the dimension. A count does not
+//! depend on how the work is ordered. The oracle is
+//! `test/representations_oracle.test.mjs`.
 
 use crate::Error;
 

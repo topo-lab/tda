@@ -1,9 +1,6 @@
-//! Unit tests of the alpha module. The bit-for-bit comparison with the C++
-//! it replaced is `tests/alpha_dcech_fixtures.rs` and
-//! `tests/alpha_native_cpp.rs` (fixtures recorded from the C++, which is on
-//! the branch `archive/cpp`); these check
-//! properties from the definitions and the pieces the differential cannot
-//! isolate.
+//! Unit tests of the alpha module: properties from the definitions and the
+//! pieces the differential cannot isolate. Fixture comparisons are in
+//! `tests/alpha_dcech_fixtures.rs` and `tests/alpha_native_cpp.rs`.
 
 use super::delaunay_cech::delaunay_cech_filtration;
 use super::faces::{faces_from_cells, Cells};
@@ -76,8 +73,7 @@ fn the_1d_triangulation_keeps_the_heaviest_then_the_smallest_index() {
         vec![0, 2]
     );
     // Exactly on the chord of its neighbours (a tie): hidden. Off it by the
-    // rounding of a double: the exact sign (until 2026-10-17 the test was in
-    // doubles).
+    // rounding of a double: the exact sign.
     assert_eq!(
         regular_1d(&on_x(&[0.0, 1.0, 2.0], &[1.0, 1.0, 1.0]), 0),
         vec![0, 1, 2]
@@ -126,7 +122,7 @@ fn faces_of_one_tetrahedron() {
     let mut f = Filtration::default();
     faces_from_cells(5, &mut tri, &mut f);
     assert_eq!(f.dimension, 3);
-    // Point 4 is in no cell but not hidden: a vertex, as in the C++.
+    // Point 4 is in no cell but not hidden: a vertex.
     assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);
     assert_eq!(f.simplices[1], vec![0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3]);
     assert_eq!(f.simplices[2], vec![0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3]);
@@ -251,11 +247,9 @@ fn refusals_carry_the_cpp_texts_in_their_order() {
     );
 }
 
-/// Coordinates near 1e154: until 2026-10-17 the power spheres overflowed to
-/// NaN and the order refused the complex ("filtration value(s) are NaN").
-/// The power sphere now falls back to exact arithmetic, so every value is
-/// computed: the finite ones within its contract, and those whose squared
-/// radius exceeds the double range `+inf`, the nearest double (report 33).
+/// Coordinates near 1e154: the power sphere falls back to exact arithmetic,
+/// so every value is computed: the finite ones within its contract, and those
+/// whose squared radius exceeds the double range `+inf`, the nearest double.
 #[test]
 fn values_beyond_the_double_range_are_infinite() {
     let mut u = rng(3);
@@ -564,7 +558,7 @@ fn huge_weights_give_the_complex_of_the_rescaled_input() {
                         let want = y * 2f64.powi(2 * s);
                         // Bit for bit where `want` is in [2^-1021, 2^1023);
                         // nearer the top of the range the value is rounded
-                        // once from the exact one (report 33), so within
+                        // once from the exact one, so within
                         // 2^-43 of `want` (both within 2^-44 of it), or
                         // infinite where `want` is that close to the
                         // largest double.
@@ -600,8 +594,7 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     // heavy one's is |x|^2, so every exact sign of the triangulation is that
     // of a W + b with a, b fixed: one triangulation, and so one set of alpha
     // simplices, for every W from 2^64 to 2^1022 (the argument of the
-    // triangulation's test on the same inputs). Until the height cap of
-    // 2026-10-16 (T_EXP = 496) the exact path could overflow there.
+    // triangulation's test on the same inputs).
     for case in 0..5 {
         for scale in [1.0, 3.9] {
             let want = weighted_alpha_filtration(&heavy_input(case, 32, scale, 0)).unwrap();
@@ -618,12 +611,11 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     }
 }
 
-/// `archive/cpp:test/native/test_radix_order.cpp`, ported (R1 to R5): every branch of
+/// Every branch of
 /// `radix_sort_by_key` (insertion sort to 64 keys, the comparison sort to
 /// 384, 8-bit passes below 2^16 keys, 16-bit passes from 2^16) is the
-/// stable sort by key, keys permuted with their ids. The native test's sizes,
-/// masks and numbers of distinct keys; the keys come from this file's
-/// generator (the property holds for any keys).
+/// stable sort by key, keys permuted with their ids. The keys come from this
+/// file's generator (the property holds for any keys).
 #[test]
 fn radix_sort_by_key_is_the_stable_sort_at_every_boundary_r1_to_r5() {
     fn matches_stable_sort(keys: &[u64]) -> bool {

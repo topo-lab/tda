@@ -1,4 +1,4 @@
-//! Opt-in flattening of nearly flat clouds (`flatTolerance`, report 34).
+//! Opt-in flattening of nearly flat clouds (`flatTolerance`).
 //!
 //! The alpha and Delaunay–Čech builders triangulate every cloud at its exact
 //! affine rank. A cloud that is flat only up to rounding (points `o + s a +

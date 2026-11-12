@@ -1,7 +1,6 @@
 //! Reader of the geometric builders' API oracles (format 2 of
-//! `test/fixtures/geometric_rust/common.mjs`): what the C++ builders returned
-//! through the public API, recorded from the WebAssembly module, for the
-//! Rust ports to reproduce bit for bit.
+//! `test/fixtures/geometric_rust/common.mjs`): recorded WebAssembly outputs
+//! compared bit for bit.
 
 use std::collections::HashMap;
 use std::fs;

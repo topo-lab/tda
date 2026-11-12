@@ -16,7 +16,7 @@
  * GUDHI's `sizes` (the 0.2 `dimensions` order), so the cells, their bitmap
  * positions and the diagrams are GUDHI's for the image the shape describes.
  *
- * The trap (the g12 decision of the 2026-10 review): passing a row-major
+ * The shape convention: passing a row-major
  * image's shape in the 0.2 order, `[width, height]`, is not a transpose. It
  * reinterprets the flat array with the wrong stride, which scrambles the
  * picture whenever width != height and gives a different, wrong diagram. The
@@ -26,7 +26,7 @@
  * The oracle below is an independent implementation written from the
  * definition of the T-construction (top cells carry the pixel values, every
  * lower cell takes the min over its cofaces) followed by a textbook F2
- * boundary-matrix reduction. It shares no code with the engine.
+ * boundary-matrix reduction.
  */
 
 import { test, describe } from 'node:test';
@@ -448,12 +448,9 @@ describe('cubical T-construction axis order (3D)', () => {
 // ===========================================================================
 
 /**
- * The V-construction (`cubicalPersistence(image, { construction: 'V' })`, in
- * 0.2 `computeCubicalPersistenceFromVertices2D`) never went through GUDHI's
- * bitmap: it was the hand-written primal/planar-dual path in historical
- * src/geom/vertex_cubical_persistence.hpp (the Rust core since 2026-10-05),
- * and it was already correct. These diagrams were recorded from the build
- * BEFORE the 0.2 axis fix; a `null` death is an essential class.
+ * Recorded V-construction diagrams for
+ * `cubicalPersistence(image, { construction: 'V' })`.
+ * A `null` death is an essential class.
  */
 const FROZEN_V_CONSTRUCTION = [
   { width: 11, height: 9, seed: 1, pairs: [[0,0,7],[0,0,8],[0,0,9],[0,0,null],[0,1,7],[0,1,8],[0,1,8],[0,2,5],[0,2,8],[0,2,9],[0,2,10],[0,2,10],[0,3,7],[0,3,8],[0,4,8],[0,5,7],[0,5,8],[0,6,9],[0,8,12],[1,10,14],[1,10,15],[1,10,16],[1,11,15],[1,11,16],[1,11,16]] },

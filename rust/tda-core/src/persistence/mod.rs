@@ -1,11 +1,6 @@
 //! Persistence of an explicit filtered cell complex by boundary-matrix
-//! reduction over Z/p: the Rust port of the C++ reducer that was the module's
-//! (archive/cpp:test/native/twist_persistence.hpp; 2026-10-11 to 2026-10-16
-//! in test/native as the native tests' oracle, now
-//! archive/cpp:test/native/twist_persistence.hpp), same pairs, same order,
-//! same error texts; main keeps its recorded diagrams
-//! (tests/fixtures/persistence/) and GUDHI's
-//! (tests/fixtures/persistence_gudhi/).
+//! reduction over Z/p. Recorded diagrams are in `tests/fixtures/persistence/`
+//! and GUDHI's in `tests/fixtures/persistence_gudhi/`.
 //!
 //! # Input
 //!
@@ -36,8 +31,7 @@
 //! in the input order; no death cell for an essential class, whose death is
 //! `+inf`). Within a dimension the finite pairs come in the order of their
 //! death cell, then the essential classes in the order of their birth cell:
-//! the C++ reducer's documented order, whose flat list is the lists end to
-//! end ([`Diagram::pairs`]). A finite pair is kept only if `value(death) -
+//! the flat list is the lists end to end ([`Diagram::pairs`]). A finite pair is kept only if `value(death) -
 //! value(birth) > 0` (that expression, NaN and infinities included): a pair
 //! of length zero is a point on the diagonal, not a class.
 //!
@@ -89,48 +83,37 @@
 //! # The coefficient field
 //!
 //! Z/p for every prime `p` up to 2^31 - 1 ([`crate::MAX_MODULUS`]), the
-//! field given as an `i32` as the C++ takes an `int`: the crate's field
+//! field given as an `i32`: the crate's field
 //! arithmetic (`crate::field`: Z/2 without coefficients, products in 64
 //! bits, inverses from a table below 2^16 and from Fermat's `a^(p - 2)`
 //! above), generic over Z/2 and Z/p as the Rips engine is.
 //!
 //! # Errors
 //!
-//! `Error::InvalidInput` whose text is the C++ `std::invalid_argument`'s:
+//! `Error::InvalidInput`:
 //! "coefficient field must be a prime, got {p}" (checked first, before the
 //! complex is looked at), "filtered complex: cell {k} of dimension {d} lists
 //! {m} facets", "filtered complex: a facet of cell {k} does not precede it
 //! in the filtration order", "filtered complex: edge {k} lists cell {v},
-//! which is not a vertex, as a facet", raised in the order the C++ raises
-//! them. Each reduction checks what it reads when it reads it, as the C++
-//! does: homology reads every edge first, then the cells of each dimension
+//! which is not a vertex, as a facet". Each reduction checks what it reads
+//! when it reads it: homology reads every edge first, then the cells of each dimension
 //! from the top down and never the boundary of a cleared cell; cohomology
 //! reads every boundary, then every edge's vertices. The two can therefore
 //! name different cells, or one refuse what the other reduces, on an input
 //! with errors.
 //!
-//! # Differences from the C++
+//! # Additional checks
 //!
-//! Two checks the C++ does not make, on inputs that no simplicial complex,
-//! cubical complex or cone has. Each is made where the C++ would first
-//! reduce with the offending cell, after every C++ check made up to that
-//! point (homology: when it reads the cell, after its count and order;
-//! cohomology: after the edges' vertices, before reducing), so an input that
-//! fails a C++ check by then gets the C++ text. Past that point the C++
-//! reduces with the cell and may return meaningless pairs, loop, or fail a
-//! check on a later cell; the Rust refuses the earlier cell:
+//! Two checks on inputs that no simplicial complex, cubical complex or cone
+//! has (homology: when it reads the cell, after its count and order;
+//! cohomology: after the edges' vertices, before reducing):
 //!
 //! * A facet of the wrong dimension (a cell of dimension `d >= 2` listing
 //!   anything but a `(d-1)`-cell): "filtered complex: cell {k} of dimension
-//!   {d} lists cell {f}, of dimension {e}, as a facet". The C++ reduces a
-//!   meaningless column, whose rows can hold pivot entries set in another
-//!   dimension's column store (an out-of-range read there).
+//!   {d} lists cell {f}, of dimension {e}, as a facet".
 //! * A facet listed twice by a cell of dimension `d >= 2`: "filtered
 //!   complex: cell {k} of dimension {d} lists cell {f} more than once as a
-//!   facet" (`f` the smallest such facet). The C++ sorts the column without
-//!   merging the repeated rows, so a pivot can stop cancelling, and the
-//!   reduction then loops forever (reproduced over Z/2 and Z/3). An edge may
-//!   still list one vertex twice (a loop: it closes a cycle).
+//!   facet" (`f` the smallest such facet). An edge may still list one vertex twice (a loop: it closes a cycle).
 //!
 //! A trusted view ([`FilteredCells::is_trusted`]: the views of what the Rust
 //! core builds itself, which cannot hold either) skips both checks.
@@ -138,8 +121,8 @@
 //! And:
 //!
 //! * A view hands over its facets as a slice, so a simplicial cell listing
-//!   more than `top + 1` facets is counted (the C++ text) instead of being
-//!   copied past a buffer of `top + 1` entries.
+//!   more than `top + 1` facets is counted instead of being copied past a
+//!   buffer of `top + 1` entries.
 //! * The views check their own arrays ([`FlatComplex`], [`CubicalView`]);
 //!   allocation failures of the per-cell arrays are `Error::TooLarge`.
 
@@ -156,8 +139,7 @@ pub use reduce::{
     top_outnumbers_below, validate_coefficient_field,
 };
 
-/// A filtered cell complex as the reducers read it (the C++ reducer's
-/// `Complex` concept): cells `0..num_cells()` in filtration order.
+/// A filtered cell complex as the reducers read it: cells `0..num_cells()` in filtration order.
 pub trait FilteredCells {
     /// Number of cells.
     fn num_cells(&self) -> u32;
@@ -177,23 +159,20 @@ pub trait FilteredCells {
 
     /// Whether this is a general cell complex (two facets per edge, at least
     /// one per cell above) rather than a simplicial one (`d + 1` facets per
-    /// `d`-simplex): the C++ `is_cell_complex`, there a view with
-    /// `max_boundary_size()`.
+    /// `d`-simplex).
     fn is_cell_complex(&self) -> bool {
         false
     }
 
-    /// Whether the view guarantees what the two checks of this port that
-    /// the C++ does not make look for: every facet of a cell of dimension
+    /// Whether the view guarantees: every facet of a cell of dimension
     /// `d >= 2` has dimension `d - 1`, and no such cell lists a facet twice.
     /// False (both checks made) by default; true for the views of what the
     /// Rust core builds itself ([`FlatComplex::from_complex`] and its
-    /// prefixes, [`CubicalView`]), which then reduce exactly as the C++
-    /// does. The checks the C++ makes (facet counts, facets before their
-    /// coface, an edge's two vertices) are made either way. A view that
+    /// prefixes, [`CubicalView`]). The checks for facet counts, facets before their
+    /// coface and an edge's two vertices are made either way. A view that
     /// claims this wrongly can make the reduction panic or return
-    /// meaningless pairs (from a stale pivot entry, where the C++ reads out
-    /// of range) or loop forever (on a repeated row, as the C++ does).
+    /// meaningless pairs (from a stale pivot entry) or loop forever (on a
+    /// repeated row).
     fn is_trusted(&self) -> bool {
         false
     }

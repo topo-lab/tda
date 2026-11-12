@@ -3,9 +3,8 @@
  *
  * Written from Weng–Zhao, AIMS Mathematics 11(1):785–809, 2026,
  * doi:10.3934/math.2026034. Pair births are analytic; this file only checks
- * the TypeScript functions + WASM export. The independent oracles of the C++
- * archive/cpp:test/native/test_wing.cpp (on the branch archive/cpp since
- * 2026-10-16) are ported in rust/tda-core/tests/wing_oracles_from_native.rs.
+ * the TypeScript functions + WASM export. Independent oracles are in
+ * rust/tda-core/tests/wing_oracles_from_native.rs.
  *
  * Eq. 4.3 closed form used here (PDF's "α" is θ):
  *   ε = r sin(φ/2) / (q sin(φ/2) + sin(θ + φ/2))
@@ -62,9 +61,7 @@ test('wingComplex - unit-circle adjacent edges match Eq. 4.3', () => {
   const n = 5;
   const { points, normals } = unitCircle(n);
   // q=0, θ=π/2 is the tangent-tangent case (ε = r tan(φ/2)). The other two
-  // pin the q>0 closed form that native archive/cpp:test/native/test_wing.cpp
-  // already checks: the WASM boundary must emit the same analytic births, not
-  // a re-intersection.
+  // check the q>0 closed form: the WASM boundary must emit the analytic births.
   const cases = [
     { q: 0, theta: Math.PI / 2 },
     { q: 0.2, theta: Math.PI / 3 },
@@ -131,8 +128,7 @@ test('wingComplex - flag filtration is max of pairwise births', () => {
 });
 
 test('wingComplex - scaling the cloud scales pair births linearly', () => {
-  // Homothety about each sample (header of
-  // archive/cpp:test/native/wing_complex.hpp): every defining vector scales
+  // Homothety about each sample: every defining vector scales
   // with ε, so a global scale of the cloud must scale every finite birth by
   // the same factor. Normals stay unit; they are directions.
   const { points, normals } = unitCircle(10);
@@ -439,8 +435,7 @@ test('wings - tied neighbour distances: the lowest indices are the neighbours', 
   // neighbours at distance 1 and point 5 three; with normals: 2 the two
   // nearest are the lowest indices among them, so point 4 fits the circle
   // through points 1 and 3 and point 5 the one through points 2 and 4, and
-  // both normals are (1, 1) / sqrt(2). Since 2026-10-15; before, the C++
-  // library's partition chose (and gave (1, -1) and (-1, 1) over sqrt(2)).
+  // both normals are (1, 1) / sqrt(2).
   const grid = [];
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) grid.push(i, j);
   const wings = tda.wings(planar(grid), { q: 0.3, theta: Math.PI / 3, normals: 2 });

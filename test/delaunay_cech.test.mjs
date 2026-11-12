@@ -10,7 +10,7 @@
  * enclosing-ball radii of the same vertex sets. cechPersistence uses that for
  * points in dimension 1 to 3; delaunayCechComplex exposes the complex.
  *
- * FAILURE LIST, written before the code. "how" names the check.
+ * Checks:
  *  E1  the Delaunay–Čech diagram is not the full Čech diagram: a pair lost,
  *      gained or moved by one bit in a dimension below maxSimplexDimension
  *      (seeded clouds in 1D, 2D, 3D; several radii; maxSimplexDimension below,

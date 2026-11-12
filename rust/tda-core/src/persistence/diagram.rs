@@ -5,8 +5,7 @@ use crate::Pair;
 
 /// One pair of the diagram, with the cells that create and destroy the
 /// class (indices in the input order). An essential class has
-/// `death = f64::INFINITY` and no death cell. (The C++ `DiagramPair`, its
-/// `kNoSimplex` death simplex as `None`.)
+/// `death = f64::INFINITY` and no death cell.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DiagramPair {
     /// Homology dimension.
@@ -25,7 +24,6 @@ pub struct DiagramPair {
 /// its top dimension, empty ones included (none for an empty complex). Each
 /// list is in the documented order: the finite pairs in the order of their
 /// death cell, then the essential classes in the order of their birth cell.
-/// The lists end to end are the C++ reducer's flat list.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Diagram {
     /// Every pair, dimension 0 first.

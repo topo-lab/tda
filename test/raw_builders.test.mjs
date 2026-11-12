@@ -7,10 +7,7 @@
  * mis-shaped arrays, plain arrays, flag values whose JavaScript truthiness
  * differs from ToInt32(x) != 0, and inputs the engines refuse.
  *
- * Until 2026-10-16 this file ran in the parity build, where every call went
- * to the Emscripten module and to the wasm-bindgen module and the outcomes
- * were compared (every one identical when the package switched). Now it checks that
- * each call returns or throws a RangeError or an Error: none traps.
+ * Checks that each call returns or throws a RangeError or an Error: none traps.
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';

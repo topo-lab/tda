@@ -1,6 +1,4 @@
-//! The generic persistence reducer `tda_core::persistence`, the Rust port of
-//! the C++ reducer (archive/cpp:test/native/twist_persistence.hpp, since
-//! 2026-10-11 archive/cpp:test/native/twist_persistence.hpp):
+//! The generic persistence reducer `tda_core::persistence`:
 //! `persistence_diagram` (homology with the twist),
 //! `persistence_diagram_cohomology` (coboundary columns with clearing) and
 //! `persistence_diagram_auto`, over simplicial complexes and general cell
@@ -8,13 +6,13 @@
 //! dimension.
 //!
 //! ORACLES
-//!  * The C++ reducer it replaces. tests/fixtures/persistence/cases.txt is
+//!  * tests/fixtures/persistence/cases.txt is
 //!    recorded by generate.mjs in that folder (provenance in its README.md)
 //!    through the public API of @topolab/tda 0.3: each complex as the
 //!    arrays the API returned (vertex lists increasing), and its diagram over
 //!    Z/2, Z/3, Z/5, Z/7, Z/46337 and Z/2147483647 as `persistence(complex,
 //!    { coeff })` returns it, one `[birth, death, ...]` array per dimension
-//!    (the Rust core orders the complex, the C++ `persistence_diagram_auto`
+//!    (the Rust core orders the complex, `persistence_diagram_auto`
 //!    reduces it), or for grids that are neither 2D nor 3D as
 //!    `cubicalPersistence(image, { coeff })` returns it (the same reducer
 //!    over the cubical cells of `cubicalComplex(image)`). Fixtures: Rips from
@@ -30,11 +28,11 @@
 //!    and on random cubical grids whose boundary is built here from the
 //!    bitmap coordinates, compared as multisets.
 //!  * GUDHI 3.12 (SimplexTree and CubicalComplex persistence) on the fixture
-//!    complexes, run at development time outside the repository; see the
-//!    README next to the fixtures. Never a dependency.
+//!    complexes; see the
+//!    README next to the fixtures.
 //!
-//! FAILURE LIST, written before the code. "how" names the test that catches it.
-//!  P1  a pair differs from the C++ reducer's: dimension, birth, death, the
+//! Checks and the tests that cover them:
+//!  P1  a pair differs from the recording: dimension, birth, death, the
 //!      f64 bits (-0 against +0 included) or the position in its dimension's
 //!      list ............................................ fixtures_reproduced
 //!  P2  homology, cohomology and auto disagree on the pairs, their cells or
@@ -59,26 +57,23 @@
 //!      ......... fixtures_reproduced (2147483647 recorded),
 //!                large_primes_reproduce_torsion_free_fixtures,
 //!                random_simplicial and random_cubical (brute force at 2^31 - 1)
-//!  P8  field validation: main's C++ check, "coefficient field must be a
+//!  P8  field validation: "coefficient field must be a
 //!      prime, got {p}" for p <= 1 and for a composite (a square of a prime
 //!      included), every prime up to 2^31 - 1 taken; made before anything
 //!      else, an empty complex included .................. field_validation
 //!  P9  facet counts: d + 1 for a simplex; for a general cell two for an edge
-//!      and at least one otherwise; the C++ text ............ facet_counts
+//!      and at least one otherwise; the refusal text ............ facet_counts
 //!  P10 a facet that does not precede its coface (after it, or the cell
 //!      itself), refused before any index is used ...... facet_order
 //!  P11 an edge naming a cell that is not a vertex, first or second facet
 //!      .................................................... edge_facets
 //!  P12 which error an input with several gets: each path checks in the
-//!      C++'s order (homology: every edge in the dimension-0 pass, then the
+//!      documented order (homology: every edge in the dimension-0 pass, then the
 //!      cells it reads top dimension first, never the boundary of a cleared
 //!      cell; cohomology: every boundary first, then the edges) ...... error_order
 //!  P13 a facet of the wrong dimension (a cell of dimension >= 2 listing
-//!      anything but a (d-1)-cell). The C++ does not check it and reduces a
-//!      meaningless column, which can index the stored columns of another
-//!      dimension; refused here with a message of its own, where the C++
-//!      would first reduce with that cell, after every C++ check made up to
-//!      there (an input failing one of those gets the C++ text)
+//!      anything but a (d-1)-cell), refused when the cell would first be
+//!      reduced, after its count and order checks
 //!      ................................................ wrong_dimension_facets
 //!  P14 general cell complexes: the count rule above, the alternating signs
 //!      of facet j, facets listed in any order, cubical cells .. polygon_cells,
@@ -101,35 +96,19 @@
 //!      instead of refusing ............................. view_construction
 //!  P21 a prefix of the order (a subcomplex) reduced differently from the
 //!      same subcomplex built on its own ......................... prefixes
-//!  P22 (found while porting the previous version of this reducer, by a
-//!      differential test against the C++) a cell of dimension >= 2 listing a
-//!      facet twice: the C++ sorts the column without merging the repeated
-//!      rows, a pivot can stop cancelling and the reduction then loops
-//!      forever (Z/2 and Z/3 reproduced on main's C++; a port that copies it
-//!      hangs too). Refused here, naming the smallest repeated facet, with
-//!      the placement of P13; an edge may still list one vertex twice
-//!      ......................................... repeated_facets, facet_counts
+//!  P22 a cell of dimension >= 2 listing a facet twice: refused, naming the
+//!      smallest repeated facet, with the placement of P13; an edge may still
+//!      list one vertex twice ..................... repeated_facets, facet_counts
 //!  P23 trusted views (FilteredCells::is_trusted): the views of what the Rust
 //!      core builds itself (FlatComplex::from_complex and its prefixes,
-//!      CubicalView) skip the two checks of P13 and P22 and reduce as the C++
-//!      does, on malformed input too wherever the C++ is defined (where it
-//!      reads out of range, from a stale pivot entry, the Rust panics or
-//!      returns meaningless pairs; a repeated row can loop forever in both);
-//!      every C++ check is still made; every other view keeps both checks;
-//!      trusted and checked views of the same arrays give the same
+//!      CubicalView) skip the two checks of P13 and P22; every other view
+//!      keeps both checks; trusted and checked views of the same arrays give the same
 //!      diagrams ............................................... trusted_views
 //!  P24 a dimension past what a u8 holds (cells read with u32 dimensions: a
 //!      zigzag's cone over a cell of dimension 255 or more goes past 255) .. tall_cells
 //!
-//! The C++ texts are compared as the payload of `Error::InvalidInput` (its
-//! `Display` adds "invalid input: "); each expected text of P8 to P12 was
-//! checked against main's C++ reducer compiled natively.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
+//! Refusal texts are compared as the payload of `Error::InvalidInput`
+//! (its `Display` adds "invalid input: ").
 mod common;
 
 use std::sync::OnceLock;
@@ -289,7 +268,7 @@ fn check_structure(cx: &dyn FilteredCells, dg: &Diagram) -> Result<(), String> {
                     if p.death.to_bits() != cx.value(k).to_bits() {
                         return Err(format!("{p:?}: death is not the value of its death cell"));
                     }
-                    // The C++ expression, NaN and all.
+                    // Preserve the expression's NaN behavior.
                     let positive_length = cx.value(k) - cx.value(b) > 0.0;
                     if !positive_length {
                         return Err(format!("{p:?}: a pair of length zero was kept"));
@@ -775,8 +754,7 @@ fn field_validation() {
         Err(e) => panic!("{e:?}"),
     };
     assert_eq!(MAX_FIELD as u32, MAX_MODULUS);
-    // main's C++ (validate_coefficient_field of the C++ reducer,
-    // archive/cpp:test/native/twist_persistence.hpp since 2026-10-11).
+    // Validate the coefficient field before reading the complex.
     for p in [
         i32::MIN,
         -3,
@@ -785,8 +763,7 @@ fn field_validation() {
         4,
         9,
         15,
-        // 2 * 23169: field_validation of
-        // archive/cpp:test/native/test_alpha_persistence.cpp.
+        // 2 * 23169: a composite field.
         46338,
         46341,         // 211^2
         46337 * 46337, // the largest square of a prime below 2^31
@@ -916,7 +893,7 @@ fn tetrahedron() -> (CellList, impl Fn(u32, u32) -> u32) {
     (cells, e)
 }
 
-// ---- P9, P10, P11: the C++ checks ----------------------------------------------
+// ---- P9, P10, P11: input checks ----
 
 #[test]
 fn facet_counts() {
@@ -964,8 +941,7 @@ fn facet_order() {
             "filtered complex: a facet of cell {k} does not precede it in the filtration order"
         ))
     };
-    // archive/cpp:test/native/test_alpha_persistence.cpp,
-    // reducer_refuses_a_face_after_its_coface.
+    // Refuse a face after its coface.
     let after = Cells::new(&[(0, 0.0, &[]), (1, 1.0, &[0, 2]), (0, 2.0, &[])]);
     assert_eq!(texts(&after.simplicial(), 2), msg(1));
     assert_eq!(texts(&after.cellular(), 2), msg(1));
@@ -1029,7 +1005,7 @@ fn error_order() {
     // Edge 5 names an edge and the triangle 7 lists two facets. Homology
     // reads every edge before any triangle; cohomology reads every boundary
     // (count and order) before it looks at an edge's vertices. Auto takes
-    // homology here (one triangle, four edges). Texts from the C++ reducer.
+    // homology here (one triangle, four edges).
     let two = Cells::new(&[
         (0, 0.0, &[]),
         (0, 0.0, &[]),
@@ -1046,7 +1022,7 @@ fn error_order() {
 
     // A tetrahedron whose last triangle lists itself as a facet. Homology
     // clears that triangle (it is the pivot of the tetrahedron's column) and
-    // never reads its boundary, so it reduces the complex, as the C++ does;
+    // never reads its boundary, so it reduces the complex;
     // cohomology reads every boundary and refuses it. Auto takes homology.
     let (mut cells, _) = tetrahedron();
     let good = cells_of(&cells);
@@ -1102,9 +1078,8 @@ fn wrong_dimension_facets() {
         texts(&cells_of(&cells).simplicial(), 2),
         all(&msg(7, 3, 5, 1))
     );
-    // The C++ errors still come first: an edge naming a non-vertex after the
-    // bad triangle is what the C++ reports (it never looks at dimensions),
-    // in both paths.
+    // In both paths, the error for an edge naming a non-vertex comes before
+    // the error for the bad triangle.
     let mut cells = triangle_cells();
     cells[6].2 = vec![3, 4, 2];
     cells.push((1, 3.0, vec![3, 0]));
@@ -1123,7 +1098,7 @@ fn repeated_facets() {
             "filtered complex: cell {k} of dimension {d} lists cell {f} more than once as a facet"
         )
     };
-    // The input on which the C++ reducer loops forever: the 2-cell 4 lists
+    // The 2-cell 4 lists
     // edge 3 twice, the 2-cell 5 then reduces against it. Every path and
     // field returns (the test finishing is the check), with the message.
     let hang = Cells::new(&[
@@ -1156,8 +1131,8 @@ fn repeated_facets() {
         texts(&both.cellular(), 2),
         all("filtered complex: cell 6 of dimension 2 lists cell 2, of dimension 0, as a facet")
     );
-    // The C++ errors still come first: an edge naming a non-vertex after the
-    // cell with the repeated facet.
+    // The error for an edge naming a non-vertex comes before the error for
+    // the cell with the repeated facet.
     let mut cells = triangle_cells();
     cells[6].2 = vec![3, 4, 4];
     cells.push((1, 3.0, vec![3, 0]));
@@ -1166,9 +1141,7 @@ fn repeated_facets() {
         all("filtered complex: edge 7 lists cell 3, which is not a vertex, as a facet")
     );
     // A cleared cell is not read by homology (P12), so its repeated facet is
-    // not seen there, as in the C++; cohomology reads every boundary and
-    // refuses it (the C++ cohomology happens to finish on this input, with
-    // the pairs of homology).
+    // not seen there; cohomology reads every boundary and refuses it.
     let (mut cells, e) = tetrahedron();
     cells[13].2 = vec![e(1, 2), e(1, 2), e(2, 3)];
     let cleared = cells_of(&cells);
@@ -1224,11 +1197,9 @@ fn trusted_views() {
     let grid = cubical_cells(&[2, 2], &[0.0, 1.0, 2.0, 3.0]).unwrap();
     assert!(CubicalView::new(&[2, 2], &grid).unwrap().is_trusted());
 
-    // A trusted view skips the two extra checks and reduces as the C++
-    // does: main's C++ reducer on the malformed inputs of
-    // wrong_dimension_facets (a triangle listing a vertex; there homology
-    // and cohomology even disagree) and repeated_facets (a 2-cell listing
-    // edge 5 twice), recorded with its native build.
+    // A trusted view skips the two extra checks. Malformed inputs from
+    // wrong_dimension_facets (a triangle listing a vertex) and repeated_facets
+    // (a 2-cell listing edge 5 twice) are compared with recorded outcomes.
     let wrong = triangle_with(&[3, 4, 2]);
     let homology: [Tuple; 5] = [
         (0, 0.0, 1.0, 1, Some(3)),
@@ -1270,7 +1241,7 @@ fn trusted_views() {
         all("filtered complex: cell 6 of dimension 2 lists cell 5 more than once as a facet")
     );
 
-    // The C++ checks are made for a trusted view too.
+    // The remaining checks are made for a trusted view too.
     let after = Cells::new(&[(0, 0.0, &[]), (1, 1.0, &[0, 2]), (0, 2.0, &[])]);
     assert_eq!(
         texts(&Trusting(after.simplicial()), 2),
@@ -1663,7 +1634,7 @@ fn auto_pick() {
     with_view(case("vertices_only"), |cx| {
         assert!(!top_outnumbers_below(cx))
     });
-    // Counts (2, 1): no. (3, 3): no, the comparison is strict, as the C++'s.
+    // Counts (2, 1): no. (3, 3): no, the comparison is strict.
     // (6, 15, 20): yes. (4, 6, 4, 1): no.
     let edge = Cells::new(&[(0, 0.0, &[]), (0, 0.0, &[]), (1, 1.0, &[0, 1])]);
     assert!(!top_outnumbers_below(&edge.simplicial()));

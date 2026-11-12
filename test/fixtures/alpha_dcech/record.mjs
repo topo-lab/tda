@@ -6,15 +6,13 @@
 //       records the named cases again (public or module), keeps each old
 //       entry under `before` (an entry re-recorded before is nested whole)
 //       and the reason under `rerecorded`; for a deliberate behaviour change
-//       only, in its own commit.
+//       only.
 //   node test/fixtures/alpha_dcech/record.mjs <path/to/dist> "<what was built>" --add
 //       records the cases of inputs.mjs that oracle.json does not have yet
 //       (each gets `addedFrom`); from a build of the unmodified tree.
 //
-// The oracle describes the engine BEFORE the weighted alpha and Delaunay–Čech
-// builders moved from C++ to Rust: record from a build of the unmodified tree
-// (the 2026-10-15 recording used a build of 0cc7cf3e, the Rust triangulation
-// stack), never from the build under test. Every result is called twice; a
+// Record from the reference build, never from the build under test.
+// Every result is called twice; a
 // result that moves between calls stops the recording.
 //
 // Per public case: the complex (sha256 of every simplex, its position and

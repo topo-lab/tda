@@ -1,9 +1,7 @@
 //! The full Čech complex, its fused persistence (for points in dimension 1
 //! to 3 through the Delaunay–Čech complex), the witness complex and the
 //! fused result shape every builder shares: the bindings `cechComplexFlat`,
-//! `cechPipeline` and `euclideanWitnessComplexFlat` (the Embind entry points
-//! of the same names until 2026-10-16, with
-//! `archive/cpp:rust/tda-core-c/src/geometry.rs` under them).
+//! `cechPipeline` and `euclideanWitnessComplexFlat`.
 
 use super::{complex_persistence, simplices_of, status, Failure, Out, Simplices};
 use tda_core::complex::Complex;
@@ -32,12 +30,10 @@ pub struct Pipeline {
 
 /// `pipelineResult` with `pairsOfBuilder`: the persistence of the complex
 /// with every face lowered to its smallest coface (the lowering is a guard;
-/// see the glue), over Z/`coeff_field` (checked by the reducer, so not for
-/// an empty complex), and the complex itself when asked for. The glue copied
-/// the simplices into JavaScript before the reduction; here the vertex lists
-/// are made first too (so a failure there comes first, as it did), and the
-/// complex is handed back after the reduction, with no copy of it kept
-/// meanwhile.
+/// used before persistence), over Z/`coeff_field` (checked by the reducer,
+/// so not for an empty complex), and the complex itself when asked for.
+/// The vertex lists are made first, so a failure there comes first. The
+/// complex is handed back after reduction, with no copy kept meanwhile.
 pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
     if with_simplices {
         c.prepare(true, false).map_err(status)?;

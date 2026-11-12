@@ -14,7 +14,7 @@
 //!
 //! The k-fold cover's radii are checked against its own exact reference in
 //! `tests/kfold_exact_reference.rs`. `survey` (ignored) prints the
-//! comparison on the benchmark clouds of report 33.
+//! comparison on the benchmark clouds.
 
 #![allow(clippy::needless_range_loop)]
 
@@ -413,7 +413,7 @@ fn alpha_values_are_the_definitions_within_the_contract() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// The comparison of report 33 on the benchmark clouds (`cube3d_*.bin`,
+/// The comparison on the benchmark clouds (`cube3d_*.bin`,
 /// little-endian doubles `x y z` per point, from
 /// `benchmarks/python_comparison/gen_inputs.py`), in the directory
 /// `FA_INPUTS`; `FA_SIZES` (default `10000`) names the sizes.

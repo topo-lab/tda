@@ -3,13 +3,7 @@
 //! wing complexes", AIMS Mathematics 11(1):785-809, 2026,
 //! doi:10.3934/math.2026034), a flag complex, not a nerve.
 //!
-//! A port of `archive/cpp:test/native/wing_complex.hpp` (the module's until
-//! 2026-10-15, then the native tests' oracle,
-//! `archive/cpp:test/native/wing_complex.hpp` since 2026-10-16; its recorded
-//! outputs are `test/fixtures/wing_rust/`; written there from the paper,
-//! which has no reference implementation) and of the wing entry points of the
-//! C++ glue the module once had (now `rust/tda-wasm/src/api/wing.rs`); see
-//! the header for the derivations, which this file cites rather than repeats:
+//! The construction follows the paper:
 //!
 //! * every point gets a unit normal alpha (Eq. 3.1), supplied by the caller
 //!   or estimated from its k nearest neighbours (a Kasa circle fit, with the
@@ -21,16 +15,10 @@
 //!   q = 0;
 //! * the complex is the flag complex of those pair births (Eq. 3.8).
 //!
-//! Same operations in the same order as the header, so every value is the
-//! C++'s to the bit: Rust never fuses `a * b + c`, `sin` and `cos` are the
-//! `libm` crate's (a port of the musl code the Emscripten build of the C++
-//! linked), C++ `std::max` semantics are kept where a NaN could reach them,
-//! the neighbours are the k smallest (squared distance, index) pairs in that
-//! order (as `std::partial_sort` leaves them), and the refusals carry the
-//! C++'s messages in the C++'s order.
+//! `sin` and `cos` are the `libm` crate's. The neighbours are the k smallest
+//! (squared distance, index) pairs in that order.
 
-// The port keeps the C++'s comparisons, `!(x > 0.0)` included (true for NaN,
-// where `x <= 0.0` is not), so that it reads line by line against the header.
+// `!(x > 0.0)` is true for NaN, where `x <= 0.0` is not.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::manual_range_contains)]
 
 #[cfg(test)]
@@ -132,7 +120,7 @@ fn norm(a: V2) -> f64 {
     norm2(a).sqrt()
 }
 
-/// C++ `std::max(a, b)`: `a` unless `a < b`.
+/// `std::max(a, b)`: `a` unless `a < b`.
 #[inline(always)]
 fn cmax(a: f64, b: f64) -> f64 {
     if a < b {
@@ -685,8 +673,7 @@ pub fn edge_births(
 }
 
 /// Room for `additional` more edges (amortised growth), or
-/// [`Error::TooLarge`] when the memory is not there: the C++ threw
-/// `std::bad_alloc` (an `Error` in JavaScript) where an infallible `Vec`
+/// [`Error::TooLarge`] when the memory is not there; an infallible `Vec`
 /// would abort the module.
 pub(crate) fn reserve_edges(
     edges: &mut Vec<(u32, u32, f64)>,
@@ -750,8 +737,7 @@ pub fn complex(
     let edges = if max_simplex_dim >= 1 {
         edge_births(&fits, q, theta, max_eps)?
     } else {
-        // The C++ computed the births and dropped them: only the checks can
-        // change the outcome.
+        // Only the checks can change the outcome.
         check_pairs(&fits, q, theta)?;
         Vec::new()
     };

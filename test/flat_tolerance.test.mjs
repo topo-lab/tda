@@ -200,7 +200,7 @@ test('F5 the diagrams move by at most maxDistance (unweighted)', () => {
     assert.deepEqual(dc.flattened, flat.flattened, `${name} the same projection`);
     for (let k = 0; k < 3; k++) {
       const a = radii(plain, k), b = radii(flat, k);
-      // Accuracy of the values: 2^-44 relative per value (report 33), on radii.
+      // Accuracy of the values: 2^-44 relative per value , on radii.
       const slack = 2 ** -40 * Math.max(1, ...a.filter(Number.isFinite), ...b.filter(Number.isFinite));
       const d = diagramBottleneck(a, b).distance;
       assert.ok(d <= delta + slack, `${name} H${k}: bottleneck ${d} > maxDistance ${delta}`);

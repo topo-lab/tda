@@ -513,7 +513,7 @@ export interface ZigzagPersistence {
  * by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag
  * Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary
  * filtration of the cone over a non-repetitive copy of it, reduced over Z/2
- * and read back as zigzag intervals (docs/ZIGZAG_BACKEND.md). Homology up to
+ * and read back as zigzag intervals. Homology up to
  * the highest cell dimension. Z/2 only; no representatives.
  *
  * The operations must describe a zigzag of cell complexes, or the call is

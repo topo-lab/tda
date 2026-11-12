@@ -537,9 +537,6 @@ fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
     // |b| < 2^20): its sign, and so the triangulation, is the same for every
     // W from 2^64 to 2^1022. Each input ties (cube faces, lattice planes), so
     // the exact path sees height differences of about W after the scaling.
-    // Before the fix of 2026-10-16 the scaling let t reach 2^501, the
-    // heights 2^1002; Dekker's split overflowed from about 2^997 and the
-    // NaN read as a sign gave other triangulations on the 4^3 lattice cases.
     let cube: Vec<[f64; 3]> = (0..8)
         .map(|i| {
             [
@@ -668,8 +665,7 @@ fn repeated_positions_keep_the_heaviest_copy() {
             }
         }
     }
-    // The case of research report 01 (§1.3.1): a copy of point 0 with weight
-    // 0.01 at index 30. Geogram kept the weight-0 copy in 200 of 200 calls.
+    // A copy of point 0 with weight 0.01 at index 30.
     let mut rng = Rng(5);
     let mut pts: Vec<[f64; 4]> = (0..30)
         .map(|_| [rng.next(), rng.next(), rng.next(), 0.0])
@@ -755,10 +751,8 @@ fn heavy_weights_on_fine_lattices_are_exact_or_refused() {
 #[test]
 fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
     // A power-of-two scale of the coordinates (and of the weights by its
-    // square) changes no exact sign, so the result is the unit one. Until
-    // 2026-10-17 centring or lifting could overflow near the top of the
-    // double range, and the input was refused there; the exact heights need
-    // neither, so every scale below is accepted.
+    // square) changes no exact sign, so the result is the unit one. The exact
+    // heights need neither centring nor lifting, so every scale below is accepted.
     let mut rng = Rng(808);
     let base: Vec<[f64; 4]> = (0..40)
         .map(|_| [rng.next(), rng.next(), rng.next(), 0.02 * rng.next()])
@@ -804,9 +798,8 @@ fn coordinates_and_weights_near_the_double_range_are_exact_or_refused() {
             }
         }
     }
-    // k-fold weights spanning more than the double range. Until 2026-10-17
-    // the lift took max_w - w, which overflows, and the input was refused;
-    // the exact heights need only each weight scaled (by 2^-30 here, the
+    // k-fold weights spanning more than the double range.
+    // The exact heights need only each weight scaled (by 2^-30 here, the
     // coordinates by 2^-15), so it is accepted, and the result is the
     // regular triangulation of the scaled sites.
     let mut pts: Vec<[f64; 4]> = base.iter().map(|p| [p[0], p[1], p[2], 0.0]).collect();

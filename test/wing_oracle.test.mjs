@@ -1,17 +1,14 @@
 /**
- * wings, wingComplex and wingPersistence against the oracle recorded from the
- * C++ builder (archive/cpp:test/native/wing_complex.hpp, tied neighbours
- * chosen by index) through the public API BEFORE its Rust port:
- * test/fixtures/wing_rust/cases.txt, written by record.mjs there. Each case
+ * wings, wingComplex and wingPersistence against
+ * test/fixtures/wing_rust/cases.txt, recorded by record.mjs there. Each case
  * is replayed from the points and options stored in the file and compared
  * line by line: every field of the result in its order, every number by its
  * bits (equal shortest decimals are equal doubles), and each refusal by class
  * and message. The builder is + - * /, sqrt, comparisons with fixed
- * thresholds and musl's sin and cos (which the module links and the Rust port
- * takes from the libm crate), in a fixed order, so nothing is compared up to
+ * thresholds and musl's sin and cos (from the libm crate), in a fixed order, so nothing is compared up to
  * a tolerance.
  *
- * FAILURE LIST, written before the port (the case groups of record.mjs):
+ * Checks (the case groups of record.mjs):
  *  W1  the k nearest neighbours by (squared distance, index), ties on grids
  *  W2  the Kåsa circle fit (sums in neighbour order, the singularity guard),
  *      the curvature clamp, the PCA fallback and its side rule

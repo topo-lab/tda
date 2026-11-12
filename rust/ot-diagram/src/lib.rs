@@ -15,7 +15,7 @@
 //! `persistence.rs` computes its powers with `musl_math::pow` (this
 //! workspace's port of musl's `pow`; ot-wasm holds a copy of the crate), not
 //! `f64::powf`, so that the distance has the same bits natively, on
-//! `wasm32-unknown-unknown` and in the Emscripten module.
+//! `wasm32-unknown-unknown`.
 //!
 //! The module tree and the crate attributes below are ot-core's
 //! (`crates/ot-core/src/lib.rs`), restricted to these modules.

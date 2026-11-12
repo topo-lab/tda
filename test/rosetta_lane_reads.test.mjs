@@ -115,10 +115,8 @@ const KNOWN = [
     coords: [0, 0.625, 0.5, 0.875, 0.125, 0.375, 1, 1, 0, 0.125, 0.375, 0.625],
     bits: ['0000000000000000', '0000000000000000', '0000000000000000', '3fd2548eb9151e85', '3fd2c2fc595456a7',
       '3fd8fae0c15ad38a', '3fd916be12cb4067'],
-    // Re-recorded 2026-10-17 (the
-    // smallest-ball accuracy contract): the triangle's radius is now the
-    // nearest double of the exact one (tests/exact_ball), one ulp above the
-    // value recorded before.
+    // The triangle's radius is the nearest double of the exact one
+    // (tests/exact_ball).
     before: ['0000000000000000', '0000000000000000', '0000000000000000', '3fd2548eb9151e85', '3fd2c2fc595456a7',
       '3fd8fae0c15ad38a', '3fd916be12cb4066'],
   },
@@ -128,9 +126,8 @@ const KNOWN = [
     bits: ['0000000000000000', '0000000000000000', '0000000000000000', '0000000000000000', '3fd4000000000000',
       '3fd8000000000000', '3fda3ad12a1da160', '3fdd1ed52076fbe9', '3fdd61fe99f4d2f5', '3fe0bbb307acafdb',
       '3fe0bbb307acafdb', '3fe0bbb307acafdb', '3fe163f23fe0ae47', '3fe1ecd77eaf1d05', '3fe1ed651659fe7b'],
-    // Re-recorded 2026-10-17 (report 35): the triangles [1, 2, 3] and
-    // [0, 1, 2] are now the nearest doubles of their exact radii, one ulp
-    // above the values recorded before.
+    // The triangles [1, 2, 3] and [0, 1, 2] have the nearest doubles of their
+    // exact radii.
     before: ['0000000000000000', '0000000000000000', '0000000000000000', '0000000000000000', '3fd4000000000000',
       '3fd8000000000000', '3fda3ad12a1da160', '3fdd1ed52076fbe9', '3fdd61fe99f4d2f4', '3fe0bbb307acafdb',
       '3fe0bbb307acafdb', '3fe0bbb307acafdb', '3fe163f23fe0ae46', '3fe1ecd77eaf1d05', '3fe1ed651659fe7b'],

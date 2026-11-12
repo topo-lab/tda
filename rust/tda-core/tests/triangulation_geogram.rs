@@ -1,16 +1,8 @@
-//! The Rust triangulations and exact signs against what the vendored Geogram
-//! PSM computed before it was removed (2026-10-15).
-//!
+//! Triangulations and exact signs against Geogram recordings in
 //! `fixtures/triangulation/geogram_triangulations.tsv` and
-//! `geogram_kfold_signs.tsv` were written from Geogram's code by `historical
-//! benchmarks/triangulation/record_geogram.cpp`, through the old C++ wrapper
-//! (`historical test/native/geogram_oracle.hpp`); both went with the PSM and
-//! are in the history of the commit "Record Geogram's outputs as fixtures for
-//! the Rust triangulation tests". This file regenerates the same inputs (the
-//! generators of the removed `historical
-//! test/native/triangulation_families.hpp`, integer and IEEE-double
-//! arithmetic only, so every platform gets the same bits) and requires the
-//! same digests:
+//! `geogram_kfold_signs.tsv`. This file regenerates the same inputs (integer
+//! and IEEE-double arithmetic only, so every platform gets the same bits)
+//! and requires the same digests:
 //!
 //! * 900 3D inputs of nine families (lattice subsets with and without
 //!   weights, jittered lattices, uniform clouds with hidden sites, the k-fold
@@ -19,10 +11,6 @@
 //!   position: the set of cells and the hidden flags;
 //! * about 280,000 signs of the k-fold cover's exact predicates on random,
 //!   lattice and near-spherical points.
-//!
-//! Before the removal the same comparison ran against Geogram's code itself,
-//! at 180,000 3D inputs and 80,000 planar ones (recorded in the research notes of
-//! the porting work).
 
 use std::collections::HashMap;
 
@@ -37,7 +25,7 @@ use tda_core::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
 };
 
-// ---- the generators (of the removed historical test/native/triangulation_families.hpp) --
+// ---- the generators ----
 
 pub(crate) struct Rng(u64);
 
@@ -285,14 +273,10 @@ fn fixture(name: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
-/// The lines re-recorded deliberately on 2026-10-17 (report 34; each after
-/// its Geogram line kept as a `# before` comment): the triangulations of
-/// lattice, jittered-lattice and order-2 inputs whose ties Geogram broke by
-/// the rounding of the centred coordinates and lifted heights (and, on the
-/// alpha path, by the input index), now broken by the symbolic perturbation
-/// of the exact input (on the alpha path CGAL's rule). The evidence, checked
-/// live: each re-recorded triangulation is a regular triangulation of its
-/// input in exact rational arithmetic (`exact_reference::check_regular`).
+/// The fixture's `# before` lines. The triangulations are regular for the
+/// exact input, with CGAL's tie rule on the alpha path. Each updated
+/// triangulation is checked in exact rational arithmetic
+/// (`exact_reference::check_regular`).
 const DELIBERATE_LINES: usize = 585;
 
 /// Every recorded input through the entry point its family names, with its

@@ -10,14 +10,7 @@
 //! cell that dies, and the cycle is the Z/2 boundary of that volume. There is
 //! no linear algebra: union-find, a child list and a depth-first walk.
 //!
-//! This is a port of `archive/cpp:test/native/volume_optimal_cycle.hpp` as of
-//! 2026-10-15 (then `archive/cpp:test/native/volume_optimal_cycle.hpp`, the
-//! oracle of the native differential
-//! `archive/cpp:benchmarks/rust_voc/differential.cpp`; both on the branch
-//! `archive/cpp` since 2026-10-16, its recorded outputs in
-//! `test/fixtures/volume_optimal_rust/` and `witness_voc/`), with the same
-//! checks in the same order and the same messages, and the same orders
-//! everywhere:
+//! Output orders:
 //!
 //! * the filtration is ordered by (value with -0 equal to +0, dimension,
 //!   sorted vertex list, input index); a vertex set listed twice keeps its
@@ -33,8 +26,7 @@
 //! The only arithmetic on values is `death > birth` (zero-persistence merges
 //! give no result), `death - birth > min_persistence`, and the single-pair
 //! match `|birth' - birth| <= tol` and `|death' - death| <= tol` with
-//! `death - birth` ranking the matches, so results are bit-identical to the
-//! C++ on every platform.
+//! `death - birth` ranking the matches.
 //!
 //! Preconditions checked: the CSR shape, a finite value and distinct
 //! vertices per simplex, no simplex above the ambient dimension, face
@@ -183,8 +175,7 @@ fn refused(message: &str) -> Error {
 /// volume-optimal cycle, sorted by (birth, death), ties in merge-tree order.
 ///
 /// `ambient_dim` is n (at least 1); `min_persistence` is not checked (the
-/// caller passes a finite number >= 0). Errors are [`Error::InvalidInput`]
-/// with the messages of the C++ it replaced.
+/// caller passes a finite number >= 0). Errors are [`Error::InvalidInput`].
 pub fn volume_optimal_cycles(
     complex: Simplices<'_>,
     ambient_dim: i32,
@@ -241,7 +232,7 @@ pub fn volume_optimal_cycle(
     Ok(out)
 }
 
-/// The default `time_tol` of [`volume_optimal_cycle`], the C++ default.
+/// The default `time_tol` of [`volume_optimal_cycle`].
 pub const DEFAULT_TIME_TOL: f64 = 1e-9;
 
 // ---------------------------------------------------------------------------
@@ -466,7 +457,7 @@ impl MergeTree {
             let v = &mut self.vertices[a..b];
             v.copy_from_slice(&input.vertices[a..b]);
             if v.len() <= 8 {
-                // insertion sort for short simplices (the C++ does the same)
+                // insertion sort for short simplices
                 for k in 1..v.len() {
                     let x = v[k];
                     let mut j = k;

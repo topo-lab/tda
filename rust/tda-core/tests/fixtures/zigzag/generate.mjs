@@ -1,8 +1,5 @@
 // Records cases.txt for rust/tda-core/tests/zigzag.rs: zigzags given to the
-// public API of @topolab/tda 0.3 (zigzagPersistence) and what the C++
-// engine (archive/cpp:test/native/zigzag_fast.hpp and zigzagPersistenceFlat
-// in historical src/persistent_cohomology.cpp at 333ecb76; the engine was in
-// test/native from 2026-10-11, on archive/cpp since 2026-10-16) returned,
+// public API of @topolab/tda 0.3 (zigzagPersistence),
 // plus flat records the API never writes, given to the module's raw export.
 //
 //   node rust/tda-core/tests/fixtures/zigzag/generate.mjs [path/to/dist] ["<what was built>"]
@@ -99,7 +96,9 @@ function recordsOf(ops) {
 const stripValues = (ops) => ops.map((o) => (o.type === 'insert' ? ins(o.cell, o.boundary, o.dim) : rem(o.cell)));
 const withValues = (ops, values) => ops.map((o, i) => (o.type === 'insert' ? ins(o.cell, o.boundary, o.dim, values[i]) : rem(o.cell, values[i])));
 
-/** The raw export's output for `records`, through the package's call wrapper (which turns a C++ exception into a RangeError or an Error with its text). */
+/**
+ * The raw export's output for `records`, through the package's call wrapper.
+ */
 function raw(records, wv) {
   try {
     const r = call((m) => m.zigzagPersistenceFlat(Float64Array.from(records), wv));

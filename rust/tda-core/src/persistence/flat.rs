@@ -1,5 +1,5 @@
-//! A filtered complex held as flat arrays (the C++ `FilteredComplex`, and
-//! the binding's `ComplexPrefix` over the Rust core's [`Complex`]).
+//! A filtered complex held as flat arrays, including prefixes of the Rust
+//! core's [`Complex`].
 
 use super::FilteredCells;
 use crate::complex::Complex;

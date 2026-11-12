@@ -6,19 +6,12 @@
 //! * Power-of-two scales `2^j`: the same mosaic and simplices, and every value
 //!   is the unit-scale value times `2^(2j)`, exactly while that is in
 //!   [2^-1021, 2^1023). Outside, the builder rounds the exact radius once in
-//!   the input's units (the accuracy contract, report 33), which can differ
+//!   the input's units (the accuracy contract), which can differ
 //!   from rounding the unit-scale value again: a value below that range is
 //!   within one subnormal step (2^-1074) of the unit-scale value times
 //!   `2^(2j)`, one above it within 2^-43 relatively (or `+inf` when that
-//!   product is that close to the largest double). Until 2026-10-17 the
-//!   test asked for the second rounding, `scaled(u, 2j)`, which turned an
-//!   edge of (1/2 + 2^-56) 2^-1074 into 0 (an external review of c757fd1a).
+//!   product is that close to the largest double).
 //! * Decimal scales (the inputs round): the same mosaic and simplices.
-//!
-//! Until 2026-10-16 the builder squared and summed unscaled coordinates: at
-//! 1e-160 the level sweep's lifted weights were subnormal and it returned
-//! another complex, from about 1e-162 it refused the cloud as rank 0 and from
-//! about 1e155 as rank 1.
 
 use tda_core::kfold::{kfold_cover_complex_3d, KFoldCover};
 
@@ -138,7 +131,7 @@ fn power_of_two_scales_give_the_same_mosaic_and_scaled_values() {
             let mut d = s.diagnostics.clone();
             let mut du = unit.diagnostics.clone();
             // Overflow counts are in input units, so unlike the mosaic they
-            // change with scale (review of the old invariant).
+            // change with scale.
             let infinite = s.values.iter().filter(|v| !v.is_finite()).count();
             assert_eq!(d.clamped_cells == 0, infinite == 0);
             assert!(d.clamped_cells <= d.num_mosaic_cells);

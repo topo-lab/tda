@@ -1,43 +1,27 @@
-//! Point-cloud geometry for the Čech and witness complexes, ported from the
-//! C++ of `src/geom` (2026-10-15), operation for operation:
+//! Point-cloud geometry for the Čech and witness complexes:
 //!
-//! * [`ball`]: the smallest enclosing ball in any dimension (Welzl), from
-//!   `archive/cpp:test/native/spheres_nd.hpp`;
+//! * [`ball`]: the smallest enclosing ball in any dimension (Welzl);
 //! * [`power_sphere`]: the sphere orthogonal to 1 to 4 weighted points in 3D,
-//!   for the weighted alpha and k-fold builders: ported from
-//!   `archive/cpp:test/native/spheres.hpp`, and since 2026-10-17 closed forms
-//!   with a stated accuracy (squared radius within 2^-44, exact signs) and an
-//!   exact fallback on [`exact_int`] (not operation for operation any more);
+//!   for the weighted alpha and k-fold builders, with a stated accuracy
+//!   (squared radius within 2^-44, exact signs) and an exact fallback on
+//!   [`exact_int`];
 //! * [`exact_int`]: integers of any size and the correctly rounded quotient,
 //!   for that fallback;
 //! * [`nerve`]: clique expansion of a pairwise graph into a nerve, with a
-//!   value rule per candidate, shared by the full Čech complex and (later)
-//!   the ellipsoidal Čech complex;
-//! * [`cech`]: the full Čech complex and its value rule, from
-//!   `archive/cpp:test/native/cech_complex.hpp`, and the same rule over a
-//!   given complex (the Delaunay–Čech values);
-//! * [`kdtree`]: exact k-nearest-neighbour and range queries, ties by index,
-//!   from `archive/cpp:test/native/kdtree.hpp`;
-//! * [`sampling`]: farthest-point sampling, from
-//!   `archive/cpp:test/native/sampling.hpp` (an edited port of GUDHI's
-//!   `choose_n_farthest_points`, MIT);
-//! * [`witness`]: the relaxed weak witness complex, from
-//!   `archive/cpp:test/native/witness_complex.hpp`.
+//!   value rule per candidate, shared by the full Čech complex and the
+//!   ellipsoidal Čech complex;
+//! * [`cech`]: the full Čech complex and its value rule, and the same rule
+//!   over a given complex (the Delaunay–Čech values);
+//! * [`kdtree`]: exact k-nearest-neighbour and range queries, ties by index;
+//! * [`sampling`]: farthest-point sampling, an edited port of GUDHI's
+//!   `choose_n_farthest_points` (MIT);
+//! * [`witness`]: the relaxed weak witness complex.
 //!
-//! "Operation for operation" means the same IEEE-754 operations on the same
-//! operands in the same order, so the results are the C++'s bit for bit (the
-//! C++ is compiled without contraction: WebAssembly has no fused multiply-add
-//! and Rust never contracts `a * b + c`). The C++ files were the
-//! oracles of the native differential in `test/native` until 2026-10-16 and
-//! are on the branch `archive/cpp` since; main keeps their recorded outputs
-//! (`tests/geometry_witness_cpp.rs`, `tests/cech_dcech_cpp_oracle.rs`). Two C++ library
-//! calls need care, and [`cpp_max`] and [`cpp_min`] are their forms:
+//! [`cpp_max`] and [`cpp_min`] preserve `std::max`/`std::min` semantics:
 //! `std::max(a, b)` is `a < b ? b : a`, which returns `a` when either is NaN,
 //! where `f64::max` returns the other operand.
 
-// Index loops mirror the C++ loops they port, so the operation order can be
-// checked line by line; `!(a <= b)` is the C++ test whose NaN behaviour the
-// port must keep, not a style choice.
+// `!(a <= b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 pub mod ball;
@@ -84,9 +68,8 @@ pub fn dist2(a: &[f64], b: &[f64]) -> f64 {
     s
 }
 
-/// C++'s `std::to_string(double)` (`printf("%f")`): six decimals, every
-/// integer digit, `inf` and `-inf`. Used where an error message quotes a
-/// double the way the C++ glue did.
+/// `std::to_string(double)` (`printf("%f")`): six decimals, every integer
+/// digit, `inf` and `-inf`. Used where an error message quotes a double.
 pub fn cpp_to_string(x: f64) -> String {
     if x.is_nan() {
         return if x.is_sign_negative() { "-nan" } else { "nan" }.to_string();

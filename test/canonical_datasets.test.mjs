@@ -1,15 +1,13 @@
 /**
- * Canonical-dataset topology pins for the complex builders added on this
- * branch (ellipsoid-Rips, ellipsoid-Čech, wing, k-fold cover) plus the
- * Rips/alpha baselines the new builders are supposed to be compared against.
+ * Canonical-dataset topology checks for ellipsoid-Rips, ellipsoid-Čech,
+ * wing and k-fold cover, with Rips and alpha baselines.
  *
  * The fixtures in test/fixtures/datasets/ are produced by
  * test/fixtures/datasets/gen_review_datasets.mjs (mulberry32, fixed seeds), so
  * every number below is reproducible. Nothing here pins a raw float: each
  * assertion is a *prominence* statement — how many bars clear a threshold, and
  * how far the shortest of those is above the longest bar underneath it. The
- * measured spectra are quoted in the comments and in the assertion messages so
- * a reviewer can see what the builder actually did, not just that it passed.
+ * measured spectra are quoted in the comments and assertion messages.
  *
  * Filtration conventions in play here:
  *   - Rips, ellipsoid-Rips, wing: edge-length / Rips-comparable scale

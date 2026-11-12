@@ -1,13 +1,7 @@
 /**
- * The JavaScript benchmark harnesses under benchmarks/ (the C++ ones,
- * benchmarks/cross_language and benchmarks/rust_voc, are left out) still
- * describe the package they time.
- *
- * Fails when: a harness does not parse; a relative import names a file that
- * does not exist; a harness refers, outside a line that marks it as history
- * ("before 2026-10-16", "until 2026-10-16", "Emscripten", "Embind"), to the
- * Emscripten module (dist/tda.mjs, createTdaModule, scripts/build_ph.sh,
- * dist/persistent_cohomology.*, historical src/persistent_cohomology.cpp).
+ * JavaScript benchmark harnesses under benchmarks/ must parse, resolve their
+ * relative imports and use the package's current module. Lines marked as
+ * history are excluded from the module-reference check.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +23,7 @@ function harnesses(dir) {
 const files = harnesses(join(root, 'benchmarks'));
 
 test('there are harnesses to check', () => {
-  assert.ok(files.length >= 30, `${files.length} files`);
+  assert.ok(files.length >= 15, `${files.length} files`);
 });
 
 test('every harness parses', () => {

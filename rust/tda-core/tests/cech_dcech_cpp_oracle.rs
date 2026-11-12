@@ -1,48 +1,21 @@
-//! The enclosing ball, the power sphere, the full Čech complex and the
-//! Delaunay–Čech filtration against what their C++ oracles computed, so that
-//! the native tests `archive/cpp:test/native/test_cech.cpp`,
-//! `archive/cpp:test/native/test_delaunay_cech.cpp` and
-//! `archive/cpp:test/native/test_edge_cases.cpp` outlive the C++ (main keeps
-//! Rust only; the C++ is on the archive branch).
+//! The enclosing ball, power sphere, full Čech complex and Delaunay–Čech
+//! filtration against `fixtures/cech_dcech/cpp_oracle.txt`. Doubles are IEEE
+//! bits in hex; CGAL values are compared within 1e-9 relative.
 //!
-//! `fixtures/cech_dcech/cpp_oracle.txt` was written on 2026-10-16 (base
-//! commit 9bbbef70) by `archive/cpp:test/native/record_cech_dcech.cpp`,
-//! compiled with `clang++ -std=c++17 -O1 -ffp-contract=off`, from
-//! `archive/cpp:test/native/spheres_nd.hpp`,
-//! `archive/cpp:test/native/spheres.hpp`,
-//! `archive/cpp:test/native/cech_complex.hpp`,
-//! `archive/cpp:test/native/cech_reference.hpp` (the frozen builder before
-//! the facet-reuse value rule) and
-//! `archive/cpp:test/native/delaunay_cech.hpp`, and holds the CGAL-backed
-//! values of `archive/cpp:test/native/cech_fixture.hpp` unchanged. Doubles
-//! are IEEE bits in hex. Every comparison with the C++ is on the bits; the
-//! CGAL values are compared at the native test's tolerance (1e-9 relative).
+//! Full Čech values in dimensions 1 to 4 and Delaunay–Čech values are
+//! smallest enclosing ball radii within 2^-44 of the exact ones
+//! (docs/NUMERICAL_CONTRACTS.md).
+//! `recorded_values_are_within_the_contract_of_the_exact_radii` checks
+//! every value against the exact radii. Earlier recordings are kept as
+//! `# before` comments. The reference values and `refdigest` are unchanged;
+//! `moved` stores their differences from the recorded values.
 //!
-//! Re-recorded on 2026-10-17 for the accuracy contract
-//! (docs/NUMERICAL_CONTRACTS.md): the full Čech values in dimensions 1 to 4 and the
-//! Delaunay–Čech values are smallest enclosing ball radii within 2^-44 of
-//! the exact ones, no longer the C++ bits. Every replaced line is kept above
-//! its replacement as a `# before` comment; the frozen builder's
-//! differences (`moved`) were carried over to the new values, so the frozen
-//! values and `refdigest` are unchanged. Re-recorded once more the same day
-//! for the radii's refinement (each replaced line kept as one more `#
-//! before`, the deltas carried over again). `rerecord_for_the_accuracy_contract`
-//! (ignored) wrote it; `recorded_values_are_within_the_contract_of_the_exact_radii`
-//! checks every value against the exact radii.
-//!
-//! Besides the recorded outputs, this file runs the property checks of those
-//! native tests on the Rust (they ran on the C++ before): the Delaunay–Čech
+//! Besides the recorded outputs, this file checks properties: the Delaunay–Čech
 //! filtration is a Delaunay triangulation (empty spheres, closed, Euler
 //! characteristic 1), its values are the full Čech builder's bit for bit, the
 //! cutoff is a closed value filter with a dimension cap, the output needs no
 //! repair in general position, duplicates merge onto their first copy, calls
 //! repeat, translation and scale keep the complex, and the refusals.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 mod exact_ball;
 mod exact_reference;
@@ -110,7 +83,7 @@ impl Fnv {
 
 // ---- the seeded generators of the recorder ------------------------------------------
 
-/// archive/cpp:test/native/test_cech.cpp's Rng: xorshift64, signed, divided
+/// Signed xorshift64, signed, divided
 /// by INT64_MAX.
 struct SignedXorshift(u64);
 
@@ -123,8 +96,7 @@ impl SignedXorshift {
     }
 }
 
-/// archive/cpp:test/native/test_cech.cpp's uniform(): xorshift64, the top 53
-/// bits.
+/// Xorshift64 uniform draws, using the top 53 bits.
 struct Xorshift53(u64);
 
 impl Xorshift53 {
@@ -210,9 +182,7 @@ fn max_dist2(points: &[f64], dim: usize, c: &[f64]) -> f64 {
 }
 
 /// Every named ball of the fixture: the stack form and the vector form give
-/// the C++ min_enclosing_ball_nd's bits; and the checks
-/// archive/cpp:test/native/test_cech.cpp and
-/// archive/cpp:test/native/test_edge_cases.cpp made on them hold.
+/// the recorded bits and meet the enclosing-ball properties.
 #[test]
 fn enclosing_balls_are_the_cpp_bits() {
     let mut it = lines();
@@ -275,8 +245,7 @@ fn enclosing_balls_are_the_cpp_bits() {
         seen += 1;
     }
     assert_eq!(seen, 3 + 100 + 3 + 3 + 3);
-    // The 100 random inputs are archive/cpp:test/native/test_cech.cpp's
-    // (generator agreement).
+    // Check generator agreement on the 100 random inputs.
     let mut rng = SignedXorshift(777_777_777);
     let mut it = lines();
     for trial in 0..100 {
@@ -298,7 +267,7 @@ fn enclosing_balls_are_the_cpp_bits() {
 
 /// meb_small_is_the_generic_ball_bit_for_bit's 14,400 inputs (dimension 1 to
 /// 3, 1 to 16 points, random, lattice, flat, offset, tiny and repeated): one
-/// digest per dimension and count of the C++ ball, for both Rust forms.
+/// digest per dimension and count of the recorded ball, for both forms.
 #[test]
 fn enclosing_ball_sweep_is_the_cpp_bits() {
     let want: HashMap<(usize, usize), &str> = lines()
@@ -362,8 +331,8 @@ fn enclosing_ball_sweep_is_the_cpp_bits() {
 
 /// meb_small_support_branches_bit_for_bit's 20,000 supports (repeated,
 /// collinear, coplanar and nearly collinear ones, which take the dropped-point
-/// test, the second solve and the subset search): the C++ generic
-/// ball_of_support's bits per dimension and kind, for both Rust forms.
+/// test, the second solve and the subset search): recorded ball_of_support
+/// bits per dimension and kind, for both forms.
 #[test]
 fn ball_of_support_sweep_is_the_cpp_bits() {
     let want: HashMap<(usize, usize), (usize, &str)> = lines()
@@ -441,10 +410,8 @@ fn ball_of_support_sweep_is_the_cpp_bits() {
     assert_eq!(got.len(), want.len());
 }
 
-/// circumsphere_nd_degenerate_support_falls_back: the dependent support
-/// {0,0}, {2,0}, {1,0}. The C++ circumsphere and ball_of_support both gave the
-/// midpoint ball; the Rust ball_of_support (the circumsphere itself is
-/// private to the crate) gives the C++ ball_of_support's bits.
+/// Dependent support {0,0}, {2,0}, {1,0}: ball_of_support gives the
+/// recorded midpoint ball.
 #[test]
 fn degenerate_support_falls_back_as_in_cpp() {
     let mut it = lines().skip_while(|l| !l.starts_with("supportball collinear_triple 2"));
@@ -508,19 +475,12 @@ fn rust_ball_into(pts: &[f64], dim: usize, generic: bool, c: &mut [f64]) -> f64 
 
 // ---- 2. the power sphere --------------------------------------------------------------
 
-/// archive/cpp:test/native/test_edge_cases.cpp's power spheres of affinely
-/// dependent sets (collinear, three copies, four coplanar points): the C++
-/// bits, and its checks.
-///
-/// **Deliberate re-record (2026-10-17, report 33).** `collinear_triple`
-/// ((0,0,0), (2,0,0), (1,0,0), weights 0) has no orthogonal sphere centred on
-/// its line: the C++ dropped the midpoint as "dependent" and returned the
-/// edge's sphere (centre 1, r2 1), which the midpoint is not on (power
-/// distance -1). Since the power sphere's accuracy contract the squared
-/// radius is the exact definition's, `+inf` (centre the first point); the
-/// `sphere` line was re-recorded, the C++'s kept as `# before`. The other two
-/// sets are consistent (three equal copies; four cocircular points) and
-/// unchanged.
+/// Power spheres of affinely dependent sets (collinear, three copies, four
+/// coplanar points) against the recorded bits and geometric properties.
+/// `collinear_triple` ((0,0,0), (2,0,0), (1,0,0), weights 0) has no orthogonal
+/// sphere centred on its line: the squared radius is `+inf` (centre the first
+/// point). The other two sets are consistent (three equal copies; four
+/// cocircular points).
 #[test]
 fn power_spheres_of_dependent_sets_are_the_cpp_bits() {
     let mut it = lines();
@@ -632,10 +592,8 @@ fn inversions(m: &SimplexMap) -> usize {
 /// Every recorded full Čech complex (the monotone-test cloud, the budget
 /// refusals, the vertex-only cap, the CGAL inputs and the twelve libc++
 /// clouds of full_cech_keeps_its_simplices_and_values_move_by_rounding_only):
-/// the same simplices and value bits as
-/// archive/cpp:test/native/cech_complex.hpp (or its refusal text), and within
-/// 1e-13 relative of the frozen builder
-/// archive/cpp:test/native/cech_reference.hpp.
+/// the same recorded simplices and value bits (or refusal text), and within
+/// 1e-13 relative of the reference values.
 #[test]
 fn full_cech_complexes_are_the_cpp_bits() {
     let mut it = lines();
@@ -768,9 +726,8 @@ fn full_cech_complexes_are_the_cpp_bits() {
     );
 }
 
-/// cech_matches_cgal_oracle: the CGAL-backed values of
-/// archive/cpp:test/native/cech_fixture.hpp (gen_cech_fixture.mjs), the same
-/// simplex list and every value within 1e-9 relative.
+/// The CGAL-backed values: the same simplex list and every value within
+/// 1e-9 relative.
 #[test]
 fn full_cech_matches_the_cgal_values() {
     let mut it = lines();
@@ -1051,15 +1008,9 @@ fn euler(m: &SimplexMap) -> i64 {
         .sum()
 }
 
-/// The `dc` lines re-recorded deliberately on 2026-10-17 (report 34), each
-/// after the C++'s line kept as `# before`: the slanted lines and the
-/// tilted plane, which are not exactly flat (rounded coefficients) and are
-/// built at their exact rank since, and the 2D grids, the cospherical
-/// circle and the lattice spaced 0.1, whose ties the exact input breaks
-/// now. Evidence: [`delaunay_cech_cells_are_regular`].
-// After rebasing report 34 onto report 35: 121 earlier re-records,
-// then 11 changed lines with exact input triangulations. Both the regular
-// cells and the smallest enclosing radii are checked live below.
+/// The fixture's `# before dc` lines. Slanted lines and the tilted plane
+/// with rounded coefficients are built at their exact rank. Both the regular
+/// cells and the smallest enclosing radii are checked below.
 const DELIBERATE_DC_LINES: usize = 121 + 11;
 
 /// The evidence of the `dc` re-record: every recorded input's Delaunay
@@ -1118,7 +1069,7 @@ fn delaunay_cech_cells_are_regular() {
     );
 }
 
-/// Every Delaunay–Čech filtration of the recorder: the C++ builder's bits
+/// Every recorded Delaunay–Čech filtration: the bits
 /// (simplices, facet tables, values, repairs, merged points) or its refusal.
 #[test]
 fn delaunay_cech_filtrations_are_the_cpp_bits() {
@@ -1285,8 +1236,7 @@ fn lower_rank_inputs_take_the_lower_rank_paths() {
             let (p, _) = &inputs[&format!("line_{dim}d_slant{slant}")];
             let n = p.len() / dim;
             // The slanted lines are rounded (0.3 t - 0.2, -0.7 t + 0.1), so
-            // not exactly collinear: since 2026-10-17 the rank is exact and
-            // they are triangulated at it (report 34).
+            // not exactly collinear: the rank is exact and they are triangulated at it.
             let rank = exact_affine_rank(&rows4(p, dim));
             if rank > 1 {
                 assert_eq!(slant, 1);
@@ -1558,7 +1508,7 @@ fn translation_and_scale_keep_the_complex() {
 }
 
 /// D10 invalid_input_is_refused (the filtration's own refusals are compared
-/// with the C++ texts in delaunay_cech_filtrations_are_the_cpp_bits; here the
+/// with the recorded texts in delaunay_cech_filtrations_are_the_cpp_bits; here the
 /// cutoff through the builder).
 #[test]
 fn invalid_cutoffs_are_refused() {
@@ -1575,10 +1525,9 @@ fn invalid_cutoffs_are_refused() {
     }
 }
 
-// ---- 5. the other refusals of archive/cpp:test/native/test_edge_cases.cpp -------------------------------------------
+// ---- 5. other refusals ----
 
-/// validation_regular_triangulation (the C++ wrapper called the Rust
-/// triangulation): a length that is not [x,y,z,w] per point, a negative
+/// Regular triangulation validation: a length that is not [x,y,z,w] per point, a negative
 /// weight where weights must be non-negative.
 #[test]
 fn regular_triangulation_refusals() {
@@ -1612,7 +1561,7 @@ fn farthest_point_sampling_refusals_and_one_landmark() {
 }
 
 /// Every recorded full Čech complex and Delaunay–Čech filtration has values
-/// within the accuracy contract of report 35 (2^-44 of the exact smallest
+/// within the accuracy contract (2^-44 of the exact smallest
 /// enclosing ball radius, its nearest double outside [2^-1021, 2^1023)),
 /// against the exact reference of `tests/exact_ball/`.
 #[test]
@@ -1663,15 +1612,14 @@ fn against_exact(p: &[f64], dim: usize, m: &SimplexMap) -> (usize, usize, u64) {
     (m.len(), outside, worst)
 }
 
-/// Writes the fixture re-recorded for the values of report 35 to
+/// Writes the fixture to
 /// `CECH_RERECORD_OUT`: every changed value, digest and Delaunay–Čech line
 /// takes this build's result, with the replaced line kept above it as a
 /// `# before` comment; the frozen builder's differences (`moved`) are
 /// carried over to the new values, so the frozen values (and `refdigest`)
-/// stay what they were. The C++ values of the digest-only blocks are read
-/// from `CECH_RERECORD_OLD` (`name key hex` per simplex, printed by the
-/// d95f2220 builder, which gave the C++ bits). Prints the comparison of the
-/// old and new values with the exact radii.
+/// stay what they were. Previous values of the digest-only blocks are read
+/// from `CECH_RERECORD_OLD` (`name key hex` per simplex). Prints the
+/// comparison of the old and new values with the exact radii.
 #[test]
 #[ignore = "re-records tests/fixtures/cech_dcech/cpp_oracle.txt (report 35)"]
 fn rerecord_for_the_accuracy_contract() {
@@ -1759,7 +1707,7 @@ fn rerecord_for_the_accuracy_contract() {
             let cpp = &old[name];
             assert_eq!(cpp.len(), got.len(), "{name}: the simplices changed");
             let (_, old_outside, old_worst) = against_exact(&pts, dim, cpp);
-            // The frozen values: the C++ values moved by the recorded deltas.
+            // The reference values: the recorded values moved by the stored deltas.
             let mut moved: HashMap<Vec<u32>, i64> = HashMap::new();
             for l in block.iter().filter(|l| l.starts_with("moved ")) {
                 let h: Vec<&str> = l[6..].split(' ').collect();

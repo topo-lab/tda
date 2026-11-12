@@ -3,15 +3,7 @@
  * weighted alpha and Delaunay–Čech builders make on them, checked against
  * exact rational arithmetic (BigInt; every double is a dyadic rational).
  *
- * Until 2026-10-16 the rank was measured from the rounded centroid. For
- * points near 1e7–1e8 with an extent near 1 the centroid's rounding (about
- * 1e-8) is far above the flatness tolerance (1e-11 of the extent), so three
- * points could be called full rank in 3D and two points a plane in 2D, and
- * the builders refused with "full-rank input produced no tetrahedra
- * (unexpected)" or "planar input produced no triangles (unexpected)", or (two
- * points, alpha) returned the two vertices without their edge.
- *
- * FAILURE LIST, written before the fix:
+ * Checks:
  *  R1  a refusal of valid input ......................................... errors
  *  R2  simplices other than those of the exact Delaunay triangulation of the
  *      points at their exact affine rank (computed in rationals) ...... sets
@@ -158,7 +150,7 @@ function checkAgainstExact(name, points, kind) {
   const want = expected(points, kind);
   assert.deepEqual([...got.keys()].sort(), [...want.keys()].sort(), `R2: ${name}`);
   // The alpha builder's power sphere puts its centre in absolute coordinates
-  // (as the C++ did), so a squared radius r2 carries an absolute error of
+  // so a squared radius r2 carries an absolute error of
   // about 2 sqrt(r2) ulp(max |x|); the Delaunay–Čech enclosing ball is
   // computed relative to a vertex and is accurate to 1e-12 of itself.
   const M = Math.max(...points.flat().map(Math.abs));
@@ -180,7 +172,7 @@ function far(n, d, off, seed) {
 
 const OFFSETS = [1e7, 3e7, 6.6e7, 1e8, 1.5e8];
 
-// The three alpha inputs of the C++ oracle's corpus that were refused
+// Three alpha inputs from the recorded corpus
 // (rust/tda-core/tests/fixtures/alpha_dcech/cpp_oracle.tsv, alpha 570, 774, 1097).
 const RECORDED = [
   [[66000000.277390614, 66000000.53008141, 66000000.64737222], [66000000.35919209, 66000000.8515759, 66000000.861265495], [66000000.29374336, 66000000.61232948, 66000000.5340304]],

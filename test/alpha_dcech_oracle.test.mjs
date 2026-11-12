@@ -1,11 +1,9 @@
 /**
  * The weighted alpha and Delaunay–Čech builders end to end through the built
- * wasm, against a recording of the engine before they moved from C++ to Rust
- * (2026-10-15).
+ * wasm, against recorded fixtures.
  *
- * Oracle: test/fixtures/alpha_dcech/oracle.json, written by record.mjs from a
- * build of 0cc7cf3e (the Rust triangulations, the C++ builders); inputs from
- * inputs.mjs: 176 public cases (alphaComplex/alphaPersistence on rank 3, 2, 1
+ * Oracle: test/fixtures/alpha_dcech/oracle.json, written by record.mjs;
+ * inputs from inputs.mjs: 176 public cases (alphaComplex/alphaPersistence on rank 3, 2, 1
  * and 0 input, weighted with hidden sites, one weight from 2^64 to 2^1022,
  * lattices, repeated positions, extreme scales and cutoffs;
  * delaunayCechComplex/cechPersistence in dimension 1 to 3, with cutoffs and
@@ -14,7 +12,7 @@
  * sentinels, NaN values, infinite radii, the coefficient field). Cases
  * added later carry `addedFrom` (the build they were recorded from).
  *
- * FAILURE LIST, written before the port:
+ * Checks:
  *  A1  a simplex, its position in the documented order, or a value bit that
  *      differs (complex digests; full hex lists up to 60 simplices)
  *  A2  another diagram over Z/2 or Z/3, through the API or the module's

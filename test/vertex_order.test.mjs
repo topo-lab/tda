@@ -1,16 +1,16 @@
 /**
- * Vertex order within a simplex (decided 2026-10-11): every simplex the
+ * Vertex order within a simplex: every simplex the
  * package returns lists its vertex ids in increasing order, and the
  * complexes are in the documented order (value, then dimension, then
  * lexicographic on the increasing vertex lists); every function that takes
  * simplices accepts each simplex's vertices in any order and sorts them,
  * and refuses a vertex listed twice with a RangeError.
  *
- * FAILURE LIST, written before the tests:
+ * Checks:
  *  O1 a builder (or a builder's xPersistence with `complex: true`) listing
  *     a simplex's vertices decreasing, or in input order
  *  O2 ties of value and dimension broken in colex order (the largest
- *     vertices compared first: 0.2's order) instead of lexicographically on
+ *     vertices compared first) instead of lexicographically on
  *     the increasing lists
  *  O3 Rips representatives or volume-optimal cycles listing a simplex's
  *     vertices in another order

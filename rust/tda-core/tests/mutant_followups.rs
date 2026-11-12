@@ -59,7 +59,7 @@ fn the_mir_stopping_test_includes_equality() {
 /// between (operands found by solving `b = a^-1 (2^128 + 1) mod 2^129` for a
 /// 113-bit `b`; the expected bits are that quotient plus one, computed in
 /// exact integer arithmetic). Taking the sticky bit from the wrong end of the
-/// low word (mutant "subnormal product sticky bit" of report 11) rounds the
+/// low word rounds the
 /// tie to even instead.
 #[test]
 fn a_subnormal_binary128_product_keeps_its_sticky_bit() {

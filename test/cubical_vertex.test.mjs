@@ -2,8 +2,7 @@
  * Vertex lower-star (V-construction) cubical persistence tests:
  * `cubicalPersistence(image, { construction: 'V' })`.
  *
- * The production implementation is an independent primal/dual union-find,
- * in the Rust core since 2026-10-05 (C++17 before).
+ * The implementation is a primal/dual union-find in the Rust core.
  * These fixtures pin positive-length barcodes; zero-length pairs are omitted.
  * Images are `{ values, shape: [height, width] }`, row-major.
  */

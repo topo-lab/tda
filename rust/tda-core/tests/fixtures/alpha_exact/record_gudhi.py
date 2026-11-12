@@ -160,8 +160,7 @@ CLOUDS = [
     ("sheet_60_1e-13", sheet(65, 60, 1e-13)),
     ("line_weighted_12", line(66, 12)),
     # Three inputs of fixtures/alpha_native/gudhi_alpha.tsv (alpha_native_common
-    # `lattice(5, 0)`, `lattice(6, 1)` and the 6 x 6 grid on z = 0), whose
-    # recorded orders changed on 2026-10-17 (report 34).
+    # `lattice(5, 0)`, `lattice(6, 1)` and the 6 x 6 grid on z = 0).
     ("cubic_5", [[float(x), float(y), float(z), 0.0] for x in range(5) for y in range(5) for z in range(5)]),
     ("fcc_6", [[float(x), float(y), float(z), 0.0] for x in range(6) for y in range(6) for z in range(6) if (x + y + z) % 2 == 0]),
     ("coplanar_grid_6x6", [[float(x), float(y), 0.0, 0.0] for x in range(6) for y in range(6)]),

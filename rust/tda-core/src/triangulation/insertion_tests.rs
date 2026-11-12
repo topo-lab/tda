@@ -98,7 +98,7 @@ fn repeated_positions_keep_max_weight_then_smallest_index_in_both_dimensions() {
     }
 }
 
-/// Regenerate every input in the historical 180,000-case 3D fuzz campaign
+/// Regenerate every input in the 180,000-case 3D fuzz corpus
 /// and 80,000-case 2D campaign, comparing the full wrapper results directly.
 /// Run separately to keep the default unit suite short.
 #[test]

@@ -1,20 +1,11 @@
-//! The Rust box filtration against cases of the native differential recorded
-//! from the C++ builder (`test/fixtures/box_rust/engine.txt`, written by
-//! `archive/cpp:benchmarks/rust_box/differential.cpp record 60`): 600 seeded
+//! The box filtration against `test/fixtures/box_rust/engine.txt`: 600 seeded
 //! clouds, 60 from each of the differential's ten categories (the 1e-200 and
 //! 1e150 scales among them, where the growth solver reaches its iteration
-//! cap), and its 31 edge cases, the engine's own refusals included. It pins,
-//! without the C++, what before only the differential did: the solver's
-//! guards, snaps, tie rules and iteration cap (through the boxes of every
+//! cap), and its 31 edge cases, the engine's own refusals included. It checks
+//! the solver's guards, snaps, tie rules and iteration cap (through the boxes of every
 //! step), and the refusal texts the TypeScript checks keep from the API
-//! (review 17, B2 and B3). Outputs are compared through a 64-bit FNV-1a hash
+//! . Outputs are compared through a 64-bit FNV-1a hash
 //! of their bits (the same bytes, in the same order, as the recorder hashed).
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 use std::fs;
 use std::path::PathBuf;

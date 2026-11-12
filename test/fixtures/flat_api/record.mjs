@@ -2,12 +2,8 @@
 //
 //   node test/fixtures/flat_api/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle describes the engine BEFORE the flat API: the object API of
-// feat/engine-routing at 07d79435, where every builder went through GUDHI's
-// simplex tree and computePersistence / computeBettiNumbers /
-// computeBettiCurve rebuilt one from a Simplex[] with
-// insert_simplex_and_subfaces. Run it against a build of that tree, never
-// against the build under test. Where two paths of that build are meant to
+// Record from the reference build, never from the build under test.
+// Where two paths of that build are meant to
 // agree (the Flat twins, the 2D/3D cubical conveniences, Pipeline and Handle
 // against the two calls), the recorder checks it and refuses to write
 // anything if they do not.

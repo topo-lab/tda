@@ -1,7 +1,6 @@
 //! The filtered 1-skeleton: edges sorted by length, then by colex index.
 //!
-//! Distances are computed exactly like GUDHI's `Euclidean_distance` (and the
-//! engine's C++ `euclidean_distance`): `diff = a - b; sum += diff * diff` in
+//! Distances are computed exactly like GUDHI's `Euclidean_distance`: `diff = a - b; sum += diff * diff` in
 //! coordinate order starting from `0.0`, then `sqrt`. Rust never contracts
 //! `a * b + c` into a fused multiply-add, so the doubles are identical to the
 //! wasm build of the GUDHI path.

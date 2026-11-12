@@ -1,7 +1,4 @@
-//! The weighted alpha filtration (`archive/cpp:test/native/alpha_complex.hpp`'s
-//! `alpha_cells`, `regular_1d` and `filtration_from_cells`, ported operation
-//! for operation; since 2026-10-17 the radii and the Gabriel tests have a
-//! stated accuracy instead, report 33).
+//! The weighted alpha filtration.
 //!
 //! Sweep, per simplex σ by decreasing dimension, and within a dimension in
 //! lexicographic order of the (ascending) vertex tuples:
@@ -19,7 +16,7 @@
 //! monotonicity against rounding, so every face's value is <= every
 //! coface's, exactly.
 //!
-//! **Accuracy (since 2026-10-17).** Every squared radius is the power
+//! **Accuracy.** Every squared radius is the power
 //! sphere's ([`crate::geometry::power_sphere`]): within 2^-44 of the exact
 //! value, relatively (the nearest double outside the normal range). Every
 //! Gabriel test is exact: a filter in double with a proved bound, exact
@@ -27,16 +24,12 @@
 //! of the definition's exact value for the builder's triangulation (the
 //! minimum, the copy and the repair keep that bound), and on a Delaunay
 //! triangulation that value is the alpha value
-//! (`tests/filtration_accuracy.rs`). Since the same day (report 34) the
+//! (`tests/filtration_accuracy.rs`). The
 //! triangulation is the regular triangulation of the input in exact
 //! arithmetic, at the input's exact affine rank, with CGAL's tie rule: the
 //! complex is GUDHI's exact alpha complex simplex for simplex
 //! (`tests/alpha_exact_gudhi.rs`), the exact sweep is monotone, and the
-//! repair raises nothing on the recorded corpus (0 of 1,700 cases; it was
-//! needed on 179 while the triangulation read rounded heights).
-//! Until then the radii came from an
-//! elimination on the Gram system, off by up to 3e-5 relatively on
-//! near-flat hull tetrahedra, and the Gabriel tests were in double.
+//! repair raises nothing on the recorded corpus (0 of 1,700 cases).
 //!
 //! The sweep takes each tetrahedron's radius and the four Gabriel tests of
 //! its facets from one computation (the signs of the orthogonal centre's
@@ -46,11 +39,9 @@
 //! (lattices) are computed exactly in double before the arbitrary-precision
 //! fallback.
 //!
-//! "Unassigned" is NaN, as in the C++, and `std::min`/`std::max` keep their
-//! C++ semantics on NaN ([`cpp_min`], [`cpp_max`]). No value is NaN since
-//! 2026-10-17 (the exact path computes every radius; beyond the double range
-//! it is `+-inf`), so the order's NaN refusal is no longer reached from
-//! here.
+//! "Unassigned" is NaN; `std::min`/`std::max` keep their NaN semantics
+//! ([`cpp_min`], [`cpp_max`]). No value is NaN: the exact path computes every
+//! radius; beyond the double range it is `+-inf`.
 
 use super::faces::{faces_from_cells, Cells};
 use super::frame::exact_frame;
@@ -80,10 +71,8 @@ pub(crate) fn sort_key(v: f64) -> u64 {
 /// convex hull of `(t, |p|^2 - w)` with `t` the coordinate `axis` (a
 /// monotone affine parameter of the line, [`super::frame::ExactFrame`]) and
 /// the exact heights of the points in space. A point on or above the hull
-/// chord of its neighbours has an empty power cell (on it: a tie, hidden as
-/// before). Every test is exact (expansions in a safe range, exact integers
-/// otherwise; until 2026-10-17 the parameter was a rounded projection and
-/// the test was in doubles).
+/// chord of its neighbours has an empty power cell (on it: a tie, hidden).
+/// Every test is exact (expansions in a safe range, exact integers otherwise).
 ///
 /// Points are sorted by `t`, then by decreasing weight, then by index, so of
 /// points equal in both the smallest index is kept (the rule of the 2D and
@@ -138,7 +127,7 @@ pub(crate) fn regular_1d(coords: &[f64], axis: usize) -> Vec<u32> {
 /// The same lower hull on an exact integer grid. Coordinates use 2^e,
 /// weights 2^(2e); no floating products or rounded rescaling enter a sign.
 /// Filtration values still use the original input and the power-sphere
-/// kernels' one-rounding exact fallback (report 33).
+/// kernels' one-rounding exact fallback.
 fn regular_1d_integer(coords: &[f64], axis: usize) -> Vec<u32> {
     use crate::geometry::exact_int::{low_exponent, Int};
     let e = coords
@@ -253,9 +242,7 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
                 },
             )?;
             if rt.tets.is_empty() {
-                // Unreachable for full-rank input; the C++ threw a
-                // std::runtime_error (an Error in JavaScript), as TooLarge
-                // does.
+                // Unreachable for full-rank input; TooLarge becomes an Error in JavaScript.
                 return Err(Error::TooLarge(
                     "weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)".into(),
                 ));

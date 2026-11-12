@@ -3,12 +3,6 @@
  * copy of a position is the vertex, the lighter copies are hidden, as in a
  * regular triangulation (CGAL's, and GUDHI's AlphaComplex over it).
  *
- * Regression test for the defect of research report 01, §1.3.1: until
- * 2026-10-15 the 3D triangulation was Geogram's, which skipped any site it
- * found on an existing vertex whatever its weight, so the copy its randomized
- * order inserted first survived, often the lighter one, and alphaComplex was
- * wrong, not just irreproducible, on such input.
- *
  * Oracle: test/fixtures/triangulation/gudhi_repeated_positions.json, written
  * by scripts/generate_repeated_positions_oracle.py with GUDHI 3.12
  * (`precision='exact'`): every simplex with its value, and the Z/2 intervals.

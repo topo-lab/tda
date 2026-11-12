@@ -179,8 +179,7 @@ export interface CechComplexOptions {
  * dimension 1 to 3. The output is a filtration {@link persistence} accepts:
  * where the input's ties are not exact in double precision, rounding can put
  * a face a few ulps above a coface, and the builder raises such a coface to
- * its faces' values (a face is never lowered; WASM_HONESTY.md, row "Čech:
- * filtration monotonicity").
+ * its faces' values (a face is never lowered).
  */
 export function cechComplex(points: PointCloud, opts: CechComplexOptions): Complex {
   module();
@@ -873,7 +872,7 @@ export interface WingComplexOptions extends WingOptions {
 /**
  * The curvature-adaptive wing complex of a planar point cloud, a flag
  * complex (not a nerve), written from Weng and Zhao, AIMS Mathematics
- * 11(1):785–809, 2026 (no reference implementation is available). Pair
+ * 11(1):785–809, 2026. Pair
  * births are analytic; the 1-skeleton is expanded to a flag complex by the
  * Rust core. Values on the wing scale ε (`'epsilon'`).
  */

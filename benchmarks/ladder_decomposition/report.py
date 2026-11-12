@@ -129,8 +129,7 @@ def write(cmp, t):
     w(f"commutazzio {cv['commutazzio']}, the implementation of [HNOX] by its authors, was installed in a separate "
       "virtual environment by `install_commutazzio.sh` and run as a black box through its public API, next to our "
       "engine (`@topolab/tda/ladder`, wasm in Node). Only the decomposition of H_1 on CL(4) is compared (ours: "
-      "`decomposeCL4`); no other function of `@topolab/tda/ladder` is checked or timed here. Nothing from commutazzio is "
-      "used by or copied into the engine.")
+      "`decomposeCL4`); no other function of `@topolab/tda/ladder` is checked or timed here.")
     w()
     w("**FZZ is not installed and never runs in this benchmark.** commutazzio's `setup.py` requires fzzpy, a "
       "wrapper that compiles FZZ (github.com/taohou01/fzz, whose README restricts it to academic research use and "
@@ -241,9 +240,8 @@ def write(cmp, t):
     w("The precomputed-interval cache was set up as its README recommends (\"Use Precomputed Intervals for Faster "
       "Computations\", up to n = 8), by `install_commutazzio.sh`.")
     w()
-    src = ("Its source was not read, apart from its `setup.py` (for the requirements) and a keyword search of the "
-           "package for `fzz`, which located its fzzpy imports: each is inside a function body, none at module "
-           "level.")
+    src = ("A keyword search of the package for `fzz` located its fzzpy imports: each is inside a function body, "
+           "none at module level.")
     if ok_on_cl4:
         src += (" The decomposition does not reach them: with fzzpy absent, every decomposition call on CL(4) "
                 "below succeeded, and no response reported fzzpy or fzz in `sys.modules`.")

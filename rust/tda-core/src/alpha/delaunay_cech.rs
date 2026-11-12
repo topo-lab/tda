@@ -1,5 +1,4 @@
-//! The Delaunay–Čech filtration of points in R^1, R^2 or R^3
-//! (`archive/cpp:test/native/delaunay_cech.hpp`, operation for operation):
+//! The Delaunay–Čech filtration of points in R^1, R^2 or R^3:
 //! every face of the Delaunay triangulation, each valued by the radius of the
 //! smallest ball enclosing its vertices.
 //!
@@ -23,10 +22,10 @@
 //! first facet, omitting the last vertex, then the one before, ..., whose
 //! ball contains the omitted vertex, tested exactly, and otherwise the
 //! circumscribed ball of its vertices), so a simplex of both complexes gets
-//! the same value bit for bit. Since 2026-10-17 every value is the radius of
+//! the same value bit for bit. Every value is the radius of
 //! the smallest ball enclosing the simplex's vertices within 2^-44,
 //! relatively (its nearest double outside [2^-1021, 2^1023)), never NaN
-//! (`crate::geometry::circumball`; report 35). Then an ascending sweep
+//! (`crate::geometry::circumball`). Then an ascending sweep
 //! raises a simplex to the largest value of its facets and counts the raises
 //! (`repairs`), so the output is a filtration and a cutoff keeps the complex
 //! closed; a raise moves a value by no more than the contract allows, the
@@ -91,8 +90,7 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
                 },
             )?;
             if rt.tets.is_empty() {
-                // Unreachable for full-rank input; a std::runtime_error in the
-                // C++ (an Error in JavaScript, as TooLarge).
+                // Unreachable for full-rank input; TooLarge becomes an Error in JavaScript.
                 return Err(Error::TooLarge(
                     "delaunay_cech: full-rank input produced no tetrahedra (unexpected)".into(),
                 ));
@@ -134,9 +132,7 @@ pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
         }
         _ => {
             // The points in line order; repeated positions keep the first.
-            // The C++ sorted (t, index) pairs with operator<; the order here
-            // is (key of t, index), which is that order wherever t is not
-            // NaN. A stable sort of the keys of the points in index order
+            // The order is (key of t, index). A stable sort of the keys of the points in index order
             // (radix_sort_by_key) gives exactly that order: equal keys keep
             // increasing indices.
             let t: Vec<f64> =

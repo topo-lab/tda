@@ -1,7 +1,5 @@
-//! The Rust box filtration (`tda_core::boxes`) against what the C++ builder
-//! returned through the public API, recorded from the WebAssembly module
-//! before the port (`test/fixtures/box_rust/cases.txt`, see `record.mjs`
-//! there): the complex in the documented order, every value, the boxes of
+//! The box filtration (`tda_core::boxes`) against
+//! `test/fixtures/box_rust/cases.txt` (see `record.mjs` there): the complex in the documented order, every value, the boxes of
 //! every step, the counts and diagnostics, bit for bit, and every refusal
 //! with its kind and message. The persistence entry point's cases are
 //! checked through the complex it returned with `complex: true`; its

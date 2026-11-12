@@ -2,10 +2,7 @@
 //
 //   node test/fixtures/engine_routing/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle describes the engine BEFORE the routing, so run this against a
-// build of the unmodified tree (the 2026-10-05 recording used a build of
-// feat/engine-routing at a1794308: feat/fast-alpha + feat/rust-core +
-// feat/ladder-engine, nothing routed), never against the build under test.
+// Record from the reference build, never from the build under test.
 // Where two of that build's paths are meant to agree (Manual vs GUDHI Rips on
 // a symmetric matrix, the Flat twins, Pipeline vs the two-call path), the
 // recorder checks it and refuses to write anything if they do not.

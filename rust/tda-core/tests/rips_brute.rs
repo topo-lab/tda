@@ -283,12 +283,8 @@ fn grid_neighbour_search_matches_all_pairs() {
     }
 }
 
-/// Coefficient fields past the old limit of 251 (the vendored Ripser kept a
-/// coefficient in a byte), past GUDHI's 46337, up to 2^31 - 1, the largest
-/// field (field.rs, Zp, says why every operation is exact up to it).
-///
-/// Failure list, written before check_modulus was widened (to 46337 in
-/// 2026-10-05, to 2^31 - 1 in 2026-10-10):
+/// Coefficient fields up to 2^31 - 1 (field.rs, Zp, gives the exactness
+/// bounds). Checks:
 ///  1. a product of two coefficients overflowing (46336^2 inside u32 but not
 ///     inside i32; 2147483646^2 inside u64 only) ...... p = 46337, 2^31 - 1
 ///  2. an inverse wrong for some residue, from the table (p < 2^16) or by

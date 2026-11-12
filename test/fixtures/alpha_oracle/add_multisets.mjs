@@ -6,11 +6,8 @@
 //
 // The multisets are computed by a build whose ORDERED digests are the
 // recording: the script refuses to write unless every pipeline diagram it
-// computes has the recorded sha256. Run once, 2026-10-05, against the
-// integration build integrate/engine-2026-10 at f99fed34 (wasm sha256
-// d377975a44ce...), before dimension 0 became the elder rule with the
-// documented pair order (test/alpha_oracle.test.mjs compares the multiset
-// where the order moved). Nothing else in oracle.json changes.
+// computes has the recorded sha256. test/alpha_oracle.test.mjs compares
+// the multiset where the order differs. Nothing else in oracle.json changes.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

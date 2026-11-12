@@ -7,8 +7,7 @@
  * script; a licence file that THIRD_PARTY_LICENSES.md says ships under
  * third_party/ is left out of the bundle or its absence is not refused; the
  * repository's own THIRD_PARTY_LICENSES.md leaves the script with nothing to
- * pack (the job once failed at `test -n "$licences"` when Geogram, the last
- * vendored licence, was removed); ci.yml stops calling the script or
+ * pack; ci.yml stops calling the script or
  * ci-local.sh stops running it.
  */
 import { test } from 'node:test';
@@ -86,8 +85,8 @@ test('a listing longer than a pipe buffer still checks out (no SIGPIPE under pip
   // The listing check once piped `printf "$listing"` into `grep -qx`: grep
   // exits at its first match, printf then writes into a closed pipe and dies
   // of SIGPIPE, and `set -o pipefail` reports a file that is in the bundle as
-  // missing. With a short listing that needs an unlucky schedule (the gate
-  // failed so once on 2026-10-17); with a listing past the 64 KiB pipe buffer
+  // missing. With a short listing that needs an unlucky schedule; with a
+  // listing past the 64 KiB pipe buffer
   // it happens every time.
   const extra = {};
   for (let i = 0; i < 3000; i++) extra[`dist/many/${'x'.repeat(60)}-${i}.js`] = '';

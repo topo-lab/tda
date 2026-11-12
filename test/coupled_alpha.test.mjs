@@ -1,10 +1,8 @@
 /**
  * The planar coupled alpha complex through the built WASM module
- * (coupledAlphaComplex; rust/tda-core/src/coupled_alpha, a port of the C++
- * archive/cpp:test/native/coupled_alpha_2d.hpp).
- * rust/tda-core/tests/coupled_alpha_properties.rs (ported from the C++
- * archive/cpp:test/native/test_coupled_alpha.cpp, on the branch archive/cpp
- * since 2026-10-16) holds the independent oracles: a disk/halfspace
+ * (coupledAlphaComplex; rust/tda-core/src/coupled_alpha).
+ * rust/tda-core/tests/coupled_alpha_properties.rs holds the independent
+ * oracles: a disk/halfspace
  * arrangement feasibility oracle for every subset of four small clouds and F2
  * image ranks of the inclusion maps against the Čech backend. These tests
  * check the bridge: analytic values, the survivor subcomplex, the order and

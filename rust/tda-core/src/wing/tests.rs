@@ -164,7 +164,7 @@ fn the_builder_takes_sin_and_cos_from_the_libm_crate() {
 
 #[test]
 fn an_edge_born_exactly_at_the_cutoff_is_kept() {
-    // `b <= max_eps`, inclusive, as the C++.
+    // `b <= max_eps`, inclusive.
     let pts = [0.0, 0.0, 1.0, 0.25, 0.4, 1.3];
     let normals = [0.0, -1.0, 0.6, -0.8, -0.3, 1.0];
     let fits = resolve_normals(&pts, &normals).unwrap();
@@ -200,9 +200,8 @@ fn only_points_within_1e_14_count_as_coincident() {
 
 #[test]
 fn edges_that_do_not_fit_in_memory_are_a_refusal_not_an_abort() {
-    // The C++ threw std::bad_alloc (an Error in JavaScript) when the pair
-    // births did not fit; the Rust builder reserves fallibly and refuses
-    // with Error::TooLarge instead of aborting the module. A reservation that
+    // The builder reserves fallibly and refuses with Error::TooLarge instead
+    // of aborting the module. A reservation that
     // cannot succeed takes the same path as one the allocator turns down.
     let mut edges: Vec<(u32, u32, f64)> = Vec::new();
     let err = reserve_edges(&mut edges, usize::MAX, 12_000).unwrap_err();

@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 """Records cases.txt for rust/tda-core/tests/persistence_gudhi.rs: GUDHI's
-persistence diagrams of the inputs of archive/cpp:test/native/test_tree_persistence.cpp,
-the native test that compared the C++ reducer (now the Rust reducer's oracle,
-on the archive/cpp branch) with GUDHI's Persistent_cohomology. That test needed
-GUDHI's C++ headers and was skipped where they were missing (CI); this
-recording takes GUDHI's side out of it for good, through GUDHI's Python
-module, so the Rust reducer is checked against GUDHI in every gate run.
+persistence diagrams through GUDHI's Python module.
 
     python3 rust/tda-core/tests/fixtures/persistence_gudhi/record.py \
         > rust/tda-core/tests/fixtures/persistence_gudhi/cases.txt
 
-GUDHI 3.12.0 (pip), 2026-10-16, tda-wasm 9bbbef70. Deterministic: integer
+GUDHI 3.12.0 (pip). Deterministic: integer
 splitmix64 and exact dyadic values only; no floating-point function.
 
-Cases (the C++ test's, case for case in kind):
+Cases:
   * random_<t>: 400 random simplex lists read as insert_simplex_and_subfaces
     reads them (faces implied at the smallest listed value containing them,
     repeated vertices and simplices merged): 4 to 12 vertex ids, dense,

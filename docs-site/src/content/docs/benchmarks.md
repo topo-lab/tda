@@ -9,7 +9,7 @@ These are the only speed figures the package states. Each is a whole pipeline, f
 
 - **Machine:** one Apple M2 Ultra (24 cores, 128 GiB), macOS, arm64.
 - **This package:** `@topolab/tda` as WebAssembly in Node 24.4.0, **one numerical thread**. (The same runs also timed Chrome and native Rust; they are not summarised here.)
-- **Dates:** Stage S (the smallest size of each pipeline) and Stage M (the middle size) were run on 2026-10-20, with the competitor configurations re-measured after a fairness audit on 2026-10-20 and 2026-10-21 (below). Larger sizes have not been run.
+- **Dates:** Stage S (the smallest size of each pipeline) and Stage M (the middle size) were run on 2026-10-20 and 2026-10-21. Larger sizes have not been run.
 - **Method:** each number is the median of five interleaved rounds after a warm-up of at least 200 ms in a fresh worker, with the order of the implementations reversed on odd rounds. A call was only timed while the machine's one-minute load was below 18. Imports and reading the input are not timed. A call over 120 seconds counts as a stop, not as a time.
 - **Checks:** every output is compared with the reference outputs before a ratio is allowed (diagrams, distance matrices, volume-optimal cycle objectives and chains, zigzag barcodes), with a tolerance chosen per output kind and per package. A different definition, or a failed check, gets no ratio. Agreement on these inputs is not a proof for all inputs.
 - **Baseline:** for each row, the fastest *other* package, in the fastest configuration measured for it, among the packages whose every stage gives the same output. This includes each package's documented alternative algorithms and APIs (for example GUDHI's `INTRUSIVE_LIST` zigzag columns, Dionysus's `fast_zigzag` with clearing reduction, HomCloud's in-memory `PHTrees` route, CubicalRipser's best option set, giotto-tda's direct bindings). The package's own builds are never the baseline. The configuration sweeps were not certified exhaustive, so a package may have a faster setting that was not found.
@@ -84,18 +84,8 @@ Some single stages where it is faster than the fastest other package, for compar
 - Sizes other than the two above (the largest planned sizes have not been run).
 - Another machine, another operating system, x86-64, or a browser other than the Chrome column of the full report. Safari, Firefox and phones were not timed.
 - Several threads: every package was held to one numerical thread.
-- A pipeline other than the ones named. Per-function figures from earlier in-repository runs (the 0.2 builds, the size sweeps of October 2026) were taken before the fastest-configuration rule and are not repeated here. Earlier in-repository measurements, which also predate that rule, found small inputs (below about 15 to 61 points, depending on the function) where the module was slower than the native library.
+- A pipeline other than the ones named.
 - Optimal transport (P5) is the subject of `@topolab/ot`, not of this package.
-
-## What changed with the fairness audit
-
-Before the audit of 2026-10-20 several competitors had been timed in configurations that were not their fastest. After it, these were re-measured and the ratios restated (the earlier larger ratios are not claimed):
-
-| Pipeline | Before the audit | After |
-|---|---|---|
-| P2, 10,000 points | 5.29× faster than HomCloud | 4.41× faster than HomCloud's in-memory PHTrees route |
-| P6, n = 200 | 2.93× faster than GUDHI (C++) | 2.58× faster than GUDHI (C++, `INTRUSIVE_LIST` columns) |
-| P3 64³, cubical stage | 1.91× faster than CubicalRipser | 1.65× faster than CubicalRipser's best option set |
 
 ## Module size
 

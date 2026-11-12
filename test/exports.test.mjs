@@ -1,19 +1,19 @@
 /**
- * The package's surface, pinned (API review rows u2–u4): which entry points
+ * The package's surface: which entry points
  * exist, what each exports at run time and in its type declarations, that
  * the built files are private, and that the README's API reference lists
  * exactly those exports. The package imports itself by name, so the
  * "exports" map of package.json is what resolves.
  *
- * FAILURE LIST, written before the tests:
+ * Checks:
  *  E1 an entry point added, removed or renamed, or ./dist/* exported again
- *  E2 an export added or removed without a decision (a helper, an internal
+ *  E2 an unexpected export (a helper, an internal
  *     check, a raw-module type, a 0.2 name kept as an alias)
  *  E3 a value exported only as a type or the other way round
  *  E4 a built file importable by path (dist/pkg/tda_wasm.js, dist/load.js, …), or a
  *     binary not at its documented path
  *  E5 the README lists another set of exports than the code
- *  E6 the package name, version or "private" flag wrong (rows s1, p3, p5)
+ *  E6 the package name, version or "private" flag wrong
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

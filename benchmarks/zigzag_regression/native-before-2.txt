@@ -1,2 +1,0 @@
-values=false: 2378076.3 [2377497.1, 2384472.0] instructions/call
-values=true: 2447442.2 [2447440.4, 2447470.1] instructions/call

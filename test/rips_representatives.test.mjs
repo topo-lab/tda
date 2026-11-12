@@ -7,10 +7,8 @@
  * coefficients) and built into objects by `materialize`.
  *
  * Oracles:
- *   - test/fixtures/rips_representatives/oracle.json, recorded by record.mjs
- *     from a build whose representative methods still ran the vendored
- *     Ripser (feat/engine-routing at 07d79435): every diagram, and the check
- *     of every cycle that build returned (all 2816 passed).
+ *   - test/fixtures/rips_representatives/oracle.json, recorded by record.mjs:
+ *     every diagram and the check of every recorded cycle (all 2816 passed).
  *   - The input itself, through check.mjs: every representative is checked
  *     as a cycle or cocycle of the bar it claims, with linear algebra over
  *     Z/p where a condition is not local.
@@ -19,9 +17,9 @@
  *     its float32 filtration, paired with our cycles and compared with our
  *     cocycles.
  *
- * FAILURE LIST, written before the Rust representatives. "how" names the check.
+ * Checks and their coverage:
  * Diagram
- *  F1  a pair lost, gained or moved by one bit against the old (Ripser) build .. oracle
+ *  F1  a pair lost, gained or moved by one bit against the recording .. oracle
  *  F2  a pair differing from ripsPersistence without representatives on the
  *      same input (collapse vs no collapse, field, threshold) ...... plain ripsPersistence
  *  F3  the diagram depending on the kind or on the dimensions asked for .... all kinds
@@ -49,7 +47,7 @@
  *  F17 a cocycle that extends over the death, or is a coboundary at the
  *      birth ......................................................... C3, pairing with the cycle
  *  F18 several bars with the same (b, d): dependent representatives ...... Z3 jointly, pairing matrix
- *  F19 fields above the old limit (257, 46337): overflow in coefficient
+ *  F19 large fields (257, 46337): overflow in coefficient
  *      products ................................................. large-field cases
  *  F20 the distance-matrix path differing from the point path on the same
  *      Euclidean input ................................................ same result
@@ -63,12 +61,11 @@
  *      cycle is a closed surface ............................................ geometry
  * API
  *  F24 bad options, fields, cutoffs or input not refused before the engine, as
- *      a TypeError or RangeError naming the parameter (ValidationError until
- *      0.3); representatives.dims above maxDim refused (ignored until 0.3) .. errors
- *  F25 Rust results not freed (the C ABI result is owned by one C++ object) ...... memory
+ *      a TypeError or RangeError naming the parameter;
+ *      representatives.dims above maxDim refused ..................... errors
+ *  F25 Rust results not freed ...... memory
  *  F26 engine refusals not reaching the caller with the engine's own message
- *      and class (RangeError for invalid input, Error for a size limit; until
- *      0.3 the method's prefix was kept) ................................... errors
+ *      and class (RangeError for invalid input, Error for a size limit) ................................... errors
  *  F27 checker blind spots: a broken cycle, the cycle of another bar, a cocycle
  *      missing a simplex or claiming a later death must all be caught ....... checker
  *  F28 the result not plain data (a structured clone or a spread losing an
@@ -341,7 +338,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
       const pick = (r, dims) => r.representatives.filter((x) => dims.includes(x.dimension));
       assert.deepEqual(h1.representatives, pick(all, [1]));
       assert.deepEqual(h02.representatives, pick(all, [0, 2]));
-      // Dimensions above maxDim are refused (until 0.3 they were ignored).
+      // Dimensions above maxDim are refused.
       assert.throws(() => run(c, kind, [1, 7]),
         { name: 'RangeError', message: 'representatives.dims[1] must be an integer from 0 to 2, got 7' });
     }

@@ -4,7 +4,7 @@
 //! and a consistent Simulation of Simplicity on the lifted heights.
 //!
 //! The insertion semantics follow Geogram's `Delaunay2d` in weighted mode
-//! (BSD-3-Clause; see THIRD_PARTY_LICENSES.md), which this module replaced:
+//! (BSD-3-Clause; see THIRD_PARTY_LICENSES.md):
 //! the first triangle is made of the first three non-collinear sites in
 //! array order; a site found on a vertex (two zero orientations) is a repeat
 //! and is skipped; a site not in conflict with the triangle that contains it
@@ -16,10 +16,7 @@
 //! order (the tests check this on lattices with random orders). The sites
 //! are points of space in a plane, triangulated in two of their coordinates
 //! with their heights in space (`mod.rs`, `regular_triangulation_coplanar`;
-//! planar input is the plane z = 0). Since 2026-10-17 nothing is rounded on
-//! the way: until then the builders projected coplanar clouds onto rounded
-//! directions about a rounded centroid, and the wrapper centred again, which
-//! could round even integer grids.
+//! planar input is the plane z = 0). Nothing is rounded on the way.
 
 use super::glue::FacePairs;
 use super::predicates::{Lift, Tie};

@@ -75,7 +75,7 @@ export async function highAddresses(bytes, source) {
 }
 
 export async function largeWorkload(tda, expectGrowthRefusal = false) {
-  // the 2026-10-17 capacity benchmark: alpha-3d, case index 5, stream 0, exact splitmix64 input.
+  // The capacity benchmark: alpha-3d, case index 5, stream 0, exact splitmix64 input.
   const mask = (1n << 64n) - 1n;
   let state = 0x42C0A9AC17n ^ 80n;
   const n = 1048576;

@@ -44,14 +44,13 @@
 //! in which no four lifted sites are coplanar over a non-flat triangle, and
 //! that triangulation does not depend on the insertion order.
 //!
-//! *Geogram's 2D rule* (`side3h_2d_exact_SOS`, unchanged in upstream Geogram
-//! on 2026-10-15) returns sign(Delta3) sign(Delta1) for p1 and
+//! *Geogram's 2D rule* (`side3h_2d_exact_SOS`) returns sign(Delta3) sign(Delta1) for p1 and
 //! -sign(Delta3) sign(Delta2) for p2, as above, but -1 for p3 and
 //! sign(Delta3) sign(Delta2 - Delta1 + Delta3) for p0. The p3 term is the
 //! perturbation with the opposite sign (heights raised, not lowered) and the
 //! p0 term is neither, so no single perturbation answers all its calls; its
-//! output on cocircular input followed its insertion order (research report
-//! 01, §1.3.2; `tests2.rs` reproduces it with Geogram's rule plugged into
+//! output on cocircular input follows its insertion order (`tests2.rs`
+//! reproduces it with Geogram's rule plugged into
 //! this triangulation). The 3D rule is consistent, and this 2D rule is its
 //! 2D analogue.
 

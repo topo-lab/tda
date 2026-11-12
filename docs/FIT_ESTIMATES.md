@@ -58,8 +58,7 @@ is reported. No empirically unmeasured case is called a capacity-benchmark resul
 | `persistenceImage` | Fixed pairs and pixel aspect ratio: 32*pixels+64*pairElements. g=1 in pixels. | Not measured. |
 
 The 2 GiB entries above are historical capacity-benchmark cross-checks retained by
-the estimate model; the current 4 GiB capacity measurements are in README and
-WASM_HONESTY. References are the largest successful **doubling-ladder** inputs, with a 60 s
+the estimate model; the current 4 GiB capacity measurements are in the README. References are the largest successful **doubling-ladder** inputs, with a 60 s
 budget, not exact memory maxima. When rescaled to another maximum, they are a
 model cross-check, not a new measured capacity. Uniform-data labels are retained
 in `capacityReference.parameters`. References are never selected solely from an

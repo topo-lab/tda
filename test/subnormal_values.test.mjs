@@ -2,11 +2,10 @@
  * Filtration values below the normal range, end to end.
  *
  * Outside the normal range the accuracy contract of the alpha and k-fold
- * values is the nearest double. an external review of c757fd1a found a k-fold
- * edge whose squared radius, (1/2 + 2^-56) 2^-1074, came out as 0: the
- * builder rounded it in the cloud's scaled units (to a tie, 2^-1075) and
- * then rounded again when scaling back. Its nearest double is 2^-1074,
- * Number.MIN_VALUE.
+ * values is the nearest double. A k-fold edge whose squared radius is
+ * (1/2 + 2^-56) 2^-1074 must round to 2^-1074, Number.MIN_VALUE. Rounding
+ * first in scaled units (to a tie, 2^-1075) and again when scaling back
+ * would give 0.
  */
 import { test } from 'node:test';
 import assert from 'node:assert';
@@ -46,7 +45,7 @@ test('no value of either complex is NaN', () => {
 test('no value is NaN on the inputs that were refused for NaN values until 2026-10-17', () => {
   // Coordinates near 1e154 (squared distances beyond the double range) and
   // one heavy weight (3.9 * 2^1022 on a unit cloud, 1e200 on one of extent
-  // 1e-100, WASM_HONESTY's example): the power sphere's arithmetic
+  // 1e-100): the power sphere's arithmetic
   // overflowed to NaN and every alpha entry point refused the input. The
   // values are now the nearest doubles of the exact ones (+-Infinity
   // beyond the range); F16 of alpha_oracle.test.mjs checks its own cases.

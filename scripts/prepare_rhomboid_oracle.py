@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a pinned external test oracle, never a runtime dependency.
+"""Build a pinned external test oracle.
 
 Needs a C++17 compiler, CGAL >=4.10 headers, Boost, GMP and MPFR. Uses the
 CGAL type aliases documented by upstream, and 17-digit output precision.

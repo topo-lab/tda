@@ -1,7 +1,6 @@
-//! The `A_I` side tests of the interval sweep. (The circumsphere of an
+//! The `A_I` side tests of the interval sweep. The circumsphere of an
 //! interval maximum's `A_on` is [`crate::geometry::power_sphere`]'s, within
-//! its accuracy contract since 2026-10-17; until then the same arithmetic as
-//! the C++ `archive/cpp:test/native/spheres.hpp`.)
+//! its accuracy contract.
 
 use crate::triangulation::exact;
 

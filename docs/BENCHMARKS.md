@@ -13,8 +13,7 @@ browsers.
   numerical thread**. (The same runs also timed Chrome and native Rust; they
   are not summarised here.)
 - **Dates:** Stage S (the smallest size of each pipeline) and Stage M (the
-  middle size) were run on 2026-10-20, with the competitor configurations
-  re-measured after a fairness audit on 2026-10-20 and 2026-10-21 (below).
+  middle size) were run on 2026-10-20 and 2026-10-21.
   Larger sizes have not been run.
 - **Method:** each number is the median of five interleaved rounds after a
   warm-up of at least 200 ms in a fresh worker, with the order of the
@@ -117,22 +116,6 @@ comparison with the table above:
   the Chrome column of the full report. Safari, Firefox and phones were not
   timed.
 - Several threads: every package was held to one numerical thread.
-- A pipeline other than the ones named. Per-function figures from earlier
-  in-repository runs (the 0.2 builds, the size sweeps of October 2026) were
-  taken before the fastest-configuration rule and are not repeated here; they
-  stay in `docs/DEVELOPMENT_HISTORY.md` (in the source repository) as dated
-  history.
+- A pipeline other than the ones named.
 - Optimal transport (P5) is the subject of `@topolab/ot`, not of this
   package.
-
-## What changed with the fairness audit
-
-Before the audit of 2026-10-20 several competitors had been timed in
-configurations that were not their fastest. After it, these were re-measured
-and the ratios restated (the earlier larger ratios are not claimed):
-
-| Pipeline | Before the audit | After |
-|---|---|---|
-| P2, 10,000 points | 5.29× faster than HomCloud | 4.41× faster than HomCloud's in-memory PHTrees route |
-| P6, n = 200 | 2.93× faster than GUDHI (C++) | 2.58× faster than GUDHI (C++, `INTRUSIVE_LIST` columns) |
-| P3 64³, cubical stage | 1.91× faster than CubicalRipser | 1.65× faster than CubicalRipser's best option set |

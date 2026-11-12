@@ -132,7 +132,7 @@ export const MAX_PRIME = 46337;
  *     k in `ks` (GUDHI Rips_complex + GUDHI cohomology; H_k of the k-skeleton
  *     is all essential), every p in `fields`;
  *   - computeRipsPersistenceRipser(points, dim, k - 1, threshold, p) for the
- *     same k and every p <= 251 (vendored Ripser, float32 values);
+ *     same k and every p <= 251 (float32 values);
  *   - computeRipsComplex and computeRipsComplexManual (complex digests).
  */
 export function ripsCases() {

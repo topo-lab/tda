@@ -11,23 +11,14 @@
 //! the lowest), column `c` at birth `birth_min + (c + 1/2) (birth_max -
 //! birth_min) / cols`.
 //!
-//! The port of the C++ loop of `persistenceImageFlat` (until 2026-10-15 the
-//! module's, then the oracle
-//! `archive/cpp:test/native/representations_reference.hpp`, which is
-//! `archive/cpp:test/native/representations_reference.hpp` since 2026-10-16;
-//! its recorded outputs are `tests/fixtures/representations_cpp/` and
-//! `test/fixtures/landscape/`; the binding is `persistence_image` in
-//! `rust/tda-wasm/src/api.rs`), operation for operation: a pixel is a sum, so
-//! its value depends on the order of its terms, and here they are added in
-//! the C++'s order (the pairs in the input order, starting from `+0`), each
-//! term computed with the C++'s expression and the same `exp` and `pow` (the
-//! C library's: the module links one). Only loop-invariant values are hoisted
-//! (the pixel centres, each pair's squared column distances), which are the
-//! same doubles computed once. `benchmarks/rust_representations` checks the
-//! result against the C++ natively, bit for bit.
+//! A pixel is a sum, so its value depends on the order of its terms. Pairs
+//! are added in input order, starting from `+0`. Only loop-invariant values
+//! are hoisted (the pixel centres, each pair's squared column distances),
+//! which are the same doubles computed once. Recorded outputs are in
+//! `tests/fixtures/representations_cpp/` and `test/fixtures/landscape/`;
+//! the binding is `persistence_image` in `rust/tda-wasm/src/api.rs`.
 //!
-//! [`auto_bounds`] is the region the TypeScript wrapper chose for `bounds:
-//! 'auto'` until 2026-10-15, with its arithmetic.
+//! [`auto_bounds`] computes the region for `bounds: 'auto'`.
 
 use super::{check_pairs, MAX_VALUES};
 use crate::Error;
@@ -121,10 +112,10 @@ pub fn auto_bounds(pairs: &[f64]) -> Result<Bounds, Error> {
 /// [`Error::InvalidInput`] for pairs outside the contract, `rows` or `cols`
 /// zero, `sigma` not positive and finite, `weight_power` not finite;
 /// [`Error::TooLarge`] above [`MAX_VALUES`] pixels. The bounds are used as
-/// given, as the C++ used them: the wrapper refuses explicit bounds that are
+/// given: the wrapper refuses explicit bounds that are
 /// not finite with `birthMax > birthMin` and `persMax > persMin`, and
 /// [`auto_bounds`] can give an empty range (births near 1e300, where
-/// `centre +- 0.5` rounds to `centre`), which the C++ drew as it is.
+/// `centre +- 0.5` rounds to `centre`), drawn as given.
 pub fn image(
     pairs: &[f64],
     rows: usize,
@@ -161,7 +152,7 @@ pub fn image(
             "weight_power must be finite, got {weight_power}"
         )));
     }
-    // The C++'s expressions, int -> double conversions included.
+    // Include the int-to-double conversions in the expressions.
     let dx = (birth_max - birth_min) / cols as f64;
     let dy = (pers_max - pers_min) / rows as f64;
     let gaussian_factor = 1.0 / (2.0 * sigma * sigma);
@@ -210,7 +201,7 @@ mod tests {
         pers_max: 1.0,
     };
 
-    /// The C++ loop as it was written: pair, row, column, no hoisting.
+    /// Loop order: pair, row, column, no hoisting.
     fn reference(
         pairs: &[f64],
         rows: usize,
@@ -315,7 +306,7 @@ mod tests {
             image(&ok, 1 << 14, 1 << 14, BOX, 0.1, 1.0),
             Err(Error::TooLarge(_))
         ));
-        // Degenerate bounds are drawn as they are (the C++ did).
+        // Degenerate bounds are drawn as they are.
         let flat = Bounds {
             pers_max: 0.0,
             ..BOX

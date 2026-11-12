@@ -1,11 +1,5 @@
-//! Differential driver for the coupled alpha port against the C++ builder it
-//! replaces, compiled with Emscripten (binary128 `long double`) and run under
-//! Node. Used by `archive/cpp:test/native/coupled_alpha_oracle/run.sh`, which
-//! with the Emscripten drivers it pairs with is on the branch `archive/cpp`
-//! since 2026-10-16 (`archive/cpp:test/native/coupled_alpha_oracle/`); the
-//! ops-* modes need a checkout of it. Not part of CI (it needs Emscripten and
-//! minutes of CPU). Main keeps samples of its runs as fixtures
-//! (`tests/fixtures/coupled_alpha/`).
+//! Differential driver for the coupled alpha builder and binary128 arithmetic.
+//! Samples are in `tests/fixtures/coupled_alpha/`.
 //!
 //! ```text
 //! coupled_alpha_differential ops-gen <ops.bin> <per-op> <seed>
@@ -18,13 +12,13 @@
 //! ```
 //!
 //! * `ops-gen` writes operand records (`u8` op, two little-endian `u128`
-//!   binary128 bit patterns) for every operation the port uses; the oracle
-//!   (`ops_driver.c`) writes one `u128` result per record; `ops-check`
+//!   binary128 bit patterns) for every operation the builder uses;
+//!   oracle results contain one `u128` per record; `ops-check`
 //!   recomputes each with `tda_core::coupled_alpha::binary128` and counts
 //!   the results that differ in any bit, per operation and operand class;
 //!   `ops-sample` keeps the first records of each class with their oracle
 //!   results as text (tests/fixtures/coupled_alpha/binary128_ops.txt).
-//! * `complex` runs the port on a corpus in the C++ driver's format (`u32 n`,
+//! * `complex` runs the builder on a corpus in the format (`u32 n`,
 //!   `u32 max_dim`, `f64 cutoff`, `2n f64` coordinates, `n u8` colours per
 //!   record) and writes its output format (`i32` status; then `u32` count and
 //!   `count × (u32 vertex mask, f64 value)`, or `u32` length and the

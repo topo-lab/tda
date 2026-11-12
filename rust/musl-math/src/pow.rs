@@ -284,9 +284,8 @@ mod tests {
     /// `+-2^-26 ... 2^-28` (here `lo` is `2^-26` less 2.6e-18), then `y`, which
     /// is free, among the 2^19 doubles below `+-700 / ln x`, where the tail's
     /// change reaches the exponent most strongly: 5 to 10 of them separate
-    /// the orders for every such `x` (10 s for 40 x; report 28). The variant
-    /// `lo1 + lo2 + lo3 + p + lo4` (report 18, estimated at 2^-42 per
-    /// argument and not searched) gives `tail` 1.65e-24 higher and the result
+    /// the orders for every such `x`. The variant
+    /// `lo1 + lo2 + lo3 + p + lo4` gives `tail` 1.65e-24 higher and the result
     /// one ulp higher: musl's is 0.4987 ulp from x^y (mpmath at 400 bits), the
     /// variant's 0.5013.
     #[test]

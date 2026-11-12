@@ -14,7 +14,7 @@ import * as tda from '@topolab/tda';
 
 await tda.load();
 
-// From the C++ example: points.emplace_back(Bare_point(1, -1, -1), 4.); …
+// Weighted points from the GUDHI example.
 const POINTS = tda.pointCloud([
   [1, -1, -1],
   [-1, 1, -1],

@@ -4,7 +4,7 @@
 //! vertex, exact predicates (`predicates.rs`) and Simulation of Simplicity on
 //! the lifted heights. The insertion semantics follow Geogram's `Delaunay3d`
 //! in weighted mode (Bruno Levy, Inria, BSD-3-Clause; see
-//! THIRD_PARTY_LICENSES.md), which this module replaced here:
+//! THIRD_PARTY_LICENSES.md):
 //!
 //! * the first tetrahedron is made of the first four affinely independent
 //!   sites in array order;
@@ -15,8 +15,6 @@
 //! * the conflict test of a hull facet whose plane contains the site defers
 //!   to the finite tetrahedron behind the facet.
 //!
-//! The code is written anew (data structure, walk, cavity), not transcribed.
-//!
 //! Input: per site its coordinates and its weight; the lifted height
 //! h = |p|^2 - w is exact in every predicate. The priorities of the symbolic
 //! perturbation are the site indices (or a given permutation of them), so
@@ -26,9 +24,7 @@
 //! which copy of a repeated position survives depends on the order (the
 //! wrapper in `mod.rs` merges repeated positions first, so none reach this
 //! module from the library). Every cell is positively oriented in exact
-//! arithmetic on the caller's coordinates, so none is flat (until
-//! 2026-10-17 the wrapper passed coordinates centred on a rounded centroid,
-//! whose rounding could break an exact collinearity).
+//! arithmetic on the caller's coordinates, so none is flat.
 
 use super::glue::FacePairs;
 use super::predicates::{

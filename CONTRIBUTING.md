@@ -14,14 +14,8 @@ and no Emscripten: main is Rust (plus TypeScript and WGSL), and
 `scripts/check_no_cpp.sh` (run by `scripts/ci-local.sh` and CI) fails when
 a C or C++ file is tracked.
 
-The C++ that the Rust ports replaced (the oracles in test/native, their
-native test suite, the C ABI crate archive/cpp:rust/tda-core-c and the C++ benchmark
-harnesses, benchmarks/cross_language included) is on the branch
-`archive/cpp`, tag `archive/cpp-2026-10-16`
-(`git checkout archive/cpp-2026-10-16`, or
-`git show archive/cpp:test/native/<file>`). Main keeps the outputs
-recorded from it as fixtures (`rust/tda-core/tests/fixtures/**`,
-`test/fixtures/**`); a change that alters one of them is a behaviour
+Recorded fixtures live in `rust/tda-core/tests/fixtures/**` and
+`test/fixtures/**`; a change that alters one of them is a behaviour
 change (see below), not a fixture update.
 
 ```bash
@@ -84,9 +78,11 @@ versions `ci.yml` pins. Its header lists them.
 
 - **Licence.** The package is MIT. Nothing copyleft, academic-only or
   unlicensed may be compiled into the module or copied, translated or
-  ported into this repository (SPEC.md NFR-1, NFR-7). Algorithms are written
+  ported into this repository. Algorithms are written
   from papers; say which in the source header and in
-  [docs/REFERENCES.md](docs/REFERENCES.md). New vendored code needs its
+  [docs/REFERENCES.md](docs/REFERENCES.md). The citation is the statement:
+  do not add that another implementation was not read, not copied, or is
+  absent. New vendored code needs its
   licence in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - **Oracles.** GUDHI, ripser.py, CubicalRipser, Dionysus, HomCloud and the
   other external tools are development-time oracles: installed outside the
@@ -103,8 +99,8 @@ versions `ci.yml` pins. Its header lists them.
   fixture only from its generator, never by hand. When a change makes output
   differ from a recorded oracle, the difference is listed in CHANGELOG.md and
   checked against an independent reference (the definition, a brute force, a
-  plain reduction) before the fixture is re-recorded (SPEC.md FR-2).
-- **Claims.** Every statement in README.md, WASM_HONESTY.md and the JSDoc
+  plain reduction) before the fixture is re-recorded.
+- **Claims.** Every statement in README.md and the JSDoc
   must match the code. A speed claim names its machine, build, date and
   input. The README's API Reference is generated from the JSDoc of the entry
   points `src/index.ts` and `src/ladder.ts` (and of the functions they
@@ -114,8 +110,7 @@ versions `ci.yml` pins. Its header lists them.
   directory (`test/no_local_paths.test.mjs` checks); scripts take environment
   variables, and benchmark results record paths relative to the checkout.
 - **CHANGELOG.** Add an entry under `[Unreleased]` in CHANGELOG.md for every
-  user-visible change. `docs/DEVELOPMENT_HISTORY.md` is the record from before
-  the first public release; it is cited as evidence and gets no new entries.
+  user-visible change.
 
 By contributing you agree that your contribution is licensed under the
 [MIT License](LICENSE).

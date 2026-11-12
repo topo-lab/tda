@@ -2,11 +2,9 @@
 //
 //   node test/fixtures/sweep_sizes/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle is the weighted alpha and Delaunay–Čech builders (and the Čech
-// handle and Pipeline, which hold the Delaunay–Čech complex for points in
-// dimension 1 to 3) as they were BEFORE the size-sweep changes: run this
-// against a build of feat/no-gudhi at a0addb98 (wasm sha256 3e15272b4a5d...),
-// never against the build under test.
+// Record the weighted alpha and Delaunay–Čech builders (and the Čech
+// handle and Pipeline) from the reference build, never from the build
+// under test.
 //
 // Per case and form: the complex in the order returned (complexDigest) and as
 // a set (setDigest: vertex ids and value bits), with its count per dimension;

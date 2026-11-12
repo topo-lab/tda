@@ -1,9 +1,6 @@
-//! The growth-solver tests of the native box-filtration suite
-//! (`archive/cpp:test/native/test_box.cpp`, base 9bbbef70), ported onto
-//! the Rust solver ([`super::solve_expansion`], private, hence a child module
-//! of `boxes.rs`); the suite's tests of the whole builder are in
-//! `tests/box_oracles_from_native.rs`. The pseudo-random problems are the
-//! C++'s (its 64-bit LCG and its draw order).
+//! Growth-solver tests of [`super::solve_expansion`] (private, hence a child
+//! module of `boxes.rs`); tests of the whole builder are in
+//! `tests/box_oracles_from_native.rs`.
 //!
 //! The oracle is the widest minimiser of the growth objective found by
 //! enumerating the vertices of the hyperplane arrangement that its kinks
@@ -18,7 +15,7 @@
 
 use super::{expansion_cost, solve_expansion, Growth, Problem, Scratch, MAX_VARS};
 
-/// The C++ suite's deterministic 64-bit LCG.
+/// Deterministic 64-bit LCG.
 struct Rng(u64);
 
 impl Rng {

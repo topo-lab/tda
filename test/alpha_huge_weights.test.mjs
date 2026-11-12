@@ -1,11 +1,9 @@
 /**
  * Weighted alpha with one site far heavier than the cloud is wide: W from
  * 2^64 to 2^1022 among weight-0 sites on the cube's corners and the 4^3
- * lattice (the inputs on which the regular triangulation's exact lifted
- * test overflowed until its height cap of 2026-10-16; the Geogram stack's
- * `weights_far_above_the_extent_give_the_moderate_weight_triangulation`).
+ * lattice.
  *
- * FAILURE LIST, written before the check:
+ * Checks:
  *  H1  other simplices than at W = 2^64. From 2^64 on every exact sign is
  *      that of a W + b with a, b fixed, so the triangulation, and with it
  *      the set of alpha simplices, cannot change ............... sets
@@ -14,8 +12,6 @@
  *      is exact, so where both are finite they agree bit for bit .. values
  *  H3  a refusal anywhere but where the values overflow to NaN (from about
  *      W = 2^1020) ................................................ errors
- * (The build of 0cc7cf3e, before the height cap, fails H1 on four of the ten
- * inputs, from W = 2^996 on.)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,24 +1,18 @@
 /**
- * persistenceLandscape, end to end through the public API, against the
- * oracle recorded from the engine BEFORE its rewrite
- * (test/fixtures/landscape/oracle.json, written by record.mjs from a build of
- * feat/no-gudhi at a0addb98 through 0.2's computePersistenceLandscape; inputs
- * from inputs.mjs).
+ * persistenceLandscape against test/fixtures/landscape/oracle.json
+ * (record.mjs; inputs from inputs.mjs).
  *
  * The definition: lambda_k(t) = the k-th largest of max(0, min(t - b, d - t))
  * over the finite pairs (b, d) of the diagram, 0 when fewer than k pairs have
  * t strictly inside (b, d); essential pairs (d = Infinity) play no part. The
  * recorded engine evaluated it point by point (every pair's tent, sorted);
- * the new one must return the same values, bit for bit.
+ * the result must match bit for bit.
  *
- * 0.2 took every dimension's pairs as [dimension, birth, death] triples (the
- * dimension ignored) and one level; 0.3 takes one dimension's pairs
- * [birth, death, …] and returns layers 1 … `layers`. A recorded case is
- * replayed with its pairs as one list (the dimension dropped, which is what
+ * A recorded case is replayed with its pairs as one list (the dimension dropped, which is what
  * the recorded engine did) and `layers` = the recorded level, whose last
  * layer is compared with the recording.
  *
- * FAILURE LIST, written before the code (each line names its cases in
+ * Checks (each line names its cases in
  * inputs.mjs, all compared bit for bit with the recording):
  *  L1  support not strictly open: a tent counted at x = b or x = d, or a
  *      grid point inside missed (binary search off by one) .. "one pair,
@@ -39,7 +33,7 @@
  *      with levels first = last = 2^31 - 1; persistenceLandscape calls it
  *      with levels 1 .. layers)
  *  L5  essential or zero-length pairs counted, or the dimension used (the
- *      recorded diagrams mix dimensions; 0.3 never sees them) .. "essential
+ *      recorded diagrams mix dimensions; the dimension is dropped) .. "essential
  *      only", "essential mixed in", "zero-length only", "mixed dimensions"
  *  L6  the grid assumed sorted or distinct: unsorted, descending, repeated
  *      and single points; results written to the wrong index .. "unsorted
@@ -49,24 +43,21 @@
  *      signed zero compared differently ... "signed zeros" and every 0 value
  *  L8  the two forms of the pairs (number[], Float64Array) disagreeing ..
  *      every case is replayed in both forms ([objects] cases as number[],
- *      [flat] cases as Float64Array, 0.2's two diagram forms)
+ *      [flat] cases as Float64Array)
  *  L9  the large inputs: buffers sized from the wrong count, overflow of the
  *      per-point state ............. random cases up to 10,000 pairs x 1,000
  *  L10 refusals: another class or message, or another check winning when two
  *      inputs are wrong (the pairs before the grid before layers) ... the
- *      0.3 refusal table below, one row per recorded 0.2 refusal (the
- *      recorded messages are 0.2's and no longer apply)
+ *      refusal table below
  *  L11 the module no longer required: a call before load() returning values
  *      instead of the same error ............................. before load()
  *  L12 the caller's arrays reordered or written (the engine sorts the grid)
  *      ............................................. checked live below
  *  L13 a layer not a Float64Array of the grid's length, or not `layers` of
- *      them (0.2 returned one plain number[]) ......... every case
+ *      them ......... every case
  *  L14 the module's flat export (persistenceLandscapeFlat on the pairs
  *      [birth, death, …] the wrapper hands it, one level per call) diverging
- *      from the values recorded from 0.2's vector export
- *      (computePersistenceLandscape on a VectorPersistencePair, removed in
- *      0.3) ................................................ rawExportCases
+ *      from the recorded vector-export values ................ rawExportCases
  *
  * Writes a report (cases, refusals, digests) to
  * $TDA_WASM_LANDSCAPE_REPORT or <tmpdir>/tda-wasm-landscape-report.json.
@@ -77,7 +68,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load, persistenceLandscape } from '@topolab/tda';
-// The loaded Emscripten module, for the flat export (internal hook, oracle tests only).
+// The loaded module, for the flat export (internal hook, oracle tests only).
 import { module } from '../dist/load.js';
 import {
   GENERATOR_VERSION, landscapeCases, landscapeErrorCases, rawExportCases, summary,

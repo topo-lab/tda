@@ -1,44 +1,22 @@
-//! The Rust geometry and witness complex against what the C++ they replaced
-//! (2026-10-15) computed, so that the comparison outlives the C++ (main keeps
-//! Rust only from 2026-10-16; the C++ is on the branch `archive/cpp`).
+//! Geometry and witness complex checks against `fixtures/geometry_witness/`.
+//! This file regenerates the same seeded inputs (xorshift, `+ - * /`, `sqrt`,
+//! `floor`, `round` and exact powers of two only, so every platform draws the
+//! same bits; each section's input digest is checked first) and requires the
+//! same output bits:
 //!
-//! The three files of `fixtures/geometry_witness/` were written by
-//! `archive/cpp:test/native/record_geometry_witness.cpp` (on `archive/cpp`)
-//! from the C++ of `test/native` (`archive/cpp:test/native/spheres_nd.hpp`,
-//! `archive/cpp:test/native/cech_complex.hpp`,
-//! `archive/cpp:test/native/spheres.hpp`,
-//! `archive/cpp:test/native/sampling.hpp`,
-//! `archive/cpp:test/native/kdtree.hpp`,
-//! `archive/cpp:test/native/witness_complex.hpp`,
-//! `archive/cpp:test/native/witness_reference.hpp`,
-//! `archive/cpp:test/native/witness_fixture.hpp`), compiled with
-//! `-ffp-contract=off`. This file regenerates the same seeded inputs (the
-//! generators below mirror the recorder's statement for statement: xorshift,
-//! `+ - * /`, `sqrt`, `floor`, `round` and exact powers of two only, so every
-//! platform draws the same bits; each section's input digest is checked
-//! first) and requires the same output bits:
-//!
-//! * `differential.txt`, the native differential
-//!   `archive/cpp:test/native/test_rust_geometry.cpp`: A the smallest
-//!   enclosing ball (dimensions 1 to 12, ten kinds of point sets, both Rust
+//! * `differential.txt`: A the smallest enclosing ball (dimensions 1 to 12, ten kinds of point sets, both Rust
 //!   forms); B `ball_of_support` on degenerate supports; C whole Čech
-//!   complexes in emission order with the budget and the refusals (since
-//!   2026-10-17, report 35, the values in dimensions 1 to 4 are this
-//!   package's smallest-ball radii within 2^-44 of the exact ones, the
-//!   replaced C++ digests kept as `# before` lines); D the
-//!   value rule `simplex_ball` with given facet balls; E the power sphere of
+//!   complexes in emission order with the budget and the refusals (values in
+//!   dimensions 1 to 4 are smallest-ball radii within 2^-44 of the exact
+//!   ones); D the value rule `simplex_ball` with given facet balls; E the power sphere of
 //!   1 to 4 weighted points; F farthest-point sampling from any start; G
 //!   kd-tree k nearest and range queries (grids with ties); H whole witness
 //!   complexes in the builder's order and its refusals.
-//! * `witness_cgal.txt`, `archive/cpp:test/native/test_witness.cpp`'s oracle:
-//!   the 20 witness complexes of the CGAL-backed build
-//!   (`archive/cpp:test/native/witness_fixture.hpp`), simplices and values
-//!   within 1e-9; on the three inputs where the recorded build broke an exact
+//! * `witness_cgal.txt`: the 20 witness complexes of the CGAL-backed build,
+//!   simplices and values within 1e-9; on the three inputs where the recorded build broke an exact
 //!   farthest-point tie by GUDHI's slot order, the Rust complex relabeled
 //!   through the coordinates of the recorded landmarks.
-//! * `witness_reference.txt`,
-//!   `archive/cpp:test/native/test_witness_fast.cpp`: the frozen pre-rewrite
-//!   builder and sampler (`archive/cpp:test/native/witness_reference.hpp`) on
+//! * `witness_reference.txt`: the reference builder and sampler on
 //!   190 complexes (relaxation, dimension and landmark sweeps, ties,
 //!   degenerate, rounding, large and 150 random inputs), the sampler on
 //!   clouds without ties (and with them: the rules part), the
@@ -47,8 +25,7 @@
 //! A digest is FNV-1a over 64-bit words in little-endian bytes, NaN hashed
 //! as one bit pattern (arm64 and x86-64 produce different NaNs).
 
-// The generators mirror the recorder's C++ loops statement for statement
-// (index loops), and `!(a < 0.5)` is the C++ test's NaN-inclusive test.
+// `!(a < 0.5)` includes NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 mod exact_reference;
@@ -62,15 +39,9 @@ use tda_core::geometry::witness::{witness_complex, WitnessComplex};
 use tda_core::geometry::{ball, cech};
 use tda_core::Error;
 
-/// Section E lines re-recorded on 2026-10-17 (report 33): the power sphere's
-/// squared radius now has the accuracy contract
-/// ([`e_power_spheres_are_within_the_contract`]) and its centre is the closed
-/// form's, so the digests of the C++'s elimination changed; each new line
-/// follows the C++'s, kept as a `# before` comment. Five more (205, 565,
-/// 1466, 3698, 3986) changed again the same day, the line before kept as
-/// one more `# before`: their squared radii (9.2e307 to 1.7e308) are at or
-/// above 2^1023, which tiers 1 and 2 no longer return; the exact tier
-/// rounds them once, and gives the exact centre.
+/// The fixture's `# before` lines for section E.
+/// [`e_power_spheres_are_within_the_contract`] checks the power sphere's
+/// squared radius against the exact reference.
 const E_DELIBERATE_LINES: usize = 2794;
 
 const DIR: &str = concat!(
@@ -807,8 +778,7 @@ fn e_power_spheres_are_within_the_contract() {
     }
 }
 
-/// Prints section E as the Rust computes it now (for the deliberate
-/// re-record of 2026-10-17).
+/// Prints section E in the fixture format.
 #[test]
 #[ignore = "re-record helper: prints section E"]
 fn print_e_lines() {
@@ -1119,10 +1089,7 @@ fn h_witness_complex_same_records_as_the_cpp() {
     compare("H", &rec, &r.got, r.inputs);
 }
 
-// ---------------------------------------------------------------------------
-// witness_cgal.txt: archive/cpp:test/native/test_witness.cpp,
-// witness_matches_cgal_oracle_fixture
-// ---------------------------------------------------------------------------
+// ---- witness_cgal.txt: witness_matches_cgal_oracle_fixture ----
 
 /// Simplices (vertices ascending), sorted by (size, vertices).
 fn canonical(c: &WitnessComplex) -> Vec<(Vec<u32>, f64)> {
@@ -1194,9 +1161,7 @@ fn witness_matches_the_cgal_backed_build() {
     assert_eq!(on_recorded_landmarks, 3);
 }
 
-// ---------------------------------------------------------------------------
-// witness_reference.txt: archive/cpp:test/native/test_witness_fast.cpp
-// ---------------------------------------------------------------------------
+// ---- witness_reference.txt ----
 
 fn cloud(n: usize, dim: usize, seed: u64, scale: f64, offset: f64) -> Vec<f64> {
     let mut r = Rng(seed
@@ -1273,7 +1238,7 @@ fn sampling_matches_the_frozen_reference_without_ties() {
     }
     assert_eq!(checked, fps.len());
     // With exact ties the two rules part on at least one cloud; ours is the
-    // landmark list the current C++ sampler recorded.
+    // recorded landmark list.
     let ties = [
         (grid(7, 2), 2usize),
         (grid(4, 3), 3),
@@ -1528,7 +1493,7 @@ fn witness_refusals_match_the_frozen_reference() {
     let pts = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
     // (points, dim, landmarks, relaxation, dimension cap); a negative
     // dimension has no Rust form (`usize`): the module's callers check it
-    // first, and the C++ refused -1 as it refused 0, so -1 is passed as 0.
+    // first, so -1 is passed as 0.
     let bad: [(&[f64], i32, i32, f64, i32); 7] = [
         (&pts, 0, 2, 1.0, 2),
         (&pts, -1, 2, 1.0, 2),

@@ -1,8 +1,6 @@
 //! The nerve of a family of sets, by clique expansion of their pairwise
-//! intersection graph: the enumeration of the full Čech complex
-//! (`archive/cpp:test/native/cech_complex.hpp`, ported to [`super::cech`])
-//! and of the ellipsoidal Čech complex
-//! (`archive/cpp:test/native/ellipsoid_cech.hpp`), written once.
+//! intersection graph, shared by the full Čech complex ([`super::cech`])
+//! and the ellipsoidal Čech complex.
 //!
 //! Input: `n` vertices and the edges of the pairwise graph, each with its
 //! value, an upper bound and a witness (a fixed number of doubles the value
@@ -30,18 +28,18 @@
 //!   the solves of such candidates);
 //! * **monotonicity repair against every facet**: the value is raised to the
 //!   largest facet value, `faces = max(0, f_0, ..., f_d)` in facet order
-//!   with C++ `std::max` semantics, and `value = faces` when
+//!   with `std::max` semantics, and `value = faces` when
 //!   `value < faces` (counted in [`NerveStats::repairs`]); so a face is never
 //!   above a coface, whatever rounding the rule's arithmetic does;
 //! * **cutoff** ([`Cutoff`]), then the candidate is kept;
 //! * **simplex budget**: the run stops with [`BudgetExceeded`] as soon as
 //!   the simplices kept so far, vertices and edges included, exceed
 //!   [`NerveOptions::max_simplices`] (checked after the vertices, after the
-//!   edges and after every kept candidate, as both C++ builders did).
+//!   edges and after every kept candidate).
 //!
 //! Every level keeps the order in which its simplices were found (the
 //! edges' order for dimension 1, then parent by parent, candidates
-//! ascending), which is the C++ builders' emission order; facets are looked
+//! ascending); facets are looked
 //! up through a lexicographic index of each level.
 
 use super::cpp_max;
@@ -668,7 +666,7 @@ mod tests {
     }
 
     /// A NaN value is dropped by `AtMost` and kept by `NotAbove`, and the
-    /// repair leaves it NaN (the C++ `std::max(NaN, f)` is NaN).
+    /// repair leaves it NaN (`std::max(NaN, f)` is NaN).
     #[test]
     fn nan_values_and_the_cutoffs() {
         struct NanRule;

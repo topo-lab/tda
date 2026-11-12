@@ -1,19 +1,9 @@
 /**
  * kFoldCoverComplex and kFoldCoverPersistence, end to end through the built
- * wasm, against a recording of the engine before the k-fold cover builder
- * moved from C++ (archive/cpp:test/native/kfold_cover.hpp) to Rust
- * (2026-10-15).
+ * wasm, against recorded fixtures.
  *
- * Oracle: test/fixtures/kfold_port/oracle.json, written by record.mjs from a
- * build of the Geogram-free stack at 0cc7cf3e (Rust triangulation and exact
- * signs, C++ builder), cases added later with record.mjs --add from the same
- * build (`addedFrom`), and four raw non-finite cases recorded again from a
- * build of main 16a43eb0 after #50 moved the C++ builder's range check before
- * its rank check (`rerecorded`, the old entry under `before`), and one case,
- * `uniform 30 scaled 1e-160 k=2`, recorded again from the Rust builder after
- * the 2026-10-16 fix of degenerate levels at k >= 2, then with the other
- * extreme-scale cases again after the builder began to build at unit scale
- * (2026-10-16, docs/DEVELOPMENT_HISTORY.md); inputs from inputs.mjs (174 cases: k = 1 to 6, n = 4
+ * Oracle: test/fixtures/kfold_port/oracle.json, written by record.mjs;
+ * inputs from inputs.mjs (174 cases: k = 1 to 6, n = 4
  * to 500, general position, input order, anisotropic axes, cutoffs and
  * dimension caps, lattices, exactly and nearly cospherical input through the
  * exact fallback, tied coordinates, coplanar quadruples, coincident and flat
@@ -23,7 +13,7 @@
  * the mosaic's k-subsets, the diagnostics, and the diagram over Z/2 (and Z/3
  * for n = 40, k <= 3), or the error class and text.
  *
- * FAILURE LIST, written before the port:
+ * Checks:
  *  K1  another simplex, vertex id, value bit or simplex order ........ complex digest
  *  K2  another mosaic labelling or diagnostic (fallback path, exact-sign
  *      count, clamped cells, bound) ................................... mosaic, diagnostics

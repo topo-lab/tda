@@ -30,7 +30,7 @@ export function weighted3d(n) {
   for(let i=0;i<n;i++) weights[i]=w()*0.01;
   return {points:{coords,d:3},opts:{weights}};
 }
-// Equivalent to the 2026-10-19 4 GiB check's bytewise BigInt FNV-1a, with two uint32 limbs.
+// Bytewise BigInt FNV-1a, with two uint32 limbs.
 export function hashF64s(array) {
   let lo=0x84222325,hi=0xcbf29ce4;
   const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);

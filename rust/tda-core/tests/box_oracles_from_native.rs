@@ -1,15 +1,12 @@
-//! The independent oracles of the native box-filtration suite
-//! (`archive/cpp:test/native/test_box.cpp`, base 9bbbef70, until 2026-10-16),
-//! ported test for test onto the shipped Rust builder
-//! ([`tda_core::boxes::box_filtration`]), so that they outlive the C++. The
-//! four tests of the growth solver itself
+//! Independent oracles for [`tda_core::boxes::box_filtration`]. The four
+//! tests of the growth solver itself
 //! (`expansion_matches_brute_force_vertex_enumeration`,
 //! `expansion_is_not_beaten_by_random_probes_3d`,
 //! `growth_does_not_separate_per_axis`,
 //! `flat_objective_takes_the_largest_optimal_expansion`) need the solver,
 //! which is private: they are in `src/boxes/native_oracles.rs`.
 //!
-//! The paper's reference implementation is gone, so the oracles are built
+//! The oracles are built
 //! from the definitions and are independent of the shipped algorithm:
 //!
 //! 1. `brute_force_expansion`: the growth objective minimised by enumerating
@@ -22,15 +19,6 @@
 //!    boxes, open neighbourhoods, expansions by (1)) with the nerve by an
 //!    explicit all-subset common-point test, compared simplex for simplex;
 //! 4. Helly (Lemma 2.24) on random box families.
-//!
-//! The pseudo-random inputs are the C++'s (its 64-bit LCG and its draw
-//! order), so the cases are the native suite's.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 #![allow(
     clippy::needless_range_loop,
@@ -42,7 +30,7 @@ use std::collections::BTreeMap;
 
 use tda_core::boxes::{box_filtration, BoxFiltration, Error};
 
-/// The C++ suite's deterministic 64-bit LCG.
+/// Deterministic 64-bit LCG.
 struct Rng(u64);
 
 impl Rng {
@@ -141,7 +129,7 @@ fn boxes_at(r: &BoxFiltration, step: usize) -> (Vec<f64>, Vec<f64>) {
     (lower, upper)
 }
 
-/// The C++'s `box_nerve_equals_flag`: every simplex's boxes share a point at
+/// Every simplex's boxes share a point at
 /// its value, all its pairs meet there, and one step earlier they do not.
 fn nerve_equals_flag(r: &mut BoxFiltration) -> bool {
     let dim = r.dimension as usize;
@@ -184,8 +172,7 @@ struct Problem {
     excess: Vec<Growth>,
 }
 
-/// Eq. (2a) with w_x eliminated (the C++ `box_expansion_cost`, re-written here
-/// so that the oracle uses nothing of the builder).
+/// Eq. (2a) with w_x eliminated, computed independently of the builder.
 fn cost(p: &Problem, alpha: f64, z: &Growth) -> f64 {
     let mut coverage = 0.0;
     for r in &p.excess {
@@ -207,8 +194,7 @@ struct Plane {
     offset: f64,
 }
 
-/// Every hyperplane on which the objective can kink, plus the box faces
-/// (see the C++ suite for why the r = 0 branches are dropped).
+/// Every hyperplane on which the objective can kink, plus the box faces.
 fn arrangement_planes(p: &Problem) -> Vec<Plane> {
     let mut planes = Vec::new();
     for k in 0..p.num_vars {

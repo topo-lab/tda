@@ -5,21 +5,10 @@ mod exact_reference;
 
 const SNAPSHOT: &str = include_str!("fixtures/triangulation/small_order.txt");
 
-/// The lines re-recorded deliberately, each new line after the old one
-/// kept as a `# before` line:
-///
-/// * 245 `alpha:` lines on 2026-10-17 (report 33): the alpha values have the
-///   power sphere's accuracy contract since, so their value bits changed
-///   ([`alpha_values_are_within_the_contract`] is the evidence);
-/// * 136 lines the same day (report 34), all of family 1 (cube corners with
-///   repeats, exactly cospherical): 75 triangulation lines and 61 `alpha:`
-///   lines. The triangulations were regular for coordinates centred on a
-///   rounded centroid and heights rounded to doubles, and on the alpha path
-///   broke ties by the input index; now they are regular for the input in
-///   exact arithmetic ([`triangulations_are_regular`]) and the alpha path
-///   breaks ties by CGAL's rule. Every other line (families 0, 2, 3 and 4:
-///   uniform, coplanar, repeated and collinear points) is unchanged, cell
-///   order and value bits included.
+/// The fixture's `# before` lines. Alpha values are checked against the
+/// power sphere's accuracy contract ([`alpha_values_are_within_the_contract`]);
+/// triangulations are regular for the input in exact arithmetic
+/// ([`triangulations_are_regular`]).
 const DELIBERATE_LINES: usize = 381;
 
 /// Recorded on bd46b276 before small-input optimizations. No canonicalization:
@@ -41,7 +30,7 @@ fn small_outputs_are_unchanged() {
     );
 }
 
-/// The evidence of the re-record of report 34: every triangulation of the
+/// Every triangulation of the
 /// snapshot is a regular triangulation of its input in exact arithmetic.
 #[test]
 fn triangulations_are_regular() {

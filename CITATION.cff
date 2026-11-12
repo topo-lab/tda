@@ -23,7 +23,7 @@ references:
     end: "423"
     year: 2021
     url: "https://github.com/Ripser/ripser"
-    notes: "The Rust core's Rips persistence is written from this paper. Ripser itself was vendored until 2026-10-05 (MIT plus an enhancement-grant clause; pinned commits 01add51ff64aaf40889483260cc5c3b7d0f2a1e7 and f5452008659775f4d8d7b57b60e3b11349b9bb90) and is no longer shipped."
+    notes: "The Rust core's Rips persistence is written from this paper."
   - type: article
     title: "Geometry Helps to Compare Persistence Diagrams"
     authors:
@@ -37,7 +37,7 @@ references:
     volume: 22
     year: 2017
     url: "https://github.com/anigmetov/hera"
-    notes: "The bottleneck distance follows this paper; its code is ot-wasm's ot-core, copied verbatim into rust/ot-diagram. Hera's BSD-3-Clause components were vendored until 2026-10-05 (pinned commit afeff7fd1a0e16e371060dbda03bd6cec230ecd0) and are no longer shipped."
+    notes: "The bottleneck distance follows this paper; its code is ot-wasm's ot-core, copied verbatim into rust/ot-diagram."
   - type: software
     title: "LEMON"
     authors:
@@ -53,7 +53,7 @@ references:
         given-names: "Bruno"
     license: "BSD-3-Clause"
     url: "https://github.com/BrunoLevy/geogram.psm.Delaunay"
-    notes: "Vendored from commit 0bcf18b30d828a6840cf573220f88d2fdcf18631 until 2026-10-15: weighted regular (Delaunay) triangulations and robust predicates behind the weighted alpha, Delaunay–Čech and k-fold cover builders. Since then the Rust triangulations of rust/tda-core/src/triangulation follow its conventions (insertion semantics and the 3D symbolic perturbation). The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
+    notes: "The Rust triangulations of rust/tda-core/src/triangulation, behind the weighted alpha, Delaunay–Čech and k-fold cover builders, follow its conventions (insertion semantics and the 3D symbolic perturbation). The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
   - type: conference-paper
     title: "The Gudhi Library: Simplicial Complexes and Persistent Homology"
     authors:
@@ -70,4 +70,4 @@ references:
       name: "Springer"
     year: 2014
     url: "https://gudhi.inria.fr/"
-    notes: "MIT. rust/tda-core/src/geometry/sampling.rs (farthest-point subsampling) is an edited port of GUDHI 3.11.0's choose_n_farthest_points (Copyright (C) 2016 Inria; notice in the file and in THIRD_PARTY_LICENSES.md), and the enclosing-ball value rule of the Čech builders is the rule of its MEB_filtration.h. Otherwise a development-time test oracle (Python 3.12.0, C++ headers 3.11.0): no GUDHI header is compiled into this package since 2026-10-05. Until then its simplex tree, persistent cohomology, bitmap cubical complex and zigzag persistence were, and the weak witness enumeration, dimension-0 union-find and cubical lower-star propagation were transcribed from its headers; the first two are now written from their definitions and the third is deleted."
+    notes: "MIT. rust/tda-core/src/geometry/sampling.rs (farthest-point subsampling) is an edited port of GUDHI 3.11.0's choose_n_farthest_points (Copyright (C) 2016 Inria; notice in the file and in THIRD_PARTY_LICENSES.md), and the enclosing-ball value rule of the Čech builders is the rule of its MEB_filtration.h. Otherwise a test oracle (Python 3.12.0)."

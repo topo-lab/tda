@@ -1,9 +1,6 @@
-//! The Euclidean relaxed weak witness complex, ported from the C++
-//! `archive/cpp:test/native/witness_complex.hpp` (later the native tests'
-//! oracle, `archive/cpp:test/native/witness_complex.hpp` since 2026-10-16;
-//! its recorded outputs are in `tests/fixtures/geometry_witness/`) and the
-//! witness checks of the C++ glue the module once had (now `witness_complex`
-//! in `rust/tda-wasm/src/api/geometry.rs`).
+//! The Euclidean relaxed weak witness complex. Recorded outputs are in
+//! `tests/fixtures/geometry_witness/`; bindings are in
+//! `rust/tda-wasm/src/api/geometry.rs`.
 //!
 //! Definitions (squared distances `d(w, l)`; landmarks `L`, witnesses the
 //! whole cloud): `s` is a-witnessed by `w` when `d(w, l) <= d(w, l') + a` for
@@ -533,11 +530,9 @@ impl Round<'_, '_> {
     }
 }
 
-/// `euclidean_weak_witness_complex_by_dimension` of the C++: landmarks by
-/// farthest-point sampling from index 0, then the enumeration, at
-/// `a = max_alpha_square`, up to `max_simplex_dimension`. Refusals in the
-/// C++ order and with its messages; more than `max_simplices` simplices is
-/// refused while they are found (the C++ had no limit).
+/// Landmarks by farthest-point sampling from index 0, then witness
+/// enumeration at `a = max_alpha_square`, up to `max_simplex_dimension`.
+/// More than `max_simplices` simplices is refused while they are found.
 pub fn witness_complex(
     points: &[f64],
     dim: usize,
@@ -602,13 +597,13 @@ pub fn witness_complex(
     Ok(round.store.take())
 }
 
-/// The witness complex as the module's `witnessComplex` builds it: the C++
-/// glue's checks (in its order, with its messages), then [`witness_complex`]
+/// The witness complex as the module's `witnessComplex` builds it:
+/// argument checks, then [`witness_complex`]
 /// with the explicit complex's limit ([`MAX_SIMPLICES`]), then the explicit
 /// complex in the documented order (records by dimension in the order first
 /// witnessed, [`Monotonicity::Keep`]). The explicit complex's own refusals
 /// (none can occur on the builder's output) carry `invalid input: ` in
-/// front, as they did when the C++ handed its list to the Rust core.
+/// front.
 pub fn witness_complex_checked(
     points: &[f64],
     dimension: i32,
@@ -840,12 +835,11 @@ mod tests {
         );
     }
 
-    /// The lazy rows against the full nearest-landmark table (ported from
-    /// the C++ `nearest_landmark_rows_are_prefixes_of_the_full_table`):
+    /// The lazy rows against the full nearest-landmark table:
     /// read out of order and past the end, every entry has the table's id and
-    /// distance bits. The clouds are the C++ test's kinds (uniform in
+    /// distance bits. The clouds include uniform samples in
     /// dimensions 1, 2, 3 and 5, grids, doubled points, all points equal, tiny
-    /// and huge scales), drawn here from xorshift, plus one with more than
+    /// and huge scales, drawn here from xorshift, plus one with more than
     /// `TREE_THRESHOLD` landmarks so the kd-tree path is read too.
     #[test]
     fn rows_are_prefixes_of_the_full_table() {

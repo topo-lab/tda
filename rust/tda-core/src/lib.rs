@@ -22,13 +22,11 @@
 //!   Kerber; Bauer), dimension 0 by the elder rule.
 //! * [`alpha`]: the weighted alpha complex (3D) and the Delaunay–Čech
 //!   complex (dimension 1 to 3) from points to persistence, on the regular
-//!   triangulations, ported operation for operation from the C++ they
-//!   replaced.
+//!   triangulations.
 //! * [`geometry`]: the point-cloud geometry of the Čech and witness
 //!   complexes: smallest enclosing balls in any dimension, the power sphere,
 //!   the nerve of a pairwise graph, the full Čech complex, a kd-tree,
-//!   farthest-point sampling and the relaxed weak witness complex, ported
-//!   operation for operation from the C++ they replaced.
+//!   farthest-point sampling and the relaxed weak witness complex.
 //! * [`triangulation`]: regular (weighted Delaunay) triangulations with
 //!   exact predicates and a consistent symbolic perturbation, under the
 //!   weighted alpha, Delaunay–Čech and k-fold cover builders.

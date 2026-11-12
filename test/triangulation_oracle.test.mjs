@@ -1,28 +1,26 @@
 /**
  * Every public function whose result depends on the regular triangulation,
- * end to end through the built wasm, against a recording of the engine
- * before the Rust triangulation replaced Geogram's (2026-10-15).
+ * end to end through the built wasm, against recorded fixtures.
  *
- * Oracle: test/fixtures/triangulation/oracle.json, written by record.mjs from
- * a build of main at c1dc2de7; inputs from inputs.mjs (158 cases:
+ * Oracle: test/fixtures/triangulation/oracle.json, written by record.mjs;
+ * inputs from inputs.mjs (158 cases:
  * alphaComplex/alphaPersistence on rank-3, rank-2 and rank-1 input,
  * delaunayCechComplex/cechPersistence in dimension 1 to 3,
  * kFoldCoverComplex/kFoldCoverPersistence). For every case it holds the
  * sha256 of the complex (every simplex, its position, every value bit) and of
  * the diagram over Z/2, or the error text.
  *
- * FAILURE LIST, written before the code:
+ * Checks:
  *  T1  a triangulation that differs from Geogram's on input where Geogram's
  *      was a function of its input (general position, cospherical lattices,
  *      weighted and hidden sites, merged repeats, k-fold level sites) ... digests
  *  T2  a result that moves between calls (the six calls of a case) ...... repeats
  *  T3  an error where there was a result, or another error text ........ errors
  *  T4  a re-recorded case whose complex changed and whose diagram must not
- *      have (the 2D tie rule, 2026-10-15): another diagram ......... digests
+ *      have (the 2D tie rule): another diagram ......... digests
  *
- * Where the recording was itself unstable (Geogram chose among valid
- * triangulations with a randomized order: repeated positions on the alpha
- * path, cocircular planar input), the result must now be stable (T2).
+ * Where the recording is unstable (repeated positions on the alpha path,
+ * cocircular planar input), the result must still be stable (T2).
  * Entries that were recorded again carry the reason (`rerecorded`) and the
  * old entry (`before`); the list is printed at the end of the run.
  */

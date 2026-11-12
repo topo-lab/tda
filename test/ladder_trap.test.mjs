@@ -5,7 +5,7 @@
  * what the caller is told, nothing run in the trapped instance (no free(),
  * no finalizer), and the next load() instantiate afresh.
  *
- * FAILURE LIST, written before the fix (report 19, open risk 8):
+ * Checks:
  *  R1 a trap inside an engine call reaches the caller as a bare
  *     RuntimeError and the engine stays loaded, so later calls run in the
  *     damaged instance

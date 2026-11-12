@@ -51,13 +51,9 @@ test('packed package imports by name and runs its bundled WASM', () => {
     ]) {
       assert.ok(packagedPaths.has(required), `${required} must be present in npm pack output`);
     }
-    // The 0.2 file names and the Emscripten glue (until 2026-10-16) are gone.
+    // Legacy glue file names are absent from the package.
     for (const gone of ['dist/persistent_cohomology.js', 'dist/persistent_cohomology.wasm', 'dist/flat_abi.js', 'dist/tda.mjs', 'src/persistent_cohomology.cpp']) {
       assert.ok(!packagedPaths.has(gone), `${gone} must not be in the package`);
-    }
-    // The development record before the first public release stays in the repository.
-    for (const internal of ['docs/DEVELOPMENT_HISTORY.md']) {
-      assert.ok(!packagedPaths.has(internal), `${internal} must not be in the package`);
     }
 
     execFileSync('tar', ['-xzf', join(scratch, filename), '-C', scratch]);
@@ -200,11 +196,9 @@ test('packed package imports by name and runs its bundled WASM', () => {
     }
 
     const buildInfo = JSON.parse(readFileSync(join(installed, 'dist/build_info.json'), 'utf8'));
-    // No GUDHI library in the package since 2026-10-05 (rust/tda-core/src/geometry/sampling.rs
-    // is an edited port of one GUDHI function, not a library use): not in
-    // the build record, not in the module (no GUDHI or Boost name or header
-    // path in the binary), and no shipped source includes a GUDHI or Boost
-    // header.
+    // rust/tda-core/src/geometry/sampling.rs is an edited port of one GUDHI
+    // function. The build record, binary and shipped source are checked for
+    // GUDHI or Boost names and header paths.
     assert.strictEqual('gudhi_version' in buildInfo, false);
     assert.strictEqual('gudhi_include_dir' in buildInfo, false);
     assert.match(buildInfo.sources, /no GUDHI, Boost, Eigen or CGAL/);

@@ -1,18 +1,14 @@
 /**
- * ellipsoidCechComplex and ellipsoidCechPersistence against the oracle
- * recorded from the C++ builders (archive/cpp:test/native/ellipsoid_cech.hpp
- * over archive/cpp:test/native/ellipsoid_complex.hpp) through the public API
- * BEFORE their Rust port: test/fixtures/ellipsoid_rust/cech.txt, written by
- * record.mjs there. Each case is replayed from the points and options stored
+ * ellipsoidCechComplex and ellipsoidCechPersistence against
+ * test/fixtures/ellipsoid_rust/cech.txt, recorded by record.mjs there. Each case is replayed from the points and options stored
  * in the file and compared line by line: every field of the result in its
  * order, every number by its bits, and each refusal by class and message. The
  * builder is the Rips-type fit and pair solver (bit for bit, see
  * ellipsoid_oracle.test.mjs) and, for each clique candidate, the projected
- * Newton / Frank-Wolfe dual solve with its branch decisions; a port that
- * keeps the operation order keeps the bits, so nothing is compared up to a
- * tolerance.
+ * Newton / Frank-Wolfe dual solve with its branch decisions; nothing is
+ * compared up to a tolerance.
  *
- * FAILURE LIST, written before the port (the case groups of record.mjs):
+ * Checks (the case groups of record.mjs):
  *  C1  the 1-skeleton: the Rips-type edges verbatim, halved to radii
  *  C2  clique candidates: common neighbours above the last vertex, in order
  *  C3  witness inheritance from the parent (not for edges), 0.5 * value

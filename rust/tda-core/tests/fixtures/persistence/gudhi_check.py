@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks cases.txt against GUDHI, an independent oracle (development time only).
+"""Checks cases.txt against GUDHI, an independent oracle.
 
     python3 rust/tda-core/tests/fixtures/persistence/gudhi_check.py [cases.txt]
 
@@ -16,10 +16,9 @@ keeps death - birth > 0), as the reducer does.
 GUDHI's fields stop at 46337 (Field_Zp's limit), so the diagrams over larger
 primes (2147483647) are checked against the standard column reduction over
 Z/p written out below instead (exact integers, the cells in the documented
-order, facet j with the sign (-1)^j), independently of the C++ and the Rust.
+order, facet j with the sign (-1)^j), independently of the builder.
 
-GUDHI is not a dependency of anything in this repository: install it
-(pip install gudhi) outside the checkout to run this. Exits non-zero when a
+Install GUDHI (pip install gudhi) outside the checkout to run this. Exits non-zero when a
 diagram differs.
 """
 

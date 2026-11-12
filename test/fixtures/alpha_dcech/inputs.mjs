@@ -2,8 +2,7 @@
 // the weighted alpha builder (alphaComplex, alphaPersistence; the module's
 // weightedAlphaComplexFlat and weightedAlphaPipeline) and the Delaunay–Čech
 // builder (delaunayCechComplex, cechPersistence in dimension 1 to 3; the
-// module's delaunayCechComplexFlat and cechPipeline), recorded before they
-// moved from C++ to Rust.
+// module's delaunayCechComplexFlat and cechPipeline).
 //
 // Seeded and platform-independent: integers on BigInt, and + - * / and
 // Math.sqrt on doubles only (no Math.sin or Math.cos, whose last bits are
@@ -174,10 +173,7 @@ export function cases() {
   alpha('alpha uniform 100 offset 1e7', uniform(100, 3, 1801, 1, 1e7), {}, 'far from the origin');
   alpha('alpha uniform 25 weights 1e100', uniform(25, 3, 1802), { weights: weightsOf(25, 1803, 1e100) }, 'huge weights');
   // One heavy site among weight-0 sites on the cube's corners or the 4^3
-  // lattice, W from 2^64 to 2^1022 (the inputs that exposed the overflow of
-  // the triangulation's exact lifted test, fixed by its height cap of
-  // 2026-10-16): the simplices are those of W = 2^64; the values overflow
-  // from about W = 2^512 and turn NaN near 2^1020.
+  // lattice, W from 2^64 to 2^1022: the simplices are those of W = 2^64.
   for (const [ci, [light, heavy]] of heavyCases().entries()) {
     for (const scale of [1, 3.9]) {
       for (const k of [32, 300, 496, 498, 505, 511]) {
@@ -187,9 +183,8 @@ export function cases() {
       }
     }
   }
-  // A few points far from the origin (added 2026-10-16 with the rank fix;
-  // test/alpha_rank_far.test.mjs checks them against exact arithmetic): the
-  // rounded centroid made their rank too high, and the builders refused.
+  // A few points far from the origin. test/alpha_rank_far.test.mjs checks
+  // them against exact arithmetic.
   alpha('alpha far 3 points 6.6e7', [66000000.277390614, 66000000.53008141, 66000000.64737222, 66000000.35919209, 66000000.8515759, 66000000.861265495, 66000000.29374336, 66000000.61232948, 66000000.5340304], {}, 'far from the origin, rank 2');
   alpha('alpha far 2 points 1e8', uniform(2, 3, 2600, 1, 1e8), {}, 'far from the origin, rank 1');
   alpha('alpha far collinear 1.5e8', [0, 3, 1, 2].flatMap((k) => [1.5e8 + 0.25 * k, 3e8 + 0.5 * k, 4.5e8 + 0.75 * k]), {}, 'far from the origin, exactly collinear');

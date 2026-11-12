@@ -69,5 +69,4 @@ was `archive/cpp:test/native/twist_persistence.hpp`, outside the module; since
 reducer does) for the fields up to 46337, GUDHI's own limit, and with an
 exact column reduction over Z/p written in the script for 2147483647. All
 180 agree (GUDHI 3.12.0); that reduction agrees with GUDHI on every case
-over Z/2, Z/3 and Z/46337 as well. GUDHI is a development-time oracle:
-installed outside the checkout, never a dependency.
+over Z/2, Z/3 and Z/46337 as well. GUDHI is a development-time oracle, installed outside the checkout.

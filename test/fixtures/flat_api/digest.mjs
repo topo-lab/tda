@@ -73,8 +73,7 @@ export function setDigest(flat) {
 }
 
 /**
- * The simplex-tree order the builders on GUDHI's simplex tree emitted until
- * 2026-10-05 (value, -0 equal to +0, then reverse lexicographic order of the
+ * The simplex-tree order (value, -0 equal to +0, then reverse lexicographic order of the
  * decreasing vertex lists, a proper prefix first), as flat CSR arrays with
  * decreasing vertex lists: a complex in any order re-sorted into it compares
  * byte for byte with a recording made in it.

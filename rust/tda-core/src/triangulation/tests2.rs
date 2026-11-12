@@ -214,9 +214,7 @@ fn weighted_lattice_subsets_are_regular_and_independent_of_insertion_order() {
 #[test]
 fn geogram_rule_makes_the_output_depend_on_the_insertion_order() {
     // The same triangulation code with Geogram's 2D tie rule: on cocircular
-    // grids the output follows the insertion order (research report 01,
-    // §1.3.2, measured 30 distinct triangulations of a 9x9 grid in 30
-    // Geogram calls). With the consistent rule it does not (test above).
+    // grids the output follows the insertion order. With the consistent rule it does not (test above).
     let mut rng = Rng(7);
     let mut distinct_total = 0;
     for k in [9, 12] {
@@ -388,8 +386,7 @@ fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
     // The 2D counterpart of the 3D test of that name (see there for why
     // W = 2^64 and W = 2^1022 must give one triangulation): a heavy site
     // among weight-0 lattice sites, whose ties bring height differences of
-    // about W to the exact side3h. With the scaling of 2026-10-15 (t up to
-    // 2^501) the split overflowed and these inputs gave other triangulations.
+    // about W to the exact side3h.
     let square = [[-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]];
     let (g3, g4) = (grid(3), grid(4));
     let cases: [(&[[f64; 2]], [f64; 2]); 4] = [
@@ -430,7 +427,7 @@ fn canonical2(t: RegularTriangulation2) -> (BTreeSet<[u32; 3]>, Vec<bool>) {
 #[test]
 fn heavy_weights_on_fine_lattices_are_exact_or_refused_2d() {
     // The 2D counterpart of the 3D test of that name: a 5^2 lattice of
-    // spacing 2^-m with one site of weight 2^1022. Since 2026-10-17 the
+    // spacing 2^-m with one site of weight 2^1022. The
     // lifted test's products that underflow run in integers, so the only
     // bound is the orientations' (the two axes' lowest set bits, about
     // 2^(-m - 18) each after the scaling, multiply to 2^-1074 at m = 519).

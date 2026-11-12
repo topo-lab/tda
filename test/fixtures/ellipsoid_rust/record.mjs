@@ -1,16 +1,14 @@
 // Records the oracles of the ellipsoid builders for test/ellipsoid_oracle.test.mjs
-// and the Rust port's rust/tda-core/tests/ellipsoid_fixtures.rs:
+// and rust/tda-core/tests/ellipsoid_fixtures.rs:
 //
 //   node test/fixtures/ellipsoid_rust/record.mjs <path/to/dist> rips "<what was built>"
 //   node test/fixtures/ellipsoid_rust/record.mjs <path/to/dist> cech "<what was built>"
 //
 // `rips` writes rips.txt (ellipsoids, ellipsoidRipsComplex,
 // ellipsoidRipsPersistence), `cech` writes cech.txt (ellipsoidCechComplex,
-// ellipsoidCechPersistence). Record from a build of the C++ builders
-// (archive/cpp:test/native/ellipsoid_complex.hpp and
-// archive/cpp:test/native/ellipsoid_cech.hpp), never from the build under
-// test. Format: ../geometric_rust/common.mjs. `args` is what the C++ entry
-// point received: neighbors, the ratio (0 for 'pca'), then for the complexes
+// ellipsoidCechPersistence). Record from the reference build, never from
+// the build under test. Format: ../geometric_rust/common.mjs. `args` is
+// what the entry point received: neighbors, the ratio (0 for 'pca'), then for the complexes
 // maxSimplexDim and the cutoff (maxEdgeLength or maxRadius, 0 for none); `-`
 // for a call the TypeScript checks refuse.
 //

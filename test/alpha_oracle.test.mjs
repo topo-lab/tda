@@ -1,27 +1,19 @@
 /**
  * Weighted alpha, end to end through the built wasm and the public API,
- * against an oracle recorded from the engine BEFORE the bulk builder
- * (archive/cpp:test/native/alpha_complex.hpp) and the direct reducer
- * (archive/cpp:test/native/twist_persistence.hpp) replaced the per-simplex
- * builder, the GUDHI simplex tree and GUDHI's annotation-matrix cohomology on
- * the alpha paths. Since 2026-10-11 the reducer is its Rust port,
- * rust/tda-core/src/persistence, reading the builder's arrays in place.
+ * against recorded fixtures. The reducer in rust/tda-core/src/persistence
+ * reads the builder's arrays in place.
  *
- * Oracle: test/fixtures/alpha_oracle/oracle.json, written by record.mjs from
- * a build of feat/flat-abi at 6d655514; inputs from inputs.mjs (seeded,
- * platform-independent). For every case it holds the sha256 of the full
+ * Oracle: test/fixtures/alpha_oracle/oracle.json, written by record.mjs;
+ * inputs from inputs.mjs (seeded, platform-independent). For every case it holds the sha256 of the full
  * simplex stream (every simplex, its position, its vertex order, every value
  * bit) and of the diagram (every pair, its position, every bit) per field.
  * Each run writes a report of what it compared (path printed at the end).
  *
- * FAILURE LIST, written before the code. "how" says what catches it: oracle
+ * Checks and their coverage: oracle
  * = this file's recorded digests (alphaComplex, materialize(),
  * alphaPersistence with and without the complex, the raw exports) native  =
  * rust/tda-core/tests/alpha_native_cpp.rs and alpha_native_gudhi.rs (fixtures
- * recorded from the C++ builder, the frozen copy of the old one, and GUDHI;
- * the C++ tests archive/cpp:test/native/test_alpha_fast.cpp and
- * archive/cpp:test/native/test_alpha_persistence.cpp are on the branch
- * archive/cpp since 2026-10-16) live    = this file, alphaPersistence against
+ * recorded from reference builds and GUDHI) live    = this file, alphaPersistence against
  * persistence() of alphaComplex() on the same input in the same build
  *
  * Builder F1  a face missing, duplicated or invented (enumeration, dedupe,
@@ -41,44 +33,32 @@
  * coincident (max weight, first index on a tie, value -w), collinear (1D
  * regular triangulation), coplanar (2D) .. oracle, native F8  hidden
  * (redundant) weighted points and non-Gabriel vertices .... oracle, native F9
- * weights: zero and positive accepted, negative refused (by the wrapper since
- * 0.3; the engine keeps the recorded message) ...... oracle, native F10 1 to
+ * weights: zero and positive accepted, negative refused (the engine keeps
+ * the recorded message) ...... oracle, native F10 1 to
  * 6 points .............................................. oracle, native F11
- * exact duplicate points: Geogram picked the surviving site with a randomized
- * insertion order, so the recorded output moved between calls (simplices,
- * values and diagram); the new builder must give the same output for the same
- * triangulation ............ native (shared triangulation); here counts,
- * invariants and live pairs only. Since 2026-10-15 the 3D triangulation keeps
+ * exact duplicate points: the recorded output is unstable; counts,
+ * invariants and live pairs are checked here. The 3D triangulation keeps
  * the heaviest copy, the smallest index on a tie
  * (test/repeated_positions.test.mjs) F12 cospherical lattices (cubic, FCC,
  * BCC, 2D grid): mass value ties .. oracle, native F13 order among equal
  * values: the documented order (value, then dimension, then lexicographic on
- * the increasing vertex lists), -0 equal to +0 (was GUDHI's simplex-tree
- * order; see below) ......... oracle, native F14 size: 10,000 points here,
+ * the increasing vertex lists), -0 equal to +0 (see below) ......... oracle, native F14 size: 10,000 points here,
  * 100,000 in the benchmark; memory ...... oracle, benchmark F15
  * NaN/Infinity/missing input refused at the boundary, with a RangeError
  * naming the parameter ................................ this file F16
  * non-finite VALUES from finite input: +Infinity orders like any value; NaN
- * has no order (the old path ran it through std::stable_sort with a
- * comparator that is then not a strict weak order: undefined behaviour) and
- * was refused on every path; since 2026-10-17 the power sphere computes
- * every value (report 33), so no value is NaN and those inputs are
- * computed ......................... oracle (inf), this file (NaN) F17 builder errors
- * (Geogram returning no tetrahedra) keep the engine's text on every path
- * ........................................... oracle, native (unreachable
- * since the Rust triangulation of 2026-10-15, whose exact predicates do not
- * overflow on that input: its one recorded case,
- * extreme_scale_triangulation_fails, is re-recorded with the reason) Emission
- * (rust/tda-wasm/src/api/alpha.rs; the C++ glue before 2026-10-16) F18
+ * has no order. The power sphere computes every value, so no value is
+ * NaN and those inputs are computed ........ oracle (inf), this file (NaN) F17 builder errors
+ * (an empty triangulation) keep the engine's text on every path
+ * ........................................... oracle, native
+ * Emission (rust/tda-wasm/src/api/alpha.rs) F18
  * alphaComplex: the recorded set in the documented order, the recorded
  * vertices/dimension/counts ............................. oracle F19
  * materialize() lists the same simplices; the weights as a number[] or a
  * Float64Array, or omitted when all zero, give the same arrays . oracle F20
  * alphaPersistence with and without `complex: true`; the complex it returns
- * is alphaComplex's ...................................... oracle F21 (the
- * complex handles: removed with the 0.3 API, nothing to check) Reducer
- * (archive/cpp:test/native/twist_persistence.hpp; since 2026-10-11 its Rust
- * port, rust/tda-core/src/persistence) F22 Z/2 pairs: same values, same order
+ * is alphaComplex's ...................................... oracle
+ * Reducer (rust/tda-core/src/persistence) F22 Z/2 pairs: same values, same order
  * as GUDHI's cohomology, zero- length pairs dropped by GUDHI's rule (death -
  * birth > 0) ...... oracle, native, live F23 Z/3, Z/5, Z/11 and Z/46337 the
  * same; torsion (RP^2) ........... oracle, native, live F24 essential classes
@@ -88,7 +68,7 @@
  * top-dimensional classes (persistence_dim_max semantics) ........ oracle,
  * native F26 vertex-only complexes and single vertices .....................
  * oracle, native F27 invalid fields: refused by the wrapper (any prime up to
- * 2^31 - 1 accepted since 0.3, so 46349 is accepted now) and by the raw
+ * 2^31 - 1 accepted, so 46349 is accepted) and by the raw
  * exports with the reducer's message ............................. this file,
  * native F28 monotonicity: the fused path lowered faces valued above a coface
  * before reducing; alpha values are monotone by construction (ascending
@@ -96,7 +76,7 @@
  * ................................................... native F29 peak wasm
  * memory must not grow ................................ benchmark
  *
- * API 0.3: `alphaComplex({ coords, d: 3 }, { weights, maxSquaredRadius })`
+ * API: `alphaComplex({ coords, d: 3 }, { weights, maxSquaredRadius })`
  * lists the simplices in the documented order (value, then dimension, then
  * lexicographic on the increasing vertex lists) instead of the simplex-tree
  * order the oracle was recorded in. The recorded stream digests are kept and
@@ -111,10 +91,9 @@
  * The diagrams: alphaPersistence returns one `[birth, death, …]` array per
  * dimension, 0 to 3; concatenated as `[dimension, birth, death] * m` they are
  * compared with the recorded digests. A recorded diagram whose dimension-0
- * classes moved (the elder rule, 2026-10-05: finite pairs by death edge, then
- * the essential classes by birth vertex, instead of GUDHI's union-find order)
- * is compared as a MULTISET (`multiset`, added by add_multisets.mjs from the
- * integration build at f99fed34, whose ordered digests are the recording),
+ * classes use the elder rule (finite pairs by death edge, then essential
+ * classes by birth vertex) is compared as a MULTISET (`multiset`, added by add_multisets.mjs from the
+ * reference build whose ordered digests match the recording),
  * and its pairs must be in the documented pair order; every other diagram
  * matches its ordered digest. The live check compares alphaPersistence with
  * persistence() of alphaComplex() in order, bit for bit: both reduce the
@@ -475,8 +454,7 @@ describe('weighted alpha against the recorded oracle', () => {
     const fields = [...new Set([...Object.keys(oracle.fieldErrors).map(Number), 2147483659, MAX_COEFF])];
     for (const f of fields) {
       if (isPrime(f) && f <= MAX_COEFF) {
-        // 46349 was refused before 0.3 (the limit was 46337); any prime up to
-        // 2^31 - 1 is a field now, and this complex has no torsion.
+        // Any prime up to 2^31 - 1 is a field, and this complex has no torsion.
         const D = alphaPersistence(cloud, { weights: weightsOf(valid), coeff: f });
         assert.equal(multisetDigest(triplets(D)), multisetDigest(triplets(reference)), `Z/${f}`);
         assert.equal(pairsDigest(triplets(persistence(complex, { coeff: f }))), pairsDigest(triplets(D)), `two-call Z/${f}`);
@@ -494,17 +472,14 @@ describe('weighted alpha against the recorded oracle', () => {
       }
     }
     // a fraction is truncated at the raw boundary (ToInt32 in the wasm-bindgen
-    // module, as Embind's int did; recorded: no refusal)
+    // module; recorded: no refusal)
     assert.equal(oracle.fieldErrors['2.5'].rawPipeline, null);
     assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2.5, false)), null);
     assert.deepEqual(Object.keys(oracle.fieldErrors).map(Number).filter((f) => INVALID_FIELDS.includes(f)).sort(), [...INVALID_FIELDS].sort());
   });
 
   test('F16: the inputs whose values were NaN are computed (since 2026-10-17)', () => {
-    // Until 2026-10-17 huge weights made the power sphere's arithmetic
-    // overflow to NaN and every path refused the complex ("N filtration
-    // value(s) are NaN"). The power sphere now falls back to exact
-    // arithmetic: no value is NaN,
+    // The power sphere falls back to exact arithmetic: no value is NaN,
     // a squared radius beyond the double range is +-Infinity (the nearest
     // double), and the complex is returned.
     for (const c of nanValueCases()) {

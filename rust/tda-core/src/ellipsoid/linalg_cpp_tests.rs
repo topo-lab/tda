@@ -1,13 +1,10 @@
-//! The eigensolver checks of `archive/cpp:test/native/test_ellipsoid.cpp` (the C++
-//! oracle's suite, on branch `archive/cpp` since 2026-10-16), ported to the
-//! Rust port of `eigen_symmetric` and `cholesky` (crate-private, hence a unit
-//! test), with the C++ inputs, predicates and tolerances. The C++ ran them on
-//! its own solver; the Rust gives the same bits on every recorded fit
-//! (`tests/ellipsoid_fixtures.rs`), and here meets the same properties.
+//! Eigensolver checks of `eigen_symmetric` and `cholesky` (crate-private,
+//! hence a unit test). Recorded fits are checked in
+//! `tests/ellipsoid_fixtures.rs`; these tests check solver properties.
 
 use super::{cholesky, eigen_symmetric};
 
-/// The C++ test's generator, verbatim.
+/// Test input generator.
 struct Rng(u64);
 
 impl Rng {

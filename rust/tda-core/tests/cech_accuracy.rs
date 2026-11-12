@@ -1,5 +1,4 @@
-//! The accuracy contract of the Čech family's filtration values
-//!, against the exact reference of
+//! The accuracy contract of the Čech family's filtration values, against the exact reference of
 //! `tests/exact_ball/`: every value of the full Čech complex
 //! (`geometry::cech`, dimensions 1 to 4) and of the Delaunay–Čech complex
 //! (`alpha::delaunay_cech`, dimensions 1 to 3) is the radius of the smallest
@@ -9,7 +8,7 @@
 //! cutoff; and the persistence pairs of the builders' order are those of the
 //! exact values' order, simplex for simplex.
 //!
-//! `survey` (ignored) prints the measurement of report 35 on the corpus
+//! `survey` (ignored) prints accuracy measurements on the corpus
 //! (`CA_SURVEY=all` for the large clouds too).
 
 #![allow(clippy::needless_range_loop)]

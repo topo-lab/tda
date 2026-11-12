@@ -28,7 +28,7 @@ built from this repository.
 
 Inputs above the documented limits are refused with an error (for example a
 Rips complex above 2^25 simplices, refused as `input too large`; see
-WASM_HONESTY.md); an input that exhausts memory or time below those limits is
+the README, "Input size limits"); an input that exhausts memory or time below those limits is
 a bug, and a public issue is fine for it. The exact Wasserstein distance
 (`diagramWasserstein`) builds a dense (n + 1) × (m + 1) transport problem of
 n and m finite points; above 16,777,216 entries it is refused with a

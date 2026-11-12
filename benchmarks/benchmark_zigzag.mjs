@@ -3,11 +3,7 @@
  *
  * Times the zigzag engine (the FastZigzag conversion reduced by cohomology,
  * rust/tda-core/src/zigzag.rs; zigzagPersistence with a value on every operation
- * and without values) on generated filtrations. Until 2026-10-05 this
- * script timed two backends side by side, GUDHI's and the opt-in `*Fast`
- * conversion (results in benchmarks/benchmark_results_zigzag.json); the
- * comparison of the build before and after GUDHI left the module is
- * benchmarks/no_gudhi/ (docs/ZIGZAG_BACKEND.md §6). Filtrations are
+ * and without values) on generated filtrations. Filtrations are
  * generated from the committed point clouds and from seeded noisy circles, at
  * sizes from 2k to 600k operations. The generators are in
  * test/fixtures/zigzag_filtrations.mjs and are shared with
@@ -35,7 +31,6 @@
  *
  * Usage: node --expose-gc benchmarks/benchmark_zigzag.mjs [--json out.json] [--quick]
  * --quick runs the first case only (a check that the script runs).
- * Read the numbers in docs/ZIGZAG_BACKEND.md.
  */
 
 import * as tda from '@topolab/tda';

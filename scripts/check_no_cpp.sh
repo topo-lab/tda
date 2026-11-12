@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Fails when the repository tracks a C or C++ source or header. Main is Rust
-# (plus TypeScript and WGSL) since 2026-10-16; the C++ oracles, the native
-# test suite, archive/cpp:rust/tda-core-c and the C++ benchmark harnesses are on the
-# branch archive/cpp (tag archive/cpp-2026-10-16), and main keeps the
-# fixtures recorded from them.
+# Fails when the repository tracks a C or C++ source or header.
 #
 #   scripts/check_no_cpp.sh [repository directory]   # default: this one
 set -euo pipefail

@@ -1,8 +1,6 @@
-//! Dense linear algebra on row-major `dim x dim` blocks (`dim <= 3`), in the
-//! operation order of `archive/cpp:test/native/ellipsoid_complex.hpp`
-//! (`detail_ellipsoid`; `archive/cpp:test/native/ellipsoid_complex.hpp`), so
-//! that every result is the C++'s to the bit. Hand-written on purpose: a
-//! linear-algebra crate would change the order of the sums.
+//! Dense linear algebra on row-major `dim x dim` blocks (`dim <= 3`).
+//! Hand-written on purpose: a linear-algebra crate would change the order
+//! of the sums.
 //!
 //! Each kernel is written once, inlined into a `match` on the dimension
 //! ([`by_dim`]), so that the dimensions 2 and 3 get copies with the loop
@@ -141,7 +139,7 @@ fn sort_and_flip(dim: usize, values: &mut [f64], vectors: &mut [f64]) {
 }
 
 /// Closed-form symmetric 2x2 eigensolve; `vectors` receives the rows. The
-/// `hypot` is the `libm` crate's, a port of the musl code the C++ linked.
+/// `hypot` is the `libm` crate's port of musl.
 fn eigen_symmetric_2x2(m: &[f64], values: &mut [f64], vectors: &mut [f64]) {
     let (a, b, c) = (m[0], 0.5 * (m[1] + m[2]), m[3]);
     let mid = 0.5 * (a + c);

@@ -11,16 +11,15 @@ publish = false
 
 [dependencies]
 memory-phase = { path = "../memory-phase" }
-# exp, pow and hypot with the bits of Emscripten's musl on every target.
+# exp, pow and hypot with musl's bits on every target.
 musl-math = { path = "../musl-math" }
-# hypot, sin and cos of the ellipsoid and wing builders: a port of musl's, the
-# code the Emscripten build of the C++ linked, so native and wasm builds give
-# the same bits. MIT OR Apache-2.0, no_std.
+# hypot, sin and cos of the ellipsoid and wing builders: a port of musl's,
+# with the same bits natively and in wasm. MIT OR Apache-2.0, no_std.
 libm = "=0.2.16"
 
 [dev-dependencies]
 # Exact rational arithmetic for the tests' exact references only
-# (tests/exact_reference/): never linked into the package. MIT OR Apache-2.0.
+# (tests/exact_reference/). MIT OR Apache-2.0.
 num-bigint = "0.5"
 num-integer = "0.1"
 num-traits = "0.2"

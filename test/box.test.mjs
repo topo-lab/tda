@@ -1,17 +1,14 @@
 /**
  * Box filtration (2D/3D) — a genuine nerve, by the Helly property of boxes.
  *
- * Written from Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859; the
- * paper's own repository returned 404 (checked 2026-09-01). This file covers
+ * Follows Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859. Covers
  * the TypeScript functions, the WASM export and the two properties a user has
  * to be able to rely on: the complex really is the nerve, and every
  * filtration value sits exactly on the multiples of π (`stepSize`). The
  * growth solver's oracles (arrangement-vertex enumeration, an independent
  * all-subset nerve simulator) are
  * rust/tda-core/tests/box_oracles_from_native.rs and
- * rust/tda-core/src/boxes/native_oracles.rs (ported from the C++
- * archive/cpp:test/native/test_box.cpp, on the branch archive/cpp since
- * 2026-10-16).
+ * rust/tda-core/src/boxes/native_oracles.rs.
  *
  * Naming: the paper's growth parameter α is the `growth` option (and the
  * result's `growth`); π is `stepSize`.

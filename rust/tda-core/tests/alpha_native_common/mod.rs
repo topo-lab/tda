@@ -1,23 +1,12 @@
 //! Shared by `alpha_native_cpp.rs`, `alpha_native_gudhi.rs` and
-//! `spheres_native.rs`: the generators of the native C++ tests they replace
-//! (`archive/cpp:test/native/test_alpha*.cpp`,
-//! `archive/cpp:test/native/test_power_sphere_fast.cpp`, as recorded by
-//! `archive/cpp:test/native/record_alpha_family.cpp` and
-//! `archive/cpp:test/native/record_alpha_gudhi.cpp`), the recorders' digest,
-//! and the fixture reader.
+//! `spheres_native.rs`: the input generators, digest and fixture reader.
 //!
-//! The native tests drew from `std::mt19937_64` through
+//! The fixture inputs use `std::mt19937_64` through
 //! `std::uniform_real_distribution<double>(0, 1)`; with libc++ (the
 //! recorders' standard library) that is one 64-bit draw divided by 2^64
-//! (`generate_canonical<double, 53>` with one word), ported here. Every
+//! (`generate_canonical<double, 53>` with one word). Every
 //! recorded input carries its digest, so a generator that drifts fails as
 //! such.
-//!
-//! The C and C++ named here (`archive/cpp:test/native/…`,
-//! `archive/cpp:benchmarks/…/*.cpp`, `archive/cpp:rust/tda-core-c`) left main
-//! on 2026-10-16 and are on the branch `archive/cpp` (tag
-//! `archive/cpp-2026-10-16`); main keeps the fixtures recorded from them,
-//! which this file checks.
 
 #![allow(dead_code)]
 
@@ -96,9 +85,7 @@ impl Mt64 {
     }
 }
 
-/// The xorshift of archive/cpp:test/native/test_alpha.cpp,
-/// archive/cpp:test/native/test_spheres.cpp and
-/// archive/cpp:test/native/test_delaunay.cpp: a value in [-1, 1].
+/// Xorshift generator: a value in [-1, 1].
 pub struct Xorshift(pub u64);
 
 impl Xorshift {
@@ -112,7 +99,7 @@ impl Xorshift {
     }
 }
 
-/// The splitmix generator of archive/cpp:benchmarks/alpha_dcech/bench.cpp.
+/// SplitMix generator.
 pub struct SplitMix(pub u64);
 
 impl SplitMix {
@@ -206,7 +193,7 @@ pub fn rows(text: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
-// ---- the inputs of archive/cpp:test/native/test_alpha_fast.cpp (archive/cpp:test/native/record_alpha_family.cpp) -----------
+// ---- the inputs ----
 
 pub fn cube(n: usize, seed: u64, wmax: f64, scale: f64, offset: f64) -> Vec<f64> {
     let mut rng = Mt64::new(seed);
@@ -255,8 +242,7 @@ pub fn lattice(k: i32, kind: i32) -> Vec<f64> {
     c
 }
 
-/// How the native test treated an input (see
-/// archive/cpp:test/native/test_alpha_fast.cpp).
+/// How an input is treated.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
     Reproducible,
@@ -270,9 +256,7 @@ pub struct Input {
     pub kind: Kind,
 }
 
-/// archive/cpp:test/native/test_alpha_fast.cpp's `inputs()`; `sphere` is the
-/// cloud of archive/cpp:test/native/sphere_fixture.hpp (recorded in the
-/// fixture).
+/// Input clouds; `sphere` is recorded in the fixture.
 pub fn fast_inputs(sphere: &[f64]) -> Vec<Input> {
     let r = Kind::Reproducible;
     let mut v: Vec<Input> = Vec::new();
@@ -396,7 +380,7 @@ pub fn fast_inputs(sphere: &[f64]) -> Vec<Input> {
     v
 }
 
-/// The xorshift clouds of archive/cpp:test/native/test_alpha.cpp.
+/// Xorshift clouds.
 pub fn xorshift_cloud(seed: u64, n: usize, scale: f64, wscale: f64) -> Vec<f64> {
     let mut rng = Xorshift(seed);
     let mut c = Vec::with_capacity(4 * n);

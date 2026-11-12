@@ -26,8 +26,8 @@ tests compare against.
 | **Persistent homology** | Stable | Rust core + own reducer | `persistence(complex, { coeff })` of any explicit complex given as typed arrays (closed and monotone, checked and put in the documented order by the Rust core; no simplex tree), and each builder's `…Persistence` function, reduced by this package's (co)homology reducer with clearing: GUDHI's diagram, every value bit. Coefficient fields `Z/p` for every prime `p` up to 2^31 − 1 |
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
-| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Since 2026-10-11 the C++ engine's Rust port (`rust/tda-core/src/zigzag.rs`), with the same pairs, order, value bits and JavaScript error texts. The C++ engine and reducer that preceded it were the oracles until 2026-10-16; their recorded outputs stay (`rust/tda-core/tests/fixtures/zigzag/`). Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against the barcodes GUDHI's `Zigzag_persistence` gave before it was removed, and against Dionysus 2 on 24 sequences with true removals and reinsertions. See `docs/ZIGZAG_BACKEND.md` |
-| **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. Delaunay–Čech simplices in the documented order since 0.3 |
+| **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
+| **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of Weng–Zhao 2026 (doi:10.3934/math.2026034). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
@@ -36,7 +36,7 @@ tests compare against.
 | **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud (Reani–Bobrowski, [arXiv:2105.08113](https://arxiv.org/abs/2105.08113), Definition 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda/ladder`). A bounded solver written in this repository: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only, written from the definitions (de Silva–Carlsson 2004, relaxed as in Boissonnat–Guibas–Oudot 2009): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The code of `@topolab/ot`'s ot-core, copied verbatim (`rust/ot-diagram/UPSTREAM.json` records the commit and each file's SHA-256), so both packages give the same values and messages |
-| **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md`, `WASM_HONESTY.md` |
+| **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md` |
 | **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. ot-wasm's ot-core code, copied verbatim as for the bottleneck. No greedy fallback and no limit on transport arcs |
 | **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
 | **Persistence landscapes** | Experimental | Rust core | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point for every level in one pass (selected in one sweep above k = 16). The values of the definition, bit for bit |
@@ -44,7 +44,7 @@ tests compare against.
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method of Obayashi 2018 §5, for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topoLab.cpd.v1` record (Hiraoka–Nakashima–Obayashi–Xu, arXiv:2310.03649). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. See `docs/PREPARED-COMPLEX-INVESTIGATION.md` |
+| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. |
 
 ## Stability
 
@@ -105,8 +105,7 @@ see [Building from source](#building-from-source).
 The minimum browser versions come from the WebAssembly features the module
 uses, not from running those versions. Every test ran on one Apple M2 Ultra:
 [`docs/NUMERICAL_CONTRACTS.md`](docs/NUMERICAL_CONTRACTS.md#platforms-the-contracts-were-tested-on)
-lists what was and was not tested. The module no longer needs WebAssembly
-exceptions. Rosetta for Linux (Docker Desktop's linux/amd64 containers on
+lists what was and was not tested. Rosetta for Linux (Docker Desktop's linux/amd64 containers on
 Apple silicon) mis-executes two x86-64 patterns V8 emits for f64x2 lane reads;
 the module avoids both (`npm run test:rosetta` checks it in such a
 container). Memory: the module declares a 4 GiB maximum, which a browser or
@@ -647,8 +646,7 @@ rounds to 1, and both complexes value those triangles at 1 (a value is within
 Delaunay–Čech filtration values"). On input in general position the two
 diagrams agree bit for bit below `maxSimplexDim`; on input whose ties are not
 exact in double precision (grids at 0.1 spacing, points on a circle) they
-agree to within a few ulps ([WASM_HONESTY.md](WASM_HONESTY.md), row
-"Delaunay–Čech").
+agree to within a few ulps.
 
 In dimension `maxSimplexDim` itself a truncated full Čech complex has classes
 only the truncation creates (cycles the missing simplices would fill);
@@ -657,12 +655,9 @@ or above the dimension of the points, where the Čech diagram is empty. With
 `complex: true` it returns the Delaunay–Čech complex for points in dimension 1
 to 3; for the full complex call `cechComplex`. Above dimension 3
 `cechPersistence` computes on the full complex, whose values are monotone as
-built (until 2026-10-13 it first lowered each face that rounding put one ulp
-above a coface, because `persistence` refuses such a complex; the builder now
-raises the coface instead, at most a few ulps). Repeated points keep their first copy. Degenerate input
+built (the builder raises a coface that rounding put below a face, by at most a few ulps). Repeated points keep their first copy. Degenerate input
 (lattices, cospherical, collinear, coplanar and repeated points) is handled by
-the triangulation's symbolic perturbation rather than a fallback; what that
-guarantees is in [WASM_HONESTY.md](WASM_HONESTY.md), row "Delaunay–Čech".
+the triangulation's symbolic perturbation rather than a fallback.
 
 ### Alpha complex (weighted or unweighted)
 
@@ -704,8 +699,7 @@ projected points (computed in double), not of the input; exactly flat input
 is never changed. For unweighted input every radius-scale diagram is within
 bottleneck distance `maxDistance` of the input's (alpha's squared radii: a
 pair at radius r moves by at most `2 r maxDistance + maxDistance^2`); no such
-bound is claimed for weighted input. `flatTolerance: 1e-11` reproduces the
-flattening decisions of the versions before 2026-10-17, not their values.
+bound is claimed for weighted input.
 
 ### Ellipsoid complex (Rips-type)
 
@@ -799,13 +793,13 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is born at the same scale in both (radius 0.139, edge length 0.278) and dies at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a lifetime of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs` (a port of the C++ code that first derived it) and the oracle rows in [WASM_HONESTY.md](WASM_HONESTY.md).
+The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs`.
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
 ### Wing complex (2D, flag / Rips-type)
 
-Written in this repository from Weng–Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026, doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034); the authors' code is in an unreleased fork of a-zeg/ellipsoids (as of 2026-08-31), so there is no reference implementation to compare against. **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection, not a nerve. Values on the wing scale ε (`'epsilon'`, cutoff `maxEpsilon`).
+Written in this repository from Weng–Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026, doi:[10.3934/math.2026034](https://doi.org/10.3934/math.2026034). **2D only.** The complex is the **flag complex (Rips-type)** of pairwise wing intersection, not a nerve. Values on the wing scale ε (`'epsilon'`, cutoff `maxEpsilon`).
 
 `normals` is either a neighbour count `k >= 2` (the builder estimates unit normals by an osculating-circle fit on the `k` nearest neighbours) or the unit normals themselves, `[x0, y0, x1, y1, …]`.
 
@@ -834,7 +828,7 @@ console.log(a.filtrations.every((f, i) => Object.is(f, b.filtrations[i])) && a.v
 
 This matters more here than it does for the ellipsoids. With a neighbour count the builder *estimates* the normals, and a wing is defined by its normal: re-estimating them in a renderer produces a different wing than the one whose birth is on the barcode. So `wings` returns the builder's own: feeding `w.flatMap((x) => x.normal)` back in as `normals` reproduces the complex **bit for bit**, which `test/wing.test.mjs` pins on `noisy_circle_2d`, `ellipse_2d`, `dogbone_2d` and a unit circle across 24 (cloud, k, q, θ) combinations.
 
-The k nearest neighbours of a point are the k smallest (squared distance, index) pairs: among neighbours at the same distance the lower indices win (since 2026-10-15; before, the C++ library's partition chose). `normalSource` says where each normal came from: `'supplied'`, `'osculating'` (the circle fit), `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local kNN scale, so the PCA tangent took over) or `'isolated'`. `curvatureRadius / neighborhoodScale` is the ratio that clamp tests, so you can see how close a point came to the fallback. Estimated normals carry the failure modes the source paper does not address, because it uses exact second-derivative normals: at an inflection the osculating centre jumps sides and the normal flips, noise can reverse a wing outright, and `k` has to sit between the noise scale and the feature scale. A wing drawn from an estimated normal is exactly as trustworthy as the birth that normal produced.
+The k nearest neighbours of a point are the k smallest (squared distance, index) pairs: among neighbours at the same distance the lower indices win. `normalSource` says where each normal came from: `'supplied'`, `'osculating'` (the circle fit), `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local kNN scale, so the PCA tangent took over) or `'isolated'`. `curvatureRadius / neighborhoodScale` is the ratio that clamp tests, so you can see how close a point came to the fallback. Estimated normals carry the failure modes the source paper does not address, because it uses exact second-derivative normals: at an inflection the osculating centre jumps sides and the normal flips, noise can reverse a wing outright, and `k` has to sit between the noise scale and the feature scale. A wing drawn from an estimated normal is exactly as trustworthy as the birth that normal produced.
 
 ### k-fold cover complex (multicover, fixed k)
 
@@ -857,7 +851,7 @@ Shapes*, arXiv:2011.03617, Algorithm 1) over the package's exact 3D regular
 triangulation (Rust): no CGAL, no 4-dimensional triangulation. Translations
 preserve every input bit. Level sites use exact subset sums and exact lifted
 heights; expansion predicates decide signs that the floating-point filters
-cannot certify (2026-10-17, fixes #77). Filtration values retain the 2^-44
+cannot certify. Filtration values retain the 2^-44
 relative accuracy contract in [NUMERICAL_CONTRACTS](docs/NUMERICAL_CONTRACTS.md).
 
 Vertex ids in the result index into `mosaicVertices`, **not** into the
@@ -918,10 +912,6 @@ Limits worth knowing:
 
 Written in this repository from the definitions of Alvarado, Gupta and
 Krishnamoorthy, *Box Filtration*, [arXiv:2404.05859](https://arxiv.org/abs/2404.05859).
-The repository the paper names (github.com/pragup/Box-Filteration) returned
-404 when checked on 2026-09-01, so there is no reference implementation to
-compare against.
-
 Each point starts as a degenerate box and grows, one step of `stepSize` (π in
 the paper) at a time, inside the ℓ∞ ball of radius `j · stepSize` around
 itself. Growth is worth taking when it covers other points, each worth
@@ -997,7 +987,7 @@ Other limits worth knowing:
 
 ### Euclidean witness complex
 
-*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `rust/tda-core/src/geometry/witness.rs`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`, which breaks exact ties by its own slot order, as this package did until 2026-10-05, so grids and repeated points can get other landmarks than they did then. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'squaredRelaxation'`, cutoff `maxSquaredRelaxation`).
+*Weak* (relaxed) witness complex only, written from the definitions (de Silva and Carlsson 2004, relaxed as in Boissonnat, Guibas and Oudot 2009; they are stated at the top of `rust/tda-core/src/geometry/witness.rs`): the semantics of GUDHI's `Euclidean_witness_complex`, the same complex wherever the landmarks agree; the strong witness complex is not implemented. Landmarks are chosen from the input points by deterministic farthest-point sampling (the greedy permutation, fixed starting index 0, an exact tie to the smallest index), not at random, so the same input always gives the same landmarks. The sampler is an edited port of GUDHI's `choose_n_farthest_points`. Vertex ids in the result index the landmarks in selection order, not the input points. Values are squared relaxations (`'squaredRelaxation'`, cutoff `maxSquaredRelaxation`).
 
 ```js
 import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda';
@@ -1248,8 +1238,7 @@ console.log(Array.from(cubicalPersistence(image, { construction: 'V' }).pairs[0]
 This implementation follows the primal/dual union-find construction in Le
 Breton, Szustakowski and Piraud, *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find,
 Pruning, and Lookup Tables* ([arXiv:2606.04801](https://arxiv.org/abs/2606.04801)).
-It does not copy the authors' source code or generated lookup-table
-artifacts. The V-construction covers 2D images only (another shape is a
+The V-construction covers 2D images only (another shape is a
 `RangeError`); it does not implement the paper's 3D algorithm or its
 lookup-table optimizations.
 
@@ -1269,8 +1258,8 @@ finite bars no longer than `minPersistence`, measured on the values in
 `indexPairs` without values. The JSON ground-truth fixture (`test/ground_truth.json` →
 `zigzag_persistence`) is **insert-only**; insertions and removals are covered
 by GUDHI's C++ documentation examples (`test/zigzag_ground_truth.test.mjs`), 24
-Dionysus 2 sequences (`test/python_zigzag.test.mjs`) and the barcodes the GUDHI
-engine gave before it was removed (`test/no_gudhi.test.mjs`).
+Dionysus 2 sequences (`test/python_zigzag.test.mjs`) and barcodes recorded from
+GUDHI (`test/no_gudhi.test.mjs`).
 
 ```js
 import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda';
@@ -1294,7 +1283,7 @@ console.log(z.scale, z.coeff);                  // 'value', 2
 One engine: the FastZigzag conversion (Dey and Hou, ESA 2022,
 arXiv:2204.11080) turns the zigzag into one ordinary filtration of a cone,
 reduced over Z/2 by persistent cohomology. Z/2 only, no representative
-cycles. Measurements: `docs/ZIGZAG_BACKEND.md`.
+cycles.
 
 ### Representatives of Rips bars
 
@@ -1661,7 +1650,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
-| `persistenceImage` | function | The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs, as the C++ it replaced did). |
+| `persistenceImage` | function | The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs). |
 | `PersistenceImage` | interface | A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. |
 | `PersistenceImageOptions` | interface | Options of `persistenceImage`. |
 | `persistenceLandscape` | function | The persistence landscape of one dimension's pairs `[birth, death, …]`: `λ_k(t)` is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). |
@@ -1688,7 +1677,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `volumeOptimalCycles` | function | Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5). |
 | `VolumeOptimalCycles` | interface | Volume-optimal cycles as typed arrays (`materialize()` builds the objects). |
 | `VolumeOptimalCyclesOptions` | interface | Options of `volumeOptimalCycles`. |
-| `wingComplex` | function | The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve), written from Weng and Zhao, AIMS Mathematics 11(1):785–809, 2026 (no reference implementation is available). |
+| `wingComplex` | function | The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve), written from Weng and Zhao, AIMS Mathematics 11(1):785–809, 2026. |
 | `WingComplexOptions` | interface | Options of `wingComplex`. |
 | `WingGeometry` | interface | One wing of the wing complex, for drawing; the same normals the complex uses, so a drawing matches the diagram. |
 | `WingNormalSource` | type | How the unit normal α a wing was built from was obtained: `'supplied'` (the caller's, normalised), `'osculating'` (an osculating-circle fit on the k nearest neighbours, Eq. 3.1 of Weng–Zhao 2026), `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local scale, so the 90° rotation of the PCA tangent pointing away from the neighbourhood centroid), or `'isolated'` (no neighbours: `+e_x`, a placeholder). |
@@ -1699,7 +1688,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `witnessComplex` | function | The Euclidean (relaxed weak) witness complex of a point cloud (de Silva and Carlsson 2004, relaxed as by Boissonnat, Guibas and Oudot 2009, on squared distances): a set of landmarks is a simplex at the smallest `a <= maxSquaredRelaxation` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'squaredRelaxation'`). |
 | `WitnessComplexOptions` | interface | Options of `witnessComplex`. |
 | `ZigzagOp` | type | One operation of a zigzag. |
-| `zigzagPersistence` | function | Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals (docs/ZIGZAG_BACKEND.md). |
+| `zigzagPersistence` | function | Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals. |
 | `ZigzagPersistence` | interface | The diagram of a zigzag. |
 | `ZigzagPersistenceOptions` | interface | Options of `zigzagPersistence`. |
 
@@ -1786,22 +1775,18 @@ Options (`RipsComplexOptions`):
 - `maxEdgeLength: number` — Largest edge kept, positive (`Infinity` keeps every pair). Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Emission order**
-
 ##### `cechComplex(points, opts)`
 
 ```typescript
 cechComplex(points: PointCloud, opts: CechComplexOptions): Complex
 ```
 
-The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered; WASM_HONESTY.md, row "Čech: filtration monotonicity").
+The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered).
 
 Options (`CechComplexOptions`):
 
 - `maxRadius: number` — Largest radius of a smallest enclosing ball, positive (`Infinity` allowed). Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Geometry provenance**, **Čech: filtration monotonicity**
 
 ##### `delaunayCechComplex(points, opts)`
 
@@ -1817,8 +1802,6 @@ Options (`DelaunayCechComplexOptions`):
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3 (the triangulation has none above the point dimension).
 - `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or 3 dimensions of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact Delaunay–Čech complex of the projected points, with `flattened`. Exactly flat input is never changed.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**
-
 ##### `alphaComplex(points, opts?)`
 
 ```typescript
@@ -1832,8 +1815,6 @@ Options (`AlphaComplexOptions`):
 - `weights?: Float64Array<ArrayBufferLike> | number[]` — The weight of each point, a squared radius (finite, non-negative): the regular triangulation's weight, not a coordinate. Default: all 0, the unweighted alpha complex.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
 - `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha cutoff**, **Geometry provenance**
 
 ##### `coupledAlphaComplex(points, opts)`
 
@@ -1853,8 +1834,6 @@ Options (`CoupledAlphaComplexOptions`):
 - `maxSquaredRadius?: number` — Inclusive cutoff on the squared radius, non-negative (0 keeps the vertices and the simplices of coincident points). Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, an integer from 0 to 3. Default 3.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Coupled alpha**
-
 ##### `witnessComplex(points, opts)`
 
 ```typescript
@@ -1869,8 +1848,6 @@ Options (`WitnessComplexOptions`):
 - `maxSquaredRelaxation: number` — The largest relaxation `a` (a squared length), non-negative. Required.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Witness**
-
 ##### `kFoldCoverComplex(points, opts)`
 
 ```typescript
@@ -1884,8 +1861,6 @@ Options (`KFoldCoverComplexOptions`):
 - `k: number` — The cover multiplicity, a positive integer (at least `k + 3` points are needed). Required.
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3 (the mosaic's own dimension).
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**, **k-fold cover degeneracy**, **k-fold cover: what it refuses**
 
 ##### `ellipsoidRipsComplex(points, opts)`
 
@@ -1902,8 +1877,6 @@ Options (`EllipsoidRipsComplexOptions`):
 - `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ellipsoid solver**, **q = 1 equals Rips**
-
 ##### `ellipsoidCechComplex(points, opts)`
 
 ```typescript
@@ -1919,15 +1892,13 @@ Options (`EllipsoidCechComplexOptions`):
 - `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**, **Ellipsoidal Čech solver**, **Ellipsoidal Čech: filtration monotonicity**
-
 ##### `wingComplex(points, opts)`
 
 ```typescript
 wingComplex(points: PointCloud, opts: WingComplexOptions): Complex
 ```
 
-The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve), written from Weng and Zhao, AIMS Mathematics 11(1):785–809, 2026 (no reference implementation is available). Pair births are analytic; the 1-skeleton is expanded to a flag complex by the Rust core. Values on the wing scale ε (`'epsilon'`).
+The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve), written from Weng and Zhao, AIMS Mathematics 11(1):785–809, 2026. Pair births are analytic; the 1-skeleton is expanded to a flag complex by the Rust core. Values on the wing scale ε (`'epsilon'`).
 
 Options (`WingComplexOptions`):
 
@@ -1936,8 +1907,6 @@ Options (`WingComplexOptions`):
 - `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
 - `theta: number` — The wing angle θ, in (0, π/2]. Required.
 - `normals: number | Float64Array<ArrayBufferLike> | number[]` — The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit. Required.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
 ##### `boxFiltration(points, opts)`
 
@@ -1957,8 +1926,6 @@ Options (`BoxFiltrationOptions`):
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 - `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**, **Box filtration: what it accepts**
-
 ##### `cubicalComplex(image)`
 
 ```typescript
@@ -1966,8 +1933,6 @@ cubicalComplex(image: Grid): CubicalComplex
 ```
 
 Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical cells**, **Cubical axis order**
 
 #### Shapes for drawing (`@topolab/tda`)
 
@@ -1984,8 +1949,6 @@ Options (`EllipsoidOptions`):
 - `neighbors: number` — The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points). Required.
 - `axes: EllipsoidAxes` — The semi-axes: a ratio `>= 1` or `'pca'`. Required.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**, **Ellipsoid oracles**
-
 ##### `wings(points, opts)`
 
 ```typescript
@@ -1999,8 +1962,6 @@ Options (`WingOptions`):
 - `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
 - `theta: number` — The wing angle θ, in (0, π/2]. Required.
 - `normals: number | Float64Array<ArrayBufferLike> | number[]` — The unit normal at every point, `[x0, y0, x1, y1, …]`, or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit. Required.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
 
 #### Persistence (`@topolab/tda`)
 
@@ -2023,8 +1984,6 @@ Options (`PersistenceOptions`):
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Persistence of explicit complexes**
-
 ##### `ripsPersistence(points, opts?)`
 
 ```typescript
@@ -2043,8 +2002,6 @@ Options (`RipsPersistenceOptions`):
 - `representatives?: boolean | RepresentativesOptions` — Also return a representative of every pair (`true` for the default `RepresentativesOptions`). Default `false`. The representatives of the pairs `minPersistence` leaves out are left out too.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Rips**, **Rips representatives**, **Rust core**, **Rust core: limits**
-
 ##### `cechPersistence(points, opts)`
 
 ```typescript
@@ -2060,8 +2017,6 @@ Options (`CechPersistenceOptions`):
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Delaunay–Čech**, **Geometry provenance**, **Čech: filtration monotonicity**
 
 ##### `alphaPersistence(points, opts?)`
 
@@ -2080,8 +2035,6 @@ Options (`AlphaPersistenceOptions`):
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Alpha**, **Alpha persistence**
-
 ##### `kFoldCoverPersistence(points, opts)`
 
 ```typescript
@@ -2098,8 +2051,6 @@ Options (`KFoldCoverPersistenceOptions`):
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **k-fold cover**
 
 ##### `ellipsoidRipsPersistence(points, opts)`
 
@@ -2119,8 +2070,6 @@ Options (`EllipsoidRipsPersistenceOptions`):
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoid complex**
-
 ##### `ellipsoidCechPersistence(points, opts)`
 
 ```typescript
@@ -2138,8 +2087,6 @@ Options (`EllipsoidCechPersistenceOptions`):
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Ellipsoidal Čech complex**
 
 ##### `wingPersistence(points, opts)`
 
@@ -2160,8 +2107,6 @@ Options (`WingPersistenceOptions`):
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Wing**
-
 ##### `boxFiltrationPersistence(points, opts)`
 
 ```typescript
@@ -2181,8 +2126,6 @@ Options (`BoxFiltrationPersistenceOptions`):
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Box filtration**, **Box filtration: quantization**
-
 ##### `cubicalPersistence(image, opts?)`
 
 ```typescript
@@ -2197,23 +2140,19 @@ Options (`CubicalPersistenceOptions`):
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Cubical axis order**, **Rust core**, **Rust core: limits**
-
 ##### `zigzagPersistence(ops, opts?)`
 
 ```typescript
 zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagPersistenceOptions): ZigzagPersistence
 ```
 
-Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals (docs/ZIGZAG_BACKEND.md). Homology up to the highest cell dimension. Z/2 only; no representatives.
+Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion of Dey and Hou ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals. Homology up to the highest cell dimension. Z/2 only; no representatives.
 
 The operations must describe a zigzag of cell complexes, or the call is refused with a `RangeError` naming the operation: every face of an inserted cell is in the complex at that moment and has one dimension less; a vertex has no face, an edge two; a cell is not inserted while it is in the complex, nor removed while it is not or while a coface of it is. When the operations have values, the values must be monotone (all non-decreasing or all non-increasing) and not NaN; either every operation has a value or none has.
 
 Options (`ZigzagPersistenceOptions`):
 
 - `minPersistence?: number` — Leave out the finite bars with `death − birth <= minPersistence`, measured in the units the bars are reported in (GUDHI's `min_persistence`); bars alive after the last operation are always kept. When every operation has a value, the bars of `pairs` are measured on those values and `indexPairs` keeps every bar; otherwise the bars of `indexPairs` are measured in operations (a bar is at least one operation long, so `1` leaves out the bars that last one operation). A finite number `>= 0`. Default 0: nothing more is left out.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Zigzag engine**, **Zigzag JSON**
 
 ##### `insertOp(cell, boundary, dim, value?)`
 
@@ -2245,8 +2184,6 @@ Options (`VolumeOptimalCyclesOptions`):
 - `pair?: [number, number]` — One finite pair `[birth, death]`: find its cycle only. Default: every finite pair.
 - `minPersistence?: number` — Without `pair`, leave out the pairs with `death − birth <= minPersistence` and their cycles (GUDHI's `min_persistence`); `pair` itself is always answered. A finite number `>= 0`. Default 0.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Volume-optimal cycles**
-
 #### Reading diagrams (`@topolab/tda`)
 
 Functions of one diagram, or of one homology dimension's pairs (`D.pairs[k]`), and the distances between two diagrams of one dimension: the code, signatures, checks and messages of `@topolab/ot`'s `diagramWasserstein` and `diagramBottleneck`.
@@ -2259,8 +2196,6 @@ bettiNumbers(diagram: Diagram, t: number): Uint32Array<ArrayBufferLike>
 
 The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. One entry per dimension of the diagram. Computed by the Rust core (rust/tda-core/src/representations/betti.rs), by binary search in each dimension's sorted births and finite deaths.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**
-
 ##### `bettiCurve(diagram, grid)`
 
 ```typescript
@@ -2268,8 +2203,6 @@ bettiCurve(diagram: Diagram, grid: Vec): Uint32Array<ArrayBufferLike>[]
 ```
 
 The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the diagram, by binary search in the sorted births and deaths (the Rust core, as `bettiNumbers`).
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Betti numbers and curves**
 
 ##### `persistenceLandscape(pairs, opts)`
 
@@ -2290,7 +2223,7 @@ Options (`PersistenceLandscapeOptions`):
 persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage
 ```
 
-The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs, as the C++ it replaced did). The result is a `Grid`-shaped image (it can be fed to `cubicalPersistence`).
+The persistence image of one dimension's pairs (Adams et al., JMLR 18, 2017): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres (the Rust core, rust/tda-core/src/representations/image.rs; each pixel's terms are added in the order of the pairs). The result is a `Grid`-shaped image (it can be fed to `cubicalPersistence`).
 
 Options (`PersistenceImageOptions`):
 
@@ -2314,8 +2247,6 @@ Options (`DiagramWassersteinOptions`):
 - `order: number` — The Wasserstein order q, finite and ≥ 1. Required: GUDHI defaults to 1, Dionysus and giotto-tda to 2.
 - `internalP?: number` — The ground metric `L_p` between points, ≥ 1 or `Infinity`. Default `Infinity` (GUDHI's).
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Wasserstein**
-
 ##### `diagramBottleneck(D, E)`
 
 ```typescript
@@ -2323,8 +2254,6 @@ diagramBottleneck(D: Vec, E: Vec): DiagramMatching
 ```
 
 The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching.
-
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Bottleneck**
 
 ### `@topolab/tda/ladder`
 
@@ -2547,9 +2476,8 @@ The ordinary `persistence(complex)` stays stateless; nothing here caches a calle
 - Node.js 22 or later (the local test gate runs Node 22 and 24)
 
 No C or C++ compiler and no Emscripten: the repository has no C or C++
-(`scripts/check_no_cpp.sh` fails if one comes back), and nothing is vendored.
-GUDHI's Python package and C++ headers are used by some tests and fixture
-generators only; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+(`scripts/check_no_cpp.sh` fails if one comes back).
+GUDHI's Python package is used by some tests and fixture generators only.
 
 ```bash
 git clone <the repository URL>
@@ -2680,9 +2608,7 @@ has the cause). A test that fails if one returns is in
 `dist/tda.wasm`, the module of every function except the commutative ladders,
 is about 1.6 MB (about 0.6 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
-1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode. Their exact
-sizes at each change before the first public release are in
-`docs/DEVELOPMENT_HISTORY.md` (in the source repository, not the package).
+1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
 ### Speed
 
@@ -2709,11 +2635,7 @@ pipeline (2.7× slower than GUDHI (C++) at n = 200, 2.3× at n = 1,000), and the
 volume-optimal cycles at 100,000 points (1.23× slower than HomCloud). The
 **[benchmark report](docs/BENCHMARKS.md)** gives every row with its baseline and
 time, the method, what was checked, and what these numbers do not show (other
-sizes, machines, browsers or thread counts). Earlier in-repository
-measurements found small inputs (below about 15 to 61 points, depending on the
-function) where this module was slower than the native library
-([`WASM_HONESTY.md`](WASM_HONESTY.md)); those runs predate the
-fastest-configuration rule and are not repeated here.
+sizes, machines, browsers or thread counts).
 
 ### Architecture
 
@@ -2746,9 +2668,7 @@ fastest-configuration rule and are not repeated here.
 
 ### Geometry kernel
 
-`rust/tda-core` holds the permissive geometry that used to come from CGAL
-(written in C++ first; that C++ was the oracle of the Rust until 2026-10-16,
-and its outputs are kept as recorded fixtures):
+`rust/tda-core` holds the geometry:
 minimal enclosing balls (Welzl), power spheres, weighted alpha filtration
 values, the Čech and Delaunay–Čech complexes, farthest-point subsampling, the
 weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
@@ -2761,8 +2681,7 @@ Simplicity, Geogram's tie rule in 3D and a consistent one in 2D), and so are the
 k-fold cover's exact signs (`exact.rs`). The box filtration touches neither,
 being pure interval arithmetic.
 
-Arithmetic is double precision, so the same numerical caveats as the former
-`CGAL::Epick_d` build apply to near-degenerate input; exactly degenerate input
+Arithmetic is double precision, so near-degenerate input carries rounding; exactly degenerate input
 (coplanar, collinear, coincident) is routed to explicit lower-rank code paths.
 Alpha, Čech, sampling and witness are pinned to fixtures generated from the
 old CGAL-backed binary (`rust/tda-core/tests/fixtures/alpha_native/cgal_alpha.tsv`,
@@ -2775,13 +2694,9 @@ sign-change verifier plus agreement with two external implementations
 (reasoning in `rust/tda-core/tests/fixtures/ellipsoid/gen_ellipsoid_fixture.py`); the Čech one uses an
 independent primal verifier applied to every simplex of a real complex, the
 source paper's own printed Section 2.4 number, and the isotropic reduction to
-the Čech complex. The wing complex and the box filtration have no such oracle
-(neither has a reference implementation); they are pinned to independent
-oracles, ported from the native C++ tests to Rust in
-`rust/tda-core/tests/wing_oracles_from_native.rs` and
-`rust/tda-core/tests/box_oracles_from_native.rs` (the wing complex is Rust
-since 2026-10-15, checked bit for bit against outputs recorded from the C++
-header, `test/fixtures/wing_rust/`).
+the Čech complex. The wing complex and the box filtration have no such oracle; they are pinned to independent
+oracles in `rust/tda-core/tests/wing_oracles_from_native.rs` and
+`rust/tda-core/tests/box_oracles_from_native.rs`.
 The box filtration's oracles are an arrangement-vertex enumeration of its
 growth objective and an all-subset nerve simulator that never uses the Helly
 shortcut.
@@ -2806,13 +2721,12 @@ of their input on all input (exact predicates, ties broken by a consistent
 symbolic perturbation with a fixed priority; of the points at one position
 the heaviest is the vertex, the smallest index on a tie), so the weighted
 alpha, Delaunay–Čech and k-fold builders are reproducible bit for bit,
-cospherical and cocircular lattices and duplicate points included
-([WASM_HONESTY.md](WASM_HONESTY.md), row "Reproducibility").
+cospherical and cocircular lattices and duplicate points included.
 
 ### Memory
 
 The main and ladder modules declare a **4 GiB** maximum (65,536 wasm pages).
-The former 2 GiB maximum was inherited from Emscripten. A declared maximum
+A declared maximum
 is an address-space bound, not a promise that a browser or device can supply it.
 Desktop acceptance checks cover installed Chrome/Edge, Playwright Firefox/WebKit
 and real macOS Safari. iOS 27.1 Simulator Safari can load the same module and
@@ -2871,7 +2785,7 @@ tda-wasm/
 │   ├── tda-wasm/                  # the module's bindings (wasm-bindgen)
 │   ├── ot-diagram/                # ot-wasm's diagram distances, copied verbatim
 │   ├── musl-math/                 # musl's exp, log, pow, hypot in Rust
-│   └── musl-math-oracle/          # musl-math against recorded results of Emscripten's musl
+│   └── musl-math-oracle/          # musl-math against recorded results of musl
 ├── ladder/                        # the commutative-ladder engine (Rust → ladder.wasm)
 ├── test/                          # node:test suites and the recorded fixtures
 ├── benchmarks/                    # timings and comparisons
@@ -2890,13 +2804,10 @@ oracle and fixture rules. Report security issues as described in
 
 - [GUDHI Library](https://gudhi.inria.fr/): the reference C++/Python TDA library; a test oracle here
 - [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen): Rust to JavaScript bindings for WebAssembly
-- [Geogram](https://github.com/BrunoLevy/geogram): the regular triangulations follow its conventions (its Delaunay PSM was vendored until 2026-10-15)
+- [Geogram](https://github.com/BrunoLevy/geogram): the regular triangulations follow its conventions
 - [Persistent homology](https://en.wikipedia.org/wiki/Persistent_homology): background
 
-For full provenance (the papers behind each algorithm of the Rust core and
-of the C++ it replaced, the licenses and canonical citations of Geogram and of Hera and
-Ripser (vendored until 2026-10-05), and the oracles used only in tests, GUDHI
-among them) see [docs/REFERENCES.md](docs/REFERENCES.md). To cite this
+The papers behind each algorithm are listed in [docs/REFERENCES.md](docs/REFERENCES.md). To cite this
 software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's
 "Cite this repository" button). Citations for the original research this
 package implements belong to the papers listed there, not to this package.
@@ -3088,5 +2999,4 @@ With the 4 GiB check's exact inputs, 16,777,216 weighted 3D alpha points now ref
 zigzag path also refuses with `TOO_LARGE` when passed as packed records, without
 the 4 GiB check's caller-side unpacking. Node 24, Chrome and Playwright WebKit checks
 verify both refusals and a working next small call. These are behavior checks,
-not a new capacity sweep or a physical-device claim; the tables of the 4 GiB check retain
-their historical input form and measurements.
+not a new capacity sweep or a physical-device claim.

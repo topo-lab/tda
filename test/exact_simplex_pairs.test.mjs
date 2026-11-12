@@ -3,13 +3,10 @@
  * (test/fixtures/python_pairs.json, scripts/generate_pair_oracles.py), with
  * the input listed as given and reversed (list and vertex lists).
  *
- * Since 2026-10-05 GUDHI is no longer in the module: the pairs are the
- * pairing of the documented index filtration (value, dimension, lexicographic
- * on the increasing vertex lists; see the reducer,
- * rust/tda-core/src/persistence since 2026-10-11 (the port of
- * archive/cpp:test/native/twist_persistence.hpp, now
- * archive/cpp:test/native/twist_persistence.hpp), dimension 0 by the elder
- * rule), which is GUDHI's pairing wherever no two simplices tie in a way the
+ * The pairs are the pairing of the documented index filtration (value,
+ * dimension, lexicographic on the increasing vertex lists; see
+ * rust/tda-core/src/persistence, dimension 0 by the elder rule), which is
+ * GUDHI's pairing wherever no two simplices tie in a way the
  * two orders break differently, and another valid pairing of the same diagram
  * where they do (case 12: vertices 1 and 2 both born at -3; GUDHI kills the
  * class of 1, the elder rule in the documented order the class of 2).
@@ -71,11 +68,11 @@ for (const c of fixture.cases) test(`exact simplex pairs ${c.name}`, () => {
 });
 
 test('most cases have GUDHI\'s own pairing (ties broken alike)', () => {
-  // 72 cases x 2 listings; recorded for the report, and a floor so a
+  // 72 cases x 2 listings; a floor so a
   // reducer that pairs arbitrarily cannot pass the per-case checks above by
   // coincidence of values alone. GUDHI breaks ties of value in reverse
   // lexicographic order (largest vertices first); the documented order
-  // breaks them lexicographically on the increasing lists since 2026-10-11,
-  // so fewer listings tie alike: 120 of 144 (132 with the colex order before).
+  // breaks them lexicographically on the increasing lists, so fewer listings
+  // tie alike: 120 of 144.
   assert.ok(sameAsGudhi >= 2 * fixture.cases.length - 24, `${sameAsGudhi} of ${2 * fixture.cases.length} listings`);
 });

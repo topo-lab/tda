@@ -2,7 +2,7 @@
 """Exact GUDHI simplex pair identities, including ties and implicit faces.
 
 Regeneration is deterministic. --output permits live checks without changing
-the committed fixture. Python and C++ use GUDHI Simplex_tree tie ordering;
+the committed fixture. The oracle uses GUDHI Simplex_tree tie ordering;
 pair identities are not claimed canonical across other reduction orderings.
 """
 import argparse

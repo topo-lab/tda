@@ -2,9 +2,7 @@
 //
 //   node test/fixtures/cech_witness/record.mjs <path/to/dist> "<what was built>"
 //
-// The oracle describes the engine BEFORE the Čech / witness port to Rust, so
-// run this against a build of the unmodified tree (the 2026-10-15 recording
-// used a build of main at c1dc2de7), never against the build under test.
+// Record from the reference build, never from the build under test.
 // Everything goes through the public API (and, for the refusals below the
 // TypeScript checks, through the module's own entry points with the API's
 // error decoding).

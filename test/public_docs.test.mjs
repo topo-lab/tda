@@ -1,6 +1,6 @@
 /**
  * The documents a user reads (README.md and the files the npm package ships)
- * say what the code does: contradictions found in review stay fixed, no
+ * say what the code does: no
  * private report number or internal field is shown to the user, and the
  * platform scope of the numerical contracts is stated. Properties of the
  * text, so the test reads the files.
@@ -40,7 +40,7 @@ test('tolerances that are absolute say so', () => {
 });
 
 test('the capacity tables do not still say the weighted 3D alpha stop is an internal error', () => {
-  for (const f of ['README.md', 'WASM_HONESTY.md']) {
+  for (const f of ['README.md']) {
     assert.doesNotMatch(read(f), /internal error; instance recovered/, f);
     assert.doesNotMatch(read(f), /return an internal `Error` after instance recovery/, f);
   }
@@ -105,11 +105,6 @@ test('every relative link of the README and of the shipped documents resolves to
   assert.deepStrictEqual(broken, []);
 });
 
-test('docs/PUBLICATION.md (the internal approval procedure) is not shipped or linked', () => {
-  assert.ok(!pkg.files.includes('docs/PUBLICATION.md'));
-  assert.doesNotMatch(read('README.md'), /PUBLICATION/);
-});
-
 test('the shipped documents exist as listed', () => {
   for (const f of pkg.files.filter((p) => !p.endsWith('/') && p !== 'dist/')) assert.ok(existsSync(join(root, f)), f);
 });
@@ -121,14 +116,6 @@ test('claims that the reviewed benchmark contradicts are gone', () => {
   for (const gone of [/faster in all 414/, /no native library was faster/i, /172 of 172/, /like-for-like comparisons/, /No GUDHI, Boost, Eigen or CGAL code/, /CI tests Node 22 and 24/]) {
     assert.doesNotMatch(readme, gone, String(gone));
   }
-  // History may keep dated numbers, but it says they are superseded and where the reviewed ones are.
-  const honesty = read('WASM_HONESTY.md');
-  assert.match(honesty, /\*\*Speed figures in this file\*\*/);
-  for (const row of ['No GUDHI: cost', 'Size sweep']) {
-    const line = honesty.split('\n').find((l) => l.startsWith(`| ${row} |`));
-    assert.match(line, /Superseded/, row);
-  }
-  assert.match(read('docs/DEVELOPMENT_HISTORY.md').replace(/\s+/g, ' '), /faster in all 414 like-for-like comparisons, none within 10% \(an in-repository measurement, superseded/);
 });
 
 test('the speed section states size, machine, threads, date and baseline, links the benchmark report, and lists what is slower', () => {

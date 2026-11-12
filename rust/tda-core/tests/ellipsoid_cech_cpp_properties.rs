@@ -1,15 +1,8 @@
-//! The checks of `archive/cpp:test/native/test_ellipsoid_cech.cpp` (the C++
-//! oracle's own suite, on branch `archive/cpp` since 2026-10-16), ported to
-//! the shipped Rust ellipsoidal Čech builder (`tda_core::ellipsoid::cech`),
-//! test for test, on the same inputs (the same xorshift generator) and with
-//! the same predicates and tolerances. The C++ ran them against its own
-//! builder; the Rust reproduces it bit for bit on the recorded cases
-//! (`ellipsoid_cech_engine.rs`, `ellipsoid_fixtures.rs`), and here meets the
-//! same properties on the C++ test's inputs.
+//! Property checks of `tda_core::ellipsoid::cech` on xorshift inputs.
+//! Recorded cases are in `ellipsoid_cech_engine.rs` and
+//! `ellipsoid_fixtures.rs`. Oracles:
 //!
-//! Oracles, as in the C++ file:
-//!
-//! * V, the verifiers, ported below with the C++'s arithmetic: a primal
+//! * V, the verifiers: a primal
 //!   Newton search on the log-sum-exp smoothing of `max_i ||x - c_i||^2_{M_i}`
 //!   (every value it evaluates is a feasibility witness, so an upper bound on
 //!   MIR^2), and a coordinate search over the probability simplex on the
@@ -23,15 +16,11 @@
 //! * S, structure: nerve within the flag complex, monotone on faces, MIR
 //!   monotone and translation and scale equivariant.
 //!
-//! Two counters of the C++ result are not part of the Rust API: the number
-//! of monotonicity clamps (the C++ printed it and asserted nothing) and the
-//! number of unconverged MIR solves (`cech_verifier_sweeps_a_whole_complex`
-//! asserted it was 0). For the latter this file re-solves every simplex of
-//! three or more members with the builder's tolerance and iteration cap and
-//! requires convergence, which covers the inherited ones too.
+//! This file re-solves every simplex of three or more members with the
+//! builder's tolerance and iteration cap and requires convergence, which
+//! covers the inherited ones too.
 
-// The C++'s comparisons (`!(x > 0.0)`, true for NaN) and index loops over
-// parallel arrays are kept, so that the port can be read against the C++.
+// `!(x > 0.0)` is true for NaN.
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::needless_range_loop)]
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,7 +32,7 @@ use tda_core::ellipsoid::{
 use tda_core::geometry::ball::min_enclosing_ball;
 use tda_core::geometry::cech::cech_complex;
 
-/// The C++ test's generator, verbatim.
+/// Test input generator.
 struct Rng(u64);
 
 impl Rng {
@@ -78,8 +67,7 @@ fn close(a: f64, b: f64, tol: f64) -> bool {
     (a - b).abs() <= tol
 }
 
-/// `size` distinct indices drawn as the C++ test drew them (a std::set, so
-/// ascending).
+/// `size` distinct indices in ascending order.
 fn pick(rng: &mut Rng, size: usize, scale: f64) -> Vec<usize> {
     let mut set = BTreeSet::new();
     while set.len() < size {
@@ -104,7 +92,7 @@ fn relative_gap(c: &MirCertificate) -> f64 {
     }
 }
 
-// ---- the C++'s small linear algebra (detail_ellipsoid), for the verifiers
+// ---- small linear algebra for the verifiers ----
 
 fn quad_form(a: &[f64], x: &[f64], dim: usize) -> f64 {
     let mut s = 0.0;
@@ -169,8 +157,7 @@ fn cholesky_solve(l: &[f64], b: &[f64], dim: usize, x: &mut [f64]) {
     }
 }
 
-/// `h(lambda)` by Lemma 2.8's closed form (`ellipsoid_mir_dual_value` and
-/// `mir_eval` of the C++; offsets from the first centre); -1 when the
+/// `h(lambda)` by Lemma 2.8's closed form (offsets from the first centre); -1 when the
 /// weighted precision is not positive definite.
 fn dual_value(fam: &[&Ellipsoid], lambda: &[f64]) -> f64 {
     let n = fam.len();
@@ -221,8 +208,7 @@ fn dual_value(fam: &[&Ellipsoid], lambda: &[f64]) -> f64 {
     h
 }
 
-/// Upper bound on MIR^2: Newton on the log-sum-exp smoothing, annealed (the
-/// C++'s `brute_upper_sq`).
+/// Upper bound on MIR^2: Newton on the log-sum-exp smoothing, annealed.
 fn brute_upper_sq(fam: &[&Ellipsoid]) -> f64 {
     let dim = fam[0].dim;
     let n = fam.len();
@@ -333,7 +319,7 @@ fn brute_upper_sq(fam: &[&Ellipsoid]) -> f64 {
 }
 
 /// Lower bound on MIR^2: coordinate search over the probability simplex on
-/// `h` (the C++'s `brute_lower_sq`).
+/// `h`.
 fn brute_lower_sq(fam: &[&Ellipsoid], rounds: usize) -> f64 {
     let n = fam.len();
     let mut lam = vec![1.0 / n as f64; n];
@@ -373,8 +359,7 @@ fn brute_lower_sq(fam: &[&Ellipsoid], rounds: usize) -> f64 {
     best
 }
 
-/// `h(lambda)` from its defining minimization, by coordinate search (the
-/// C++'s `weighted_sum_min`).
+/// `h(lambda)` from its defining minimization, by coordinate search.
 fn weighted_sum_min(fam: &[&Ellipsoid], lam: &[f64]) -> f64 {
     let dim = fam[0].dim;
     let value = |x: &[f64]| {

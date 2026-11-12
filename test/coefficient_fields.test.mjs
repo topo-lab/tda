@@ -7,7 +7,7 @@
  * engine and changes the homology computed by the compiled WASM module.
  *
  * `coeff` is any prime up to 2^31 − 1 = 2147483647 (MAX_COEFF in
- * src/check.ts; the bound was 46337 until 0.3). Every function that takes a
+ * src/check.ts). Every function that takes a
  * field runs here at the bound, end to end through the wasm: persistence of
  * an explicit complex, ripsPersistence (a distance matrix and a point
  * cloud), ripsPersistence with representatives, cubicalPersistence of a 3-D
@@ -17,7 +17,7 @@
  * on torsion-free inputs (a point cloud, a volume, an alpha complex in R^3)
  * every field gives the same diagram.
  *
- * FAILURE LIST, written before the tests. "how" names the check.
+ * Checks:
  *  C1 the field not reaching an engine (Z/2 whatever coeff says) ........... RP^2, sd(RP^2)
  *  C2 arithmetic overflowing at p = 2^31 − 1 (a sum of two elements above
  *     2^32, a product taken in 32 bits, an inverse of 2 = (p + 1)/2 computed

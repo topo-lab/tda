@@ -1,11 +1,11 @@
 /**
- * Every result is plain data (row g9): typed arrays, numbers, strings,
+ * Every result is plain data: typed arrays, numbers, strings,
  * booleans and arrays or objects of them, with no methods and no getters,
  * so it survives postMessage and structuredClone whole.
  *
- * FAILURE LIST, written before the tests:
- *  P1 a result with a method, a getter or a class instance (0.2's
- *     ComplexHandle): structuredClone drops or refuses it
+ * Checks:
+ *  P1 a result with a method, a getter or a class instance:
+ *     structuredClone drops or refuses it
  *  P2 a typed array that is a view of wasm memory: a later call or unload
  *     would change or detach it
  *  P3 a result field the clone loses (a non-enumerable or inherited one)

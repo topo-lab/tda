@@ -1,10 +1,7 @@
 // Seeded inputs for the flat-API oracle (test/flat_api.test.mjs).
 //
-// The oracle (oracle.json, written by record.mjs) describes the engine BEFORE
-// the builders were moved off GUDHI's simplex tree and before the public API
-// switched to typed arrays: a build of feat/engine-routing at 07d79435. Every
-// case here is run through that build's public API and its outputs are
-// recorded; the test runs the same cases through the new API.
+// The oracle (oracle.json, written by record.mjs) stores public API
+// outputs; the test runs the same cases through the build under test.
 //
 // Most cases are the engine-routing ones (../engine_routing/inputs.mjs, the
 // same seeded generators); the ones added here cover what that oracle did not

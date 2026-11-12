@@ -7,8 +7,7 @@
  * exactly. The heavy correctness work — agreement with the CGAL-backed
  * reference implementation on ~90k cells per case, and the FCC-vs-HCP
  * discrimination at n = 512 — is rust/tda-core/tests/kfold_rhomboidtiling.rs
- * (from the C++ archive/cpp:test/native/test_kfold.cpp, on the branch
- * archive/cpp); these tests cover the JS surface: shapes, the mosaic vertex
+ * These tests cover the JS surface: shapes, the mosaic vertex
  * labelling, thresholds, diagnostics and error paths.
  */
 
@@ -151,9 +150,9 @@ test('kFoldCoverComplex - maxSquaredRadius: omitted means unbounded, 0 throws', 
   const points = cloud(40, 20260901);
   // A non-positive cutoff is rejected, exactly as ellipsoidRipsComplex
   // rejects a non-positive maxEdgeLength. It must NOT be silently reinterpreted
-  // as "unbounded" by the binding's sentinel: `0` on the C++ header keeps only
-  // cells with filtration <= 0, so accepting it here would return the FULL
-  // complex where the header returns almost nothing.
+  // as "unbounded" by the binding's sentinel: `0` in the builder keeps only
+  // cells with filtration <= 0, so accepting it here would return the full
+  // complex instead of the requested cutoff.
   for (const bad of [0, -1, -0.5, NaN]) {
     assert.throws(() => kFoldCoverComplex(pc(points), { k: 2, maxSquaredRadius: bad }),
       { name: 'RangeError', message: `maxSquaredRadius must be positive, got ${bad}` }, `cutoff ${bad} must be rejected`);
@@ -238,10 +237,8 @@ test('kFoldCoverComplex - rejects bad input', () => {
     }
   }
   assert.strictEqual(kFoldCoverComplex(pc(grid), { k: 1 }).mosaicVertices.length, 64);
-  // The engine refuses it with its own message. It comes through as an Error
-  // (a std::runtime_error in archive/cpp:test/native/kfold_cover.hpp) where
-  // the 0.3 contract makes a refused input a RangeError; only the message and
-  // `instanceof Error` (true of both) are asserted here.
+  // The engine refuses it with its own message. Only the message and
+  // `instanceof Error` are asserted here.
   assert.throws(() => kFoldCoverComplex(pc(grid), { k: 2 }),
     (e) => e instanceof RangeError && /^kfold_cover_complex_3d: degenerate input: .* exactly cospherical points/.test(e.message));
   // Coplanar input: the order-k mosaic construction is 3D only; the
@@ -255,10 +252,7 @@ test('kFoldCoverComplex - rejects bad input', () => {
 });
 
 test('kFoldCoverComplex - three or more copies of a point: the refusal names the two smallest indices', () => {
-  // Since 2026-10-15 (the Rust builder): the lexicographically first repeated
-  // position, and its two smallest indices. The C++ builder named whichever
-  // two copies its unstable sort put first; on these inputs it named
-  // "points 60 and 61", "points 101 and 102" and "points 202 and 204".
+  // The lexicographically first repeated position, and its two smallest indices.
   for (const [n, src, copies, want] of [[60, 5, 3, 'points 5 and 60'], [100, 7, 4, 'points 7 and 100'], [200, 17, 5, 'points 17 and 200']]) {
     const p = cloud(n, 2026 + n);
     for (let c = 0; c < copies; c++) p.push(...p.slice(3 * src, 3 * src + 3));

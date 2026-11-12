@@ -1,8 +1,6 @@
 //! The simplices of a triangulation: every face of every cell, each dimension
-//! as one lexicographically sorted array with its facet table
-//! (`archive/cpp:test/native/alpha_complex.hpp`'s `faces_from_cells` and
-//! `sort_unique_rows`). Integer-only; the result is unique, so only the work
-//! could differ from the C++.
+//! as one lexicographically sorted array with its facet table. Integer-only;
+//! the result is unique.
 
 use super::Filtration;
 
