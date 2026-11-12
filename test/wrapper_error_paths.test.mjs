@@ -171,7 +171,16 @@ const box = { stepSize: 0.25, growth: 0.5 };
  * to check). insertOp and removeOp build the operation as given; the
  * operation is checked by zigzagPersistence, which their rows call.
  */
+const PRES = { xs: Float64Array.of(0), ys: Float64Array.of(0), generators: Uint32Array.of(0, 0), relations: new Uint32Array(0), offsets: Uint32Array.of(0), rows: new Uint32Array(0), degree: 0 };
 const ARGUMENT_CHECKS = {
+  functionRipsPresentation: [[() => tda.functionRipsPresentation(P2, 'f'), 'values must be a Float64Array or an array of numbers, got string f'],
+    [() => tda.functionRipsPresentation(P2, [0, 1, 2]), 'values must have one function value per point (4), got length 3']],
+  bifiltrationPresentation: [[() => tda.bifiltrationPresentation({ dims: [0], grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), facets: new Uint32Array(0) }), 'bifiltration.dims must be a Uint8Array, got an array'],
+    [() => tda.bifiltrationPresentation({ dims: Uint8Array.of(0), grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), facets: new Uint32Array(0) }, { degree: -1 }), 'degree must be an integer from 0 to 254, got -1']],
+  bigradedBetti: [[() => tda.bigradedBetti({ ...PRES, xs: [0] }), 'presentation.xs must be a Float64Array, got an array'],
+    [() => tda.bigradedBetti({ ...PRES, offsets: Uint32Array.of(1) }), 'presentation: offsets must start at 0, not decrease and end at the number of rows']],
+  fiberedBarcode: [[() => tda.fiberedBarcode(PRES, { point: 3, angle: 45 }), 'line.point must be [x, y], got number 3'],
+    [() => tda.fiberedBarcode(PRES, { point: [0, 0], angle: 91 }), 'line.angle must be between 0 and 90 degrees, got 91']],
   ripsComplex: [[() => tda.ripsComplex(P2, { maxEdgeLength: '1' }), 'maxEdgeLength must be a number, got string 1'],
     [() => tda.ripsComplex(P2, { maxEdgeLength: 0 }), 'maxEdgeLength must be positive, got 0']],
   cechComplex: [[() => tda.cechComplex(P2, { maxRadius: '1' }), 'maxRadius must be a number, got string 1'],

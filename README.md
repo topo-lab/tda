@@ -1736,6 +1736,11 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `bettiCurve` | function | The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. |
 | `bettiNumbers` | function | The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. |
+| `Bifiltration` | interface | A bifiltered cell complex: cell `k` has dimension `dims[k]`, grade `(grades[2k], grades[2k + 1])` and facets `facets[offsets[k] .. offsets[k + 1]]` (cell indices; none for a vertex). |
+| `bifiltrationPresentation` | function | The minimal presentation of the degree-`degree` homology of any bifiltered cell complex (each cell with one grade), over Z/2. |
+| `BifiltrationPresentationOptions` | interface | Options of `bifiltrationPresentation`. |
+| `bigradedBetti` | function | The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane. |
+| `BigradedBetti` | interface | The bigraded Betti numbers of a module and its Hilbert function. |
 | `BoxExtent` | interface | A box: its lower and its upper corner. |
 | `boxFiltration` | function | The box filtration of points in two or three dimensions, a nerve ([reference](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). |
 | `BoxFiltration` | interface | The box filtration: the complex (vertex `i` is the box grown from point `i`; values exactly the grid `{0, stepSize, …, numSteps · stepSize}`), the grid, the diagnostics and, on request, the grown boxes. |
@@ -1781,9 +1786,13 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ellipsoidRipsPersistence` | function | The persistence of `ellipsoidRipsComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `EllipsoidRipsPersistenceOptions` | interface | Options of `ellipsoidRipsPersistence`. |
 | `ellipsoids` | function | The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them. |
+| `fiberedBarcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
+| `FiberedBarcode` | interface | The barcode of a module along one line. |
 | `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
 | `FlattenableComplex` | interface | The complex of `alphaComplex` or `delaunayCechComplex`. |
 | `Flattened` | interface | What `flatTolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `maxDistance` (input units, computed in double). |
+| `functionRipsPresentation` | function | The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. |
+| `FunctionRipsPresentationOptions` | interface | Options of `functionRipsPresentation`. |
 | `Grid` | interface | An image or a volume: `values` row-major in NumPy's order, the last axis fastest. |
 | `ImageBounds` | interface | The region of the (birth, persistence) plane a persistence image covers. |
 | `insertOp` | function | Insert cell `cell` of dimension `dim` with faces `boundary`, at `value` if given. |
@@ -1808,6 +1817,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `PersistenceOptions` | interface | Options of `persistence`. |
 | `pointCloud` | function | A point cloud from one array of coordinates per point. |
 | `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
+| `Presentation` | interface | A minimal presentation of a two-parameter persistence module: generators and relations with grades `(x, y)`, and each relation as a sum of generators. |
 | `removeOp` | function | Remove cell `cell`, at `value` if given. |
 | `RemoveOp` | interface | A removal of a cell from a zigzag (made by `removeOp`). |
 | `RepresentativesOptions` | interface | Which representatives `ripsPersistence` returns, and of which dimensions. |
@@ -1823,6 +1833,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
 | `Simplex` | interface | One simplex as an object (what `materialize` builds from a `Complex`). |
+| `SliceLine` | type | A line of non-negative slope: through `point`, along `direction` (both coordinates non-negative, not both zero) or at `angle` degrees from the first axis (0 to 90). |
 | `unload` | function | Drop the module, so that its memory (which wasm never shrinks) can be reclaimed once nothing else refers to it. |
 | `Vec` | type | Weights, matrices and values: a `Float64Array`, or an array of numbers (converted). |
 | `version` | function | The package version the loaded module was built as (equal to the package's). |
@@ -2483,6 +2494,52 @@ diagramBottleneck(D: Vec, E: Vec): DiagramMatching
 
 The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. Essential points are matched as by `diagramWasserstein`, and differing counts give `Infinity`. Distances between finite points and to the diagonal never overflow; a finite distance that a double cannot hold (matched essential points about `1e308` apart) throws a `RangeError`, as `diagramWasserstein` does.
 
+#### Two-parameter persistence (`@topolab/tda`)
+
+Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation` and `bifiltrationPresentation` compute one, and `bigradedBetti` and `fiberedBarcode` read it. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction).
+
+##### `functionRipsPresentation(points, values, opts?)`
+
+```typescript
+functionRipsPresentation(points: PointCloud | DistanceMatrix, values: ArrayLike<number>, opts?: FunctionRipsPresentationOptions): Presentation
+```
+
+The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. `values[i]` is the function at point `i` (for instance a codensity, so that dense regions come first). Degrees 0 and 1 never build the complex and take thousands of points; higher degrees build it up to dimension `degree + 1`.
+
+Options (`FunctionRipsPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer. Default 1.
+- `maxEdgeLength?: number` — Largest edge kept, non-negative. Default `Infinity` (every pair).
+
+##### `bifiltrationPresentation(bifiltration, opts?)`
+
+```typescript
+bifiltrationPresentation(bifiltration: Bifiltration, opts?: BifiltrationPresentationOptions): Presentation
+```
+
+The minimal presentation of the degree-`degree` homology of any bifiltered cell complex (each cell with one grade), over Z/2.
+
+Options (`BifiltrationPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer. Default 1.
+
+##### `bigradedBetti(presentation)`
+
+```typescript
+bigradedBetti(presentation: Presentation): BigradedBetti
+```
+
+The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane.
+
+##### `fiberedBarcode(presentation, line)`
+
+```typescript
+fiberedBarcode(presentation: Presentation, line: SliceLine): FiberedBarcode
+fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): FiberedBarcode[]
+```
+
+The fibered barcode of a presented module: its barcode along each given line of non-negative slope. Restricted to such a line, a two-parameter module is a one-parameter module, and this is its barcode, in the line's parameter. One line gives one barcode; an array of lines an array of barcodes, in one call.
+
 ### `@topolab/tda/ladder`
 
 | Export | Kind | What it is |
@@ -2999,6 +3056,7 @@ tda-wasm/
 │   ├── persistence.ts             # persistence, Rips, cubical, zigzag, volume-optimal cycles
 │   ├── vineyard.ts                # vineyard: classes followed through a homotopy
 │   ├── prepared.ts                # prepareComplex, the native snapshot handle
+│   ├── two_parameter.ts           # two-parameter persistence: presentations, Betti numbers, line barcodes
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten
