@@ -45,6 +45,15 @@ with open(f"{W}/p{n}.bin", "wb") as fh:
     fh.write(struct.pack("<II", 0, N)); fh.write(f.astype("<f8").tobytes())
     fh.write(d[np.triu_indices(N)].astype("<f8").tobytes())
 results = [("ours, native: points to minimal presentation, 1 thread", ours_t, "reference")]
+# The general route on the explicit complex (what any bifiltration gets).
+if "--no-general" not in sys.argv:
+    best = 1e9
+    for _ in range(reps):
+        _, out, _ = run([OURS, n, "1"], {"FULL": "1", "BETTI": f"{W}/general{n}.betti"})
+        m = re.search(r"presentation=([0-9.]+)(µs|ms|s)", out)
+        best = min(best, float(m.group(1)) * {"µs": 1e-6, "ms": 1e-3, "s": 1}[m.group(2)])
+    same = open(f"{W}/general{n}.betti").read() == open(f"{W}/ours{n}.betti").read()
+    results.append(("ours, native, general route: explicit complex to minimal presentation, 1 thread", best, "same output (exact)" if same else "OUTPUT DIFFERS"))
 # The WebAssembly module on the same points.
 _, out, code = run(["node", os.path.join(HERE, "wasm.mjs"), f"{W}/p{n}.txt", str(reps)])
 m = re.search(r"best_ms=([0-9.]+) generators=(\d+) relations=(\d+)", out)
@@ -78,8 +87,9 @@ def twopac(label, flags, pattern, env=None):
     results.append((label, best, verdict))
 twopac("2pac cohomology route, coned (its threads)", ["-h", "--cone"], r"Compute H\^3\(N\*\(K\)\)")
 twopac("2pac cohomology route, coned, OMP_NUM_THREADS=1", ["-h", "--cone"], r"Compute H\^3\(N\*\(K\)\)", {"OMP_NUM_THREADS": "1"})
-twopac("2pac homology route (its threads)", ["-c"], r"Compute H_1\(K\)")
-twopac("2pac homology route, OMP_NUM_THREADS=1", ["-c"], r"Compute H_1\(K\)", {"OMP_NUM_THREADS": "1"})
+if "--no-2pac-homology" not in sys.argv:
+    twopac("2pac homology route (its threads)", ["-c"], r"Compute H_1\(K\)")
+    twopac("2pac homology route, OMP_NUM_THREADS=1", ["-c"], r"Compute H_1\(K\)", {"OMP_NUM_THREADS": "1"})
 def rivet(threads):
     from fractions import Fraction
     with open(f"{W}/r{n}.txt", "w") as fh:

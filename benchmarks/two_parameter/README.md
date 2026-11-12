@@ -4,7 +4,9 @@ One task: the minimal presentation of H₁ of a function-Rips bifiltration over
 Z/2, from the points and the function values to the generators, the relations
 and the matrix. `compare.py` runs it with
 
-- the Rust core, native, one thread (`rust/tda-core/examples/two_parameter_bench.rs`);
+- the Rust core, native, one thread (`rust/tda-core/examples/two_parameter_bench.rs`), by the
+  function-Rips route (from the distances) and by the general route (the
+  explicit complex with all its triangles, as any bifiltration is reduced);
 - the WebAssembly module in Node (`wasm.mjs`, the public `functionRipsPresentation`);
 - 2pac (Bauer, Lenzen, Lesnick), by its cohomology route with coning and by its
   homology route, on its native input (a distance matrix and the function);
@@ -30,6 +32,7 @@ grades of its presentation (`BETTI=`), so every program gets the same input.
 | Program | Timed | Not timed |
 |---|---|---|
 | Rust core, native | the call from points to presentation: distances, cancellations, reduction, minimisation | making the points and the function |
+| Rust core, general route | `minimal_presentation` of the explicit complex: checks, chunk reduction, reduction, minimisation | building the complex |
 | WebAssembly | `functionRipsPresentation` (the same, plus the copies across the boundary), after one warm-up call | loading the module |
 | 2pac | its own total of the route: `Compute H^3(N*(K))` (cohomology) or `Compute H_1(K)` (homology) | reading the file, building the matrices |
 | RIVET | `computing the unminimized presentation` plus `minimizing the presentation` | reading the points, building the bifiltration |
@@ -64,6 +67,6 @@ npm run build
 TWO_PARAMETER_TOOLS=<folder with 2pac/, rivet/, mpfree/> python benchmarks/two_parameter/compare.py 200 3
 ```
 
-`--no-mpfree` and `--no-rivet` leave those out (both read or build every
-triangle: at 500 points, 20,708,500 of them). Scratch files go to `work/`
+`--no-mpfree`, `--no-rivet` and `--no-general` leave those out (they read or
+build every triangle: at 500 points, 20,708,500 of them). Scratch files go to `work/`
 (git-ignored); the chain complex file is deleted after use.
