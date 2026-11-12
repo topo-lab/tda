@@ -354,7 +354,7 @@ fn the_pruned_function_rips_presents_the_same_module() {
             })
             .collect();
         let threshold = if round % 4 == 0 { 1.5 } else { f64::INFINITY };
-        let full = function_rips_points(&points, 2, &function, threshold, 2).unwrap();
+        let full = function_rips_points(&points, 2, &function, threshold, 3).unwrap();
         let mut matrix = vec![0.0; n * n];
         for i in 0..n {
             for j in 0..n {
@@ -364,9 +364,9 @@ fn the_pruned_function_rips_presents_the_same_module() {
                 );
             }
         }
-        let full_matrix = function_rips_matrix(&matrix, n, &function, threshold, 2).unwrap();
+        let full_matrix = function_rips_matrix(&matrix, n, &function, threshold, 3).unwrap();
         assert_eq!(full.grades().len(), full_matrix.grades().len());
-        for k in 0..2 {
+        for k in 0..3 {
             let want = full.minimal_presentation(k).unwrap();
             let fast =
                 function_rips_presentation_points(&points, 2, &function, threshold, k).unwrap();
@@ -583,4 +583,52 @@ fn degree_rips_is_the_rips_complex_on_the_vertices_of_high_degree() {
             }
         }
     }
+}
+
+#[test]
+fn the_degree_2_route_presents_the_same_module_on_spheres() {
+    // Points near a 2-sphere (and an octahedron's vertices among them), so
+    // that H_2 is not zero.
+    let mut rng = Rng(0x7777_1234_abcd_0001);
+    let mut nonzero = 0;
+    for round in 0..40 {
+        let n = 8 + round % 12;
+        let mut points: Vec<f64> = vec![
+            1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+            -1.0,
+        ];
+        while points.len() < 3 * n {
+            let v = [rng.unit() - 0.5, rng.unit() - 0.5, rng.unit() - 0.5];
+            let norm = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+            if norm > 0.05 {
+                let r = if round % 3 == 0 {
+                    1.0
+                } else {
+                    1.0 + 0.2 * (rng.unit() - 0.5)
+                };
+                points.extend(v.iter().map(|c| c / norm * r));
+            }
+        }
+        let function: Vec<f64> = (0..n)
+            .map(|_| {
+                if round % 2 == 0 {
+                    rng.below(3) as f64
+                } else {
+                    rng.unit()
+                }
+            })
+            .collect();
+        let full = function_rips_points(&points, 3, &function, f64::INFINITY, 3).unwrap();
+        let want = full.minimal_presentation(2).unwrap();
+        let got =
+            function_rips_presentation_points(&points, 3, &function, f64::INFINITY, 2).unwrap();
+        assert_eq!(got.betti(), want.betti(), "round {round}");
+        assert_eq!(got.hilbert_function(), want.hilbert_function());
+        for _ in 0..4 {
+            let line = random_line(&mut rng, 2.0);
+            assert_eq!(got.slice(&line), want.slice(&line));
+        }
+        nonzero += usize::from(want.num_generators() > 0);
+    }
+    assert!(nonzero >= 30, "{nonzero} of 40 inputs have H_2");
 }

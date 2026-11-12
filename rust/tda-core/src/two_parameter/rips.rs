@@ -506,9 +506,9 @@ fn check_function(function: &[f64], n: usize) -> Result<(), Error> {
 }
 
 /// The minimal presentation of `H_degree` of the function-Rips bifiltration
-/// of a point cloud ([`function_rips_points`]). Degrees 0 and 1 never build
-/// the complex: the edges and triangles that cannot be minimal generators
-/// are left out as they are enumerated.
+/// of a point cloud ([`function_rips_points`]). Degrees 0, 1 and 2 never
+/// build the complex: the simplices that cancel are found from the distances
+/// as the edges are enumerated.
 pub fn function_rips_presentation_points(
     points: &[f64],
     dim: usize,
@@ -516,7 +516,7 @@ pub fn function_rips_presentation_points(
     threshold: f64,
     degree: u32,
 ) -> Result<Presentation, Error> {
-    if degree > 1 {
+    if degree > 2 {
         return function_rips_points(points, dim, function, threshold, degree as usize + 1)?
             .minimal_presentation(degree);
     }
@@ -526,6 +526,9 @@ pub fn function_rips_presentation_points(
     let g = Graph::new(function, threshold, |i, j| {
         euclidean(point(points, dim, j), point(points, dim, i))
     })?;
+    if degree == 2 {
+        return minimal_presentation(&pruned_firep_degree_2(&g)?);
+    }
     minimal_presentation(&pruned_firep(&g, degree)?)
 }
 
@@ -538,7 +541,7 @@ pub fn function_rips_presentation_matrix(
     threshold: f64,
     degree: u32,
 ) -> Result<Presentation, Error> {
-    if degree > 1 {
+    if degree > 2 {
         return function_rips_matrix(matrix, n, function, threshold, degree as usize + 1)?
             .minimal_presentation(degree);
     }
@@ -546,5 +549,230 @@ pub fn function_rips_presentation_matrix(
     check_threshold(threshold)?;
     check_function(function, n)?;
     let g = Graph::new(function, threshold, |i, j| matrix[i * n + j])?;
+    if degree == 2 {
+        return minimal_presentation(&pruned_firep_degree_2(&g)?);
+    }
     minimal_presentation(&pruned_firep(&g, degree)?)
+}
+
+/// A triangle as (rank of its longest edge, the vertex opposite to it).
+type Triangle = (u32, u32);
+
+/// The triangle on three vertices, by its longest edge.
+fn triangle(g: &Graph, p: usize, q: usize, s: usize) -> Triangle {
+    let n = g.n;
+    let (pq, ps, qs) = (g.rank[p * n + q], g.rank[p * n + s], g.rank[q * n + s]);
+    if pq > ps && pq > qs {
+        (pq, s as u32)
+    } else if ps > qs {
+        (ps, q as u32)
+    } else {
+        (qs, p as u32)
+    }
+}
+
+/// A chain complex with the homology of the function-Rips bifiltration in
+/// degree 2, built from the distances without the complex.
+///
+/// A simplex with longest edge `e` is `e` with a clique of the lens of `e`
+/// (see [`pruned_firep`]); its grade is the edge's length and the largest
+/// function value among the edge and the clique. So the tetrahedron on `e`
+/// with apexes `w < a` has the grade of the triangle on `e` with apex `a`,
+/// which is the largest row of its column:
+///
+/// * a triangle `(e, a)` with an earlier neighbour in the lens cancels
+///   against the tetrahedron `(e, a, w)`, `w` the first such neighbour (a
+///   local pair of the chunk reduction), and is replaced by the three other
+///   triangles of that tetrahedron wherever it occurs;
+/// * a tetrahedron `(e, a, w)` for which a vertex before `w` is adjacent to
+///   `a` and `w` in the lens is the last facet of a 4-simplex of its own
+///   grade, the sum of facets before it: it is left out.
+///
+/// What is left is the triangles whose apex has no earlier neighbour in the
+/// lens, and the tetrahedra `(e, a, w)` with `w` a later neighbour of `a`
+/// that no earlier neighbour of `a` is adjacent to, written in those
+/// triangles.
+fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
+    use std::collections::HashMap;
+    let n = g.n;
+    let f = &g.function;
+    let words = n.div_ceil(64);
+    let mut kept_triangles = GradedMatrix {
+        offsets: vec![0],
+        ..GradedMatrix::default()
+    };
+    let mut kept: HashMap<Triangle, u32> = HashMap::new();
+    let mut tetrahedra: Vec<([f64; 2], [Triangle; 4])> = Vec::new();
+    let mut adjacency = crate::complex::alloc(n * words, 0u64)?;
+    let mut lens = vec![0u64; words];
+    let mut near_apex = vec![0u64; words];
+    let mut rest = vec![0u64; words];
+
+    for (r, e) in g.edges.iter().enumerate() {
+        let (va, vb) = (e.0 as usize, e.1 as usize);
+        let top = f[vb];
+        for w in 0..words {
+            lens[w] = adjacency[va * words + w] & adjacency[vb * words + w];
+        }
+        for word in 0..words {
+            let mut apexes = lens[word];
+            while apexes != 0 {
+                let bit = apexes.trailing_zeros() as usize;
+                apexes &= apexes - 1;
+                let apex = word * 64 + bit;
+                // The earlier neighbours of the apex in the lens.
+                let near = &adjacency[apex * words..(apex + 1) * words];
+                let mut any = false;
+                for v in 0..=word {
+                    near_apex[v] = lens[v] & near[v];
+                    if v == word {
+                        near_apex[v] &= (1u64 << bit) - 1;
+                    }
+                    any |= near_apex[v] != 0;
+                }
+                if !any {
+                    kept.insert((r as u32, apex as u32), kept_triangles.len() as u32);
+                    push_column(
+                        &mut kept_triangles,
+                        [top.max(f[apex]), e.2],
+                        &[r as u32, g.rank[va * n + apex], g.rank[vb * n + apex]],
+                    );
+                    continue;
+                }
+                // The first of them cancels the triangle; of the others,
+                // those with no earlier neighbour among them give a
+                // tetrahedron.
+                rest[..=word].copy_from_slice(&near_apex[..=word]);
+                let mut first = true;
+                let mut from = 0;
+                loop {
+                    while from <= word && rest[from] == 0 {
+                        from += 1;
+                    }
+                    if from > word {
+                        break;
+                    }
+                    let b = rest[from].trailing_zeros() as usize;
+                    let c = from * 64 + b;
+                    rest[from] &= !(1u64 << b);
+                    let near_c = &adjacency[c * words..(c + 1) * words];
+                    let mut cover = None;
+                    for v in 0..=from {
+                        let mut common = near_apex[v] & near_c[v];
+                        if v == from {
+                            common &= (1u64 << b) - 1;
+                        }
+                        if common != 0 {
+                            cover = Some(v * 64 + common.trailing_zeros() as usize);
+                            break;
+                        }
+                    }
+                    let strike = cover.unwrap_or(c);
+                    let struck = &adjacency[strike * words..(strike + 1) * words];
+                    for v in from..=word {
+                        rest[v] &= !struck[v];
+                    }
+                    if cover.is_none() {
+                        if !first {
+                            tetrahedra.push((
+                                [top.max(f[apex]), e.2],
+                                [
+                                    (r as u32, apex as u32),
+                                    (r as u32, c as u32),
+                                    triangle(g, va, apex, c),
+                                    triangle(g, vb, apex, c),
+                                ],
+                            ));
+                        }
+                        first = false;
+                    }
+                }
+            }
+        }
+        adjacency[va * words + vb / 64] |= 1 << (vb % 64);
+        adjacency[vb * words + va / 64] |= 1 << (va % 64);
+    }
+    drop(adjacency);
+
+    // Write the tetrahedra in the kept triangles: a cancelled triangle is
+    // the sum of the three other triangles of its tetrahedron.
+    let mut high = GradedMatrix {
+        offsets: vec![0],
+        ..GradedMatrix::default()
+    };
+    let mut chains: Vec<u32> = Vec::new();
+    let mut span: HashMap<Triangle, (usize, usize)> = HashMap::new();
+    let mut stack: Vec<Triangle> = Vec::new();
+    let mut scratch: Vec<u32> = Vec::new();
+    let mut sum: Vec<u32> = Vec::new();
+    // The three triangles a cancelled triangle is the sum of.
+    let parts = |t: Triangle| -> [Triangle; 3] {
+        let e = g.edges[t.0 as usize];
+        let (p, q, a) = (e.0 as usize, e.1 as usize, t.1 as usize);
+        let w = (0..a)
+            .find(|&w| {
+                g.rank[p * n + w] < t.0 && g.rank[q * n + w] < t.0 && g.rank[a * n + w] < t.0
+            })
+            .unwrap_or(0);
+        [(t.0, w as u32), triangle(g, p, a, w), triangle(g, q, a, w)]
+    };
+    for (grade, faces) in &tetrahedra {
+        for &face in faces {
+            stack.push(face);
+            while let Some(&t) = stack.last() {
+                if span.contains_key(&t) {
+                    stack.pop();
+                    continue;
+                }
+                if let Some(&id) = kept.get(&t) {
+                    span.insert(t, (chains.len(), chains.len() + 1));
+                    chains.push(id);
+                    stack.pop();
+                    continue;
+                }
+                let ps = parts(t);
+                let missing: Vec<Triangle> = ps
+                    .iter()
+                    .copied()
+                    .filter(|p| !span.contains_key(p))
+                    .collect();
+                if !missing.is_empty() {
+                    stack.extend(missing);
+                    continue;
+                }
+                let (a, b, c) = (span[&ps[0]], span[&ps[1]], span[&ps[2]]);
+                scratch.clear();
+                xor_into(&chains[a.0..a.1], &chains[b.0..b.1], &mut scratch);
+                sum.clear();
+                xor_into(&scratch, &chains[c.0..c.1], &mut sum);
+                span.insert(t, (chains.len(), chains.len() + sum.len()));
+                chains.extend_from_slice(&sum);
+                stack.pop();
+            }
+        }
+        let chain = |t: &Triangle| {
+            let s = span[t];
+            &chains[s.0..s.1]
+        };
+        scratch.clear();
+        xor_into(chain(&faces[0]), chain(&faces[1]), &mut scratch);
+        sum.clear();
+        xor_into(chain(&faces[2]), chain(&faces[3]), &mut sum);
+        let mut boundary = Vec::new();
+        xor_into(&scratch, &sum, &mut boundary);
+        if boundary.is_empty() {
+            continue;
+        }
+        if high.rows.len() + boundary.len() >= u32::MAX as usize {
+            return Err(Error::TooLarge(
+                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into(),
+            ));
+        }
+        push_column(&mut high, *grade, &boundary);
+    }
+    Ok(Firep {
+        high,
+        low: kept_triangles,
+        low_rank: g.edges.len(),
+    })
 }
