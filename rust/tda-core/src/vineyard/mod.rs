@@ -2,12 +2,11 @@
 //! under transpositions of adjacent cells in linear time each, and the vines
 //! of a straight-line homotopy between filtrations of one complex.
 //!
-//! Written from David Cohen-Steiner, Herbert Edelsbrunner and Dmitriy
+//! After David Cohen-Steiner, Herbert Edelsbrunner and Dmitriy
 //! Morozov, "Vines and vineyards by updating persistence in linear time",
 //! Proc. 22nd Annual Symposium on Computational Geometry (SoCG), 2006,
 //! pp. 119-126, doi:10.1145/1137856.1137877 (Section 3 for the update,
-//! Section 4 for the homotopy). No other implementation's code was copied or
-//! translated.
+//! Section 4 for the homotopy).
 //!
 //! # The decomposition
 //!
