@@ -51,6 +51,12 @@ C. Chen and M. Kerber (2011). *Persistent homology computation with a twist*. 27
 
 Used for: the homology reduction of the Rust reducer (persistence of explicit complexes, of every builder's complex and of cubical grids of 1 axis or of 4 and more axes).
 
+### Cohen-Steiner, Edelsbrunner and Morozov 2006
+
+D. Cohen-Steiner, H. Edelsbrunner and D. Morozov (2006). *Vines and vineyards by updating persistence in linear time*. Proc. 22nd Annual Symposium on Computational Geometry (SoCG 2006), 119–126. DOI [10.1145/1137856.1137877](https://doi.org/10.1145/1137856.1137877).
+
+Used for: [vineyards](/guides/vineyards/) (`vineyard`): the decomposition D = RU over Z/2, kept under each transposition of two simplices adjacent in the filtration order (Section 3, every case), and the vines of a straight-line homotopy (Section 4).
+
 ### Cultrera di Montesano et al.
 
 S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).

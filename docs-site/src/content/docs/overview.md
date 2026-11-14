@@ -24,19 +24,20 @@ The complexes, persistence engines, diagram distances and representations are th
 | Coupled alpha complex (2D) | `coupledAlphaComplex` | Experimental | [Coupled alpha (2D)](/guides/coupled-alpha/) |
 | Persistent homology of any explicit complex | `persistence` | Stable | [Filtrations and scales](/concepts/filtrations-and-scales/) |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable | [Zigzag persistence](/guides/zigzag-persistence/) |
+| Vineyards: the classes of a diagram followed through a homotopy of the values | `vineyard` | Experimental | [Vineyards](/guides/vineyards/) |
 | Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable | [Diagram distances](/guides/diagram-distances/) |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental | [Vectorizations](/guides/vectorizations/) |
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental | [Volume-optimal cycles](/guides/volume-optimal-cycles/) |
 | Prepared complexes | `prepareComplex` (`@topolab/tda/experimental`) | Experimental | [Prepared complexes](/guides/prepared-complexes/) |
 
-Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2.
+Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence and vineyards are over Z/2.
 
 ## Entry points
 
 | Import | What it holds |
 |---|---|
-| `@topolab/tda` | Loading (`load`, `unload`, `isLoaded`, `version`), every complex builder, persistence, zigzag, volume-optimal cycles, diagram functions, `pointCloud`, `materialize`, `flatten` |
+| `@topolab/tda` | Loading (`load`, `unload`, `isLoaded`, `version`), every complex builder, persistence, zigzag, vineyards, volume-optimal cycles, diagram functions, `pointCloud`, `materialize`, `flatten` |
 | `@topolab/tda/ladder` | Commutative ladders, a WebAssembly module of its own with its own `load`, `unload`, `isLoaded` and `version`; experimental as a whole |
 | `@topolab/tda/experimental` | APIs that may change or go away in any release and that leave the plain-data contract of the root: today only `prepareComplex` |
 | `@topolab/tda/tda.wasm` | The main WebAssembly binary, for `load(source)` |

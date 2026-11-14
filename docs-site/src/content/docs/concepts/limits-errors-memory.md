@@ -10,7 +10,7 @@ A call fails in one of four ways, and each has its own signature:
 | What happened | What is thrown | `code` |
 |---|---|---|
 | A bad argument: a value of the wrong type, or out of range | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`) | none |
-| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, coincident points for the k-fold cover, a dense Wasserstein problem of more than 16,777,216 entries | `RangeError` with the engine's own message | none |
+| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, a vineyard frame that is not monotone, coincident points for the k-fold cover, a dense Wasserstein problem of more than 16,777,216 entries | `RangeError` with the engine's own message | none |
 | **The input is too large for the module's memory** | `RangeError` with **`code: 'TOO_LARGE'`** and a `details` object ([below](#too_large-the-input-does-not-fit)) | `'TOO_LARGE'` |
 | A failure inside an engine (for example a Rips cohomology column over its 256 MiB limit), or a call before `load()` | `Error` with the engine's message | none |
 
