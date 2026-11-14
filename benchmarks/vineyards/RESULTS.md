@@ -84,6 +84,19 @@ transpositions than there are pairs to exchange (some pairs are exchanged
 three times at one crossing time); both drivers return the vines as
 segments, and its final pairing equals ours.
 
+## WebAssembly
+
+The same homotopy through the package's WebAssembly build (`vineyard(complex,
+[f1])` of `dist/index.js` in Node 24.4.0, including the copy of the values
+into the module and of the vines out of it; `wasm.mjs` in this folder), on the
+two `strict-*` inputs above, with the native build timed again right after on
+the same files (7 runs each, 1-minute load 3.2 to 6.3, 2026-11-15):
+
+| input | cells | transpositions | WebAssembly | native | WebAssembly against native | against the fastest other (native Dionysus 2, table above) |
+|---|---:|---:|---:|---:|---|---|
+| strict-small | 2545 | 46695 | 5.5 ms [5.1 ms, 7.7 ms] | 4.2 ms [4.2 ms, 4.2 ms] | 1.3× slower | 7.1× faster |
+| strict-medium | 40922 | 2497025 | 268.0 ms [264.3 ms, 285.8 ms] | 227.8 ms [226.2 ms, 237.0 ms] | 1.2× slower | 8.1× faster |
+
 ## Against recomputing from scratch with this package's reducer
 
 | input | cells | one transposition (ours) | one recomputation | transpositions one recomputation pays for | the input's transpositions |
