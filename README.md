@@ -2235,8 +2235,6 @@ Options (`VineyardOptions`):
 
 - `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 
-Honesty: `WASM_HONESTY.md` § Implementation facts: **Vineyards**
-
 ##### `volumeOptimalCycles(complex, opts)`
 
 ```typescript
