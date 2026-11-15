@@ -87,6 +87,7 @@
     "commutative-ladder",
     "multiparameter-persistence",
     "zigzag-persistence",
+    "vineyards",
     "interval-approximation"
   ],
   "author": "topolab <dev@topolab.ai>",

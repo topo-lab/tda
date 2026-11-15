@@ -1,0 +1,1197 @@
+//! Persistence vineyards, `tda_core::vineyard`: the decomposition D = R U
+//! over Z/2 under transpositions of adjacent cells, and the vines of a
+//! homotopy through frames of values (Cohen-Steiner, Edelsbrunner and
+//! Morozov, SoCG 2006).
+//!
+//! ORACLES
+//!  * The crate's from-scratch reducer (`tda_core::persistence`, homology
+//!    and cohomology) on the complex put in the current order: the pairing
+//!    of an order is unique, so the maintained one must be that one, cell
+//!    for cell. Compared after EVERY transposition.
+//!  * The definition: R reduced with every lowest entry where the
+//!    decomposition says it is, U upper triangular with a unit diagonal
+//!    within one dimension, and D = R U recomputed column by column from
+//!    the stored boundary. Checked after every transposition.
+//!  * The paper's case list: a classifier written here from the paper
+//!    (Section 3), on the public accessors only, names the case of a
+//!    transposition before it is made and says whether the pairing must
+//!    switch.
+//!  * For the vines, the diagrams of `Complex::from_flat` +
+//!    `persistence_diagram_auto` on the same complex valued at a frame or
+//!    at an interpolated time between two frames.
+//!
+//! FAILURE LIST, written before the code. "how" names the test that catches it.
+//!  V1  a case of the paper mishandled (a lowest entry not updated, the
+//!      wrong column taking the other, the fused form of 2.1.2 or 3.1
+//!      leaving the wrong contents) ................ random_transpositions,
+//!                                                    hand_cases
+//!  V2  a case never exercised by the random tests, so that V1 passes by
+//!      luck ........................ random_transpositions (every case of
+//!                                    the classifier must occur)
+//!  V3  the pairing changes when the paper says it does not, or the
+//!      reverse; the essential sub-case of case 1 (a class without a death
+//!      exchanges its creator) ........ random_transpositions, hand_cases
+//!  V4  the invariants decay without the pairing showing it yet (U not
+//!      triangular, D != R U) ................... check_invariants, always
+//!  V5  a facet transposed with its cell, a position past the end: refused,
+//!      and the decomposition unchanged ................. refused_transpositions
+//!  V6  general cell complexes (cubical cells), not only simplices
+//!      ........................................... random_cubical_transpositions
+//!  V7  the homotopy transposes a wrong set of pairs or stops early: the
+//!      order at the end of a frame is not the stable sort by its values
+//!      ................................................. homotopy_orders
+//!  V8  ties: equal values at a frame, lines that meet at an endpoint,
+//!      many lines through one point, identical lines; a facet level with
+//!      its cell ................. homotopy_orders, vines_match_diagrams
+//!                                (values from small integer sets)
+//!  V9  the vines are not the diagrams: at a frame, or at a time inside a
+//!      frame, the vines' points are not the diagram of the interpolated
+//!      values ........................................ vines_match_diagrams
+//!  V10 a vine jumps at a switch (takes the wrong one of the two cells), or
+//!      its knots are out of time order, or its dimension changes
+//!      ................................................ vines_are_continuous
+//!  V11 the vines' order or the min_persistence filter ...... vine_order_and_filter
+//!  V12 the simplicial entry point: cells not reported as input indices,
+//!      the order at time 0 not the documented one, a bad frame accepted
+//!      ................................ simplicial_entry, simplicial_errors
+//!  V13 degenerate sizes: no cell, one cell, no frame ............. small_inputs
+
+mod common;
+
+use std::collections::BTreeMap;
+
+use common::Rng;
+use tda_core::complex::{cubical_cells, Complex};
+use tda_core::persistence::{
+    persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology, CubicalView,
+    FilteredCells, FlatComplex,
+};
+use tda_core::vineyard::{
+    simplicial_vineyard, vineyard, vineyard_with, Decomposition, Role, Transposition, Vineyard,
+};
+use tda_core::Error;
+
+const NONE: u32 = u32::MAX;
+
+/// Owned arrays of a filtered complex in a filtration order.
+#[derive(Clone, Debug)]
+struct Cells {
+    dims: Vec<u8>,
+    values: Vec<f64>,
+    offsets: Vec<u32>,
+    facets: Vec<u32>,
+}
+
+impl Cells {
+    fn view(&self) -> FlatComplex<'_> {
+        FlatComplex::cellular(&self.dims, &self.values, &self.offsets, &self.facets).unwrap()
+    }
+    fn len(&self) -> usize {
+        self.dims.len()
+    }
+    fn of<C: FilteredCells + ?Sized>(cx: &C) -> Cells {
+        let mut c = Cells {
+            dims: Vec::new(),
+            values: Vec::new(),
+            offsets: vec![0],
+            facets: Vec::new(),
+        };
+        let mut buf = Vec::new();
+        for k in 0..cx.num_cells() {
+            c.dims.push(cx.dimension(k) as u8);
+            c.values.push(cx.value(k));
+            if cx.dimension(k) > 0 {
+                c.facets.extend_from_slice(cx.facets(k, &mut buf));
+            }
+            c.offsets.push(c.facets.len() as u32);
+        }
+        c
+    }
+}
+
+/// A random closed simplicial complex (up to `max_vertices` vertices,
+/// dimension up to 3) as flat input arrays, in a shuffled order.
+fn random_simplices(rng: &mut Rng, max_vertices: usize) -> Vec<Vec<i32>> {
+    let nv = rng.range(2, max_vertices);
+    let top = rng.range(1, 3);
+    let mut faces: Vec<Vec<i32>> = (0..nv as i32).map(|v| vec![v]).collect();
+    for _ in 0..rng.range(2, 3 * nv) {
+        let size = rng.range(2, (top + 1).min(nv));
+        let mut s: Vec<i32> = Vec::new();
+        while s.len() < size {
+            let v = rng.range(0, nv - 1) as i32;
+            if !s.contains(&v) {
+                s.push(v);
+            }
+        }
+        s.sort_unstable();
+        for mask in 1u32..(1 << s.len()) {
+            faces.push(
+                (0..s.len())
+                    .filter(|&i| mask & (1 << i) != 0)
+                    .map(|i| s[i])
+                    .collect(),
+            );
+        }
+    }
+    faces.sort();
+    faces.dedup();
+    for i in (1..faces.len()).rev() {
+        faces.swap(i, rng.range(0, i));
+    }
+    faces
+}
+
+/// Random monotone values on `faces`: each simplex the largest of its
+/// vertices' values plus a non-negative bump, all from `draw`.
+fn random_values(
+    rng: &mut Rng,
+    faces: &[Vec<i32>],
+    draw: &mut dyn FnMut(&mut Rng) -> f64,
+) -> Vec<f64> {
+    let by_face: BTreeMap<&[i32], usize> =
+        faces.iter().enumerate().map(|(i, f)| (&f[..], i)).collect();
+    let mut order: Vec<usize> = (0..faces.len()).collect();
+    order.sort_by_key(|&i| faces[i].len());
+    let mut values = vec![0.0; faces.len()];
+    for i in order {
+        let f = &faces[i];
+        let mut v = draw(rng);
+        for drop in 0..f.len() {
+            if f.len() == 1 {
+                break;
+            }
+            let facet: Vec<i32> = f
+                .iter()
+                .enumerate()
+                .filter(|&(j, _)| j != drop)
+                .map(|(_, &x)| x)
+                .collect();
+            v = v.max(values[by_face[&facet[..]]]);
+        }
+        values[i] = v;
+    }
+    values
+}
+
+fn flat(faces: &[Vec<i32>]) -> (Vec<i32>, Vec<u32>) {
+    let (mut vertices, mut offsets) = (Vec::new(), vec![0u32]);
+    for f in faces {
+        vertices.extend_from_slice(f);
+        offsets.push(vertices.len() as u32);
+    }
+    (vertices, offsets)
+}
+
+/// The complex in the documented order of `values`.
+fn ordered(faces: &[Vec<i32>], values: &[f64]) -> Cells {
+    let (v, o) = flat(faces);
+    let mut complex = Complex::from_flat(&v, &o, values).unwrap();
+    let view = FlatComplex::from_complex(&mut complex).unwrap();
+    Cells::of(&view)
+}
+
+/// The pairing of the decomposition as `partner[cell]` (`NONE` for an
+/// essential creator), with every cell's role checked against its
+/// partner's.
+fn pairing(dec: &Decomposition) -> Vec<u32> {
+    let n = dec.num_cells();
+    let mut partner = vec![NONE; n as usize];
+    for c in 0..n {
+        match dec.role(c) {
+            Role::Creator { death: Some(d) } => {
+                assert_eq!(dec.role(d), Role::Destroyer { birth: c }, "cell {c}");
+                partner[c as usize] = d;
+            }
+            Role::Creator { death: None } => {}
+            Role::Destroyer { birth } => {
+                assert_eq!(
+                    dec.role(birth),
+                    Role::Creator { death: Some(c) },
+                    "cell {c}"
+                );
+                partner[c as usize] = birth;
+            }
+        }
+    }
+    partner
+}
+
+/// The pairing of the current order by the from-scratch reducer: the
+/// complex rebuilt in that order from the decomposition's stored boundary,
+/// valued by position so that no pair has length zero.
+fn oracle_pairing(dec: &Decomposition) -> Vec<u32> {
+    let n = dec.num_cells() as usize;
+    let mut c = Cells {
+        dims: Vec::new(),
+        values: Vec::new(),
+        offsets: vec![0],
+        facets: Vec::new(),
+    };
+    for p in 0..n as u32 {
+        let cell = dec.cell_at(p);
+        c.dims.push(dec.dimension(cell) as u8);
+        c.values.push(f64::from(p));
+        let mut facets: Vec<u32> = dec
+            .boundary(cell)
+            .iter()
+            .map(|&f| dec.position(f))
+            .collect();
+        if dec.dimension(cell) == 1 && facets.is_empty() {
+            // A loop: the reducer wants its vertex twice. Not generated here.
+            unreachable!();
+        }
+        facets.sort_unstable();
+        c.facets.extend_from_slice(&facets);
+        c.offsets.push(c.facets.len() as u32);
+    }
+    let view = c.view();
+    let h = persistence_diagram(&view, 2).unwrap();
+    let co = persistence_diagram_cohomology(&view, 2).unwrap();
+    let mut partner = vec![NONE; n];
+    let mut seen = 0usize;
+    for (dg, check) in [(&h, false), (&co, true)] {
+        for p in dg.pairs() {
+            let b = dec.cell_at(p.birth_cell);
+            let d = p.death_cell.map_or(NONE, |d| dec.cell_at(d));
+            if check {
+                assert_eq!(partner[b as usize], d, "homology and cohomology disagree");
+            } else {
+                partner[b as usize] = d;
+                if d != NONE {
+                    partner[d as usize] = b;
+                    seen += 1;
+                }
+                seen += 1;
+            }
+        }
+    }
+    assert_eq!(seen, n, "the reducer's pairs do not cover the cells");
+    partner
+}
+
+fn xor(a: &mut Vec<u32>, b: &[u32]) {
+    for &x in b {
+        match a.iter().position(|&y| y == x) {
+            Some(i) => {
+                a.swap_remove(i);
+            }
+            None => a.push(x),
+        }
+    }
+}
+
+/// R reduced with the lowest entries where the roles say, U unit upper
+/// triangular within a dimension (the row of a cell that creates a class
+/// the unit row), D = R U, the order a filtration order; and the
+/// decomposition's own check of what it keeps beside the matrices.
+fn check_invariants(dec: &Decomposition, ctx: &str) {
+    dec.validate().unwrap_or_else(|e| panic!("{ctx}: {e}"));
+    let n = dec.num_cells();
+    let mut lowest_of = BTreeMap::new();
+    // Column j of R U, as the rows c of U that have j.
+    let mut rows_with: Vec<Vec<u32>> = vec![Vec::new(); n as usize];
+    for c in 0..n {
+        assert_eq!(
+            dec.cell_at(dec.position(c)),
+            c,
+            "{ctx}: order and positions disagree"
+        );
+        for &f in dec.boundary(c) {
+            assert!(
+                dec.position(f) < dec.position(c),
+                "{ctx}: facet {f} after cell {c}"
+            );
+        }
+        let r = dec.r_column(c);
+        let u = dec.u_row(c);
+        assert!(
+            r.windows(2).all(|w| w[0] < w[1]),
+            "{ctx}: R column {c} not sorted"
+        );
+        assert!(
+            u.windows(2).all(|w| w[0] < w[1]),
+            "{ctx}: U row {c} not sorted"
+        );
+        assert_eq!(
+            r.is_empty(),
+            u.is_empty(),
+            "{ctx}: cell {c}: a row of U goes with a nonzero column of R"
+        );
+        if !u.is_empty() {
+            assert!(u.contains(&c), "{ctx}: U row {c} lacks its diagonal");
+        }
+        for &x in u {
+            assert_eq!(
+                dec.dimension(x),
+                dec.dimension(c),
+                "{ctx}: U row {c} mixes dimensions"
+            );
+            assert!(
+                dec.position(x) >= dec.position(c),
+                "{ctx}: U is not upper triangular at row {c} (column {x})"
+            );
+            rows_with[x as usize].push(c);
+        }
+        let low = r.iter().copied().max_by_key(|&x| dec.position(x));
+        match (low, dec.role(c)) {
+            (None, Role::Creator { .. }) => {}
+            (Some(l), Role::Destroyer { birth }) => {
+                assert_eq!(l, birth, "{ctx}: the lowest entry of column {c}");
+                assert!(
+                    lowest_of.insert(l, c).is_none(),
+                    "{ctx}: R is not reduced: two columns end at {l}"
+                );
+            }
+            (low, role) => panic!("{ctx}: column {c} ends at {low:?} but its role is {role:?}"),
+        }
+    }
+    for j in 0..n {
+        let mut ru: Vec<u32> = Vec::new();
+        for &c in &rows_with[j as usize] {
+            xor(&mut ru, dec.r_column(c));
+        }
+        ru.sort_unstable();
+        assert_eq!(ru, dec.boundary(j), "{ctx}: D != R U at column {j}");
+    }
+}
+
+/// The paper's case of the transposition at position `i`, read off the
+/// decomposition before it, and whether the pairing must switch.
+fn paper_case(dec: &Decomposition, i: u32) -> (&'static str, bool) {
+    let (a, b) = (dec.cell_at(i), dec.cell_at(i + 1));
+    if dec.dimension(a) != dec.dimension(b) {
+        return ("dimensions differ", false);
+    }
+    // U[a, b]; the row of a cell that creates a class is the unit row.
+    let linked = dec.u_row(a).contains(&b);
+    let lowest = |c: u32| match dec.role(c) {
+        Role::Destroyer { birth } => Some(dec.position(birth)),
+        Role::Creator { .. } => None,
+    };
+    let killer = |c: u32| match dec.role(c) {
+        Role::Creator { death } => death,
+        Role::Destroyer { .. } => None,
+    };
+    match (lowest(a), lowest(b)) {
+        (None, None) => match (killer(a), killer(b)) {
+            (Some(k), Some(l)) if dec.r_column(l).contains(&a) => {
+                if dec.position(k) < dec.position(l) {
+                    ("1.1.1", false)
+                } else {
+                    ("1.1.2", true)
+                }
+            }
+            (None, Some(l)) if dec.r_column(l).contains(&a) => ("1 essential", true),
+            _ => ("1.2", false),
+        },
+        (Some(la), Some(lb)) => match (linked, la < lb) {
+            (true, true) => ("2.1.1", false),
+            (true, false) => ("2.1.2", true),
+            (false, _) => ("2.2", false),
+        },
+        (Some(_), None) => {
+            if linked {
+                ("3.1", true)
+            } else {
+                ("3.2", false)
+            }
+        }
+        // The row of a is the unit row: U[a, b] = 0, as the paper sets it.
+        (None, Some(_)) => ("4", false),
+    }
+}
+
+const CASES: [&str; 11] = [
+    "dimensions differ",
+    "1.1.1",
+    "1.1.2",
+    "1 essential",
+    "1.2",
+    "2.1.1",
+    "2.1.2",
+    "2.2",
+    "3.1",
+    "3.2",
+    "4",
+];
+
+fn valid(dec: &Decomposition, i: u32) -> bool {
+    let (a, b) = (dec.cell_at(i), dec.cell_at(i + 1));
+    !dec.boundary(b).contains(&a)
+}
+
+/// Makes the transposition at `i` and checks everything.
+fn step(dec: &mut Decomposition, i: u32, counts: &mut BTreeMap<&'static str, u32>, ctx: &str) {
+    let (case, switches) = paper_case(dec, i);
+    let before = pairing(dec);
+    let outcome = dec.transpose(i).unwrap_or_else(|e| panic!("{ctx}: {e}"));
+    *counts.entry(case).or_default() += 1;
+    check_invariants(dec, &format!("{ctx}, case {case}"));
+    let after = pairing(dec);
+    assert_eq!(
+        after,
+        oracle_pairing(dec),
+        "{ctx}, case {case}: not the reducer's pairing"
+    );
+    assert_eq!(
+        outcome == Transposition::Switched,
+        switches,
+        "{ctx}: case {case} reported {outcome:?}"
+    );
+    assert_eq!(
+        before != after,
+        switches,
+        "{ctx}: case {case}, pairing change"
+    );
+    if switches {
+        // The two cells exchange roles; nothing else changes.
+        let (b, a) = (dec.cell_at(i), dec.cell_at(i + 1));
+        let mut expect = before.clone();
+        expect.swap(a as usize, b as usize);
+        for x in [before[a as usize], before[b as usize]] {
+            if x != NONE {
+                expect[x as usize] = if expect[x as usize] == a { b } else { a };
+            }
+        }
+        assert_eq!(
+            after, expect,
+            "{ctx}: case {case} is not an exchange of roles"
+        );
+    }
+}
+
+#[test]
+fn random_transpositions() {
+    let mut rng = Rng(0x71e5_2026_1113);
+    let mut counts = BTreeMap::new();
+    for case in 0..300 {
+        let faces = random_simplices(&mut rng, 9);
+        let values = random_values(&mut rng, &faces, &mut |r| r.f64());
+        let cells = ordered(&faces, &values);
+        let mut dec = Decomposition::new(&cells.view()).unwrap();
+        check_invariants(&dec, &format!("case {case}, initial"));
+        assert_eq!(pairing(&dec), oracle_pairing(&dec), "case {case}, initial");
+        let n = cells.len() as u32;
+        if n < 2 {
+            continue;
+        }
+        let mut made = 0;
+        for _ in 0..2000 {
+            let i = rng.below(u64::from(n - 1)) as u32;
+            if !valid(&dec, i) {
+                continue;
+            }
+            step(
+                &mut dec,
+                i,
+                &mut counts,
+                &format!("case {case}, step {made}"),
+            );
+            made += 1;
+            if made == 250 {
+                break;
+            }
+        }
+    }
+    for case in CASES {
+        assert!(
+            counts.get(case).copied().unwrap_or(0) >= 20,
+            "case {case} occurred {:?} times: {counts:?}",
+            counts.get(case)
+        );
+    }
+}
+
+#[test]
+fn random_cubical_transpositions() {
+    let mut rng = Rng(0x0c0b_1ca1);
+    let mut counts = BTreeMap::new();
+    for case in 0..40 {
+        let shape: Vec<usize> = (0..rng.range(1, 3)).map(|_| rng.range(1, 3)).collect();
+        let total: usize = shape.iter().product();
+        let values: Vec<f64> = (0..total).map(|_| rng.below(6) as f64).collect();
+        let grid = cubical_cells(&shape, &values).unwrap();
+        let view = CubicalView::new(&shape, &grid).unwrap();
+        let mut dec = Decomposition::new(&view).unwrap();
+        check_invariants(&dec, &format!("grid {case}, initial"));
+        assert_eq!(pairing(&dec), oracle_pairing(&dec), "grid {case}, initial");
+        let n = dec.num_cells();
+        let mut made = 0;
+        for _ in 0..1500 {
+            let i = rng.below(u64::from(n - 1)) as u32;
+            if !valid(&dec, i) {
+                continue;
+            }
+            step(
+                &mut dec,
+                i,
+                &mut counts,
+                &format!("grid {case}, step {made}"),
+            );
+            made += 1;
+            if made == 200 {
+                break;
+            }
+        }
+    }
+    assert!(counts.len() >= 8, "few cases on grids: {counts:?}");
+}
+
+/// The triangle [0, 1, 2] and its faces, in the given order of names.
+fn triangle(order: &[&str]) -> Cells {
+    let boundary = |s: &str| -> Vec<&str> {
+        match s {
+            "01" => vec!["0", "1"],
+            "02" => vec!["0", "2"],
+            "12" => vec!["1", "2"],
+            "012" => vec!["01", "02", "12"],
+            _ => vec![],
+        }
+    };
+    let mut c = Cells {
+        dims: Vec::new(),
+        values: Vec::new(),
+        offsets: vec![0],
+        facets: Vec::new(),
+    };
+    for (k, s) in order.iter().enumerate() {
+        c.dims.push(s.len() as u8 - 1);
+        c.values.push(k as f64);
+        for f in boundary(s) {
+            c.facets
+                .push(order.iter().position(|x| *x == f).expect("closed") as u32);
+        }
+        c.offsets.push(c.facets.len() as u32);
+    }
+    c
+}
+
+/// Transposes the cells named `a` and `b` (adjacent, `a` first) and returns
+/// the outcome with the pairing after, as names.
+fn hand(order: &[&str], a: &str, b: &str, case: &str) -> (Transposition, Vec<(String, String)>) {
+    let cells = triangle(order);
+    let mut dec = Decomposition::new(&cells.view()).unwrap();
+    let i = order.iter().position(|x| *x == a).unwrap() as u32;
+    assert_eq!(order[i as usize + 1], b);
+    let (found, switches) = paper_case(&dec, i);
+    assert_eq!(found, case, "{order:?}");
+    let mut counts = BTreeMap::new();
+    // `step` compares with the reducer and checks the outcome reported.
+    step(&mut dec, i, &mut counts, &format!("{order:?} {a}<->{b}"));
+    let mut pairs = Vec::new();
+    for c in 0..dec.num_cells() {
+        if let Role::Creator { death } = dec.role(c) {
+            pairs.push((
+                order[c as usize].to_string(),
+                death.map_or("-".to_string(), |d| order[d as usize].to_string()),
+            ));
+        }
+    }
+    pairs.sort();
+    let outcome = if switches {
+        Transposition::Switched
+    } else {
+        Transposition::Unchanged
+    };
+    (outcome, pairs)
+}
+
+fn names(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+    let mut v: Vec<(String, String)> = pairs
+        .iter()
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn hand_cases() {
+    use Transposition::{Switched, Unchanged};
+    // Case 1, a essential: vertex 0 (essential) and vertex 1 (killed by 01).
+    assert_eq!(
+        hand(&["0", "1", "01"], "0", "1", "1 essential"),
+        (Switched, names(&[("1", "-"), ("0", "01")]))
+    );
+    // Case 1.1.1: 1 killed by 01, 2 by 12, 01 before 12; 12 has both.
+    assert_eq!(
+        hand(&["0", "1", "2", "01", "12"], "1", "2", "1.1.1"),
+        (Unchanged, names(&[("0", "-"), ("1", "01"), ("2", "12")]))
+    );
+    // Case 1.1.2: 12 before 01: the edge 12 now kills the younger, 1.
+    assert_eq!(
+        hand(&["0", "1", "2", "12", "01"], "1", "2", "1.1.2"),
+        (Switched, names(&[("0", "-"), ("1", "12"), ("2", "01")]))
+    );
+    // Case 1.2: 1 killed by 01, 2 by 02: neither edge has both.
+    assert_eq!(
+        hand(&["0", "1", "2", "01", "02"], "1", "2", "1.2"),
+        (Unchanged, names(&[("0", "-"), ("1", "01"), ("2", "02")]))
+    );
+    // Case 2.2: the edges 01 and 02 both destroy, independent.
+    assert_eq!(
+        hand(&["0", "1", "2", "01", "02"], "01", "02", "2.2"),
+        (Unchanged, names(&[("0", "-"), ("1", "01"), ("2", "02")]))
+    );
+    // Case 3.1: 01 destroys, 12 closes the cycle through 01 and is killed
+    // by the triangle. After: 12 destroys, 01 closes the cycle.
+    assert_eq!(
+        hand(&["0", "1", "2", "02", "01", "12", "012"], "01", "12", "3.1"),
+        (
+            Switched,
+            names(&[("0", "-"), ("2", "02"), ("1", "12"), ("01", "012")])
+        )
+    );
+    // Case 2.1.1 and 2.1.2 need two destroyers linked in V, case 4 a
+    // destroyer after a creator of its dimension: the random tests cover
+    // them (random_transpositions requires every case). Cells of different
+    // dimensions:
+    assert_eq!(
+        hand(
+            &["0", "1", "01", "2", "02", "12"],
+            "01",
+            "2",
+            "dimensions differ"
+        ),
+        (
+            Unchanged,
+            names(&[("0", "-"), ("1", "01"), ("2", "02"), ("12", "-")])
+        )
+    );
+}
+
+#[test]
+fn refused_transpositions() {
+    let cells = triangle(&["0", "1", "01", "2", "02", "12", "012"]);
+    let mut dec = Decomposition::new(&cells.view()).unwrap();
+    let before = (dec.order(), pairing(&dec));
+    for (i, text) in [
+        (1, "the cell at position 1 (cell 1) is a facet of the cell after it (cell 2); they cannot be transposed"),
+        (5, "the cell at position 5 (cell 5) is a facet of the cell after it (cell 6); they cannot be transposed"),
+        (6, "no transposition at position 6 of 7 cells"),
+        (u32::MAX, "no transposition at position 4294967295 of 7 cells"),
+    ] {
+        assert_eq!(dec.transpose(i), Err(Error::InvalidInput(text.into())));
+        assert_eq!((dec.order(), pairing(&dec)), before);
+    }
+    check_invariants(&dec, "after refusals");
+    // A cell and a facet of ANOTHER cell of the next dimension is fine.
+    assert_eq!(dec.transpose(2), Ok(Transposition::Unchanged));
+}
+
+#[test]
+fn bad_complexes_are_refused() {
+    let bad = |dims: &[u8], offsets: &[u32], facets: &[u32]| {
+        let values = vec![0.0; dims.len()];
+        let view = FlatComplex::cellular(dims, &values, offsets, facets).unwrap();
+        match Decomposition::new(&view) {
+            Err(Error::InvalidInput(m)) => m,
+            other => panic!("accepted: {other:?}"),
+        }
+    };
+    assert_eq!(
+        bad(&[0, 1, 0], &[0, 0, 2, 2], &[0, 2]),
+        "filtered complex: a facet of cell 1 does not precede it in the filtration order"
+    );
+    assert_eq!(
+        bad(&[0, 0, 2], &[0, 0, 0, 2], &[0, 1]),
+        "filtered complex: cell 2 of dimension 2 lists cell 0, of dimension 0, as a facet"
+    );
+    assert_eq!(
+        bad(&[0, 0, 1, 2], &[0, 0, 0, 2, 4], &[0, 1, 2, 2]),
+        "filtered complex: cell 3 of dimension 2 lists cell 2 more than once as a facet"
+    );
+    assert_eq!(
+        bad(&[0, 1], &[0, 0, 0], &[]),
+        "filtered complex: cell 1 of dimension 1 lists 0 facets"
+    );
+}
+
+/// Frames of random monotone values on `faces`, in the order of `cells`
+/// (the documented order of the first), with ties when `ties`.
+fn random_frames(rng: &mut Rng, faces: &[Vec<i32>], count: usize, ties: bool) -> Vec<Vec<f64>> {
+    (0..count)
+        .map(|_| {
+            if ties {
+                random_values(rng, faces, &mut |r| r.below(4) as f64)
+            } else {
+                random_values(rng, faces, &mut |r| r.f64())
+            }
+        })
+        .collect()
+}
+
+/// The frames after the first, permuted to the documented order of the
+/// first, with that order (`order[k]` the input index of cell `k`).
+fn in_order(faces: &[Vec<i32>], frames: &[Vec<f64>]) -> (Cells, Vec<u32>, Vec<Vec<f64>>) {
+    let cells = ordered(faces, &frames[0]);
+    // Recover the order: the documented order sorts by (value, dimension,
+    // vertex list).
+    let mut order: Vec<u32> = (0..faces.len() as u32).collect();
+    order.sort_by(|&x, &y| {
+        let (x, y) = (x as usize, y as usize);
+        frames[0][x]
+            .partial_cmp(&frames[0][y])
+            .unwrap()
+            .then(faces[x].len().cmp(&faces[y].len()))
+            .then(faces[x].cmp(&faces[y]))
+    });
+    for (k, &i) in order.iter().enumerate() {
+        assert_eq!(cells.values[k], frames[0][i as usize]);
+        assert_eq!(usize::from(cells.dims[k]) + 1, faces[i as usize].len());
+    }
+    let later = frames[1..]
+        .iter()
+        .map(|f| order.iter().map(|&i| f[i as usize]).collect())
+        .collect();
+    (cells, order, later)
+}
+
+fn slices(v: &[Vec<f64>]) -> Vec<&[f64]> {
+    v.iter().map(Vec::as_slice).collect()
+}
+
+#[test]
+fn homotopy_orders() {
+    let mut rng = Rng(0x0bde_2026);
+    for case in 0..200 {
+        let faces = random_simplices(&mut rng, 8);
+        let count = rng.range(2, 4);
+        let frames = random_frames(&mut rng, &faces, count, case % 2 == 0);
+        let (cells, _, later) = in_order(&faces, &frames);
+        let n = cells.len();
+        // The expected orders and inversion counts, frame by frame.
+        let mut order: Vec<u32> = (0..n as u32).collect();
+        let mut inversions = 0u64;
+        let mut ends = Vec::new();
+        for f in &later {
+            let mut next = order.clone();
+            next.sort_by(|&x, &y| f[x as usize].partial_cmp(&f[y as usize]).unwrap());
+            let mut rank = vec![0; n];
+            for (k, &c) in next.iter().enumerate() {
+                rank[c as usize] = k;
+            }
+            for i in 0..n {
+                for j in i + 1..n {
+                    if rank[order[i] as usize] > rank[order[j] as usize] {
+                        inversions += 1;
+                    }
+                }
+            }
+            order = next;
+            ends.push(order.clone());
+        }
+        let mut seen = 0u64;
+        let mut last_time = 0.0;
+        let out = vineyard_with(&cells.view(), &slices(&later), 0.0, |dec, i, time, _| {
+            seen += 1;
+            assert!(time >= last_time, "case {case}: time went back");
+            assert!(time <= later.len() as f64);
+            last_time = time;
+            assert!(i + 1 < dec.num_cells());
+            if seen % 7 == 0 {
+                check_invariants(dec, &format!("case {case}, transposition {seen}"));
+                assert_eq!(
+                    pairing(dec),
+                    oracle_pairing(dec),
+                    "case {case}, transposition {seen}"
+                );
+            }
+        })
+        .unwrap();
+        assert_eq!(seen, inversions, "case {case}: transpositions");
+        assert_eq!(out.transpositions, inversions, "case {case}");
+        assert!(out.switches <= out.transpositions);
+        // The order at the end of every frame, and the pairing there.
+        for j in 1..=later.len() {
+            let mut last: Vec<u32> = (0..n as u32).collect();
+            let mut partner = None;
+            vineyard_with(&cells.view(), &slices(&later[..j]), 0.0, |dec, _, _, _| {
+                last = dec.order();
+                partner = Some((pairing(dec), oracle_pairing(dec)));
+            })
+            .unwrap();
+            assert_eq!(
+                last,
+                ends[j - 1],
+                "case {case}: the order at the end of frame {j}"
+            );
+            if let Some((got, want)) = partner {
+                check_eq(
+                    &got,
+                    &want,
+                    &format!("case {case}: the pairing at the end of frame {j}"),
+                );
+            }
+        }
+    }
+}
+
+fn check_eq(got: &[u32], want: &[u32], ctx: &str) {
+    assert_eq!(got, want, "{ctx}");
+}
+
+/// Points of a diagram as sorted `(dimension, birth, death)` with
+/// `death > birth`.
+fn points(mut v: Vec<(u32, f64, f64)>) -> Vec<(u32, f64, f64)> {
+    v.retain(|p| p.2 > p.1);
+    v.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then(a.1.total_cmp(&b.1))
+            .then(a.2.total_cmp(&b.2))
+    });
+    v
+}
+
+fn diagram_points(faces: &[Vec<i32>], values: &[f64]) -> Vec<(u32, f64, f64)> {
+    let (v, o) = flat(faces);
+    let mut complex = Complex::from_flat(&v, &o, values).unwrap();
+    let view = FlatComplex::from_complex(&mut complex).unwrap();
+    let dg = persistence_diagram_auto(&view, 2).unwrap();
+    points(
+        dg.pairs()
+            .iter()
+            .map(|p| (p.dimension, p.birth, p.death))
+            .collect(),
+    )
+}
+
+/// The vineyard's points at `time`, by linear interpolation between the
+/// knots around it (the later segment at a knot).
+fn vine_points(out: &Vineyard, time: f64) -> Vec<(u32, f64, f64)> {
+    let mut v = Vec::new();
+    for vine in 0..out.len() {
+        let (a, b) = (out.offsets[vine] as usize, out.offsets[vine + 1] as usize);
+        let mut k = a;
+        while k + 1 < b && out.times[k + 1] <= time {
+            k += 1;
+        }
+        let (birth, death) = if k + 1 < b && out.times[k + 1] > out.times[k] {
+            let s = (time - out.times[k]) / (out.times[k + 1] - out.times[k]);
+            let mix = |x: f64, y: f64| if x == y { x } else { (1.0 - s) * x + s * y };
+            (
+                mix(out.births[k], out.births[k + 1]),
+                mix(out.deaths[k], out.deaths[k + 1]),
+            )
+        } else {
+            (out.births[k], out.deaths[k])
+        };
+        v.push((out.dims[vine], birth, death));
+    }
+    v
+}
+
+fn close(got: &[(u32, f64, f64)], want: &[(u32, f64, f64)], tol: f64, ctx: &str) {
+    // Points within `tol` of the diagonal may be present on one side only
+    // (a pair of length zero up to rounding).
+    let far = |v: &[(u32, f64, f64)]| -> Vec<(u32, f64, f64)> {
+        v.iter()
+            .copied()
+            .filter(|p| p.2 - p.1 > 4.0 * tol)
+            .collect()
+    };
+    let (g, mut w) = (far(got), far(want));
+    let mut same = g.len() == w.len();
+    for a in &g {
+        let hit = w.iter().position(|b| {
+            a.0 == b.0 && (a.1 - b.1).abs() <= tol && (a.2 == b.2 || (a.2 - b.2).abs() <= tol)
+        });
+        match hit {
+            Some(i) => {
+                w.swap_remove(i);
+            }
+            None => same = false,
+        }
+    }
+    assert!(same, "{ctx}:\n got  {:?}\n want {:?}", far(got), far(want));
+}
+
+#[test]
+fn vines_match_diagrams() {
+    let mut rng = Rng(0x71e5_d1a6);
+    for case in 0..200 {
+        let faces = random_simplices(&mut rng, 8);
+        let ties = case % 2 == 0;
+        let count = rng.range(2, 4);
+        let frames = random_frames(&mut rng, &faces, count, ties);
+        let (v, o) = flat(&faces);
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0).unwrap();
+        // Every class is a vine.
+        let creators = out.len();
+        assert_eq!(out.offsets.len(), creators + 1);
+        // At the frames: exactly the diagram (the knots hold the frames'
+        // own values).
+        for (m, f) in frames.iter().enumerate() {
+            let got = points(vine_points(&out, m as f64));
+            // At a frame time the later segment starts at the frame's knot.
+            let want = diagram_points(&faces, f);
+            assert_eq!(got, want, "case {case}, frame {m}");
+        }
+        // Inside the frames.
+        for _ in 0..6 {
+            let m = rng.range(0, frames.len() - 2);
+            let s = if ties {
+                [0.25, 0.5, 0.75, 0.125][rng.range(0, 3)]
+            } else {
+                rng.f64()
+            };
+            let values: Vec<f64> = frames[m]
+                .iter()
+                .zip(&frames[m + 1])
+                .map(|(a, b)| (1.0 - s) * a + s * b)
+                .collect();
+            let got = points(vine_points(&out, m as f64 + s));
+            let want = diagram_points(&faces, &values);
+            close(&got, &want, 1e-9, &format!("case {case}, time {m} + {s}"));
+        }
+    }
+}
+
+#[test]
+fn vines_are_continuous() {
+    let mut rng = Rng(0x000c_0471_0005);
+    for case in 0..200 {
+        let faces = random_simplices(&mut rng, 8);
+        let count = rng.range(2, 5);
+        let frames = random_frames(&mut rng, &faces, count, case % 2 == 0);
+        let (v, o) = flat(&faces);
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0).unwrap();
+        let value = |cell: u32, time: f64| -> f64 {
+            if cell == NONE {
+                return f64::INFINITY;
+            }
+            let m = (time.floor() as usize).min(frames.len() - 2);
+            let s = time - m as f64;
+            (1.0 - s) * frames[m][cell as usize] + s * frames[m + 1][cell as usize]
+        };
+        let mut knots_at_switches = 0u64;
+        for vine in 0..out.len() {
+            let (a, b) = (out.offsets[vine] as usize, out.offsets[vine + 1] as usize);
+            assert!(
+                b - a >= frames.len(),
+                "case {case}: a vine lacks its frame knots"
+            );
+            assert_eq!(out.times[a], 0.0);
+            assert_eq!(out.times[b - 1], (frames.len() - 1) as f64);
+            for k in a..b {
+                let (bc, dc, t) = (out.birth_cells[k], out.death_cells[k], out.times[k]);
+                assert_eq!(faces[bc as usize].len() as u32 - 1, out.dims[vine]);
+                if dc != NONE {
+                    assert_eq!(faces[dc as usize].len() as u32 - 2, out.dims[vine]);
+                }
+                assert_eq!(dc == NONE, out.deaths[k] == f64::INFINITY);
+                // The knot's values are its cells' values at its time.
+                assert!((out.births[k] - value(bc, t)).abs() <= 1e-12, "case {case}");
+                if dc != NONE {
+                    assert!((out.deaths[k] - value(dc, t)).abs() <= 1e-12, "case {case}");
+                }
+                if k > a {
+                    assert!(out.times[k - 1] <= t, "case {case}: knots out of order");
+                    // Continuity: the cells of the previous knot, at this
+                    // knot's time, are where this knot is.
+                    let (pb, pd) = (out.birth_cells[k - 1], out.death_cells[k - 1]);
+                    assert!(
+                        (value(pb, t) - out.births[k]).abs() <= 1e-9,
+                        "case {case}: vine {vine} jumps in birth at knot {}",
+                        k - a
+                    );
+                    assert_eq!(pd == NONE, dc == NONE, "case {case}: a vine changes kind");
+                    if dc != NONE {
+                        assert!(
+                            (value(pd, t) - out.deaths[k]).abs() <= 1e-9,
+                            "case {case}: vine {vine} jumps in death at knot {}",
+                            k - a
+                        );
+                    }
+                    if (pb, pd) != (bc, dc) {
+                        knots_at_switches += 1;
+                        // Exactly one of the two cells changed.
+                        assert!(
+                            (pb != bc) != (pd != dc),
+                            "case {case}: both cells changed at once"
+                        );
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            knots_at_switches,
+            2 * out.switches,
+            "case {case}: two knots per switch"
+        );
+    }
+}
+
+#[test]
+fn vine_order_and_filter() {
+    let mut rng = Rng(0x00f1_17e2);
+    for case in 0..100 {
+        let faces = random_simplices(&mut rng, 8);
+        let frames = random_frames(&mut rng, &faces, 3, true);
+        let (v, o) = flat(&faces);
+        let all = simplicial_vineyard(&v, &o, &slices(&frames), -1.0).unwrap();
+        // The order: that of the reducer's diagram at time 0.
+        let cells = ordered(&faces, &frames[0]);
+        let (_, order, _) = in_order(&faces, &frames);
+        // Valued by position, the reducer keeps every pair, in its order.
+        let by_position: Vec<f64> = (0..cells.len()).map(|k| k as f64).collect();
+        let indexed =
+            FlatComplex::cellular(&cells.dims, &by_position, &cells.offsets, &cells.facets)
+                .unwrap();
+        let dg = persistence_diagram(&indexed, 2).unwrap();
+        assert_eq!(dg.len(), all.len(), "case {case}");
+        for (vine, p) in dg.pairs().iter().enumerate() {
+            let k = all.offsets[vine] as usize;
+            assert_eq!(all.dims[vine], p.dimension);
+            assert_eq!(
+                all.birth_cells[k], order[p.birth_cell as usize],
+                "case {case}"
+            );
+            assert_eq!(
+                all.death_cells[k],
+                p.death_cell.map_or(NONE, |d| order[d as usize]),
+                "case {case}"
+            );
+        }
+        // The filter: a vine is kept when some knot is longer than the bound.
+        for bound in [0.0, 0.5, 1.0, 2.5] {
+            let some = simplicial_vineyard(&v, &o, &slices(&frames), bound).unwrap();
+            let mut kept = 0;
+            for vine in 0..all.len() {
+                let (a, b) = (all.offsets[vine] as usize, all.offsets[vine + 1] as usize);
+                if (a..b).any(|k| all.deaths[k] - all.births[k] > bound) {
+                    let (c, d) = (some.offsets[kept] as usize, some.offsets[kept + 1] as usize);
+                    assert_eq!(all.times[a..b], some.times[c..d], "case {case}");
+                    assert_eq!(all.births[a..b], some.births[c..d]);
+                    assert_eq!(all.deaths[a..b], some.deaths[c..d]);
+                    assert_eq!(all.birth_cells[a..b], some.birth_cells[c..d]);
+                    assert_eq!(all.death_cells[a..b], some.death_cells[c..d]);
+                    assert_eq!(all.dims[vine], some.dims[kept]);
+                    kept += 1;
+                }
+            }
+            assert_eq!(kept, some.len(), "case {case}, bound {bound}");
+            assert_eq!(
+                (some.transpositions, some.switches),
+                (all.transpositions, all.switches)
+            );
+        }
+    }
+}
+
+#[test]
+fn simplicial_entry() {
+    // Two points that exchange their order, and the edge between them: the
+    // component that dies changes its vertex; one vine each.
+    let (v, o) = (vec![7, -3, -3, 7], vec![0, 1, 2, 4]);
+    let frames: [&[f64]; 2] = [&[0.0, 1.0, 2.0], &[1.0, 0.0, 2.0]];
+    let out = simplicial_vineyard(&v, &o, &frames, 0.0).unwrap();
+    assert_eq!(out.transpositions, 1);
+    assert_eq!(out.switches, 1);
+    assert_eq!(out.dims, [0, 0]);
+    assert_eq!(out.offsets, [0, 3, 6]);
+    // The vine that dies: born with vertex 1 (input index), then vertex 0.
+    assert_eq!(out.times[..3], [0.0, 0.5, 1.0]);
+    assert_eq!(out.births[..3], [1.0, 0.5, 1.0]);
+    assert_eq!(out.deaths[..3], [2.0, 2.0, 2.0]);
+    assert_eq!(out.birth_cells[..3], [1, 0, 0]);
+    assert_eq!(out.death_cells[..3], [2, 2, 2]);
+    // The essential vine.
+    assert_eq!(out.times[3..], [0.0, 0.5, 1.0]);
+    assert_eq!(out.births[3..], [0.0, 0.5, 0.0]);
+    assert_eq!(out.deaths[3..], [f64::INFINITY; 3]);
+    assert_eq!(out.birth_cells[3..], [0, 1, 1]);
+    assert_eq!(out.death_cells[3..], [NONE; 3]);
+    // One frame: the diagram at time 0, one knot per vine.
+    let one = simplicial_vineyard(&v, &o, &frames[..1], 0.0).unwrap();
+    assert_eq!(one.offsets, [0, 1, 2]);
+    assert_eq!((one.transpositions, one.switches), (0, 0));
+    assert_eq!(one.births, [1.0, 0.0]);
+}
+
+#[test]
+fn simplicial_errors() {
+    let (v, o) = (vec![0, 1, 0, 1], vec![0, 1, 2, 4]);
+    let run = |frames: &[&[f64]]| match simplicial_vineyard(&v, &o, frames, 0.0) {
+        Err(Error::InvalidInput(m)) => m,
+        other => panic!("accepted: {other:?}"),
+    };
+    assert_eq!(run(&[]), "at least one frame of values is required");
+    assert_eq!(
+        run(&[&[0.0, 0.0, 1.0], &[0.0, 0.0]]),
+        "frame 1 has 2 values for 3 simplices"
+    );
+    assert_eq!(
+        run(&[&[0.0, 0.0, f64::INFINITY]]),
+        "frame 0: the value of simplex 2 is inf; every value must be finite"
+    );
+    assert_eq!(
+        run(&[&[0.0, 0.0, 1.0], &[0.0, f64::NAN, 1.0]]),
+        "frame 1: the value of simplex 1 is NaN; every value must be finite"
+    );
+    assert_eq!(
+        run(&[&[0.0, 0.0, 1.0], &[0.0, 2.0, 1.0]]),
+        "frame 1 is not monotone: simplex 2 [0, 1] has the value 1, below the value 2 of its face [1] (simplex 1); a face must enter no later than its cofaces"
+    );
+    assert_eq!(
+        run(&[&[3.0, 0.0, 1.0]]),
+        "frame 0 is not monotone: simplex 2 [0, 1] has the value 1, below the value 3 of its face [0] (simplex 0); a face must enter no later than its cofaces"
+    );
+    // What Complex::from_flat refuses, with its text.
+    let open = simplicial_vineyard(&[0, 0, 1], &[0, 1, 3], &[&[0.0, 1.0]], 0.0);
+    match open {
+        Err(Error::InvalidInput(m)) => assert!(m.starts_with("the complex is not closed"), "{m}"),
+        other => panic!("accepted: {other:?}"),
+    }
+}
+
+#[test]
+fn core_errors() {
+    let cells = triangle(&["0", "1", "01"]);
+    let run = |values: &[f64], frames: &[&[f64]]| {
+        let view =
+            FlatComplex::cellular(&cells.dims, values, &cells.offsets, &cells.facets).unwrap();
+        match vineyard(&view, frames, 0.0) {
+            Err(Error::InvalidInput(m)) => m,
+            other => panic!("accepted: {other:?}"),
+        }
+    };
+    assert_eq!(
+        run(&[0.0, 2.0, 1.0], &[]),
+        "the values decrease along the order: cell 2 has the value 1, below the value 2 of cell 1"
+    );
+    assert_eq!(
+        run(&[0.0, f64::NEG_INFINITY, 1.0], &[]),
+        "the value of cell 1 is -inf; every value must be finite"
+    );
+    assert_eq!(
+        run(&[0.0, 1.0, 2.0], &[&[0.0, 1.0]]),
+        "frame 1 has 2 values for 3 cells"
+    );
+    assert_eq!(
+        run(&[0.0, 1.0, 2.0], &[&[0.0, 1.0, 2.0], &[0.0, 5.0, 2.0]]),
+        "frame 2 is not monotone: cell 2 has the value 2, below the value 5 of its facet 1"
+    );
+}
+
+#[test]
+fn small_inputs() {
+    let empty = simplicial_vineyard(&[], &[0], &[&[], &[]], 0.0).unwrap();
+    assert_eq!(empty.len(), 0);
+    assert_eq!(empty.offsets, [0]);
+    let one = simplicial_vineyard(&[5], &[0, 1], &[&[1.0], &[-2.0], &[4.0]], 0.0).unwrap();
+    assert_eq!(one.dims, [0]);
+    assert_eq!(one.times, [0.0, 1.0, 2.0]);
+    assert_eq!(one.births, [1.0, -2.0, 4.0]);
+    assert_eq!(one.deaths, [f64::INFINITY; 3]);
+    assert_eq!((one.transpositions, one.switches), (0, 0));
+    // Extreme finite values: the crossing time does not overflow.
+    let (v, o) = (vec![0, 1, 0, 1], vec![0, 1, 2, 4]);
+    let big = f64::MAX;
+    let frames: [&[f64]; 2] = [&[-big, big, big], &[big, -big, big]];
+    let out = simplicial_vineyard(&v, &o, &frames, 0.0).unwrap();
+    assert_eq!((out.transpositions, out.switches), (1, 1));
+    assert_eq!(out.times, [0.0, 0.5, 1.0, 0.0, 0.5, 1.0]);
+    assert_eq!(out.births, [big, 0.0, big, -big, 0.0, -big]);
+}

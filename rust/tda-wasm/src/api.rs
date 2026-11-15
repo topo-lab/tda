@@ -401,6 +401,75 @@ pub fn persistence(
     complex_persistence(&mut c, coeff_field)
 }
 
+/// Vines (`vineyardFlat`): the arrays of `tda_core::vineyard::Vineyard` as
+/// the binding hands them over.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Vines {
+    /// Homology dimension per vine.
+    pub dims: Vec<u8>,
+    /// Knot offsets (vines + 1).
+    pub offsets: Vec<u32>,
+    /// Time per knot.
+    pub times: Vec<f64>,
+    /// Birth per knot.
+    pub births: Vec<f64>,
+    /// Death per knot (`+inf` for an essential class).
+    pub deaths: Vec<f64>,
+    /// The birth simplex from each knot on, an index into the input.
+    pub birth_simplices: Vec<u32>,
+    /// The death simplex from each knot on, -1 for an essential class.
+    pub death_simplices: Vec<i32>,
+    /// Transpositions made.
+    pub transpositions: f64,
+    /// Transpositions that switched the pairing.
+    pub switches: f64,
+}
+
+/// `vineyardFlat`: the vines of the homotopy through `frame_count` frames of
+/// values on a caller's complex (`frames` is the frames end to end, one
+/// value per simplex each, the first at time 0), over Z/2.
+pub fn vineyard(
+    vertices: &[i32],
+    offsets: &[u32],
+    frames: &[f64],
+    frame_count: u32,
+    min_persistence: f64,
+) -> Out<Vines> {
+    let n = offsets.len().saturating_sub(1);
+    let count = frame_count as usize;
+    if count == 0 {
+        return Err(Failure::range("at least one frame of values is required"));
+    }
+    if n.checked_mul(count) != Some(frames.len()) {
+        return Err(Failure::range(format!(
+            "frames must hold {count} frames of {n} values (one per simplex), got {} values",
+            frames.len()
+        )));
+    }
+    let split: Vec<&[f64]> = if n == 0 {
+        vec![&[][..]; count]
+    } else {
+        frames.chunks_exact(n).collect()
+    };
+    let v = tda_core::vineyard::simplicial_vineyard(vertices, offsets, &split, min_persistence)
+        .map_err(status)?;
+    Ok(Vines {
+        dims: v.dims.iter().map(|&d| d as u8).collect(),
+        offsets: v.offsets,
+        times: v.times,
+        births: v.births,
+        deaths: v.deaths,
+        birth_simplices: v.birth_cells,
+        death_simplices: v
+            .death_cells
+            .iter()
+            .map(|&c| if c == u32::MAX { -1 } else { c as i32 })
+            .collect(),
+        transpositions: v.transpositions as f64,
+        switches: v.switches as f64,
+    })
+}
+
 /// The native snapshot behind `prepareComplex` (the `PreparedComplex` class
 /// of `lib.rs`): a caller's complex validated and prepared once.
 pub struct Prepared(Complex);

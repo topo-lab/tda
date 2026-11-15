@@ -27,6 +27,7 @@ tests compare against.
 | **Cubical complex** | Stable | Rust core + own reducer | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion (Dey–Hou 2022): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by this package's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
+| **Persistence vineyards** | Experimental | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex (Cohen-Steiner–Edelsbrunner–Morozov, SoCG 2006). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class). Z/2 only. Compared with the from-scratch reducer after every transposition in the Rust tests |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from Welzl minimal enclosing balls. `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram (Bauer–Edelsbrunner 2017; bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex: 41,718 simplices instead of 1,994,733 for 2,000 points on a noisy torus at radius 0.15. Above dimension 3 it computes on the full complex. |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA, per [arXiv:2408.11450](https://arxiv.org/abs/2408.11450). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius, per [arXiv:2606.01548](https://arxiv.org/abs/2606.01548). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
@@ -190,6 +191,7 @@ comments.
 | points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
 | an image or a volume | `cubicalPersistence` | `{ values, shape }`, NumPy axis order |
 | a complex you built or got from a `…Complex` function | `persistence` | |
+| one complex whose values change (a time series), and want each class followed through time | `vineyard` | Z/2; the values at time 0 and one array per later frame |
 | two diagrams | `diagramBottleneck`, `diagramWasserstein` | exact, with the matching |
 | a diagram, and a vector for a model | `bettiCurve`, `persistenceLandscape`, `persistenceImage` | |
 
@@ -1285,6 +1287,50 @@ arXiv:2204.11080) turns the zigzag into one ordinary filtration of a cone,
 reduced over Z/2 by persistent cohomology. Z/2 only, no representative
 cycles.
 
+### Vineyards
+
+A vineyard follows the classes of a persistence diagram while the values on
+one complex change. `vineyard(complex, frames)` takes the complex with its
+values at time 0 and one array of values per later frame (frame `m` at time
+`m + 1`, one value per simplex in the complex's order); between two frames
+every value moves on a straight line. Each class traces a *vine*: its birth
+and death are piecewise linear in time, and the result lists every vine as
+its knots, the entries `offsets[v] .. offsets[v + 1]` of `times`, `births`,
+`deaths`, `birthSimplices` and `deathSimplices` (indices into the complex;
+`-1` for the death simplex of an essential class): time 0, every frame, and
+every time the pairing switches for that vine. Vines that never leave the
+diagonal are left out (`minPersistence` raises that bound).
+
+```js
+import { load, vineyard } from '@topolab/tda';
+
+await load();
+
+// Two points joined by an edge at 2. Point [0] moves from 0 to 1, point [1] from 1 to 0.
+const complex = { vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 1, 2] };
+const V = vineyard(complex, [[1, 0, 2]]);
+
+// Two vines in H0: the component that dies at the edge, then the essential one.
+console.log(Array.from(V.dims), Array.from(V.offsets));  // [0, 0], [0, 3, 6]
+// The dying component is born at the later point: simplex 1 until the two cross at time 0.5, simplex 0 after.
+console.log(Array.from(V.times.subarray(0, 3)));          // [0, 0.5, 1]
+console.log(Array.from(V.births.subarray(0, 3)));         // [1, 0.5, 1]
+console.log(Array.from(V.deaths.subarray(0, 3)));         // [2, 2, 2]
+console.log(Array.from(V.birthSimplices.subarray(0, 3))); // [1, 0, 0]
+console.log(V.transpositions, V.switches, V.coeff);       // 1, 1, 2
+```
+
+The complex's persistence is computed once, at time 0; after that the
+matrix decomposition is repaired each time two simplices adjacent in the
+filtration order exchange their places, in time linear in the number of
+simplices (Cohen-Steiner, Edelsbrunner and Morozov, SoCG 2006), instead of
+being recomputed. `transpositions` counts those exchanges and `switches` the
+ones that changed the pairing. At every frame the vines' points with
+`death > birth` are the pairs of `persistence` of the complex with that
+frame's values, and at a time between two frames those of the interpolated
+values. The complex must be closed, and monotone at every frame; values must
+be finite. Z/2 only. Measurements: `benchmarks/vineyards/RESULTS.md`.
+
 ### Representatives of Rips bars
 
 `ripsPersistence(points, { representatives })` returns the same pairs plus a
@@ -1673,6 +1719,9 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `unload` | function | Drop the module, so that its memory (which wasm never shrinks) can be reclaimed once nothing else refers to it. |
 | `Vec` | type | Weights, matrices and values: a `Float64Array`, or an array of numbers (converted). |
 | `version` | function | The package version the loaded module was built as (equal to the package's). |
+| `vineyard` | function | The persistence vineyard of a filtered simplicial complex whose values change: `complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. |
+| `Vineyard` | interface | The vines of a homotopy, as typed arrays. |
+| `VineyardOptions` | interface | Options of `vineyard`. |
 | `VolumeOptimalCycle` | interface | One volume-optimal cycle as an object (what `materialize` builds from `VolumeOptimalCycles`). |
 | `volumeOptimalCycles` | function | Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree / Alexander-duality method of Obayashi (2018, arXiv:1712.05103, §5). |
 | `VolumeOptimalCycles` | interface | Volume-optimal cycles as typed arrays (`materialize()` builds the objects). |
@@ -2169,6 +2218,22 @@ removeOp(cell: number, value?: number): RemoveOp
 ```
 
 Remove cell `cell`, at `value` if given.
+
+##### `vineyard(complex, frames, opts?)`
+
+```typescript
+vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: VineyardOptions): Vineyard
+```
+
+The persistence vineyard of a filtered simplicial complex whose values change: `complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. Between two frames every value moves on a straight line, and the result follows every class of the persistence diagram through that homotopy.
+
+The algorithm is that of Cohen-Steiner, Edelsbrunner and Morozov ("Vines and vineyards by updating persistence in linear time", SoCG 2006): the matrix decomposition behind `persistence` is computed once, at time 0, and repaired in time linear in the number of simplices each time two simplices adjacent in the filtration order exchange their places, instead of being recomputed. Over Z/2.
+
+The complex must be closed, and monotone at time 0 and at every frame (no face valued above a coface); every value must be finite. Anything else is a `RangeError` naming the simplex. Simplices of equal value keep their order, which at time 0 is the documented order of `Complex`: at a frame the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values, and at any time in between those of the interpolated values.
+
+Options (`VineyardOptions`):
+
+- `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 
 ##### `volumeOptimalCycles(complex, opts)`
 
@@ -2769,6 +2834,7 @@ tda-wasm/
 │   ├── types.ts                   # Complex, Diagram, Grid, Scale, …
 │   ├── complex.ts                 # the builders and their …Persistence functions
 │   ├── persistence.ts             # persistence, Rips, cubical, zigzag, volume-optimal cycles
+│   ├── vineyard.ts                # vineyard: classes followed through a homotopy
 │   ├── prepared.ts                # prepareComplex, the native snapshot handle
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams

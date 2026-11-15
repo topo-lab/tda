@@ -196,6 +196,33 @@ pub fn persistence_flat(
     api::persistence(vertices, offsets, filtrations, coeff_field).map_err(throw)
 }
 
+#[wasm_bindgen(js_name = vineyardFlat)]
+pub fn vineyard_flat(
+    vertices: &[i32],
+    offsets: &[u32],
+    frames: &[f64],
+    frame_count: u32,
+    min_persistence: f64,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(46, 7);
+    let v =
+        api::vineyard(vertices, offsets, frames, frame_count, min_persistence).map_err(throw)?;
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    Ok(object(&[
+        ("dims", copy_u8(&v.dims[..])?),
+        ("offsets", copy_u32(&v.offsets[..])?),
+        ("times", copy_f64(&v.times[..])?),
+        ("births", copy_f64(&v.births[..])?),
+        ("deaths", copy_f64(&v.deaths[..])?),
+        ("birthSimplices", copy_u32(&v.birth_simplices[..])?),
+        ("deathSimplices", copy_i32(&v.death_simplices[..])?),
+        ("transpositions", JsValue::from_f64(v.transpositions)),
+        ("switches", JsValue::from_f64(v.switches)),
+    ]))
+}
+
 /// Undeleted [`PreparedComplex`] objects (`liveCount`, for tests).
 static LIVE: AtomicUsize = AtomicUsize::new(0);
 

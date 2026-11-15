@@ -30,7 +30,7 @@ const ROOT_VALUES = [
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
   'ellipsoidRipsPersistence', 'ellipsoids', 'flatten', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
   'load', 'materialize', 'persistence', 'persistenceImage', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex',
-  'ripsPersistence', 'unload', 'version', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
+  'ripsPersistence', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
 ];
 const ROOT_TYPES = [
@@ -43,7 +43,7 @@ const ROOT_TYPES = [
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
   'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
   'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
-  'RipsRepresentative', 'RipsRepresentatives', 'Scale', 'Simplex', 'Vec', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
+  'RipsRepresentative', 'RipsRepresentatives', 'Scale', 'Simplex', 'Vec', 'Vineyard', 'VineyardOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
   'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence', 'ZigzagPersistenceOptions'
 ];

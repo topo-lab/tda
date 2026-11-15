@@ -120,6 +120,9 @@ export type {
   VolumeOptimalCyclesOptions
 } from './persistence.js';
 
+export { vineyard } from './vineyard.js';
+export type { Vineyard, VineyardOptions } from './vineyard.js';
+
 export {
   bettiNumbers,
   bettiCurve,
