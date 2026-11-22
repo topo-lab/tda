@@ -109,7 +109,7 @@ test('weighted alpha: a missing or non-finite weight or coordinate is rejected, 
   assert.throws(() => tda.alphaComplex(tetra, { weights: [0, NaN, 0, 0] }), { name: 'RangeError', message: 'weights[1] must be finite and non-negative, got NaN' });
   assert.throws(() => tda.alphaComplex(tetra, { weights: [0, 0, 0, Infinity] }), { name: 'RangeError', message: 'weights[3] must be finite and non-negative, got Infinity' });
   assert.throws(() => tda.alphaComplex(cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, NaN, 0, 1], 3)), { name: 'RangeError', message: 'points.coords[9] must be finite, got NaN' });
-  // the honest spelling of "unweighted" (no weights) still works and is fully finite
+  // the plain spelling of "unweighted" (no weights) still works and is fully finite
   for (const ok of [tda.alphaComplex(tetra), tda.alphaComplex(tetra, { weights: [0, 0, 0, 0] })]) {
     assert.strictEqual(ok.filtrations.length, 15);
     assert.ok(ok.filtrations.every((f) => Number.isFinite(f)));

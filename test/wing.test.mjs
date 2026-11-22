@@ -238,7 +238,7 @@ test('wingComplex - input validation', () => {
  * supplied-normal array has to reproduce the k-mode complex bit for
  * bit. If it did not, a renderer drawing the returned wings would be
  * drawing a different wing than the one whose birth is on the barcode,
- * which is the honesty gap this function closes.
+ * which is the gap this function closes.
  * ------------------------------------------------------------------ */
 
 /** Flat 2n array of the normals a geometry readback reports. */

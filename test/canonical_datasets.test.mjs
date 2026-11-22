@@ -274,7 +274,7 @@ test('ellipse_2d - ellipsoid-Cech barely moves the loop, unlike on the circle', 
  * a real 1-cycle: Rips reports it as 0.2597 [0.130, 0.390], which is
  * exactly "born when the ladder connects along x, dies when the 0.36
  * vertical gap triangulates". All three builders see it at the same place.
- * So the honest pin is THREE features, with the lobes as a near-equal pair
+ * So the accurate pin is THREE features, with the lobes as a near-equal pair
  * and a >=10x drop from the neck bar down to the noise floor.
  * ------------------------------------------------------------------ */
 

@@ -29,7 +29,7 @@ const lifetime = (p, displayMax) =>
  * displayMax     right edge of the filtration axis (the panel's slider range)
  * width, height  drawing area in px
  * maxBarsPerDim  the longest-lived bars are kept per dimension; the rest are
- *                counted in `hidden` so the caption can stay honest
+ *                counted in `hidden` so the caption can stay accurate
  *
  * Returns { bars, dimRows, hidden } where each bar is
  * { dim, x1, x2, y, essential, birth, death } in pixel coordinates.

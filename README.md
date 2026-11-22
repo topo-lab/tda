@@ -12,11 +12,8 @@ table are this package's own Rust (`rust/`: every builder, the regular
 triangulations and exact predicates, the persistence engines, the diagram
 distances of `@topolab/ot` and the representations) in
 one module built with wasm-bindgen, and commutative ladders in a second
-module. No GUDHI header is compiled into the module;
-one source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
-farthest-point sampling (MIT, with GUDHI's notice). Otherwise GUDHI, like
-ripser.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the
-tests compare against.
+module. One source file, `rust/tda-core/src/geometry/sampling.rs`, is an edited port of GUDHI's
+farthest-point sampling (MIT, with GUDHI's notice).
 
 ## Features
 
@@ -511,7 +508,7 @@ try {
 | `limitBytes` | the ceiling that applied: the memory size the host reached, the module maximum, the single-allocation ceiling, or the budget for a JavaScript conversion buffer |
 | `declaredMaxBytes`, `allocationLimitBytes` | the module's maximum (4 GiB), even when the host refused earlier, and the single-allocation ceiling (2,147,483,647 bytes) |
 | `input`, `parameters` | the sizes and parameters of the call that failed |
-| `estimatedMaxInput`, `estimatedInputShape`, `estimateUnit`, `estimateMethod` | when present: a rounded-down estimate of the largest input of the same kind that should fit in a fresh instance (for example 4,728 points where 8,192 were measured to fit), and how it was derived. An estimate, not a guarantee, and absent where no honest whole-input estimate exists |
+| `estimatedMaxInput`, `estimatedInputShape`, `estimateUnit`, `estimateMethod` | when present: a rounded-down estimate of the largest input of the same kind that should fit in a fresh instance (for example 4,728 points where 8,192 were measured to fit), and how it was derived. An estimate, not a guarantee, and absent where no whole-input estimate exists |
 | `capacityEstimate`, `capacityReference` | a single-buffer ceiling, and the measured success the estimate was checked against |
 | `capacityOverflow` | `true` when a size computation overflowed before any allocation was tried |
 
@@ -2867,7 +2864,7 @@ oracle and fixture rules. Report security issues as described in
 
 ## References and citation
 
-- [GUDHI Library](https://gudhi.inria.fr/): the reference C++/Python TDA library; a test oracle here
+- [GUDHI Library](https://gudhi.inria.fr/): the reference C++/Python TDA library
 - [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen): Rust to JavaScript bindings for WebAssembly
 - [Geogram](https://github.com/BrunoLevy/geogram): the regular triangulations follow its conventions
 - [Persistent homology](https://en.wikipedia.org/wiki/Persistent_homology): background
