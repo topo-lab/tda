@@ -28,9 +28,12 @@ const search = id.startsWith("api/")
 <meta name="theme-color" content="#fcfcfd" />
 <meta data-pagefind-meta={`${search.field}[content]`} content={search.value} />
 <Default />
-<script is:inline type="module" define:vars={{ popoverPolyfill }}>
+<meta name="popover-polyfill" content={popoverPolyfill} />
+<!-- The polyfill's hashed URL is read from the meta above, so this script's text, and its hash in the page policy
+(vercel.json), stays the same from build to build. -->
+<script is:inline type="module">
   if (!HTMLElement.prototype.hasOwnProperty("popover")) {
-    await import(popoverPolyfill);
+    await import(document.querySelector('meta[name="popover-polyfill"]').content);
   }
 </script>
 <script>
