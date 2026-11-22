@@ -87,7 +87,7 @@ import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 await load(); // once, before the first call
 
 // The corners of a unit square. The four components merge as the edges
-// appear at distance 1; the loop they close is born then and is filled at
+// appear at distance 1; the loop they close is created then and is filled at
 // the diagonal, 2^(1/2).
 const points = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
 const diagram = ripsPersistence(points, { maxDim: 1 });
@@ -97,11 +97,11 @@ console.log(Array.from(diagram.pairs[0])); // [0, 1, 0, 1, 0, 1, 0, Infinity]
 console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 ```
 
-`pairs[k]` is a flat array `[birth, death, birth, death, …]` for the homology of dimension `k`. A death of `Infinity` means the class is still alive at the end of the computed filtration; with a finite cutoff, it may die at a larger scale. The comment after each `console.log` is the value it prints, written as JavaScript. Rips values are edge lengths, twice the radius of the balls (see [Filtrations and scales](/concepts/filtrations-and-scales/)).
+`pairs[k]` is a flat array `[birth, death, birth, death, …]` for the homology of dimension `k`. A death of `Infinity` means the class still persists at the end of the computed filtration; with a finite cutoff, it may be destroyed at a larger scale. The comment after each `console.log` is the value it prints, written as JavaScript. Rips values are edge lengths, twice the radius of the balls (see [Filtrations and scales](/concepts/filtrations-and-scales/)).
 
 ## Run it in the browser
 
-The button below runs this code in this page, with the package's own WebAssembly module. Alpha values are squared radii: the loop below is born at squared radius 0.0878… and filled at 0.788….
+The button below runs this code in this page, with the package's own WebAssembly module. Alpha values are squared radii: the loop below is created at squared radius 0.0878… and filled at 0.788….
 
 ```js
 import { load, pointCloud, alphaPersistence } from '@topolab/tda';
@@ -124,7 +124,7 @@ console.log(Array.from(diagram.pairs[1])); // [0.08786725000000002, 0.7883927373
 
 <AlphaExample client:visible />
 
-In H0, eleven components are born at the vertices (value `-0`, a vertex of the unweighted alpha complex enters at minus its weight, 0) and die as the edges appear; one is essential. H2 and H3 are empty.
+In H0, eleven components are created at the vertices (value `-0`, a vertex of the unweighted alpha complex enters at minus its weight, 0) and are destroyed as the edges appear; one is essential. H2 and H3 are empty.
 
 ## Which function do I call?
 

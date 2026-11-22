@@ -45,7 +45,7 @@ const ops = [
 ];
 
 const z = zigzagPersistence(ops);
-// Vertex 1's component dies when the edge joins it (operation 2) and is born again when the edge goes (operation 3).
+// Vertex 1's component is destroyed when the edge joins it (operation 2) and is created again when the edge goes (operation 3).
 console.log(Array.from(z.indexPairs[0]));       // [1, 2, 0, Infinity, 3, Infinity]
 console.log(Array.from(z.pairs[0]));            // [0.1, 0.2, 0, Infinity, 0.5, Infinity]
 console.log(z.scale, z.coeff);                  // 'value', 2
@@ -55,10 +55,10 @@ console.log(z.scale, z.coeff);                  // 'value', 2
 
 The result is `{ indexPairs, pairs?, scale: 'value', coeff: 2 }`.
 
-- **`indexPairs[k]`**: the bars of `H_k` on operation indices, `[birth, death, …]`. The class exists after operation `birth` and no longer after operation `death`; `death` is `Infinity` when the class is alive after the last operation. Indices are positions in the `ops` array counting removals, from 0 (not cell ids). In no particular order.
-- **`pairs[k]`**, present only when every operation has a value: the same bars on those values, each endpoint the value of its operation (copied through), `Infinity` for a class alive after the last operation. On non-increasing values the two endpoints are swapped so that birth ≤ death, and a bar between two operations of one value (length zero) is left out.
+- **`indexPairs[k]`**: the bars of `H_k` on operation indices, `[birth, death, …]`. The class exists after operation `birth` and no longer after operation `death`; `death` is `Infinity` when the class persists after the last operation. Indices are positions in the `ops` array counting removals, from 0 (not cell ids). In no particular order.
+- **`pairs[k]`**, present only when every operation has a value: the same bars on those values, each endpoint the value of its operation (copied through), `Infinity` for a class that persists after the last operation. On non-increasing values the two endpoints are swapped so that birth ≤ death, and a bar between two operations of one value (length zero) is left out.
 
-A bar can be born by an insertion or by a removal (removing a p-cell creates a (p − 1)-class), and killed by either; the read-back of the cone filtration covers the four interval types of the paper.
+A class can be created by an insertion or by a removal (removing a p-cell creates a (p − 1)-class), and destroyed by either; the read-back of the cone filtration covers the four interval types of the paper.
 
 ## Packed input
 
@@ -87,7 +87,7 @@ Object input is limited by a 1 GiB conversion budget (five doubles per operation
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `minPersistence` | `number` | 0 | Leave out the finite bars with `death − birth <= minPersistence`, measured in the units the bars are reported in (GUDHI's `min_persistence`); bars alive after the last operation are always kept. When every operation has a value, the bars of `pairs` are measured on those values and `indexPairs` keeps every bar; otherwise the bars of `indexPairs` are measured in operations (a bar is at least one operation long, so `1` leaves out the bars that last one operation). A finite number `>= 0`. Default 0: nothing more is left out. |
+| `minPersistence` | `number` | 0 | Leave out the finite bars with `death − birth <= minPersistence`, measured in the units the bars are reported in (GUDHI's `min_persistence`); bars that persist after the last operation are always kept. When every operation has a value, the bars of `pairs` are measured on those values and `indexPairs` keeps every bar; otherwise the bars of `indexPairs` are measured in operations (a bar is at least one operation long, so `1` leaves out the bars that last one operation). A finite number `>= 0`. Default 0: nothing more is left out. |
 
 ## Checks and speed
 

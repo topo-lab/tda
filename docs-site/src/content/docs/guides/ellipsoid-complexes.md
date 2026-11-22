@@ -71,7 +71,7 @@ const longest = (p) => {
 const nerve = ellipsoidCechPersistence(points, opts);
 const flag = ellipsoidRipsPersistence(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
 console.log(longest(nerve.pairs[1]));           // [0.5244229328855697, 2.0972579239888924]
-// The same loop in the flag complex, on the edge-length scale: born at twice the radius, dead at 3.68 (radius 1.84).
+// The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.68 (radius 1.84).
 console.log(longest(flag.pairs[1]));            // [1.0488458657711395, 3.683663570172871]
 console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 40, 1
 ```
@@ -79,13 +79,13 @@ console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 40, 1
 What can be checked, and what the package's test suite checks:
 
 - **`axes: 1` reproduces `cechComplex`.** With isotropic ellipsoids the minimal intersection radius of a family is the minimum enclosing ball radius of its centres, so the two builders agree simplex for simplex (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
-- **The nerve is a subcomplex of the flag complex, never the reverse**, and each shared simplex is born no earlier in it, on a common scale. The 1-skeletons agree bit for bit: an edge's radius here is half its Rips-type value, because the minimal intersection radius of a pair is the pairwise touch radius.
+- **The nerve is a subcomplex of the flag complex, never the reverse**, and each shared simplex enters no earlier in it, on a common scale. The 1-skeletons agree bit for bit: an edge's radius here is half its Rips-type value, because the minimal intersection radius of a pair is the pairwise touch radius.
 
-What the difference buys depends on the cloud. On a 60-point noisy circle (`neighbors: 8`, `axes: 2`) the H1 loop is born at the same scale in both (radius 0.139, edge length 0.278) and dies at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a lifetime of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219. On an ellipse fixture the same comparison gains only 1.2%.
+What the difference buys depends on the cloud. On a 60-point noisy circle (`neighbors: 8`, `axes: 2`) the H1 loop is created at the same scale in both (radius 0.139, edge length 0.278) and is destroyed at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a lifetime of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219. On an ellipse fixture the same comparison gains only 1.2%.
 
 ### Short bars in the nerve
 
-The nerve's H1 holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between. The flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). `minPersistence` leaves out the finite bars no longer than its threshold.
+The nerve's H1 holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between. The flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). `minPersistence` leaves out the finite bars no longer than its threshold.
 
 ### Birth radii
 

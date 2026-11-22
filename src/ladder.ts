@@ -513,7 +513,7 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
     essentialAssignment: 'source-sink ξss (Example 3.14, Remark 4.9)',
     death: {
       convention: 'exclusive',
-      note: `A point (b, d) records the interval [b, d−1]: the class is present at every ladder index from b through d−1 and absent at d. Deaths therefore run to n+1 = ${n + 1} for a class alive at the last index.`,
+      note: `A point (b, d) records the interval [b, d−1]: the class is present at every ladder index from b through d−1 and absent at d. Deaths therefore run to n+1 = ${n + 1} for a class present at the last index.`,
     },
     lifetime: 'death − birth, in ladder indices: the number of indices at which the class is present.',
     multiplicity: `Computed over GF(${a.coeff}). A point's multiplicity is δ̃ of its one-row interval, which by Proposition 4.6 is the multiplicity in that row's persistence diagram; a coupling's is δ of its two-row interval and may be negative, which by Proposition 6.2 witnesses a summand that is not an interval.`,

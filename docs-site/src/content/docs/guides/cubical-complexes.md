@@ -62,7 +62,7 @@ const ring = Float64Array.of(
 );
 const D = cubicalPersistence({ values: ring, shape: [5, 5] });
 console.log(D.pairs.map((p) => Array.from(p))); // [[0, Infinity], [0, 100], []]
-// Classes alive at each grey level (intervals are [birth, death)).
+// Classes persisting at each grey level (intervals are [birth, death)).
 console.log(bettiCurve(D, [0, 50, 100]).map((c) => Array.from(c))); // [[1, 1, 1], [1, 1, 0], [0, 0, 0]]
 
 // 3D (a volume, 3 × 3 × 3): a shell at 0 around a voxel at 7.

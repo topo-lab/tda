@@ -1871,7 +1871,7 @@ Options (`AlphaComplexOptions`):
 coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex
 ```
 
-The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells; Reani and Bobrowski, "A Coupled Alpha Complex", Definition 3.1). A simplex is born at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding, and the whole complex has, at every radius, the homotopy type of the union of all the balls, so the two rows of a commutative ladder come from one call (see docs/COUPLED_ALPHA_2D.md). Vertex ids are input indices, coincident points included. No flag completion and no perturbation.
+The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells; Reani and Bobrowski, "A Coupled Alpha Complex", Definition 3.1). A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding, and the whole complex has, at every radius, the homotopy type of the union of all the balls, so the two rows of a commutative ladder come from one call (see docs/COUPLED_ALPHA_2D.md). Vertex ids are input indices, coincident points included. No flag completion and no perturbation.
 
 Bounded by design: at most 24 points and simplices up to dimension 3, each birth found by enumerating every candidate minimizer of a planar convex problem in IEEE binary128 (quadruple precision, in software). Dimension 3 holds the whole nerve for generic input; dimension 2 suffices for H₀, H₁ and their inclusion maps. Cell membership uses a relative tolerance of 1e-12 after the input is translated and scaled to unit size.
 
@@ -1932,7 +1932,7 @@ Options (`EllipsoidRipsComplexOptions`):
 ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex
 ```
 
-The ellipsoidal Čech complex, a nerve (arXiv:2606.01548, Giunti, Hill, Ye): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex born no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`.
+The ellipsoidal Čech complex, a nerve (arXiv:2606.01548, Giunti, Hill, Ye): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`.
 
 Options (`EllipsoidCechComplexOptions`):
 
@@ -1951,7 +1951,7 @@ The curvature-adaptive wing complex of a planar point cloud, a flag complex (not
 
 Options (`WingComplexOptions`):
 
-- `maxEpsilon?: number` — Drop the edges born above this ε, positive. Default `Infinity`.
+- `maxEpsilon?: number` — Drop the edges that enter above this ε, positive. Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 - `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
 - `theta: number` — The wing angle θ, in (0, π/2]. Required.
@@ -1963,7 +1963,7 @@ Options (`WingComplexOptions`):
 boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration
 ```
 
-The box filtration of points in two or three dimensions, a nerve (Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). Simplices are born when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
+The box filtration of points in two or three dimensions, a nerve (Alvarado, Gupta and Krishnamoorthy, arXiv:2404.05859): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). Simplices enter when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve and the nerve theorem applies.
 
 Every value is a multiple of `stepSize`: compare diagrams only at equal `stepSize`. Deterministic, bit for bit: the steps are integer and the intersection tests exact. Duplicate, collinear and coincident points are accepted.
 
@@ -2147,7 +2147,7 @@ The persistence of `wingComplex`, built and reduced in one call: homology up to 
 
 Options (`WingPersistenceOptions`):
 
-- `maxEpsilon?: number` — Drop the edges born above this ε, positive. Default `Infinity`.
+- `maxEpsilon?: number` — Drop the edges that enter above this ε, positive. Default `Infinity`.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
 - `q: number` — The spine ratio q (spine half-length over wing length), in [0, 1]. Required.
 - `theta: number` — The wing angle θ, in (0, π/2]. Required.
@@ -2201,7 +2201,7 @@ The operations must describe a zigzag of cell complexes, or the call is refused 
 
 Options (`ZigzagPersistenceOptions`):
 
-- `minPersistence?: number` — Leave out the finite bars with `death − birth <= minPersistence`, measured in the units the bars are reported in (GUDHI's `min_persistence`); bars alive after the last operation are always kept. When every operation has a value, the bars of `pairs` are measured on those values and `indexPairs` keeps every bar; otherwise the bars of `indexPairs` are measured in operations (a bar is at least one operation long, so `1` leaves out the bars that last one operation). A finite number `>= 0`. Default 0: nothing more is left out.
+- `minPersistence?: number` — Leave out the finite bars with `death − birth <= minPersistence`, measured in the units the bars are reported in (GUDHI's `min_persistence`); bars that persist after the last operation are always kept. When every operation has a value, the bars of `pairs` are measured on those values and `indexPairs` keeps every bar; otherwise the bars of `indexPairs` are measured in operations (a bar is at least one operation long, so `1` leaves out the bars that last one operation). A finite number `>= 0`. Default 0: nothing more is left out.
 
 ##### `insertOp(cell, boundary, dim, value?)`
 
