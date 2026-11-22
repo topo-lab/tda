@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
 type: software
 title: "topolab TDA"
-abstract: "Topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly, as the package @topolab/tda: selected algorithms in the package's own Rust core, checked against GUDHI and other reference libraries in its tests."
+abstract: "Topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly, as the package @topolab/tda."
 version: "0.3.0"
 license: MIT
 url: "https://topolab.ai/tda/docs/"
@@ -69,4 +69,4 @@ references:
       name: "Springer"
     year: 2014
     url: "https://gudhi.inria.fr/"
-    notes: "MIT. rust/tda-core/src/geometry/sampling.rs (farthest-point subsampling) is an edited port of GUDHI 3.11.0's choose_n_farthest_points (Copyright (C) 2016 Inria; notice in the file and in THIRD_PARTY_LICENSES.md), and the enclosing-ball value rule of the Čech builders is the rule of its MEB_filtration.h. Otherwise a test oracle (Python 3.12.0)."
+    notes: "MIT. rust/tda-core/src/geometry/sampling.rs (farthest-point subsampling) is an edited port of GUDHI 3.11.0's choose_n_farthest_points (Copyright (C) 2016 Inria; notice in the file and in THIRD_PARTY_LICENSES.md), and the enclosing-ball value rule of the Čech builders is the rule of its MEB_filtration.h."

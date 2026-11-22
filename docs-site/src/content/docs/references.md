@@ -31,7 +31,7 @@ Used for: the [Rips persistence](/guides/rips-complex/) of `ripsPersistence` and
 
 U. Bauer and H. Edelsbrunner (2017). *The Morse theory of Čech and Delaunay complexes*. Transactions of the American Mathematical Society 369(5), 3741–3762.
 
-Used for: the [Delaunay–Čech complex](/guides/cech-and-witness/) (`delaunayCechComplex`) and `cechPersistence` for points in dimension 1 to 3, for its theorem only: the Čech, Delaunay–Čech and alpha filtrations of a finite point set in general position have homotopy-equivalent sublevel sets, compatibly with the inclusions, so their persistence diagrams are the same. The construction is this package's own.
+Used for: the [Delaunay–Čech complex](/guides/cech-and-witness/) (`delaunayCechComplex`) and `cechPersistence` for points in dimension 1 to 3, for its theorem only: the Čech, Delaunay–Čech and alpha filtrations of a finite point set in general position have homotopy-equivalent sublevel sets, compatibly with the inclusions, so their persistence diagrams are the same.
 
 ### Boissonnat, Guibas and Oudot 2009
 
@@ -151,7 +151,7 @@ Used for: [cubical persistence](/guides/cubical-complexes/) of 2D images with th
 
 C. Maria, J.-D. Boissonnat, M. Glisse and M. Yvinec (2014). *The Gudhi Library: Simplicial Complexes and Persistent Homology*. Mathematical Software – ICMS 2014, LNCS 8592, Springer.
 
-Used for: one ported file, the farthest-point sampling of the witness landmarks (an edited port of GUDHI 3.11.0's `choose_n_farthest_points`, MIT, Copyright (C) 2016 Inria), and the enclosing-ball value rule of the Čech builders (the rule of GUDHI's `MEB_filtration.h`). The alpha filtration computes the same function GUDHI computes, reimplemented. No GUDHI header is compiled; GUDHI is otherwise a test oracle.
+Used for: one ported file, the farthest-point sampling of the witness landmarks (an edited port of GUDHI 3.11.0's `choose_n_farthest_points`, MIT, Copyright (C) 2016 Inria), and the enclosing-ball value rule of the Čech builders (the rule of GUDHI's `MEB_filtration.h`). The alpha filtration computes the same function GUDHI computes.
 
 ### Obayashi 2018
 

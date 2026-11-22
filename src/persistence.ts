@@ -394,7 +394,7 @@ export interface CubicalPersistenceOptions {
  * with Alexander duality; H₁ of volumes by a cohomology reduction over
  * `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer
  * (rust/tda-core/src/persistence) over its cells. The T diagram
- * is GUDHI's bitmap complex's in every case (its test oracle), up to the
+ * is GUDHI's bitmap complex's in every case, up to the
  * sign of a zero on input holding both -0 and +0; within a dimension the
  * pairs come in the engine's order. In 2-D the field does not change the
  * diagram.

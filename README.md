@@ -846,7 +846,7 @@ correct model is the order-k Delaunay mosaic, built level by level from a
 single order-1 weighted Delaunay triangulation per level (Edelsbrunner and
 Osang, *A Simple Algorithm for Higher-order Delaunay Mosaics and Alpha
 Shapes*, arXiv:2011.03617, Algorithm 1) over the package's exact 3D regular
-triangulation (Rust): no CGAL, no 4-dimensional triangulation. Translations
+triangulation (Rust): no 4-dimensional triangulation. Translations
 preserve every input bit. Level sites use exact subset sums and exact lifted
 heights; expansion predicates decide signs that the floating-point filters
 cannot certify. Filtration values retain the 2^-44
@@ -2177,7 +2177,7 @@ Options (`BoxFiltrationPersistenceOptions`):
 cubicalPersistence(image: Grid, opts?: CubicalPersistenceOptions): Diagram
 ```
 
-The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H₁ of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer (rust/tda-core/src/persistence) over its cells. The T diagram is GUDHI's bitmap complex's in every case (its test oracle), up to the sign of a zero on input holding both -0 and +0; within a dimension the pairs come in the engine's order. In 2-D the field does not change the diagram.
+The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H₁ of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer (rust/tda-core/src/persistence) over its cells. The T diagram is GUDHI's bitmap complex's in every case, up to the sign of a zero on input holding both -0 and +0; within a dimension the pairs come in the engine's order. In 2-D the field does not change the diagram.
 
 Options (`CubicalPersistenceOptions`):
 
