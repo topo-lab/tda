@@ -221,4 +221,4 @@ Where a crate is offered as "MIT OR Apache-2.0", the package takes the MIT branc
 
 ## Citing the package
 
-To cite the software itself: topolab, *topolab TDA*, version 0.3.0 (`@topolab/tda`), MIT, [topolab.ai](https://topolab.ai), contact dev@topolab.ai. The package metadata asks that, while 0.3.0 has no published release, you also give the commit you used. Cite the papers above for the methods.
+To cite the software itself: topolab, *topolab TDA*, version 0.3.0 (`@topolab/tda`), MIT, [topolab.ai](https://topolab.ai), contact dev@topolab.ai. Cite the papers above for the methods.

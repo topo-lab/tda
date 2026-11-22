@@ -92,12 +92,8 @@
   ],
   "author": "topolab <dev@topolab.ai>",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/topo-lab/tda-wasm"
-  },
   "bugs": {
-    "url": "https://github.com/topo-lab/tda-wasm/issues"
+    "url": "https://topolab.ai/contact/"
   },
   "homepage": "https://topolab.ai/tda/docs/",
   "sideEffects": false,
