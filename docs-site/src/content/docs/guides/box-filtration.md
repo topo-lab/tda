@@ -7,7 +7,7 @@ description: The box filtration of points in two or three dimensions, a nerve of
 
 `boxFiltration` builds the box filtration of a point cloud in two or three dimensions, written from the definitions of Alvarado, Gupta and Krishnamoorthy, *Box Filtration*, [arXiv:2404.05859](/references/#alvarado-gupta-and-krishnamoorthy); `boxFiltrationPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
 
-Each point starts as a degenerate box and grows, one step of `stepSize` (π in the paper) at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself. Growth is worth taking when it covers other points, each worth `growth` (the paper's α), for less than it costs in added width, each unit of which costs `1 − growth`. Because the boxes grow asymmetrically and at different rates per axis, the cover adapts to how the points are laid out. A simplex is born when its boxes first intersect. Values are on scale `'growthRadius'`, the ℓ∞ radius `j · stepSize` within which the boxes grow; vertex `i` is the box grown from point `i`.
+Each point starts as a degenerate box and grows, one step of `stepSize` (π in the paper) at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself. Growth is worth taking when it covers other points, each worth `growth` (the paper's α), for less than it costs in added width, each unit of which costs `1 − growth`. Because the boxes grow asymmetrically and at different rates per axis, the cover adapts to how the points are laid out. A simplex enters when its boxes first intersect. Values are on scale `'growthRadius'`, the ℓ∞ radius `j · stepSize` within which the boxes grow; vertex `i` is the box grown from point `i`.
 
 **This one is a nerve.** Axis-aligned boxes have the Helly property axis by axis, so a family of boxes that intersects pairwise already shares a common point (the paper's Lemma 2.24). The flag complex of the box-intersection graph therefore is the nerve of the cover, and the nerve lemma applies in full; the [wing](/guides/wing-complex/) and [Rips-type ellipsoid](/guides/ellipsoid-complexes/) complexes are flag complexes with no nerve claim available.
 
@@ -68,7 +68,7 @@ This is the construction, not a rounding artefact: boxes grow in whole steps, so
 | `numSteps` | m, the number of growth steps taken. |
 | `stepSize` | π, the growth increment and the grid spacing. |
 | `growth` | The growth aggressiveness the boxes were grown with. |
-| `maxBirthStep` | The last step at which an edge was born: the last interesting scale. |
+| `maxBirthStep` | The last step at which an edge entered: the last interesting scale. |
 | `numEdges` | Edges of the 1-skeleton, before the dimension cap. |
 | `boxes` | Only with `boxes: true`: `boxes[step][i]`, box `i` at value `step · stepSize`, a `BoxExtent` `{ lower, upper }` with one coordinate per axis for each corner. |
 | `diagnostics` | `expansions` (growth subproblems solved, `numBoxes · numSteps`), `descentSteps` (steepest-descent moves summed over all of them, a cost measure) and `iterationCapHits`, which must be 0: a subproblem that stalled numerically, whose box may be smaller than the paper's rule prescribes. |
@@ -81,7 +81,7 @@ This is the construction, not a rounding artefact: boxes grow in whole steps, so
 - **Duplicate points are accepted** and connect at value 0, as do collinear clouds and a single point. A duplicate is two cover elements that always coincide. (The [k-fold cover](/guides/k-fold-cover/) refuses duplicates.)
 - **Reproducible bit for bit** on all input, degenerate included. The step index is an integer, box corners come from closed-form interval arithmetic, and the intersection tests are exact interval comparisons with no epsilon.
 - **`growth` is the parameter that matters.** At 0 boxes never grow and the complex stays discrete; at 1 every box fills its whole neighbourhood, which makes the result the ℓ∞ Rips filtration sampled on the grid. The paper's experiments use values around 0.5.
-- **Uncapped runs end in a complete complex**, because the paper's m is the first step whose neighbourhood covers the whole cloud. `maxSteps` stops earlier; `maxBirthStep` reports the last step at which an edge was born.
+- **Uncapped runs end in a complete complex**, because the paper's m is the first step whose neighbourhood covers the whole cloud. `maxSteps` stops earlier; `maxBirthStep` reports the last step at which an edge entered.
 - **No LP solver ships.** The paper solves a linear program per box per step. That program does not separate per coordinate, but its objective is L♮-convex, so exact steepest descent with a closed-form line search finds the global optimum, and an exact zero-cost widening pass replaces the paper's binary search for the largest optimal box.
 
 ## Options

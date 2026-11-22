@@ -216,9 +216,9 @@ export interface RipsPersistenceOptions {
  *
  * Checked of every representative (test/rips_representatives.test.mjs,
  * against the input itself): a cycle has zero boundary, every simplex has
- * diameter `<= birth` and one exactly `birth`, it is not a cycle born before
+ * diameter `<= birth` and one exactly `birth`, it is not a cycle created before
  * `birth` plus a boundary before `death`, and it is a boundary at `death` up
- * to cycles born before `birth`; a cocycle has zero coboundary on every
+ * to cycles created before `birth`; a cocycle has zero coboundary on every
  * simplex of diameter `< death`, non-zero coboundary on some simplex of
  * diameter `death`, and every simplex has diameter in [`birth`, `death`].
  * Representatives are not unique, nor the shortest.
@@ -473,7 +473,7 @@ export interface ZigzagPersistenceOptions {
   /**
    * Leave out the finite bars with `death − birth <= minPersistence`,
    * measured in the units the bars are reported in (GUDHI's
-   * `min_persistence`); bars alive after the last operation are always
+   * `min_persistence`); bars that persist after the last operation are always
    * kept. When every operation has a value, the bars of `pairs` are measured
    * on those values and `indexPairs` keeps every bar; otherwise the bars of
    * `indexPairs` are measured in operations (a bar is at least one operation
@@ -488,7 +488,7 @@ export interface ZigzagPersistence {
   /**
    * `indexPairs[k]`: the bars of Hₖ on operation indices,
    * `[birth, death, …]`: the class exists after operation `birth` and no
-   * longer after operation `death`, `Infinity` when it is alive after the
+   * longer after operation `death`, `Infinity` when it persists after the
    * last operation. In no particular order. Without values, the bars no
    * longer than `minPersistence` operations are left out.
    */
@@ -496,7 +496,7 @@ export interface ZigzagPersistence {
   /**
    * `pairs[k]`, present when every operation has a value: the bars of Hₖ
    * on those values, each endpoint the value of its operation (copied
-   * through), `Infinity` for a class alive after the last operation; on
+   * through), `Infinity` for a class that persists after the last operation; on
    * non-increasing values the two endpoints are swapped so that
    * birth <= death, and a bar between two operations of one value (length
    * zero) is left out, as is a bar no longer than `minPersistence`.

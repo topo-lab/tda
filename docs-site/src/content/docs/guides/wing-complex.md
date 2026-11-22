@@ -75,7 +75,7 @@ The paper uses exact second-derivative normals and does not address the failure 
 | `q` | all | `number` | required | The spine ratio (spine half-length over wing length), in [0, 1]. |
 | `theta` | all | `number` | required | The wing angle θ, in (0, π/2]. |
 | `normals` | all | `number`, `Float64Array` or `number[]` | required | A neighbour count `>= 2`, or the unit normals `[x0, y0, x1, y1, …]`. |
-| `maxEpsilon` | `wingComplex`, `wingPersistence` | `number` | `Infinity` | Drop the edges born above this ε, positive. |
+| `maxEpsilon` | `wingComplex`, `wingPersistence` | `number` | `Infinity` | Drop the edges that enter above this ε, positive. |
 | `maxSimplexDim` | `wingComplex`, `wingPersistence` | `number` | 3 | Largest simplex dimension, a non-negative integer. |
 | `coeff` | `wingPersistence` | `number` | 2 | The prime `p` of the field `Z/p`, from 2 to 2^31 − 1. |
 | `complex` | `wingPersistence` | `boolean` | `false` | Also return the complex, as `wingComplex` returns it. |

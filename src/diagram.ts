@@ -10,7 +10,7 @@ import type { Diagram } from './types.js';
 
 /**
  * The `[birth, death, …]` arrays of a diagram, after their checks: an even
- * length and `birth <= death` without NaN in each pair (a class born at
+ * length and `birth <= death` without NaN in each pair (a class created at
  * `Infinity`, which `persistence` gives a vertex valued `Infinity`, is a
  * pair).
  */

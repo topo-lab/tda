@@ -24,9 +24,9 @@ await load();
 const complex = { vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 1, 2] };
 const V = vineyard(complex, [[1, 0, 2]]);
 
-// Two vines in H0: the component that dies at the edge, then the essential one.
+// Two vines in H0: the component destroyed at the edge, then the essential one.
 console.log(Array.from(V.dims), Array.from(V.offsets));  // [0, 0], [0, 3, 6]
-// The dying component is born at the later point: simplex 1 until the two cross at time 0.5, simplex 0 after.
+// The component that is destroyed is created at the later point: simplex 1 until the two cross at time 0.5, simplex 0 after.
 console.log(Array.from(V.times.subarray(0, 3)));          // [0, 0.5, 1]
 console.log(Array.from(V.births.subarray(0, 3)));         // [1, 0.5, 1]
 console.log(Array.from(V.deaths.subarray(0, 3)));         // [2, 2, 2]

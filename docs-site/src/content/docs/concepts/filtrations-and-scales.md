@@ -75,7 +75,7 @@ Within a dimension, `persistence` and the builders' `…Persistence` functions l
 
 ## Infinite deaths
 
-An essential class has `death = Infinity`. It means the class is still alive at the end of the computed filtration, not that it lives forever: with a finite cutoff (`maxEdgeLength`, `maxRadius`, `maxSquaredRadius` and the others below) or a truncated `maxSimplexDim`, the class may die at a larger scale.
+An essential class has `death = Infinity`. It means the class still persists at the end of the computed filtration, not that it is never destroyed: with a finite cutoff (`maxEdgeLength`, `maxRadius`, `maxSquaredRadius` and the others below) or a truncated `maxSimplexDim`, the class may die at a larger scale.
 
 ## Scales and cutoffs
 
@@ -108,7 +108,7 @@ The builders differ in how a simplex enters, and the difference decides what the
 
 ## Bars one ulp long
 
-Values are computed in double precision. On symmetric input (a crystal lattice, a regular grid, an image with tied values) lengths that are equal in exact geometry come out one or two ulps apart after rounding, and the diagram holds bars about `1e-16` long: a cycle born at one rounding of a length and filled at the next. They are real pairs of the filtration as computed, and GUDHI reports them too, but they are rounding artifacts of the data.
+Values are computed in double precision. On symmetric input (a crystal lattice, a regular grid, an image with tied values) lengths that are equal in exact geometry come out one or two ulps apart after rounding, and the diagram holds bars about `1e-16` long: a cycle created at one rounding of a length and filled at the next. They are real pairs of the filtration as computed, and GUDHI reports them too, but they are rounding artifacts of the data.
 
 Every function that returns a diagram (`persistence`, `ripsPersistence`, `cubicalPersistence`, `zigzagPersistence` and each builder's `…Persistence`) takes `minPersistence`, GUDHI's `min_persistence`: a finite pair is kept only when `death − birth > minPersistence`; essential pairs are always kept. The default 0 changes nothing. The representatives of `ripsPersistence` and the cycles of `volumeOptimalCycles` (which takes the option too) lose exactly the entries of the pairs left out. A threshold far above an ulp of the values and far below any bar that matters, such as `minPersistence: 1e-12` for lattice data at unit scale, removes the artifacts; scale it with the data. `zigzagPersistence` measures the bars on the operations' values when they have values, and in operations otherwise. `vineyard` takes `minPersistence` too, on whole vines: a vine is left out when `death − birth` is at most `minPersistence` at every knot.
 

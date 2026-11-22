@@ -394,7 +394,7 @@ export interface CoupledAlphaComplexOptions {
  * The coupled alpha complex of a planar two-colour point cloud: the nerve of
  * the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by
  * each colour's own Voronoi cells; Reani and Bobrowski, "A Coupled Alpha
- * Complex", Definition 3.1). A simplex is born at the smallest squared
+ * Complex", Definition 3.1). A simplex enters at the smallest squared
  * radius at which its vertices' sets meet (scale `'squaredRadius'`). The
  * simplices whose vertices all have colour 0 form the alpha complex of the
  * survivors, with that complex's values up to rounding, and the whole
@@ -734,7 +734,7 @@ export interface EllipsoidCechComplexOptions extends EllipsoidOptions {
  * convex, so the cover is good and the nerve lemma applies: its persistence
  * is the persistence of the growing union of ellipsoids. It is a subcomplex
  * of {@link ellipsoidRipsComplex} on the same input, each shared simplex
- * born no earlier here (at half the value, on the radius scale), and
+ * entering no earlier here (at half the value, on the radius scale), and
  * `axes: 1` reproduces {@link cechComplex}.
  */
 export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
@@ -863,7 +863,7 @@ export function wings(points: PointCloud, opts: WingOptions): WingGeometry[] {
 
 /** Options of {@link wingComplex}. */
 export interface WingComplexOptions extends WingOptions {
-  /** Drop the edges born above this ε, positive. Default `Infinity`. */
+  /** Drop the edges that enter above this ε, positive. Default `Infinity`. */
   maxEpsilon?: number;
   /** Largest simplex dimension, a non-negative integer. Default 3. */
   maxSimplexDim?: number;
@@ -936,7 +936,7 @@ export interface BoxFiltration extends Complex {
   stepSize: number;
   /** The growth aggressiveness the boxes were grown with. */
   growth: number;
-  /** The last step at which an edge was born: the last interesting scale. */
+  /** The last step at which an edge entered: the last interesting scale. */
   maxBirthStep: number;
   /** Edges of the 1-skeleton, before the dimension cap. */
   numEdges: number;
@@ -1016,7 +1016,7 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
  * radius `j · stepSize` around itself (scale `'growthRadius'`), following
  * the paper's rule: growth is worth taking when it covers other points (each
  * worth `growth`) for less than it costs in added width (each unit worth
- * `1 − growth`). Simplices are born when their boxes first intersect; boxes
+ * `1 − growth`). Simplices enter when their boxes first intersect; boxes
  * have the Helly property, so the flag complex of the intersection graph is
  * the nerve and the nerve theorem applies.
  *

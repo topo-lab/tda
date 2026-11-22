@@ -5,7 +5,7 @@ description: The coupled alpha complex of a planar two-colour point cloud, whose
 
 ## What is computed
 
-`coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })` builds the coupled alpha complex of a planar point cloud whose points are coloured 0 (survivors) or 1 (deleted). It is the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`: each point's closed ball cut by the Voronoi cell of its own colour. A simplex is born at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). It follows Definition 3.1 and the radius function of §4.2, Eq. (7), of [Reani and Bobrowski 2021](/references/#reani-and-bobrowski-2021).
+`coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })` builds the coupled alpha complex of a planar point cloud whose points are coloured 0 (survivors) or 1 (deleted). It is the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`: each point's closed ball cut by the Voronoi cell of its own colour. A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). It follows Definition 3.1 and the radius function of §4.2, Eq. (7), of [Reani and Bobrowski 2021](/references/#reani-and-bobrowski-2021).
 
 The builder is the package's own bounded solver of the convex problem that defines each birth, not the paper's scalable lifted-Delaunay algorithm. It enumerates every candidate minimizer of that planar convex problem:
 
@@ -40,7 +40,7 @@ console.log(Array.from(persistence(flatten(lower, 'squaredRadius')).pairs[1])); 
 console.log(Array.from(persistence(upper).pairs[1]));  // []
 ```
 
-The four survivors form a square whose loop is born at squared radius 0.5 and filled at 1; the deleted centre point fills it in the whole complex.
+The four survivors form a square whose loop is created at squared radius 0.5 and filled at 1; the deleted centre point fills it in the whole complex.
 
 ## Both rows of a commutative ladder from one call
 

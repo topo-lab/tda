@@ -62,7 +62,7 @@ for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin
 const ladder = ripsThinningLadder(pointCloud(rows), { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] });
 console.log(ladder.n, ladder.lower.length);     // 4, 92
 
-// The octagon's loop lives at columns 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
+// The octagon's loop persists from column 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
 const d = decomposeCL4(ladder, { dim: 1 });
 console.log(d.summands.map((s) => `${s.name} × ${s.multiplicity}`)); // ['[1,2]_2 ⊔ [2,3]_1 × 1']
 console.log(d.isIntervalDecomposable);          // true

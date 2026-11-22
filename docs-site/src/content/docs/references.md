@@ -163,7 +163,7 @@ Used for: [volume-optimal cycles](/guides/volume-optimal-cycles/) (`volumeOptima
 
 Y. Reani and O. Bobrowski (2021). *A Coupled Alpha Complex*. [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
 
-Used for: the [coupled alpha complex](/guides/coupled-alpha/) (`coupledAlphaComplex`), from Definition 3.1 and the radius function of §4.2, Eq. (7): each point's closed ball cut by its own colour's Voronoi cell, a simplex born at the smallest radius at which its cells meet. The paper's lifted-Delaunay algorithm is not implemented; the builder enumerates every candidate minimiser of the planar convex problem, bounded to 24 points.
+Used for: the [coupled alpha complex](/guides/coupled-alpha/) (`coupledAlphaComplex`), from Definition 3.1 and the radius function of §4.2, Eq. (7): each point's closed ball cut by its own colour's Voronoi cell, a simplex entering at the smallest radius at which its cells meet. The paper's lifted-Delaunay algorithm is not implemented; the builder enumerates every candidate minimiser of the planar convex problem, bounded to 24 points.
 
 ### Weng and Zhao 2026
 

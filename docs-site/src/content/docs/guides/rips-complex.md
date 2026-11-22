@@ -24,7 +24,7 @@ const points = pointCloud(rows);
 // The diagram alone: H0 and H1 (maxDim defaults to 1); no complex is built.
 const D = ripsPersistence(points);
 console.log(D.pairs.map((p) => p.length / 2)); // [8, 1]
-// The loop is born with the sides, 2 sin(π/8), and dies with the chords 2 sin(3π/8).
+// The loop is created with the sides, 2 sin(π/8), and destroyed with the chords 2 sin(3π/8).
 console.log(Array.from(D.pairs[1]));            // [0.7653668647301798, 1.8477590650225735]
 
 // The complex itself, up to triangles, and its persistence.
