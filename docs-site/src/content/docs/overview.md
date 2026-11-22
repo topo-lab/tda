@@ -7,7 +7,7 @@ description: What topolab TDA computes, where it runs, how stable each part is, 
 
 topolab TDA is topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly; its npm package is `@topolab/tda`. It builds a filtered complex from points or from an image, computes its persistent homology, and compares or summarises the diagrams. Everything runs on the caller's machine, with no runtime dependency and nothing native to install.
 
-The complexes, persistence engines, diagram distances and representations are this package's own Rust, compiled to WebAssembly with wasm-bindgen. One source file is an edited port of GUDHI's farthest-point sampling (MIT, with GUDHI's notice; see [References and licences](/references/)).
+The complexes, persistence engines, diagram distances and representations are Rust, compiled to WebAssembly with wasm-bindgen.
 
 | Feature | Functions | Status | Guide |
 |---|---|---|---|

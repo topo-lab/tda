@@ -326,7 +326,9 @@ test('the intro states what the package is and what GUDHI is to it', () => {
   const intro = flat(readme.slice(0, readme.indexOf('\n## ')));
   // The port is named; nothing says what was not compiled or what is only an oracle (founder, 2026-11-13 and 2026-11-23).
   assert.doesNotMatch(intro, /header is compiled|development-time oracle|not (read|copied|vendored|linked|shipped)/i);
-  assert.match(intro, /`rust\/tda-core\/src\/geometry\/sampling\.rs`, is an edited port of GUDHI's farthest-point sampling/);
+  // The port's notice is where its licence asks for it: the notice file and the source header.
+  assert.doesNotMatch(intro, /GUDHI/);
+  assert.match(readFileSync(new URL('THIRD_PARTY_LICENSES.md', root), 'utf8'), /rust\/tda-core\/src\/geometry\/sampling\.rs/);
   assert.ok(!/not affiliated|independent of GUDHI|unofficial/i.test(intro));
   assert.ok(!intro.includes('historical name'));
   assert.ok(existsSync(new URL('rust/tda-core/src/geometry/sampling.rs', root)));

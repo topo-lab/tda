@@ -5,7 +5,7 @@ description: The papers each method of @topolab/tda follows, the software it der
 
 ## How to read this page
 
-Every function of the package is this package's own Rust, compiled to WebAssembly. Where a method follows a published paper, the paper is listed below with what it is used for. Where code derives from another implementation, the entry says so; the licence and notice of that code are summarised under [Third-party notices](#third-party-notices). Citations for the research belong to the papers, not to this package.
+Every function of the package is Rust, compiled to WebAssembly. Where a method follows a published paper, the paper is listed below with what it is used for. Where code derives from another implementation, the entry says so; the licence and notice of that code are summarised under [Third-party notices](#third-party-notices). Citations for the research belong to the papers, not to this package.
 
 ## Papers the methods follow
 
@@ -151,7 +151,7 @@ Used for: [cubical persistence](/guides/cubical-complexes/) of 2D images with th
 
 C. Maria, J.-D. Boissonnat, M. Glisse and M. Yvinec (2014). *The Gudhi Library: Simplicial Complexes and Persistent Homology*. Mathematical Software – ICMS 2014, LNCS 8592, Springer.
 
-Used for: one ported file, the farthest-point sampling of the witness landmarks (an edited port of GUDHI 3.11.0's `choose_n_farthest_points`, MIT, Copyright (C) 2016 Inria), and the enclosing-ball value rule of the Čech builders (the rule of GUDHI's `MEB_filtration.h`, implemented on this package's own code). The alpha filtration computes the same function GUDHI computes, reimplemented. No GUDHI header is compiled; GUDHI is otherwise a test oracle.
+Used for: one ported file, the farthest-point sampling of the witness landmarks (an edited port of GUDHI 3.11.0's `choose_n_farthest_points`, MIT, Copyright (C) 2016 Inria), and the enclosing-ball value rule of the Čech builders (the rule of GUDHI's `MEB_filtration.h`). The alpha filtration computes the same function GUDHI computes, reimplemented. No GUDHI header is compiled; GUDHI is otherwise a test oracle.
 
 ### Obayashi 2018
 

@@ -148,7 +148,7 @@ Used for: cubical persistence of 2D images with the V-construction, following th
 
 C. Maria, J.-D. Boissonnat, M. Glisse and M. Yvinec (2014). *The Gudhi Library: Simplicial Complexes and Persistent Homology*. Mathematical Software – ICMS 2014, LNCS 8592, Springer.
 
-Used for: one ported file, the farthest-point sampling of the witness landmarks (an edited port of GUDHI 3.11.0's `choose_n_farthest_points`, MIT, Copyright (C) 2016 Inria), and the enclosing-ball value rule of the Čech builders (the rule of GUDHI's `MEB_filtration.h`, implemented on this package's own code). The alpha filtration computes the same function GUDHI computes, reimplemented. No GUDHI header is compiled; GUDHI is otherwise a test oracle.
+Used for: one ported file, the farthest-point sampling of the witness landmarks (an edited port of GUDHI 3.11.0's `choose_n_farthest_points`, MIT, Copyright (C) 2016 Inria), and the enclosing-ball value rule of the Čech builders (the rule of GUDHI's `MEB_filtration.h`). The alpha filtration computes the same function GUDHI computes, reimplemented. No GUDHI header is compiled; GUDHI is otherwise a test oracle.
 
 ### Obayashi 2018
 
