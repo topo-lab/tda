@@ -7,7 +7,7 @@ description: The coupled alpha complex of a planar two-colour point cloud, whose
 
 `coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })` builds the coupled alpha complex of a planar point cloud whose points are coloured 0 (survivors) or 1 (deleted). It is the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`: each point's closed ball cut by the Voronoi cell of its own colour. A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). It follows Definition 3.1 and the radius function of §4.2, Eq. (7), of [Reani and Bobrowski 2021](/references/#reani-and-bobrowski-2021).
 
-The builder is the package's own bounded solver of the convex problem that defines each birth, not the paper's scalable lifted-Delaunay algorithm. It enumerates every candidate minimizer of that planar convex problem:
+The builder is a bounded solver of the convex problem that defines each birth, not the paper's scalable lifted-Delaunay algorithm. It enumerates every candidate minimizer of that planar convex problem:
 
 - the unconstrained centres of the smallest enclosing disk (a vertex, the midpoint of two, the circumcentre of three);
 - on each cell boundary line, the projections of the vertices and the points where two squared distances switch;
