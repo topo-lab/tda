@@ -201,7 +201,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
     // GUDHI or Boost names and header paths.
     assert.strictEqual('gudhi_version' in buildInfo, false);
     assert.strictEqual('gudhi_include_dir' in buildInfo, false);
-    assert.match(buildInfo.sources, /no GUDHI, Boost, Eigen or CGAL/);
+    assert.strictEqual(buildInfo.sources, 'rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm)');
     const packagedWasm = readFileSync(join(installed, 'dist/tda.wasm')).toString('latin1');
     assert.doesNotMatch(packagedWasm, /gudhi|boost/i, 'the packaged module names neither GUDHI nor Boost');
     for (const path of packagedPaths) {

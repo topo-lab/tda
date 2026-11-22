@@ -178,7 +178,7 @@ cat > "$DIST/build_info.json" <<JSON
   "f64x2_lane_reads_rewritten": $LANE_READS,
   "bytes": $SIZE,
   "glue_bytes": $GLUE,
-  "sources": "rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm); one MIT-derived Rust port of GUDHI farthest-point sampling is included (see THIRD_PARTY_LICENSES.md)"
+  "sources": "rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm)"
 }
 JSON
 echo "dist/tda.wasm: $SIZE bytes (before wasm-opt $RAW_SIZE); dist/pkg/tda_wasm.js: $GLUE bytes"
