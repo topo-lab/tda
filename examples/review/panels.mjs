@@ -1,19 +1,19 @@
 /**
  * Panel catalogue for the review page: which dataset meets which complex, with
- * which parameters, and the honest label for each construction.
+ * which parameters, and the label for each construction.
  *
  * Every complex and its persistence are computed ONCE at load; slider moves
  * only re-filter the precomputed simplices (see main.mjs). maxSimplexDim is 2
  * for the 2D panels. The 3D panels compute tetrahedra as well (they are
  * cheap here — measured < 300 ms for the worst panel) because H2 classes can
  * only die on a tetrahedron insertion: capping 3D at dimension 2 would render
- * every H2 bar essential and make the H2 strip dishonest. Tetrahedra are never
+ * every H2 bar essential and make the H2 strip wrong. Tetrahedra are never
  * rendered.
  */
 
 import { mosaicVertexPositions } from './lib/geometry.mjs';
 
-/** Exact honest-label chip wording, verified verbatim by the e2e suite. */
+/** Exact label chip wording, verified verbatim by the e2e suite. */
 export const CHIP_TEXT = {
   rips: 'flag complex (Rips-type)',
   ellipsoid: 'flag complex (Rips-type)',

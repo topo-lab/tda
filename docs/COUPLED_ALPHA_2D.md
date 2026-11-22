@@ -2,7 +2,7 @@
 
 `coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim = 3 })`
 builds the coupled alpha complex of a planar two-colour point cloud, following [Reani–Bobrowski, Definition 3.1 and §4.2,
-Eq. (7)](https://arxiv.org/abs/2105.08113). It is this repository's own
+Eq. (7)](https://arxiv.org/abs/2105.08113). It is a
 bounded solver of the convex problem that defines each birth, not the
 paper's scalable lifted-Delaunay algorithm.
 

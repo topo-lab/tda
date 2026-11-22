@@ -3,7 +3,7 @@
  * drag-to-rotate (plain math, no engine — this is a review page). Every frame
  * projects the vertex positions once, then draws the triangles/edges/points
  * present at the current filtration value from the filtration-sorted arrays.
- * Tetrahedra are part of the computation (honest H2 deaths) but are not drawn.
+ * Tetrahedra are part of the computation (correct H2 deaths) but are not drawn.
  */
 
 import { sortedFiniteSimplices, splitByDimension, visibleCount } from './lib/filtration.mjs';

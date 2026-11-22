@@ -5,7 +5,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/), under which a 0.x version
 promises no compatibility.
 
-## [Unreleased] — first public release
+## [0.3.0] — first public release
 
 ### Added
 

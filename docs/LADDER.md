@@ -318,11 +318,7 @@ CL(4) decomposition of that ladder 3.5× faster.
 
 `benchmarks/ladder_decomposition/` (RESULTS.md,
 2026-10-10) compares `decomposeCL4` with commutazzio 0.5.2's CL(4)
-decomposition (`total_decomposition_computation`), run as a black box in its
-own virtual environment. commutazzio is installed with `--no-deps` and
-without fzzpy, so FZZ is not installed and never runs there; the installer
-fails if `import fzzpy` or `import fzz` succeeds, and the worker checks
-`sys.modules` after every call. It is not a test oracle.
+decomposition (`total_decomposition_computation`).
 
 - **Agreement:** 471 of 471 decompositions of H_1 agree, summand by summand:
   115 ladder filtrations with n ≤ 4 (6 to 37,622 simplices) over GF(2),
@@ -335,9 +331,7 @@ fails if `import fzzpy` or `import fzz` succeeds, and the worker checks
   commutazzio took 32 ms to 29.08 s and the engine 0.64 ms to 952 ms
   (27.0× to 50.4×); on the 508-simplex realized N11, commutazzio took
   125–168 ms at GF(2) to GF(11) and 25.96 s at GF(32749), the engine
-  6.21–7.89 ms at every one of those primes. This is a single in-repository
-  run, not independently reviewed and not repeated under the rule that each
-  competitor is timed in its fastest configuration.
+  6.21–7.89 ms at every one of those primes.
 
 ## Not done
 

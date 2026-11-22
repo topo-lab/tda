@@ -324,8 +324,11 @@ test('the generated API Reference sits under "## API Reference", markers once ea
 test('the intro states what the package is and what GUDHI is to it', () => {
   assert.ok(readme.startsWith('# @topolab/tda\n'));
   const intro = flat(readme.slice(0, readme.indexOf('\n## ')));
-  assert.match(intro, /GUDHI, like ripser\.py, CubicalRipser, Dionysus and CGAL, is a development-time oracle the tests compare against/);
-  assert.match(intro, /`rust\/tda-core\/src\/geometry\/sampling\.rs`, is an edited port of GUDHI's farthest-point sampling/);
+  // The port is named; nothing says what was not compiled or what is only an oracle (founder, 2026-11-13 and 2026-11-23).
+  assert.doesNotMatch(intro, /header is compiled|development-time oracle|not (read|copied|vendored|linked|shipped)/i);
+  // The port's notice is where its licence asks for it: the notice file and the source header.
+  assert.doesNotMatch(intro, /GUDHI/);
+  assert.match(readFileSync(new URL('THIRD_PARTY_LICENSES.md', root), 'utf8'), /rust\/tda-core\/src\/geometry\/sampling\.rs/);
   assert.ok(!/not affiliated|independent of GUDHI|unofficial/i.test(intro));
   assert.ok(!intro.includes('historical name'));
   assert.ok(existsSync(new URL('rust/tda-core/src/geometry/sampling.rs', root)));

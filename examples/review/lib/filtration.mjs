@@ -17,7 +17,7 @@ export function sortedFiniteSimplices(simplices) {
 
 /**
  * Split simplices into per-dimension arrays: { 0: [...], 1: [...], 2: [...] }.
- * Dimensions above `maxDim` are dropped (tetrahedra are computed for honest
+ * Dimensions above `maxDim` are dropped (tetrahedra are computed for correct
  * H2 deaths but never rendered).
  */
 export function splitByDimension(simplices, maxDim = 2) {

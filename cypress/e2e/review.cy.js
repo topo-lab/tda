@@ -25,7 +25,7 @@ const PANELS = [
   { id: 'dense_ring_sparse_ring_3d-kfold3', complex: 'kfold' },
 ];
 
-// Honest-label chips, verbatim. A mismatch here is a review finding, not a
+// Label chips, verbatim. A mismatch here is a review finding, not a
 // styling nit.
 const CHIP_TEXT = {
   cech: 'true nerve (Cech)',
@@ -96,7 +96,7 @@ describe('builder review page', () => {
     }
   });
 
-  it('honest-label chips carry the exact agreed wording', () => {
+  it('label chips carry the exact agreed wording', () => {
     visitReady();
     for (const { id, complex } of PANELS) {
       cy.get(`[data-panel="${id}"] [data-role="chip"]`).should(
