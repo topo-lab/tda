@@ -4,13 +4,13 @@ import nav from "../../src/tda-docs/nav.json";
 type Entry = { label: string; slug: string } | { label: string; items: { label: string; slug: string }[] };
 const SLUGS = (nav as Entry[]).flatMap((e) => ("items" in e ? e.items : [e])).map((e) => e.slug);
 // nav.json's "api" entry stands for the generated reference, which lives per language: /api/js/ for now.
-const href = (slug: string) => (slug === "api" ? "/api/js/" : `/${slug}/`);
+const href = (slug: string) => (slug === "api" ? "/api/js/" : slug === "index" ? "/" : `/${slug}/`);
 
 describe("every page renders", () => {
-  it("the splash page", () => {
+  it("the entry page is the Overview, with the sidebar", () => {
     cy.visit("/");
-    cy.get("h1").should("contain.text", "topolab TDA");
-    cy.contains("a", "Get started").click();
+    cy.get("main h1").should("have.text", "Overview");
+    cy.get("nav.sidebar").contains("a", "Getting started").click();
     cy.location("pathname").should("eq", "/getting-started/");
   });
 
@@ -52,7 +52,7 @@ function firstResult(query: string, href: string) {
 
 describe("search", () => {
   it("finds the alpha complex", () => {
-    cy.visit("/overview/");
+    cy.visit("/");
     cy.get("site-search button[data-open-modal]").click();
     cy.get(".pagefind-ui__search-input").type("alpha");
     cy.get(".pagefind-ui__result-link").should("have.length.greaterThan", 2);
@@ -121,7 +121,11 @@ describe("the sidebar", () => {
     cy.get("#starlight__sidebar")
       .invoke("scrollTop")
       .then((before) => {
-        cy.get('#starlight__sidebar a[href$="/api/js/core/functions/zigzagpersistence/"]').click();
+        // The link is in view below the current one. Cypress would otherwise scroll the pane itself before the
+        // click, and the test would compare against a position the page never chose.
+        cy.get('#starlight__sidebar a[href$="/api/js/core/functions/zigzagpersistence/"]').click({
+          scrollBehavior: false,
+        });
         cy.location("pathname").should("eq", "/api/js/core/functions/zigzagpersistence/");
         cy.get("#starlight__sidebar").invoke("scrollTop").should("eq", before);
       });

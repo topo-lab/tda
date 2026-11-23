@@ -4,7 +4,7 @@ description: Persistence modules over the commutative ladder CL(n) from a ladder
 ---
 
 :::caution[Experimental as a whole]
-`@topolab/tda/ladder` is experimental: its options, defaults or result shapes can change in any release. See [Overview](/overview/) for the stability labels.
+`@topolab/tda/ladder` is experimental: its options, defaults or result shapes can change in any release. See [Overview](/) for the stability labels.
 :::
 
 ## What is computed

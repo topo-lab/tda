@@ -58,15 +58,19 @@ export default defineConfig({
       },
       expressiveCode: {
         themes: ["github-dark-default"],
+        // The same code surface as the OT docs (ot-wasm/docs-site/astro.config.mjs).
         styleOverrides: {
-          borderRadius: "0.25rem",
+          borderRadius: "0",
           borderColor: "var(--night-line)",
+          borderWidth: "0.5px",
           codeBackground: "var(--night)",
           codeFontFamily: "var(--font-mono)",
+          codeFontSize: "var(--text-label)",
+          codeLineHeight: "1.9",
           uiFontFamily: "var(--font-mono)",
           frames: {
-            editorBackground: "var(--night)",
-            terminalBackground: "var(--night)",
+            editorTabBarBackground: "var(--night-surface)",
+            terminalTitlebarBackground: "var(--night-surface)",
             frameBoxShadowCssValue: "none",
           },
         },

@@ -11,7 +11,7 @@ import { AlphaExample } from '@tda-docs/examples/AlphaExample';
 npm install @topolab/tda
 ```
 
-The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types (see [Platforms](/overview/#platforms)). The WebAssembly module, `tda.wasm`, about 1.6 MB (about 0.6 MB gzipped), is part of the package.
+The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types (see [Platforms](/#platforms)). The WebAssembly module, `tda.wasm`, about 1.6 MB (about 0.6 MB gzipped), is part of the package.
 
 ## Loading the module
 
@@ -33,7 +33,7 @@ await load(fetch(url));
 await load(bytes);
 ```
 
-A `Response` served as `application/wasm` is compiled with `WebAssembly.compileStreaming`. The Content Security Policy needs `wasm-unsafe-eval` in `script-src`, and no `unsafe-eval` (see [Content Security Policy](/overview/#content-security-policy)).
+A `Response` served as `application/wasm` is compiled with `WebAssembly.compileStreaming`. The Content Security Policy needs `wasm-unsafe-eval` in `script-src`, and no `unsafe-eval` (see [Content Security Policy](/#content-security-policy)).
 
 ### In a Web Worker
 

@@ -3,7 +3,7 @@ title: Numerical contracts
 description: What each computed value is guaranteed to be, on which platforms the guarantees were checked, and which references they were checked against.
 ---
 
-These contracts describe the current source and built package. Passing a finite corpus establishes agreement on those cases; it does not establish correctness for every input. Experimental status remains attached to the named APIs (see [Stability](/overview/#stability)).
+These contracts describe the current source and built package. Passing a finite corpus establishes agreement on those cases; it does not establish correctness for every input. Experimental status remains attached to the named APIs (see [Stability](/#stability)).
 
 Tolerances are of three kinds, and each is named where it is given: **relative** (a fraction of the exact or reference value, or of its ulp), **absolute** (the difference itself, in the units of the values, usually scaled by the extent of the input), and **bit for bit**.
 
@@ -16,7 +16,7 @@ Every statement below that two runs give the same bits (Node and browsers, the m
 - real Safari on macOS and Safari in the iOS 27.1 **Simulator**;
 - a linux/amd64 container, which Docker Desktop runs on this machine through Rosetta for Linux (the browser pages of the browser suite were run there on 2026-10-17, 18 of 18 agreeing with Node).
 
-**Not tested:** Windows, native Linux x86-64 hardware, Android, and physical iPhones and iPads. The browser versions are those current on the test machine in October 2026; the minimum versions on the [Overview](/overview/#platforms) follow from the WebAssembly features the module needs and were not tested. A result that matters on another platform should be checked there.
+**Not tested:** Windows, native Linux x86-64 hardware, Android, and physical iPhones and iPads. The browser versions are those current on the test machine in October 2026; the minimum versions on the [Overview](/#platforms) follow from the WebAssembly features the module needs and were not tested. A result that matters on another platform should be checked there.
 
 ## Filtration monotonicity
 
