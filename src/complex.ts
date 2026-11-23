@@ -400,7 +400,7 @@ export interface CoupledAlphaComplexOptions {
  * survivors, with that complex's values up to rounding, and the whole
  * complex has, at every radius, the homotopy type of the union of all the
  * balls, so the two rows of a commutative ladder come from one call (see
- * docs/COUPLED_ALPHA_2D.md). Vertex ids are input indices, coincident points
+ * https://topolab.ai/tda/docs/guides/coupled-alpha/). Vertex ids are input indices, coincident points
  * included. No flag completion and no perturbation.
  *
  * Bounded by design: at most 24 points and simplices up to dimension 3,
