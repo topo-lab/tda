@@ -8,7 +8,7 @@ land together.
 
 ## Content
 
-- `src/content/docs/`: one page per file; the path is the URL. `index.mdx` is the splash page; `api/` is generated.
+- `src/content/docs/`: one page per file; the path is the URL. `index.md` is the Overview, the entry page; `api/` is generated.
 - `src/tda-docs/nav.json`: the sidebar, in order, read by `astro.config.mjs`.
 - `src/tda-docs/examples/`: the React components a page mounts (the live example), imported as `@tda-docs/examples`.
 - Root-absolute links in the pages get the base from `src/plugins/remark-base-links.mjs`. Page conventions (the
