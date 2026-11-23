@@ -22,7 +22,8 @@
  * - {@link intervalApproximation} and {@link connectedPersistenceDiagram}:
  *   for CL(n), the source-sink interval approximation δ (Definition 3.25,
  *   Remark 3.26) and the connected persistence diagram (Definitions 4.5,
- *   4.7) as a `topoLab.cpd.v1` record (docs/LADDER.md).
+ *   4.7) as a `topoLab.cpd.v1` record
+ *   (https://topolab.ai/tda/docs/guides/commutative-ladders/).
  *
  * The engine is the Rust workspace `ladder/` compiled to `dist/ladder/` by
  * `scripts/build_ladder.sh` (exported as `@topolab/tda/ladder.wasm`), a
@@ -427,7 +428,7 @@ export interface CpdCouplingV1 {
   readonly note: string | null;
 }
 
-/** The `topoLab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (docs/LADDER.md). */
+/** The `topoLab.cpd.v1` record: the connected persistence diagram as a viewer of the record reads it (https://topolab.ai/tda/docs/guides/commutative-ladders/). */
 export interface CpdRecordV1 {
   readonly schema: 'topoLab.cpd.v1';
   readonly title: string;

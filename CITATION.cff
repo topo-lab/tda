@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below. For the algorithms it implements and the software it vendors, see docs/REFERENCES.md."
+message: "If you use this software, please cite it as below. For the algorithms it implements and the software it vendors, see https://topolab.ai/tda/docs/references/."
 type: software
 title: "topolab TDA"
 abstract: "Topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly, as the package @topolab/tda."

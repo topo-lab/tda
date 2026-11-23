@@ -5,6 +5,8 @@ description: Whole-pipeline timings of @topolab/tda against the fastest measured
 
 These are the only speed figures the package states. Each is a whole pipeline, from the input to the last output, timed end to end on one machine, against the fastest measured configuration of another package that produces the same outputs. They are not a promise for other sizes, inputs, machines or browsers.
 
+Measured in October 2026 on a pre-release build of 0.3.0, from the source of 2026-10-17; the tables will be updated from a run on the published 0.3.0 build.
+
 ## What was measured
 
 - **Machine:** one Apple M2 Ultra (24 cores, 128 GiB), macOS, arm64.
