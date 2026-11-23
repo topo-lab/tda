@@ -292,12 +292,9 @@ essential bars explicitly when using another package.
 
 `diagramWasserstein(D, E, { order, internalP })` and `diagramBottleneck(D, E)`
 each take the pairs of one homology dimension (`D.pairs[k]`, `[birth, death,
-…]`) and return the distance and an optimal matching. Since 0.3.0 they run
-ot-wasm's ot-core code, copied verbatim into `rust/ot-diagram`
-(`UPSTREAM.json` records the ot-wasm commit and each file's SHA-256;
-`node scripts/sync-ot-diagram.mjs --check`, run by `npm test`, fails on any
-difference), so they return what the functions of the same names in
-`@topolab/ot` return, with ot-core's checks and messages.
+…]`) and return the distance and an optimal matching. They return what the
+functions of the same names in `@topolab/ot` return, with the same checks and
+messages.
 
 Wasserstein is exact: the transport problem with the
 diagonal as one extra node on each side, solved by ot-core's network simplex. The

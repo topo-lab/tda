@@ -235,9 +235,11 @@ sources carry notices of their own, which the toolchain publishes in
 - `core`'s Unicode tables (`library/core/src/unicode`) are under Unicode-3.0,
   Copyright 1991-2024 Unicode, Inc. (text below);
 - **dlmalloc** 0.2.13 (the allocator of this target; MIT OR Apache-2.0,
-  Alex Crichton, derived from Doug Lea's public-domain `malloc.c`),
-  **hashbrown** (the hash table of `std::collections`; MIT OR Apache-2.0,
-  Amanieu d'Antras) and **compiler_builtins**, with the `libm` port it
+  "Copyright (c) 2014 Alex Crichton", derived from Doug Lea's public-domain
+  `malloc.c`), **hashbrown** (the hash table of `std::collections`; MIT OR
+  Apache-2.0, "Copyright (c) 2016 Amanieu d'Antras"), both used under the
+  MIT terms, which read as the MIT License under "Notice texts" below with
+  these copyright lines, and **compiler_builtins**, with the `libm` port it
   contains (MIT OR Apache-2.0; derived from musl and from the FreeBSD,
   Sun and Arm routines named in the libm notice below, and from LLVM
   compiler-rt, Apache-2.0 WITH LLVM-exception), are compiled into the

@@ -52,8 +52,6 @@ promises no compatibility.
 
 ### Changed
 
-- **Name.** The library is topolab TDA and its npm package is `@topolab/tda`,
-  renamed from `@topolab/tda-wasm` before the first release: the library is
-  named for what it computes, and this package is the WebAssembly build of its
-  Rust core. Import specifiers, error messages and the `generator` field of a
+- **Name.** The library is topolab TDA and its npm package is `@topolab/tda`.
+  Import specifiers, error messages and the `generator` field of a
   connected persistence diagram name `@topolab/tda`.

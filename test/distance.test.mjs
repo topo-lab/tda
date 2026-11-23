@@ -253,6 +253,22 @@ test('diagramWasserstein and diagramBottleneck refuse bad input with ot-wasm\'s 
   refuses(() => tda.diagramWasserstein(ok, null, { order: 1 }), 'TypeError', 'E must be a Float64Array or an array of numbers, got null');
 });
 
+test('the distances return a value only when its powers are representable', () => {
+  // One point against the diagonal: the distance is half its persistence at every order.
+  assert.strictEqual(tda.diagramWasserstein([0, 0.01], [], { order: 1 }).distance, 0.005);
+  assert.strictEqual(tda.diagramWasserstein([0, 0.01], [], { order: 2 }).distance, 0.005);
+  // 0.005^200 and (5e-201)^2 underflow: refused, not 0.
+  assert.throws(() => tda.diagramWasserstein([0, 0.01], [], { order: 200 }), { name: 'RangeError', message: 'invalid parameter order=200' });
+  assert.throws(() => tda.diagramWasserstein([0, 1e-200], [], { order: 2 }), { name: 'RangeError', message: 'invalid parameter order=2' });
+  assert.strictEqual(tda.diagramWasserstein([0, 1e-200], [], { order: 1 }).distance, 5e-201);
+  // Two points whose squares are finite and whose sum is not: refused, not Infinity.
+  assert.throws(() => tda.diagramWasserstein([0, 2.4e154, 0, 2.4e154], [], { order: 2 }), { name: 'RangeError', message: 'cost matrix must be finite' });
+  // Equal diagrams are at distance 0 whatever their scale.
+  assert.strictEqual(tda.diagramWasserstein([0, 1e-200], [0, 1e-200], { order: 2 }).distance, 0);
+  // The bottleneck distance of a point whose death − birth overflows.
+  assert.strictEqual(tda.diagramBottleneck([-1e308, 1e308], []).distance, 1e308);
+});
+
 test('the distances need the module loaded', async () => {
   tda.unload();
   try {

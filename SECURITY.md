@@ -2,20 +2,16 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately, not in a public issue:
-
-- through GitHub's private vulnerability reporting (the repository's
-  **Security** tab, **Report a vulnerability**), or
-- by email to security@topolab.ai.
+Please report security issues privately, not in a public issue, by email to
+security@topolab.ai.
 
 Include what you ran (the input, or a script that builds it), what happened,
-and the commit you built. We will acknowledge the report and keep you informed
-while we work on it.
+and the version of `@topolab/tda`. We will acknowledge the report and keep you
+informed while we work on it.
 
 ## Supported versions
 
-There is no release yet: only the `main` branch is supported, and fixes land
-there.
+The latest published version of `@topolab/tda`.
 
 ## What counts
 

@@ -46,7 +46,7 @@ Repeated points keep their first copy. Degenerate input (lattices, cospherical, 
 
 ### Truncation
 
-In dimension `maxSimplexDim` itself a truncated full Čech complex has classes only the truncation creates (cycles the missing simplices would fill). `cechPersistence` does not report them, and reports nothing in dimensions at or above the dimension of the points, where the Čech diagram is empty. With `complex: true` it returns the Delaunay–Čech complex for points in dimension 1 to 3; for the full complex call `cechComplex`.
+In dimension `maxSimplexDim` itself a truncated full Čech complex has classes only the truncation creates (cycles the missing simplices would fill), and `cechPersistence` reports them: set `maxSimplexDim` at least one above the homology dimension you need. It reports nothing in dimensions at or above the dimension of the points, where the Čech diagram is empty. With `complex: true` it returns the Delaunay–Čech complex for points in dimension 1 to 3; for the full complex call `cechComplex`.
 
 ### Options
 
