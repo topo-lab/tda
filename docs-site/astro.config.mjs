@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 import starlightLinksValidator from "starlight-links-validator";
 import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
+import { mainSkipTarget } from "./src/integrations/main-skip-target.mjs";
 
 /**
  * The site base: SITE_BASE if set; otherwise /tda/docs/ for a Vercel production build
@@ -34,6 +35,7 @@ export default defineConfig({
   server: { port: 58911 },
   markdown: { remarkPlugins: [remarkBaseLinks({ base: BASE })] },
   integrations: [
+    mainSkipTarget(),
     starlight({
       title: "topolab TDA",
       description:

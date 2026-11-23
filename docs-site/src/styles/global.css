@@ -135,6 +135,10 @@ h1,
   color: var(--h1);
   text-decoration-color: var(--h1);
 }
+/* A link set in code sits on the inline-code ground, where the accent hue falls under 4.5:1. */
+.sl-markdown-content a code {
+  color: var(--cyan-12);
+}
 
 .sl-markdown-content table {
   font-size: 0.9rem;
