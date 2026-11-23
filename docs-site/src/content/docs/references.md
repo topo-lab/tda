@@ -201,7 +201,7 @@ Used for: the conventions the package's regular (weighted Delaunay) triangulatio
 
 ## Third-party notices
 
-The WebAssembly modules are compiled from this package's Rust crates, the diagram-distance code of `@topolab/ot` (topolab's own, MIT) copied verbatim, the wasm-bindgen runtime crates and the Rust standard library. The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package.
+The WebAssembly modules are compiled from this package's Rust crates, the diagram-distance code of `@topolab/ot`, the wasm-bindgen runtime crates and the Rust standard library. The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package and at [topolab.ai/licenses/](https://topolab.ai/licenses/).
 
 | Component | Licence | What is included |
 |---|---|---|
