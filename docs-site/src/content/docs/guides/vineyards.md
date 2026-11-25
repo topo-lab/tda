@@ -107,7 +107,7 @@ The result is a vineyard plus `complex`, the complex at its values in `clouds[0]
 | `maxEdgeLength` | `number` | `Infinity` | Keep only the simplices whose edges are all at most `maxEdgeLength` long in at least one cloud, non-negative. |
 | `minPersistence` | `number` | 0 | As for `vineyard`. |
 
-The complex of every simplex grows as the number of points to the power `maxDim + 2`; `maxEdgeLength` bounds it. With a finite `maxEdgeLength` the complex holds, at each cloud and at every time between two clouds, every simplex of value up to `maxEdgeLength`, at its own value. So a vine is exact while its death is below `maxEdgeLength`, and a death at or above it says only that the class persists until `maxEdgeLength` at least. Every cloud must have the number of points and the `d` of `clouds[0]`, with finite coordinates.
+The complex of every simplex grows as the number of points to the power `maxDim + 2`; `maxEdgeLength` bounds it. Many simplices of a Rips complex have equal or nearly equal values (every triangle on one longest edge has that edge's length), so even small moves of the points reorder many pairs of them, and the transpositions, which are the cost (see [Cost and checks](#cost-and-checks)), grow much faster than the complex. With a finite `maxEdgeLength` the complex holds, at each cloud and at every time between two clouds, every simplex of value up to `maxEdgeLength`, at its own value. So a vine is exact while its death is below `maxEdgeLength`, and a death at or above it says only that the class persists until `maxEdgeLength` at least. Every cloud must have the number of points and the `d` of `clouds[0]`, with finite coordinates.
 
 ## Input and errors
 
