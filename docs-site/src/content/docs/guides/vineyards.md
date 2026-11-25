@@ -1,10 +1,10 @@
 ---
 title: Vineyards
-description: The classes of a persistence diagram followed through a straight-line homotopy of the values on one simplicial complex, by the transposition update of Cohen-Steiner, Edelsbrunner and Morozov, over Z/2.
+description: The classes of a persistence diagram followed through a straight-line homotopy of the values on one complex (a simplicial complex, the cubical complex of a sequence of images, or the Rips complex of a moving point cloud), by the transposition update of Cohen-Steiner, Edelsbrunner and Morozov, over Z/2.
 ---
 
 :::caution[Experimental]
-Z/2 only, simplicial complexes only, and no representative cycles. The function and its result may change in any release.
+Z/2 only, and no representative cycles. The function and its result may change in any release.
 :::
 
 ## What is computed
@@ -34,7 +34,7 @@ console.log(Array.from(V.birthSimplices.subarray(0, 3))); // [1, 0, 0]
 console.log(V.transpositions, V.switches, V.coeff);       // 1, 1, 2
 ```
 
-To follow moving points, build one complex that holds every simplex the frames need (for example `ripsComplex` with `maxEdgeLength: Infinity` on the first frame) and compute each frame's value of every simplex in that complex's order, such as the longest edge of each simplex at the frame's positions.
+For a sequence of images, [`cubicalVineyard`](#images-and-volumes) builds the complex and its values; for moving points, [`ripsVineyard`](#moving-points) does.
 
 ## The result
 
@@ -57,6 +57,57 @@ The result is plain data: typed arrays and numbers.
 A vine's knots are, in time order, its state at time 0, at every switch of the pairing that involves it, and at every frame. Between two consecutive knots its birth and death are linear in time, so the knots are the whole vine. The vines come by dimension, and within a dimension in the order of `persistence(complex)` at time 0: the classes with a death by their death simplex, then the essential classes by their birth simplex.
 
 At a frame, the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values, and at a time between two frames those of the interpolated values. Simplices of equal value keep their relative order (at time 0 the documented order of a complex, see [Filtrations and scales](/concepts/filtrations-and-scales/)), so on tied simplices the simplices that carry a class can differ from the ones `persistence` would pair, while the diagram is the same. Crossing times are computed in double precision: crossings at times equal to within rounding may be taken in either order.
+
+## Images and volumes
+
+`cubicalVineyard(images)` takes a sequence of images or volumes of one shape, each a `{ values, shape }` as `cubicalPersistence` takes it. Every image values the cells of one complex, the T-construction cubical complex of the grid: a top-dimensional cell (pixel, voxel) at its value, every other cell at the smallest value of the top cells containing it. At image `m` the vines' points with `death > birth` are the pairs of `cubicalPersistence(images[m])`. Between two images every cell's value moves on a straight line: the cells' values are interpolated, not the pixels', so a lower cell can sit below the T-construction value it would have in the interpolated image.
+
+```js
+import { load, cubicalVineyard } from '@topolab/tda';
+
+await load();
+
+// Three pixels in a row; the two ends exchange their values.
+const V = cubicalVineyard([
+  { shape: [3], values: Float64Array.of(0, 5, 1) },
+  { shape: [3], values: Float64Array.of(1, 5, 0) }
+]);
+console.log(Array.from(V.births.subarray(0, 3)));     // [1, 0.5, 1]
+console.log(Array.from(V.birthCells.subarray(0, 3))); // [4, 0, 0]
+console.log(Array.from(V.deathCells.subarray(0, 3))); // [3, 3, 3]
+```
+
+The result has the fields of a vineyard with cells in place of simplices: `birthCells` (`Uint32Array`) and `deathCells` (`Int32Array`, `-1` for an essential class) are bitmap positions, numbered as `cubicalComplex(image).cells` (`2 · shape[i] + 1` positions along axis `i`, row-major; the pixel at `(p0, p1, …)` is the cell at `(2 p0 + 1, 2 p1 + 1, …)`), and `shape` is the images' shape. Every image must have the shape of `images[0]` and finite values; otherwise a `RangeError` or a `TypeError` naming the image (`images[1].shape must be the shape of images[0] ([2, 2]), got [4]`).
+
+## Moving points
+
+`ripsVineyard(clouds, opts)` takes the same points at several times: `clouds[m]` is a point cloud `{ coords, d }` at time `m`, with the points of `clouds[0]` in the same order. One complex serves every cloud: every simplex of up to `maxDim + 1` dimensions, valued at each cloud by its longest edge there, as `ripsComplex` values it. At cloud `m` the vines' points with `death > birth` are the pairs of `ripsPersistence(clouds[m], { maxDim })`. Between two clouds every simplex's value moves on a straight line: the values are interpolated, not the points.
+
+```js
+import { load, ripsVineyard } from '@topolab/tda';
+
+await load();
+
+// A unit square stretched to a 2 × 1 rectangle.
+const square = { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 };
+const wide = { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 };
+const V = ripsVineyard([square, wide]);
+
+// The loop: created at the longest side, destroyed at the diagonal.
+const [a, b] = [V.offsets[4], V.offsets[5]];
+console.log(Array.from(V.births.subarray(a, b))); // [1, 2]
+console.log(Array.from(V.deaths.subarray(a, b))); // [1.4142135623730951, 2.23606797749979]
+```
+
+The result is a vineyard plus `complex`, the complex at its values in `clouds[0]` (scale `'edgeLength'`), in the documented order of a complex: `birthSimplices` and `deathSimplices` index it, and its vertices are point indices.
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `maxDim` | `number` | 1 | The highest homology dimension, an integer from 0 to 9. The complex holds the simplices up to dimension `maxDim + 1`. |
+| `maxEdgeLength` | `number` | `Infinity` | Keep only the simplices whose edges are all at most `maxEdgeLength` long in at least one cloud, non-negative. |
+| `minPersistence` | `number` | 0 | As for `vineyard`. |
+
+The complex of every simplex grows as the number of points to the power `maxDim + 2`; `maxEdgeLength` bounds it. With a finite `maxEdgeLength` the complex holds, at each cloud and at every time between two clouds, every simplex of value up to `maxEdgeLength`, at its own value. So a vine is exact while its death is below `maxEdgeLength`, and a death at or above it says only that the class persists until `maxEdgeLength` at least. Every cloud must have the number of points and the `d` of `clouds[0]`, with finite coordinates.
 
 ## Input and errors
 

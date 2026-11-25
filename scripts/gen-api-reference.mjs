@@ -95,6 +95,8 @@ export const ENTRY_POINTS = [
           'insertOp',
           'removeOp',
           'vineyard',
+          'cubicalVineyard',
+          'ripsVineyard',
           'volumeOptimalCycles'
         ]
       },

@@ -30,7 +30,10 @@ promises no compatibility.
 - **Vineyards.** `vineyard(complex, frames)`: the classes of a diagram
   followed through a straight-line homotopy of the values on one complex, by
   the transposition update of Cohen-Steiner, Edelsbrunner and Morozov (SoCG
-  2006), over Z/2; the vines as typed arrays of knots. Experimental.
+  2006), over Z/2; the vines as typed arrays of knots. `cubicalVineyard`
+  follows the cubical diagrams of a sequence of images or volumes of one
+  shape, and `ripsVineyard` the Rips diagrams of a moving point cloud, on
+  one complex they build and value at every frame. Experimental.
 - **Diagrams.** `bettiNumbers`, `bettiCurve`, `persistenceLandscape`,
   `persistenceImage`, and the exact `diagramBottleneck` and
   `diagramWasserstein`.

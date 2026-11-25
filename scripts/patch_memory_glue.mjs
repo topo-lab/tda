@@ -7,6 +7,7 @@ const types = {F64:'Float64Array',F32:'Float32Array',I32:'Int32Array',U32:'Uint3
 src=src.replace(/getArray(F64|F32|I32|U32|U8)FromWasm0\((ret\[0\], ret\[1\])\)\.slice\(\)/g,(_,t,args)=>`new ${types[t]}(getArray${t}FromWasm0(${args}))`);
 const names={
  longPairsFlat:'longPairs',persistenceFlat:'persistence',vineyardFlat:'vineyard',
+ cubicalVineyardFlat:'cubicalVineyard',ripsVineyardFlat:'ripsVineyard',
  zigzagPersistenceFlat:'zigzagPersistence',volumeOptimalCyclesFlat:'volumeOptimalCycles',
  bettiCurveFlat:'bettiCurve',bettiNumbersFlat:'bettiNumbers',
  ellipsoidRipsComplexFlat:'ellipsoidRipsComplex',ellipsoidRipsPipeline:'ellipsoidRipsPersistence',
@@ -48,6 +49,8 @@ for(const m of src.matchAll(re)) {
  if (arrays.includes('matrix') && args.includes('num_points')) input = 'rows: num_points, columns: num_points, entries: matrix.length';
  if (arrays.includes('coords') && name.startsWith('weightedAlpha')) input = 'points: coords.length / 4, storedCoordinatesPerPoint: 4';
  if (name === 'cubicalPersistenceFlat' || name === 'cubicalComplexFlat') input = 'shape: Array.from(dimensions), cells: values.length';
+ if (name === 'cubicalVineyardFlat') input = 'shape: Array.from(dimensions), images: frame_count, values: frames.length';
+ if (name === 'ripsVineyardFlat') input = 'points: clouds.length / (dimension * frame_count), dimension, clouds: frame_count, coordinateElements: clouds.length';
  if (arrays.includes('x') && arrays.includes('y') && args.includes('d')) input = 'n: x.length/d, m: y.length/d, dimension: d';
  if (name === 'wasserstein_1d_solve') input = 'n: x.length, m: y.length';
  if (arrays.includes('a') && arrays.includes('b')) input = 'n:a.length, m:b.length'+(arrays.includes('cost')?', costEntries:cost.length':'');

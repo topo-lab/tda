@@ -26,24 +26,24 @@ const manifest = JSON.parse(readFileSync(`${PKG}package.json`, 'utf8'));
 
 const ROOT_VALUES = [
   'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'boxFiltration', 'boxFiltrationPersistence',
-  'cechComplex', 'cechPersistence', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'delaunayCechComplex',
+  'cechComplex', 'cechPersistence', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'delaunayCechComplex',
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
   'ellipsoidRipsPersistence', 'ellipsoids', 'flatten', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
   'load', 'materialize', 'persistence', 'persistenceImage', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex',
-  'ripsPersistence', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
+  'ripsPersistence', 'ripsVineyard', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
 ];
 const ROOT_TYPES = [
   'AlphaComplexOptions', 'AlphaPersistence', 'AlphaPersistenceOptions', 'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
   'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions', 'CapacityDetails', 'CapacityError',
   'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'CoupledAlphaComplexOptions', 'CubicalComplex',
-  'CubicalPersistenceOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
+  'CubicalPersistenceOptions', 'CubicalVineyard', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FlattenableComplex', 'Flattened', 'Grid', 'ImageBounds', 'InsertOp',
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
   'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
   'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
-  'RipsRepresentative', 'RipsRepresentatives', 'Scale', 'Simplex', 'Vec', 'Vineyard', 'VineyardOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
+  'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'Vec', 'Vineyard', 'VineyardOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
   'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence', 'ZigzagPersistenceOptions'
 ];

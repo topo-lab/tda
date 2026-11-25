@@ -103,13 +103,25 @@
 //! 0, each switch, each frame, with the birth, the death and the cells
 //! that carry the vine from that knot on. The dimension of a vine is
 //! constant.
+//!
+//! # Entry points
+//!
+//! [`simplicial_vineyard`] takes a caller's simplicial complex and its
+//! frames of values. [`cubical_vineyard`] takes frames of an image or a
+//! volume of one shape (the T-construction cubical complex, valued by each
+//! frame). [`rips_vineyard`] takes frames of a moving point cloud (one flag
+//! complex for all of them, valued by the longest edge at each frame).
 
+mod cubical;
 mod decomposition;
+mod rips;
 
 use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
 
+pub use cubical::cubical_vineyard;
 pub use decomposition::{Decomposition, Role, Transposition};
+pub use rips::{rips_vineyard, RipsVineyard};
 
 use crate::complex::{Complex, Monotonicity};
 use crate::persistence::{FilteredCells, FlatComplex};

@@ -453,7 +453,11 @@ pub fn vineyard(
     };
     let v = tda_core::vineyard::simplicial_vineyard(vertices, offsets, &split, min_persistence)
         .map_err(status)?;
-    Ok(Vines {
+    Ok(vines_of(v))
+}
+
+fn vines_of(v: tda_core::vineyard::Vineyard) -> Vines {
+    Vines {
         dims: v.dims.iter().map(|&d| d as u8).collect(),
         offsets: v.offsets,
         times: v.times,
@@ -467,6 +471,90 @@ pub fn vineyard(
             .collect(),
         transpositions: v.transpositions as f64,
         switches: v.switches as f64,
+    }
+}
+
+/// `cubicalVineyardFlat`: the vines of the T-construction cubical complex
+/// of a grid of extents `dimensions` (the core's order, axis 0 fastest)
+/// through `frame_count` images (`frames` end to end, one value per pixel
+/// each), over Z/2. The cells of the result are bitmap positions.
+pub fn cubical_vineyard(
+    dimensions: &[u32],
+    frames: &[f64],
+    frame_count: u32,
+    min_persistence: f64,
+) -> Out<Vines> {
+    let shape: Vec<usize> = dimensions.iter().map(|&d| d as usize).collect();
+    let count = frame_count as usize;
+    if count == 0 {
+        return Err(Failure::range("at least one image is required"));
+    }
+    if frames.len() % count != 0 {
+        return Err(Failure::range(format!(
+            "frames must hold {count} images of one size, got {} values",
+            frames.len()
+        )));
+    }
+    let split: Vec<&[f64]> = frames.chunks_exact(frames.len() / count).collect();
+    let v =
+        tda_core::vineyard::cubical_vineyard(&shape, &split, min_persistence).map_err(status)?;
+    Ok(vines_of(v))
+}
+
+/// Rips vines (`ripsVineyardFlat`): the complex and the vines of
+/// `tda_core::vineyard::rips_vineyard`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RipsVines {
+    /// Vertex ids per simplex, increasing within each.
+    pub vertices: Vec<i32>,
+    /// CSR offsets of the simplices.
+    pub offsets: Vec<u32>,
+    /// The value of each simplex at time 0.
+    pub filtrations: Vec<f64>,
+    /// The vines; their simplices index the complex above.
+    pub vines: Vines,
+}
+
+/// `ripsVineyardFlat`: the vines of the Rips filtrations of `frame_count`
+/// clouds of one size (`clouds` end to end, `dimension` coordinates per
+/// point), homology up to `max_dim`, over Z/2.
+pub fn rips_vineyard(
+    clouds: &[f64],
+    dimension: u32,
+    frame_count: u32,
+    max_edge_length: f64,
+    max_dim: u32,
+    min_persistence: f64,
+) -> Out<RipsVines> {
+    let count = frame_count as usize;
+    if count == 0 {
+        return Err(Failure::range("at least one point cloud is required"));
+    }
+    if clouds.len() % count != 0 {
+        return Err(Failure::range(format!(
+            "clouds must hold {count} clouds of one size, got {} coordinates",
+            clouds.len()
+        )));
+    }
+    let size = clouds.len() / count;
+    let split: Vec<&[f64]> = if size == 0 {
+        vec![&[][..]; count]
+    } else {
+        clouds.chunks_exact(size).collect()
+    };
+    let r = tda_core::vineyard::rips_vineyard(
+        &split,
+        dimension as usize,
+        max_edge_length,
+        max_dim as usize,
+        min_persistence,
+    )
+    .map_err(status)?;
+    Ok(RipsVines {
+        vertices: r.vertices,
+        offsets: r.offsets,
+        filtrations: r.values,
+        vines: vines_of(r.vines),
     })
 }
 

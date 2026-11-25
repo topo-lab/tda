@@ -40,6 +40,8 @@ import {
   ripsPersistence,
   version,
   vineyard,
+  cubicalVineyard,
+  ripsVineyard,
   volumeOptimalCycles,
   wingComplex,
   wingPersistence,
@@ -85,6 +87,9 @@ import {
   type VolumeOptimalCycle,
   type Vineyard,
   type VineyardOptions,
+  type CubicalVineyard,
+  type RipsVineyard,
+  type RipsVineyardOptions,
   type VolumeOptimalCycles,
   type WingGeometry,
   type WingNormalSource,
@@ -281,6 +286,20 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   same(vines.births, [1, 0.5, 1, 0, 0.5, 0], 'vineyard births');
   same(vines.birthSimplices, [1, 0, 0, 0, 1, 1], 'vineyard birth simplices');
   same(vines.deathSimplices, [2, 2, 2, -1, -1, -1], 'vineyard death simplices');
+  // Three pixels whose ends exchange their values; a square stretched to a rectangle.
+  const cubicalVines: CubicalVineyard = cubicalVineyard([
+    { shape: [3], values: Float64Array.of(0, 5, 1) },
+    { shape: [3], values: Float64Array.of(1, 5, 0) }
+  ]);
+  same(cubicalVines.birthCells.subarray(0, 3), [4, 0, 0], 'cubical vineyard birth cells');
+  expect(cubicalVines.shape.join() === '3' && cubicalVines.scale === 'value', 'cubical vineyard shape');
+  const ripsVineyardOptions: RipsVineyardOptions = { maxDim: 1, maxEdgeLength: Infinity };
+  const ripsVines: RipsVineyard = ripsVineyard([
+    { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 },
+    { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 }
+  ], ripsVineyardOptions);
+  same(ripsVines.dims, [0, 0, 0, 0, 1], 'rips vineyard dims');
+  expect(ripsVines.complex.filtrations.length === 14 && ripsVines.complex.scale === 'edgeLength', 'rips vineyard complex');
 
   // --- volume-optimal cycles ----------------------------------------------
   const cycles: VolumeOptimalCycles = volumeOptimalCycles(alphaComplex(tetra), { dim: 2 });

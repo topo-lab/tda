@@ -55,7 +55,7 @@ Used for: the homology reduction of the Rust reducer (persistence of explicit co
 
 D. Cohen-Steiner, H. Edelsbrunner and D. Morozov (2006). *Vines and vineyards by updating persistence in linear time*. Proc. 22nd Annual Symposium on Computational Geometry (SoCG 2006), 119–126. DOI [10.1145/1137856.1137877](https://doi.org/10.1145/1137856.1137877).
 
-Used for: [vineyards](/guides/vineyards/) (`vineyard`): the decomposition D = RU over Z/2, kept under each transposition of two simplices adjacent in the filtration order (Section 3, every case), and the vines of a straight-line homotopy (Section 4).
+Used for: [vineyards](/guides/vineyards/) (`vineyard`, `cubicalVineyard`, `ripsVineyard`): the decomposition D = RU over Z/2, kept under each transposition of two simplices adjacent in the filtration order (Section 3, every case), and the vines of a straight-line homotopy (Section 4).
 
 ### Cultrera di Montesano et al.
 
