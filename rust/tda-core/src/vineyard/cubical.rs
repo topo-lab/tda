@@ -44,6 +44,18 @@ pub fn cubical_vineyard(
             )));
         }
     }
+    // The bitmap has prod(2 * s + 1) cells (s >= 1); refuse it before
+    // building it.
+    let positions = shape.iter().try_fold(1u64, |acc, &s| {
+        (2 * s as u64)
+            .checked_add(1)
+            .and_then(|e| acc.checked_mul(e))
+    });
+    if positions.is_none_or(|p| p > i32::MAX as u64) {
+        return Err(Error::TooLarge(format!(
+            "the cubical complex of a grid of shape {shape:?} has 2^31 cells or more; a vineyard takes fewer"
+        )));
+    }
     let cells = cubical_cells(shape, first)?;
     let n = cells.cells.len();
     if n > i32::MAX as usize {

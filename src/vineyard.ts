@@ -84,7 +84,7 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
   const o = options<VineyardOptions>(opts, 'opts');
   const c = complexArgs(complex, 'complex');
   const minPersistence = checkMinPersistence(o.minPersistence);
-  if (frames === null || typeof frames !== 'object' || typeof (frames as ArrayLike<Vec>).length !== 'number' || ArrayBuffer.isView(frames)) {
+  if (!isList(frames)) {
     throw new TypeError(`frames must be an array of value arrays (Float64Array or arrays of numbers), got ${kind(frames)}`);
   }
   const n = c.filtrations.length;
@@ -122,12 +122,19 @@ function vinesOf(raw: Raw, scale: Scale): Vineyard {
   };
 }
 
+/** An array or array-like object (not a typed array) whose length is a non-negative integer. */
+function isList(v: unknown): v is ArrayLike<unknown> {
+  if (v === null || typeof v !== 'object' || ArrayBuffer.isView(v)) return false;
+  const length = (v as ArrayLike<unknown>).length;
+  return Number.isSafeInteger(length) && length >= 0;
+}
+
 /** An array of inputs (not a typed array), at least one; returns its length. */
 function frameList(v: unknown, name: string, plural: string, one: string): number {
-  if (v === null || typeof v !== 'object' || typeof (v as ArrayLike<unknown>).length !== 'number' || ArrayBuffer.isView(v)) {
+  if (!isList(v)) {
     throw new TypeError(`${name} must be an array of ${plural}, got ${kind(v)}`);
   }
-  const count = (v as ArrayLike<unknown>).length;
+  const count = v.length;
   if (count === 0) throw new RangeError(`${name} must hold at least one ${one}, got none`);
   return count;
 }
@@ -228,8 +235,9 @@ export interface RipsVineyardOptions {
   /** The highest homology dimension, an integer from 0 to 9. Default 1. */
   maxDim?: number;
   /**
-   * Keep the simplices whose edges are all at most `maxEdgeLength` long in
-   * at least one cloud, non-negative. Default `Infinity`: every simplex of
+   * Keep the simplices each of whose edges is at most `maxEdgeLength` long
+   * in some cloud (the cloud may differ from edge to edge), non-negative.
+   * Default `Infinity`: every simplex of
    * up to `maxDim + 1` dimensions, and every vine exact.
    */
   maxEdgeLength?: number;

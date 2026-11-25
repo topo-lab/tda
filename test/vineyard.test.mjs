@@ -316,6 +316,11 @@ describe('cubicalVineyard', () => {
     assert.throws(() => cubicalVineyard(), { name: 'TypeError', message: 'images must be an array of images { values: Float64Array, shape: number[] }, got undefined' });
     assert.throws(() => cubicalVineyard(a.values), { name: 'TypeError', message: /^images must be an array of images/ });
     assert.throws(() => cubicalVineyard([]), { name: 'RangeError', message: 'images must hold at least one image, got none' });
+    for (const length of [0.5, -1, NaN, Infinity]) {
+      assert.throws(() => cubicalVineyard({ 0: a, length }), { name: 'TypeError', message: /^images must be an array of images/ }, String(length));
+      assert.throws(() => ripsVineyard({ 0: { coords: Float64Array.of(0, 0), d: 2 }, length }), { name: 'TypeError', message: /^clouds must be an array/ }, String(length));
+      assert.throws(() => vineyard({ vertices: [0], offsets: [0, 1], filtrations: [0] }, { length }), { name: 'TypeError', message: /^frames must be an array/ }, String(length));
+    }
     assert.throws(() => cubicalVineyard([a, { shape: [4], values: a.values }]), {
       name: 'RangeError',
       message: 'images[1].shape must be the shape of images[0] ([2, 2]), got [4]'
@@ -384,6 +389,13 @@ describe('ripsVineyard', () => {
         // created at the same values.
         const past = (points) => points.filter((p) => p[1] < L && p[2] >= L).map((p) => [p[0], p[1]]);
         assert.deepStrictEqual(past(vinePoints(R, m)), past(diagramPoints(ripsPersistence(clouds[m], { maxEdgeLength: L }))));
+      }
+      // Between two clouds: below the threshold, the vines of every simplex.
+      for (let m = 0; m + 1 < clouds.length; m++) {
+        for (const s of [0.25, 0.5, 0.8]) {
+          const below = (points) => points.filter((p) => p[2] < L);
+          assertClose(below(vinePoints(R, m + s)), below(vinePoints(full, m + s)), 1e-9, `round ${round}, time ${m + s}`);
+        }
       }
     }
   });

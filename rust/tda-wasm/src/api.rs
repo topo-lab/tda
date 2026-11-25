@@ -489,9 +489,9 @@ pub fn cubical_vineyard(
     if count == 0 {
         return Err(Failure::range("at least one image is required"));
     }
-    if frames.len() % count != 0 {
+    if frames.is_empty() || frames.len() % count != 0 {
         return Err(Failure::range(format!(
-            "frames must hold {count} images of one size, got {} values",
+            "frames must hold {count} images of one positive size, got {} values",
             frames.len()
         )));
     }
@@ -1019,6 +1019,14 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Empty flat inputs are refused, never split into chunks of size 0.
+    #[test]
+    fn vineyards_refuse_empty_frames() {
+        assert!(cubical_vineyard(&[2], &[], 1, 0.0).is_err());
+        assert!(cubical_vineyard(&[2], &[], 3, 0.0).is_err());
+        assert!(rips_vineyard(&[], 2, 1, f64::INFINITY, 1, 0.0).is_err());
+    }
 
     /// The inputs of the js_number tests: 18 named values, then 20,000
     /// xorshift64 draws read as IEEE bits.

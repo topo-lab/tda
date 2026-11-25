@@ -1331,7 +1331,8 @@ be finite. Z/2 only. Measurements: `benchmarks/vineyards/RESULTS.md`.
 `cubicalVineyard(images)` does the same for a sequence of images or volumes
 of one shape: every image values the cells of the T-construction cubical
 complex of the grid (as `cubicalPersistence` builds it), and at image `m` the
-vines are the diagram of `cubicalPersistence(images[m])`. The cells come back
+vines' points with `death > birth` are the pairs of
+`cubicalPersistence(images[m])`. The cells come back
 as bitmap positions (`birthCells`, `deathCells`), numbered as
 `cubicalComplex(image).cells`. Between two images the cells' values are
 interpolated, not the pixels'.
@@ -1358,12 +1359,14 @@ console.log(Array.from(V.deathCells.subarray(0, 3)));     // [3, 3, 3]
 at time `m`, the same points in the same order) and builds the one complex
 the frames need: every simplex of up to `maxDim + 1` dimensions (default
 `maxDim` 1), each valued at each cloud by its longest edge there. At cloud
-`m` the vines are the diagram of `ripsPersistence(clouds[m], { maxDim })`;
+`m` the vines' points with `death > birth` are the pairs of
+`ripsPersistence(clouds[m], { maxDim })`;
 between two clouds the simplices' values are interpolated, not the points.
 The result also holds that complex (`complex`, at its values in
 `clouds[0]`), which `birthSimplices` and `deathSimplices` index. With
-`maxEdgeLength` the complex keeps only the simplices whose edges are all at
-most that long in at least one cloud: the vines stay exact while their
+`maxEdgeLength` the complex keeps only the simplices each of whose edges is
+at most that long in some cloud (the cloud may differ from edge to edge):
+the vines stay exact while their
 death is below `maxEdgeLength`, and a death at or above it says only that
 the class persists that far.
 
@@ -2327,7 +2330,7 @@ Every cloud must have the number of points and the `d` of `clouds[0]`, with fini
 Options (`RipsVineyardOptions`):
 
 - `maxDim?: number` — The highest homology dimension, an integer from 0 to 9. Default 1.
-- `maxEdgeLength?: number` — Keep the simplices whose edges are all at most `maxEdgeLength` long in at least one cloud, non-negative. Default `Infinity`: every simplex of up to `maxDim + 1` dimensions, and every vine exact.
+- `maxEdgeLength?: number` — Keep the simplices each of whose edges is at most `maxEdgeLength` long in some cloud (the cloud may differ from edge to edge), non-negative. Default `Infinity`: every simplex of up to `maxDim + 1` dimensions, and every vine exact.
 - `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 
 ##### `volumeOptimalCycles(complex, opts)`

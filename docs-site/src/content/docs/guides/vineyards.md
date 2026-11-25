@@ -4,7 +4,7 @@ description: The classes of a persistence diagram followed through a straight-li
 ---
 
 :::caution[Experimental]
-Z/2 only, and no representative cycles. The function and its result may change in any release.
+Z/2 only, and no representative cycles. The functions and their results may change in any release.
 :::
 
 ## What is computed
@@ -104,7 +104,7 @@ The result is a vineyard plus `complex`, the complex at its values in `clouds[0]
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `maxDim` | `number` | 1 | The highest homology dimension, an integer from 0 to 9. The complex holds the simplices up to dimension `maxDim + 1`. |
-| `maxEdgeLength` | `number` | `Infinity` | Keep only the simplices whose edges are all at most `maxEdgeLength` long in at least one cloud, non-negative. |
+| `maxEdgeLength` | `number` | `Infinity` | Keep only the simplices each of whose edges is at most `maxEdgeLength` long in some cloud (the cloud may differ from edge to edge), non-negative. |
 | `minPersistence` | `number` | 0 | As for `vineyard`. |
 
 The complex of every simplex grows as the number of points to the power `maxDim + 2`; `maxEdgeLength` bounds it. Many simplices of a Rips complex have equal or nearly equal values (every triangle on one longest edge has that edge's length), so even small moves of the points reorder many pairs of them, and the transpositions, which are the cost (see [Cost and checks](#cost-and-checks)), grow much faster than the complex. With a finite `maxEdgeLength` the complex holds, at each cloud and at every time between two clouds, every simplex of value up to `maxEdgeLength`, at its own value. So a vine is exact while its death is below `maxEdgeLength`, and a death at or above it says only that the class persists until `maxEdgeLength` at least. Every cloud must have the number of points and the `d` of `clouds[0]`, with finite coordinates.
@@ -128,4 +128,4 @@ Each transposition costs time linear in the number of simplices in the worst cas
 
 In the Rust tests, after every transposition on random simplicial and cubical complexes the maintained pairing equals the from-scratch reducer's on the reordered complex, and the decomposition is checked (D = RU, U upper triangular, R reduced). The package tests compare the vines with `persistence` of the interpolated values at the frames and between them, on moving Rips complexes and on tied integer values.
 
-API: [`vineyard`](/api/js/).
+API: [`vineyard`, `cubicalVineyard`, `ripsVineyard`](/api/js/).

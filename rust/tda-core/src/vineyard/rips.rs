@@ -45,8 +45,8 @@ pub struct RipsVineyard {
 /// The vines of dimension above `max_dim` are left out.
 ///
 /// Refused: no cloud, clouds of different sizes, a coordinate that is not
-/// finite, a negative or NaN `threshold`, a complex of more than
-/// [`MAX_SIMPLICES`] simplices.
+/// finite, a negative or NaN `threshold`, `max_dim` of `usize::MAX`, a
+/// complex of more than [`MAX_SIMPLICES`] simplices.
 pub fn rips_vineyard(
     clouds: &[&[f64]],
     dim: usize,
@@ -90,6 +90,9 @@ pub fn rips_vineyard(
     if n > MAX_SIMPLICES {
         return Err(too_many("the Rips complex", n));
     }
+    let Some(top) = max_dim.checked_add(1) else {
+        return Err(invalid(format!("max_dim {max_dim} is too large")));
+    };
 
     // The edges: every pair at most `threshold` apart in some cloud, valued
     // by its length in the first (the smaller index is GUDHI's first
@@ -98,8 +101,13 @@ pub fn rips_vineyard(
     let mut edges: Vec<(u32, u32, f64)> = Vec::new();
     if n > 1 {
         if threshold == f64::INFINITY {
-            if n * (n - 1) / 2 > MAX_SIMPLICES {
-                return Err(too_many("the Rips complex", n * (n - 1) / 2 + n));
+            // In u64: n * (n - 1) overflows a 32-bit usize from n = 65537.
+            let pairs = n as u64 * (n as u64 - 1) / 2;
+            if pairs > MAX_SIMPLICES as u64 {
+                return Err(too_many(
+                    "the Rips complex",
+                    usize::try_from(pairs + n as u64).unwrap_or(usize::MAX),
+                ));
             }
             for u in 1..n {
                 for v in 0..u {
@@ -150,7 +158,7 @@ pub fn rips_vineyard(
             }
         }
     }
-    let mut complex = Complex::flag_from_edges(n, &edges, max_dim + 1)?;
+    let mut complex = Complex::flag_from_edges(n, &edges, top)?;
     drop(edges);
     complex.prepare(true, false)?;
     let (vertices, offsets, values) = (
