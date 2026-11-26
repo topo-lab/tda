@@ -1815,7 +1815,7 @@ load(source?: LoadSource): Promise<void>
 
 Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
 
-Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
+Once the module is loaded, `load` returns the same resolved promise and ignores `source`. While a load is in progress, a call with the same `source` (the same value, or none both times) shares that load and its outcome. A call with another `source` waits for the load in progress: if it succeeds, the call resolves too, without using its own `source` (the module is loaded once); if it fails, the call does not share that failure but loads from its own `source`. Two loads never instantiate at once. A failed load is not kept, so a later call can retry with a corrected source; `unload` rejects every load in progress.
 
 ##### `unload()`
 
@@ -2472,7 +2472,7 @@ load(source?: LoadSource): Promise<void>
 
 Load the engine. Without `source` it is read from `ladder.wasm` next to the package's code (`@topolab/tda/ladder.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
 
-Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
+Concurrent calls behave as the root module's `load` does. Once the engine is loaded, `load` returns the same resolved promise and ignores `source`. While a load is in progress, a call with the same `source` (the same value, or none both times) shares that load and its outcome. A call with another `source` waits for the load in progress: if it succeeds, the call resolves too, without using its own `source`; if it fails, the call does not share that failure but loads from its own `source`. A failed load is not kept, so a later call can retry with a corrected source; `unload` rejects every load in progress.
 
 ##### `unload()`
 

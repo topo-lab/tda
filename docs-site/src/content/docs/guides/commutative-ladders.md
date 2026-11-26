@@ -18,7 +18,7 @@ The mathematics is from [Hiraoka, Nakashima, Obayashi and Xu 2023](/references/#
 
 ## Loading
 
-The ladder engine is a WebAssembly module of its own (`@topolab/tda/ladder.wasm`, about 0.19 MB), loaded apart from the root's, with its own `load`, `unload`, `isLoaded` and `version`. They behave as the root's: `load(source?)` reads `ladder.wasm` next to the package's code when no source is given, and a second call returns the same promise. See [Getting started](/getting-started/).
+The ladder engine is a WebAssembly module of its own (`@topolab/tda/ladder.wasm`, about 0.19 MB), loaded apart from the root's, with its own `load`, `unload`, `isLoaded` and `version`. They behave as the root's: `load(source?)` reads `ladder.wasm` next to the package's code when no source is given, a second call once it is loaded returns the same promise, and concurrent calls with different sources behave as the root's. See [Getting started](/getting-started/).
 
 ## Input: a ladder filtration
 

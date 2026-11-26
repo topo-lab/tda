@@ -17,6 +17,8 @@
  *  L7 version() reading the module on every call (a UTF-8 decode of the
  *     string each time; the module's version cannot change), or a version
  *     that outlives unload()
+ *  L8 a load with another source sharing the failure of the load in
+ *     progress, or a load with the same source starting a second one
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,8 +52,11 @@ test('a failed load is not kept: a later call retries; a successful one is share
   await assert.rejects(() => tda.load(new Uint8Array([0, 1, 2, 3])), WebAssembly.CompileError);
   assert.equal(tda.isLoaded(), false);
   const first = tda.load(wasm);
-  assert.equal(tda.load(new Uint8Array([9, 9, 9])), first, 'a load in progress is shared, its source kept');
+  assert.equal(tda.load(wasm), first, 'a load in progress is shared by a call with the same source');
+  // Another source waits for the load in progress; it succeeds, so that source is never read.
+  const other = tda.load(new Uint8Array([9, 9, 9]));
   await first;
+  await other;
   assert.equal(tda.isLoaded(), true);
   // loaded: a second call with garbage neither reloads nor throws
   await tda.load(new Uint8Array([9, 9, 9]));
@@ -128,6 +133,32 @@ test('unload while a load is in progress: that load rejects and drops its instan
   const pending = tda.load(wasm);
   tda.unload();
   await assert.rejects(pending, /unload\(\) was called while load\(\) was in progress/);
+  assert.equal(tda.isLoaded(), false);
+  await tda.load(wasm);
+  assert.equal(tda.isLoaded(), true);
+});
+
+test('concurrent loads: another source does not share a failure, the same source does, unload rejects every one (L8)', async () => {
+  tda.unload();
+  // A failing load(source), then at once a valid load() and a valid load(bytes).
+  const bad = tda.load('not a URL');
+  const same = tda.load('not a URL');
+  const byDefault = tda.load();
+  const byBytes = tda.load(wasm);
+  assert.equal(same, bad, 'the same source shares the load and its outcome');
+  await assert.rejects(bad, TypeError);
+  await assert.rejects(same, TypeError);
+  await byDefault;
+  await byBytes;
+  assert.equal(tda.isLoaded(), true);
+  assert.equal(tda.version(), manifest.version);
+  // unload() while one load is in flight and another waits for it: both reject.
+  tda.unload();
+  const failing = tda.load(new Uint8Array([0, 1, 2, 3]));
+  const waiting = tda.load(wasm);
+  tda.unload();
+  await assert.rejects(failing);
+  await assert.rejects(waiting, /unload\(\) was called while load\(\) was in progress/);
   assert.equal(tda.isLoaded(), false);
   await tda.load(wasm);
   assert.equal(tda.isLoaded(), true);

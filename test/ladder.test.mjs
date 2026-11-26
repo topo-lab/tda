@@ -171,6 +171,34 @@ test('load, unload, isLoaded, version: a failed load is retryable, unload then l
   assert.equal(decomposeCL4(exampleXa(), { dim: 1 }).summands.length, 1);
 });
 
+test('concurrent loads: another source does not share a failure, the same source does, unload rejects every one', async () => {
+  const bytes = readFileSync(new URL('../dist/ladder/tda_ladder_bg.wasm', import.meta.url));
+  unload();
+  const bad = load(new Uint8Array([0, 1, 2, 3]));
+  const byDefault = load();
+  const byBytes = load(bytes);
+  await assert.rejects(bad, WebAssembly.CompileError);
+  await byDefault;
+  await byBytes;
+  assert.equal(isLoaded(), true);
+  assert.equal(version(), PACKAGE_VERSION);
+  // The same source shares the load in progress.
+  unload();
+  const first = load(bytes);
+  assert.equal(load(bytes), first);
+  await first;
+  // unload() while one load is in flight and another waits for it: both reject.
+  unload();
+  const failing = load(new Uint8Array([0, 1, 2, 3]));
+  const waiting = load(bytes);
+  unload();
+  await assert.rejects(failing);
+  await assert.rejects(waiting, /unload\(\) was called while load\(\) was in progress/);
+  assert.equal(isLoaded(), false);
+  await load();
+  assert.equal(isLoaded(), true);
+});
+
 test('an entry of simplices is named by the caller\'s own indices', () => {
   const f = { n: 2, simplices: [[0], [1], [0, 1]], lower: [1, 1, 2], upper: [1, 1, 1] };
   const hole = [0, 1];

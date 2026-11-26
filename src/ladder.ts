@@ -131,6 +131,8 @@ const raw = rawModule as unknown as RawLadder;
 
 /** The load in progress or done, `null` when none is. */
 let ready: Promise<void> | null = null;
+/** The `source` the load in {@link ready} was given (`undefined` for the default). */
+let readySource: LoadSource | undefined;
 /** Settles when the last load started has settled: a new load waits for it. */
 let settled: Promise<unknown> = Promise.resolve();
 let loaded = false;
@@ -144,12 +146,32 @@ let generation = 0;
  * `new URL(…, import.meta.url)` resolve it. Nothing is written to
  * `globalThis`.
  *
- * Calling `load` again while a load is in progress or done returns the same
- * promise and ignores `source`; a failed load is not kept, so a later call
- * can retry with a corrected source.
+ * Concurrent calls behave as the root module's `load` does. Once the engine
+ * is loaded, `load` returns the same resolved promise and ignores `source`.
+ * While a load is in progress, a call with the same `source` (the same
+ * value, or none both times) shares that load and its outcome. A call with
+ * another `source` waits for the load in progress: if it succeeds, the call
+ * resolves too, without using its own `source`; if it fails, the call does
+ * not share that failure but loads from its own `source`. A failed load is
+ * not kept, so a later call can retry with a corrected source;
+ * {@link unload} rejects every load in progress.
  */
 export function load(source?: LoadSource): Promise<void> {
+  if (ready && !loaded && !Object.is(source, readySource)) {
+    const mine = generation;
+    const overtaken = () => new Error('@topolab/tda/ladder: unload() was called while load() was in progress');
+    return ready.then(
+      () => {
+        if (mine !== generation) throw overtaken();
+      },
+      () => {
+        if (mine !== generation) throw overtaken();
+        return load(source);
+      }
+    );
+  }
   if (!ready) {
+    readySource = source;
     const mine = generation;
     const p = settled
       .then(() =>
