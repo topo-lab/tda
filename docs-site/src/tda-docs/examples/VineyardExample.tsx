@@ -6,17 +6,19 @@ import {
   cellX,
   exampleImages,
   plainVines,
+  signal,
   signalAt,
   vineAt,
   type VinePoint,
   type Vines,
 } from "./vineyard-example";
+import { liveMode, onLiveMode, whenVisible } from "./live-setting";
 import "./vineyard-example.css";
 
 /**
- * The figure of the Vineyards guide. The vines arrive as props, computed at build time with the same
- * package (VineyardFigure.astro), so the page draws them without loading the WebAssembly module; the
- * button computes them again in this browser. Left: the signal at time t, each class drawn at the minimum
+ * The figure of the Vineyards guide. The signal needs no computation and is drawn at once; the vines are
+ * computed in this browser with `cubicalVineyard`, when the figure scrolls into view if the reader runs
+ * examples automatically (live-setting.ts), otherwise on the button. Left: the signal at time t, each class drawn at the minimum
  * that creates it, from its birth up to its death. Right: the persistence diagram, every vine's whole path
  * faint and its point at t solid. Theme variables only.
  */
@@ -111,6 +113,11 @@ function DiagramPanel({ V, points, lo, hi, focus, setFocus }: {
           </text>
         </g>
       ))}
+      {V.dims.length === 0 ? (
+        <text x={(PAD.l + W - PAD.r) / 2} y={(PAD.t + H - PAD.b) / 2} className="tda-vy__label" textAnchor="middle">
+          DRAFT The vines appear once they are computed.
+        </text>
+      ) : null}
       {V.dims.map((_, v) => (
         <path
           key={v}
@@ -143,8 +150,13 @@ function DiagramPanel({ V, points, lo, hi, focus, setFocus }: {
   );
 }
 
-export function VineyardExample({ vines, frames }: { vines: Vines; frames: number[][] }) {
-  const [V, setV] = useState(vines);
+const FRAMES_DATA = Array.from({ length: FRAMES }, (_, m) => signal(m));
+const NO_VINES: Vines = { dims: [], offsets: [0], times: [], births: [], deaths: [], birthCells: [], deathCells: [], transpositions: 0, switches: 0 };
+
+export function VineyardExample() {
+  const frames = FRAMES_DATA;
+  const [V, setV] = useState<Vines>(NO_VINES);
+  const figure = useRef<HTMLElement>(null);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [focus, setFocus] = useState<number | null>(null);
@@ -186,19 +198,35 @@ export function VineyardExample({ vines, frames }: { vines: Vines; frames: numbe
       const start = performance.now();
       const fresh = tda.cubicalVineyard(exampleImages(), { minPersistence: MIN_PERSISTENCE });
       const ms = performance.now() - start;
-      const same = JSON.stringify(plainVines(fresh)) === JSON.stringify(vines);
       setV(plainVines(fresh));
       setRun({
         status: "done",
-        text: `Computed in this browser in ${ms.toFixed(1)} ms: ${fresh.transpositions} transpositions, ${fresh.switches} switches${same ? ", the vines drawn above" : ""}.`,
+        text: `DRAFT Computed in this browser in ${ms.toFixed(1)} ms: ${fresh.transpositions} transpositions, ${fresh.switches} switches.`,
       });
     } catch (e) {
       setRun({ status: "error", text: String(e instanceof Error ? e.message : e) });
     }
   }
 
+  useEffect(() => {
+    let cancel = () => {};
+    const arm = (mode: string) => {
+      cancel();
+      cancel = mode === "auto" && figure.current ? whenVisible(figure.current, compute) : () => {};
+    };
+    arm(liveMode());
+    const off = onLiveMode((mode) => {
+      if (V === NO_VINES) arm(mode);
+    });
+    return () => {
+      cancel();
+      off();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <figure className="tda-vy not-content" data-testid="vineyard-example">
+    <figure className="tda-vy not-content" data-testid="vineyard-example" ref={figure}>
       <div className="tda-vy__panels">
         <div className="tda-vy__panel">
           <p className="tda-vy__title">Signal at time t</p>
@@ -260,10 +288,10 @@ export function VineyardExample({ vines, frames }: { vines: Vines; frames: numbe
       </figcaption>
       <div className="tda-vy__run">
         <button type="button" onClick={compute} disabled={run.status === "running"}>
-          {run.status === "running" ? "Computing…" : "Compute in this browser"}
+          {run.status === "running" ? "Computing…" : run.status === "done" ? "Compute again" : "Compute the vines"}
         </button>
         <span role="status">
-          {run.text ?? "Loads the WebAssembly module (about 0.6 MB gzipped) on the first click."}
+          {run.text ?? "DRAFT The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page."}
         </span>
       </div>
     </figure>

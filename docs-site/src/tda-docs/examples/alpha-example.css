@@ -39,16 +39,16 @@
 .tda-ex__run {
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 0;
+  border: 0.5px solid var(--kicker);
   border-radius: var(--radius);
-  background: var(--foreground);
-  color: var(--background);
+  background: transparent;
+  color: var(--kicker);
   font: inherit;
   cursor: pointer;
   transition: background-color 180ms ease;
 }
 .tda-ex__run:hover {
-  background: var(--h1);
+  background: color-mix(in oklab, var(--kicker) 8%, transparent);
 }
 .tda-ex__run:focus-visible {
   outline: 2px solid var(--ring);

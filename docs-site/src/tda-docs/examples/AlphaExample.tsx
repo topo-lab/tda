@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { liveMode, onLiveMode, whenVisible } from "./live-setting";
 import "./alpha-example.css";
 
 /**
@@ -77,8 +78,9 @@ export function niceTicks(max: number, count = 4): number[] {
 const W = 320;
 const PAD = 16;
 
-function Cloud({ rows, t }: { rows: number[][]; t: number }) {
-  const s = (W - 2 * PAD) / 2.6;
+/** The scale fits the cloud (radius up to 1.143) with its balls up to the slider's end, so no ball is cut. */
+function Cloud({ rows, t, tMax }: { rows: number[][]; t: number; tMax: number }) {
+  const s = (W / 2 - PAD) / (1.15 + Math.sqrt(tMax));
   const r = Math.sqrt(Math.max(t, 0)) * s;
   const x = (v: number) => W / 2 + v * s;
   const y = (v: number) => W / 2 - v * s;
@@ -228,6 +230,23 @@ export function AlphaExample() {
   const [error, setError] = useState("");
   const [t, setT] = useState(0.3);
   const rows = exampleRows();
+  const root = useRef<HTMLDivElement>(null);
+
+  // Runs by itself when it scrolls into view if the reader runs examples automatically (live-setting.ts).
+  useEffect(() => {
+    let cancel = () => {};
+    const arm = (mode: string) => {
+      cancel();
+      cancel = mode === "auto" && root.current ? whenVisible(root.current, run) : () => {};
+    };
+    arm(liveMode());
+    const off = onLiveMode(arm);
+    return () => {
+      cancel();
+      off();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function run() {
     setStatus("running");
@@ -259,7 +278,7 @@ export function AlphaExample() {
   const h0 = result ? result.bars.filter((b) => b.dim === 0) : [];
 
   return (
-    <div className="tda-ex not-content" data-testid="alpha-example">
+    <div className="tda-ex not-content" data-testid="alpha-example" ref={root}>
       <div className="tda-ex__bar-top">
         <span>
           live: <span className="tda-ex__id">alphaPersistence</span>
@@ -293,7 +312,7 @@ export function AlphaExample() {
                 className="tda-ex__figure"
                 aria-label={`The twelve points with balls of radius ${fmt(Math.sqrt(Math.max(t, 0)))}`}
               >
-                <Cloud rows={rows} t={t} />
+                <Cloud rows={rows} t={t} tMax={tMax} />
                 <details className="tda-ex__data">
                   <summary>
                     Data table

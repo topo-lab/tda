@@ -227,3 +227,88 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
     overflow: auto;
   }
 }
+
+/* Runnable code blocks (src/scripts/live-examples.ts): a bar under the block, then what it printed. */
+.live-ex {
+  margin-top: 0 !important;
+  border: 0.5px solid var(--night-line);
+  border-top: 0;
+  background: var(--night-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+.live-ex__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.5rem;
+  min-height: 2.75rem;
+  color: var(--night-muted);
+}
+.live-ex__run {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 0.5px solid var(--night-line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--night-text);
+  font: inherit;
+  cursor: pointer;
+}
+.live-ex__run::before {
+  content: "▶ ";
+  font-size: 0.75em;
+}
+.live-ex__run:hover {
+  border-color: var(--night-muted);
+}
+.live-ex__run:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.live-ex__run:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.live-ex__out {
+  margin: 0 !important;
+  padding: 0.75rem 1rem !important;
+  border: 0 !important;
+  border-top: 0.5px solid var(--night-line) !important;
+  background: var(--night) !important;
+  color: var(--night-text) !important;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.live-ex__out--error {
+  color: var(--chart-3) !important;
+}
+
+/* Asides: a rule and a label, not a filled box, so a notice reads as part of the page. */
+.starlight-aside {
+  padding: 0.25rem 0 0.25rem 1rem;
+  border: 0;
+  border-inline-start: 2px solid var(--sl-color-asides-border);
+  background: none;
+  color: var(--sl-color-gray-2);
+}
+.starlight-aside__title {
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-asides-text-accent);
+}
+.starlight-aside__icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.starlight-aside__content {
+  font-size: var(--sl-text-sm);
+}

@@ -9,6 +9,7 @@ import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 import starlightLinksValidator from "starlight-links-validator";
 import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
 import { mainSkipTarget } from "./src/integrations/main-skip-target.mjs";
+import { liveExamples } from "./src/integrations/live-examples.mjs";
 
 /**
  * The site base: SITE_BASE if set; otherwise /tda/docs/ for a Vercel production build
@@ -109,7 +110,7 @@ export default defineConfig({
     react(),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), liveExamples(path.resolve("."))],
     resolve: { alias: { "@tda-docs/examples": path.resolve("src/tda-docs/examples") } },
     optimizeDeps: { exclude: ["@topolab/tda"] },
   },
