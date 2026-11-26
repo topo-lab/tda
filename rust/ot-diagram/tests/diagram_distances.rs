@@ -24,7 +24,9 @@
 //!  D7  checks in another order than ot-core's (diagram 1, diagram 2, then
 //!      order, then internal_p) ............................... checks_run_in_order
 //!  D8  a transport cost overflowing to +inf: the simplex would stop at its
-//!      starting basis, which is not optimal; refused instead .. overflowing_costs
+//!      starting basis, which is not optimal; refused instead, and a ground
+//!      distance whose squares overflow computed scaled ....... overflowing_costs
+//!      powers that underflow refused with what to do . underflowing_powers_are_refused_with_what_to_do
 //!  D9  points near the diagonal left on it, or a far pair hiding the
 //!      optimum (W_3(X, X) was 1.38e-4 on the fixture's noisy n = 300
 //!      diagram in ot-wasm d7a97ba, and a pair 1e6 apart gave W_3 = 1.562
@@ -559,9 +561,51 @@ fn overflowing_costs() {
     let y = [0.0, 2e200];
     assert_eq!(
         wasserstein(&x, &y, 2.0, INF).unwrap_err(),
-        OtError::InvalidCost
+        OtError::Unrepresentable(
+            "a distance to the power order overflows: scale the diagrams down or lower order"
+        )
     );
     // order 1 does not overflow, and the bottleneck never squares anything
     assert!(wasserstein(&x, &y, 1.0, INF).unwrap().distance.is_finite());
     assert_eq!(bottleneck(&x, &y).unwrap().distance, 1e200);
+    // An L2 ground distance whose squares overflow is computed scaled: the
+    // two points match each other at sqrt 2 * 1e200, as at every scale.
+    let w = wasserstein(&[0.0, 2e200], &[1e200, 3e200], 1.0, 2.0)
+        .unwrap()
+        .distance;
+    assert_eq!(w, 2f64.sqrt() * 1e200);
+    assert_eq!(
+        wasserstein(&[0.0, 2.0], &[1.0, 3.0], 1.0, 2.0)
+            .unwrap()
+            .distance,
+        2f64.sqrt()
+    );
+    // A point whose death minus birth overflows is still a finite distance
+    // from the diagonal.
+    assert!(wasserstein(&[-1e308, 1e308], &[], 1.0, INF)
+        .unwrap()
+        .distance
+        .is_finite());
+    assert!(bottleneck(&[-1e308, 1e308], &[])
+        .unwrap()
+        .distance
+        .is_finite());
+}
+
+#[test]
+fn underflowing_powers_are_refused_with_what_to_do() {
+    // The squares of distances near 1e-300 are below the smallest double;
+    // the same diagrams scaled up are computed.
+    assert_eq!(
+        wasserstein(&[0.0, 1e-300], &[0.0, 2e-300], 2.0, INF).unwrap_err(),
+        OtError::Unrepresentable(
+            "the distances to the power order underflow: scale the diagrams up or lower order"
+        )
+    );
+    assert_eq!(
+        wasserstein(&[0.0, 1.0], &[0.0, 2.0], 2.0, INF)
+            .unwrap()
+            .distance,
+        1.0
+    );
 }

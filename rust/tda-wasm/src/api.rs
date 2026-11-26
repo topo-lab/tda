@@ -876,8 +876,8 @@ fn diagram_name(name: &'static str) -> &'static str {
     }
 }
 
-/// `diagram_failure` of the archived C ABI: ot-core's error with the API's
-/// names and JavaScript's spelling of numbers; a `RangeError` unless the
+/// ot-core's error with the API's names and JavaScript's spelling of
+/// numbers; a `RangeError` (an unrepresentable result included) unless the
 /// exact solver itself failed.
 fn diagram_failure(e: OtError) -> Failure {
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
@@ -1026,6 +1026,30 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A diagram distance whose powers a double cannot hold is a RangeError
+    /// with ot-core's text, as every other refusal of the distances.
+    #[test]
+    fn unrepresentable_distances_are_range_errors() {
+        let under =
+            diagram_wasserstein(&[0.0, 1e-300], &[0.0, 2e-300], 2.0, f64::INFINITY).unwrap_err();
+        assert_eq!(
+            under,
+            Failure::range(
+                "the distances to the power order underflow: scale the diagrams up or lower order"
+            )
+        );
+        let over = diagram_wasserstein(&[0.0, 2.4e154, 0.0, 2.4e154], &[], 2.0, f64::INFINITY)
+            .unwrap_err();
+        assert_eq!(
+            over,
+            Failure::range(
+                "a distance to the power order overflows: scale the diagrams down or lower order"
+            )
+        );
+        let d = diagram_wasserstein(&[0.0, 2e200], &[1e200, 3e200], 1.0, 2.0).unwrap();
+        assert_eq!(d[0], 2f64.sqrt() * 1e200);
+    }
 
     /// Empty flat inputs are refused, never split into chunks of size 0.
     #[test]

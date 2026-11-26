@@ -53,7 +53,14 @@ To compare two point clouds, compare their diagrams one dimension at a time, `di
 
 ### When the powers do not fit
 
-The distance of order q is the q-th root of a sum of q-th powers, computed in double precision. When that sum overflows, or underflows while the two diagrams differ, the result would be wrong, so no distance is returned: the call throws a `RangeError` that says so. Rescale both diagrams (the distance scales with them) or use a lower `order`. For example, `diagramWasserstein([0, 1e-300], [0, 2e-300], { order: 2 })` is refused, because the squares of distances near 1e-300 are below the smallest double, while the same diagrams scaled by 1e300, `[0, 1]` and `[0, 2]`, give 1.
+Distances between points and to the diagonal are computed without overflow or underflow wherever they are representable, so very large or very small coordinates keep their optimal matching: `diagramWasserstein([0, 2e200], [1e200, 3e200], { order: 1, internalP: 2 })` is √2 · 1e200, as the same diagrams at unit scale give √2.
+
+The distance is returned only when the powers it is summed from are representable as doubles. A distance to the power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the diagrams differ, throws a `RangeError` that says which:
+
+- `a distance to the power order overflows: scale the diagrams down or lower order` (at order 1: `a distance overflows: scale the diagrams down`);
+- `the distances to the power order underflow: scale the diagrams up or lower order`.
+
+Because `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an overflow, up for an underflow) or a lower `order` brings the powers into range. For example, `diagramWasserstein([0, 1e-300], [0, 2e-300], { order: 2 })` is refused, because the squares of distances near 1e-300 are below the smallest double, while the same diagrams scaled by 1e300, `[0, 1]` and `[0, 2]`, give 1.
 
 ## Essential points and invalid pairs
 

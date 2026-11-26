@@ -261,11 +261,15 @@ const unpackMatching = (out: Float64Array): DiagramMatching => ({ distance: out[
  * both) are matched among their own kind by their finite coordinate;
  * differing counts of a kind give `Infinity` (as GUDHI and Hera).
  *
- * Throws a `RangeError` when the sum of the `order`-th powers of the
- * distances overflows, or underflows while the diagrams differ (no distance
- * is returned then: rescale the diagrams or use a lower `order`). Dense
- * finite-point costs are limited to 16,777,216 entries (128 MiB); larger
- * requests throw a `RangeError` before allocation.
+ * Distances between points and to the diagonal are computed without
+ * overflow or underflow wherever they are representable. The distance is
+ * returned only when the powers it is summed from are: a distance to the
+ * power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the
+ * diagrams differ, throws a `RangeError` that says so. As
+ * `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an
+ * overflow, up for an underflow) or a lower `order` brings the powers into
+ * range. Dense finite-point costs are limited to 16,777,216 entries
+ * (128 MiB); larger requests throw a `RangeError` before allocation.
  */
 export function diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptions): DiagramMatching {
   module();
