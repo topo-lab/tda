@@ -273,6 +273,10 @@ test('the distances return a value only when its powers are representable', () =
   assert.strictEqual(tda.diagramWasserstein([0, 2], [1, 3], { order: 1, internalP: 2 }).distance, Math.SQRT2);
   // A point whose death − birth overflows is a finite distance from the diagonal.
   assert.ok(Number.isFinite(tda.diagramWasserstein([-1e308, 1e308], [], { order: 1 }).distance));
+  // At order 1 there is no power: two such points sum past the largest double, refused with the order-1 text.
+  assert.throws(() => tda.diagramWasserstein([-1e308, 1e308, -1e308, 1e308], [], { order: 1 }),
+    { name: 'RangeError', message: 'a distance overflows: scale the diagrams down' });
+  assert.strictEqual(tda.diagramWasserstein([-1, 1, -1, 1], [], { order: 1 }).distance, 2);
   // Equal diagrams are at distance 0 whatever their scale.
   assert.strictEqual(tda.diagramWasserstein([0, 1e-200], [0, 1e-200], { order: 2 }).distance, 0);
   // The bottleneck distance of a point whose death − birth overflows.

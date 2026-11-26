@@ -590,6 +590,12 @@ fn overflowing_costs() {
         .unwrap()
         .distance
         .is_finite());
+    // At order 1 there is no power to lower: a sum of distances that
+    // overflows is refused with the order-1 text.
+    assert_eq!(
+        wasserstein(&[-1e308, 1e308, -1e308, 1e308], &[], 1.0, INF).unwrap_err(),
+        OtError::Unrepresentable("a distance overflows: scale the diagrams down")
+    );
 }
 
 #[test]
