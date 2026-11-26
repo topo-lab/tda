@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
-import { loadBibliography } from '../docs-site/src/plugins/remark-citations.mjs';
+import { loadBibliography } from '../docs-site/src/plugins/bibliography.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const docsRoot = fileURLToPath(new URL('../docs-site/src/content/docs', import.meta.url));

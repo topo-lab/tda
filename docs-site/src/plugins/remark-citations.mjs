@@ -12,69 +12,10 @@
  */
 import fs from "node:fs";
 import GithubSlugger from "github-slugger";
+import { CITE, citingPages, loadBibliography, slugger } from "./bibliography.mjs";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import { visit, SKIP } from "unist-util-visit";
-
-/** Markdown inline syntax to plain text, for a link's title. */
-const plain = (s) =>
-  s
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`]/g, "")
-    .trim();
-
-/** The entries of the References page: slug → { heading, line (Markdown), text (plain) }. */
-export function loadBibliography(file) {
-  const lines = fs.readFileSync(file, "utf8").split("\n");
-  const slugger = new GithubSlugger();
-  const entries = new Map();
-  let inFrontmatter = lines[0] === "---";
-  for (let i = inFrontmatter ? 1 : 0; i < lines.length; i++) {
-    if (inFrontmatter) {
-      if (lines[i] === "---") inFrontmatter = false;
-      continue;
-    }
-    const h = /^(#{2,6}) (.*)$/.exec(lines[i]);
-    if (!h) continue;
-    const slug = slugger.slug(h[2]);
-    if (h[1] !== "###") continue;
-    let j = i + 1;
-    while (j < lines.length && lines[j].trim() === "") j++;
-    const line = j < lines.length && !lines[j].startsWith("#") ? lines[j] : h[2];
-    entries.set(slug, { heading: h[2], line, text: plain(line) });
-  }
-  return entries;
-}
-
-export const CITE = /\[@([\wÀ-ɏ-]+(?:\s*;\s*@[\wÀ-ɏ-]+)*)(?:,\s*([^\]]+))?\]/g;
-
-/** Every page that cites each entry: slug → [{ title, url }], from the Markdown files under `dir`. */
-export function citingPages(dir) {
-  const by = new Map();
-  const walk = (d) =>
-    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
-      const p = `${d}/${e.name}`;
-      if (e.isDirectory()) return walk(p);
-      return /\.mdx?$/.test(e.name) ? [p] : [];
-    });
-  for (const file of walk(dir)) {
-    const text = fs.readFileSync(file, "utf8");
-    const title = /^title: (.*)$/m.exec(text)?.[1]?.replace(/^["']|["']$/g, "") ?? file;
-    const rel = file
-      .slice(dir.length + 1)
-      .replace(/\.mdx?$/, "")
-      .replace(/(^|\/)index$/, "");
-    const url = rel ? `/${rel}/` : "/";
-    for (const m of text.matchAll(CITE)) {
-      for (const slug of m[1].split(";").map((x) => x.trim().replace(/^@/, ""))) {
-        const list = by.get(slug) ?? [];
-        if (!list.some((x) => x.url === url)) list.push({ title, url });
-        by.set(slug, list);
-      }
-    }
-  }
-  return by;
-}
 
 /** Links written for readers outside the site (README, doc comments) point here; on the site they are local. */
 const SITE = "https://topolab.ai/tda/docs/";
@@ -83,8 +24,18 @@ const SITE = "https://topolab.ai/tda/docs/";
 const inline = (md) =>
   unified().use(remarkParse).parse(md).children[0]?.children ?? [{ type: "text", value: md }];
 
+export { loadBibliography } from "./bibliography.mjs";
+
 export function remarkCitations({ bibliography }) {
   const entries = loadBibliography(bibliography);
+  // The anchors bibliography.mjs makes must be the ones Starlight (github-slugger) gives the headings.
+  const ours = slugger();
+  const theirs = new GithubSlugger();
+  for (const line of fs.readFileSync(bibliography, "utf8").split("\n")) {
+    const h = /^#{2,6} (.*)$/.exec(line);
+    if (h && ours(h[1]) !== theirs.slug(h[1]))
+      throw new Error(`references.md: the anchor of "${h[1]}" differs from github-slugger's`);
+  }
   const citing = citingPages(bibliography.replace(/\/references\.md$/, ""));
   return () => (tree, file) => {
     const path = String(file.path ?? file.history?.[0] ?? "");
