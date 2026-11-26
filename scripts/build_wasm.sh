@@ -88,8 +88,8 @@ src = src.replace(header, '');
 const body = src.trimEnd();
 const out = `/* @ts-self-types="./tda_wasm.d.ts" */
 /**
- * wasm-bindgen's glue (--target web) for rust/tda-wasm, wrapped by
- * scripts/build_wasm.sh in a factory: each __tda_create() holds the
+ * wasm-bindgen's glue (--target web) for tda.wasm, wrapped in a
+ * factory: each __tda_create() holds the
  * state of one instance, so that every load() has a module object of its
  * own. instantiate the module with imports(), then call finalize(instance,
  * module); exports are the bound functions and classes.

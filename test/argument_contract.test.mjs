@@ -181,3 +181,32 @@ test('coordinates whose squared distances overflow are refused, saying to rescal
   // The radius builders compute with scaled arithmetic and keep accepting such clouds.
   assert.equal(tda.cechComplex(huge, { maxRadius: Infinity, maxSimplexDim: 1 }).filtrations[3], 5e199);
 });
+
+test('a complex with no values but another CSR shape is refused; the empty complex has an empty diagram', () => {
+  const malformed = { vertices: [0, 1, 2], offsets: [0, 3], filtrations: [] };
+  assert.throws(() => tda.persistence(malformed), {
+    name: 'RangeError',
+    message: 'invalid input: offsets must have length n + 1 = 1 (one per value, plus one), start at 0 and end at vertices.length = 3'
+  });
+  assert.throws(() => tda.volumeOptimalCycles(malformed, { dim: 1 }), {
+    name: 'RangeError',
+    message: 'flat simplices: offsets must have length n + 1, start at 0 and end at vertices.length'
+  });
+  assert.throws(() => tda.persistence({ vertices: [], offsets: [], filtrations: [] }), { name: 'RangeError', message: /^invalid input: offsets must have length n \+ 1 = 1/ });
+  const empty = { vertices: [], offsets: [0], filtrations: [] };
+  assert.deepEqual(tda.persistence(empty).pairs, []);
+  assert.deepEqual(Array.from(tda.volumeOptimalCycles(empty, { dim: 1 }).births), []);
+});
+
+test('a witness relaxation that witnesses every set is refused at once when the whole skeleton is over 2^25 simplices', () => {
+  let x = 7;
+  const r = () => ((x = (x * 1103515245 + 12345) >>> 0) / 2 ** 32);
+  const pts = { coords: Float64Array.from({ length: 2 * 2000 }, r), d: 2 };
+  // C(300, 1) + ... + C(300, 4) = 335,291,425 simplices at the default maxSimplexDim 3.
+  assert.throws(() => tda.witnessComplex(pts, { landmarks: 300, maxSquaredRelaxation: Infinity }), {
+    name: 'RangeError',
+    message: 'input too large: the witness complex would have more than 33554432 simplices (335291425 or more); lower the threshold or the simplex dimension'
+  });
+  // Under the limit the same relaxation gives the whole skeleton.
+  assert.equal(tda.witnessComplex(pts, { landmarks: 20, maxSquaredRelaxation: Infinity, maxSimplexDim: 2 }).filtrations.length, 20 + 190 + 1140);
+});
