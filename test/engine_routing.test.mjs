@@ -506,7 +506,7 @@ describe('routed engines against the recorded oracle', () => {
     assert.ok(exact <= hera * (1 + 1e-12), `${what}: exact ${exact} above Hera ${hera}`);
     assert.ok(hera <= exact * (1 + delta) * (1 + 1e-12), `${what}: Hera ${hera} beyond (1 + ${delta}) x exact ${exact}`);
   };
-  const ORDER_INFINITY = { name: 'RangeError', message: 'order must be finite and at least 1, got Infinity' };
+  const ORDER_INFINITY = { name: 'RangeError', message: 'order must be finite and ≥ 1, got Infinity' };
 
   for (const c of distanceCases()) {
     test(`distances ${c.name}`, () => {
@@ -578,7 +578,7 @@ describe('routed engines against the recorded oracle', () => {
     for (const q of INVALID_EXPONENTS) {
       const rec = oracle.distanceErrors.invalidExponents[String(q)];
       assert.throws(() => tda.diagramWasserstein(Float64Array.of(0, 1), Float64Array.of(0.2, 0.5), { order: q }),
-        { name: 'RangeError', message: `order must be finite and at least 1, got ${q}` }, `was: ${rec.wasserstein}`);
+        { name: 'RangeError', message: `order must be finite and ≥ 1, got ${q}` }, `was: ${rec.wasserstein}`);
     }
     assert.throws(() => tda.diagramWasserstein(Float64Array.of(0, 1), Float64Array.of(0.2, 0.5), {}),
       { name: 'TypeError', message: 'order must be a number, got undefined' });

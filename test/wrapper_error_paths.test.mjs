@@ -243,7 +243,7 @@ const ARGUMENT_CHECKS = {
   persistenceImage: [[() => tda.persistenceImage(H, { resolution: 'big' }), 'resolution must be a positive integer or [rows, columns], got string big'],
     [() => tda.persistenceImage(H, { resolution: 4, sigma: 0 }), 'sigma must be positive, got 0']],
   diagramWasserstein: [[() => tda.diagramWasserstein(H, H, { order: '2' }), 'order must be a number, got string 2'],
-    [() => tda.diagramWasserstein(H, H, { order: 0.5 }), 'order must be finite and at least 1, got 0.5']],
+    [() => tda.diagramWasserstein(H, H, { order: 0.5 }), 'order must be finite and ≥ 1, got 0.5']],
   diagramBottleneck: [[() => tda.diagramBottleneck('x', H), 'D must be a Float64Array or an array of numbers, got string x'],
     [() => tda.diagramBottleneck(Float64Array.of(2, 1), H), 'D: diagram points need birth <= death, no NaN, birth < +inf and death > -inf']],
   pointCloud: [[() => tda.pointCloud(3), 'rows must be an array of rows, got number 3'],

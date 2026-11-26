@@ -2415,7 +2415,7 @@ diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptions): DiagramMatc
 
 The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, each a flat `[birth, death, …]` array. Essential points (`death = Infinity`, `birth = -Infinity`, or both) are matched among their own kind by their finite coordinate; differing counts of a kind give `Infinity` (as GUDHI and Hera).
 
-Distances between points and to the diagonal are computed without overflow or underflow wherever they are representable. The distance is returned only when the powers it is summed from are: a distance to the power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the diagrams differ, throws a `RangeError` that says so. As `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an overflow, up for an underflow) or a lower `order` brings the powers into range. Dense finite-point costs are limited to 16,777,216 entries (128 MiB); larger requests throw a `RangeError` before allocation.
+Distances between points and to the diagonal are computed without overflow or underflow wherever they are representable. The distance is returned only when the powers it is summed from are: a distance to the power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the diagrams differ, throws a `RangeError` that says so. As `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an overflow, up for an underflow) or a lower `order` brings the powers into range. Dense finite-point costs are limited to 16,777,216 entries (128 MiB, about 4,096 finite points per side); a larger request throws, before allocation, a `RangeError` whose message starts with `input too large:` and gives the count and the limit (use fewer points, or `diagramBottleneck`, which builds no matrix).
 
 Options (`DiagramWassersteinOptions`):
 
@@ -2428,7 +2428,7 @@ Options (`DiagramWassersteinOptions`):
 diagramBottleneck(D: Vec, E: Vec): DiagramMatching
 ```
 
-The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching.
+The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. Essential points are matched as by `diagramWasserstein`, and differing counts give `Infinity`. Distances between finite points and to the diagonal never overflow; a finite distance that a double cannot hold (matched essential points about `1e308` apart) throws a `RangeError`, as `diagramWasserstein` does.
 
 ### `@topolab/tda/ladder`
 

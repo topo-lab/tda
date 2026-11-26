@@ -64,11 +64,11 @@ Because `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an overfl
 
 ## Essential points and invalid pairs
 
-Essential points are matched among their own kind by their finite coordinate (death `Infinity`; birth `-Infinity`; both). Differing counts of a kind give `Infinity`, as in GUDHI and Hera, with an empty matching. Pairs that are not persistence pairs (NaN, death below birth, a birth of +Infinity, a death of −Infinity) are refused with a `RangeError` by both functions.
+Essential points are matched among their own kind by their finite coordinate (death `Infinity`; birth `-Infinity`; both). Differing counts of a kind give `Infinity`, as in GUDHI and Hera, with an empty matching. A finite distance that a double cannot hold (matched essential points about `1e308` apart) throws a `RangeError` from both functions, rather than reading as `Infinity`. Pairs that are not persistence pairs (NaN, death below birth, a birth of +Infinity, a death of −Infinity) are refused with a `RangeError` by both functions.
 
 ## Memory
 
-The Wasserstein solver builds the dense `(n + 1) × (m + 1)` cost matrix of the finite points. At most 16,777,216 entries are accepted (128 MiB of f64 costs, plus solver workspace); a larger request throws a `RangeError` before the matrix is allocated. Essential-only and one-sided diagrams do not allocate that matrix and are not subject to this limit. Exactness is unchanged for accepted inputs. This is a fixed budget, not a promise that every accepted input fits on every device: an accepted one may still exhaust the module's memory on a small device (`TOO_LARGE`), and `unload()` releases an instance's high-water memory. See [Limits, errors and memory](/concepts/limits-errors-memory/).
+The Wasserstein solver builds the dense `(n + 1) × (m + 1)` cost matrix of the finite points. At most 16,777,216 entries are accepted (128 MiB of f64 costs, plus solver workspace; about 4,096 finite points per side); a larger request throws, before the matrix is allocated, a `RangeError` whose message starts with `input too large:` and gives the count and the limit: use fewer points, or `diagramBottleneck`, which builds no matrix. Essential-only and one-sided diagrams do not allocate that matrix and are not subject to this limit. Exactness is unchanged for accepted inputs. This is a fixed budget, not a promise that every accepted input fits on every device: an accepted one may still exhaust the module's memory on a small device (`TOO_LARGE`), and `unload()` releases an instance's high-water memory. See [Limits, errors and memory](/concepts/limits-errors-memory/).
 
 ## Checks
 

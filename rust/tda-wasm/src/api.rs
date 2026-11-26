@@ -879,29 +879,11 @@ fn diagram_name(name: &'static str) -> &'static str {
 /// ot-core's error with the API's names and JavaScript's spelling of
 /// numbers; a `RangeError` (an unrepresentable result included) unless the
 /// exact solver itself failed. A size limit (the dense cost matrix of
-/// `diagramWasserstein` over its entry budget) is the package's size-limit
-/// refusal, its message after `input too large: `; `order` and `internalP`
-/// out of range say what they must be.
+/// `diagramWasserstein` over its entry limit) is the package's size-limit
+/// refusal: ot-core's message after `input too large: `.
 fn diagram_failure(e: OtError) -> Failure {
-    match e {
-        OtError::InvalidParameter(budget, _)
-            if budget.starts_with("diagramWasserstein cost entries") =>
-        {
-            return too_large(e.message_with(js_number))
-        }
-        OtError::InvalidParameter("order", v) => {
-            return Failure::range(format!(
-                "order must be finite and at least 1, got {}",
-                js_number(v)
-            ))
-        }
-        OtError::InvalidParameter("internal_p", v) => {
-            return Failure::range(format!(
-                "internalP must be at least 1 or Infinity, got {}",
-                js_number(v)
-            ))
-        }
-        _ => {}
+    if let OtError::TooLarge { .. } = e {
+        return too_large(e.message_with(js_number));
     }
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
     let renamed = match e {
@@ -916,7 +898,22 @@ fn diagram_failure(e: OtError) -> Failure {
         },
         OtError::Empty(w) => OtError::Empty(diagram_name(w)),
         OtError::InvalidWeights(w) => OtError::InvalidWeights(diagram_name(w)),
-        OtError::InvalidParameter(w, v) => OtError::InvalidParameter(diagram_name(w), v),
+        OtError::InvalidParameter { name, value, valid } => OtError::InvalidParameter {
+            name: diagram_name(name),
+            value,
+            valid,
+        },
+        OtError::InvalidEntry {
+            what,
+            index,
+            value,
+            valid,
+        } => OtError::InvalidEntry {
+            what: diagram_name(what),
+            index,
+            value,
+            valid,
+        },
         OtError::InvalidDiagram(w) => OtError::InvalidDiagram(diagram_name(w)),
         other => other,
     };
@@ -1051,9 +1048,9 @@ mod tests {
     use super::*;
 
     /// `order` and `internalP` out of range say what they must be; the dense
-    /// cost budget is the package's size-limit refusal.
+    /// cost limit is the package's size-limit refusal.
     #[test]
-    fn diagram_parameters_and_the_cost_budget() {
+    fn diagram_parameters_and_the_cost_limit() {
         let ok = [0.0, 1.0];
         for (order, got) in [
             (0.5, "0.5"),
@@ -1063,12 +1060,12 @@ mod tests {
         ] {
             assert_eq!(
                 diagram_wasserstein(&ok, &ok, order, f64::INFINITY).unwrap_err(),
-                Failure::range(format!("order must be finite and at least 1, got {got}"))
+                Failure::range(format!("order must be finite and ≥ 1, got {got}"))
             );
         }
         assert_eq!(
             diagram_wasserstein(&ok, &ok, 2.0, 0.5).unwrap_err(),
-            Failure::range("internalP must be at least 1 or Infinity, got 0.5")
+            Failure::range("internalP must be ≥ 1 or Infinity, got 0.5")
         );
         // The diagrams are checked first.
         assert_eq!(
@@ -1078,10 +1075,12 @@ mod tests {
             "D: diagram points need birth <= death, no NaN, birth < +inf and death > -inf"
         );
         let d: Vec<f64> = (0..4100).flat_map(|i| [i as f64, i as f64 + 1.0]).collect();
-        let e = diagram_wasserstein(&d, &d, 2.0, f64::INFINITY).unwrap_err();
-        assert!(
-            e.range && e.message.starts_with("input too large: "),
-            "{e:?}"
+        assert_eq!(
+            diagram_wasserstein(&d, &d, 2.0, f64::INFINITY).unwrap_err(),
+            Failure::range(
+                "input too large: diagramWasserstein needs 16818201 cost entries, above the limit of \
+                 16777216 (about 4096 finite points per side); use fewer points or diagramBottleneck"
+            )
         );
     }
 

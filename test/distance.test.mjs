@@ -221,19 +221,20 @@ test('diagramWasserstein and diagramBottleneck refuse bad input with ot-wasm\'s 
   // order: required, finite and >= 1.
   refuses(() => tda.diagramWasserstein(DIAGRAM_A[1], DIAGRAM_B[1], {}), 'TypeError', 'order must be a number, got undefined');
   refuses(() => tda.diagramWasserstein(DIAGRAM_A[1], DIAGRAM_B[1]), 'TypeError', 'order must be a number, got undefined');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5 }), 'RangeError', 'order must be finite and at least 1, got 0.5');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0 }), 'RangeError', 'order must be finite and at least 1, got 0');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: Number.NaN }), 'RangeError', 'order must be finite and at least 1, got NaN');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: Infinity }), 'RangeError', 'order must be finite and at least 1, got Infinity');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5 }), 'RangeError', 'order must be finite and ≥ 1, got 0.5');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0 }), 'RangeError', 'order must be finite and ≥ 1, got 0');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: Number.NaN }), 'RangeError', 'order must be finite and ≥ 1, got NaN');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: Infinity }), 'RangeError', 'order must be finite and ≥ 1, got Infinity');
   // Dense costs over the budget: the package's size-limit refusal.
   const big = Float64Array.from({ length: 2 * 4100 }, (_, i) => (i % 2 ? (i - 1) / 2 + 1 : i / 2));
   assert.throws(() => tda.diagramWasserstein(big, big, { order: 2 }), (e) => {
     assert.ok(e instanceof RangeError && e.code === undefined, `${e.name}: ${e.message}`);
-    assert.match(e.message, /^input too large: /);
+    assert.equal(e.message, 'input too large: diagramWasserstein needs 16818201 cost entries, above the limit of 16777216 '
+      + '(about 4096 finite points per side); use fewer points or diagramBottleneck');
     return true;
   });
   // internalP: >= 1 or Infinity.
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 2, internalP: 0.5 }), 'RangeError', 'internalP must be at least 1 or Infinity, got 0.5');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 2, internalP: 0.5 }), 'RangeError', 'internalP must be ≥ 1 or Infinity, got 0.5');
   // A diagram is [birth, death, ...]: an even length.
   for (const D of [[0, 1, 2], Float64Array.of(0, 1, 2)]) {
     refuses(() => tda.diagramWasserstein(D, ok, { order: 2 }), 'RangeError', 'D: expected length 2, got 3');
@@ -251,7 +252,7 @@ test('diagramWasserstein and diagramBottleneck refuse bad input with ot-wasm\'s 
   // D before E before the parameters.
   refuses(() => tda.diagramWasserstein([1, 0], [Number.NaN, 0], { order: 0.5, internalP: 0.5 }), 'RangeError', point('D'));
   refuses(() => tda.diagramWasserstein(ok, [Number.NaN, 0], { order: 0.5, internalP: 0.5 }), 'RangeError', point('E'));
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5, internalP: 0.5 }), 'RangeError', 'order must be finite and at least 1, got 0.5');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5, internalP: 0.5 }), 'RangeError', 'order must be finite and ≥ 1, got 0.5');
   // A diagram is a Float64Array or an array of numbers.
   refuses(() => tda.diagramBottleneck('x', ok), 'TypeError', 'D must be a Float64Array or an array of numbers, got string x');
   refuses(() => tda.diagramBottleneck({ pairs: [ok] }, ok), 'TypeError', 'D must be a Float64Array or an array of numbers, got an object');
@@ -288,6 +289,9 @@ test('the distances return a value only when its powers are representable', () =
   assert.strictEqual(tda.diagramWasserstein([0, 1e-200], [0, 1e-200], { order: 2 }).distance, 0);
   // The bottleneck distance of a point whose death − birth overflows.
   assert.strictEqual(tda.diagramBottleneck([-1e308, 1e308], []).distance, 1e308);
+  // Matched essential points 2e308 apart: a finite distance no double holds, refused, not Infinity.
+  assert.throws(() => tda.diagramBottleneck([-1e308, Infinity], [1e308, Infinity]),
+    { name: 'RangeError', message: 'a distance overflows: scale the diagrams down' });
 });
 
 test('the distances need the module loaded', async () => {
