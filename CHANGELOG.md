@@ -26,13 +26,14 @@ follow [Semantic Versioning](https://semver.org/).
   `zigzagPersistence` with `insertOp` and `removeOp`, and
   `volumeOptimalCycles`. The `coeff` option takes any prime `p` up to
   2^31 − 1 (`Z/p`); zigzag persistence is over Z/2.
-- **Vineyards.** `vineyard(complex, frames)`: the classes of a diagram
-  followed through a straight-line homotopy of the values on one complex, by
-  the transposition update of Cohen-Steiner, Edelsbrunner and Morozov (SoCG
-  2006), over Z/2; the vines as typed arrays of knots. `cubicalVineyard`
-  follows the cubical diagrams of a sequence of images or volumes of one
-  shape, and `ripsVineyard` the Rips diagrams of a moving point cloud, on
-  one complex they build and value at every frame. Experimental.
+- **Vineyards.** `vineyard(complex, frames)` follows persistence classes
+  through a straight-line homotopy of values on a single complex over Z/2,
+  using the transposition update of Cohen-Steiner, Edelsbrunner, and Morozov
+  (SoCG 2006), and returns vines as typed arrays of knots. `cubicalVineyard`
+  follows the cubical diagrams of a sequence of images or volumes of the
+  same shape, and `ripsVineyard` follows the Rips diagrams of a moving point
+  cloud, each building one shared complex and assigning its values at every
+  frame. Experimental.
 - **Diagrams.** `bettiNumbers`, `bettiCurve`, `persistenceLandscape`,
   `persistenceImage`, and the exact `diagramBottleneck` and
   `diagramWasserstein`.
