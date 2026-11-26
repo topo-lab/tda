@@ -16,7 +16,7 @@ Vineyards are computed over Z/2 only and do not compute representative cycles. T
 
 A vineyard follows the classes of a persistence diagram while the values on one complex change. `vineyard(complex, frames)` takes the complex with its values at time 0 (`complex.filtrations`) and one array of values per later frame: `frames[m]` holds the values at time `m + 1`, one per simplex in the complex's order. Between two frames every value moves on a straight line. Each class traces a *vine*: its birth and death are piecewise linear in time.
 
-The algorithm is that of [Cohen-Steiner, Edelsbrunner and Morozov 2006](/references/#cohen-steiner-edelsbrunner-and-morozov-2006) ("Vines and vineyards by updating persistence in linear time", SoCG 2006): the matrix decomposition behind `persistence` is computed once, at time 0, and repaired each time two simplices adjacent in the filtration order exchange their places, in time linear in the number of simplices, instead of being recomputed. Every case of the paper's Section 3 is handled. Over Z/2.
+The algorithm is the linear-time transposition update [@cohen-steiner-edelsbrunner-and-morozov-2006]: the matrix decomposition behind `persistence` is computed once, at time 0, and repaired each time two simplices adjacent in the filtration order exchange their places, in time linear in the number of simplices, instead of being recomputed. Every case of the paper's Section 3 is handled. Over Z/2.
 
 ## Example
 

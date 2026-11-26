@@ -53,7 +53,10 @@ export function citingPages(dir) {
   for (const file of walk(dir)) {
     const text = fs.readFileSync(file, "utf8");
     const title = /^title: (.*)$/m.exec(text)?.[1]?.replace(/^["']|["']$/g, "") ?? file;
-    const rel = file.slice(dir.length + 1).replace(/\.mdx?$/, "").replace(/(^|\/)index$/, "");
+    const rel = file
+      .slice(dir.length + 1)
+      .replace(/\.mdx?$/, "")
+      .replace(/(^|\/)index$/, "");
     const url = rel ? `/${rel}/` : "/";
     for (const m of text.matchAll(CITE)) {
       for (const slug of m[1].split(";").map((x) => x.trim().replace(/^@/, ""))) {
@@ -101,7 +104,11 @@ export function remarkCitations({ bibliography }) {
           children.push({ type: "link", url: pg.url, children: [{ type: "text", value: pg.title }] });
         });
         children.push({ type: "text", value: "." });
-        kids.splice(end, 0, { type: "paragraph", data: { hProperties: { className: ["cited-in"] } }, children });
+        kids.splice(end, 0, {
+          type: "paragraph",
+          data: { hProperties: { className: ["cited-in"] } },
+          children,
+        });
       }
       return;
     }

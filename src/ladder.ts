@@ -6,9 +6,7 @@
  * column at which it enters the UPPER row (0 = never). The complex at vertex
  * `(c, r)` of CL(n) holds the simplices that entered row `r` at a column
  * `≤ c`; the upper row must contain the lower one and faces must enter no
- * later than their cofaces. This is the general model (5.1) of Hiraoka,
- * Nakashima, Obayashi and Xu, "Refinement of Interval Approximations for
- * Fully Commutative Quivers", arXiv:2310.03649.
+ * later than their cofaces. This is the general model [22, (5.1)](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023).
  *
  * Two computations, both over GF(p) and both by zigzag persistence of
  * subcomplexes (the representation itself is never formed):
@@ -652,7 +650,7 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
 
 /** One of the 76 indecomposables of CL(4). */
 export interface CL4Indecomposable {
-  /** `[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`, or `N1` … `N21` (arXiv:2310.03649 Figure 15). */
+  /** `[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`, or `N1` … `N21` [22, Fig. 15](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023). */
   readonly name: string;
   /** The interval, or null for a non-interval N_k. */
   readonly interval: LadderInterval | null;
@@ -705,7 +703,7 @@ export interface CLnIndecomposable {
    * The name on CL(n): an interval in CL(n) columns (`[b,d]_1`, `[b,d]_2`,
    * `[b2,d2]_2 ⊔ [b1,d1]_1`); a non-interval is `N1` … `N21` on CL(4) and, for
    * n < 4, `N[upper row/lower row]` by its CL(n) dimension vector — CL(3) has
-   * two, `N[121/011]` and `N[110/121]` (arXiv:2310.03649 Remark 6.1); CL(1) and
+   * two, `N[121/011]` and `N[110/121]` [22, Remark 6.1](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023); CL(1) and
    * CL(2) have none.
    */
   readonly name: string;
@@ -853,7 +851,7 @@ export interface RipsThinningOptions {
 const RIPS_THINNING_KEYS: Keys<RipsThinningOptions> = { keep: true, edgeLengths: true, maxSimplexDim: true };
 
 /**
- * The thinning model (arXiv:2310.03649 §5.2) with Vietoris–Rips complexes:
+ * The thinning model [22, §5.2](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) with Vietoris–Rips complexes:
  * the upper row is the Rips filtration of the cloud, the lower row the Rips
  * filtration of the points kept, both at the given edge lengths. Rips of a
  * subset is the full subcomplex of Rips of the whole cloud, so the rows
