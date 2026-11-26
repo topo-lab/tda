@@ -70,6 +70,11 @@ describe('zigzagPersistence checks its operations', () => {
     assert.throws(() => zigzagPersistence(undefined), typeError('ops must be an array of operations, got undefined'));
   });
 
+  test('rejects an empty packed sequence as it rejects an empty array', () => {
+    assert.throws(() => zigzagPersistence({ records: new Float64Array(0) }), rangeError('ops.records must hold at least one operation'));
+    assert.throws(() => zigzagPersistence({ records: new Float64Array(0), withValues: true }), rangeError('ops.records must hold at least one operation'));
+  });
+
   test('rejects an empty sequence', () => {
     assert.throws(() => zigzagPersistence([]), rangeError('ops must hold at least one operation'));
   });
@@ -133,6 +138,18 @@ describe('zigzagPersistence checks its operations', () => {
       () => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [], 0), insertOp(2, [0, 1], 1), insertOp(3, [0, 1, 2], 2)]),
       rangeError('zigzag: operation 3 inserts cell 3 of dimension 2 with the face 0 of dimension 0'),
     );
+  });
+
+  test('rejects a cell whose faces do not form a cycle, and accepts a bigon', () => {
+    const triangle = [insertOp(0, [], 0), insertOp(1, [], 0), insertOp(2, [], 0), insertOp(3, [0, 1], 1), insertOp(4, [1, 2], 1), insertOp(5, [0, 2], 1)];
+    assert.throws(
+      () => zigzagPersistence([...triangle, insertOp(6, [3, 4], 2)]),
+      rangeError('zigzag: operation 6 inserts cell 6, whose faces do not form a cycle: the cell 0 is a face of 1 of them, an odd number'),
+    );
+    assert.deepEqual(zigzagPersistence([...triangle, insertOp(6, [3, 4, 5], 2)]).indexPairs.map((a) => Array.from(a)), [[1, 3, 2, 4, 0, Infinity], [5, 6], []]);
+    // Two edges on the same two vertices bound a disc over Z/2.
+    const bigon = [insertOp(0, [], 0), insertOp(1, [], 0), insertOp(2, [0, 1], 1), insertOp(3, [0, 1], 1), insertOp(4, [2, 3], 2)];
+    assert.deepEqual(zigzagPersistence(bigon).indexPairs.map((a) => Array.from(a)), [[1, 2, 0, Infinity], [3, 4], []]);
   });
 
   test('rejects NaN and non-monotone values', () => {

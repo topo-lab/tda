@@ -34,7 +34,9 @@
 //!       twice, removed while absent or while a coface is in, a vertex with
 //!       faces, an edge without two faces ("1 face" / "3 faces"), a cell of
 //!       dimension >= 2 with no face, a face of the wrong dimension, a face
-//!       listed twice (named by its id), a negative dimension; the checks in
+//!       listed twice (named by its id), faces that do not form a cycle
+//!       (named by a cell that is a face of an odd number of them), a
+//!       negative dimension; the checks in
 //!       the documented order; the coface a refused removal names, the latest one
 //!       inserted that is in the complex, handling
 //!       negative ids ............................... refusals, fixtures_reproduced
@@ -807,6 +809,44 @@ fn refusals() {
         (
             vec![ins(0, &[], 0), ins(1, &[], 0), ins(2, &[0, 1], 1), ins(3, &[2, 2], 2)],
             "zigzag: operation 3 inserts cell 3, which lists the face 2 twice",
+        ),
+        // The faces of a 2-cell must form a cycle: two edges of a path do
+        // not, one edge does not, and over Z/2 two edges on the same two
+        // vertices (a bigon) do.
+        (
+            vec![
+                ins(0, &[], 0),
+                ins(1, &[], 0),
+                ins(2, &[], 0),
+                ins(3, &[0, 1], 1),
+                ins(4, &[1, 2], 1),
+                ins(5, &[0, 2], 1),
+                ins(6, &[3, 4], 2),
+            ],
+            "zigzag: operation 6 inserts cell 6, whose faces do not form a cycle: the cell 0 is a face of 1 of them, an odd number",
+        ),
+        (
+            vec![ins(0, &[], 0), ins(1, &[], 0), ins(3, &[0, 1], 1), ins(4, &[3], 2)],
+            "zigzag: operation 3 inserts cell 4, whose faces do not form a cycle: the cell 0 is a face of 1 of them, an odd number",
+        ),
+        (
+            vec![
+                ins(0, &[], 0),
+                ins(1, &[], 0),
+                ins(2, &[], 0),
+                ins(3, &[], 0),
+                ins(4, &[0, 1], 1),
+                ins(5, &[1, 2], 1),
+                ins(6, &[0, 2], 1),
+                ins(7, &[0, 3], 1),
+                ins(8, &[1, 3], 1),
+                ins(9, &[2, 3], 1),
+                ins(10, &[4, 5, 6], 2),
+                ins(11, &[4, 7, 8], 2),
+                ins(12, &[5, 8, 9], 2),
+                ins(13, &[10, 11, 12], 3),
+            ],
+            "zigzag: operation 13 inserts cell 13, whose faces do not form a cycle: the cell 6 is a face of 1 of them, an odd number",
         ),
         // A cell may come back after it left, and a coface may leave first.
         (

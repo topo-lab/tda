@@ -53,7 +53,9 @@
 //!
 //! `Error::InvalidInput`: every face of an inserted cell is in the complex
 //! at that moment and has one dimension less, listed once; a vertex has no
-//! face, an edge exactly two, every other cell at least one; a cell is not
+//! face, an edge exactly two, every other cell at least one, and the faces
+//! of a cell of dimension 2 or more form a cycle (over Z/2: every cell of two
+//! dimensions less is a face of an even number of them); a cell is not
 //! inserted while it is in the complex, nor removed while it is not or while
 //! one of its cofaces is (the message names the
 //! latest inserted one in the complex, looking further while the id found is
@@ -372,6 +374,8 @@ impl Cone {
         let mut live_cofaces: Vec<u32> = Vec::new();
         // The copies removed, in the order of their removals.
         let mut removed: Vec<u32> = Vec::new();
+        // The faces of the faces of the cell being inserted.
+        let mut second: Vec<u32> = Vec::new();
         let mut live = Live::new(ops);
         let refuse = |t: usize, what: String| invalid(format!("zigzag: operation {t} {what}"));
         for t in 0..n {
@@ -435,6 +439,32 @@ impl Cone {
                         t,
                         format!("inserts cell {id}, which lists the face {named} twice"),
                     ));
+                }
+                if dim >= 2 {
+                    // Over Z/2 the boundary of a boundary is zero: every cell
+                    // of dimension dim - 2 is a face of an even number of the
+                    // listed faces.
+                    second.clear();
+                    for &f in &cone.faces[begin..] {
+                        second.extend_from_slice(cone.faces_of(f as usize));
+                    }
+                    second.sort_unstable();
+                    let mut k = 0;
+                    while k < second.len() {
+                        let g = second[k];
+                        let run = second[k..].iter().take_while(|&&x| x == g).count();
+                        if run % 2 == 1 {
+                            let named = ops.cell[cone.birth[g as usize] as usize];
+                            return Err(refuse(
+                                t,
+                                format!(
+                                    "inserts cell {id}, whose faces do not form a cycle: the cell {named} \
+                                     is a face of {run} of them, an odd number"
+                                ),
+                            ));
+                        }
+                        k += run;
+                    }
                 }
                 for &f in &cone.faces[begin..] {
                     live_cofaces[f as usize] += 1;
