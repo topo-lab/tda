@@ -584,6 +584,11 @@ describe('Rips representatives: the Rust core against the oracle and the input',
     bad(reps({ dims: [-1] }), 'RangeError', 'representatives.dims[0] must be an integer from 0 to 1, got -1');
     bad(reps({ dims: [1.5] }), 'RangeError', 'representatives.dims[0] must be an integer from 0 to 1, got 1.5');
     bad(reps({ dims: [2] }), 'RangeError', 'representatives.dims[0] must be an integer from 0 to 1, got 2');
+    // A hole or an entry that is not a number is refused, named by its index.
+    const hole = [0, 1];
+    delete hole[1];
+    bad(reps({ dims: hole }), 'TypeError', 'representatives.dims[1] must be a number, got undefined');
+    bad(reps({ dims: [0, '1'] }), 'TypeError', 'representatives.dims[1] must be a number, got string 1');
     bad(reps('cycles'), 'TypeError', 'representatives must be an object, got string cycles');
     bad(() => tda.ripsPersistence(pts, 'cycles'), 'TypeError', 'opts must be an object, got string cycles');
     for (const m of [4, 2.5, 2147483659]) {

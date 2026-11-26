@@ -284,10 +284,11 @@ function representativeRequest(v: unknown, maxDim: number): { kind: 'cycles' | '
     mask = (1 << (maxDim + 1)) - 1;
   } else {
     if (!Array.isArray(o.dims)) throw new TypeError(`representatives.dims must be an array of integers, got ${kind(o.dims)}`);
-    o.dims.forEach((d, i) => {
-      int(d, `representatives.dims[${i}]`, 0, maxDim);
+    // An index loop, not forEach: a hole is an entry like any other, and refused.
+    for (let i = 0; i < o.dims.length; i++) {
+      const d = int(o.dims[i], `representatives.dims[${i}]`, 0, maxDim);
       mask |= 1 << d;
-    });
+    }
   }
   return { kind: k, mask };
 }
