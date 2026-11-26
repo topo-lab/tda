@@ -116,13 +116,19 @@ export function distanceMatrix(v: unknown, name: string): number {
   return n;
 }
 
-/** Whether the input of a Rips function is a distance matrix, after the type check of either form. */
+/**
+ * Whether the input of a Rips function is a distance matrix, after the type
+ * check of either form. A key whose value is `undefined` counts as absent.
+ */
 export function isMatrix(v: unknown, name: string): boolean {
-  if (v !== null && typeof v === 'object' && 'distances' in v && 'coords' in v) {
+  const object = v !== null && typeof v === 'object';
+  const coords = object && (v as { coords?: unknown }).coords !== undefined;
+  const distances = object && (v as { distances?: unknown }).distances !== undefined;
+  if (coords && distances) {
     throw new TypeError(`${name} must be a point cloud { coords, d } or a distance matrix { distances }, not both`);
   }
-  if (v !== null && typeof v === 'object' && 'distances' in v) return true;
-  if (v === null || typeof v !== 'object' || !('coords' in v)) {
+  if (distances) return true;
+  if (!coords) {
     throw new TypeError(
       `${name} must be a point cloud { coords: Float64Array, d: number } or a distance matrix { distances: Float64Array }, got ${kind(v)}`
     );
