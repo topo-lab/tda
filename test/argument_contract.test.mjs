@@ -118,7 +118,13 @@ test('A2: every entry of an array of numbers must be a number', () => {
     assert.throws(() => tda.alphaComplex(P3, { weights: [0, x, 0, 0, 0] }), typeError(`weights[1] must be a number, got ${what}`));
     assert.throws(() => tda.vineyard(C, [[0, x, 2]]), typeError(`frames[0][1] must be a number, got ${what}`));
     assert.throws(() => ladder.ripsThinningLadder(P2, { keep: [true, true, true, true], edgeLengths: [x] }), typeError(`edgeLengths[0] must be a number, got ${what}`));
+    // The integer arrays of a complex: a non-number is a TypeError, a number out of range a RangeError.
+    assert.throws(() => tda.persistence({ vertices: [0, x, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] }), typeError(`complex.vertices[1] must be a number, got ${what}`));
+    assert.throws(() => tda.persistence({ vertices: [0, 1, 0, 1], offsets: [0, x, 2, 4], filtrations: [0, 0, 1] }), typeError(`complex.offsets[1] must be a number, got ${what}`));
+    assert.throws(() => tda.flatten([{ vertices: [x], filtration: 0 }]), typeError(`simplices[0].vertices[0] must be a number, got ${what}`));
   }
+  assert.throws(() => tda.persistence({ vertices: [0, 1.5, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] }),
+    { name: 'RangeError', message: 'complex.vertices[1] must be an integer from -2147483648 to 2147483647, got 1.5' });
   // A hole reads as undefined.
   // eslint-disable-next-line no-sparse-arrays
   assert.throws(() => tda.diagramBottleneck([0, , 1, 2], [0, 2]), typeError('D[1] must be a number, got undefined'));

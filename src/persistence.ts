@@ -80,6 +80,7 @@ export function complexArgs(
     const raw = c.vertices;
     for (let j = 0; j < raw.length; j++) {
       const x = raw[j];
+      if (typeof x !== 'number') throw new TypeError(`${name}.vertices[${j}] must be a number, got ${kind(x)}`);
       if (!Number.isInteger(x) || x! < INT32_MIN || x! > INT32_MAX) {
         throw new RangeError(`${name}.vertices[${j}] must be an integer from ${INT32_MIN} to ${INT32_MAX}, got ${String(x)}`);
       }
@@ -93,6 +94,7 @@ export function complexArgs(
     const raw = c.offsets;
     for (let j = 0; j < raw.length; j++) {
       const x = raw[j];
+      if (typeof x !== 'number') throw new TypeError(`${name}.offsets[${j}] must be a number, got ${kind(x)}`);
       if (!Number.isInteger(x) || x! < 0 || x! > 4294967295) {
         throw new RangeError(`${name}.offsets[${j}] must be an integer from 0 to 4294967295, got ${String(x)}`);
       }

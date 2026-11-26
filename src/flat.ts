@@ -157,6 +157,7 @@ export function flatten(simplices: Simplex[], scale: Scale = 'value'): Complex {
     if (typeof s.filtration !== 'number') throw new TypeError(`simplices[${i}].filtration must be a number, got ${kind(s.filtration)}`);
     for (let j = 0; j < s.vertices.length; j++) {
       const v = s.vertices[j];
+      if (typeof v !== 'number') throw new TypeError(`simplices[${i}].vertices[${j}] must be a number, got ${kind(v)}`);
       if (!Number.isInteger(v) || v! < -2147483648 || v! > 2147483647) {
         throw new RangeError(`simplices[${i}].vertices[${j}] must be an integer from -2147483648 to 2147483647, got ${String(v)}`);
       }
