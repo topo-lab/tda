@@ -345,15 +345,21 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
  * diagram is GUDHI's, value for value, on dimensions 0 to `maxDim`; the
  * classes a truncated complex reports in dimension `maxDim + 1` are not
  * reported. A distance matrix is read in its strict lower triangle;
- * `Infinity` entries are absent edges and entries must be non-negative.
- * Within a dimension the pairs come in the engine's order.
+ * `Infinity` entries are absent edges and no entry may be NaN or negative.
+ * A point cloud whose squared distances overflow double precision is
+ * refused (a `RangeError`: rescale it). Within a dimension the pairs come in
+ * the engine's order. The Rips key holds the colex index of a simplex's
+ * vertices off its longest edge in 32 bits, so C(n, `maxDim`) must be below
+ * 2^32 for n points (at most 2,954 points at `maxDim` 3, 52 at 9); a larger
+ * input is refused with a `RangeError` whose message starts with
+ * `input too large:`.
  *
  * With `representatives`, the pairs (the same multiset, every value bit;
  * the order within a dimension may differ) come with a representative cycle
  * or cocycle each ({@link RipsRepresentatives}). Representatives are
  * computed on the uncollapsed filtration, which is slower on dense
  * filtrations in dimension 2 and up; past a working column of 256 MiB,
- * cocycles are refused (an `Error`) and cycles are computed on the collapsed
+ * cocycles are refused (a `RangeError`, `input too large:`) and cycles are computed on the collapsed
  * filtration instead (still cycles of the Rips complex, of the same bars).
  */
 export function ripsPersistence(points: PointCloud | DistanceMatrix, opts?: RipsPersistenceOptions): RipsPersistence {
@@ -544,7 +550,9 @@ export interface ZigzagPersistence {
  * The operations must describe a zigzag of cell complexes, or the call is
  * refused with a `RangeError` naming the operation: every face of an
  * inserted cell is in the complex at that moment and has one dimension
- * less; a vertex has no face, an edge two; a cell is not inserted while it
+ * less; a vertex has no face, an edge two; the faces of a cell of
+ * dimension 2 or more form a cycle (every cell two dimensions down is a face
+ * of an even number of them); a cell is not inserted while it
  * is in the complex, nor removed while it is not or while a coface of it is.
  * When the operations have values, the values must be monotone (all
  * non-decreasing or all non-increasing) and not NaN; either every operation

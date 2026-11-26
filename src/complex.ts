@@ -147,10 +147,13 @@ const RIPS_COMPLEX_KEYS: Keys<RipsComplexOptions> = { maxEdgeLength: true, maxSi
  * at its longest edge. Built by the Rust core (clique enumeration over a
  * sorted neighbour graph); distances in double precision in GUDHI's order,
  * so the values are GUDHI's `Rips_complex`'s, bit for bit. A distance matrix
- * is read in its strict lower triangle, as GUDHI reads it; its entries must
- * not be NaN or negative (`Infinity` is an absent edge). Complexes above
- * 2^25 simplices are refused (an `Error`). Values on the `'edgeLength'`
- * scale.
+ * is read in its strict lower triangle, as GUDHI reads it; none of its
+ * entries may be NaN or negative (`Infinity` is an absent edge). A point
+ * cloud whose squared distances overflow double precision is refused (a
+ * `RangeError`: rescale it), and so is an input with both `coords` and
+ * `distances`. Complexes above 2^25 simplices are refused (a `RangeError`
+ * whose message starts with `input too large:`). Values on the
+ * `'edgeLength'` scale.
  */
 export function ripsComplex(points: PointCloud | DistanceMatrix, opts: RipsComplexOptions): Complex {
   module();
@@ -532,7 +535,7 @@ export interface KFoldCoverDiagnostics {
    * throws rather than run the exact path.
    */
   usedExactFallback: boolean;
-  /** Historical clipping threshold, 4 · (bounding-box diagonal)²; informational only. */
+  /** 4 · (bounding-box diagonal)², a scale of the input; informational only (no radius is clipped to it). */
   squaredRadiusBound: number;
 }
 
@@ -771,7 +774,9 @@ const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLI
  * is the persistence of the growing union of ellipsoids. It is a subcomplex
  * of {@link ellipsoidRipsComplex} on the same input, each shared simplex
  * entering no earlier here (at half the value, on the radius scale), and
- * `axes: 1` reproduces {@link cechComplex}.
+ * `axes: 1` reproduces {@link cechComplex}, simplex for simplex, with
+ * values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16
+ * in 3D).
  */
 export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
   module();
