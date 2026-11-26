@@ -530,6 +530,47 @@ impl Round<'_, '_> {
     }
 }
 
+/// The number of simplices of the complex when a relaxation of
+/// `max_alpha_square` witnesses every set of landmarks: when it is at least
+/// twice the squared diagonal of the points' bounding box (every squared
+/// distance is at most that diagonal, with room for its rounding), every
+/// witness a-witnesses every set, and the complex is the skeleton of the
+/// simplex on the landmarks up to `max_simplex_dimension`: the sum of
+/// `C(landmarks, k + 1)`, saturating. `None` when the relaxation is smaller.
+fn full_skeleton_size(
+    points: &[f64],
+    dim: usize,
+    landmarks: usize,
+    max_alpha_square: f64,
+    max_simplex_dimension: i32,
+) -> Option<u64> {
+    let mut diagonal = 0.0f64;
+    for c in 0..dim {
+        let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+        for p in points.chunks_exact(dim) {
+            lo = lo.min(p[c]);
+            hi = hi.max(p[c]);
+        }
+        let extent = hi - lo;
+        diagonal += extent * extent;
+    }
+    if !(max_alpha_square >= 2.0 * diagonal) {
+        return None;
+    }
+    let top = (max_simplex_dimension as u64).min(landmarks as u64);
+    let (mut total, mut choose) = (0u64, 1u64);
+    for k in 1..=top + 1 {
+        if k > landmarks as u64 {
+            break;
+        }
+        // C(L, k) = C(L, k - 1) * (L - k + 1) / k, exact in 128 bits.
+        let next = u128::from(choose) * u128::from(landmarks as u64 - k + 1) / u128::from(k);
+        choose = u64::try_from(next).unwrap_or(u64::MAX);
+        total = total.saturating_add(choose);
+    }
+    Some(total)
+}
+
 /// Landmarks by farthest-point sampling from index 0, then witness
 /// enumeration at `a = max_alpha_square`, up to `max_simplex_dimension`.
 /// More than `max_simplices` simplices is refused while they are found.
@@ -567,6 +608,23 @@ pub fn witness_complex(
         return invalid("euclidean_weak_witness_complex: coordinates must be finite");
     }
     let landmarks = choose_n_farthest_points(points, dim, num_landmarks as usize, 0)?;
+    if let Some(count) = full_skeleton_size(
+        points,
+        dim,
+        landmarks.len(),
+        max_alpha_square,
+        max_simplex_dimension,
+    ) {
+        // Every set of landmarks is witnessed: the complex is the whole
+        // skeleton, refused now rather than after every witness has
+        // enumerated its simplices up to the budget.
+        if count > max_simplices as u64 {
+            return Err(too_many(
+                "the witness complex",
+                count.min(usize::MAX as u64) as usize,
+            ));
+        }
+    }
     // Eight entries per row cover what the enumeration reads up to dimension
     // 3 on typical clouds; rows that need more grow on demand.
     let mut rows = Rows::new(points, dim, &landmarks, 8)?;
@@ -820,6 +878,27 @@ mod tests {
         assert!(witness_complex(&p, 2, 2, f64::NAN, 2, usize::MAX)
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn a_relaxation_that_witnesses_everything_is_refused_up_front_past_the_budget() {
+        let mut u = xorshift(9);
+        let pts: Vec<f64> = (0..60).map(|_| u()).collect();
+        // 20 landmarks to dimension 3: C(20, 1) + ... + C(20, 4) = 6195.
+        let full = 20 + 190 + 1140 + 4845;
+        for a in [f64::INFINITY, 4.0] {
+            let all = witness_complex(&pts, 2, 20, a, 3, usize::MAX).unwrap();
+            assert_eq!(all.len(), full);
+            assert_eq!(witness_complex(&pts, 2, 20, a, 3, full).unwrap(), all);
+            let e = witness_complex(&pts, 2, 20, a, 3, full - 1).unwrap_err();
+            assert_eq!(
+                e,
+                too_many("the witness complex", full),
+                "refused before the enumeration, with the whole count"
+            );
+        }
+        assert_eq!(full_skeleton_size(&pts, 2, 20, 1.0, 3), None);
+        assert_eq!(full_skeleton_size(&pts, 2, 3, f64::INFINITY, 9), Some(7));
     }
 
     #[test]

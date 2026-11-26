@@ -53,19 +53,9 @@ function __oomCapacity(context, phase, requestedBytes, extra = {}) {
         maximumElements: Math.floor(details.allocationLimitBytes / extra.elementBytes),
         method:'Absolute ceiling for this buffer alone; other allocations and fragmentation reduce it. Not a largest-fitting whole-input estimate.'
     };
-    // Pairwise costs have a known full working set: output 8*n*m,
-    // input copies, transposed y, and one row. Estimate equal support sizes
-    // at the original dimension using 75% of fresh-instance headroom.
-    if (context.function==='pairwiseCost' && context.input.n===context.input.m && context.input.dimension>0) {
-        const linear=8*(3*context.input.dimension+1);
-        const budget=Math.max(0,(details.limitBytes-__oomInitialBytes)*0.75);
-        const samples=Math.floor(2*budget/(Math.sqrt(linear*linear+32*budget)+linear));
-        details.capacityEstimate={maximumEqualSamples:samples, failingSamples:context.input.n,
-            method:'Fresh-instance pairwise working-set model: 8*n*n + 8*n*(3*d+1) bytes, same dimension, using 75% of headroom after initial memory. Excludes JS heap and fragmentation; estimate, not a guarantee. Discard retained handles first.'};
-    }
     __oomEstimate(details);
     const describe = value => JSON.stringify(value,(_key,x)=>typeof x==='number' && !Number.isFinite(x)?String(x):x);
-    const remedy = /rips/i.test(context.function) ? 'Use fewer points, a smaller maxEdgeLength or maxDim, or the native build.' : /cubical/i.test(context.function) ? 'Use fewer grid cells, or the native build.' : /alpha|cech|kFold/i.test(context.function) ? 'Use fewer points, a smaller maxRadius/maxSquaredRadius or maxDim, or the native build.' : 'Use fewer points or samples, smaller matrices, or the native build.';
+    const remedy = __oomRemedies[context.function] ?? 'Use a smaller input.';
     const ceiling = requestedBytes > 2147483647 ? '; exceeds the wasm32 per-allocation ceiling (just below 2 GiB)' : '';
     const growth = growthRefused ? '; this browser refused to grow WebAssembly memory beyond '+__oomSize(limitBytes)+' (declared maximum '+__oomSize(__oomLimit)+')' : '';
     const fit = details.estimatedMaxInput;
@@ -122,3 +112,47 @@ function __oomNormalize(error, context) {
     return error;
 }
 let __oomRecordAddress=0, __capacityRecordAddress=0;
+// What a caller of each function can make smaller, in the API's own names.
+const __oomRemedies = {
+    ripsPersistence:'Use fewer points, a smaller maxEdgeLength or a smaller maxDim.',
+    ripsComplex:'Use fewer points, a smaller maxEdgeLength or a smaller maxSimplexDim.',
+    ripsVineyard:'Use fewer points or clouds, a smaller maxEdgeLength or a smaller maxDim.',
+    cechComplex:'Use fewer points, a smaller maxRadius or a smaller maxSimplexDim.',
+    cechPersistence:'Use fewer points, a smaller maxRadius or a smaller maxSimplexDim.',
+    delaunayCechComplex:'Use fewer points or a smaller maxRadius.',
+    alphaComplex:'Use fewer points or a smaller maxSquaredRadius.',
+    alphaPersistence:'Use fewer points or a smaller maxSquaredRadius.',
+    coupledAlphaComplex:'Use a smaller maxSquaredRadius or a smaller maxSimplexDim.',
+    kFoldCoverComplex:'Use fewer points, a smaller k, a smaller maxSquaredRadius or a smaller maxSimplexDim.',
+    kFoldCoverPersistence:'Use fewer points, a smaller k, a smaller maxSquaredRadius or a smaller maxSimplexDim.',
+    witnessComplex:'Use fewer points or landmarks, a smaller maxSquaredRelaxation or a smaller maxSimplexDim.',
+    ellipsoids:'Use fewer points or a smaller neighbors.',
+    ellipsoidRipsComplex:'Use fewer points, a smaller maxEdgeLength or a smaller maxSimplexDim.',
+    ellipsoidRipsPersistence:'Use fewer points, a smaller maxEdgeLength or a smaller maxSimplexDim.',
+    ellipsoidCechComplex:'Use fewer points, a smaller maxRadius or a smaller maxSimplexDim.',
+    ellipsoidCechPersistence:'Use fewer points, a smaller maxRadius or a smaller maxSimplexDim.',
+    wings:'Use fewer points.',
+    wingComplex:'Use fewer points, a smaller maxEpsilon or a smaller maxSimplexDim.',
+    wingPersistence:'Use fewer points, a smaller maxEpsilon or a smaller maxSimplexDim.',
+    boxFiltration:'Use fewer points, a smaller maxSteps or a smaller maxSimplexDim.',
+    boxFiltrationPersistence:'Use fewer points, a smaller maxSteps or a smaller maxSimplexDim.',
+    cubicalComplex:'Use a smaller image or volume.',
+    cubicalPersistence:'Use a smaller image or volume.',
+    cubicalVineyard:'Use fewer or smaller images.',
+    persistence:'Use a smaller complex.',
+    prepareComplex:'Use a smaller complex.',
+    vineyard:'Use a smaller complex or fewer frames.',
+    zigzagPersistence:'Use fewer operations.',
+    volumeOptimalCycles:'Use a smaller complex.',
+    longPairs:'Use a smaller diagram.',
+    bettiNumbers:'Use a smaller diagram.',
+    bettiCurve:'Use a smaller diagram or grid.',
+    persistenceLandscape:'Use a smaller diagram, a smaller grid or fewer layers.',
+    persistenceImage:'Use a smaller diagram or resolution.',
+    diagramWasserstein:'Use smaller diagrams.',
+    diagramBottleneck:'Use smaller diagrams.',
+    intervalApproximation:'Use a shorter ladder (a smaller n) or a smaller filtration.',
+    decomposeCL4:'Use a smaller filtration.',
+    courseRank:'Use a smaller filtration or a shorter course.',
+    ripsThinningLadder:'Use fewer points, fewer edgeLengths or a smaller maxSimplexDim.'
+};

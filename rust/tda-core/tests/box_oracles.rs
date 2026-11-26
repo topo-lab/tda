@@ -735,8 +735,8 @@ fn step_counts_past_int_and_boxes_past_the_limit_are_refused() {
     assert_eq!(
         box_filtration(&two, 2, 1.0 / 2_147_483_646.5, 0.5, 0, 1, true).unwrap_err(),
         Error::TooLarge(
-            "box_filtration: the boxes of 2 points at 2147483648 steps exceed 2^28 - 1 \
-             doubles; raise the step size or cap the steps"
+            "input too large: box_filtration: the boxes of 2 points at 2147483648 steps exceed \
+             2^28 - 1 doubles; use a larger stepSize or a smaller maxSteps"
                 .into()
         )
     );
@@ -744,8 +744,8 @@ fn step_counts_past_int_and_boxes_past_the_limit_are_refused() {
     assert_eq!(
         box_filtration(&two, 2, 1.0 / 40_000_000.0, 0.5, 0, 1, true).unwrap_err(),
         Error::TooLarge(
-            "box_filtration: the boxes of 2 points at 40000002 steps exceed 2^28 - 1 \
-             doubles; raise the step size or cap the steps"
+            "input too large: box_filtration: the boxes of 2 points at 40000002 steps exceed \
+             2^28 - 1 doubles; use a larger stepSize or a smaller maxSteps"
                 .into()
         )
     );

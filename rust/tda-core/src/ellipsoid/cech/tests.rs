@@ -172,9 +172,7 @@ fn the_complex_halves_the_values_and_keeps_the_rips_edges() {
     );
     assert_eq!(
         complex(&pts, 2, 4, 2.0, 16, 0.6).unwrap_err(),
-        Error::Invalid(
-            "ellipsoid_cech_complex: max_simplex_dimension must be at most 15, got 16".into()
-        )
+        Error::Invalid("ellipsoid_cech_complex: maxSimplexDim must be at most 15, got 16".into())
     );
 }
 

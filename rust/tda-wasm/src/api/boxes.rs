@@ -2,7 +2,7 @@
 //! `boxFiltrationPipeline`.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_of, Failure, Out, Simplices};
+use super::{simplices_of, too_large, Failure, Out, Simplices};
 use tda_core::boxes::{self, Error};
 use tda_core::complex::Complex;
 
@@ -56,15 +56,15 @@ fn build(
     )
     .map_err(|e| match e {
         Error::Invalid(_) => Failure::range(e.message()),
-        Error::TooLarge(_) => Failure::error(e.message()),
+        Error::TooLarge(_) => too_large(e.message()),
     })?;
     // tda-core-c appends the numbers to the extents' own buffer; a failed
     // reservation there is the core's out-of-memory refusal.
     let mut extents = b.box_extents;
     if keep_extents && extents.try_reserve_exact(10).is_err() {
-        return Err(Failure::error(format!(
-            "box_filtration: the boxes of {} points at {} steps do not fit in memory; \
-             raise the step size or cap the steps",
+        return Err(too_large(format!(
+            "input too large: box_filtration: the boxes of {} points at {} steps do not fit in memory; \
+             use a larger stepSize or a smaller maxSteps",
             b.num_boxes,
             i64::from(b.num_steps) + 1
         )));
@@ -145,7 +145,11 @@ mod tests {
             Failure::range("box_filtration: step size too small for this point cloud")
         );
         let e = box_complex(&pts, 2, 2.5e-8, 0.5, 0, 1, false).unwrap_err();
-        assert!(!e.range && e.message.ends_with("raise the step size or cap the steps"));
+        assert!(
+            e.range
+                && e.message
+                    .ends_with("use a larger stepSize or a smaller maxSteps")
+        );
     }
 
     #[test]

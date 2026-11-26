@@ -86,13 +86,17 @@ for(const m of src.matchAll(re)) {
         throw error;
     } finally { ${free} }`);
  const inherited = m[2] ? '' : '...this.__oomContext?.input,';
- const context=`const context = { function: ${JSON.stringify(names[name]??name.replace(/Flat$/, ''))}, input: {${inherited}${input}}, parameters: {${params}} };`;
+ const own = JSON.stringify(names[name]??name.replace(/Flat$/, ''));
+ // A getter copies out part of a result: it reports the call that made it.
+ const fn = m[0].includes(' get ') ? `this.__oomContext?.function ?? ${own}` : own;
+ const context=`const context = { function: ${fn}, input: {${inherited}${input}}, parameters: {${params}} };`;
  blocks.push({start:brace+1,end:at-1,text:`\n    ${context}\n    const copies = [];\n    __oomBegin();\n    try {${b}\n    } catch (error) {\n        if (!__oomPoisoned) for (const [ptr, size, align] of copies) wasm.__wbindgen_free(ptr, size, align);\n        throw __oomNormalize(error, context);\n    }\n`});
 }
 if(blocks.length<10) throw new Error('too few patched glue functions');
 for(const b of blocks.reverse()) src=src.slice(0,b.start)+b.text+src.slice(b.end);
 src=src.replace(/static __wrap\(ptr\)/g,'static __wrap(ptr, context)');
-src=src.replace(/(\w+\.__wrap)\(ret\)/g,'$1(ret, context)');
+src=src.replace(/(\w+\.__wrap)\(ret(\[0\])?\)/g,'$1(ret$2, context)');
+if (/\.__wrap\(ret(\[0\])?\)/.test(src)) throw new Error('a wrapped result without its call context is left');
 src=src.replace(/(\b(this|obj)\.__wbg_ptr = (?!0;)[^;]+;)/g,'$1\n        $2.__oomContext = context;');
 // Handle generations cover getters/methods and delayed finalizers as well as calls.
 src=src.replace(/(\b(this|obj)\.__wbg_ptr = [^;]+;)/g, '$1\n        $2.__oomEpoch = __oomEpoch;');

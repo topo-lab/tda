@@ -3123,12 +3123,12 @@ case edge_23
 d 2
 args 4.7000000000000003e-10 0.5 0 1 1
 points 0 0 1 0
-error toolarge box_filtration: the boxes of 2 points at 2127659576 steps exceed 2^28 - 1 doubles; raise the step size or cap the steps
+error toolarge input too large: box_filtration: the boxes of 2 points at 2127659576 steps exceed 2^28 - 1 doubles; use a larger stepSize or a smaller maxSteps
 case edge_24
 d 2
 args 2.4999999999999999e-08 0.5 0 1 1
 points 0 0 1 0
-error toolarge box_filtration: the boxes of 2 points at 40000002 steps exceed 2^28 - 1 doubles; raise the step size or cap the steps
+error toolarge input too large: box_filtration: the boxes of 2 points at 40000002 steps exceed 2^28 - 1 doubles; use a larger stepSize or a smaller maxSteps
 case edge_25
 d 2
 args 0.5 0.5 0 2 1

@@ -50,9 +50,10 @@ fn assert_refusal(e: &Error, case: &Case) {
         .error
         .as_ref()
         .unwrap_or_else(|| panic!("{}: unexpected refusal {e}", case.name));
+    // A size limit is a RangeError in JavaScript, a failed fit an Error.
     let kind = match e {
-        Error::Invalid(_) => "RangeError",
-        Error::Failed(_) | Error::TooLarge(_) => "Error",
+        Error::Invalid(_) | Error::TooLarge(_) => "RangeError",
+        Error::Failed(_) => "Error",
     };
     assert_eq!(
         (kind, e.message()),

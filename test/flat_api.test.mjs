@@ -410,7 +410,7 @@ describe('flat API against the recorded object API', () => {
     // R8: a complex that cannot fit is refused, not a crash: the complete
     // 9-skeleton of 200 points has about 2.4e16 simplices.
     const pts = cloud(Array.from({ length: 400 }, (_, i) => (i * 0.618) % 1), 2);
-    refused(() => tda.ripsComplex(pts, { maxEdgeLength: Infinity, maxSimplexDim: 9 }), { name: 'Error', message: /too large/ }, 'too large');
+    refused(() => tda.ripsComplex(pts, { maxEdgeLength: Infinity, maxSimplexDim: 9 }), { name: 'RangeError', message: /^input too large: / }, 'too large');
     // the module is still usable afterwards
     assert.equal(tda.ripsComplex(cloud([0, 0, 1, 0], 2), { maxEdgeLength: 2, maxSimplexDim: 1 }).filtrations.length, 3);
   });
@@ -456,8 +456,10 @@ describe('flat API against the recorded object API', () => {
         continue;
       }
       if (e.name === 'negative_entry_upper_only') {
-        // Only the strict lower triangle is read, so a negative upper entry is ignored, as before.
-        assert.deepEqual(Array.from(run().filtrations), [0, 0, 2]);
+        // Only the strict lower triangle is read, but no entry may be
+        // negative: a negative upper entry is refused too (it was ignored).
+        refused(run, { name: 'RangeError', message: /^points\.distances\[\d+\] \(row (\d+), column (\d+)\) must be non-negative or Infinity, got -/ }, e.name);
+        report.nowRefused.push(`ripsComplex matrix ${e.name}`);
         continue;
       }
       const message = refused(run, now[e.name], `${e.name} (old: ${old})`);

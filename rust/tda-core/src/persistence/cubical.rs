@@ -72,7 +72,7 @@ impl<'a> CubicalView<'a> {
                 .filter(|&t| t <= u64::from(u32::MAX))
                 .ok_or_else(|| {
                     Error::TooLarge(format!(
-                        "cubical view: the grid has more than {} cells; cell positions are 32-bit",
+                        "the cubical complex has more than {} cells, and cell positions are 32-bit; use a smaller image or volume",
                         u32::MAX
                     ))
                 })?;

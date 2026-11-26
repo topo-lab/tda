@@ -1,8 +1,8 @@
 //! The bindings' logic, without `JsValue` (natively testable).
 //!
 //! A refusal is a [`Failure`] that says which error to throw; `lib.rs`
-//! throws it. Invalid input maps to a `RangeError`, too large and failed
-//! computations to an `Error`.
+//! throws it. Invalid input and an input over a size limit map to a
+//! `RangeError`, failed computations to an `Error`.
 //!
 //! Integer arguments arrive as `i32` (JavaScript's ToInt32); unsigned
 //! arguments as `u32`. Typed-array arguments arrive as slices, converted by
@@ -38,7 +38,7 @@ pub mod wing;
 // ---------------------------------------------------------------------------
 
 /// A refusal: the message, and whether JavaScript sees a `RangeError` (an
-/// argument the engine refused) or an `Error` (a size limit, an engine
+/// argument or a size the engine refused) or an `Error` (an engine
 /// failure).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Failure {
@@ -69,13 +69,20 @@ impl Failure {
 /// What every binding returns.
 pub type Out<T> = Result<T, Failure>;
 
-/// `err` of the archived C ABI: the message with its prefix ("invalid input:
-/// ", "input too large: "); invalid input is a `RangeError`, a size limit an
-/// `Error`.
+/// The message with its prefix ("invalid input: ", "input too large: "), as a
+/// `RangeError`: an input the engine refuses and an input over one of its
+/// size limits are both a `RangeError`.
 pub fn status(e: Error) -> Failure {
-    match e {
-        Error::InvalidInput(_) => Failure::range(e.to_string()),
-        Error::TooLarge(_) => Failure::error(e.to_string()),
+    Failure::range(e.to_string())
+}
+
+/// A size limit: a `RangeError` whose message starts with "input too large: ".
+pub fn too_large(message: impl Into<String>) -> Failure {
+    let m = message.into();
+    if m.starts_with("input too large: ") {
+        Failure::range(m)
+    } else {
+        Failure::range(format!("input too large: {m}"))
     }
 }
 

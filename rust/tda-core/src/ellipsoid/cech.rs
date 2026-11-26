@@ -776,7 +776,7 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
     }
     if opts.max_simplex_dimension as usize + 1 > MAX_FAMILY {
         return Err(Error::Invalid(format!(
-            "ellipsoid_cech_complex: max_simplex_dimension must be at most {}, got {}",
+            "ellipsoid_cech_complex: maxSimplexDim must be at most {}, got {}",
             MAX_FAMILY - 1,
             opts.max_simplex_dimension
         )));

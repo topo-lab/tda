@@ -4419,7 +4419,7 @@ options {"stepSize":4.7e-10,"growth":0.5}
 d 2
 points 0 0 1 0
 args 4.7e-10 0.5 0 3 0
-error Error box_filtration: the boxes of 2 points at 2127659576 steps exceed 2^28 - 1 doubles; raise the step size or cap the steps
+error RangeError input too large: box_filtration: the boxes of 2 points at 2127659576 steps exceed 2^28 - 1 doubles; use a larger stepSize or a smaller maxSteps
 end
 case boxes_past_limit_persistence
 api boxFiltrationPersistence
@@ -4427,7 +4427,7 @@ options {"stepSize":2.5e-8,"growth":0.5}
 d 2
 points 0 0 1 0
 args 2.5e-8 0.5 0 3 0
-error Error box_filtration: the boxes of 2 points at 40000002 steps exceed 2^28 - 1 doubles; raise the step size or cap the steps
+error RangeError input too large: box_filtration: the boxes of 2 points at 40000002 steps exceed 2^28 - 1 doubles; use a larger stepSize or a smaller maxSteps
 end
 case refused_step_zero
 api boxFiltration

@@ -91,7 +91,7 @@ fn check_options(o: &RipsOptions) -> Result<(), Error> {
     }
     if o.max_dim > MAX_DIM {
         return Err(Error::TooLarge(format!(
-            "max_dim {} exceeds the supported maximum {MAX_DIM}",
+            "maxDim {} exceeds the supported maximum {MAX_DIM}",
             o.max_dim
         )));
     }
@@ -218,6 +218,25 @@ fn use_dense(e: &Edges) -> bool {
     cells <= 16 << 20 && 16 * e.len() as u64 >= cells
 }
 
+/// The refusal of more edges than a 32-bit edge rank numbers.
+pub(crate) fn too_many_edges(count: usize) -> Error {
+    Error::TooLarge(format!(
+        "{count} edges: edge ranks are 32-bit; use fewer points or a smaller maxEdgeLength"
+    ))
+}
+
+/// The refusal of `n` points at `max_dim` when a simplex key's colex half
+/// does not fit: a key holds the rank of the simplex's longest edge in 32
+/// bits and the colex index of its other vertices, one of `C(n, max_dim)`
+/// values, in the other 32.
+pub(crate) fn colex_too_large(n: usize, max_dim: usize) -> Error {
+    Error::TooLarge(format!(
+        "{n} points at maxDim {max_dim}: a simplex of dimension maxDim + 1 is keyed by the index of \
+         its vertices off its longest edge, one of C({n}, {max_dim}) values, and they do not fit in \
+         32 bits; use fewer points or a smaller maxDim"
+    ))
+}
+
 fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
     let mut out = Vec::new();
     let is_mst = h0(&edges, &mut out);
@@ -229,13 +248,10 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
     // largest S is that of a (max_dim + 1)-simplex: C(n, max_dim) values.
     let binom = Binom::new(n, opts.max_dim + 2);
     if edges.len() >= NONE_RANK as usize {
-        return Err(Error::TooLarge(format!("{} edges", edges.len())));
+        return Err(too_many_edges(edges.len()));
     }
     if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
-        return Err(Error::TooLarge(format!(
-            "{n} points at max_dim {}: simplex keys exceed 64 bits",
-            opts.max_dim
-        )));
+        return Err(colex_too_large(n, opts.max_dim));
     }
     let mut higher_pairs = Vec::new();
     // The collapse works on n x n bitsets; past `bitset_limit` it is skipped.

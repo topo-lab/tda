@@ -480,7 +480,9 @@ impl MergeTree {
         // Every simplex was checked above, so this refusal comes after those.
         let top = self.dimension.iter().copied().max().unwrap_or(0).max(0) as usize;
         if top > self.n {
-            return Err(refused("simplex dimension exceeds ambient_dim"));
+            return Err(refused(
+                "simplex dimension exceeds dim + 1, the ambient dimension",
+            ));
         }
         // The filtration order: value (-0 equal to +0), dimension, sorted
         // vertex list, input index. A total order, so any sort gives it.

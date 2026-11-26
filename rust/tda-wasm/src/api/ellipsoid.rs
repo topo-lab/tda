@@ -4,15 +4,16 @@
 //! `computeEllipsoidGeometry`.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_of, Failure, Out, Simplices};
+use super::{simplices_of, too_large, Failure, Out, Simplices};
 use tda_core::ellipsoid::{self, Error};
 
-/// The C ABI's statuses: the engine's message verbatim, an invalid argument
-/// a `RangeError`, a failed fit or a size limit an `Error`.
+/// The engine's message verbatim: an invalid argument a `RangeError`, a
+/// size limit a `RangeError` with its prefix, a failed fit an `Error`.
 fn failure(e: Error) -> Failure {
     match e {
         Error::Invalid(m) => Failure::range(m),
-        Error::Failed(m) | Error::TooLarge(m) => Failure::error(m),
+        Error::TooLarge(m) => too_large(m),
+        Error::Failed(m) => Failure::error(m),
     }
 }
 

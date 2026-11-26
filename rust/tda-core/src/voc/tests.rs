@@ -353,7 +353,7 @@ fn refusals_keep_the_cpp_messages_and_precedence() {
         (
             triangle(),
             1,
-            format!("{p}simplex dimension exceeds ambient_dim"),
+            format!("{p}simplex dimension exceeds dim + 1, the ambient dimension"),
         ),
         (
             Owned::new(&[(&[0], 0.0), (&[1], 0.0), (&[0, 1], 1.0), (&[], 1.0)]),
@@ -389,7 +389,7 @@ fn refusals_keep_the_cpp_messages_and_precedence() {
         (
             Owned::new(&[(&[0, 1, 2], 1.0), (&[0, 1], 1.0)]),
             1,
-            format!("{p}simplex dimension exceeds ambient_dim"),
+            format!("{p}simplex dimension exceeds dim + 1, the ambient dimension"),
         ),
         (Owned::new(&missing_and_three), 2, closed),
     ];

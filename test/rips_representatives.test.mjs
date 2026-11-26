@@ -633,10 +633,10 @@ describe('Rips representatives: the Rust core against the oracle and the input',
       points.push(s * x, s * y);
     }
     const input = { coords: Float64Array.from(points), d: 2 };
-    // A size limit: an Error with the engine's message, no prefix.
+    // A size limit: a RangeError with the engine's message.
     assert.throws(
       () => tda.ripsPersistence(input, { maxDim: 1, representatives: { kind: 'cocycles', dims: [1] } }),
-      { name: 'Error', message: /^input too large: the cohomology reduction of dimension 1 outgrew 256 MiB/ }
+      { name: 'RangeError', message: /^input too large: the cohomology reduction of dimension 1 outgrew 256 MiB/ }
     );
     const r = shaped(tda.ripsPersistence(input, { maxDim: 1, representatives: { dims: [1] } }));
     const plainPairs = sortTriples(pairList(tda.ripsPersistence(input, { maxDim: 1 })).pairs.map(triple));

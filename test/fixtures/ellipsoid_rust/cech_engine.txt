@@ -3000,7 +3000,7 @@ p 0 0 1 0 0 1 1 1 0.5 0.40000000000000002 0.20000000000000001 0.9000000000000000
 ! 1 ellipsoid_cech_complex: max_simplex_dimension must be non-negative
 cech 2 3 0 2 -1 0.0001 9.9999999999999995e-07 64 inf 16 0 1e-10 128
 p 0 0 1 0 0 1 1 1 0.5 0.40000000000000002 0.20000000000000001 0.90000000000000002
-! 1 ellipsoid_cech_complex: max_simplex_dimension must be at most 15, got 16
+! 1 ellipsoid_cech_complex: maxSimplexDim must be at most 15, got 16
 cech 2 3 0 2 -1 0.0001 9.9999999999999995e-07 64 inf 3 0 0 128
 p 0 0 1 0 0 1 1 1 0.5 0.40000000000000002 0.20000000000000001 0.90000000000000002
 ! 1 ellipsoid_cech_complex: mir_tolerance must be positive

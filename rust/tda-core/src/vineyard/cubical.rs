@@ -53,14 +53,14 @@ pub fn cubical_vineyard(
     });
     if positions.is_none_or(|p| p > i32::MAX as u64) {
         return Err(Error::TooLarge(format!(
-            "the cubical complex of a grid of shape {shape:?} has 2^31 cells or more; a vineyard takes fewer"
+            "the cubical complex of a grid of shape {shape:?} has 2^31 cells or more; a vineyard takes fewer: use smaller images"
         )));
     }
     let cells = cubical_cells(shape, first)?;
     let n = cells.cells.len();
     if n > i32::MAX as usize {
         return Err(Error::TooLarge(format!(
-            "the cubical complex has {n} cells; a vineyard takes fewer than 2^31"
+            "the cubical complex has {n} cells; a vineyard takes fewer than 2^31: use smaller images"
         )));
     }
     // Every later frame's values, cell by cell in the order of frame 0.
