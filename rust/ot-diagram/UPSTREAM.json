@@ -1,5 +1,5 @@
 {
-  "repository": "https://github.com/topo-lab/ot-wasm",
+  "repository": "https://github.com/topo-lab/ot",
   "commit": "6b6210f62b5d21834b6a21a21d144567006c01f9",
   "path": "crates/ot-core/src",
   "files": {

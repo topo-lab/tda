@@ -4,7 +4,7 @@
  * that compute the distances between persistence diagrams, so that
  * `diagramWasserstein` and `diagramBottleneck` of @topolab/tda and of
  * @topolab/ot run the same code.
- * rust/ot-diagram/UPSTREAM.json records the ot-wasm commit and the SHA-256 of
+ * rust/ot-diagram/UPSTREAM.json records the @topolab/ot (topo-lab/ot) commit and the SHA-256 of
  * each copied file.
  *
  *   node scripts/sync-ot-diagram.mjs --check
@@ -81,7 +81,7 @@ if (fileURLToPath(import.meta.url) === process.argv[1]) {
       writeFileSync(join(CRATE, 'src', f), files[f]);
     }
     const record = {
-      repository: 'https://github.com/topo-lab/ot-wasm',
+      repository: 'https://github.com/topo-lab/ot',
       commit,
       path: 'crates/ot-core/src',
       files: Object.fromEntries(FILES.map((f) => [f, sha256(files[f])]))
