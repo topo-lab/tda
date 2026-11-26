@@ -19,7 +19,8 @@
 //!
 //! A certificate is a value (the filtration value before repair), an upper
 //! bound, and the witness written into a buffer, which the candidate's own
-//! cofaces read in turn. Then:
+//! cofaces read in turn (so the top dimension keeps no upper bound or
+//! witness). Then:
 //!
 //! * **closure**: a candidate with a facet that is not in the complex (its
 //!   value was above the cutoff) is dropped, either before its value is
@@ -43,6 +44,7 @@
 //! up through a lexicographic index of each level.
 
 use super::cpp_max;
+use crate::grow;
 
 /// A simplex of the level below a candidate, as the rule sees it.
 #[derive(Clone, Copy, Debug)]
@@ -146,7 +148,9 @@ pub struct Edges<'a> {
     pub values: &'a [f64],
     /// Upper bounds.
     pub uppers: &'a [f64],
-    /// Witnesses, [`NerveRule::witness_len`] per edge.
+    /// Witnesses, [`NerveRule::witness_len`] per edge. Read, with
+    /// `uppers`, only when [`NerveOptions::max_dimension`] is 2 or more:
+    /// otherwise it may be empty.
     pub witnesses: &'a [f64],
 }
 
@@ -343,6 +347,9 @@ pub fn expand<R: NerveRule>(
             Ok(())
         }
     };
+    // A refusal from here on is reported as building the filtration.
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(6);
     let wlen = rule.witness_len();
     let mut out = Nerve::default();
     budget(n)?;
@@ -371,11 +378,12 @@ pub fn expand<R: NerveRule>(
             list.sort_unstable();
         }
     }
-    level.values.extend_from_slice(edges.values);
-    level.uppers.extend_from_slice(edges.uppers);
-    level
-        .witnesses
-        .extend_from_slice(&edges.witnesses[..m_edges * wlen]);
+    grow::extend(&mut level.values, edges.values);
+    // A level's upper bounds and witnesses are read by its cofaces only.
+    if opts.max_dimension >= 2 {
+        grow::extend(&mut level.uppers, edges.uppers);
+        grow::extend(&mut level.witnesses, &edges.witnesses[..m_edges * wlen]);
+    }
 
     let mut cand: Vec<u32> = Vec::new();
     let mut merged: Vec<u32> = Vec::new();
@@ -389,6 +397,8 @@ pub fn expand<R: NerveRule>(
         emitted += level.len();
         let m = d + 1;
         let mut next = Level::new(m, wlen);
+        // The top level has no coface to read its certificates.
+        let certified = d < opts.max_dimension;
         memory_phase::capacity_resize!(s, m, (m) as u64, 0);
         memory_phase::capacity_resize!(key, d, (d) as u64, 0);
         memory_phase::capacity_resize!(facet_row, m, (m) as u64, None);
@@ -486,10 +496,12 @@ pub fn expand<R: NerveRule>(
                     out.stats.above_cutoff += 1;
                     continue;
                 }
-                next.verts.extend_from_slice(&s);
-                next.values.push(value);
-                next.uppers.push(cert.upper);
-                next.witnesses.extend_from_slice(&witness);
+                grow::extend(&mut next.verts, &s);
+                grow::push(&mut next.values, value);
+                if certified {
+                    grow::push(&mut next.uppers, cert.upper);
+                    grow::extend(&mut next.witnesses, &witness);
+                }
                 budget(emitted + next.len())?;
             }
         }

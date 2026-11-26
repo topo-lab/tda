@@ -46,6 +46,7 @@ use super::nerve::{
 };
 use super::{ball, cpp_max, dist2};
 use crate::complex::{too_many, Complex, Monotonicity, MAX_SIMPLICES};
+use crate::grow;
 use crate::Error;
 
 /// `detail_cech::ball_contains`: the containment test of [`super::ball`] on
@@ -251,6 +252,8 @@ fn exact_nerve<const D: usize>(
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     if max_dimension >= 1 {
         let mut w = memory_phase::capacity_repeat!(0.0f64, wlen, (wlen) as u64);
+        // The edges' balls are read by the triangles only.
+        let certified = max_dimension >= 2;
         for i in 0..n {
             let pi = &points[i * D..(i + 1) * D];
             for j in i + 1..n {
@@ -263,11 +266,14 @@ fn exact_nerve<const D: usize>(
                 }
                 let b = circumball::edge_ball::<D>(points, i as u32, j as u32);
                 if b.radius <= max_radius {
-                    u.push(i as u32);
-                    v.push(j as u32);
-                    values.push(b.radius);
-                    b.write(&mut w);
-                    witnesses.extend_from_slice(&w);
+                    edge_budget(n, u.len(), max_simplices)?;
+                    grow::push(&mut u, i as u32);
+                    grow::push(&mut v, j as u32);
+                    grow::push(&mut values, b.radius);
+                    if certified {
+                        b.write(&mut w);
+                        grow::extend(&mut witnesses, &w);
+                    }
                 }
             }
         }
@@ -292,6 +298,20 @@ fn exact_nerve<const D: usize>(
         cutoff: Cutoff::AtMost(max_radius),
     };
     nerve::expand(n, &edges, &mut rule, &opts)
+}
+
+/// Refuses one more edge when the `n` vertices and the `edges` kept so far
+/// already make `max_simplices` simplices ([`nerve::expand`]'s budget,
+/// applied before the edge list grows past it).
+#[inline]
+fn edge_budget(n: usize, edges: usize, max_simplices: usize) -> Result<(), BudgetExceeded> {
+    if n + edges >= max_simplices {
+        Err(BudgetExceeded {
+            limit: max_simplices,
+        })
+    } else {
+        Ok(())
+    }
 }
 
 /// The squared lengths at which [`circumball::edge_ball`]'s radius is
@@ -366,16 +386,20 @@ pub fn cech_complex(
             return Err(budget());
         }
         let mut center = memory_phase::capacity_repeat!(0.0f64, dim, (dim) as u64);
+        let certified = max_dimension >= 2;
         for i in 0..n {
             let pi = &points[i * dim..(i + 1) * dim];
             for j in i + 1..n {
                 let (half, r2) = edge_ball(pi, &points[j * dim..(j + 1) * dim], &mut center);
                 if half <= max_radius {
-                    u.push(i as u32);
-                    v.push(j as u32);
-                    values.push(half);
-                    witnesses.extend_from_slice(&center);
-                    witnesses.push(r2);
+                    edge_budget(n, u.len(), max_simplices).map_err(|_| budget())?;
+                    grow::push(&mut u, i as u32);
+                    grow::push(&mut v, j as u32);
+                    grow::push(&mut values, half);
+                    if certified {
+                        grow::extend(&mut witnesses, &center);
+                        grow::push(&mut witnesses, r2);
+                    }
                 }
             }
         }

@@ -1894,6 +1894,8 @@ cechComplex(points: PointCloud, opts: CechComplexOptions): Complex
 
 The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered).
 
+Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). The builder keeps the smallest enclosing ball of every simplex below `maxSimplexDim` for its cofaces, so memory can run out first (`TOO_LARGE`).
+
 Options (`CechComplexOptions`):
 
 - `maxRadius: number` — Largest radius of a smallest enclosing ball, positive (`Infinity` allowed). Required.
@@ -2292,6 +2294,8 @@ The persistence vineyard of a filtered simplicial complex whose values change: `
 The algorithm is that of Cohen-Steiner, Edelsbrunner and Morozov ("Vines and vineyards by updating persistence in linear time", SoCG 2006): the matrix decomposition behind `persistence` is computed once, at time 0, and repaired in time linear in the number of simplices each time two simplices adjacent in the filtration order exchange their places, instead of being recomputed. Over Z/2.
 
 The complex must be closed, and monotone at time 0 and at every frame (no face valued above a coface); every value must be finite. Anything else is a `RangeError` naming the simplex. Simplices of equal value keep their order, which at time 0 is the documented order of `Complex`: at a frame the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values, and at any time in between those of the interpolated values.
+
+Memory bounds a vineyard before its size limits do: the decomposition keeps U, every column addition of the reduction at time 0 (on tied or evenly spread values many times the number of simplices), and transpositions fill it in further. A vineyard that does not fit throws `TOO_LARGE` (phase `'boundary matrix'`). The same holds for `cubicalVineyard` and `ripsVineyard`.
 
 Options (`VineyardOptions`):
 

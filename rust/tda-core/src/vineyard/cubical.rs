@@ -64,7 +64,7 @@ pub fn cubical_vineyard(
         )));
     }
     // Every later frame's values, cell by cell in the order of frame 0.
-    let mut at_position = vec![0.0f64; n];
+    let mut at_position = memory_phase::capacity_repeat!(0.0f64, n, (n) as u64);
     let mut later: Vec<Vec<f64>> = Vec::with_capacity(frames.len() - 1);
     for f in &frames[1..] {
         let c = cubical_cells(shape, f)?;
@@ -72,13 +72,10 @@ pub fn cubical_vineyard(
             at_position[p as usize] = v;
         }
         drop(c);
-        later.push(
-            cells
-                .cells
-                .iter()
-                .map(|&p| at_position[p as usize])
-                .collect(),
-        );
+        later.push(memory_phase::capacity_collect!(cells
+            .cells
+            .iter()
+            .map(|&p| at_position[p as usize])));
     }
     drop(at_position);
     let later: Vec<&[f64]> = later.iter().map(Vec::as_slice).collect();

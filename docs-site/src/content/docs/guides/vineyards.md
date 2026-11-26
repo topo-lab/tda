@@ -125,6 +125,8 @@ A vine that starts on the diagonal and leaves it later is kept: the filter looks
 
 Each transposition costs time linear in the number of simplices in the worst case. The number of transpositions of a frame is the number of pairs of simplices whose order changes, up to n(n − 1)/2 for n simplices, so a homotopy that reorders most of a large complex costs more than computing the diagram again at its end. What the vineyard gives that a recomputation does not is the identity of each class through time.
 
+Memory bounds a vineyard before its fixed limits do (2^25 simplices for `vineyard` and `ripsVineyard`, a T-construction complex below 2^31 cells for `cubicalVineyard`; see [Limits, errors and memory](/concepts/limits-errors-memory/#fixed-limits)). The decomposition keeps R and U, and U records every column addition of the reduction at time 0, which on tied or evenly spread values can outnumber the simplices many times; transpositions then fill both in further. A vineyard whose matrices do not fit in the module's memory throws `TOO_LARGE` (phase `'boundary matrix'`), and the next call works without `load()`. The vineyard of two constant 1500 × 1500 images (9 million cells) and the Rips vineyard of two 300-point planar clouds at `maxDim` 1 (4.5 million simplices) end that way.
+
 In the Rust tests, after every transposition on random simplicial and cubical complexes the maintained pairing equals the from-scratch reducer's on the reordered complex, and the decomposition is checked (D = RU, U upper triangular, R reduced). The package tests compare the vines with `persistence` of the interpolated values at the frames and between them, on moving Rips complexes and on tied integer values.
 
 API: [`vineyard`, `cubicalVineyard`, `ripsVineyard`](/api/js/).

@@ -80,6 +80,13 @@ export interface Vineyard {
  * frame the vines' points with `death > birth` are the pairs of
  * `persistence` of the complex with that frame's values, and at any time in
  * between those of the interpolated values.
+ *
+ * Memory bounds a vineyard before its size limits do: the decomposition
+ * keeps U, every column addition of the reduction at time 0 (on tied or
+ * evenly spread values many times the number of simplices), and
+ * transpositions fill it in further. A vineyard that does not fit throws
+ * `TOO_LARGE` (phase `'boundary matrix'`). The same holds for
+ * {@link cubicalVineyard} and {@link ripsVineyard}.
  */
 export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: VineyardOptions): Vineyard {
   module();

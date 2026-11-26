@@ -124,6 +124,7 @@ pub use decomposition::{Decomposition, Role, Transposition};
 pub use rips::{rips_vineyard, RipsVineyard};
 
 use crate::complex::{Complex, Monotonicity};
+use crate::grow;
 use crate::persistence::{FilteredCells, FlatComplex};
 use crate::Error;
 use decomposition::NONE;
@@ -216,9 +217,9 @@ impl Crossings {
         let last = self.spans.len() - 1;
         let span = ((t * self.spans.len() as f64) as usize).min(last);
         if span <= self.playing {
-            self.due.push(Reverse(key));
+            grow::heap_push(&mut self.due, Reverse(key));
         } else {
-            self.spans[span].push(Reverse(key));
+            grow::push(&mut self.spans[span], Reverse(key));
         }
     }
 
@@ -237,7 +238,7 @@ impl Crossings {
                 .iter()
                 .position(|s| !s.is_empty())?;
             self.playing += 1 + next;
-            self.due.extend(self.spans[self.playing].drain(..));
+            grow::heap_extend(&mut self.due, self.spans[self.playing].drain(..));
         }
     }
 }
@@ -321,7 +322,7 @@ where
     F: FnMut(&Decomposition, u32, f64, Transposition),
 {
     let n = cx.num_cells() as usize;
-    let mut cur: Vec<f64> = (0..n as u32).map(|k| cx.value(k)).collect();
+    let mut cur: Vec<f64> = memory_phase::capacity_collect!((0..n as u32).map(|k| cx.value(k)));
     if let Some(k) = cur.iter().position(|v| !v.is_finite()) {
         return Err(invalid(format!(
             "the value of cell {k} is {}; every value must be finite",
@@ -369,18 +370,24 @@ where
     }
 
     // The vines, in the order of the diagram at time 0.
-    let mut creators: Vec<u32> = (0..n as u32)
-        .filter(|&c| matches!(dec.role(c), Role::Creator { .. }))
-        .collect();
+    let mut creators: Vec<u32> = Vec::new();
+    for c in 0..n as u32 {
+        if matches!(dec.role(c), Role::Creator { .. }) {
+            grow::push(&mut creators, c);
+        }
+    }
     let key = |c: u32| match dec.role(c) {
         Role::Creator { death: Some(d) } => (dec.dimension(c), false, d),
         _ => (dec.dimension(c), true, c),
     };
     creators.sort_unstable_by_key(|&c| key(c));
     let count = creators.len();
-    let mut vine = vec![NONE; n];
-    let mut knots: Vec<Knot> = Vec::with_capacity(count * (frames.len() + 1));
-    let mut dims = Vec::with_capacity(count);
+    let mut vine = memory_phase::capacity_repeat!(NONE, n, (n) as u64);
+    let mut knots: Vec<Knot> = memory_phase::capacity_vec!(
+        count * (frames.len() + 1),
+        (count) as u64 * ((frames.len()) as u64 + 1u64)
+    );
+    let mut dims = memory_phase::capacity_vec!(count, (count) as u64);
     for (id, &c) in creators.iter().enumerate() {
         vine[c as usize] = id as u32;
         dims.push(dec.dimension(c));
@@ -393,14 +400,17 @@ where
         |dec: &Decomposition, vine: &[u32], values: &[f64], time: f64, knots: &mut Vec<Knot>| {
             for c in 0..n as u32 {
                 if let Role::Creator { death } = dec.role(c) {
-                    knots.push(Knot {
-                        vine: vine[c as usize],
-                        birth_cell: c,
-                        death_cell: death.unwrap_or(NONE),
-                        time,
-                        birth: values[c as usize],
-                        death: death.map_or(f64::INFINITY, |d| values[d as usize]),
-                    });
+                    grow::push(
+                        knots,
+                        Knot {
+                            vine: vine[c as usize],
+                            birth_cell: c,
+                            death_cell: death.unwrap_or(NONE),
+                            time,
+                            birth: values[c as usize],
+                            death: death.map_or(f64::INFINITY, |d| values[d as usize]),
+                        },
+                    );
                 }
             }
         };
@@ -408,7 +418,7 @@ where
 
     let (mut transpositions, mut switches) = (0u64, 0u64);
     // Every cell's value at the start and at the end of the frame.
-    let mut lines: Vec<[f64; 2]> = vec![[0.0; 2]; n];
+    let mut lines: Vec<[f64; 2]> = memory_phase::capacity_repeat!([0.0; 2], n, (n) as u64);
     let mut queue = Crossings::new(n);
     for (m, next) in frames.iter().enumerate() {
         for (c, line) in lines.iter_mut().enumerate() {
@@ -454,18 +464,21 @@ where
                 for x in [a, b] {
                     let (birth_cell, death_cell) = class_of(&dec, x);
                     let at = |c: u32| lerp(lines[c as usize][0], lines[c as usize][1], now);
-                    knots.push(Knot {
-                        vine: vine[x as usize],
-                        birth_cell,
-                        death_cell,
-                        time: m as f64 + now,
-                        birth: at(birth_cell),
-                        death: if death_cell == NONE {
-                            f64::INFINITY
-                        } else {
-                            at(death_cell)
+                    grow::push(
+                        &mut knots,
+                        Knot {
+                            vine: vine[x as usize],
+                            birth_cell,
+                            death_cell,
+                            time: m as f64 + now,
+                            birth: at(birth_cell),
+                            death: if death_cell == NONE {
+                                f64::INFINITY
+                            } else {
+                                at(death_cell)
+                            },
                         },
-                    });
+                    );
                 }
             }
             observe(&dec, i, m as f64 + now, outcome);
@@ -484,7 +497,7 @@ where
     }
 
     // Knots by vine (they were recorded in time order), then the filter.
-    let mut start = vec![0u32; count + 1];
+    let mut start = memory_phase::capacity_repeat!(0u32, count + 1, (count) as u64 + 1u64);
     for k in &knots {
         start[k.vine as usize + 1] += 1;
     }

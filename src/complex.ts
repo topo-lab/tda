@@ -195,6 +195,11 @@ const CECH_COMPLEX_KEYS: Keys<CechComplexOptions> = { maxRadius: true, maxSimple
  * where the input's ties are not exact in double precision, rounding can put
  * a face a few ulps above a coface, and the builder raises such a coface to
  * its faces' values (a face is never lowered).
+ *
+ * Complexes above 2^25 simplices are refused while they are built (a
+ * `RangeError` whose message starts with `input too large:`). The builder
+ * keeps the smallest enclosing ball of every simplex below `maxSimplexDim`
+ * for its cofaces, so memory can run out first (`TOO_LARGE`).
  */
 export function cechComplex(points: PointCloud, opts: CechComplexOptions): Complex {
   module();
