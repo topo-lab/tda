@@ -91,21 +91,20 @@ two; a value that leaves [2^-1021, 2^1023) in the input's units is computed
 again in those units, so it is not rounded a second time when scaled back.
 
 What it covers. The contract is relative to the builder's triangulation, and
-since the exact triangulation (same day) that triangulation is the regular triangulation of
-the input in exact arithmetic: every predicate is the exact sign on the
-caller's coordinates and weights with the heights `|p|^2 - w` (until then the
-heights were rounded to doubles and the coordinates centred on a rounded
-centroid, so on near-cospherical and lattice input the triangulation was
-regular for slightly different sites), the affine rank is exact (until then
-a tolerance of about 1e-11 of the extent flattened nearly flat clouds), and
-coplanar or collinear clouds are triangulated in their own coordinates. Ties
+that triangulation is the regular triangulation of the input in exact
+arithmetic: every predicate is the exact sign on the caller's coordinates and
+weights with the heights `|p|^2 - w`, the affine rank is exact, and coplanar
+or collinear clouds are triangulated in their own coordinates. The k-fold
+builder translates its cloud only by a centre for which every coordinate
+difference is exact (the centroid, else the centroid rounded to a multiple of
+2^-20, else none), so its triangulations are those of an exact translate of
+the input. Ties
 on the weighted alpha path are broken by CGAL's rule, so the complex is the
 one GUDHI's exact `AlphaComplex` builds. So the values are the alpha values of
 the input: on 27 degenerate and near-degenerate clouds the complex, the values
 (within a relative 2^-43 of GUDHI's) and the pairs are GUDHI's
 (`rust/tda-core/tests/alpha_exact_gudhi.rs`), and the monotonicity repair
-raises no exact value on any recorded input (it did on 179 of the 1,700
-alpha cases before). Every triangulation of the test corpora is checked to be
+raises no exact value on any recorded input. Every triangulation of the test corpora is checked to be
 regular in exact rational arithmetic (`exact_reference::check_regular_in`:
 oriented cells, locally regular interior facets, a convex boundary, connected
 cells, the hidden sites exactly the redundant ones). It does not cover the

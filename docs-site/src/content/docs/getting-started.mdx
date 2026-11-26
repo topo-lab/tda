@@ -43,11 +43,11 @@ Every call is synchronous and the module is single-threaded, so a long computati
 // tda.worker.js
 import { load, pointCloud, ripsPersistence } from '@topolab/tda';
 
-const ready = load(); // once per worker
-
 self.onmessage = async ({ data }) => {
-  await ready;
   try {
+    // The first message loads the module; later ones get the same load back,
+    // and a load that failed (a blocked fetch, a strict CSP) is tried again.
+    await load();
     self.postMessage({ diagram: ripsPersistence(pointCloud(data.rows), { maxDim: 1 }) });
   } catch (e) {
     self.postMessage({ error: `${e.name}: ${e.message}` });
@@ -101,7 +101,7 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 
 ## Run it in the browser
 
-The button below runs this code in this page, with the package's own WebAssembly module. Alpha values are squared radii: the loop below is created at squared radius 0.0878… and filled at 0.788….
+The button below runs this code in this page, with the package's WebAssembly module. Alpha values are squared radii: the loop below is created at squared radius 0.0878… and filled at 0.788….
 
 ```js
 import { load, pointCloud, alphaPersistence } from '@topolab/tda';

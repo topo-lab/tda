@@ -59,6 +59,8 @@ console.log(Array.from(second));                // [0, 0, 1, 0, 0]
 
 `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })` follows [Adams et al. 2017](/references/#adams-et-al-2017) (JMLR 18): each finite pair with `death > birth` adds `persistence^weightPower` times a Gaussian of standard deviation `sigma` centred at `(birth, persistence)`, evaluated at the pixel centres. Each pixel's terms are added in the order of the pairs.
 
+The Gaussian is not normalised: each term is `persistence^weightPower · exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`. Adams et al. and GUDHI's `PersistenceImage` divide the Gaussian by `2π sigma²`, so their pixel values are these times `1 / (2π sigma²)`; the images differ only by that constant factor.
+
 ```js
 import { load, persistenceImage } from '@topolab/tda';
 

@@ -91,7 +91,7 @@ Births and deaths are in the complex's own scale: squared radii for an alpha com
 
 `materialize()` shapes them into `VolumeOptimalCycle` objects: `dim`, `birth`, `death`, `cycleVertices`, `cycleSimplices`, `volumeSimplices`, `found`.
 
-Without `pair`, the results are every finite pair's (longer than `minPersistence`), sorted by birth then death; results with equal (birth, death) come in the order the merge tree created them. With `pair`, one result: the matching pair, or the pair echoed with `found[0] === 0` and empty lists. Only pairs of strictly positive lifetime get a volume: a merge whose (n − 1)-face and absorbed n-cell carry the same value is not in the diagram and emits no cycle. On an alpha complex such coincidences are common, because a non-Gabriel face takes its coface's value.
+Without `pair`, the results are every finite pair's (longer than `minPersistence`), sorted by birth then death; results with equal (birth, death) come in the order the merge tree created them. With `pair`, one result: the matching pair, or the pair echoed with `found[0] === 0` and empty lists. Only pairs of strictly positive death − birth get a volume: a merge whose (n − 1)-face and absorbed n-cell carry the same value is not in the diagram and emits no cycle. On an alpha complex such coincidences are common, because a non-Gabriel face takes its coface's value.
 
 ## Input and limits
 

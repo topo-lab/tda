@@ -16,8 +16,8 @@ Design notes under `docs/`, and the documents at the repository root.
 ## Generated
 
 `docs/api/` is the TypeDoc reference for the public surface (`src/index.ts`
-and `src/ladder.ts`). It is not committed; build it with `npm run docs` (CI
-builds it on every pull request and push to main, with warnings as errors). The
+and `src/ladder.ts`). It is not committed; build it with `npm run docs`
+(`scripts/ci-local.sh` builds it, with warnings as errors). The
 README's own API Reference section is generated from the JSDoc of
 `src/index.ts`, `src/ladder.ts` and `src/experimental.ts` by
 `npm run docs:api`.

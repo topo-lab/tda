@@ -63,9 +63,9 @@ missing POSTs fail, and HTTP request/wasm checks still apply.
 
 `--keep` keeps the temporary directory. Details: `test/browser/run.mjs`.
 
-CI (`.github/workflows/ci.yml`) runs these on Node 22 and 24. Run them
-locally before you push; a pull request is merged only with every CI job
-green.
+GitHub's CI (`.github/workflows/ci.yml`) is configured but switched off: the
+gate is `scripts/ci-local.sh`, below. Run it before you push; a pull request
+is merged only when it passes on the pull request's head.
 
 `scripts/ci-local.sh` runs every job that CI runs on a pull request, in a
 fresh clone of one commit (`scripts/ci-local.sh <commit>`, or

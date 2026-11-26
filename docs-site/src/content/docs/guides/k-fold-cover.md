@@ -64,7 +64,7 @@ Generically the mosaic is not simplicial for k ≥ 2 in 3D: generation-2 cells a
 | `exactSignFallbacks` | Orientation tests that needed exact arithmetic to decide their sign. |
 | `intervalAnomalies` | Must be 0; anything else means the rhomboid face poset came out incomplete, which cannot happen for input in general position. |
 | `usedExactFallback` | `true` when the level sweep could not be certified and the top rhomboids were found by the exact O(n^5) enumeration instead (a cloud on one sphere to within about 1e-10): the exact result, only slower. Above 128 points the call throws rather than run the exact path. |
-| `squaredRadiusBound` | The historical clipping threshold, 4 · (bounding-box diagonal)²; informational only. |
+| `squaredRadiusBound` | 4 · (bounding-box diagonal)², a scale of the input; informational only (no radius is clipped to it). |
 
 ## Cost
 

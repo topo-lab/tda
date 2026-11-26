@@ -51,6 +51,10 @@ To compare two point clouds, compare their diagrams one dimension at a time, `di
 
 `order: Infinity` is refused; the bottleneck distance is `diagramBottleneck`.
 
+### When the powers do not fit
+
+The distance of order q is the q-th root of a sum of q-th powers, computed in double precision. When that sum overflows, or underflows while the two diagrams differ, the result would be wrong, so no distance is returned: the call throws a `RangeError` that says so. Rescale both diagrams (the distance scales with them) or use a lower `order`. For example, `diagramWasserstein([0, 1e-300], [0, 2e-300], { order: 2 })` is refused, because the squares of distances near 1e-300 are below the smallest double, while the same diagrams scaled by 1e300, `[0, 1]` and `[0, 2]`, give 1.
+
 ## Essential points and invalid pairs
 
 Essential points are matched among their own kind by their finite coordinate (death `Infinity`; birth `-Infinity`; both). Differing counts of a kind give `Infinity`, as in GUDHI and Hera, with an empty matching. Pairs that are not persistence pairs (NaN, death below birth, a birth of +Infinity, a death of −Infinity) are refused with a `RangeError` by both functions.
@@ -61,7 +65,7 @@ The Wasserstein solver builds the dense `(n + 1) × (m + 1)` cost matrix of the 
 
 ## Checks
 
-The Wasserstein values are compared with the independent exact SciPy assignment value at 1e-12 relative on 24 diagram pairs, and with GUDHI 3.12 + POT's exact solver and a brute force over partial matchings. Hera's values (an auction with a relative error bound) remain a test oracle only; they were above the exact ones by up to 3.7e-4 relatively at Hera's default bound. See [Numerical contracts](/concepts/numerical-contracts/).
+The Wasserstein values are compared with the independent exact SciPy assignment value at 1e-12 relative on 24 diagram pairs, and with GUDHI 3.12 + POT's exact solver and a brute force over partial matchings. Hera (an auction with a relative error bound) was above the exact values by up to 3.7e-4 relatively at its default bound. See [Numerical contracts](/concepts/numerical-contracts/).
 
 In the [benchmarks](/benchmarks/) (one Apple M2 Ultra, Node 24.4.0, one thread, 2026-10-20), the bottleneck stage was 21.8× (n = 50) and 21.4× (n = 200) faster than GUDHI's CGAL bottleneck, and the Wasserstein-2 stage 2.77× and 2.74× faster than GUDHI's POT Wasserstein.
 

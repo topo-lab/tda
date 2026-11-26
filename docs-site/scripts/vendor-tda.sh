@@ -12,7 +12,7 @@
 #   tda.tgz                   the tarball; package.json depends on file:vendor/tda/tda.tgz
 #   LICENSE, THIRD_PARTY_LICENSES.md
 #                             copies from the tarball, for the app's licence page
-#   PROVENANCE.json           package, version, source, commit, tarball sha256,
+#   PROVENANCE.json           package, version, commit, tarball sha256,
 #                             dist/build_info.json, and the sha256 of every file in the tarball
 # then refreshes package-lock.json and node_modules with `npm install`.
 # Refuses anything other than @topolab/tda 0.3.x (the app calls the 0.3 API).
@@ -68,7 +68,7 @@ cp "$WORK/pkg.tgz" "$DEST.next/tda.tgz"
 cp "$PKG/LICENSE" "$PKG/THIRD_PARTY_LICENSES.md" "$DEST.next/"
 node - "$PKG" "$SOURCE" "$COMMIT" "$ACTUAL" "$DEST.next/PROVENANCE.json" <<'NODE'
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const [pkgDir, source, commit, tarballSha256, out] = process.argv.slice(2);
+const [pkgDir, , commit, tarballSha256, out] = process.argv.slice(2);
 const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
 if (pkg.name !== '@topolab/tda' || !/^0\.3\./.test(pkg.version)) {
   console.error(`${pkg.name}@${pkg.version} is not @topolab/tda 0.3.x; refusing to vendor it`);
@@ -82,8 +82,10 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) =
 });
 walk(pkgDir);
 const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
-const build = JSON.parse(fs.readFileSync(path.join(pkgDir, 'dist/build_info.json'), 'utf8'));
-const provenance = { package: pkg.name, version: pkg.version, source, commit, tarball: { file: 'tda.tgz', sha256: tarballSha256 }, vendoredAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), build, sha256: sorted };
+// The build record as the tarball has it, without its description of the
+// sources; the vendored copy names its commit, not where it was cloned from.
+const { sources: _sources, ...build } = JSON.parse(fs.readFileSync(path.join(pkgDir, 'dist/build_info.json'), 'utf8'));
+const provenance = { package: pkg.name, version: pkg.version, commit, tarball: { file: 'tda.tgz', sha256: tarballSha256 }, vendoredAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), build, sha256: sorted };
 fs.writeFileSync(out, JSON.stringify(provenance, null, 2) + '\n');
 NODE
 

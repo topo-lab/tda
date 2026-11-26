@@ -124,7 +124,7 @@ A vine that starts on the diagonal and leaves it later is kept: the filter looks
 
 ## Cost and checks
 
-Each transposition costs time linear in the number of simplices in the worst case. The number of transpositions of a frame is the number of pairs of simplices whose order changes, up to n(n − 1)/2 for n simplices, so a homotopy that reorders most of a large complex costs more than computing the diagram again at its end. What the vineyard gives that a recomputation does not is the identity of each class through time. Measurements: `benchmarks/vineyards/RESULTS.md` in the package's repository.
+Each transposition costs time linear in the number of simplices in the worst case. The number of transpositions of a frame is the number of pairs of simplices whose order changes, up to n(n − 1)/2 for n simplices, so a homotopy that reorders most of a large complex costs more than computing the diagram again at its end. What the vineyard gives that a recomputation does not is the identity of each class through time.
 
 In the Rust tests, after every transposition on random simplicial and cubical complexes the maintained pairing equals the from-scratch reducer's on the reordered complex, and the decomposition is checked (D = RU, U upper triangular, R reduced). The package tests compare the vines with `persistence` of the interpolated values at the frames and between them, on moving Rips complexes and on tied integer values.
 

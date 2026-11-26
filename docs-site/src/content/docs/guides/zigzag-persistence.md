@@ -24,6 +24,7 @@ The engine is the FastZigzag conversion of [Dey and Hou 2022](/references/#dey-a
 The operations must describe a zigzag of cell complexes, or the call is refused with a `RangeError` naming the operation:
 
 - every face of an inserted cell is in the complex at that moment and has one dimension less; a vertex has no face, an edge two;
+- the faces of a cell of dimension 2 or more form a cycle: over Z/2, every cell two dimensions down is a face of an even number of them (three edges of a triangle do, two edges of a path do not; two edges on the same two vertices do);
 - a cell is not inserted while it is in the complex, nor removed while it is not or while a coface of it is;
 - when the operations have values, the values are monotone (all non-decreasing or all non-increasing) and not NaN;
 - either every operation has a value or none has (`ops[i].value is missing: give every operation a value, or none`).

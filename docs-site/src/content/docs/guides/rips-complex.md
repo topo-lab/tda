@@ -24,7 +24,8 @@ const points = pointCloud(rows);
 // The diagram alone: H0 and H1 (maxDim defaults to 1); no complex is built.
 const D = ripsPersistence(points);
 console.log(D.pairs.map((p) => p.length / 2)); // [8, 1]
-// The loop is created with the sides, 2 sin(π/8), and destroyed with the chords 2 sin(3π/8).
+// The loop is created with the sides, of length 2 sin(π/8), and destroyed with the chords, 2 sin(3π/8);
+// the values are the edge lengths the engine computes from the coordinates.
 console.log(Array.from(D.pairs[1]));            // [0.7653668647301798, 1.8477590650225735]
 
 // The complex itself, up to triangles, and its persistence.
@@ -39,7 +40,9 @@ The classes a truncated complex reports in dimension `maxDim + 1` are not report
 
 ## Point clouds and distance matrices
 
-Both functions take a point cloud `{ coords: Float64Array, d }` or a distance matrix `{ distances: Float64Array }`, `n × n` row-major, of which only the strict lower triangle is read, as GUDHI reads it. `Infinity` is an absent edge; entries must be non-negative and not NaN.
+Both functions take a point cloud `{ coords: Float64Array, d }` or a distance matrix `{ distances: Float64Array }`, not both (an object with both is a `TypeError`). Of the `n × n` row-major matrix only the strict lower triangle is read, as GUDHI reads it. `Infinity` is an absent edge; no entry, read or not, may be negative or NaN. Distances between points are computed from squared coordinate differences in double precision, so a cloud whose bounding box has a squared diagonal beyond the largest double (coordinates about 1.3e154 apart) is refused with a `RangeError` that says to rescale it.
+
+`ripsPersistence` keys a simplex of dimension `maxDim + 1` by the rank of its longest edge and the 32-bit colex index of its other vertices, so C(n, `maxDim`) must be below 2^32 for n points: at most 2,954 points at `maxDim` 3, 568 at 4 and 52 at 9 (the [limits page](/concepts/limits-errors-memory/#fixed-limits) has every `maxDim`). A larger input is refused with a `RangeError` whose message starts with `input too large:` and names fewer points or a smaller `maxDim`.
 
 ```js
 import { load, pointCloud, ripsPersistence } from '@topolab/tda';
@@ -117,7 +120,7 @@ The eight edges are the octagon itself, in filtration order. Every simplex of a 
 
 How they are computed. The cocycle of a pair is the column its cohomology reduction holds. The cycle comes from a second reduction over the boundary columns of the death simplices alone, which suffices because the pairs are the same in homology and cohomology ([de Silva, Morozov and Vejdemo-Johansson 2011](/references/#de-silva-morozov-and-vejdemo-johansson-2011)); it continues past the pivot and cancels every earlier low it can, the idea of Ripser's `tight-representative-cycles` branch, so the cycle tends to move to early, short simplices. For H0 the cycle of a finite bar is the 0-cycle `[u] − [v]` on the two ends of the death edge; the cocycle is the indicator of the smaller component that edge merges, and of the whole component for an essential class.
 
-Representatives are computed on the uncollapsed filtration, which is slower on dense filtrations in dimension 2 and up. Working columns are bounded at 256 MiB: past that, cocycles are refused with an `Error` (`input too large: …`), and cycles in dimensions 1 and up are computed again on the collapsed filtration (still cycles of the Rips complex, of the same bars).
+Representatives are computed on the uncollapsed filtration, which is slower on dense filtrations in dimension 2 and up. Working columns are bounded at 256 MiB: past that, cocycles are refused with a `RangeError` (`input too large: …`), and cycles in dimensions 1 and up are computed again on the collapsed filtration (still cycles of the Rips complex, of the same bars).
 
 ### The typed arrays
 
