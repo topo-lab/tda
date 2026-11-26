@@ -3136,9 +3136,15 @@ uses the existing instance-recovery path. It reports `RangeError` with
 `code: 'TOO_LARGE'`, `details.capacityOverflow: true`, and the single-allocation
 ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
 `declaredMaxBytes` still identifies the module maximum. Amortized reserves also
-check the capacity Vec would request after doubling. Unknown traps with neither
-record remain internal errors. Existing native allocation calls and numerical
-fixtures are unchanged; native infallible OOM may still abort.
+check the capacity Vec would request after doubling. A buffer that grows past
+that ceiling where the package does not check its growth is refused by Rust's
+standard library before any allocation, without its size. A panic hook in the
+main and ladder modules records it, and it is reported the same way, with
+`details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the
+smallest size refused; the message says `at least 2.00 GiB requested`. Unknown
+traps with neither record remain internal errors. Existing native allocation
+calls and numerical fixtures are unchanged; native infallible OOM may still
+abort.
 
 The checked ceiling describes one buffer, not the whole live working set.
 Geometry and zigzag still omit whole-input fit estimates because their later
