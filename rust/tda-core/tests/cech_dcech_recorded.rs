@@ -793,7 +793,7 @@ fn full_cech_refusals() {
     );
     let mut rng = SignedXorshift(777_777_777);
     let dense: Vec<f64> = (0..12 * 3).map(|_| rng.next() * 0.01).collect();
-    assert!(msg(rust_cech(&dense, 3, 1.0, 4, 50)).contains("simplex budget exceeded (50)"));
+    assert!(msg(rust_cech(&dense, 3, 1.0, 4, 50)).contains("more than 50 simplices"));
 }
 
 // ---- 4. the Delaunay–Čech filtration ------------------------------------------------------

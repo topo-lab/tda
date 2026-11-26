@@ -189,9 +189,8 @@ fn the_budget_is_a_runtime_error() {
     };
     assert_eq!(
         simplices(&pts, 2, &o).unwrap_err(),
-        Error::Failed(
-            "ellipsoid_cech_complex: simplex budget exceeded (12); reduce \
-             max_filtration/max_simplex_dimension or raise max_simplices"
+        Error::TooLarge(
+            "ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
                 .into()
         )
     );

@@ -7213,10 +7213,10 @@ C 92 637 064a0d8fbfb16337
 # before C 93 46818 f1a3db4a4a9c9ad4
 # before C 93 46818 d5403a5138eae56e
 C 93 46818 d83122f95c070350
-C 94 ERR cech_complex: simplex budget exceeded (46817); reduce max_radius/max_simplex_dimension or raise max_simplices
-C 95 ERR cech_complex: simplex budget exceeded (3000000); reduce max_radius/max_simplex_dimension or raise max_simplices
-C 96 ERR cech_complex: simplex budget exceeded (100); reduce max_radius/max_simplex_dimension or raise max_simplices
-C 97 ERR cech_complex: simplex budget exceeded (130); reduce max_radius/max_simplex_dimension or raise max_simplices
+C 94 ERR cech_complex: more than 46817 simplices; use a smaller maxRadius or maxSimplexDim
+C 95 ERR cech_complex: more than 3000000 simplices; use a smaller maxRadius or maxSimplexDim
+C 96 ERR cech_complex: more than 100 simplices; use a smaller maxRadius or maxSimplexDim
+C 97 ERR cech_complex: more than 130 simplices; use a smaller maxRadius or maxSimplexDim
 C 98 ERR cech_complex: max_radius must be positive
 C 99 81 f31a243959cc50f4
 C 100 ERR cech_complex: max_simplex_dimension must be non-negative

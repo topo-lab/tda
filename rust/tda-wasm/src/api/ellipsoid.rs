@@ -136,4 +136,18 @@ mod tests {
         assert_eq!(p.simplices, Some(s));
         assert_eq!(geometry(&pts, 2, 3, 2.0).unwrap().len(), 5 * 8);
     }
+
+    #[test]
+    fn a_size_limit_is_a_range_error_with_its_prefix_and_a_failed_fit_an_error() {
+        let budget = failure(Error::TooLarge(
+            "ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+                .into(),
+        ));
+        assert!(budget.range);
+        assert_eq!(
+            budget.message,
+            "input too large: ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+        );
+        assert!(!failure(Error::Failed("ellipsoid_complex: too thin".into())).range);
+    }
 }

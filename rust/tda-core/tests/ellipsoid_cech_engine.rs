@@ -24,7 +24,7 @@ fn numbers(s: &str) -> Vec<f64> {
         .collect()
 }
 
-/// `(kind, message)` of a refusal: 1 for invalid input, 3 for a solver failure.
+/// `(kind, message)` of a refusal: 1 for invalid input, 2 for a size limit, 3 for a solver failure.
 fn refusal(e: &Error) -> (u32, String) {
     match e {
         Error::Invalid(m) => (1, m.clone()),
