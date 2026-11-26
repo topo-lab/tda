@@ -227,6 +227,20 @@ fn without_a_cutoff_the_nerve_is_counted_before_it_is_solved() {
     };
     assert_eq!(CechOptions::default().max_simplices, MAX_SIMPLICES);
     assert!(matches!(simplices(&pts, 2, &o), Err(Error::TooLarge(_))));
+    // So is a cutoff that one point reaches from every ellipsoid: the
+    // centroid lies in all 30 at a radius below 10.
+    let mut far = o.clone();
+    far.fit.max_filtration = 20.0;
+    assert!(matches!(simplices(&pts, 2, &far), Err(Error::TooLarge(_))));
+    // A cutoff below that radius is left to the nerve's own budget: 8 points
+    // to dimension 3 at a small cutoff keep fewer than every set.
+    let pts = cloud(7, 8, 2);
+    let mut near = opts(161);
+    near.fit.max_filtration = 0.5;
+    assert!(simplices(&pts, 2, &near).unwrap().values.len() < 162);
+    let mut wide = opts(161);
+    wide.fit.max_filtration = 1e3;
+    assert!(matches!(simplices(&pts, 2, &wide), Err(Error::TooLarge(_))));
 }
 
 #[test]

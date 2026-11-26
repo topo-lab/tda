@@ -17,7 +17,8 @@
  *  G4 cubicalVineyard and ripsVineyard: the decomposition's U outgrowing
  *     2 GiB (two constant 1500 x 1500 images; two 300-point clouds) is
  *     TOO_LARGE, reported as building the boundary matrix
- *  G5 ellipsoidCechComplex without maxRadius: a nerve over 2^25 simplices is
+ *  G5 ellipsoidCechComplex without maxRadius, or with one that a single
+ *     point reaches from every ellipsoid: a nerve over 2^25 simplices is
  *     refused before any is solved (it had no limit)
  * After each refusal the next call works without load().
  */
@@ -109,12 +110,16 @@ test('G4 ripsVineyard: U outgrowing 2 GiB is TOO_LARGE while building the bounda
   tda.unload();
 });
 
-test('G5 ellipsoidCechComplex without maxRadius: a nerve over 2^25 simplices is refused at once', { timeout: 60000 }, async () => {
+test('G5 ellipsoidCechComplex without maxRadius, or with one every family reaches: a nerve over 2^25 simplices is refused at once', { timeout: 60000 }, async () => {
   await tda.load();
   const message = 'input too large: ellipsoidCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
-  for (const [n, maxSimplexDim] of [[30, 15], [100, 6]]) {
-    assert.throws(() => tda.ellipsoidCechComplex(cloud(n), { neighbors: 5, axes: 2, maxSimplexDim }), sizeLimit(message));
-    assert.throws(() => tda.ellipsoidCechPersistence(cloud(n), { neighbors: 5, axes: 2, maxSimplexDim }),
+  // Without maxRadius, and with one that a single point reaches from every
+  // ellipsoid (the centroid, at a radius below 10 for points in the unit
+  // square): every set of points is a simplex.
+  for (const [n, maxSimplexDim, maxRadius] of [[30, 15, undefined], [100, 6, undefined], [30, 15, 10]]) {
+    const opts = { neighbors: 5, axes: 2, maxSimplexDim, maxRadius };
+    assert.throws(() => tda.ellipsoidCechComplex(cloud(n), opts), sizeLimit(message));
+    assert.throws(() => tda.ellipsoidCechPersistence(cloud(n), opts),
       sizeLimit(message.replace('ellipsoidCechComplex', 'ellipsoidCechPersistence')));
   }
   // Below the limit the complex is every set of at most maxSimplexDim + 1 points.

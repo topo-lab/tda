@@ -766,6 +766,39 @@ impl NerveRule for MirRule<'_> {
     }
 }
 
+/// Whether every family of `ellipsoids` shares a point at a value (twice
+/// the radius) not above `cutoff`: with no cutoff, and when the centroid of
+/// the centres lies in every ellipsoid at a radius whose double is below
+/// it. The MIR of any family is at most that radius, so every candidate of
+/// the nerve is kept. The margin covers the rounding of the Mahalanobis
+/// distances; an input inside it is left to the nerve's own budget.
+fn all_kept(ellipsoids: &[Ellipsoid], dim: usize, cutoff: f64) -> bool {
+    if cutoff == f64::INFINITY {
+        return true;
+    }
+    let mut x = [0.0; MAX_DIM];
+    for e in ellipsoids {
+        for a in 0..dim {
+            x[a] += e.center[a];
+        }
+    }
+    for a in x.iter_mut().take(dim) {
+        *a /= ellipsoids.len() as f64;
+    }
+    let mut r2 = 0.0f64;
+    for e in ellipsoids {
+        let mut t = [0.0; MAX_DIM];
+        for a in 0..dim {
+            t[a] = x[a] - e.center[a];
+        }
+        let q = quad_form(&e.inverse_shape, &t, dim);
+        if !(q <= r2) {
+            r2 = q;
+        }
+    }
+    2.0 * r2.sqrt() * (1.0 + 1e-6) <= cutoff
+}
+
 /// The ellipsoidal Čech complex of the fitted ellipsoids
 /// (`ellipsoid_cech_complex`), in the header's emission order.
 pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechSimplices, Error> {
@@ -811,12 +844,13 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
     if skeleton > opts.max_simplices {
         return Err(budget(opts.max_simplices));
     }
-    // Without a cutoff every candidate is kept (every family of ellipsoids
-    // shares a point at some radius): on a complete 1-skeleton the nerve is
-    // every set of at most `max_simplex_dimension + 1` points, counted here
-    // before any is solved.
+    // Every candidate is kept without a cutoff (every family of ellipsoids
+    // shares a point at some radius), and below a cutoff that one point
+    // reaches from every ellipsoid. Then on a complete 1-skeleton the nerve
+    // is every set of at most `max_simplex_dimension + 1` points, counted
+    // here before any is solved.
     let all_pairs = n as u64 * (n as u64).saturating_sub(1) / 2;
-    if opts.fit.max_filtration == f64::INFINITY && m as u64 == all_pairs {
+    if m as u64 == all_pairs && all_kept(&pairs.ellipsoids, dim, opts.fit.max_filtration) {
         let (mut sets, mut total) = (1u128, 0u128);
         for k in 1..=(opts.max_simplex_dimension as u128 + 1).min(n as u128) {
             // C(n, k) from C(n, k - 1), exactly.

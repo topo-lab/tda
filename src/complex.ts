@@ -794,7 +794,8 @@ const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLI
  *
  * Complexes above 2^25 simplices are refused while they are built (a
  * `RangeError` whose message starts with `input too large:`). Without
- * `maxRadius` the complex is every set of at most `maxSimplexDim + 1`
+ * `maxRadius`, or with one at which the centroid of the points lies in
+ * every ellipsoid, the complex is every set of at most `maxSimplexDim + 1`
  * points, and that count is checked before anything is solved.
  */
 export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {

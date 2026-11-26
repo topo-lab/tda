@@ -95,7 +95,7 @@ Birth times come from a solver with a **two-sided certificate**: any point bound
 
 Without `maxRadius` every family eventually shares a point, so the complex is the same set of simplices as the uncapped flag complex, and every triple costs a solve rather than a maximum of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
-The ellipsoidal Čech complex holds at most 2^25 (33,554,432) simplices; past that the call is refused with a `RangeError` whose message starts with `input too large:`, while the complex is built. Without `maxRadius` the complex is every set of at most `maxSimplexDim` + 1 points, so that count is checked before anything is solved: 30 points up to `maxSimplexDim` 15, or 100 up to 6, are refused at once.
+The ellipsoidal Čech complex holds at most 2^25 (33,554,432) simplices; past that the call is refused with a `RangeError` whose message starts with `input too large:`, while the complex is built. Without `maxRadius`, or with one so large that the centroid of the points lies in every ellipsoid at that radius, the complex is every set of at most `maxSimplexDim` + 1 points, so that count is checked before anything is solved: 30 points up to `maxSimplexDim` 15, or 100 up to 6, are refused at once.
 
 ## Fitting the ellipsoids
 
