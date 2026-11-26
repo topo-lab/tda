@@ -217,9 +217,60 @@ fn pairing(dec: &Decomposition) -> Vec<u32> {
     partner
 }
 
-/// The pairing of the current order by the from-scratch reducer: the
-/// complex rebuilt in that order from the decomposition's stored boundary,
-/// valued by position so that no pair has length zero.
+/// The pairing of the current order by the from-scratch reducer over `Z/coeff`:
+/// the complex rebuilt in that order from `orig`'s stored facets (keeping
+/// their alternating-sign order), valued by position so that no pair has
+/// length zero.
+fn oracle_pairing_with(dec: &Decomposition, orig: &Cells, coeff: i32) -> Vec<u32> {
+    let n = dec.num_cells() as usize;
+    let mut c = Cells {
+        dims: Vec::new(),
+        values: Vec::new(),
+        offsets: vec![0],
+        facets: Vec::new(),
+    };
+    for p in 0..n as u32 {
+        let cell = dec.cell_at(p);
+        c.dims.push(dec.dimension(cell) as u8);
+        c.values.push(f64::from(p));
+        let (a, b) = (
+            orig.offsets[cell as usize] as usize,
+            orig.offsets[cell as usize + 1] as usize,
+        );
+        let facets: Vec<u32> = orig.facets[a..b].iter().map(|&f| dec.position(f)).collect();
+        if dec.dimension(cell) == 1 && facets.is_empty() {
+            // A loop: the reducer wants its vertex twice. Not generated here.
+            unreachable!();
+        }
+        c.facets.extend_from_slice(&facets);
+        c.offsets.push(c.facets.len() as u32);
+    }
+    let view = c.view();
+    let h = persistence_diagram(&view, coeff).unwrap();
+    let co = persistence_diagram_cohomology(&view, coeff).unwrap();
+    let mut partner = vec![NONE; n];
+    let mut seen = 0usize;
+    for (dg, check) in [(&h, false), (&co, true)] {
+        for p in dg.pairs() {
+            let b = dec.cell_at(p.birth_cell);
+            let d = p.death_cell.map_or(NONE, |d| dec.cell_at(d));
+            if check {
+                assert_eq!(partner[b as usize], d, "homology and cohomology disagree");
+            } else {
+                partner[b as usize] = d;
+                if d != NONE {
+                    partner[d as usize] = b;
+                    seen += 1;
+                }
+                seen += 1;
+            }
+        }
+    }
+    assert_eq!(seen, n, "the reducer's pairs do not cover the cells");
+    partner
+}
+
+/// The pairing of the current order by the from-scratch reducer over Z/2.
 fn oracle_pairing(dec: &Decomposition) -> Vec<u32> {
     let n = dec.num_cells() as usize;
     let mut c = Cells {
@@ -281,16 +332,17 @@ fn xor(a: &mut Vec<u32>, b: &[u32]) {
     }
 }
 
-/// R reduced with the lowest entries where the roles say, U unit upper
+/// R reduced with the lowest entries where the roles say, U invertible upper
 /// triangular within a dimension (the row of a cell that creates a class
-/// the unit row), D = R U, the order a filtration order; and the
+/// the unit row), D = R U over Z/p, the order a filtration order; and the
 /// decomposition's own check of what it keeps beside the matrices.
 fn check_invariants(dec: &Decomposition, ctx: &str) {
     dec.validate().unwrap_or_else(|e| panic!("{ctx}: {e}"));
     let n = dec.num_cells();
+    let p = u64::from(dec.coeff());
     let mut lowest_of = BTreeMap::new();
-    // Column j of R U, as the rows c of U that have j.
-    let mut rows_with: Vec<Vec<u32>> = vec![Vec::new(); n as usize];
+    // Column j of R U, as the rows (c, U[c, j]) of U that have j.
+    let mut rows_with: Vec<Vec<(u32, u64)>> = vec![Vec::new(); n as usize];
     for c in 0..n {
         assert_eq!(
             dec.cell_at(dec.position(c)),
@@ -321,7 +373,8 @@ fn check_invariants(dec: &Decomposition, ctx: &str) {
         if !u.is_empty() {
             assert!(u.contains(&c), "{ctx}: U row {c} lacks its diagonal");
         }
-        for &x in u {
+        let uc = dec.u_coefs(c);
+        for (idx, &x) in u.iter().enumerate() {
             assert_eq!(
                 dec.dimension(x),
                 dec.dimension(c),
@@ -331,7 +384,9 @@ fn check_invariants(dec: &Decomposition, ctx: &str) {
                 dec.position(x) >= dec.position(c),
                 "{ctx}: U is not upper triangular at row {c} (column {x})"
             );
-            rows_with[x as usize].push(c);
+            let coef = uc.map_or(1u64, |v| u64::from(v[idx]));
+            assert!(coef > 0 && coef < p, "{ctx}: U[{c}, {x}] = {coef} mod {p}");
+            rows_with[x as usize].push((c, coef));
         }
         let low = r.iter().copied().max_by_key(|&x| dec.position(x));
         match (low, dec.role(c)) {
@@ -346,13 +401,38 @@ fn check_invariants(dec: &Decomposition, ctx: &str) {
             (low, role) => panic!("{ctx}: column {c} ends at {low:?} but its role is {role:?}"),
         }
     }
-    for j in 0..n {
-        let mut ru: Vec<u32> = Vec::new();
-        for &c in &rows_with[j as usize] {
-            xor(&mut ru, dec.r_column(c));
+    if p == 2 {
+        for j in 0..n {
+            let mut ru: Vec<u32> = Vec::new();
+            for &(c, _) in &rows_with[j as usize] {
+                xor(&mut ru, dec.r_column(c));
+            }
+            ru.sort_unstable();
+            assert_eq!(ru, dec.boundary(j), "{ctx}: D != R U at column {j}");
         }
-        ru.sort_unstable();
-        assert_eq!(ru, dec.boundary(j), "{ctx}: D != R U at column {j}");
+    } else {
+        for j in 0..n {
+            let mut acc: BTreeMap<u32, u64> = BTreeMap::new();
+            for &(c, u_cj) in &rows_with[j as usize] {
+                let rc = dec.r_coefs(c).unwrap();
+                for (&row, &r_rc) in dec.r_column(c).iter().zip(rc) {
+                    let e = acc.entry(row).or_insert(0);
+                    *e = (*e + u64::from(r_rc) * u_cj) % p;
+                }
+            }
+            let ru: Vec<(u32, u32)> = acc
+                .into_iter()
+                .filter(|&(_, v)| v != 0)
+                .map(|(k, v)| (k, v as u32))
+                .collect();
+            let want: Vec<(u32, u32)> = dec
+                .boundary(j)
+                .iter()
+                .copied()
+                .zip(dec.boundary_coefs(j).unwrap().iter().copied())
+                .collect();
+            assert_eq!(ru, want, "{ctx}: D != R U at column {j} mod {p}");
+        }
     }
 }
 
@@ -469,7 +549,7 @@ fn random_transpositions() {
         let faces = random_simplices(&mut rng, 9);
         let values = random_values(&mut rng, &faces, &mut |r| r.f64());
         let cells = ordered(&faces, &values);
-        let mut dec = Decomposition::new(&cells.view()).unwrap();
+        let mut dec = Decomposition::new(&cells.view(), 2).unwrap();
         check_invariants(&dec, &format!("case {case}, initial"));
         assert_eq!(pairing(&dec), oracle_pairing(&dec), "case {case}, initial");
         let n = cells.len() as u32;
@@ -513,7 +593,7 @@ fn random_cubical_transpositions() {
         let values: Vec<f64> = (0..total).map(|_| rng.below(6) as f64).collect();
         let grid = cubical_cells(&shape, &values).unwrap();
         let view = CubicalView::new(&shape, &grid).unwrap();
-        let mut dec = Decomposition::new(&view).unwrap();
+        let mut dec = Decomposition::new(&view, 2).unwrap();
         check_invariants(&dec, &format!("grid {case}, initial"));
         assert_eq!(pairing(&dec), oracle_pairing(&dec), "grid {case}, initial");
         let n = dec.num_cells();
@@ -571,7 +651,7 @@ fn triangle(order: &[&str]) -> Cells {
 /// the outcome with the pairing after, as names.
 fn hand(order: &[&str], a: &str, b: &str, case: &str) -> (Transposition, Vec<(String, String)>) {
     let cells = triangle(order);
-    let mut dec = Decomposition::new(&cells.view()).unwrap();
+    let mut dec = Decomposition::new(&cells.view(), 2).unwrap();
     let i = order.iter().position(|x| *x == a).unwrap() as u32;
     assert_eq!(order[i as usize + 1], b);
     let (found, switches) = paper_case(&dec, i);
@@ -664,20 +744,39 @@ fn hand_cases() {
 #[test]
 fn refused_transpositions() {
     let cells = triangle(&["0", "1", "01", "2", "02", "12", "012"]);
-    let mut dec = Decomposition::new(&cells.view()).unwrap();
-    let before = (dec.order(), pairing(&dec));
-    for (i, text) in [
-        (1, "the cell at position 1 (cell 1) is a facet of the cell after it (cell 2); they cannot be transposed"),
-        (5, "the cell at position 5 (cell 5) is a facet of the cell after it (cell 6); they cannot be transposed"),
-        (6, "no transposition at position 6 of 7 cells"),
-        (u32::MAX, "no transposition at position 4294967295 of 7 cells"),
-    ] {
-        assert_eq!(dec.transpose(i), Err(Error::InvalidInput(text.into())));
-        assert_eq!((dec.order(), pairing(&dec)), before);
+    for coeff in [2, 3] {
+        let mut dec = Decomposition::new(&cells.view(), coeff).unwrap();
+        let before = (dec.order(), pairing(&dec));
+        for (i, text) in [
+            (1, "the cell at position 1 (cell 1) is a facet of the cell after it (cell 2); they cannot be transposed"),
+            (5, "the cell at position 5 (cell 5) is a facet of the cell after it (cell 6); they cannot be transposed"),
+            (6, "no transposition at position 6 of 7 cells"),
+            (u32::MAX, "no transposition at position 4294967295 of 7 cells"),
+        ] {
+            assert_eq!(dec.transpose(i), Err(Error::InvalidInput(text.into())));
+            assert_eq!((dec.order(), pairing(&dec)), before);
+        }
+        check_invariants(&dec, "after refusals");
+        // A cell and a facet of ANOTHER cell of the next dimension is fine.
+        assert_eq!(dec.transpose(2), Ok(Transposition::Unchanged));
     }
-    check_invariants(&dec, "after refusals");
-    // A cell and a facet of ANOTHER cell of the next dimension is fine.
-    assert_eq!(dec.transpose(2), Ok(Transposition::Unchanged));
+    // Also check empty and single-cell complexes with i = 0 and i = u32::MAX.
+    for (n, dims, offsets) in [
+        (0usize, &[][..], &[0u32][..]),
+        (1usize, &[0u8][..], &[0u32, 0][..]),
+    ] {
+        let values = vec![0.0; n];
+        let view = FlatComplex::cellular(dims, &values, offsets, &[]).unwrap();
+        let mut dec = Decomposition::new(&view, 2).unwrap();
+        for i in [0u32, u32::MAX] {
+            assert_eq!(
+                dec.transpose(i),
+                Err(Error::InvalidInput(format!(
+                    "no transposition at position {i} of {n} cells"
+                )))
+            );
+        }
+    }
 }
 
 #[test]
@@ -685,7 +784,7 @@ fn bad_complexes_are_refused() {
     let bad = |dims: &[u8], offsets: &[u32], facets: &[u32]| {
         let values = vec![0.0; dims.len()];
         let view = FlatComplex::cellular(dims, &values, offsets, facets).unwrap();
-        match Decomposition::new(&view) {
+        match Decomposition::new(&view, 2) {
             Err(Error::InvalidInput(m)) => m,
             other => panic!("accepted: {other:?}"),
         }
@@ -784,7 +883,7 @@ fn homotopy_orders() {
         }
         let mut seen = 0u64;
         let mut last_time = 0.0;
-        let out = vineyard_with(&cells.view(), &slices(&later), 0.0, |dec, i, time, _| {
+        let out = vineyard_with(&cells.view(), &slices(&later), 0.0, 2, |dec, i, time, _| {
             seen += 1;
             assert!(time >= last_time, "case {case}: time went back");
             assert!(time <= later.len() as f64);
@@ -807,10 +906,16 @@ fn homotopy_orders() {
         for j in 1..=later.len() {
             let mut last: Vec<u32> = (0..n as u32).collect();
             let mut partner = None;
-            vineyard_with(&cells.view(), &slices(&later[..j]), 0.0, |dec, _, _, _| {
-                last = dec.order();
-                partner = Some((pairing(dec), oracle_pairing(dec)));
-            })
+            vineyard_with(
+                &cells.view(),
+                &slices(&later[..j]),
+                0.0,
+                2,
+                |dec, _, _, _| {
+                    last = dec.order();
+                    partner = Some((pairing(dec), oracle_pairing(dec)));
+                },
+            )
             .unwrap();
             assert_eq!(
                 last,
@@ -916,7 +1021,7 @@ fn vines_match_diagrams() {
         let count = rng.range(2, 4);
         let frames = random_frames(&mut rng, &faces, count, ties);
         let (v, o) = flat(&faces);
-        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0).unwrap();
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2).unwrap();
         // Every class is a vine.
         let creators = out.len();
         assert_eq!(out.offsets.len(), creators + 1);
@@ -956,7 +1061,7 @@ fn vines_are_continuous() {
         let count = rng.range(2, 5);
         let frames = random_frames(&mut rng, &faces, count, case % 2 == 0);
         let (v, o) = flat(&faces);
-        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0).unwrap();
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2).unwrap();
         let value = |cell: u32, time: f64| -> f64 {
             if cell == NONE {
                 return f64::INFINITY;
@@ -1030,7 +1135,7 @@ fn vine_order_and_filter() {
         let faces = random_simplices(&mut rng, 8);
         let frames = random_frames(&mut rng, &faces, 3, true);
         let (v, o) = flat(&faces);
-        let all = simplicial_vineyard(&v, &o, &slices(&frames), -1.0).unwrap();
+        let all = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2).unwrap();
         // The order: that of the reducer's diagram at time 0.
         let cells = ordered(&faces, &frames[0]);
         let (_, order, _) = in_order(&faces, &frames);
@@ -1056,7 +1161,7 @@ fn vine_order_and_filter() {
         }
         // The filter: a vine is kept when some knot is longer than the bound.
         for bound in [0.0, 0.5, 1.0, 2.5] {
-            let some = simplicial_vineyard(&v, &o, &slices(&frames), bound).unwrap();
+            let some = simplicial_vineyard(&v, &o, &slices(&frames), bound, 2).unwrap();
             let mut kept = 0;
             for vine in 0..all.len() {
                 let (a, b) = (all.offsets[vine] as usize, all.offsets[vine + 1] as usize);
@@ -1086,7 +1191,7 @@ fn simplicial_entry() {
     // component that dies changes its vertex; one vine each.
     let (v, o) = (vec![7, -3, -3, 7], vec![0, 1, 2, 4]);
     let frames: [&[f64]; 2] = [&[0.0, 1.0, 2.0], &[1.0, 0.0, 2.0]];
-    let out = simplicial_vineyard(&v, &o, &frames, 0.0).unwrap();
+    let out = simplicial_vineyard(&v, &o, &frames, 0.0, 2).unwrap();
     assert_eq!(out.transpositions, 1);
     assert_eq!(out.switches, 1);
     assert_eq!(out.dims, [0, 0]);
@@ -1104,7 +1209,7 @@ fn simplicial_entry() {
     assert_eq!(out.birth_cells[3..], [0, 1, 1]);
     assert_eq!(out.death_cells[3..], [NONE; 3]);
     // One frame: the diagram at time 0, one knot per vine.
-    let one = simplicial_vineyard(&v, &o, &frames[..1], 0.0).unwrap();
+    let one = simplicial_vineyard(&v, &o, &frames[..1], 0.0, 2).unwrap();
     assert_eq!(one.offsets, [0, 1, 2]);
     assert_eq!((one.transpositions, one.switches), (0, 0));
     assert_eq!(one.births, [1.0, 0.0]);
@@ -1113,7 +1218,7 @@ fn simplicial_entry() {
 #[test]
 fn simplicial_errors() {
     let (v, o) = (vec![0, 1, 0, 1], vec![0, 1, 2, 4]);
-    let run = |frames: &[&[f64]]| match simplicial_vineyard(&v, &o, frames, 0.0) {
+    let run = |frames: &[&[f64]]| match simplicial_vineyard(&v, &o, frames, 0.0, 2) {
         Err(Error::InvalidInput(m)) => m,
         other => panic!("accepted: {other:?}"),
     };
@@ -1139,7 +1244,7 @@ fn simplicial_errors() {
         "frame 0 is not monotone: simplex 2 [0, 1] has the value 1, below the value 3 of its face [0] (simplex 0); a face must enter no later than its cofaces"
     );
     // What Complex::from_flat refuses, with its text.
-    let open = simplicial_vineyard(&[0, 0, 1], &[0, 1, 3], &[&[0.0, 1.0]], 0.0);
+    let open = simplicial_vineyard(&[0, 0, 1], &[0, 1, 3], &[&[0.0, 1.0]], 0.0, 2);
     match open {
         Err(Error::InvalidInput(m)) => assert!(m.starts_with("the complex is not closed"), "{m}"),
         other => panic!("accepted: {other:?}"),
@@ -1152,7 +1257,7 @@ fn core_errors() {
     let run = |values: &[f64], frames: &[&[f64]]| {
         let view =
             FlatComplex::cellular(&cells.dims, values, &cells.offsets, &cells.facets).unwrap();
-        match vineyard(&view, frames, 0.0) {
+        match vineyard(&view, frames, 0.0, 2) {
             Err(Error::InvalidInput(m)) => m,
             other => panic!("accepted: {other:?}"),
         }
@@ -1177,10 +1282,10 @@ fn core_errors() {
 
 #[test]
 fn small_inputs() {
-    let empty = simplicial_vineyard(&[], &[0], &[&[], &[]], 0.0).unwrap();
+    let empty = simplicial_vineyard(&[], &[0], &[&[], &[]], 0.0, 2).unwrap();
     assert_eq!(empty.len(), 0);
     assert_eq!(empty.offsets, [0]);
-    let one = simplicial_vineyard(&[5], &[0, 1], &[&[1.0], &[-2.0], &[4.0]], 0.0).unwrap();
+    let one = simplicial_vineyard(&[5], &[0, 1], &[&[1.0], &[-2.0], &[4.0]], 0.0, 2).unwrap();
     assert_eq!(one.dims, [0]);
     assert_eq!(one.times, [0.0, 1.0, 2.0]);
     assert_eq!(one.births, [1.0, -2.0, 4.0]);
@@ -1190,7 +1295,7 @@ fn small_inputs() {
     let (v, o) = (vec![0, 1, 0, 1], vec![0, 1, 2, 4]);
     let big = f64::MAX;
     let frames: [&[f64]; 2] = [&[-big, big, big], &[big, -big, big]];
-    let out = simplicial_vineyard(&v, &o, &frames, 0.0).unwrap();
+    let out = simplicial_vineyard(&v, &o, &frames, 0.0, 2).unwrap();
     assert_eq!((out.transpositions, out.switches), (1, 1));
     assert_eq!(out.times, [0.0, 0.5, 1.0, 0.0, 0.5, 1.0]);
     assert_eq!(out.births, [big, 0.0, big, -big, 0.0, -big]);
@@ -1261,7 +1366,7 @@ fn cubical_entry() {
                     .collect()
             })
             .collect();
-        let out = cubical_vineyard(&shape, &slices(&frames), -1.0).unwrap();
+        let out = cubical_vineyard(&shape, &slices(&frames), -1.0, 2).unwrap();
         // The complex of frame 0, and every frame's cell values in its order.
         let grid0 = cubical_cells(&shape, &frames[0]).unwrap();
         let cells = Cells::of(&CubicalView::new(&shape, &grid0).unwrap());
@@ -1402,7 +1507,7 @@ fn rips_entry() {
                     .collect(),
             );
         }
-        let out = rips_vineyard(&slices(&clouds), dim, threshold, max_dim, -1.0).unwrap();
+        let out = rips_vineyard(&slices(&clouds), dim, threshold, max_dim, -1.0, 2).unwrap();
         let faces = faces_of(&out.vertices, &out.offsets);
         // The complex: every simplex of up to max_dim + 1 dimensions whose
         // edges are each within the threshold in some cloud (the cliques of
@@ -1519,20 +1624,21 @@ fn cubical_and_rips_errors() {
         Err(Error::InvalidInput(m)) => assert!(m.contains(needle), "{m}"),
         other => panic!("expected a refusal with {needle:?}, got {other:?}"),
     };
-    refused(cubical_vineyard(&[2], &[], 0.0), "at least one frame");
+    refused(cubical_vineyard(&[2], &[], 0.0, 2), "at least one frame");
     refused(
-        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0]], 0.0),
+        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0]], 0.0, 2),
         "frame 1 has 1 values",
     );
     refused(
-        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0, f64::INFINITY]], 0.0),
+        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0, f64::INFINITY]], 0.0, 2),
         "frame 1: the value of pixel 1",
     );
     refused(
-        cubical_vineyard(&[3], &[&[0.0, 1.0]], 0.0),
+        cubical_vineyard(&[3], &[&[0.0, 1.0]], 0.0, 2),
         "2 values for a grid of 3",
     );
-    let rips = |c: &[&[f64]], dim: usize, t: f64| rips_vineyard(c, dim, t, 1, 0.0).map(|r| r.vines);
+    let rips =
+        |c: &[&[f64]], dim: usize, t: f64| rips_vineyard(c, dim, t, 1, 0.0, 2).map(|r| r.vines);
     refused(rips(&[], 2, 1.0), "at least one point cloud");
     refused(rips(&[&[0.0, 0.0]], 0, 1.0), "dimension must be positive");
     refused(rips(&[&[0.0, 0.0]], 2, -1.0), "threshold");
@@ -1547,7 +1653,7 @@ fn cubical_and_rips_errors() {
         "cloud 1: coordinate 1",
     );
     refused(
-        rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, usize::MAX, 0.0).map(|r| r.vines),
+        rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, usize::MAX, 0.0, 2).map(|r| r.vines),
         "max_dim",
     );
     // Too large: refused before anything is built.
@@ -1555,13 +1661,13 @@ fn cubical_and_rips_errors() {
         Err(Error::TooLarge(_)) => {}
         other => panic!("expected TooLarge, got {other:?}"),
     };
-    too_large(cubical_vineyard(&[1 << 30], &[&[0.0, 1.0]], 0.0));
-    too_large(cubical_vineyard(&[usize::MAX], &[&[0.0]], 0.0));
+    too_large(cubical_vineyard(&[1 << 30], &[&[0.0, 1.0]], 0.0, 2));
+    too_large(cubical_vineyard(&[usize::MAX], &[&[0.0]], 0.0, 2));
     // 65537 points: n (n - 1) passes 2^32.
     let line: Vec<f64> = (0..65537).map(f64::from).collect();
     too_large(rips(&[&line], 1, f64::INFINITY));
     // One point, one frame: one essential H0 vine with one knot.
-    let one = rips_vineyard(&[&[0.5, 0.5]], 2, f64::INFINITY, 1, 0.0).unwrap();
+    let one = rips_vineyard(&[&[0.5, 0.5]], 2, f64::INFINITY, 1, 0.0, 2).unwrap();
     assert_eq!(one.vines.dims, vec![0]);
     assert_eq!(one.vines.offsets, vec![0, 1]);
     assert_eq!(one.values, vec![0.0]);
@@ -1586,7 +1692,7 @@ fn rips_entry_grid() {
                     .collect(),
             );
         }
-        let out = rips_vineyard(&slices(&clouds), dim, threshold, 1, -1.0).unwrap();
+        let out = rips_vineyard(&slices(&clouds), dim, threshold, 1, -1.0, 2).unwrap();
         let faces = faces_of(&out.vertices, &out.offsets);
         // The edges: every pair within the threshold in some cloud.
         let mut want_edges: Vec<Vec<i32>> = Vec::new();
@@ -1612,5 +1718,740 @@ fn rips_entry_grid() {
             let got_short = points(vines.iter().copied().filter(|p| p.2 < threshold).collect());
             assert_eq!(got_short, short, "case {case}, frame {m}");
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Prime fields Z/p (Phase 1)
+// ---------------------------------------------------------------------------
+
+/// Makes the transposition at `i` over `Z/coeff` and checks invariants,
+/// the from-scratch reducer oracle (preserving facet signs from `orig`),
+/// and the paper's case classifier.
+fn step_zp(
+    dec: &mut Decomposition,
+    orig: &Cells,
+    coeff: i32,
+    i: u32,
+    counts: &mut BTreeMap<&'static str, u32>,
+    ctx: &str,
+) {
+    let (case, switches) = paper_case(dec, i);
+    let before = pairing(dec);
+    let outcome = dec.transpose(i).unwrap_or_else(|e| panic!("{ctx}: {e}"));
+    *counts.entry(case).or_default() += 1;
+    check_invariants(dec, &format!("{ctx}, Z/{coeff}, case {case}"));
+    let after = pairing(dec);
+    assert_eq!(
+        after,
+        oracle_pairing_with(dec, orig, coeff),
+        "{ctx}, Z/{coeff}, case {case}: not the reducer's pairing"
+    );
+    assert_eq!(
+        outcome == Transposition::Switched,
+        switches,
+        "{ctx}, Z/{coeff}: case {case} reported {outcome:?}"
+    );
+    assert_eq!(
+        before != after,
+        switches,
+        "{ctx}, Z/{coeff}: case {case}, pairing change"
+    );
+    if switches {
+        let (b, a) = (dec.cell_at(i), dec.cell_at(i + 1));
+        let mut expect = before.clone();
+        expect.swap(a as usize, b as usize);
+        for x in [before[a as usize], before[b as usize]] {
+            if x != NONE {
+                expect[x as usize] = if expect[x as usize] == a { b } else { a };
+            }
+        }
+        assert_eq!(
+            after, expect,
+            "{ctx}, Z/{coeff}: case {case} is not an exchange of roles"
+        );
+    }
+}
+
+fn diagram_points_zp(faces: &[Vec<i32>], values: &[f64], coeff: i32) -> Vec<(u32, f64, f64)> {
+    let (v, o) = flat(faces);
+    let mut complex = Complex::from_flat(&v, &o, values).unwrap();
+    let view = FlatComplex::from_complex(&mut complex).unwrap();
+    let dg = persistence_diagram_auto(&view, coeff).unwrap();
+    points(
+        dg.pairs()
+            .iter()
+            .map(|p| (p.dimension, p.birth, p.death))
+            .collect(),
+    )
+}
+
+#[test]
+fn zp_random_transpositions() {
+    for coeff in [3, 5, 2_147_483_647] {
+        let mut rng = Rng(0x71e5_0000_0000 ^ (coeff as u64));
+        let mut counts = BTreeMap::new();
+        for case in 0..120 {
+            let faces = random_simplices(&mut rng, 9);
+            let values = random_values(&mut rng, &faces, &mut |r| r.f64());
+            let cells = ordered(&faces, &values);
+            let mut dec = Decomposition::new(&cells.view(), coeff).unwrap();
+            assert_eq!(dec.coeff(), coeff as u32);
+            check_invariants(&dec, &format!("Z/{coeff} case {case}, initial"));
+            assert_eq!(
+                pairing(&dec),
+                oracle_pairing_with(&dec, &cells, coeff),
+                "Z/{coeff} case {case}, initial"
+            );
+            let n = cells.len() as u32;
+            if n < 2 {
+                continue;
+            }
+            let mut made = 0;
+            for _ in 0..1500 {
+                let i = rng.below(u64::from(n - 1)) as u32;
+                if !valid(&dec, i) {
+                    continue;
+                }
+                step_zp(
+                    &mut dec,
+                    &cells,
+                    coeff,
+                    i,
+                    &mut counts,
+                    &format!("case {case}, step {made}"),
+                );
+                made += 1;
+                if made == 180 {
+                    break;
+                }
+            }
+        }
+        for case in CASES {
+            assert!(
+                counts.get(case).copied().unwrap_or(0) >= 10,
+                "Z/{coeff}: case {case} occurred {:?} times: {counts:?}",
+                counts.get(case)
+            );
+        }
+    }
+}
+
+#[test]
+fn zp_random_cubical_transpositions() {
+    for coeff in [3, 5, 2_147_483_647] {
+        let mut rng = Rng(0x0c0b_0000_0000 ^ (coeff as u64));
+        let mut counts = BTreeMap::new();
+        for case in 0..25 {
+            let shape: Vec<usize> = (0..rng.range(1, 3)).map(|_| rng.range(1, 3)).collect();
+            let total: usize = shape.iter().product();
+            let values: Vec<f64> = (0..total).map(|_| rng.below(6) as f64).collect();
+            let grid = cubical_cells(&shape, &values).unwrap();
+            let view = CubicalView::new(&shape, &grid).unwrap();
+            let cells = Cells::of(&view);
+            let mut dec = Decomposition::new(&view, coeff).unwrap();
+            check_invariants(&dec, &format!("Z/{coeff} grid {case}, initial"));
+            assert_eq!(
+                pairing(&dec),
+                oracle_pairing_with(&dec, &cells, coeff),
+                "Z/{coeff} grid {case}, initial"
+            );
+            let n = dec.num_cells();
+            let mut made = 0;
+            for _ in 0..1200 {
+                let i = rng.below(u64::from(n - 1)) as u32;
+                if !valid(&dec, i) {
+                    continue;
+                }
+                step_zp(
+                    &mut dec,
+                    &cells,
+                    coeff,
+                    i,
+                    &mut counts,
+                    &format!("grid {case}, step {made}"),
+                );
+                made += 1;
+                if made == 140 {
+                    break;
+                }
+            }
+        }
+        assert!(
+            counts.len() >= 8,
+            "Z/{coeff}: few cases on grids: {counts:?}"
+        );
+    }
+}
+
+#[test]
+fn zp_moving_rips_transpositions() {
+    use tda_core::vineyard::rips_vineyard;
+    for coeff in [3, 5, 2_147_483_647] {
+        let mut rng = Rng(0x0219_0000_0000 ^ (coeff as u64));
+        for case in 0..8 {
+            let dim = 2 + (case % 2);
+            let n = 6 + (case % 4);
+            let max_dim = 1 + (case % 2);
+            let mut clouds: Vec<Vec<f64>> = vec![(0..n * dim).map(|_| rng.f64()).collect()];
+            for _ in 0..2 {
+                let last = clouds.last().unwrap().clone();
+                clouds.push(
+                    last.iter()
+                        .map(|x| x + 0.25 * (2.0 * rng.f64() - 1.0))
+                        .collect(),
+                );
+            }
+            let out =
+                rips_vineyard(&slices(&clouds), dim, f64::INFINITY, max_dim, -1.0, coeff).unwrap();
+            let faces = faces_of(&out.vertices, &out.offsets);
+            // Build per-frame Rips values on the shared complex and verify every transposition.
+            let rips_vals = |c: &[f64]| -> Vec<f64> {
+                faces
+                    .iter()
+                    .map(|row| {
+                        let mut w = 0.0f64;
+                        for (i, &a) in row.iter().enumerate() {
+                            for &b in &row[i + 1..] {
+                                let (p, q) =
+                                    (&c[a as usize * dim..][..dim], &c[b as usize * dim..][..dim]);
+                                let s: f64 = p.iter().zip(q).map(|(x, y)| (x - y) * (x - y)).sum();
+                                w = w.max(s.sqrt());
+                            }
+                        }
+                        w
+                    })
+                    .collect()
+            };
+            let frames: Vec<Vec<f64>> = clouds.iter().map(|c| rips_vals(c)).collect();
+            let (cells, _, later) = in_order(&faces, &frames);
+            let mut step_idx = 0u64;
+            vineyard_with(
+                &cells.view(),
+                &slices(&later),
+                0.0,
+                coeff,
+                |dec, _, _, _| {
+                    step_idx += 1;
+                    let ctx = format!("Z/{coeff} rips case {case}, swap {step_idx}");
+                    check_invariants(dec, &ctx);
+                    assert_eq!(
+                        pairing(dec),
+                        oracle_pairing_with(dec, &cells, coeff),
+                        "{ctx}"
+                    );
+                },
+            )
+            .unwrap();
+            // Compare rips_vineyard against per-frame and interpolated diagrams.
+            for (m, f) in frames.iter().enumerate() {
+                let want: Vec<_> = diagram_points_zp(&faces, f, coeff)
+                    .into_iter()
+                    .filter(|p| p.0 as usize <= max_dim)
+                    .collect();
+                let got = points(vine_points(&out.vines, m as f64));
+                assert_eq!(got, want, "Z/{coeff} rips case {case}, frame {m}");
+            }
+            for s in [0.3, 0.7] {
+                let mid: Vec<f64> = frames[0]
+                    .iter()
+                    .zip(&frames[1])
+                    .map(|(a, b)| (1.0 - s) * a + s * b)
+                    .collect();
+                let want: Vec<_> = diagram_points_zp(&faces, &mid, coeff)
+                    .into_iter()
+                    .filter(|p| p.0 as usize <= max_dim)
+                    .collect();
+                let got = points(vine_points(&out.vines, s));
+                close(
+                    &got,
+                    &want,
+                    1e-9,
+                    &format!("Z/{coeff} rips case {case}, t={s}"),
+                );
+            }
+        }
+    }
+}
+
+/// The minimal 6-vertex triangulation of RP^2 (6 vertices, 15 edges, 10 triangles).
+fn rp2_faces() -> Vec<Vec<i32>> {
+    let triangles = [
+        [0, 1, 2],
+        [0, 1, 3],
+        [0, 2, 4],
+        [0, 3, 5],
+        [0, 4, 5],
+        [1, 2, 5],
+        [1, 3, 4],
+        [1, 4, 5],
+        [2, 3, 4],
+        [2, 3, 5],
+    ];
+    let mut faces: Vec<Vec<i32>> = Vec::new();
+    for t in triangles {
+        for mask in 1u32..8 {
+            faces.push(
+                (0..3)
+                    .filter(|&i| mask & (1 << i) != 0)
+                    .map(|i| t[i])
+                    .collect(),
+            );
+        }
+    }
+    faces.sort();
+    faces.dedup();
+    assert_eq!(faces.len(), 31);
+    faces
+}
+
+/// Draws a monotone filtration on a 2-complex where vertices, edges and
+/// triangles freely interleave in value (while every face <= its cofaces).
+fn interleaved_frame(rng: &mut Rng, faces: &[Vec<i32>]) -> Vec<f64> {
+    let mut by_face = BTreeMap::new();
+    for (i, f) in faces.iter().enumerate() {
+        by_face.insert(&f[..], i);
+    }
+    let mut vals = vec![0.0; faces.len()];
+    for dim in 1..=3 {
+        for (i, f) in faces.iter().enumerate() {
+            if f.len() != dim {
+                continue;
+            }
+            if dim == 1 {
+                vals[i] = 10.0 * rng.f64();
+            } else {
+                let mut base = f64::NEG_INFINITY;
+                for drop_i in 0..dim {
+                    let facet: Vec<i32> = f
+                        .iter()
+                        .enumerate()
+                        .filter(|&(j, _)| j != drop_i)
+                        .map(|(_, &x)| x)
+                        .collect();
+                    base = base.max(vals[by_face[&facet[..]]]);
+                }
+                vals[i] = base + 0.05 + 0.45 * rng.f64();
+            }
+        }
+    }
+    vals
+}
+
+/// Triangulated Moore space M(Z/3, 1), the mod-3 "pseudo-projective plane":
+/// a disk whose 9-edge boundary wraps three times around a 3-cycle {0, 1, 2},
+/// subdivided with an inner 9-cycle {3..=11} and center vertex 12 (13 vertices,
+/// 39 edges, 27 triangles, 79 simplices total).
+///
+/// Over Z/3: H0 = Z/3, H1 = Z/3, H2 = Z/3.
+/// Over Z/p (p != 3): H0 = Z/p, H1 = 0, H2 = 0.
+fn moore_z3_faces() -> Vec<Vec<i32>> {
+    let center = 12i32;
+    let mut triangles = Vec::with_capacity(27);
+    for k in 0..9i32 {
+        let ak = 3 + k;
+        let ak1 = 3 + (k + 1) % 9;
+        let bk = k % 3;
+        let bk1 = (k + 1) % 3;
+        for mut t in [[center, ak, ak1], [ak, bk, bk1], [ak, ak1, bk1]] {
+            t.sort_unstable();
+            triangles.push(t);
+        }
+    }
+    let mut faces: Vec<Vec<i32>> = Vec::new();
+    for t in triangles {
+        for mask in 1u32..8 {
+            faces.push(
+                (0..3)
+                    .filter(|&i| mask & (1 << i) != 0)
+                    .map(|i| t[i])
+                    .collect(),
+            );
+        }
+    }
+    faces.sort();
+    faces.dedup();
+    assert_eq!(faces.len(), 79);
+    faces
+}
+
+#[test]
+fn zp_rp2_torsion_homotopy() {
+    let faces = rp2_faces();
+    let (v, o) = flat(&faces);
+    let mut rng = Rng(0x0029_2702_510a);
+    // Three monotone frames on RP^2 where vertices, edges and triangles all
+    // interleave and cross one another during the homotopy.
+    let frames = vec![
+        interleaved_frame(&mut rng, &faces),
+        interleaved_frame(&mut rng, &faces),
+        interleaved_frame(&mut rng, &faces),
+    ];
+    let v2 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2).unwrap();
+    let v3 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 3).unwrap();
+    let v5 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 5).unwrap();
+    let v_big = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2_147_483_647).unwrap();
+
+    // Essential classes of RP^2: Z/2 has H0, H1, H2; odd primes have H0 only.
+    let essential_dims = |vy: &Vineyard| -> Vec<u32> {
+        let mut d: Vec<u32> = (0..vy.len())
+            .filter(|&i| vy.deaths[vy.offsets[i] as usize] == f64::INFINITY)
+            .map(|i| vy.dims[i])
+            .collect();
+        d.sort_unstable();
+        d
+    };
+    assert_eq!(essential_dims(&v2), vec![0, 1, 2]);
+    assert_eq!(essential_dims(&v3), vec![0]);
+    assert_eq!(essential_dims(&v5), vec![0]);
+    assert_eq!(essential_dims(&v_big), vec![0]);
+    assert_ne!(v2, v3, "RP^2 vineyards must differ between Z/2 and Z/3");
+
+    // Check every transposition of the homotopy over every prime, verify all
+    // dimension pairs cross, verify Case 3.1 with a triangle occurs over Z/2,
+    // and verify non-unit coefficients (outside {1, p - 1}) occur for p >= 5.
+    let (cells, _, later) = in_order(&faces, &frames);
+    for (coeff, vy) in [(2, &v2), (3, &v3), (5, &v5), (2_147_483_647, &v_big)] {
+        let mut saw_non_unit = false;
+        let mut swaps = 0u64;
+        let mut dim_pairs: BTreeMap<(u32, u32), u64> = BTreeMap::new();
+        let mut tri_case3_1 = 0u64;
+        vineyard_with(
+            &cells.view(),
+            &slices(&later),
+            0.0,
+            coeff,
+            |dec, i, _, outcome| {
+                swaps += 1;
+                let (c0, c1) = (dec.cell_at(i), dec.cell_at(i + 1));
+                let (d0, d1) = (dec.dimension(c0), dec.dimension(c1));
+                *dim_pairs.entry((d0.min(d1), d0.max(d1))).or_insert(0) += 1;
+                if d0 == 2
+                    && d1 == 2
+                    && outcome == Transposition::Switched
+                    && matches!(dec.role(c0), Role::Destroyer { .. })
+                    && matches!(dec.role(c1), Role::Creator { .. })
+                {
+                    tri_case3_1 += 1;
+                }
+                let ctx = format!("RP2 Z/{coeff} swap {swaps}");
+                check_invariants(dec, &ctx);
+                assert_eq!(
+                    pairing(dec),
+                    oracle_pairing_with(dec, &cells, coeff),
+                    "{ctx}"
+                );
+                if coeff >= 5 {
+                    let p = coeff as u32;
+                    for c in 0..dec.num_cells() {
+                        if let Some(rc) = dec.r_coefs(c) {
+                            if rc.iter().any(|&x| x != 1 && x != p - 1) {
+                                saw_non_unit = true;
+                            }
+                        }
+                        if let Some(uc) = dec.u_coefs(c) {
+                            if uc.iter().any(|&x| x != 1 && x != p - 1) {
+                                saw_non_unit = true;
+                            }
+                        }
+                    }
+                }
+            },
+        )
+        .unwrap();
+        assert!(swaps > 20, "RP2 homotopy made too few swaps ({swaps})");
+        for pair in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)] {
+            assert!(
+                dim_pairs.get(&pair).copied().unwrap_or(0) > 0,
+                "RP2 Z/{coeff}: no transposition of dimension pair {pair:?} (counts: {dim_pairs:?})"
+            );
+        }
+        if coeff == 2 {
+            assert!(
+                tri_case3_1 > 0,
+                "RP2 Z/2: expected at least one Case 3.1 transposition with a triangle"
+            );
+        }
+        if coeff >= 5 {
+            assert!(
+                saw_non_unit,
+                "RP2 over Z/{coeff} never produced a non-{{1, p-1}} coefficient"
+            );
+        }
+        // Match persistence_diagram_auto at every frame and at interior times.
+        for (m, f) in frames.iter().enumerate() {
+            let got = points(vine_points(vy, m as f64));
+            let want = diagram_points_zp(&faces, f, coeff);
+            assert_eq!(got, want, "RP2 Z/{coeff} frame {m}");
+        }
+        for time in [0.25f64, 0.5, 0.75, 1.3, 1.7] {
+            let m = time.floor() as usize;
+            let s = time - m as f64;
+            let mid: Vec<f64> = frames[m]
+                .iter()
+                .zip(&frames[m + 1])
+                .map(|(a, b)| (1.0 - s) * a + s * b)
+                .collect();
+            let got = points(vine_points(vy, time));
+            let want = diagram_points_zp(&faces, &mid, coeff);
+            close(&got, &want, 1e-9, &format!("RP2 Z/{coeff} t={time}"));
+        }
+        // Confirm Z/2 and Z/3 diagrams actually differ at every frame and interior time.
+        if coeff == 3 {
+            for time in [0.0, 0.5, 1.0, 1.5, 2.0] {
+                assert_ne!(
+                    points(vine_points(&v2, time)),
+                    points(vine_points(&v3, time)),
+                    "RP2 diagrams should differ at t={time}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn zp_moore_z3_torsion_homotopy() {
+    let faces = moore_z3_faces();
+    // First verify the triangulation's homology over Z/2, Z/3 and Z/5:
+    // M(Z/3, 1) has H0, H1, H2 over Z/3 and only H0 over Z/2 and Z/5.
+    let constant = vec![0.0; faces.len()];
+    let ess_of_diagram = |coeff: i32| -> Vec<u32> {
+        let mut d: Vec<u32> = diagram_points_zp(&faces, &constant, coeff)
+            .into_iter()
+            .filter(|&(_, _, death)| death == f64::INFINITY)
+            .map(|(dim, _, _)| dim)
+            .collect();
+        d.sort_unstable();
+        d
+    };
+    assert_eq!(ess_of_diagram(2), vec![0], "M(Z/3, 1) over Z/2");
+    assert_eq!(ess_of_diagram(3), vec![0, 1, 2], "M(Z/3, 1) over Z/3");
+    assert_eq!(ess_of_diagram(5), vec![0], "M(Z/3, 1) over Z/5");
+
+    let (v, o) = flat(&faces);
+    let mut rng = Rng(0x0003_7025_100a);
+    let frames = vec![
+        interleaved_frame(&mut rng, &faces),
+        interleaved_frame(&mut rng, &faces),
+        interleaved_frame(&mut rng, &faces),
+    ];
+    let v2 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2).unwrap();
+    let v3 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 3).unwrap();
+    let v5 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 5).unwrap();
+    let v_big = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2_147_483_647).unwrap();
+
+    let essential_dims = |vy: &Vineyard| -> Vec<u32> {
+        let mut d: Vec<u32> = (0..vy.len())
+            .filter(|&i| vy.deaths[vy.offsets[i] as usize] == f64::INFINITY)
+            .map(|i| vy.dims[i])
+            .collect();
+        d.sort_unstable();
+        d
+    };
+    assert_eq!(essential_dims(&v2), vec![0]);
+    assert_eq!(essential_dims(&v3), vec![0, 1, 2]);
+    assert_eq!(essential_dims(&v5), vec![0]);
+    assert_eq!(essential_dims(&v_big), vec![0]);
+    assert_ne!(
+        v3, v2,
+        "M(Z/3, 1) vineyards must differ between Z/3 and Z/2"
+    );
+    assert_ne!(
+        v3, v5,
+        "M(Z/3, 1) vineyards must differ between Z/3 and Z/5"
+    );
+
+    let (cells, _, later) = in_order(&faces, &frames);
+    for (coeff, vy) in [(2, &v2), (3, &v3), (5, &v5), (2_147_483_647, &v_big)] {
+        let mut saw_non_unit = false;
+        let mut swaps = 0u64;
+        let mut dim_pairs: BTreeMap<(u32, u32), u64> = BTreeMap::new();
+        let mut tri_case3_1 = 0u64;
+        vineyard_with(
+            &cells.view(),
+            &slices(&later),
+            0.0,
+            coeff,
+            |dec, i, _, outcome| {
+                swaps += 1;
+                let (c0, c1) = (dec.cell_at(i), dec.cell_at(i + 1));
+                let (d0, d1) = (dec.dimension(c0), dec.dimension(c1));
+                *dim_pairs.entry((d0.min(d1), d0.max(d1))).or_insert(0) += 1;
+                if d0 == 2
+                    && d1 == 2
+                    && outcome == Transposition::Switched
+                    && matches!(dec.role(c0), Role::Destroyer { .. })
+                    && matches!(dec.role(c1), Role::Creator { .. })
+                {
+                    tri_case3_1 += 1;
+                }
+                let ctx = format!("Moore(Z/3) Z/{coeff} swap {swaps}");
+                check_invariants(dec, &ctx);
+                assert_eq!(
+                    pairing(dec),
+                    oracle_pairing_with(dec, &cells, coeff),
+                    "{ctx}"
+                );
+                if coeff >= 5 {
+                    let p = coeff as u32;
+                    for c in 0..dec.num_cells() {
+                        if let Some(rc) = dec.r_coefs(c) {
+                            if rc.iter().any(|&x| x != 1 && x != p - 1) {
+                                saw_non_unit = true;
+                            }
+                        }
+                        if let Some(uc) = dec.u_coefs(c) {
+                            if uc.iter().any(|&x| x != 1 && x != p - 1) {
+                                saw_non_unit = true;
+                            }
+                        }
+                    }
+                }
+            },
+        )
+        .unwrap();
+        assert!(
+            swaps > 50,
+            "Moore(Z/3) homotopy made too few swaps ({swaps})"
+        );
+        for pair in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)] {
+            assert!(
+                dim_pairs.get(&pair).copied().unwrap_or(0) > 0,
+                "Moore(Z/3) Z/{coeff}: no transposition of dimension pair {pair:?} (counts: {dim_pairs:?})"
+            );
+        }
+        if coeff == 3 {
+            assert!(
+                tri_case3_1 > 0,
+                "Moore(Z/3) Z/3: expected at least one Case 3.1 transposition with a triangle"
+            );
+        }
+        if coeff >= 5 {
+            assert!(
+                saw_non_unit,
+                "Moore(Z/3) over Z/{coeff} never produced a non-{{1, p-1}} coefficient"
+            );
+        }
+        for (m, f) in frames.iter().enumerate() {
+            let got = points(vine_points(vy, m as f64));
+            let want = diagram_points_zp(&faces, f, coeff);
+            assert_eq!(got, want, "Moore(Z/3) Z/{coeff} frame {m}");
+        }
+        for time in [0.25f64, 0.5, 0.75, 1.3, 1.7] {
+            let m = time.floor() as usize;
+            let s = time - m as f64;
+            let mid: Vec<f64> = frames[m]
+                .iter()
+                .zip(&frames[m + 1])
+                .map(|(a, b)| (1.0 - s) * a + s * b)
+                .collect();
+            let got = points(vine_points(vy, time));
+            let want = diagram_points_zp(&faces, &mid, coeff);
+            close(&got, &want, 1e-9, &format!("Moore(Z/3) Z/{coeff} t={time}"));
+        }
+    }
+    for time in [0.0, 0.25, 0.5, 1.0, 1.5, 2.0] {
+        assert_ne!(
+            points(vine_points(&v3, time)),
+            points(vine_points(&v5, time)),
+            "Moore(Z/3) diagrams must differ between Z/3 and Z/5 at t={time}"
+        );
+        assert_ne!(
+            points(vine_points(&v3, time)),
+            points(vine_points(&v2, time)),
+            "Moore(Z/3) diagrams must differ between Z/3 and Z/2 at t={time}"
+        );
+    }
+}
+
+#[test]
+fn near_max_values_stay_finite() {
+    let faces = vec![
+        vec![0],
+        vec![1],
+        vec![2],
+        vec![0, 1],
+        vec![1, 2],
+        vec![0, 2],
+        vec![0, 1, 2],
+    ];
+    let (v, o) = flat(&faces);
+    let m = f64::MAX;
+    // All values near f64::MAX with crossings in vertices and edges so switches
+    // happen at interior times and interpolate near f64::MAX.
+    let frames = vec![
+        vec![m * 0.6, m * 0.8, m * 0.7, m * 0.9, m * 0.95, m * 0.85, m],
+        vec![
+            m * 0.85,
+            m * 0.65,
+            m * 0.75,
+            m * 0.92,
+            m * 0.88,
+            m * 0.98,
+            m,
+        ],
+    ];
+    for coeff in [2, 3] {
+        let vy = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, coeff).unwrap();
+        assert!(vy.switches > 0, "expected switches near f64::MAX");
+        let mut essential = 0usize;
+        for vi in 0..vy.len() {
+            let (a, b) = (vy.offsets[vi] as usize, vy.offsets[vi + 1] as usize);
+            let is_ess = vy.death_cells[a] == u32::MAX;
+            if is_ess {
+                essential += 1;
+            }
+            for k in a..b {
+                assert!(
+                    vy.births[k].is_finite(),
+                    "Z/{coeff} vine {vi} knot {k}: non-finite birth {}",
+                    vy.births[k]
+                );
+                if is_ess {
+                    assert_eq!(vy.death_cells[k], u32::MAX);
+                    assert_eq!(vy.deaths[k], f64::INFINITY);
+                } else {
+                    assert_ne!(vy.death_cells[k], u32::MAX);
+                    assert!(
+                        vy.deaths[k].is_finite(),
+                        "Z/{coeff} vine {vi} knot {k} at t={}: finite death turned {}",
+                        vy.times[k],
+                        vy.deaths[k]
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            essential, 1,
+            "filled triangle has exactly one essential H0 class"
+        );
+    }
+}
+
+#[test]
+fn zp_bad_coeff_errors() {
+    use tda_core::vineyard::{cubical_vineyard, rips_vineyard};
+    let cells = triangle(&["0", "1", "01"]);
+    let view = cells.view();
+    for bad in [-2, 0, 1, 4, 9, 15, 2_147_483_645] {
+        let want = persistence_diagram(&view, bad).unwrap_err();
+        assert_eq!(Decomposition::new(&view, bad).unwrap_err(), want);
+        assert_eq!(vineyard(&view, &[], 0.0, bad).unwrap_err(), want);
+        assert_eq!(
+            vineyard_with(&view, &[], 0.0, bad, |_, _, _, _| {}).unwrap_err(),
+            want
+        );
+        assert_eq!(
+            simplicial_vineyard(&[], &[0], &[&[]], 0.0, bad).unwrap_err(),
+            want
+        );
+        assert_eq!(
+            cubical_vineyard(&[2], &[&[0.0, 1.0]], 0.0, bad).unwrap_err(),
+            want
+        );
+        assert_eq!(
+            rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, 1, 0.0, bad).unwrap_err(),
+            want
+        );
     }
 }

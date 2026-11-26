@@ -4,14 +4,16 @@
  * the API).
  */
 import { call, module } from './load.js';
-import { f64, int, kind, minPersistence as checkMinPersistence, nonNegative, options, points } from './check.js';
+import { coeff as checkCoeff, f64, int, kind, minPersistence as checkMinPersistence, nonNegative, options, points } from './check.js';
 import type { Keys, PointCloud, Vec } from './check.js';
 import { gridArgs } from './complex.js';
 import { complexArgs } from './persistence.js';
 import type { Complex, ComplexLike, Grid, Scale } from './types.js';
 
-/** Options of {@link vineyard}. */
+/** Options of {@link vineyard} and {@link cubicalVineyard}. */
 export interface VineyardOptions {
+  /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
+  coeff?: number;
   /**
    * Leave out the vines whose `death − birth` is at most `minPersistence` at
    * every knot; essential vines are always kept. A finite number `>= 0`.
@@ -20,7 +22,7 @@ export interface VineyardOptions {
   minPersistence?: number;
 }
 
-const VINEYARD_KEYS: Keys<VineyardOptions> = { minPersistence: true };
+const VINEYARD_KEYS: Keys<VineyardOptions> = { coeff: true, minPersistence: true };
 
 /**
  * The vines of a homotopy, as typed arrays. Vine `v` is one class followed
@@ -58,8 +60,8 @@ export interface Vineyard {
   switches: number;
   /** The quantity the values measure (the complex's `scale`, `'value'` when it has none). */
   scale: Scale;
-  /** Always 2: vineyards are computed over Z/2. */
-  coeff: 2;
+  /** The prime `p` of the coefficient field `Z/p`. */
+  coeff: number;
 }
 
 /**
@@ -67,21 +69,22 @@ export interface Vineyard {
  * change: `complex.filtrations` are the values at time 0, and `frames[m]`
  * (one value per simplex, in the complex's order) those at time `m + 1`.
  * Between two frames every value moves on a straight line, and the result
- * follows every class of the persistence diagram through that homotopy.
+ * follows every class of the persistence diagram through that homotopy over
+ * `Z/coeff`.
  *
  * The algorithm is the linear-time transposition update ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)): the
  * matrix decomposition behind `persistence` is computed once, at time 0,
  * and repaired in time linear in the number of simplices each time two
  * simplices adjacent in the filtration order exchange their places, instead
- * of being recomputed. Over Z/2.
+ * of being recomputed.
  *
  * The complex must be closed, and monotone at time 0 and at every frame (no
  * face valued above a coface); every value must be finite. Anything else is
  * a `RangeError` naming the simplex. Simplices of equal value keep their
  * order, which at time 0 is the documented order of {@link Complex}: at a
  * frame the vines' points with `death > birth` are the pairs of
- * `persistence` of the complex with that frame's values, and at any time in
- * between those of the interpolated values.
+ * `persistence` of the complex with that frame's values (over the same
+ * `coeff`), and at any time in between those of the interpolated values.
  *
  * Memory bounds a vineyard before its size limits do: the decomposition
  * keeps U, every column addition of the reduction at time 0 (on tied or
@@ -94,6 +97,7 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
   module();
   const o = options<VineyardOptions>(opts, 'vineyard', VINEYARD_KEYS);
   const c = complexArgs(complex, 'complex');
+  const coeff = checkCoeff(o.coeff);
   const minPersistence = checkMinPersistence(o.minPersistence);
   if (!isList(frames)) {
     throw new TypeError(`frames must be an array of value arrays (Float64Array or arrays of numbers), got ${kind(frames)}`);
@@ -109,7 +113,7 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
     }
     all.set(frame, n * (m + 1));
   }
-  return call('vineyard', (m) => vinesOf(m.vineyardFlat(c.vertices, c.offsets, all, count, minPersistence), c.scale));
+  return call('vineyard', (m) => vinesOf(m.vineyardFlat(c.vertices, c.offsets, all, count, minPersistence, coeff), c.scale, coeff));
 }
 
 /** What the module's vineyard functions return. */
@@ -117,7 +121,7 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
 type Raw = any;
 
 /** The vines of a module result. */
-function vinesOf(raw: Raw, scale: Scale): Vineyard {
+function vinesOf(raw: Raw, scale: Scale, coeff: number): Vineyard {
   return {
     dims: raw.dims,
     offsets: raw.offsets,
@@ -129,7 +133,7 @@ function vinesOf(raw: Raw, scale: Scale): Vineyard {
     transpositions: raw.transpositions,
     switches: raw.switches,
     scale,
-    coeff: 2
+    coeff
   };
 }
 
@@ -199,14 +203,15 @@ export interface CubicalVineyard {
   shape: number[];
   /** Filtration scale; always `'value'` (the images' own values). */
   scale: 'value';
-  /** Coefficient field; always 2 (vineyards are computed over Z/2). */
-  coeff: 2;
+  /** The prime `p` of the coefficient field `Z/p`. */
+  coeff: number;
 }
 
 /**
  * Compute the persistence vineyard of a sequence of images or volumes of the
  * same shape, following the classes of the sublevel-set persistence diagram
- * (T-construction, as in {@link cubicalPersistence}) across frames over Z/2.
+ * (T-construction, as in {@link cubicalPersistence}) across frames over
+ * `Z/coeff`.
  *
  * Each image assigns values to the cells of one shared cubical complex, the
  * T-construction complex of the grid: each top-dimensional cell (pixel or
@@ -215,9 +220,9 @@ export interface CubicalVineyard {
  * consecutive images, each cell's value moves linearly, and the vines follow
  * that homotopy using the transposition updates of {@link vineyard}. At
  * image `m`, the vine points with `death > birth` are the pairs of
- * `cubicalPersistence(images[m])`. Cell values are interpolated between
- * images rather than pixel values: a lower-dimensional cell takes the linear
- * interpolation of its two cell values, which can lie below the
+ * `cubicalPersistence(images[m], { coeff })`. Cell values are interpolated
+ * between images rather than pixel values: a lower-dimensional cell takes the
+ * linear interpolation of its two cell values, which can lie below the
  * T-construction value of the interpolated image.
  *
  * Every image must be a {@link Grid} with the same shape as `images[0]` and
@@ -226,6 +231,7 @@ export interface CubicalVineyard {
 export function cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions): CubicalVineyard {
   module();
   const o = options<VineyardOptions>(opts, 'cubicalVineyard', VINEYARD_KEYS);
+  const coeff = checkCoeff(o.coeff);
   const minPersistence = checkMinPersistence(o.minPersistence);
   const count = frameList(images, 'images', 'images { values: Float64Array, shape: number[] }', 'image');
   const extents = gridArgs(images[0], 'images[0]');
@@ -244,9 +250,9 @@ export function cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions)
     all.set(image!.values, size * m);
   }
   return call('cubicalVineyard', (m) => {
-    const raw = m.cubicalVineyardFlat(extents, all, count, minPersistence);
-    const { birthSimplices, deathSimplices, ...rest } = vinesOf(raw, 'value');
-    return { ...rest, birthCells: birthSimplices, deathCells: deathSimplices, shape, scale: 'value' as const, coeff: 2 as const };
+    const raw = m.cubicalVineyardFlat(extents, all, count, minPersistence, coeff);
+    const { birthSimplices, deathSimplices, ...rest } = vinesOf(raw, 'value', coeff);
+    return { ...rest, birthCells: birthSimplices, deathCells: deathSimplices, shape, scale: 'value' as const };
   });
 }
 
@@ -265,6 +271,8 @@ export interface RipsVineyardOptions {
    * to dimension `maxDim + 1`, so every vine is exact.
    */
   maxEdgeLength?: number;
+  /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
+  coeff?: number;
   /**
    * Minimum persistence threshold, a finite number `>= 0`. Omit vines whose
    * `death − birth` is at most `minPersistence` at every knot; essential
@@ -274,7 +282,7 @@ export interface RipsVineyardOptions {
   minPersistence?: number;
 }
 
-const RIPS_VINEYARD_KEYS: Keys<RipsVineyardOptions> = { maxDim: true, maxEdgeLength: true, minPersistence: true };
+const RIPS_VINEYARD_KEYS: Keys<RipsVineyardOptions> = { maxDim: true, maxEdgeLength: true, coeff: true, minPersistence: true };
 
 /** Result of {@link ripsVineyard}: the vineyard and its shared complex. */
 export interface RipsVineyard extends Vineyard {
@@ -288,8 +296,8 @@ export interface RipsVineyard extends Vineyard {
 
 /**
  * Compute the persistence vineyard of a moving point cloud, following the
- * classes of the Vietoris–Rips persistence diagram across frames over Z/2.
- * `clouds[m]` holds the same points in the same order at time `m`.
+ * classes of the Vietoris–Rips persistence diagram across frames over
+ * `Z/coeff`. `clouds[m]` holds the same points in the same order at time `m`.
  *
  * One shared complex serves all clouds: every simplex up to dimension
  * `maxDim + 1` whose edges each have length at most `maxEdgeLength` in at
@@ -302,12 +310,12 @@ export interface RipsVineyard extends Vineyard {
  * of its two lengths, not its length in the interpolated cloud.
  *
  * At cloud `m`, the vine points with `death > birth` are the pairs of
- * `ripsPersistence(clouds[m], { maxDim })`. With a finite `maxEdgeLength`,
- * every vine is exact while `death` is below `maxEdgeLength`: at each cloud
- * and at every time between consecutive clouds, the complex contains every
- * simplex of value at most `maxEdgeLength` at its exact value. A death at or
- * above `maxEdgeLength` indicates only that the class persists until at
- * least `maxEdgeLength`.
+ * `ripsPersistence(clouds[m], { maxDim, coeff })`. With a finite
+ * `maxEdgeLength`, every vine is exact while `death` is below
+ * `maxEdgeLength`: at each cloud and at every time between consecutive
+ * clouds, the complex contains every simplex of value at most
+ * `maxEdgeLength` at its exact value. A death at or above `maxEdgeLength`
+ * indicates only that the class persists until at least `maxEdgeLength`.
  *
  * Every cloud must have the same number of points and `d` as `clouds[0]`,
  * with finite coordinates.
@@ -317,6 +325,7 @@ export function ripsVineyard(clouds: ArrayLike<PointCloud>, opts?: RipsVineyardO
   const o = options<RipsVineyardOptions>(opts, 'ripsVineyard', RIPS_VINEYARD_KEYS);
   const maxDim = o.maxDim === undefined ? 1 : int(o.maxDim, 'maxDim', 0, 9);
   const maxEdgeLength = o.maxEdgeLength === undefined ? Infinity : nonNegative(o.maxEdgeLength, 'maxEdgeLength');
+  const coeff = checkCoeff(o.coeff);
   const minPersistence = checkMinPersistence(o.minPersistence);
   const count = frameList(clouds, 'clouds', 'point clouds { coords: Float64Array, d: number }', 'point cloud');
   const n = points(clouds[0], 'clouds[0]', { squaredDistances: true });
@@ -334,9 +343,9 @@ export function ripsVineyard(clouds: ArrayLike<PointCloud>, opts?: RipsVineyardO
     all.set(c!.coords, size * m);
   }
   return call('ripsVineyard', (m) => {
-    const raw = m.ripsVineyardFlat(all, d, count, maxEdgeLength, maxDim, minPersistence);
+    const raw = m.ripsVineyardFlat(all, d, count, maxEdgeLength, maxDim, minPersistence, coeff);
     return {
-      ...vinesOf(raw, 'edgeLength'),
+      ...vinesOf(raw, 'edgeLength', coeff),
       complex: { vertices: raw.vertices, offsets: raw.complexOffsets, filtrations: raw.filtrations, scale: 'edgeLength' as const }
     };
   });

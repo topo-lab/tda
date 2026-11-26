@@ -1,6 +1,7 @@
-//! Persistence vineyards over Z/2: the pairing of a filtered complex kept
-//! under transpositions of adjacent cells in linear time each, and the vines
-//! of a straight-line homotopy between filtrations of one complex.
+//! Persistence vineyards over Z/p (`p` prime, `2 <= p <= 2^31 - 1`): the
+//! pairing of a filtered complex kept under transpositions of adjacent cells
+//! in linear time each, and the vines of a straight-line homotopy between
+//! filtrations of one complex.
 //!
 //! After David Cohen-Steiner, Herbert Edelsbrunner and Dmitriy
 //! Morozov, "Vines and vineyards by updating persistence in linear time",
@@ -11,21 +12,25 @@
 //! # The decomposition
 //!
 //! `D` is the boundary matrix of the complex in a filtration order (every
-//! facet before its cell), over Z/2. The column algorithm reduces it to
+//! facet before its cell), over `Z/p`. The column algorithm reduces it to
 //! `R = D V` with `V` upper triangular and invertible and `R` reduced (no
 //! two nonzero columns end at the same row); with `U` the inverse of `V`
 //! that is `D = R U`, the paper's RU-decomposition. The cell of a zero
 //! column of `R` creates a class, the cell of a nonzero column destroys the
 //! class created by the cell of the column's lowest entry, and that pairing
-//! depends on the order only (the paper's Pairing Uniqueness Lemma).
+//! depends on the order and the field only (the paper's Pairing Uniqueness
+//! Lemma).
 //!
 //! [`Decomposition`] holds `R` by columns and `U` by rows, as the paper
-//! does. A column operation on `R`, "add column `k` to column `l`", is in
-//! `U` the row operation "add row `l` to row `k`". The row of `U` of a cell
-//! that creates a class multiplies a zero column of `R`, so `R U` does not
-//! depend on it: it is kept equal to the unit row and is not stored (this
-//! is the paper's "we may set `U[i, i + 1] = 0`" of its cases 1 and 4,
-//! taken once and for all).
+//! does. A column operation on `R`, "add `alpha` times column `k` to column
+//! `l`", is in `U` the row operation "subtract `alpha` times row `l` from
+//! row `k`". The row of `U` of a cell that creates a class multiplies a zero
+//! column of `R`, so `R U` does not depend on it: it is kept equal to the
+//! unit row and is not stored (this is the paper's "we may set
+//! `U[i, i + 1] = 0`" of its cases 1 and 4, taken once and for all). Over
+//! odd primes, `U` is kept invertible upper triangular (nonzero diagonal
+//! entries, not necessarily 1), which keeps cases 2.1.2 and 3.1 to the same
+//! fused column/row update and swap as over Z/2.
 //!
 //! # A transposition
 //!
@@ -38,23 +43,22 @@
 //!
 //! * Case 1, `a` and `b` both create: if a column `l` ends at `b` and has
 //!   `a`, it ends at `a` after the exchange. With a column `k` ending at
-//!   `a` too, the later of `k` and `l` takes the other: 1.1.1 (`k` before
-//!   `l`) the pairing is unchanged, 1.1.2 (`l` before `k`) `a` and `b`
-//!   exchange their destroyers. With no column `k` (`a` essential, a case
-//!   the paper's list leaves to "there are no columns k and l" although
-//!   the pairing changes), `l` now destroys `a`'s class and `b` is
-//!   essential. Otherwise (case 1.2) the exchange alone.
-//! * Case 2, both destroy. If `U[a, b] = 1`, row `b` is added to row `a`
-//!   (column `a` to column `b` in `R`) so that `U` stays upper triangular
-//!   after the exchange: 2.1.1 (column `a` ends above column `b`) `R` is
-//!   reduced; 2.1.2 (it ends below) the two columns end at the same row
-//!   after the exchange and the first is added to the second: `a` and `b`
-//!   exchange the classes they destroy. If `U[a, b] = 0` (2.2) the
-//!   exchange alone.
-//! * Case 3, `a` destroys and `b` creates. If `U[a, b] = 1` (3.1) the
-//!   addition copies column `a` into the zero column `b`, and after the
-//!   exchange the first is added to the second, which becomes zero: in all
-//!   column `a` and row `a` become `b`'s; `b` destroys what `a` destroyed
+//!   `a` too, the later of `k` and `l` cancels its entry at `a` using the
+//!   other: 1.1.1 (`k` before `l`) the pairing is unchanged, 1.1.2 (`l`
+//!   before `k`) `a` and `b` exchange their destroyers. With no column `k`
+//!   (`a` essential, a case the paper's list leaves to "there are no columns
+//!   k and l" although the pairing changes), `l` now destroys `a`'s class
+//!   and `b` is essential. Otherwise (case 1.2) the exchange alone.
+//! * Case 2, both destroy. If `U[a, b] != 0`, a multiple of row `b` is
+//!   subtracted from row `a` (and the corresponding multiple of column `a`
+//!   added to column `b` in `R`) so that `U` stays upper triangular after
+//!   the exchange: 2.1.1 (column `a` ends above column `b`) `R` is reduced;
+//!   2.1.2 (it ends below) the two columns end at the same row after the
+//!   exchange and the first cancels the second: `a` and `b` exchange the
+//!   classes they destroy. If `U[a, b] = 0` (2.2) the exchange alone.
+//! * Case 3, `a` destroys and `b` creates. If `U[a, b] != 0` (3.1) column
+//!   `a` of `R` and row `a` of `U` become `b`'s (after the rescaling that
+//!   keeps `U[b, b] = U_old[a, b] != 0`); `b` destroys what `a` destroyed
 //!   and `a` creates what `b` created. If `U[a, b] = 0` (3.2) the exchange
 //!   alone.
 //! * Case 4, `a` creates and `b` destroys: the exchange alone.
@@ -71,7 +75,7 @@
 //! column or a row, each position keeps a 64-bit signature next to its
 //! cell: of row `a` of `U` for a cell that destroys, of the column of `R`
 //! that ends at it for a cell that creates. The two conditions under which
-//! something must be repaired (`U[a, b] = 1`; or both create and the
+//! something must be repaired (`U[a, b] != 0`; or both create and the
 //! column ending at `b` has `a`) fail whenever the other cell's bit is not
 //! in the signature, and only otherwise is the list itself searched.
 //!
@@ -124,10 +128,11 @@ pub use decomposition::{Decomposition, Role, Transposition};
 pub use rips::{rips_vineyard, RipsVineyard};
 
 use crate::complex::{Complex, Monotonicity};
+use crate::field::{Zp, Z2};
 use crate::grow;
-use crate::persistence::{FilteredCells, FlatComplex};
+use crate::persistence::{validate_coefficient_field, FilteredCells, FlatComplex};
 use crate::Error;
-use decomposition::NONE;
+use decomposition::{Core, Decomp, NONE};
 
 fn invalid(m: String) -> Error {
     Error::InvalidInput(m)
@@ -266,7 +271,15 @@ fn crossing_time(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
 
 #[inline]
 fn lerp(a: f64, b: f64, s: f64) -> f64 {
-    (1.0 - s) * a + s * b
+    let v = (1.0 - s) * a + s * b;
+    if v.is_finite() {
+        return v;
+    }
+    // When |a| or |b| exceeds f64::MAX / 2, `(1 - s) * a + s * b` can round
+    // to ±Infinity; scale by 0.5, interpolate, then scale back, clamping to
+    // finite bounds so a finite class never turns essential.
+    let half = (1.0 - s) * (a * 0.5) + s * (b * 0.5);
+    (half * 2.0).clamp(-f64::MAX, f64::MAX)
 }
 
 #[derive(Clone, Copy)]
@@ -281,48 +294,17 @@ struct Knot {
 
 /// The birth and death cells of the class `cell` is in.
 #[inline]
-fn class_of(dec: &Decomposition, cell: u32) -> (u32, u32) {
+fn class_of<D: Decomp>(dec: &D, cell: u32) -> (u32, u32) {
     match dec.role(cell) {
         Role::Creator { death } => (cell, death.unwrap_or(NONE)),
         Role::Destroyer { birth } => (birth, cell),
     }
 }
 
-/// The vines of the homotopy through `frames` of the complex `cx`, whose
-/// own values are frame 0 (at time 0; `frames[m]` is at time `m + 1`), over
-/// Z/2. The module documentation defines the homotopy and the vines.
-///
-/// `min_persistence` leaves out the vines whose `death - birth` is at most
-/// that at every knot (with 0, the vines that never leave the diagonal);
-/// essential vines are always kept.
-///
-/// Refused (`Error::InvalidInput`): what [`Decomposition::new`] refuses; a
-/// frame of another length than the complex; a value that is not finite;
-/// values of `cx` that decrease along its order; a frame with a facet
-/// valued above its cell.
-pub fn vineyard<C: FilteredCells + ?Sized>(
-    cx: &C,
-    frames: &[&[f64]],
-    min_persistence: f64,
-) -> Result<Vineyard, Error> {
-    vineyard_with(cx, frames, min_persistence, |_, _, _, _| {})
-}
-
-/// [`vineyard`], calling `observe(decomposition, position, time, outcome)`
-/// after every transposition: the decomposition after it, the position `i`
-/// of the pair transposed (`i` and `i + 1`), the time and what it did.
-pub fn vineyard_with<C, F>(
-    cx: &C,
-    frames: &[&[f64]],
-    min_persistence: f64,
-    mut observe: F,
-) -> Result<Vineyard, Error>
-where
-    C: FilteredCells + ?Sized,
-    F: FnMut(&Decomposition, u32, f64, Transposition),
-{
+/// Validates frame values and builds the starting value vector.
+fn check_frames<C: FilteredCells + ?Sized>(cx: &C, frames: &[&[f64]]) -> Result<Vec<f64>, Error> {
     let n = cx.num_cells() as usize;
-    let mut cur: Vec<f64> = memory_phase::capacity_collect!((0..n as u32).map(|k| cx.value(k)));
+    let cur: Vec<f64> = memory_phase::capacity_collect!((0..n as u32).map(|k| cx.value(k)));
     if let Some(k) = cur.iter().position(|v| !v.is_finite()) {
         return Err(invalid(format!(
             "the value of cell {k} is {}; every value must be finite",
@@ -353,7 +335,22 @@ where
             )));
         }
     }
-    let mut dec = Decomposition::new(cx)?;
+    Ok(cur)
+}
+
+/// Runs the straight-line homotopy on any [`Decomp`] implementation.
+fn drive_homotopy<D, F>(
+    mut dec: D,
+    mut cur: Vec<f64>,
+    frames: &[&[f64]],
+    min_persistence: f64,
+    mut observe: F,
+) -> Result<Vineyard, Error>
+where
+    D: Decomp,
+    F: FnMut(&D, u32, f64, Transposition),
+{
+    let n = dec.num_cells() as usize;
     for (m, f) in frames.iter().enumerate() {
         for k in 0..n as u32 {
             for &facet in dec.boundary(k) {
@@ -396,24 +393,23 @@ where
         }
     }
     drop(creators);
-    let frame_knots =
-        |dec: &Decomposition, vine: &[u32], values: &[f64], time: f64, knots: &mut Vec<Knot>| {
-            for c in 0..n as u32 {
-                if let Role::Creator { death } = dec.role(c) {
-                    grow::push(
-                        knots,
-                        Knot {
-                            vine: vine[c as usize],
-                            birth_cell: c,
-                            death_cell: death.unwrap_or(NONE),
-                            time,
-                            birth: values[c as usize],
-                            death: death.map_or(f64::INFINITY, |d| values[d as usize]),
-                        },
-                    );
-                }
+    let frame_knots = |dec: &D, vine: &[u32], values: &[f64], time: f64, knots: &mut Vec<Knot>| {
+        for c in 0..n as u32 {
+            if let Role::Creator { death } = dec.role(c) {
+                grow::push(
+                    knots,
+                    Knot {
+                        vine: vine[c as usize],
+                        birth_cell: c,
+                        death_cell: death.unwrap_or(NONE),
+                        time,
+                        birth: values[c as usize],
+                        death: death.map_or(f64::INFINITY, |d| values[d as usize]),
+                    },
+                );
             }
-        };
+        }
+    };
     frame_knots(&dec, &vine, &cur, 0.0, &mut knots);
 
     let (mut transpositions, mut switches) = (0u64, 0u64);
@@ -541,6 +537,56 @@ where
     Ok(out)
 }
 
+/// The vines of the homotopy through `frames` of the complex `cx`, whose
+/// own values are frame 0 (at time 0; `frames[m]` is at time `m + 1`), over
+/// `Z/coeff` (`coeff` prime, `2 <= coeff <= 2^31 - 1`). The module
+/// documentation defines the homotopy and the vines.
+///
+/// `min_persistence` leaves out the vines whose `death - birth` is at most
+/// that at every knot (with 0, the vines that never leave the diagonal);
+/// essential vines are always kept.
+///
+/// Refused (`Error::InvalidInput`): what [`Decomposition::new`] refuses (a
+/// bad `coeff` is checked first); a frame of another length than the complex;
+/// a value that is not finite; values of `cx` that decrease along its order;
+/// a frame with a facet valued above its cell.
+pub fn vineyard<C: FilteredCells + ?Sized>(
+    cx: &C,
+    frames: &[&[f64]],
+    min_persistence: f64,
+    coeff: i32,
+) -> Result<Vineyard, Error> {
+    validate_coefficient_field(coeff)?;
+    let cur = check_frames(cx, frames)?;
+    if coeff == 2 {
+        let dec = Core::new(cx, Z2)?;
+        drive_homotopy(dec, cur, frames, min_persistence, |_, _, _, _| {})
+    } else {
+        let dec = Core::new(cx, Zp::new(coeff as u32))?;
+        drive_homotopy(dec, cur, frames, min_persistence, |_, _, _, _| {})
+    }
+}
+
+/// [`vineyard`], calling `observe(decomposition, position, time, outcome)`
+/// after every transposition: the decomposition after it, the position `i`
+/// of the pair transposed (`i` and `i + 1`), the time and what it did.
+pub fn vineyard_with<C, F>(
+    cx: &C,
+    frames: &[&[f64]],
+    min_persistence: f64,
+    coeff: i32,
+    observe: F,
+) -> Result<Vineyard, Error>
+where
+    C: FilteredCells + ?Sized,
+    F: FnMut(&Decomposition, u32, f64, Transposition),
+{
+    validate_coefficient_field(coeff)?;
+    let cur = check_frames(cx, frames)?;
+    let dec = Decomposition::new(cx, coeff)?;
+    drive_homotopy(dec, cur, frames, min_persistence, observe)
+}
+
 /// The ids of simplex `i`, for messages.
 fn ids(vertices: &[i32], offsets: &[u32], i: usize) -> String {
     let row = &vertices[offsets[i] as usize..offsets[i + 1] as usize];
@@ -558,15 +604,18 @@ fn ids(vertices: &[i32], offsets: &[u32], i: usize) -> String {
 /// increasing vertex lists): the pairing at time 0 is that of
 /// [`crate::persistence`] on the same complex.
 ///
-/// Refused: what [`Complex::from_flat`] refuses (a complex that is not
-/// closed, a repeated simplex or vertex), no frame, a frame of another
-/// length, a value that is not finite, a frame that is not monotone.
+/// Refused: a `coeff` that is not a prime in `[2, 2^31 - 1]` (checked first),
+/// what [`Complex::from_flat`] refuses (a complex that is not closed, a
+/// repeated simplex or vertex), no frame, a frame of another length, a value
+/// that is not finite, a frame that is not monotone.
 pub fn simplicial_vineyard(
     vertices: &[i32],
     offsets: &[u32],
     frames: &[&[f64]],
     min_persistence: f64,
+    coeff: i32,
 ) -> Result<Vineyard, Error> {
+    validate_coefficient_field(coeff)?;
     let Some(first) = frames.first() else {
         return Err(invalid("at least one frame of values is required".into()));
     };
@@ -661,7 +710,7 @@ pub fn simplicial_vineyard(
         .collect();
     let later: Vec<&[f64]> = later.iter().map(Vec::as_slice).collect();
     let view = FlatComplex::simplicial(&o_dims, &o_values, &o_offsets, &o_facets)?;
-    let mut out = vineyard(&view, &later, min_persistence)?;
+    let mut out = vineyard(&view, &later, min_persistence, coeff)?;
     for c in out.birth_cells.iter_mut() {
         *c = order[*c as usize];
     }
@@ -671,4 +720,60 @@ pub fn simplicial_vineyard(
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lerp;
+
+    #[test]
+    fn lerp_stays_finite_and_matches_exact_when_finite() {
+        let vals = [
+            -f64::MAX,
+            -f64::MAX * 0.75,
+            -f64::MAX * 0.5,
+            -1.0,
+            -f64::MIN_POSITIVE,
+            -f64::from_bits(1),
+            0.0,
+            f64::from_bits(1),
+            f64::MIN_POSITIVE,
+            1.0,
+            f64::MAX * 0.5,
+            f64::MAX * 0.75,
+            f64::MAX,
+        ];
+        let ts = [
+            0.0,
+            f64::from_bits(0x3ca0_0000_0000_0000), // 2^-53
+            0.1,
+            0.25 + 2.0f64.powi(-54),
+            1.0 / 3.0,
+            0.5,
+            2.0 / 3.0,
+            0.9,
+            1.0 - 2.0f64.powi(-53),
+            1.0,
+        ];
+        for &a in &vals {
+            for &b in &vals {
+                for &s in &ts {
+                    let got = lerp(a, b, s);
+                    assert!(got.is_finite(), "lerp({a}, {b}, {s}) = {got}");
+                    let old = (1.0 - s) * a + s * b;
+                    if old.is_finite() {
+                        assert_eq!(
+                            got.to_bits(),
+                            old.to_bits(),
+                            "bit mismatch for lerp({a}, {b}, {s})"
+                        );
+                    }
+                }
+            }
+        }
+        // Even if a slight overshoot pushes `(1 - s) * a + s * b` to ±Infinity,
+        // `lerp` falls back to scaled interpolation and stays finite.
+        assert!(lerp(f64::MAX, f64::MAX, 1.0 + 1e-12).is_finite());
+        assert!(lerp(-f64::MAX, -f64::MAX, 1.0 + 1e-12).is_finite());
+    }
 }

@@ -23,7 +23,7 @@ module.
 | **Cubical complex** | Stable | Rust core | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion ([reference](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by the Rust core's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
-| **Persistence vineyards** | Experimental | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class). Z/2 only. Compared with the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
+| **Persistence vineyards** | Experimental | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class). Compared with the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from minimal enclosing balls ([reference](https://topolab.ai/tda/docs/references/#welzl-1991)). `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram ([reference](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)) (bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex. Above dimension 3 it computes on the full complex. |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA ([reference](https://topolab.ai/tda/docs/references/#canova-et-al)). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius ([reference](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
@@ -191,9 +191,9 @@ comments.
 | points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
 | an image or a volume | `cubicalPersistence` | `{ values, shape }`, NumPy axis order |
 | a complex you built or got from a `…Complex` function | `persistence` | |
-| one complex with time-varying values (a time series), and want to follow each class | `vineyard` | Z/2; values at time 0 and one array per later frame |
-| images or volumes of the same shape over time, and want to follow each class | `cubicalVineyard` | Z/2; one `{ values, shape }` per frame |
-| moving points (the same points at several times), and want to follow each Rips class | `ripsVineyard` | Z/2; one point cloud per frame; `maxDim`, `maxEdgeLength` |
+| one complex with time-varying values (a time series), and want to follow each class | `vineyard` | `coeff` (default 2); values at time 0 and one array per later frame |
+| images or volumes of the same shape over time, and want to follow each class | `cubicalVineyard` | `coeff` (default 2); one `{ values, shape }` per frame |
+| moving points (the same points at several times), and want to follow each Rips class | `ripsVineyard` | `coeff` (default 2); one point cloud per frame; `maxDim`, `maxEdgeLength` |
 | two diagrams | `diagramBottleneck`, `diagramWasserstein` | exact, with the matching |
 | a diagram, and a vector for a model | `bettiCurve`, `persistenceLandscape`, `persistenceImage` | |
 
@@ -1318,9 +1318,10 @@ simplices ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-ede
 being recomputed. `transpositions` counts those exchanges and `switches` the
 ones that changed the pairing. At every frame the vines' points with
 `death > birth` are the pairs of `persistence` of the complex with that
-frame's values, and at a time between two frames those of the interpolated
-values. The complex must be closed, and monotone at every frame; values must
-be finite. Z/2 only. Measurements: `benchmarks/vineyards/RESULTS.md`.
+frame's values (over the same `coeff`), and at a time between two frames those
+of the interpolated values. The complex must be closed, and monotone at every
+frame; values must be finite. `coeff` takes any prime up to 2^31 − 1 (default
+2). Measurements: `benchmarks/vineyards/RESULTS.md`.
 
 `cubicalVineyard(images)` computes the vineyard of a sequence of images or
 volumes of the same shape. Each image assigns values to the cells of the
@@ -1708,7 +1709,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CubicalComplex` | interface | Every cell of a T-construction cubical complex, in the order (value, then cell dimension, then bitmap position). |
 | `cubicalPersistence` | function | The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes. 2-D and 3-D grids run the Rust core (union-find with Alexander duality; H₁ of volumes by a cohomology reduction over `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer over its cells. |
 | `CubicalPersistenceOptions` | interface | Options of `cubicalPersistence`. |
-| `cubicalVineyard` | function | Compute the persistence vineyard of a sequence of images or volumes of the same shape, following the classes of the sublevel-set persistence diagram (T-construction, as in `cubicalPersistence`) across frames over Z/2. |
+| `cubicalVineyard` | function | Compute the persistence vineyard of a sequence of images or volumes of the same shape, following the classes of the sublevel-set persistence diagram (T-construction, as in `cubicalPersistence`) across frames over `Z/coeff`. |
 | `CubicalVineyard` | interface | Persistence vineyard of a sequence of images or volumes (`cubicalVineyard`), stored as typed arrays. |
 | `delaunayCechComplex` | function | The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). |
 | `DelaunayCechComplexOptions` | interface | Options of `delaunayCechComplex`. |
@@ -1767,7 +1768,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `RipsPersistenceOptions` | interface | Options of `ripsPersistence`. |
 | `RipsRepresentative` | interface | One representative of a Rips pair as an object (what `materialize` builds from `RipsRepresentatives`). |
 | `RipsRepresentatives` | interface | The representatives of the pairs of a Rips diagram, as typed arrays (`materialize()` builds the objects). |
-| `ripsVineyard` | function | Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over Z/2. |
+| `ripsVineyard` | function | Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over `Z/coeff`. |
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
@@ -1777,7 +1778,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `version` | function | The package version the loaded module was built as (equal to the package's). |
 | `vineyard` | function | The persistence vineyard of a filtered simplicial complex whose values change: `complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. |
 | `Vineyard` | interface | The vines of a homotopy, as typed arrays. |
-| `VineyardOptions` | interface | Options of `vineyard`. |
+| `VineyardOptions` | interface | Options of `vineyard` and `cubicalVineyard`. |
 | `VolumeOptimalCycle` | interface | One volume-optimal cycle as an object (what `materialize` builds from `VolumeOptimalCycles`). |
 | `volumeOptimalCycles` | function | Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree / Alexander-duality method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5). |
 | `VolumeOptimalCycles` | interface | Volume-optimal cycles as typed arrays (`materialize()` builds the objects). |
@@ -2291,16 +2292,17 @@ Remove cell `cell`, at `value` if given.
 vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: VineyardOptions): Vineyard
 ```
 
-The persistence vineyard of a filtered simplicial complex whose values change: `complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. Between two frames every value moves on a straight line, and the result follows every class of the persistence diagram through that homotopy.
+The persistence vineyard of a filtered simplicial complex whose values change: `complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. Between two frames every value moves on a straight line, and the result follows every class of the persistence diagram through that homotopy over `Z/coeff`.
 
-The algorithm is the linear-time transposition update ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)): the matrix decomposition behind `persistence` is computed once, at time 0, and repaired in time linear in the number of simplices each time two simplices adjacent in the filtration order exchange their places, instead of being recomputed. Over Z/2.
+The algorithm is the linear-time transposition update ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)): the matrix decomposition behind `persistence` is computed once, at time 0, and repaired in time linear in the number of simplices each time two simplices adjacent in the filtration order exchange their places, instead of being recomputed.
 
-The complex must be closed, and monotone at time 0 and at every frame (no face valued above a coface); every value must be finite. Anything else is a `RangeError` naming the simplex. Simplices of equal value keep their order, which at time 0 is the documented order of `Complex`: at a frame the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values, and at any time in between those of the interpolated values.
+The complex must be closed, and monotone at time 0 and at every frame (no face valued above a coface); every value must be finite. Anything else is a `RangeError` naming the simplex. Simplices of equal value keep their order, which at time 0 is the documented order of `Complex`: at a frame the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values (over the same `coeff`), and at any time in between those of the interpolated values.
 
 Memory bounds a vineyard before its size limits do: the decomposition keeps U, every column addition of the reduction at time 0 (on tied or evenly spread values many times the number of simplices), and transpositions fill it in further. A vineyard that does not fit throws `TOO_LARGE` (phase `'boundary matrix'`). The same holds for `cubicalVineyard` and `ripsVineyard`.
 
 Options (`VineyardOptions`):
 
+- `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 
 ##### `cubicalVineyard(images, opts?)`
@@ -2309,14 +2311,15 @@ Options (`VineyardOptions`):
 cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions): CubicalVineyard
 ```
 
-Compute the persistence vineyard of a sequence of images or volumes of the same shape, following the classes of the sublevel-set persistence diagram (T-construction, as in `cubicalPersistence`) across frames over Z/2.
+Compute the persistence vineyard of a sequence of images or volumes of the same shape, following the classes of the sublevel-set persistence diagram (T-construction, as in `cubicalPersistence`) across frames over `Z/coeff`.
 
-Each image assigns values to the cells of one shared cubical complex, the T-construction complex of the grid: each top-dimensional cell (pixel or voxel) takes its own value, and each lower-dimensional cell takes the minimum value among the top-dimensional cells containing it. Between consecutive images, each cell's value moves linearly, and the vines follow that homotopy using the transposition updates of `vineyard`. At image `m`, the vine points with `death > birth` are the pairs of `cubicalPersistence(images[m])`. Cell values are interpolated between images rather than pixel values: a lower-dimensional cell takes the linear interpolation of its two cell values, which can lie below the T-construction value of the interpolated image.
+Each image assigns values to the cells of one shared cubical complex, the T-construction complex of the grid: each top-dimensional cell (pixel or voxel) takes its own value, and each lower-dimensional cell takes the minimum value among the top-dimensional cells containing it. Between consecutive images, each cell's value moves linearly, and the vines follow that homotopy using the transposition updates of `vineyard`. At image `m`, the vine points with `death > birth` are the pairs of `cubicalPersistence(images[m], { coeff })`. Cell values are interpolated between images rather than pixel values: a lower-dimensional cell takes the linear interpolation of its two cell values, which can lie below the T-construction value of the interpolated image.
 
 Every image must be a `Grid` with the same shape as `images[0]` and finite values.
 
 Options (`VineyardOptions`):
 
+- `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
 
 ##### `ripsVineyard(clouds, opts?)`
@@ -2325,11 +2328,11 @@ Options (`VineyardOptions`):
 ripsVineyard(clouds: ArrayLike<PointCloud>, opts?: RipsVineyardOptions): RipsVineyard
 ```
 
-Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over Z/2. `clouds[m]` holds the same points in the same order at time `m`.
+Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over `Z/coeff`. `clouds[m]` holds the same points in the same order at time `m`.
 
 One shared complex serves all clouds: every simplex up to dimension `maxDim + 1` whose edges each have length at most `maxEdgeLength` in at least one cloud (all such simplices by default). Cloud `m` assigns each simplex the length of its longest edge there, as `ripsComplex` does, and between consecutive clouds each simplex's value moves linearly; the vines follow that homotopy using the transposition updates of `vineyard`. Simplex values are interpolated rather than point coordinates: between two clouds, a simplex takes the linear interpolation of its two lengths, not its length in the interpolated cloud.
 
-At cloud `m`, the vine points with `death > birth` are the pairs of `ripsPersistence(clouds[m], { maxDim })`. With a finite `maxEdgeLength`, every vine is exact while `death` is below `maxEdgeLength`: at each cloud and at every time between consecutive clouds, the complex contains every simplex of value at most `maxEdgeLength` at its exact value. A death at or above `maxEdgeLength` indicates only that the class persists until at least `maxEdgeLength`.
+At cloud `m`, the vine points with `death > birth` are the pairs of `ripsPersistence(clouds[m], { maxDim, coeff })`. With a finite `maxEdgeLength`, every vine is exact while `death` is below `maxEdgeLength`: at each cloud and at every time between consecutive clouds, the complex contains every simplex of value at most `maxEdgeLength` at its exact value. A death at or above `maxEdgeLength` indicates only that the class persists until at least `maxEdgeLength`.
 
 Every cloud must have the same number of points and `d` as `clouds[0]`, with finite coordinates.
 
@@ -2337,6 +2340,7 @@ Options (`RipsVineyardOptions`):
 
 - `maxDim?: number` — Maximum homology dimension, an integer from 0 to 9. Default 1.
 - `maxEdgeLength?: number` — Non-negative edge-length threshold. Keep only simplices whose edges each have length at most `maxEdgeLength` in at least one cloud (the cloud may differ from edge to edge). Default `Infinity`: include every simplex up to dimension `maxDim + 1`, so every vine is exact.
+- `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Minimum persistence threshold, a finite number `>= 0`. Omit vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. Default 0: omit only vines that never leave the diagonal.
 
 ##### `volumeOptimalCycles(complex, opts)`

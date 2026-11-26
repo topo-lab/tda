@@ -3,14 +3,14 @@
 
 use super::{invalid, vineyard, Vineyard};
 use crate::complex::cubical_cells;
-use crate::persistence::CubicalView;
+use crate::persistence::{validate_coefficient_field, CubicalView};
 use crate::Error;
 
 /// [`vineyard`] of the T-construction cubical complex of a grid of extents
 /// `shape` (axis 0 fastest, as [`cubical_cells`] takes it), with `frames[m]`
 /// the values of its top-dimensional cells at time `m` (one per pixel, axis
-/// 0 fastest). Every cell of the grid is valued at each frame as
-/// [`cubical_cells`] values it there (a top cell by its pixel, every other
+/// 0 fastest), over `Z/coeff`. Every cell of the grid is valued at each frame
+/// as [`cubical_cells`] values it there (a top cell by its pixel, every other
 /// cell by the smallest value of the top cells containing it), and the
 /// homotopy between two frames moves every cell's value on a straight line.
 ///
@@ -19,13 +19,16 @@ use crate::Error;
 /// `frames[0]`, so the pairing at time 0 is that of the cubical persistence
 /// of `frames[0]`.
 ///
-/// Refused: what [`cubical_cells`] refuses, no frame, a frame of another
-/// length, a value that is not finite, a grid of 2^31 cells or more.
+/// Refused: a `coeff` that is not a prime in `[2, 2^31 - 1]` (checked first),
+/// what [`cubical_cells`] refuses, no frame, a frame of another length, a
+/// value that is not finite, a grid of 2^31 cells or more.
 pub fn cubical_vineyard(
     shape: &[usize],
     frames: &[&[f64]],
     min_persistence: f64,
+    coeff: i32,
 ) -> Result<Vineyard, Error> {
+    validate_coefficient_field(coeff)?;
     let Some(first) = frames.first() else {
         return Err(invalid("at least one frame of values is required".into()));
     };
@@ -80,7 +83,7 @@ pub fn cubical_vineyard(
     drop(at_position);
     let later: Vec<&[f64]> = later.iter().map(Vec::as_slice).collect();
     let view = CubicalView::new(shape, &cells)?;
-    let mut out = vineyard(&view, &later, min_persistence)?;
+    let mut out = vineyard(&view, &later, min_persistence, coeff)?;
     for c in out.birth_cells.iter_mut() {
         *c = cells.cells[*c as usize];
     }

@@ -31,7 +31,7 @@ The complexes, persistence engines, diagram distances and representations are Ru
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental | [Volume-optimal cycles](/guides/volume-optimal-cycles/) |
 | Prepared complexes | `prepareComplex` (`@topolab/tda/experimental`) | Experimental | [Prepared complexes](/guides/prepared-complexes/) |
 
-Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence and vineyards are over Z/2.
+Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2.
 
 ## Entry points
 

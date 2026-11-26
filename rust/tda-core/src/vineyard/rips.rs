@@ -3,6 +3,7 @@
 
 use super::{invalid, simplicial_vineyard, Vineyard};
 use crate::complex::{too_many, Complex, MAX_SIMPLICES};
+use crate::persistence::validate_coefficient_field;
 use crate::rips::graph::{euclidean, grid_pairs, point};
 use crate::Error;
 
@@ -44,16 +45,19 @@ pub struct RipsVineyard {
 ///
 /// The vines of dimension above `max_dim` are left out.
 ///
-/// Refused: no cloud, clouds of different sizes, a coordinate that is not
-/// finite, a negative or NaN `threshold`, `max_dim` of `usize::MAX`, a
-/// complex of more than [`MAX_SIMPLICES`] simplices.
+/// Refused: a `coeff` that is not a prime in `[2, 2^31 - 1]` (checked first),
+/// no cloud, clouds of different sizes, a coordinate that is not finite, a
+/// negative or NaN `threshold`, `max_dim` of `usize::MAX`, a complex of more
+/// than [`MAX_SIMPLICES`] simplices.
 pub fn rips_vineyard(
     clouds: &[&[f64]],
     dim: usize,
     threshold: f64,
     max_dim: usize,
     min_persistence: f64,
+    coeff: i32,
 ) -> Result<RipsVineyard, Error> {
+    validate_coefficient_field(coeff)?;
     let Some(first) = clouds.first() else {
         return Err(invalid("at least one point cloud is required".into()));
     };
@@ -192,7 +196,7 @@ pub fn rips_vineyard(
     let mut frames: Vec<&[f64]> = Vec::with_capacity(clouds.len());
     frames.push(&values);
     frames.extend(later.iter().map(Vec::as_slice));
-    let mut vines = simplicial_vineyard(&vertices, &offsets, &frames, min_persistence)?;
+    let mut vines = simplicial_vineyard(&vertices, &offsets, &frames, min_persistence, coeff)?;
     drop(later);
 
     // The vines come by dimension: cut those above `max_dim`.

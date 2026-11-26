@@ -178,7 +178,7 @@ fn emit(out: &str, vertices: &[i32], offsets: &[u32], f0: &[f64], f1_of: &dyn Fn
     let cells = Cells::ordered(vertices, offsets, f0);
     let f1 = f1_of(&cells);
     let mut swaps: Vec<u32> = Vec::new();
-    let vines = vineyard_with(&cells.view(), &[&f1], 0.0, |_, i, _, _| swaps.push(i)).unwrap();
+    let vines = vineyard_with(&cells.view(), &[&f1], 0.0, 2, |_, i, _, _| swaps.push(i)).unwrap();
     cells.write(&format!("{out}/complex.txt"));
     write_f64(&format!("{out}/f0.bin"), &cells.values);
     write_f64(&format!("{out}/f1.bin"), &f1);
@@ -229,7 +229,7 @@ fn main() {
                 let out = arg(2);
                 std::fs::create_dir_all(out).unwrap();
                 let cells = Cells::ordered(&cells.vertices, &cells.starts, &f0);
-                let mut dec = Decomposition::new(&cells.view()).unwrap();
+                let mut dec = Decomposition::new(&cells.view(), 2).unwrap();
                 let (want, mut swaps) = (num(7) as usize, Vec::new());
                 let mut switches = 0u64;
                 while swaps.len() < want {
@@ -324,7 +324,7 @@ fn main() {
             for _ in 0..reps {
                 let c = counters();
                 let t0 = Instant::now();
-                let mut dec = Decomposition::new(&view).unwrap();
+                let mut dec = Decomposition::new(&view, 2).unwrap();
                 init.push(t0.elapsed().as_nanos());
                 switches = 0;
                 let c0 = counters();
@@ -362,7 +362,7 @@ fn main() {
             for _ in 0..reps {
                 let c0 = counters();
                 let t0 = Instant::now();
-                let out = tda_core::vineyard::vineyard(&view, &[&f1], 0.0).unwrap();
+                let out = tda_core::vineyard::vineyard(&view, &[&f1], 0.0, 2).unwrap();
                 total.push(t0.elapsed().as_nanos());
                 let c1 = counters();
                 instructions.push(u128::from(c1.0 - c0.0));
@@ -370,7 +370,7 @@ fn main() {
                 (swaps, switches, vines) = (out.transpositions, out.switches, out.len());
             }
             // The final pairing, from the last knot of every vine (not timed).
-            let all = tda_core::vineyard::vineyard(&view, &[&f1], -1.0).unwrap();
+            let all = tda_core::vineyard::vineyard(&view, &[&f1], -1.0, 2).unwrap();
             let mut pairs: Vec<(u32, i64)> = (0..all.len())
                 .map(|v| {
                     let k = all.offsets[v + 1] as usize - 1;
@@ -397,7 +397,7 @@ fn main() {
             let swaps = read_u32(arg(3));
             let samples = args.get(4).map_or(9, |r| r.parse::<usize>().unwrap());
             let reps = args.get(5).map_or(3, |r| r.parse::<usize>().unwrap());
-            let mut dec = Decomposition::new(&cells.view()).unwrap();
+            let mut dec = Decomposition::new(&cells.view(), 2).unwrap();
             let mut times = Vec::new();
             let n = cells.len();
             for s in 0..samples {

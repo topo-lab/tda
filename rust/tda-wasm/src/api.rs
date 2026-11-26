@@ -434,14 +434,16 @@ pub struct Vines {
 
 /// `vineyardFlat`: the vines of the homotopy through `frame_count` frames of
 /// values on a caller's complex (`frames` is the frames end to end, one
-/// value per simplex each, the first at time 0), over Z/2.
+/// value per simplex each, the first at time 0), over Z/`coeff_field`.
 pub fn vineyard(
     vertices: &[i32],
     offsets: &[u32],
     frames: &[f64],
     frame_count: u32,
     min_persistence: f64,
+    coeff_field: i32,
 ) -> Out<Vines> {
+    field(coeff_field)?;
     let n = offsets.len().saturating_sub(1);
     let count = frame_count as usize;
     if count == 0 {
@@ -458,8 +460,14 @@ pub fn vineyard(
     } else {
         frames.chunks_exact(n).collect()
     };
-    let v = tda_core::vineyard::simplicial_vineyard(vertices, offsets, &split, min_persistence)
-        .map_err(status)?;
+    let v = tda_core::vineyard::simplicial_vineyard(
+        vertices,
+        offsets,
+        &split,
+        min_persistence,
+        coeff_field,
+    )
+    .map_err(status)?;
     Ok(vines_of(v))
 }
 
@@ -484,13 +492,15 @@ fn vines_of(v: tda_core::vineyard::Vineyard) -> Vines {
 /// `cubicalVineyardFlat`: the vines of the T-construction cubical complex
 /// of a grid of extents `dimensions` (the core's order, axis 0 fastest)
 /// through `frame_count` images (`frames` end to end, one value per pixel
-/// each), over Z/2. The cells of the result are bitmap positions.
+/// each), over Z/`coeff_field`. The cells of the result are bitmap positions.
 pub fn cubical_vineyard(
     dimensions: &[u32],
     frames: &[f64],
     frame_count: u32,
     min_persistence: f64,
+    coeff_field: i32,
 ) -> Out<Vines> {
+    field(coeff_field)?;
     let shape: Vec<usize> = dimensions.iter().map(|&d| d as usize).collect();
     let count = frame_count as usize;
     if count == 0 {
@@ -503,8 +513,8 @@ pub fn cubical_vineyard(
         )));
     }
     let split: Vec<&[f64]> = frames.chunks_exact(frames.len() / count).collect();
-    let v =
-        tda_core::vineyard::cubical_vineyard(&shape, &split, min_persistence).map_err(status)?;
+    let v = tda_core::vineyard::cubical_vineyard(&shape, &split, min_persistence, coeff_field)
+        .map_err(status)?;
     Ok(vines_of(v))
 }
 
@@ -524,7 +534,7 @@ pub struct RipsVines {
 
 /// `ripsVineyardFlat`: the vines of the Rips filtrations of `frame_count`
 /// clouds of one size (`clouds` end to end, `dimension` coordinates per
-/// point), homology up to `max_dim`, over Z/2.
+/// point), homology up to `max_dim`, over Z/`coeff_field`.
 pub fn rips_vineyard(
     clouds: &[f64],
     dimension: u32,
@@ -532,7 +542,9 @@ pub fn rips_vineyard(
     max_edge_length: f64,
     max_dim: u32,
     min_persistence: f64,
+    coeff_field: i32,
 ) -> Out<RipsVines> {
+    field(coeff_field)?;
     let count = frame_count as usize;
     if count == 0 {
         return Err(Failure::range("at least one point cloud is required"));
@@ -555,6 +567,7 @@ pub fn rips_vineyard(
         max_edge_length,
         max_dim as usize,
         min_persistence,
+        coeff_field,
     )
     .map_err(status)?;
     Ok(RipsVines {
@@ -1111,9 +1124,21 @@ mod tests {
     /// Empty flat inputs are refused, never split into chunks of size 0.
     #[test]
     fn vineyards_refuse_empty_frames() {
-        assert!(cubical_vineyard(&[2], &[], 1, 0.0).is_err());
-        assert!(cubical_vineyard(&[2], &[], 3, 0.0).is_err());
-        assert!(rips_vineyard(&[], 2, 1, f64::INFINITY, 1, 0.0).is_err());
+        assert!(cubical_vineyard(&[2], &[], 1, 0.0, 2).is_err());
+        assert!(cubical_vineyard(&[2], &[], 3, 0.0, 2).is_err());
+        assert!(rips_vineyard(&[], 2, 1, f64::INFINITY, 1, 0.0, 2).is_err());
+        assert_eq!(
+            vineyard(&[], &[0], &[], 1, 0.0, 4),
+            Err(Failure::range("coefficient field must be a prime, got 4"))
+        );
+        assert_eq!(
+            cubical_vineyard(&[2], &[0.0, 1.0], 1, 0.0, 4),
+            Err(Failure::range("coefficient field must be a prime, got 4"))
+        );
+        assert_eq!(
+            rips_vineyard(&[0.0, 0.0], 2, 1, f64::INFINITY, 1, 0.0, 4),
+            Err(Failure::range("coefficient field must be a prime, got 4"))
+        );
     }
 
     /// The inputs of the js_number tests: 18 named values, then 20,000

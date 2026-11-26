@@ -4,6 +4,15 @@ Every user-visible change to `@topolab/tda` is listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Vineyards over `Z/p`.** `vineyard`, `cubicalVineyard` and `ripsVineyard`
+  now take `coeff` (any prime `p` from 2 to 2^31 − 1, default 2), matching
+  `persistence`. The result's `coeff` field reports the prime used (type
+  `number`).
+
 ## [0.3.0] — first public release
 
 ### Added

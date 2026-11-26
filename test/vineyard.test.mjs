@@ -424,3 +424,143 @@ describe('ripsVineyard', () => {
     assert.throws(() => ripsVineyard([a], { minPersistence: -1 }), { name: 'RangeError' });
   });
 });
+
+describe('vineyards over Z/p', () => {
+  before(async () => {
+    await load();
+  });
+
+  /** Minimal 6-vertex triangulation of RP^2 (6 vertices, 15 edges, 10 triangles). */
+  function rp2Complex() {
+    const triangles = [
+      [0, 1, 2], [0, 1, 3], [0, 2, 4], [0, 3, 5], [0, 4, 5],
+      [1, 2, 5], [1, 3, 4], [1, 4, 5], [2, 3, 4], [2, 3, 5]
+    ];
+    const byKey = new Map();
+    for (const t of triangles) {
+      for (let mask = 1; mask < 8; mask++) {
+        const verts = t.filter((_, i) => mask & (1 << i));
+        byKey.set(verts.join(','), verts);
+      }
+    }
+    const faces = [...byKey.values()].sort((a, b) => a.length - b.length || a.join(',').localeCompare(b.join(',')));
+    const vertices = [];
+    const offsets = [0];
+    for (const f of faces) {
+      vertices.push(...f);
+      offsets.push(vertices.length);
+    }
+    return { faces, vertices: Int32Array.from(vertices), offsets: Uint32Array.from(offsets) };
+  }
+
+  test('RP^2 homotopy: Z/2 and odd-prime vineyards differ and match persistence() at and between frames', () => {
+    const { faces, vertices, offsets } = rp2Complex();
+    const indexByKey = new Map(faces.map((f, i) => [f.join(','), i]));
+    const random = rng(2922026);
+    const makeFrame = () => {
+      const vals = new Float64Array(faces.length);
+      for (let len = 1; len <= 3; len++) {
+        for (let i = 0; i < faces.length; i++) {
+          const f = faces[i];
+          if (f.length !== len) continue;
+          let base = len - 1;
+          if (len > 1) {
+            for (let drop = 0; drop < len; drop++) {
+              const facet = f.filter((_, j) => j !== drop).join(',');
+              base = Math.max(base, vals[indexByKey.get(facet)]);
+            }
+          }
+          vals[i] = base + 0.1 + 0.8 * random();
+        }
+      }
+      return vals;
+    };
+    const frames = [makeFrame(), makeFrame(), makeFrame()];
+    const complex = { vertices, offsets, filtrations: frames[0] };
+
+    const over2 = vineyard(complex, frames.slice(1), { coeff: 2 });
+    const over3 = vineyard(complex, frames.slice(1), { coeff: 3 });
+    const over5 = vineyard(complex, frames.slice(1), { coeff: 5 });
+    const overMax = vineyard(complex, frames.slice(1), { coeff: 2147483647 });
+
+    assert.equal(over2.coeff, 2);
+    assert.equal(over3.coeff, 3);
+    assert.equal(over5.coeff, 5);
+    assert.equal(overMax.coeff, 2147483647);
+
+    const essentialDims = (V) => {
+      const out = [];
+      for (let v = 0; v < V.dims.length; v++) {
+        if (V.deaths[V.offsets[v]] === Infinity) out.push(V.dims[v]);
+      }
+      return out.sort((a, b) => a - b);
+    };
+    assert.deepStrictEqual(essentialDims(over2), [0, 1, 2]);
+    assert.deepStrictEqual(essentialDims(over3), [0]);
+    assert.deepStrictEqual(essentialDims(over5), [0]);
+    assert.deepStrictEqual(essentialDims(overMax), [0]);
+
+    for (const [coeff, V] of [[2, over2], [3, over3], [5, over5], [2147483647, overMax]]) {
+      for (let m = 0; m < frames.length; m++) {
+        const want = diagramPoints(persistence({ ...complex, filtrations: frames[m] }, { coeff }));
+        assert.deepStrictEqual(vinePoints(V, m), want, `RP2 Z/${coeff} frame ${m}`);
+      }
+      for (const time of [0.25, 0.5, 0.75, 1.3, 1.7]) {
+        const m = Math.floor(time);
+        const s = time - m;
+        const mid = frames[m].map((x, i) => (1 - s) * x + s * frames[m + 1][i]);
+        const want = diagramPoints(persistence({ ...complex, filtrations: mid }, { coeff }));
+        assertClose(vinePoints(V, time), want, 1e-9, `RP2 Z/${coeff} time ${time}`);
+      }
+    }
+    assert.notDeepStrictEqual(vinePoints(over2, 0.5), vinePoints(over3, 0.5));
+  });
+
+  test('cubicalVineyard and ripsVineyard over Z/3, Z/5 and Z/2147483647', () => {
+    const random = rng(314159);
+    const shape = [2, 3, 2];
+    const size = shape.reduce((a, b) => a * b, 1);
+    const images = [0, 1, 2].map(() => ({
+      shape,
+      values: Float64Array.from({ length: size }, () => random())
+    }));
+    const clouds = walk(random, 8, 3, 3, 0.2);
+
+    for (const coeff of [3, 5, 2147483647]) {
+      const C = cubicalVineyard(images, { coeff });
+      assert.equal(C.coeff, coeff);
+      for (let m = 0; m < images.length; m++) {
+        assert.deepStrictEqual(vinePoints(C, m), diagramPoints(cubicalPersistence(images[m], { coeff })), `cubical Z/${coeff} image ${m}`);
+      }
+
+      const R = ripsVineyard(clouds, { maxDim: 2, coeff });
+      assert.equal(R.coeff, coeff);
+      for (let m = 0; m < clouds.length; m++) {
+        assert.deepStrictEqual(vinePoints(R, m), diagramPoints(ripsPersistence(clouds[m], { maxDim: 2, coeff })), `rips Z/${coeff} cloud ${m}`);
+      }
+    }
+  });
+
+  test('bad coeff values match persistence() errors', () => {
+    const complex = { vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] };
+    const image = { shape: [2, 2], values: Float64Array.of(0, 1, 2, 3) };
+    const cloud = { coords: Float64Array.of(0, 0, 1, 0), d: 2 };
+    const fns = [
+      ['vineyard', (coeff) => vineyard(complex, [[0, 0, 1]], { coeff })],
+      ['cubicalVineyard', (coeff) => cubicalVineyard([image], { coeff })],
+      ['ripsVineyard', (coeff) => ripsVineyard([cloud], { coeff })]
+    ];
+    for (const bad of [-2, 0, 1, 4, 2.5, NaN, Infinity, 2147483659, 2 ** 31, '3']) {
+      let want;
+      try {
+        persistence(complex, { coeff: bad });
+      } catch (e) {
+        want = { name: e.name, message: e.message };
+      }
+      assert.ok(want, `persistence should reject ${String(bad)}`);
+      for (const [name, fn] of fns) {
+        assert.throws(() => fn(bad), want, `${name} with coeff=${String(bad)}`);
+      }
+    }
+  });
+});

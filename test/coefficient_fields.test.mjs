@@ -285,6 +285,9 @@ test('every function refuses a coefficient that is not a prime from 2 to 2147483
     'ripsPersistence (representatives)': (coeff) => tda.ripsPersistence(cloud, { coeff, representatives: { kind: 'cocycles' } }),
     cubicalPersistence: (coeff) => tda.cubicalPersistence({ values: Float64Array.from([1, 2, 3, 4, 5, 6, 7, 8]), shape: [2, 2, 2] }, { coeff }),
     alphaPersistence: (coeff) => tda.alphaPersistence(cloud, { coeff }),
+    vineyard: (coeff) => tda.vineyard(complex, [complex.filtrations], { coeff }),
+    cubicalVineyard: (coeff) => tda.cubicalVineyard([{ values: Float64Array.from([1, 2, 3, 4]), shape: [2, 2] }], { coeff }),
+    ripsVineyard: (coeff) => tda.ripsVineyard([cloud], { coeff }),
   };
   for (const [name, call] of Object.entries(calls)) {
     for (const invalid of [2147483659, 4, 2.5, NaN, -2, 0, 1, 2 ** 31]) {
