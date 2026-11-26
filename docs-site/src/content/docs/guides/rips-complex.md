@@ -137,7 +137,7 @@ Representatives are computed on the uncollapsed filtration, which is slower on d
 | `maxEdgeLength` | `number` | required | Largest edge kept, positive (`Infinity` keeps every pair). |
 | `maxSimplexDim` | `number` | 3 | Largest simplex dimension, a non-negative integer. |
 
-Complexes above 2^25 simplices are refused with an `Error`.
+Complexes above 2^25 simplices are refused with a `RangeError` whose message starts with `input too large:`.
 
 `ripsPersistence(points, opts?)` takes `RipsPersistenceOptions`:
 

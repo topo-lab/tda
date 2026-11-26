@@ -156,7 +156,7 @@ reports the error distribution on larger inputs.
 `rust/tda-core/tests/subnormal_values.rs` checks the range where the
 contract is the nearest double: 3,000 power spheres at scales 2^-545 to
 2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
-on them, an edge at (1/2 + 2^-56) 2^-1074 (an external review), and no NaN on
+on them, an edge at (1/2 + 2^-56) 2^-1074, and no NaN on
 400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
 subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
