@@ -982,7 +982,9 @@ Other limits worth knowing:
   optimal box. `diagnostics.iterationCapHits` must be 0.
 - `boxes: true` returns `boxes[step][i] = { lower, upper }` for renderers that
   want to draw the cover growing. It is opt-in because it costs
-  `(numSteps + 1) · n` box records.
+  `(numSteps + 1) · n` box records. The build holds every box at every step
+  either way, so `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are
+  refused (`input too large:`) with `boxes: false` too.
 
 ### Euclidean witness complex
 
@@ -2035,13 +2037,15 @@ The box filtration of points in two or three dimensions, a nerve (Alvarado, Gupt
 
 Every value is a multiple of `stepSize`: compare diagrams only at equal `stepSize`. Deterministic, bit for bit: the steps are integer and the intersection tests exact. Duplicate, collinear and coincident points are accepted.
 
+The build holds every box at every step, whether or not `boxes` returns them: `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are refused, with `boxes` `true` or `false`, by a `RangeError` whose message starts with `input too large:` (a larger `stepSize` or a smaller `maxSteps` takes fewer steps).
+
 Options (`BoxFiltrationOptions`):
 
 - `stepSize: number` — π > 0, finite: the growth increment and the grid of values. Required.
 - `growth: number` — The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
 - `maxSteps?: number` — Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`.
+- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. The build holds those boxes either way, so the step limit of `boxFiltration` applies with `false` too.
 
 ##### `cubicalComplex(image)`
 
@@ -2230,7 +2234,7 @@ Options (`WingPersistenceOptions`):
 boxFiltrationPersistence(points: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration>
 ```
 
-The persistence of `boxFiltration`, built and reduced in one call: homology up to `maxSimplexDim`.
+The persistence of `boxFiltration`, built and reduced in one call: homology up to `maxSimplexDim`. The step limit of `boxFiltration` applies, with `boxes` `true` or `false`.
 
 Options (`BoxFiltrationPersistenceOptions`):
 
@@ -2238,7 +2242,7 @@ Options (`BoxFiltrationPersistenceOptions`):
 - `growth: number` — The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
 - `maxSteps?: number` — Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`.
+- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. The build holds those boxes either way, so the step limit of `boxFiltration` applies with `false` too.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.

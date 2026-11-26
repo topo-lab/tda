@@ -173,7 +173,7 @@ Beyond memory, some engines have fixed limits. An input over one is refused with
 | `cubicalVineyard` | the T-construction complex below 2^31 cells | smaller images |
 | `coupledAlphaComplex` | at most 24 points | |
 | `ellipsoidCechComplex`, `ellipsoidCechPersistence` | `maxSimplexDim` at most 15 | |
-| `boxFiltration` with `boxes: true` | (`numSteps` + 1) · n · 2d box coordinates below 2^28 | a larger `stepSize` or a smaller `maxSteps` |
+| `boxFiltration`, `boxFiltrationPersistence`, with `boxes` `true` or `false` (the build holds every box at every step) | (`numSteps` + 1) · n · 2d box coordinates below 2^28 | a larger `stepSize` or a smaller `maxSteps` |
 | `persistenceLandscape`, `persistenceImage` | at most 2^27 values | fewer layers or grid points, a smaller resolution |
 | `diagramWasserstein` | at most 16,777,216 entries of the dense cost matrix | smaller diagrams |
 | `@topolab/tda/ladder` | `dim` at most 61, a simplex at most 64 vertices, `decomposeCL4` at most CL(4); `intervalApproximation` holds C(n + 3, 4) + n(n + 1) intervals and runs n(n + 1)/2 zigzag computations, so a long ladder ends in `TOO_LARGE` | a shorter ladder |

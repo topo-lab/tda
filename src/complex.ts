@@ -1027,7 +1027,11 @@ export interface BoxFiltrationOptions {
   maxSteps?: number;
   /** Largest simplex dimension, a non-negative integer. Default 3. */
   maxSimplexDim?: number;
-  /** Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. */
+  /**
+   * Also return every box at every step, `(numSteps + 1) · n` records.
+   * Default `false`. The build holds those boxes either way, so the step
+   * limit of {@link boxFiltration} applies with `false` too.
+   */
   boxes?: boolean;
 }
 
@@ -1094,6 +1098,12 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
  * `stepSize`. Deterministic, bit for bit: the steps are integer and the
  * intersection tests exact. Duplicate, collinear and coincident points are
  * accepted.
+ *
+ * The build holds every box at every step, whether or not `boxes` returns
+ * them: `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are
+ * refused, with `boxes` `true` or `false`, by a `RangeError` whose message
+ * starts with `input too large:` (a larger `stepSize` or a smaller
+ * `maxSteps` takes fewer steps).
  */
 export function boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration {
   module();
@@ -1107,7 +1117,11 @@ export interface BoxFiltrationPersistenceOptions extends BoxFiltrationOptions, B
 
 const BOX_PERSISTENCE_KEYS: Keys<BoxFiltrationPersistenceOptions> = { ...BOX_KEYS, ...FUSED_KEYS };
 
-/** The persistence of {@link boxFiltration}, built and reduced in one call: homology up to `maxSimplexDim`. */
+/**
+ * The persistence of {@link boxFiltration}, built and reduced in one call:
+ * homology up to `maxSimplexDim`. The step limit of {@link boxFiltration}
+ * applies, with `boxes` `true` or `false`.
+ */
 export function boxFiltrationPersistence(points: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration> {
   module();
   const o = options<BoxFiltrationPersistenceOptions>(opts, 'boxFiltrationPersistence', BOX_PERSISTENCE_KEYS);
