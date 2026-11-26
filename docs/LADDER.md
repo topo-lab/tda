@@ -9,7 +9,7 @@ Persistence modules over the commutative ladder CL(n), computed from data:
   summands are reported on CL(n) (3, 11 and 29 indecomposables).
 - **CL(n), the interval approximation.** The source-sink interval
   approximation δ and the connected persistence diagram (cPD), written as the
-  Explorer's `topoLab.cpd.v1` record.
+  Explorer's `topolab.cpd.v1` record.
 
 Both are computed by **zigzag persistence of subcomplexes** of the input; the
 representation of CL(n) (bases and matrices) is never formed on that path.
@@ -188,7 +188,7 @@ await load();                       // Node reads ladder.wasm from the package; 
 const f = { n: 4, simplices: [[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
             lower: [1, 1, 1, 2, 2, 3, 0], upper: [1, 1, 1, 1, 1, 2, 4] };
 const a = intervalApproximation(f, { dim: 1, coeff: 2 });          // c, δ, δ̃ per interval
-const record = connectedPersistenceDiagram(a, { title: '…', provenance: '…' }); // topoLab.cpd.v1
+const record = connectedPersistenceDiagram(a, { title: '…', provenance: '…' }); // topolab.cpd.v1
 const d = decomposeCL4(f, { dim: 1 });                           // n ≤ 4: summands on CL(n) (+ CL(4) names)
 clnCatalogue(3);                                                 // CL(3)'s 29 indecomposables via CL(4)
 courseRank(f, [[2, 1], [2, 2]], { dim: 1 });                     // any alternating course
@@ -261,7 +261,7 @@ whose decomposition equals `δ` on the same ladder);
 the record's bricks realized and decomposed back over GF(5), GF(32749) (and
 not N1 over GF(2)); the cPD rows of a Rips thinning ladder equal **Ripser's**
 diagrams of the two clouds (Prop 4.6 against an independent engine); every
-record passes the `topoLab.cpd.v1` rules of the Explorer's parser.
+record passes the `topolab.cpd.v1` rules of the Explorer's parser.
 
 ## Worked example
 

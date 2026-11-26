@@ -62,7 +62,7 @@ export async function useLadder(expectedVersion: string, source?: LoadSource): P
   const record: CpdRecordV1 = connectedPersistenceDiagram(approx, meta);
   const coupling: CpdCouplingV1 | undefined = record.couplings[0];
   const points: readonly CpdPointV1[] = record.upper;
-  expect(record.schema === 'topoLab.cpd.v1' && record.couplings.length === 1 && coupling !== undefined, 'cPD record');
+  expect(record.schema === 'topolab.cpd.v1' && record.couplings.length === 1 && coupling !== undefined, 'cPD record');
   // Exclusive deaths: [1,2]_2 ⊔ [2,3]_1 is the coupling (1, 3) → (2, 4).
   const ends = [coupling.upper.birth, coupling.upper.death, coupling.lower.birth, coupling.lower.death];
   same(ends, [1, 3, 2, 4], 'the coupling of the octagon and its square');

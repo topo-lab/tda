@@ -1,5 +1,5 @@
 {
-  "schema": "topoLab.cl4-courses.v1",
+  "schema": "topolab.cl4-courses.v1",
   "title": "Alternating zigzag courses on the commutative ladder CL(4)",
   "generator": "scripts/gen-cl4-courses.mjs",
   "citation": "Hiraoka, Nakashima, Obayashi, Xu, arXiv:2310.03649 §4.1 (Definition 4.2, Remark 4.4, Appendix A); intervals by (4.2); essential vertices by Definition 3.3; corner-complete by Example 3.13; non-interval dimension vectors from Figure 15",

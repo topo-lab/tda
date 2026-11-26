@@ -160,7 +160,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       console.log(h0, objects, cloud);
       const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
       const delta: Int32Array = intervalApproximation(f, { dim: 0 }).delta;
-      const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';
+      const schema: CpdRecordV1['schema'] = 'topolab.cpd.v1';
       console.log(delta, schema);
       const prepared: PreparedComplex = prepareComplex(complex);
       const again: Diagram = prepared.persistence({ coeff: 3, minPersistence: 0 });

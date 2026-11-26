@@ -13,7 +13,7 @@
  *   - Rips persistence (the Rust core of the main module) for the row diagrams of
  *     a Rips thinning ladder (Proposition 4.6: δ̃ on a row is that row's
  *     persistence diagram),
- *   - the topoLab.cpd.v1 rules of the TDA Explorer's record parser (parseCpdRecord);
+ *   - the topolab.cpd.v1 rules of the TDA Explorer's record parser (parseCpdRecord);
  * and the module's lifecycle (load, unload, isLoaded, version) and refusals
  * (TypeError for a wrong type, RangeError for a value out of range or input
  * the engine refuses as "invalid input: …").
@@ -83,14 +83,20 @@ before(async () => {
   await tda.load();
 });
 
+/** The fields of a record, in their order. */
+const CPD_KEYS = ['schema', 'title', 'synthetic', 'provenance', 'generator', 'citation', 'ladder', 'homologyDimension',
+  'essentialAssignment', 'death', 'lifetime', 'multiplicity', 'upper', 'lower', 'couplings'];
+
 /** The checks of the TDA Explorer's parseCpdRecord. */
 function assertCpdRecord(r) {
-  assert.equal(r.schema, 'topoLab.cpd.v1');
+  assert.deepEqual(Object.keys(r), CPD_KEYS);
+  assert.equal(r.schema, 'topolab.cpd.v1');
   assert.equal(r.death.convention, 'exclusive');
   assert.equal(typeof r.synthetic, 'boolean');
-  for (const k of ['title', 'provenance', 'generator', 'todo', 'citation', 'essentialAssignment', 'lifetime', 'multiplicity']) {
+  for (const k of ['title', 'provenance', 'generator', 'citation', 'essentialAssignment', 'lifetime', 'multiplicity']) {
     assert.equal(typeof r[k], 'string', k);
   }
+  assert.ok(r.provenance.trim() !== '', 'a record says where its numbers came from');
   assert.equal(typeof r.death.note, 'string');
   assert.ok(Number.isInteger(r.homologyDimension));
   const n = r.ladder.length;
@@ -418,11 +424,16 @@ test('invalid input is refused with a message naming it', () => {
   assert.throws(() => intervalApproximation({ ...xa, lower: ['1'] }, { dim: 1 }), type(/^lower\[0\] must be a number, got string 1$/));
   assert.throws(() => intervalApproximation(null, { dim: 1 }), type(/^filtration must be a ladder filtration, got null$/));
   assert.throws(() => intervalApproximation({ n: 4, lower: [], upper: [] }, { dim: 1 }), type(/^filtration must give its simplices as `simplices` or as `offsets` and `vertices`$/));
-  assert.throws(() => intervalApproximation(xa, { dim: -1 }), range(/^dim must be an integer from 0 to 2147483647, got -1$/));
+  assert.throws(() => intervalApproximation(xa, { dim: -1 }), range(/^dim must be an integer from 0 to 61, got -1$/));
+  assert.throws(() => intervalApproximation(xa, { dim: 62 }), range(/^dim must be an integer from 0 to 61, got 62$/));
+  assert.equal(intervalApproximation(xa, { dim: 61 }).hasNegative, false);
   assert.throws(() => intervalApproximation(xa, {}), type(/^dim must be a number, got undefined$/));
   assert.throws(() => intervalApproximation(xa, null), type(/^opts must be an object, got null$/));
-  // The 0.2 option names are not read: `dim` is missing.
-  assert.throws(() => intervalApproximation(xa, { dimension: 1, prime: 2 }), type(/^dim must be a number, got undefined$/));
+  // An option name the function does not take is refused, named.
+  assert.throws(() => intervalApproximation(xa, { dimension: 1, prime: 2 }), type(/^intervalApproximation: unknown option "dimension"$/));
+  assert.throws(() => intervalApproximation(xa, { dim: 1, Coeff: 3 }), type(/^intervalApproximation: unknown option "Coeff" \(did you mean "coeff"\?\)$/));
+  assert.throws(() => decomposeCL4(xa, { dim: 1, prime: 2 }), type(/^decomposeCL4: unknown option "prime"$/));
+  assert.throws(() => courseRank(xa, [[3, 1], [3, 2]], { dim: 1, q: 1 }), type(/^courseRank: unknown option "q"$/));
   assert.throws(() => courseRank(xa, 'x', { dim: 1 }), type(/^labels must be an array of \[column, row\] pairs, got string x$/));
   // ripsThinningLadder.
   const { points, keep } = twoCircles();
@@ -432,11 +443,74 @@ test('invalid input is refused with a message naming it', () => {
   assert.throws(() => ripsThinningLadder(cloud, { keep: [true], edgeLengths: [0.45, 1.1] }), range(/^keep must have one entry per point \(38\), got length 1$/));
   assert.throws(() => ripsThinningLadder(cloud, { edgeLengths: [0.45, 1.1] }), type(/^keep must be an array of booleans, got undefined$/));
   assert.throws(() => ripsThinningLadder(cloud, { keep }), type(/^edgeLengths must be an array of numbers, got undefined$/));
-  // The 0.2 names (thresholds, maxDim) are not read.
-  assert.throws(() => ripsThinningLadder(cloud, { keep, thresholds: [0.45, 1.1], maxDim: 2 }), type(/^edgeLengths must be an array of numbers, got undefined$/));
+  // An option the function does not take (the 0.2 names) is refused, named.
+  assert.throws(() => ripsThinningLadder(cloud, { keep, thresholds: [0.45, 1.1], maxDim: 2 }), type(/^ripsThinningLadder: unknown option "thresholds"$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1], maxsimplexdim: 2 }), type(/^ripsThinningLadder: unknown option "maxsimplexdim" \(did you mean "maxSimplexDim"\?\)$/));
+  // Every entry is checked: a number for an edge length, a boolean or 0/1 for keep.
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: ['0.45', 1.1] }), type(/^edgeLengths\[0\] must be a number, got string 0\.45$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [-1, 1.1] }), range(/^edgeLengths\[0\] must be non-negative, got -1$/));
+  assert.throws(() => ripsThinningLadder(cloud, { keep: keep.map((k, i) => (i === 3 ? 'yes' : k)), edgeLengths: [1] }), type(/^keep\[3\] must be a boolean \(or 0 or 1\), got string yes$/));
+  assert.equal(ripsThinningLadder(cloud, { keep: keep.map(Number), edgeLengths: [0.45, 1.1] }).n, 2);
   assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1], maxSimplexDim: -1 }), range(/^maxSimplexDim must be an integer from 0 to 8, got -1$/));
   // Refused by the engine (its message still says "thresholds" for the edge lengths).
   assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [1.1, 0.45] }), range(/^edgeLengths must be strictly increasing, but edgeLengths\[1\] = 0\.45 follows 1\.1$/));
   assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [] }), range(/^edgeLengths must hold at least one edge length$/));
   assert.throws(() => ripsThinningLadder(cloud, { keep, edgeLengths: [NaN] }), range(/^edgeLengths\[0\] must be finite, got NaN$/));
+});
+
+test('connectedPersistenceDiagram: the record and its meta are checked; synthetic can be set', () => {
+  const a = intervalApproximation(exampleXa(), { dim: 1 });
+  const meta = { title: 'X_a', provenance: 'arXiv:2310.03649 Example 4.10, filtration X_a' };
+  const r = connectedPersistenceDiagram(a, meta);
+  assertCpdRecord(r);
+  assert.equal('todo' in r, false);
+  assert.equal(r.synthetic, false);
+  const invented = connectedPersistenceDiagram(a, { ...meta, synthetic: true, generator: 'a test', rows: { 1: 'thinned', 2: 'full' } });
+  assertCpdRecord(invented);
+  assert.equal(invented.synthetic, true);
+  assert.equal(invented.generator, 'a test');
+  assert.deepEqual(invented.ladder.rows, { 1: 'thinned', 2: 'full' });
+  const type = (message) => ({ name: 'TypeError', message });
+  const range = (message) => ({ name: 'RangeError', message });
+  assert.throws(() => connectedPersistenceDiagram(a, { ...meta, titel: 'x' }), type('connectedPersistenceDiagram: unknown meta field "titel"'));
+  assert.throws(() => connectedPersistenceDiagram(a, { ...meta, Synthetic: true }), type('connectedPersistenceDiagram: unknown meta field "Synthetic" (did you mean "synthetic"?)'));
+  assert.throws(() => connectedPersistenceDiagram(a, { ...meta, synthetic: 'yes' }), type('meta.synthetic must be a boolean, got string yes'));
+  assert.throws(() => connectedPersistenceDiagram(a, { provenance: meta.provenance }), type('meta.title must be a string, got undefined'));
+  assert.throws(() => connectedPersistenceDiagram(a, { ...meta, provenance: ' ' }), range('meta.provenance must not be empty'));
+  assert.throws(() => connectedPersistenceDiagram(a, { ...meta, rows: { 3: 'x' } }), range('meta.rows may only describe rows "1" and "2", got "3"'));
+  assert.throws(() => connectedPersistenceDiagram(a, { ...meta, rows: { 1: 7 } }), type('meta.rows[1] must be a string, got number 7'));
+  assert.throws(() => connectedPersistenceDiagram(a), type('meta must be an object, got undefined'));
+  assert.throws(() => connectedPersistenceDiagram({}, meta), type('a.n must be a number, got undefined'));
+  assert.throws(() => connectedPersistenceDiagram({ ...a, deltaTilde: Array.from(a.deltaTilde) }, meta), type('a.deltaTilde must be an Int32Array, got an array'));
+  assert.throws(() => connectedPersistenceDiagram({ ...a, deltaTilde: a.deltaTilde.subarray(1) }, meta),
+    range(`a.deltaTilde must have one entry per interval (${a.intervals.length}), got length ${a.intervals.length - 1}`));
+  assert.throws(() => connectedPersistenceDiagram({ ...a, intervals: [{ upper: [1, 9], lower: null }, ...a.intervals.slice(1)] }, meta),
+    range('a.intervals[0] leaves CL(4)'));
+});
+
+test('intervalName checks its interval', () => {
+  assert.equal(intervalName({ upper: [1, 2], lower: null }), '[1,2]_2');
+  assert.equal(intervalName({ upper: null, lower: [2, 3] }), '[2,3]_1');
+  assert.throws(() => intervalName(null), { name: 'TypeError', message: 'iv must be a ladder interval { upper, lower }, got null' });
+  assert.throws(() => intervalName({ upper: [1], lower: null }), { name: 'TypeError', message: 'iv.upper must be null or a [birth, last] pair, got an array' });
+  assert.throws(() => intervalName({ upper: [2, 1], lower: null }), { name: 'RangeError', message: 'iv.upper must have birth <= last, got [2, 1]' });
+  assert.throws(() => intervalName({ upper: [0, 1], lower: null }), { name: 'RangeError', message: 'iv.upper[0] must be an integer from 1 to 4294967295, got 0' });
+  assert.throws(() => intervalName({ upper: null, lower: null }), { name: 'RangeError', message: 'iv must have an upper row, a lower row or both' });
+  assert.throws(() => intervalName({ upper: [2, 3], lower: [1, 3] }), {
+    name: 'RangeError',
+    message: 'iv = [2,3]_2 ⊔ [1,3]_1 is not an interval of CL(n): (4.2) needs upper birth <= lower birth <= upper last <= lower last',
+  });
+});
+
+test('a ladder too long for memory is refused with TOO_LARGE before any index, and the engine lives on', () => {
+  const tiny = { simplices: [[0]], lower: [1], upper: [1] };
+  assert.throws(() => intervalApproximation({ ...tiny, n: 100000 }, { dim: 0 }), (e) => {
+    assert.equal(e.constructor, RangeError, e.message);
+    assert.equal(e.code, 'TOO_LARGE');
+    assert.equal(e.details.capacityOverflow, true);
+    assert.equal(e.details.function, 'intervalApproximation');
+    assert.match(e.message, /Use a shorter ladder \(a smaller n\) or a smaller filtration\.$/);
+    return true;
+  });
+  assert.equal(intervalApproximation({ ...tiny, n: 4 }, { dim: 0 }).delta.length, 55);
 });

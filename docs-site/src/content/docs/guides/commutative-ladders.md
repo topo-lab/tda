@@ -12,7 +12,7 @@ description: Persistence modules over the commutative ladder CL(n) from a ladder
 `@topolab/tda/ladder` computes persistence modules over the commutative ladder CL(n) from data. Two computations, both over GF(p) and both by zigzag persistence of subcomplexes of the input (the representation of CL(n), its bases and matrices, is never formed):
 
 - **`decomposeCL4`**, CL(n) for n ≤ 4, exact: the multiplicity of each of the 76 indecomposables of CL(4) (55 intervals and the 21 non-intervals N1…N21) in `H_q` of a ladder filtration, from the ranks of the 76 alternating zigzag courses and the inverse of their 76 × 76 matrix (§4.1). CL(1), CL(2) and CL(3) embed in CL(4) by extension by zero, and the summands are reported on CL(n) (3, 11 and 29 indecomposables).
-- **`intervalApproximation`** and **`connectedPersistenceDiagram`**, CL(n) for any n: the source-sink interval approximation δ (Definition 3.25, Remark 3.26) and the connected persistence diagram (Definitions 4.5, 4.7), written as a `topoLab.cpd.v1` record.
+- **`intervalApproximation`** and **`connectedPersistenceDiagram`**, CL(n) for any n: the source-sink interval approximation δ (Definition 3.25, Remark 3.26) and the connected persistence diagram (Definitions 4.5, 4.7), written as a `topolab.cpd.v1` record.
 
 The mathematics is from [Hiraoka, Nakashima, Obayashi and Xu 2023](/references/#hiraoka-nakashima-obayashi-and-xu-2023) (arXiv:2310.03649, v2 numbering), with [Escolar and Hiraoka 2016](/references/#escolar-and-hiraoka-2016) for the commutative ladders of finite type, [Dey, Kim and Mémoli 2022](/references/#dey-kim-and-mémoli-2022) for the full-interval multiplicity as a zigzag rank, and [Dey and Hou 2022](/references/#dey-and-hou-2022) for the zigzag conversion.
 
@@ -70,7 +70,7 @@ console.log(d.isIntervalDecomposable);          // true
 const a = intervalApproximation(ladder, { dim: 1 });
 console.log(a.intervals.filter((iv, i) => a.delta[i] !== 0).map(intervalName)); // ['[1,2]_2 ⊔ [2,3]_1']
 const record = connectedPersistenceDiagram(a, { title: 'Octagon and its square', provenance: 'Rips thinning of a regular octagon' });
-console.log(record.schema, record.couplings.length); // 'topoLab.cpd.v1', 1
+console.log(record.schema, record.couplings.length); // 'topolab.cpd.v1', 1
 ```
 
 `pointCloud` comes from the root entry point; it needs no module. The [coupled alpha complex](/guides/coupled-alpha/) gives a ladder filtration from alpha complexes in one call; `ripsThinningLadder` uses Rips because the alpha complex of a subset is not a subcomplex of the alpha complex of the whole cloud.
@@ -83,7 +83,7 @@ console.log(record.schema, record.couplings.length); // 'topoLab.cpd.v1', 1
 | `flattenLadderFiltration(f)` | The flat form of a filtration (no copy when it already is flat). |
 | `decomposeCL4(f, opts)` | `CL4Decomposition`: `n`, `dim`, `coeff`, the 76 `courseRanks`, the 76 `multiplicities` on CL(4), the `summands` with non-zero multiplicity named and placed on CL(n) (with their CL(4) names), and `isIntervalDecomposable`. The engine refuses (throws) rather than return a non-integral or negative multiplicity. |
 | `intervalApproximation(f, opts)` | `IntervalApproximation`: `n`, `dim`, `coeff`, every interval of CL(n) (`[b,d]_1`, `[b,d]_2`, then two-row, each lexicographic), `compressed` (the ξss-compressed multiplicity, Definition 3.16), `delta` (δ, Definition 3.25; may be negative), `deltaTilde` (δ̃, Definition 4.5; on a row, that row's persistence diagram, Proposition 4.6) and `hasNegative` (a negative δ: by Proposition 6.2 the module has a non-interval summand). From `n(n+1)/2` zigzag persistence computations. |
-| `connectedPersistenceDiagram(a, meta)` | The connected persistence diagram (Definition 4.7) as a `topoLab.cpd.v1` record (`CpdRecordV1`). `meta` gives `title`, `provenance` (one sentence: where the numbers came from), optionally `rows` and `generator`. |
+| `connectedPersistenceDiagram(a, meta)` | The connected persistence diagram (Definition 4.7) as a `topolab.cpd.v1` record (`CpdRecordV1`). `meta` gives `title`, `provenance` (one sentence: where the numbers came from), optionally `rows` and `generator`. |
 | `courseRank(f, labels, opts)` | The course function (4.1) of `H_q`: the multiplicity of the longest interval in the tour along an alternating zigzag course, labels as `[column, row]` (`F(1) → F(2) ← F(3) → …`). One zigzag computation. |
 | `intervalName(iv)` | `[b,d]_1`, `[b,d]_2` or `[b2,d2]_2 ⊔ [b1,d1]_1`. |
 | `cl4Catalogue()` | The 76 indecomposables (decomposition order) and the 76 courses. |

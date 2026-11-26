@@ -84,7 +84,7 @@ export function realizeModule(n, dims, arrows) {
   return { n, simplices, lower, upper };
 }
 
-/** The arrows of a `topoLab.cl4-courses.v1` nonIntervalModules entry. */
+/** The arrows of a `topolab.cl4-courses.v1` nonIntervalModules entry. */
 export function recordArrows(module) {
   const out = [];
   for (let r = 1; r <= 2; r++) {

@@ -34,7 +34,9 @@ use crate::complex::LadderFiltration;
 use crate::courses::{walk_ops, Buckets};
 use crate::error::LadderError;
 use crate::field::Field;
-use crate::ladder::{cover, intervals, join, Interval, IntervalIndex, Vertex};
+use crate::ladder::{
+    cover, interval_count, interval_count_wide, intervals, join, Interval, IntervalIndex, Vertex,
+};
 use crate::repr::Module;
 use crate::zigzag::{barcode, checkpoint_ranges, cover_counts};
 
@@ -46,10 +48,13 @@ pub fn ss_compressed_multiplicities(
     field: Field,
 ) -> Result<Vec<u64>, LadderError> {
     let n = lf.n();
+    // The one value per interval of CL(n) is allocated first, its count
+    // checked wide: on wasm32 a ladder too long for the module's memory is
+    // refused (TOO_LARGE) before any index into it is computed.
+    let mut c = memory_phase::capacity_repeat!(0u64, interval_count(n), interval_count_wide(n));
     let lf = lf.truncated(q + 1);
     let buckets = Buckets::new(&lf);
     let idx = IntervalIndex::new(n);
-    let mut c = vec![0u64; idx.len()];
     let mut path = Vec::with_capacity(2 * n as usize);
     for b1 in 1..=n {
         for d2 in b1..=n {
