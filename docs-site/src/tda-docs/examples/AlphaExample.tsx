@@ -262,7 +262,7 @@ export function AlphaExample() {
     <div className="tda-ex not-content" data-testid="alpha-example">
       <div className="tda-ex__bar-top">
         <span>
-          live · <span className="tda-ex__id">alphaPersistence</span>
+          live: <span className="tda-ex__id">alphaPersistence</span>
         </span>
         <span className="tda-ex__id">{result ? `@topolab/tda ${result.version}` : "@topolab/tda"}</span>
       </div>
@@ -340,7 +340,7 @@ export function AlphaExample() {
               aria-label="Persistence pairs from the example"
               data-testid="alpha-example-pairs"
             >
-              {`H0: ${h0.filter((b) => b.death !== Infinity).length} finite pairs born at 0, ${h0.filter((b) => b.death === Infinity).length} essential\n`}
+              {`H0: ${h0.filter((b) => b.death !== Infinity).length} finite pairs created at 0, ${h0.filter((b) => b.death === Infinity).length} essential\n`}
               {`H1: ${h1.map((b) => `[${b.birth}, ${b.death})`).join(" ")}`}
             </pre>
           </div>

@@ -269,7 +269,7 @@ pub fn finalize_ellipsoid(e: &mut Ellipsoid) -> Result<(), Error> {
     e.shape_cholesky = memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64);
     if !cholesky(&e.shape, dim, &mut e.shape_cholesky) {
         return Err(Error::Failed(
-            "ellipsoid_complex: fitted shape matrix is not positive definite; raise min_semi_axis"
+            "ellipsoid_complex: a fitted ellipsoid is too thin for double precision (its shape matrix is not positive definite); use a smaller axes ratio"
                 .into(),
         ));
     }
@@ -901,7 +901,7 @@ mod tests {
         assert_eq!(
             finalize_ellipsoid(&mut e),
             Err(Error::Failed(
-                "ellipsoid_complex: fitted shape matrix is not positive definite; raise min_semi_axis"
+                "ellipsoid_complex: a fitted ellipsoid is too thin for double precision (its shape matrix is not positive definite); use a smaller axes ratio"
                     .into()
             ))
         );

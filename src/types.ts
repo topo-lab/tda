@@ -35,7 +35,7 @@ export type Scale =
   | 'growthRadius'
   | 'value';
 
-/** A dense `n × n` distance matrix, row-major; only the strict lower triangle (`distances[i·n + j]`, `i > j`) is read. */
+/** A dense `n × n` distance matrix, row-major; only the strict lower triangle (`distances[i·n + j]`, `i > j`) is read, and no entry may be NaN or negative. */
 export interface DistanceMatrix {
   /** The `n²` distances, row-major. */
   distances: Float64Array;

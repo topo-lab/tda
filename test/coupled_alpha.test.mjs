@@ -223,7 +223,7 @@ test('invalid input is refused before it reaches the module, and the module surv
   for (let i = 0; i < 20; i++) {
     assert.throws(
       () => coupled([-1e308, 0, 1e308, 0], [0, 1], undefined, 2),
-      { name: 'Error', message: /^coupled_alpha_complex_2d: .* exceeds (arithmetic|double) range/ }
+      { name: 'Error', message: /^coupledAlphaComplex: .* exceeds (arithmetic|double) range/ }
     );
     assert.equal(coupled([0, 0], [0], 0, 0).filtrations.length, 1);
   }

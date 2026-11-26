@@ -91,12 +91,18 @@ fn validate(values: &[f64], dims: &[usize]) -> Result<usize, Error> {
         if d == 0 {
             return Err(Error::InvalidInput("every extent must be positive".into()));
         }
-        n = n
-            .checked_mul(d)
-            .ok_or_else(|| Error::TooLarge("grid size overflows".into()))?;
-        padded = padded
-            .checked_mul(d + 2)
-            .ok_or_else(|| Error::TooLarge("grid size overflows".into()))?;
+        n = n.checked_mul(d).ok_or_else(|| {
+            Error::TooLarge(
+                "the grid has more cells than a size can count; use a smaller image or volume"
+                    .into(),
+            )
+        })?;
+        padded = padded.checked_mul(d + 2).ok_or_else(|| {
+            Error::TooLarge(
+                "the grid has more cells than a size can count; use a smaller image or volume"
+                    .into(),
+            )
+        })?;
     }
     if padded >= u32::MAX as usize {
         return Err(Error::TooLarge(format!("{n} cells")));

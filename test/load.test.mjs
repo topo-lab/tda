@@ -154,3 +154,60 @@ test('every documented source loads: a file URL, its string, bytes, a module, a 
   await assert.rejects(() => tda.load(42), TypeError);
   await tda.load();
 });
+
+test('load(): any view of the bytes, a DataView included; a path string in Node and another module are refused clearly', async () => {
+  const ladder = await import('@topolab/tda/ladder');
+  const ladderWasm = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm')));
+  // A view with an offset into a larger buffer.
+  const padded = new Uint8Array(wasm.byteLength + 16);
+  padded.set(wasm, 8);
+  for (const source of [new DataView(wasm.buffer, wasm.byteOffset, wasm.byteLength), new DataView(padded.buffer, 8, wasm.byteLength), padded.subarray(8, 8 + wasm.byteLength)]) {
+    tda.unload();
+    await tda.load(source);
+    assert.equal(tda.version(), manifest.version);
+  }
+  ladder.unload();
+  await ladder.load(new DataView(ladderWasm.buffer, ladderWasm.byteOffset, ladderWasm.byteLength));
+  assert.equal(ladder.version(), manifest.version);
+  ladder.unload();
+  for (const path of ['tda.wasm', fileURLToPath(WASM_URL), './dist/tda.wasm']) {
+    tda.unload();
+    await assert.rejects(() => tda.load(path), {
+      name: 'TypeError',
+      message: `source "${path}" is not a URL: in Node, pass a URL (such as new URL('./tda.wasm', import.meta.url) or a file: URL) or the bytes (for example from fs.readFile)`
+    });
+  }
+  // The other module of the package, and a module with no exports.
+  const empty = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+  for (const [source, message] of [[ladderWasm, "source is a WebAssembly module, but not @topolab/tda's tda.wasm"], [empty, "source is a WebAssembly module, but not @topolab/tda's tda.wasm"]]) {
+    tda.unload();
+    await assert.rejects(() => tda.load(source), { name: 'TypeError', message });
+  }
+  await assert.rejects(() => ladder.load(wasm), { name: 'TypeError', message: "source is a WebAssembly module, but not @topolab/tda/ladder's ladder.wasm" });
+  // A failed load is not kept.
+  await tda.load();
+  assert.equal(tda.isLoaded(), true);
+  await ladder.load();
+  assert.equal(ladder.isLoaded(), true);
+});
+
+test('load(): an ArrayBuffer and a compiled module made in another realm are the same sources', async () => {
+  const vm = await import('node:vm');
+  const ladder = await import('@topolab/tda/ladder');
+  const ladderWasm = readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm')));
+  const ctx = vm.createContext({ bytes: wasm, ladderBytes: ladderWasm });
+  const buffer = vm.runInContext('const b = new ArrayBuffer(bytes.length); new Uint8Array(b).set(bytes); b', ctx);
+  const module = vm.runInContext('new WebAssembly.Module(bytes)', ctx);
+  assert.equal(buffer instanceof ArrayBuffer, false);
+  assert.equal(module instanceof WebAssembly.Module, false);
+  for (const source of [buffer, module]) {
+    tda.unload();
+    await tda.load(source);
+    assert.equal(tda.ripsPersistence(square(), { maxDim: 1 }).pairs[1].length, 2);
+  }
+  ladder.unload();
+  await ladder.load(vm.runInContext('new WebAssembly.Module(ladderBytes)', ctx));
+  assert.equal(ladder.version(), manifest.version);
+  ladder.unload();
+  await ladder.load();
+});

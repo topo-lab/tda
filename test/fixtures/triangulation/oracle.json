@@ -10851,10 +10851,10 @@
    "covers": "exactly cospherical (refused)",
    "stable": true,
    "complex": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points"
    },
    "pairs": {
-    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points (the flagship lattice inputs are jittered for exactly this reason)"
+    "error": "RangeError: kfold_cover_complex_3d: degenerate input: 7 of 19 order-2 sites are redundant in the lifted weighted Delaunay (first: {0,3}). The input contains exactly cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; perturb the points"
    }
   },
   "kfold sphere 30 k=2": {

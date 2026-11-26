@@ -5,8 +5,8 @@
  * FAILURE LIST
  *  E1  an input the engine refuses does not reach the caller as a RangeError carrying the engine's own message, exactly
  *      (no prefix), on xComplex and on xPersistence
- *  E2  an engine size limit (a Rust "input too large: ...") is a RangeError
- *      or a TypeError instead of an Error
+ *  E2  an engine size limit (a Rust "input too large: ...") is not a
+ *      RangeError, carries a code, or does not say what to make smaller
  *  E3  call() changes the error the module threw (the module throws the
  *      final RangeError or Error itself), or many failing calls in a row grow the
  *      module's memory or break it, so that a later valid call fails or
@@ -55,9 +55,9 @@ const REFUSED = [
   ['Rust "invalid input": persistence of a complex that is not closed', () => tda.persistence(notClosed),
     'invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 1, which is not a simplex of the complex'],
   ['C++ std::invalid_argument: a k-fold cover of coplanar points', () => tda.kFoldCoverComplex(coplanar, { k: 1 }),
-    'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
+    'kFoldCoverComplex: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
   ['C++ std::invalid_argument, through xPersistence', () => tda.kFoldCoverPersistence(coplanar, { k: 1 }),
-    'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
+    'kFoldCoverPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only'],
   ['C++ std::invalid_argument: a zigzag that removes a cell not in the complex', () => tda.zigzagPersistence(removesUnknown()),
     'zigzag: operation 1 removes cell 3, which is not in the complex'],
 ];
@@ -86,20 +86,40 @@ test('E1: a k-fold cover of exactly cospherical input is refused with a RangeErr
   const grid = [];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let l = 0; l < 5; l++) grid.push(i, j, l);
   assert.throws(() => tda.kFoldCoverComplex(cloud(grid, 3), { k: 2 }), (e) => {
-    assert.match(e.message, /^kfold_cover_complex_3d: degenerate input: .*exactly cospherical points/);
+    assert.match(e.message, /^kFoldCoverComplex: degenerate input: .*exactly cospherical points/);
     assert.equal(e.constructor, RangeError, `${e.constructor.name}: ${e.message}`);
     return true;
   });
 });
 
-test('E2: an engine size limit is an Error, not a RangeError', () => {
-  for (const run of [() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 })]) {
+test('E2: an engine size limit is a RangeError that says what to make smaller, without a code', () => {
+  const line = (n) => cloud(Array.from({ length: n }, (_, i) => i), 1);
+  const LIMITS = [
+    [() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 }), TOO_LARGE],
+    // A Rips simplex key holds the colex index of the vertices off the
+    // longest edge in 32 bits: C(3000, 3) values do not fit.
+    [() => tda.ripsPersistence(line(3000), { maxDim: 3, maxEdgeLength: 1.5 }),
+      'input too large: 3000 points at maxDim 3: a simplex of dimension maxDim + 1 is keyed by the index of its vertices ' +
+        'off its longest edge, one of C(3000, 3) values, and they do not fit in 32 bits; use fewer points or a smaller maxDim'],
+    [() => tda.ripsPersistence(line(3000), { maxDim: 3, maxEdgeLength: 1.5, representatives: true }),
+      'input too large: 3000 points at maxDim 3: a simplex of dimension maxDim + 1 is keyed by the index of its vertices ' +
+        'off its longest edge, one of C(3000, 3) values, and they do not fit in 32 bits; use fewer points or a smaller maxDim'],
+    // 16 axes of 2 pixels: 5^16 cells, past 32-bit cell positions.
+    [() => tda.cubicalPersistence({ values: new Float64Array(1 << 16), shape: new Array(16).fill(2) }),
+      'input too large: the cubical complex has 152587890625 cells, and cell positions are 32-bit; use a smaller image or volume'],
+    [() => tda.cubicalComplex({ values: new Float64Array(1 << 16), shape: new Array(16).fill(2) }),
+      'input too large: the cubical complex has 152587890625 cells, and cell positions are 32-bit; use a smaller image or volume'],
+  ];
+  for (const [run, message] of LIMITS) {
     assert.throws(run, (e) => {
-      assert.equal(e.constructor, Error, `${e.constructor.name}: ${e.message}`);
-      assert.equal(e.message, TOO_LARGE);
+      assert.equal(e.constructor, RangeError, `${e.constructor.name}: ${e.message}`);
+      assert.equal(e.code, undefined);
+      assert.equal(e.message, message);
       return true;
     });
   }
+  // Under the colex limit the same points are computed.
+  assert.equal(tda.ripsPersistence(line(3000), { maxDim: 2, maxEdgeLength: 1.5 }).pairs.length, 3);
   // The same input under the limit is computed.
   assert.equal(tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 2 }).filtrations.length, 170 + 14365 + 804440);
 });
@@ -116,7 +136,7 @@ test('E3: call() hands on the very error the module threw', () => {
   for (const [run, want] of FAILING) {
     for (let i = 0; i < 20; i++, thrown++) assert.throws(run, want);
   }
-  assert.throws(() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 }), { name: 'Error', message: TOO_LARGE });
+  assert.throws(() => tda.ripsComplex(crowd, { maxEdgeLength: 10, maxSimplexDim: 3 }), { name: 'RangeError', message: TOO_LARGE });
   // A raw refusal through call(): the same object, not a copy or a wrapper.
   let inner;
   assert.throws(() => call((m) => {

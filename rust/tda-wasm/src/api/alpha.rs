@@ -3,17 +3,17 @@
 //! `delaunayCechComplexFlat` and `cechPipeline` for points in dimension 1 to 3.
 
 use super::geometry::Pipeline;
-use super::{diagram_values, payload, Failure, Out, Simplices};
+use super::{diagram_values, payload, too_large, Failure, Out, Simplices};
 use tda_core::alpha::flatten::Flattened;
 use tda_core::alpha::{self, Bulk};
 use tda_core::Error;
 
-/// Builder messages without a prefix: invalid input is a `RangeError`,
-/// a size limit an `Error`.
+/// Builder messages: invalid input without a prefix, a size limit with its
+/// prefix, both a `RangeError`.
 fn verbatim(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
-        Error::TooLarge(m) => Failure::error(m),
+        Error::TooLarge(m) => too_large(m),
     }
 }
 

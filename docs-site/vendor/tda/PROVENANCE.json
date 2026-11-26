@@ -1,7 +1,6 @@
 {
   "package": "@topolab/tda",
   "version": "0.3.0",
-  "source": "https://github.com/topo-lab/tda-wasm.git",
   "commit": "0b3d5dacc37fc9795a26c6b1754101d2c84689a3",
   "tarball": {
     "file": "tda.tgz",
@@ -17,8 +16,7 @@
     "raw_bytes": 1802100,
     "f64x2_lane_reads_rewritten": 571,
     "bytes": 1563310,
-    "glue_bytes": 83952,
-    "sources": "rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm); no C++; no GUDHI, Boost, Eigen or CGAL header is compiled (one MIT-derived Rust port of GUDHI farthest-point sampling is included; see THIRD_PARTY_LICENSES.md)"
+    "glue_bytes": 83952
   },
   "sha256": {
     "CHANGELOG.md": "26c3263211b73580f6c01ec0e986990b0b4b684553445660966c5e9f4b854345",

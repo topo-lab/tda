@@ -251,7 +251,9 @@ pub fn hasse_arrows(s: &[Vertex]) -> Vec<(Vertex, Vertex)> {
 /// two-row `[b2,d2]_2 ⊔ [b1,d1]_1` lexicographic in `(b2, b1, d2, d1)`.
 /// There are `n(n+1) + C(n+3, 4)` of them (55 for n = 4).
 pub fn intervals(n: u32) -> Vec<Interval> {
-    let mut out = Vec::new();
+    // Reserved at once, with the count checked wide: on wasm32 a list that
+    // cannot be allocated is refused (TOO_LARGE) instead of trapping.
+    let mut out = memory_phase::capacity_vec!(interval_count(n), interval_count_wide(n));
     for b in 1..=n {
         for d in b..=n {
             out.push(Interval::lower_row(b, d));
@@ -274,10 +276,19 @@ pub fn intervals(n: u32) -> Vec<Interval> {
     out
 }
 
-/// The number of intervals of CL(n).
+/// The number of intervals of CL(n): `n(n + 1)` one-row intervals and
+/// `C(n + 3, 4)` two-row ones. Call it only for an `n` whose
+/// [`interval_count_wide`] has been allocated: on wasm32 a larger count does
+/// not fit `usize`.
 pub fn interval_count(n: u32) -> usize {
-    let n = n as usize;
-    n * (n + 1) + (n + 3) * (n + 2) * (n + 1) * n / 24
+    interval_count_wide(n) as usize
+}
+
+/// [`interval_count`] in 64 bits, saturating at `u64::MAX`.
+pub fn interval_count_wide(n: u32) -> u64 {
+    let n = u128::from(n);
+    let count = n * (n + 1) + (n + 3) * (n + 2) / 2 * (n + 1) * n / 12;
+    u64::try_from(count).unwrap_or(u64::MAX)
 }
 
 /// O(1) position of an interval in [`intervals`].
@@ -449,6 +460,18 @@ mod tests {
             assert_eq!(intervals(n).len(), interval_count(n), "n = {n}");
             assert!(intervals(n).iter().all(|iv| iv.is_valid(n)));
         }
+        // The wide count is exact where usize arithmetic on wasm32 would
+        // overflow, and saturates past u64.
+        let c4 = |n: u128| n * (n + 1) + (n + 3) * (n + 2) * (n + 1) * n / 24;
+        for n in [100u32, 283, 1000, 100_000] {
+            assert_eq!(
+                u128::from(interval_count_wide(n)),
+                c4(u128::from(n)),
+                "n = {n}"
+            );
+        }
+        assert_eq!(interval_count_wide(1 << 20), u64::MAX);
+        assert_eq!(interval_count_wide(u32::MAX), u64::MAX);
     }
 
     #[test]

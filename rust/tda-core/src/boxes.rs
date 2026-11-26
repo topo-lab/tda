@@ -560,8 +560,8 @@ pub fn box_filtration(
     let per_step = stride * count;
     if !extents_fit(steps, per_step) {
         return Err(Error::TooLarge(format!(
-            "box_filtration: the boxes of {count} points at {} steps exceed 2^28 - 1 doubles; \
-             raise the step size or cap the steps",
+            "input too large: box_filtration: the boxes of {count} points at {} steps exceed 2^28 - 1 doubles; \
+             use a larger stepSize or a smaller maxSteps",
             steps + 1
         )));
     }
@@ -577,8 +577,8 @@ pub fn box_filtration(
     .is_err()
     {
         return Err(Error::TooLarge(format!(
-            "box_filtration: the boxes of {count} points at {} steps do not fit in memory; \
-             raise the step size or cap the steps",
+            "input too large: box_filtration: the boxes of {count} points at {} steps do not fit in memory; \
+             use a larger stepSize or a smaller maxSteps",
             steps + 1
         )));
     }

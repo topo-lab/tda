@@ -8,15 +8,17 @@ import {
   coeff as checkCoeff,
   finite,
   int,
+  isTyped,
   kind,
   minPersistence as checkMinPersistence,
   nonNegative,
   num,
   oneOf,
   options,
-  points as checkPoints
+  points as checkPoints,
+  viewKind
 } from './check.js';
-import type { PointCloud } from './check.js';
+import type { Keys, PointCloud } from './check.js';
 import { distanceMatrix, gridArgs, isMatrix } from './complex.js';
 import { diagramOf } from './diagram_of.js';
 import type { ComplexLike, Diagram, DistanceMatrix, Grid, Scale } from './types.js';
@@ -65,19 +67,20 @@ export function complexArgs(
   name: string
 ): { vertices: Int32Array; offsets: Uint32Array; filtrations: Float64Array; scale: Scale; top: number } {
   const c = v as Partial<ComplexLike> | null;
-  const arrayLike = (x: unknown): x is ArrayLike<number> => Array.isArray(x) || (ArrayBuffer.isView(x) && !(x instanceof DataView));
+  const arrayLike = (x: unknown): x is ArrayLike<number> => Array.isArray(x) || (viewKind(x) !== undefined && viewKind(x) !== 'DataView');
   if (c === null || typeof c !== 'object' || !arrayLike(c.vertices) || !arrayLike(c.offsets) || !arrayLike(c.filtrations)) {
     throw new TypeError(
       `${name} must be a complex { vertices, offsets, filtrations } (Int32Array, Uint32Array, Float64Array or arrays of numbers), got ${kind(v)}`
     );
   }
   let vertices: Int32Array;
-  if (c.vertices instanceof Int32Array) {
+  if (isTyped(c.vertices, 'Int32Array')) {
     vertices = c.vertices;
   } else {
     const raw = c.vertices;
     for (let j = 0; j < raw.length; j++) {
       const x = raw[j];
+      if (typeof x !== 'number') throw new TypeError(`${name}.vertices[${j}] must be a number, got ${kind(x)}`);
       if (!Number.isInteger(x) || x! < INT32_MIN || x! > INT32_MAX) {
         throw new RangeError(`${name}.vertices[${j}] must be an integer from ${INT32_MIN} to ${INT32_MAX}, got ${String(x)}`);
       }
@@ -85,12 +88,13 @@ export function complexArgs(
     vertices = Int32Array.from(raw);
   }
   let offsets: Uint32Array;
-  if (c.offsets instanceof Uint32Array) {
+  if (isTyped(c.offsets, 'Uint32Array')) {
     offsets = c.offsets;
   } else {
     const raw = c.offsets;
     for (let j = 0; j < raw.length; j++) {
       const x = raw[j];
+      if (typeof x !== 'number') throw new TypeError(`${name}.offsets[${j}] must be a number, got ${kind(x)}`);
       if (!Number.isInteger(x) || x! < 0 || x! > 4294967295) {
         throw new RangeError(`${name}.offsets[${j}] must be an integer from 0 to 4294967295, got ${String(x)}`);
       }
@@ -98,7 +102,7 @@ export function complexArgs(
     offsets = Uint32Array.from(raw);
   }
   let filtrations: Float64Array;
-  if (c.filtrations instanceof Float64Array) {
+  if (isTyped(c.filtrations, 'Float64Array')) {
     filtrations = c.filtrations;
   } else {
     const raw = c.filtrations;
@@ -111,6 +115,11 @@ export function complexArgs(
   let top = -1;
   for (let i = 0; i + 1 < offsets.length; i++) top = Math.max(top, offsets[i + 1]! - offsets[i]! - 1);
   return { vertices, offsets, filtrations, scale, top };
+}
+
+/** @internal Whether checked complex arrays are the empty complex: no simplex, `offsets` `[0]`. */
+export function isEmptyComplex(c: { vertices: Int32Array; offsets: Uint32Array; filtrations: Float64Array }): boolean {
+  return c.filtrations.length === 0 && c.offsets.length === 1 && c.offsets[0] === 0 && c.vertices.length === 0;
 }
 
 /** Options of {@link persistence}. */
@@ -127,6 +136,9 @@ export interface PersistenceOptions {
   minPersistence?: number;
 }
 
+/** @internal The option keys of {@link PersistenceOptions}. */
+export const PERSISTENCE_KEYS: Keys<PersistenceOptions> = { coeff: true, minPersistence: true };
+
 /**
  * The persistence diagram of a filtered simplicial complex: one a builder
  * returned, or one the caller builds as `{ vertices, offsets, filtrations }`
@@ -140,7 +152,7 @@ export interface PersistenceOptions {
  * vertex order within a simplex and simplex order do not matter.
  *
  * The Rust core puts the simplices in the documented order and its reducer
- * (rust/tda-core/src/persistence) computes the pairs over `Z/coeff`, in
+ * computes the pairs over `Z/coeff`, in
  * every dimension up to the complex's top one (an empty complex has an
  * empty diagram). Within a dimension the finite pairs come in the order of
  * their death simplex, then the essential classes in the order of their
@@ -148,12 +160,14 @@ export interface PersistenceOptions {
  */
 export function persistence(complex: ComplexLike, opts?: PersistenceOptions): Diagram {
   module();
-  const o = options<PersistenceOptions>(opts, 'opts');
+  const o = options<PersistenceOptions>(opts, 'persistence', PERSISTENCE_KEYS);
   const c = complexArgs(complex, 'complex');
   const coeff = checkCoeff(o.coeff);
   const minPersistence = checkMinPersistence(o.minPersistence);
-  if (c.filtrations.length === 0) return diagramOf(new Float64Array(0), c.top, c.scale, coeff);
-  return call((m) =>
+  // The empty complex (one offset, 0) has an empty diagram; any other shape
+  // with no values goes to the engine, which refuses it.
+  if (isEmptyComplex(c)) return diagramOf(new Float64Array(0), c.top, c.scale, coeff);
+  return call('persistence', (m) =>
     diagramOf(m.persistenceFlat(c.vertices, c.offsets, c.filtrations, coeff), c.top, c.scale, coeff, minPersistence)
   );
 }
@@ -175,6 +189,8 @@ export interface RepresentativesOptions {
   /** The homology dimensions to return representatives for. Default: every dimension up to `maxDim`; `[]` returns none. */
   dims?: number[];
 }
+
+const REPRESENTATIVES_KEYS: Keys<RepresentativesOptions> = { kind: true, dims: true };
 
 /** Options of {@link ripsPersistence}. */
 export interface RipsPersistenceOptions {
@@ -204,6 +220,14 @@ export interface RipsPersistenceOptions {
   minPersistence?: number;
 }
 
+const RIPS_PERSISTENCE_KEYS: Keys<RipsPersistenceOptions> = {
+  maxDim: true,
+  maxEdgeLength: true,
+  coeff: true,
+  representatives: true,
+  minPersistence: true
+};
+
 /**
  * The representatives of the pairs of a Rips diagram, as typed arrays
  * (`materialize()` builds the objects). Representative `i` stands for pair
@@ -214,8 +238,8 @@ export interface RipsPersistenceOptions {
  * within a simplex (a simplex is oriented by that order), in
  * `vertices[vertexOffsets[i] .. vertexOffsets[i + 1]]`.
  *
- * Checked of every representative (test/rips_representatives.test.mjs,
- * against the input itself): a cycle has zero boundary, every simplex has
+ * What a representative is (the package's tests check every one against the
+ * input itself): a cycle has zero boundary, every simplex has
  * diameter `<= birth` and one exactly `birth`, it is not a cycle created before
  * `birth` plus a boundary before `death`, and it is a boundary at `death` up
  * to cycles created before `birth`; a cocycle has zero coboundary on every
@@ -253,7 +277,7 @@ export interface RipsPersistence extends Diagram {
 /** The kind and the dimension bit mask of a representatives request. */
 function representativeRequest(v: unknown, maxDim: number): { kind: 'cycles' | 'cocycles'; mask: number } | null {
   if (v === undefined || v === false) return null;
-  const o = v === true ? {} : options<RepresentativesOptions>(v, 'representatives');
+  const o = v === true ? {} : options<RepresentativesOptions>(v, 'ripsPersistence', REPRESENTATIVES_KEYS, 'representatives', 'representatives.');
   const k = o.kind === undefined ? 'cycles' : oneOf(o.kind, 'representatives.kind', ['cycles', 'cocycles'] as const);
   let mask = 0;
   if (o.dims === undefined) {
@@ -271,8 +295,7 @@ function representativeRequest(v: unknown, maxDim: number): { kind: 'cycles' | '
 /**
  * The engine's representatives as {@link RipsRepresentatives} against the
  * per-dimension diagram. The engine has already left out the pairs
- * `minPersistence` leaves out, with their representatives
- * (rust/tda-core/src/min_persistence.rs); here each representative's pair
+ * `minPersistence` leaves out, with their representatives; here each representative's pair
  * index into the flat list becomes (dimension, index within the dimension),
  * the layout {@link diagramOf} gives the pairs.
  */
@@ -324,28 +347,34 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
  * diagram is GUDHI's, value for value, on dimensions 0 to `maxDim`; the
  * classes a truncated complex reports in dimension `maxDim + 1` are not
  * reported. A distance matrix is read in its strict lower triangle;
- * `Infinity` entries are absent edges and entries must be non-negative.
- * Within a dimension the pairs come in the engine's order.
+ * `Infinity` entries are absent edges and no entry may be NaN or negative.
+ * A point cloud with two points whose squared distance overflows double
+ * precision is refused (a `RangeError`: rescale it). Within a dimension the pairs come in
+ * the engine's order. The Rips key holds the colex index of a simplex's
+ * vertices off its longest edge in 32 bits, so C(n, `maxDim`) must be below
+ * 2^32 for n points (at most 2,954 points at `maxDim` 3, 52 at 9); a larger
+ * input is refused with a `RangeError` whose message starts with
+ * `input too large:`.
  *
  * With `representatives`, the pairs (the same multiset, every value bit;
  * the order within a dimension may differ) come with a representative cycle
  * or cocycle each ({@link RipsRepresentatives}). Representatives are
  * computed on the uncollapsed filtration, which is slower on dense
  * filtrations in dimension 2 and up; past a working column of 256 MiB,
- * cocycles are refused (an `Error`) and cycles are computed on the collapsed
+ * cocycles are refused (a `RangeError`, `input too large:`) and cycles are computed on the collapsed
  * filtration instead (still cycles of the Rips complex, of the same bars).
  */
 export function ripsPersistence(points: PointCloud | DistanceMatrix, opts?: RipsPersistenceOptions): RipsPersistence {
   module();
-  const o = options<RipsPersistenceOptions>(opts, 'opts');
+  const o = options<RipsPersistenceOptions>(opts, 'ripsPersistence', RIPS_PERSISTENCE_KEYS);
   const matrix = isMatrix(points, 'points');
-  const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points');
+  const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points', { squaredDistances: true });
   const maxDim = o.maxDim === undefined ? 1 : int(o.maxDim, 'maxDim', 0, 9);
   const maxEdgeLength = o.maxEdgeLength === undefined ? Infinity : nonNegative(o.maxEdgeLength, 'maxEdgeLength');
   const coeff = checkCoeff(o.coeff);
   const request = representativeRequest(o.representatives, maxDim);
   const minPersistence = checkMinPersistence(o.minPersistence);
-  return call((m) => {
+  return call('ripsPersistence', (m) => {
     const head = matrix ? [(points as DistanceMatrix).distances, n] : [(points as PointCloud).coords, (points as PointCloud).d];
     if (request === null) {
       const flat: Float64Array = matrix
@@ -388,12 +417,14 @@ export interface CubicalPersistenceOptions {
   minPersistence?: number;
 }
 
+const CUBICAL_KEYS: Keys<CubicalPersistenceOptions> = { construction: true, coeff: true, minPersistence: true };
+
 /**
  * The sublevel-set persistence diagram of an image or a volume, homology up
  * to the number of axes. 2-D and 3-D grids run the Rust core (union-find
  * with Alexander duality; H₁ of volumes by a cohomology reduction over
- * `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer
- * (rust/tda-core/src/persistence) over its cells. The T diagram
+ * `Z/coeff`); other grids (up to 16 axes) run the Rust core's reducer over
+ * its cells. The T diagram
  * is GUDHI's bitmap complex's in every case, up to the
  * sign of a zero on input holding both -0 and +0; within a dimension the
  * pairs come in the engine's order. In 2-D the field does not change the
@@ -401,7 +432,7 @@ export interface CubicalPersistenceOptions {
  */
 export function cubicalPersistence(image: Grid, opts?: CubicalPersistenceOptions): Diagram {
   module();
-  const o = options<CubicalPersistenceOptions>(opts, 'opts');
+  const o = options<CubicalPersistenceOptions>(opts, 'cubicalPersistence', CUBICAL_KEYS);
   const extents = gridArgs(image, 'image');
   const construction = o.construction === undefined ? 'T' : oneOf(o.construction, 'construction', ['T', 'V'] as const);
   const coeff = checkCoeff(o.coeff);
@@ -411,11 +442,11 @@ export function cubicalPersistence(image: Grid, opts?: CubicalPersistenceOptions
     if (image.shape.length !== 2) {
       throw new RangeError(`construction 'V' takes a 2-D image (image.shape of length 2), got ${image.shape.length} axes`);
     }
-    return call((m) =>
+    return call('cubicalPersistence', (m) =>
       diagramOf(m.cubicalVertexPersistenceFlat(image.values, image.shape[1], image.shape[0]), top, 'value', coeff, minPersistence)
     );
   }
-  return call((m) => diagramOf(m.cubicalPersistenceFlat(extents, image.values, coeff), top, 'value', coeff, minPersistence));
+  return call('cubicalPersistence', (m) => diagramOf(m.cubicalPersistenceFlat(extents, image.values, coeff), top, 'value', coeff, minPersistence));
 }
 
 // ---------------------------------------------------------------------------
@@ -483,6 +514,8 @@ export interface ZigzagPersistenceOptions {
   minPersistence?: number;
 }
 
+const ZIGZAG_KEYS: Keys<ZigzagPersistenceOptions> = { minPersistence: true };
+
 /** The diagram of a zigzag. */
 export interface ZigzagPersistence {
   /**
@@ -519,7 +552,9 @@ export interface ZigzagPersistence {
  * The operations must describe a zigzag of cell complexes, or the call is
  * refused with a `RangeError` naming the operation: every face of an
  * inserted cell is in the complex at that moment and has one dimension
- * less; a vertex has no face, an edge two; a cell is not inserted while it
+ * less; a vertex has no face, an edge two; the faces of a cell of
+ * dimension 2 or more form a cycle (every cell two dimensions down is a face
+ * of an even number of them); a cell is not inserted while it
  * is in the complex, nor removed while it is not or while a coface of it is.
  * When the operations have values, the values must be monotone (all
  * non-decreasing or all non-increasing) and not NaN; either every operation
@@ -527,7 +562,7 @@ export interface ZigzagPersistence {
  */
 export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagPersistenceOptions): ZigzagPersistence {
   module();
-  const o = options<ZigzagPersistenceOptions>(opts, 'opts');
+  const o = options<ZigzagPersistenceOptions>(opts, 'zigzagPersistence', ZIGZAG_KEYS);
   let top = -1;
   let records: Float64Array;
   let withValues: boolean;
@@ -576,12 +611,13 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
   }
   withValues = valued === ops.length;
   } else {
-    if (ops === null || typeof ops !== 'object' || !(ops.records instanceof Float64Array)) {
+    if (ops === null || typeof ops !== 'object' || !isTyped(ops.records, 'Float64Array')) {
       throw new TypeError(`ops must be an array of operations, got ${kind(ops)}`);
     }
     if (ops.withValues !== undefined && typeof ops.withValues !== 'boolean') throw new TypeError('withValues must be a boolean');
     records = ops.records;
     withValues = ops.withValues ?? false;
+    if (records.length === 0) throw new RangeError('ops.records must hold at least one operation');
     // Discover the output's dimensions in constant heap space. The engine
     // checks the record contents and operation semantics; reject incomplete
     // headers/counts here so this scan never skips outside the typed array.
@@ -594,7 +630,7 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
     }
   }
   const minPersistence = checkMinPersistence(o.minPersistence);
-  return call((m) => {
+  return call('zigzagPersistence', (m) => {
     const raw = m.zigzagPersistenceFlat(records, withValues);
     const indices: Float64Array = raw.indices;
     for (let i = 2; i < indices.length; i += 3) if (indices[i] === -1) indices[i] = Infinity;
@@ -652,8 +688,10 @@ export interface VolumeOptimalCyclesOptions {
   minPersistence?: number;
 }
 
+const VOLUME_OPTIMAL_KEYS: Keys<VolumeOptimalCyclesOptions> = { dim: true, pair: true, minPersistence: true };
+
 /**
- * The engine's one array (`volumeOptimalCyclesFlat`, rust/tda-wasm/src/api.rs) cut into the typed
+ * The engine's one array (`volumeOptimalCyclesFlat`) cut into the typed
  * arrays of {@link VolumeOptimalCycles}: `[count, volume rows, boundary
  * rows, cycle vertices]`, then births, deaths, found, and the three CSR
  * lists, each offsets then ids.
@@ -688,7 +726,7 @@ function cyclesOf(out: Float64Array, dim: number): VolumeOptimalCycles {
  */
 export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyclesOptions): VolumeOptimalCycles {
   module();
-  const o = options<VolumeOptimalCyclesOptions>(opts, 'opts');
+  const o = options<VolumeOptimalCyclesOptions>(opts, 'volumeOptimalCycles', VOLUME_OPTIMAL_KEYS);
   const c = complexArgs(complex, 'complex');
   const dim = int(o.dim, 'dim', 0, 0x7ffffffe);
   let pair: [number, number] | null = null;
@@ -697,10 +735,13 @@ export function volumeOptimalCycles(complex: ComplexLike, opts: VolumeOptimalCyc
     pair = [finite(o.pair[0], 'pair[0]'), finite(o.pair[1], 'pair[1]')];
   }
   const minPersistence = checkMinPersistence(o.minPersistence);
-  if (c.filtrations.length === 0 && pair === null) return cyclesOf(Float64Array.of(0, 0, 0, 0, 0, 0, 0), dim);
-  if (c.filtrations.length === 0) throw new RangeError('complex must hold at least one simplex to find the cycle of a pair');
+  // The empty complex has no pairs; any other shape with no values goes to
+  // the engine, which refuses it as it refuses every malformed complex.
+  const empty = isEmptyComplex(c);
+  if (empty && pair === null) return cyclesOf(Float64Array.of(0, 0, 0, 0, 0, 0, 0), dim);
+  if (empty) throw new RangeError('complex must hold at least one simplex to find the cycle of a pair');
   const [birth, death] = pair ?? [0, 0];
-  const out: Float64Array = call((m) =>
+  const out: Float64Array = call('volumeOptimalCycles', (m) =>
     m.volumeOptimalCyclesFlat(c.vertices, c.offsets, c.filtrations, dim + 1, pair !== null, birth, death, minPersistence)
   );
   return cyclesOf(out, dim);

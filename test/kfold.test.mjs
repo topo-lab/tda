@@ -227,7 +227,7 @@ test('kFoldCoverComplex - rejects bad input', () => {
   const dup = points.slice();
   for (let d = 0; d < 3; d++) dup[3 * 19 + d] = dup[3 * 3 + d];
   assert.throws(() => kFoldCoverComplex(pc(dup), { k: 2 }),
-    { name: 'RangeError', message: /^kfold_cover_complex_3d: input must not contain coincident points; points 3 and 19 are identical/ });
+    { name: 'RangeError', message: /^kFoldCoverComplex: input must not contain coincident points; points 3 and 19 are identical/ });
   // An exact integer grid: fine at k = 1, degenerate from k = 2 on (two
   // order-2 sites coincide), which is why lattice input must be jittered.
   const grid = [];
@@ -240,7 +240,7 @@ test('kFoldCoverComplex - rejects bad input', () => {
   // The engine refuses it with its own message. Only the message and
   // `instanceof Error` are asserted here.
   assert.throws(() => kFoldCoverComplex(pc(grid), { k: 2 }),
-    (e) => e instanceof RangeError && /^kfold_cover_complex_3d: degenerate input: .* exactly cospherical points/.test(e.message));
+    (e) => e instanceof RangeError && /^kFoldCoverComplex: degenerate input: .* exactly cospherical points/.test(e.message));
   // Coplanar input: the order-k mosaic construction is 3D only; the
   // engine's message names the rank.
   const flat = [];
@@ -248,7 +248,7 @@ test('kFoldCoverComplex - rejects bad input', () => {
     for (let j = 0; j < 5; j++) flat.push(i, j, 0);
   }
   assert.throws(() => kFoldCoverComplex(pc(flat), { k: 2 }),
-    { name: 'RangeError', message: /^kfold_cover_complex_3d: input must have full 3D affine rank \(got rank 2\)/ });
+    { name: 'RangeError', message: /^kFoldCoverComplex: input must have full 3D affine rank \(got rank 2\)/ });
 });
 
 test('kFoldCoverComplex - three or more copies of a point: the refusal names the two smallest indices', () => {
@@ -257,6 +257,6 @@ test('kFoldCoverComplex - three or more copies of a point: the refusal names the
     const p = cloud(n, 2026 + n);
     for (let c = 0; c < copies; c++) p.push(...p.slice(3 * src, 3 * src + 3));
     assert.throws(() => kFoldCoverComplex(pc(p), { k: 1 }),
-      { name: 'RangeError', message: new RegExp(`^kfold_cover_complex_3d: input must not contain coincident points; ${want} are identical`) });
+      { name: 'RangeError', message: new RegExp(`^kFoldCoverComplex: input must not contain coincident points; ${want} are identical`) });
   }
 });

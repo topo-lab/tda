@@ -30,10 +30,15 @@ const coplanar = (() => {
 
 test('a C++ exception reaches the caller with its own message, not "undefined"', () => {
   // Coplanar cloud: the builder refuses the affine rank; the wrapper has
-  // no pre-check for it.
+  // no pre-check for it. The message names the API function, not the Rust
+  // routine.
   assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), {
     name: 'RangeError',
-    message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+    message: 'kFoldCoverComplex: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
+  });
+  assert.throws(() => tda.kFoldCoverPersistence(coplanar, { k: 1 }), {
+    name: 'RangeError',
+    message: 'kFoldCoverPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
   // Weights beyond the double range are computed as +-Infinity. A negative
   // weight is refused by the TypeScript check before reaching the engine.
@@ -43,9 +48,9 @@ test('a C++ exception reaches the caller with its own message, not "undefined"',
   assert.throws(() => tda.alphaComplex(tetra, { weights: [-0.1, 0, 0, 0] }), { name: 'RangeError', message: 'weights[0] must be finite and non-negative, got -0.1' });
 });
 
-test('the module throws the refusal itself: the engine\'s message, as a RangeError or an Error', () => {
+test('the module throws the refusal itself: the engine\'s message, as a RangeError, a size limit included', () => {
   // The wasm-bindgen module throws the final error object itself, so even a raw call, outside the loader's call(), carries
-  // the class and the message.
+  // the class and the message (the routine's name, which the public functions replace by theirs).
   const m = engine();
   assert.strictEqual(m.getExceptionMessage, undefined);
   const coords = Float64Array.from(coplanar.coords);
@@ -54,7 +59,7 @@ test('the module throws the refusal itself: the engine\'s message, as a RangeErr
     message: 'kfold_cover_complex_3d: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
   assert.throws(() => m.persistenceImageFlat(Float64Array.of(0, 1), 65536, 65536, false, 0, 1, 0, 1, 0.1, 1), (e) =>
-    e.constructor === Error && e.message === 'input too large: 65536 x 65536 pixels exceed 134217728');
+    e.constructor === RangeError && e.message === 'input too large: 65536 x 65536 pixels exceed 134217728');
   assert.throws(() => tda.kFoldCoverComplex(coplanar, { k: 1 }), { name: 'RangeError', message: /full 3D affine rank/ });
 });
 

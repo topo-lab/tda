@@ -40302,8 +40302,8 @@
    "single": "Volume-optimal cycle computation failed: volume_optimal_cycle: simplex has duplicate vertices"
   },
   "above_ambient": {
-   "all": "Volume-optimal cycles (merge-tree) failed: volume_optimal_cycle: simplex dimension exceeds ambient_dim",
-   "single": "Volume-optimal cycle computation failed: volume_optimal_cycle: simplex dimension exceeds ambient_dim"
+   "all": "Volume-optimal cycles (merge-tree) failed: volume_optimal_cycle: simplex dimension exceeds dim + 1, the ambient dimension",
+   "single": "Volume-optimal cycle computation failed: volume_optimal_cycle: simplex dimension exceeds dim + 1, the ambient dimension"
   },
   "empty_simplex": {
    "all": "Volume-optimal cycles (merge-tree) failed: volume_optimal_cycle: empty simplex is not allowed",

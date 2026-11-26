@@ -53,8 +53,15 @@ if (!fin || !/^let wasmModule, wasmInstance, wasm;$/m.test(src) || caches.length
   console.error("build_ladder.sh: the wasm-bindgen glue no longer keeps its instance as expected; __ladder_unload cannot be added"); process.exit(1);
 }
 const body = ["wasm = undefined;", "wasmInstance = undefined;", "wasmModule = undefined;", ...caches.map((c) => `${c} = null;`)];
-fs.writeFileSync(js, src + "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda/ladder). */\nexport function __ladder_unload() {\n" + body.map((l) => `    ${l}\n`).join("") + "}\n");
-fs.appendFileSync(dts, "\n/** Added by scripts/build_ladder.sh: forget the instance (`unload()` of @topolab/tda/ladder). */\nexport function __ladder_unload(): void;\n");
+// initSync takes a compiled module made in another realm (an iframe, a vm
+// context) as a module: its kind is told by its tag, not instanceof.
+const own = "if (!(module instanceof WebAssembly.Module)) {";
+if (src.split(own).length !== 2) {
+  console.error("build_ladder.sh: the glue no longer checks initSync`s module as expected"); process.exit(1);
+}
+const patched = src.replace(own, "if (Object.prototype.toString.call(module) !== \"[object WebAssembly.Module]\") {");
+fs.writeFileSync(js, patched + "\n/** Forget the instance (`unload()` of @topolab/tda/ladder). */\nexport function __ladder_unload() {\n" + body.map((l) => `    ${l}\n`).join("") + "}\n");
+fs.appendFileSync(dts, "\n/** Forget the instance (`unload()` of @topolab/tda/ladder). */\nexport function __ladder_unload(): void;\n");
 console.log(`__ladder_unload added (clears ${caches.length} memory views)`);
 ' "$OUT_DIR/tda_ladder.js" "$OUT_DIR/tda_ladder.d.ts"
 node "$ROOT_DIR/scripts/patch_memory_glue.mjs" "$OUT_DIR/tda_ladder.js" "$OUT_DIR/tda_ladder_bg.wasm" "$MAX_MEMORY"

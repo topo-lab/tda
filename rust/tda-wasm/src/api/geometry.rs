@@ -3,17 +3,17 @@
 //! fused result shape every builder shares: the bindings `cechComplexFlat`,
 //! `cechPipeline` and `euclideanWitnessComplexFlat`.
 
-use super::{complex_persistence, simplices_of, status, Failure, Out, Simplices};
+use super::{complex_persistence, simplices_of, status, too_large, Failure, Out, Simplices};
 use tda_core::complex::Complex;
 use tda_core::geometry::{cech, witness};
 use tda_core::Error;
 
-/// `complex_verbatim` of tda-core-c's geometry module: an invalid input's
-/// message alone (a `RangeError`), a size limit with its prefix (an `Error`).
+/// An invalid input's message alone and a size limit with its prefix, both
+/// a `RangeError`.
 fn verbatim(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
-        e @ Error::TooLarge(_) => Failure::error(e.to_string()),
+        Error::TooLarge(m) => too_large(m),
     }
 }
 

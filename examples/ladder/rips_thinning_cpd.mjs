@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Worked example: the connected persistence diagram of a Rips thinning
- * ladder, end to end, written as a `topoLab.cpd.v1` record.
+ * ladder, end to end, written as a `topolab.cpd.v1` record.
  *
  * The thinning model of arXiv:2310.03649 §5.2 with Vietoris–Rips complexes:
  * the upper row of CL(n) is the Rips filtration of a point cloud P, the lower

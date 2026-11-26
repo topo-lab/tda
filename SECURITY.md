@@ -19,12 +19,12 @@ The package runs on the caller's machine, in the browser, a worker or Node.
 Reports we treat as security issues include memory-safety faults in the
 WebAssembly modules (the main module and the ladder engine, both Rust)
 reachable from the public API, input that makes the wrapper or module read or write outside the data it was given, and
-anything in the build or CI that could put code into `dist/` that is not
-built from this repository.
+anything in the build that could put code into `dist/` that is not built
+from the package's sources.
 
-Inputs above the documented limits are refused with an error (for example a
-Rips complex above 2^25 simplices, refused as `input too large`; see
-[Input size limits](https://topolab.ai/tda/docs/concepts/limits-errors-memory/#input-size-limits));
+Inputs above the documented limits are refused with a `RangeError` (for
+example a Rips complex above 2^25 simplices, refused as `input too large: …`;
+see [Fixed limits](https://topolab.ai/tda/docs/concepts/limits-errors-memory/#fixed-limits));
 an input that exhausts memory or time below those limits is
 a bug, and a public issue is fine for it. The exact Wasserstein distance
 (`diagramWasserstein`) builds a dense (n + 1) × (m + 1) transport problem of

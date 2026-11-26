@@ -5,9 +5,9 @@ description: The full Čech complex, the Delaunay–Čech complex that has its d
 
 ## Čech and Delaunay–Čech
 
-`cechComplex` is the full Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`, cutoff `maxRadius`). It is a **nerve**, and it grows combinatorially: 1,994,733 simplices for 2,000 points on a noisy torus at radius 0.15.
+`cechComplex` is the full Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`, cutoff `maxRadius`). It is a **nerve**, and it grows combinatorially with the radius and `maxSimplexDim`: every set of points within a ball of radius `maxRadius` is a simplex.
 
-`delaunayCechComplex` takes points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices. For a simplex of both complexes that is the value `cechComplex` gives it, bit for bit. Its diagram is the Čech diagram, from a far smaller complex: for a finite point set in general position the Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel sets, compatibly with the inclusions ([Bauer and Edelsbrunner 2017](/references/#bauer-and-edelsbrunner-2017)). On the torus above it has 41,718 simplices.
+`delaunayCechComplex` takes points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices. For a simplex of both complexes that is the value `cechComplex` gives it, bit for bit. Its diagram is the Čech diagram, from a far smaller complex: for a finite point set in general position the Čech, Delaunay–Čech and alpha filtrations have homotopy-equivalent sublevel sets, compatibly with the inclusions ([Bauer and Edelsbrunner 2017](/references/#bauer-and-edelsbrunner-2017)). It has at most the faces of one triangulation, so it stays small where the full Čech complex grows combinatorially.
 
 `cechPersistence` builds and reduces in one call. For points in dimension 1 to 3 it computes on the Delaunay–Čech complex; above dimension 3 on the full Čech complex.
 
@@ -98,6 +98,8 @@ There is no `witnessPersistence`: pass the complex to `persistence`.
 | `maxSimplexDim` | `number` | 3 | Largest simplex dimension, a non-negative integer. |
 
 ### Limits
+
+The complex holds at most 2^25 (33,554,432) simplices; past that the call is refused with a `RangeError` whose message starts with `input too large:`. A relaxation of at least twice the squared diagonal of the points' bounding box (`Infinity` included) witnesses every set of landmarks, so the complex is the whole skeleton of up to `maxSimplexDim + 1` landmarks; when that skeleton is over the limit (300 landmarks at the default `maxSimplexDim` of 3 give 335,291,425 simplices), the call is refused at once. The work also grows with the number of witnesses times the number of candidate simplices each one witnesses.
 
 Witnesses uniform in the unit cube, landmarks `max(4, min(n, round(sqrt(n))))`, `maxSquaredRelaxation` 0.05, `maxSimplexDim` 1: 1,048,576 witnesses in Node 24, Chrome and WebKit; 2,097,152 timed out at 60 s.
 

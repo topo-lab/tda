@@ -9,9 +9,10 @@
  * `[birth, death, …]` array per homology dimension (`{ pairs, scale, coeff }`).
  * Results are plain objects of typed arrays, numbers, strings and booleans,
  * so they survive `postMessage` and `structuredClone` whole. A bad argument
- * throws a `TypeError` (wrong type) or a `RangeError` (out of range) whose
- * message names the parameter; a failure inside an engine throws an `Error`
- * with the engine's message.
+ * throws a `TypeError` (wrong type, or an option the function does not
+ * take) or a `RangeError` (out of range) whose message names the parameter;
+ * an input over a size limit throws a `RangeError`, and a failure inside an
+ * engine an `Error` with the engine's message.
  *
  * Functions are named for what they return: `xComplex` a filtered complex,
  * `xPersistence` a persistence diagram, `diagramX` a distance between two

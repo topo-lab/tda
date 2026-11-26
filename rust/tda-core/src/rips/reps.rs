@@ -558,13 +558,10 @@ pub(crate) fn run(
         let n = edges.n;
         let binom = Binom::new(n, opts.max_dim + 2);
         if edges.len() >= NONE as usize {
-            return Err(Error::TooLarge(format!("{} edges", edges.len())));
+            return Err(super::too_many_edges(edges.len()));
         }
         if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
-            return Err(Error::TooLarge(format!(
-                "{n} points at max_dim {}: simplex keys exceed 64 bits",
-                opts.max_dim
-            )));
+            return Err(super::colex_too_large(n, opts.max_dim));
         }
         let z = Zp::new(opts.modulus);
         let higher = |e: &Edges, is_mst: &[bool], out: &mut Vec<Pair>, r: &mut Builder| {

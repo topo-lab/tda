@@ -332,8 +332,7 @@ fn build_with(
             return Err(invalid(format!(
                 "kfold_cover_complex_3d: degenerate input: {why}. The input contains exactly \
                  cospherical points (an exact zero in-sphere sign), so the order-{k} mosaic is not \
-                 unique; perturb the points (the flagship lattice inputs are jittered for exactly \
-                 this reason)"
+                 unique; perturb the points"
             )));
         };
         diag.used_exact_fallback = true;

@@ -7,8 +7,8 @@ use tda_core::complex::Complex;
 use tda_core::wing;
 use tda_core::Error;
 
-/// The C ABI's rules: the engine's refusal verbatim (a `RangeError`), a
-/// size limit with the core's prefix (an `Error`).
+/// The engine's refusal verbatim (a `RangeError`), a size limit with the
+/// core's prefix (a `RangeError`).
 fn failure(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),

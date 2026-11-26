@@ -113,9 +113,9 @@ fn the_box_filtration_reproduces_the_cpp_builder() {
                 results += 1;
             }
             (Err(e), Some((class, message))) => {
+                // Both are a RangeError in JavaScript.
                 let kind = match e {
-                    Error::Invalid(_) => "RangeError",
-                    Error::TooLarge(_) => "Error",
+                    Error::Invalid(_) | Error::TooLarge(_) => "RangeError",
                 };
                 assert_eq!(
                     (kind, e.message()),

@@ -108,7 +108,7 @@ const DELIBERATE: &[(usize, i32, &str)] = &[
         "refuse\tinvalid\tkfold_cover_complex_3d: degenerate input: 3 of 227 order-2 sites are \
          redundant in the lifted weighted Delaunay (first: {2,41}). The input contains exactly \
          cospherical points (an exact zero in-sphere sign), so the order-2 mosaic is not unique; \
-         perturb the points (the flagship lattice inputs are jittered for exactly this reason)",
+         perturb the points",
     ),
     (8, 1, "ok\t961\tdc29afe818fe8f07"), // diff/scaled; before: d4a189214aa2a04a
     (12, 3, "ok\t15457\t9e564364262cb71f"), // diff/scaled; before: 1782b6a625d03b79

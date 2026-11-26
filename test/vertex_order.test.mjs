@@ -165,7 +165,7 @@ test('O4: inputs take each simplex in any vertex order, with the result of the s
 test('O5: a vertex listed twice in one simplex is a RangeError everywhere', () => {
   const twice = { vertices: [0, 1, 0, 0, 1], offsets: [0, 1, 2, 5], filtrations: [0, 0, 1] };
   assert.throws(() => tda.persistence(twice), { name: 'RangeError', message: 'invalid input: simplex 2 lists the vertex 0 twice; a simplex is a set of distinct vertices' });
-  assert.throws(() => tda.volumeOptimalCycles(twice, { dim: 0 }), { name: 'RangeError', message: 'volume_optimal_cycle: simplex has duplicate vertices' });
+  assert.throws(() => tda.volumeOptimalCycles(twice, { dim: 0 }), { name: 'RangeError', message: 'volumeOptimalCycles: simplex has duplicate vertices' });
   assert.throws(() => tda.flatten([{ vertices: [0], filtration: 0 }, { vertices: [1, 1], filtration: 1 }]), {
     name: 'RangeError',
     message: 'simplices[1].vertices lists the vertex 1 twice; a simplex is a set of distinct vertices'

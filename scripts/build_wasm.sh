@@ -88,8 +88,8 @@ src = src.replace(header, '');
 const body = src.trimEnd();
 const out = `/* @ts-self-types="./tda_wasm.d.ts" */
 /**
- * wasm-bindgen's glue (--target web) for rust/tda-wasm, wrapped by
- * scripts/build_wasm.sh in a factory: each __tda_create() holds the
+ * wasm-bindgen's glue (--target web) for tda.wasm, wrapped in a
+ * factory: each __tda_create() holds the
  * state of one instance, so that every load() has a module object of its
  * own. instantiate the module with imports(), then call finalize(instance,
  * module); exports are the bound functions and classes.
@@ -178,7 +178,7 @@ cat > "$DIST/build_info.json" <<JSON
   "f64x2_lane_reads_rewritten": $LANE_READS,
   "bytes": $SIZE,
   "glue_bytes": $GLUE,
-  "sources": "rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm)"
+  "sources": "the Rust crates tda-core, ot-diagram and musl-math, through tda-wasm"
 }
 JSON
 echo "dist/tda.wasm: $SIZE bytes (before wasm-opt $RAW_SIZE); dist/pkg/tda_wasm.js: $GLUE bytes"

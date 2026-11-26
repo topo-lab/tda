@@ -8,7 +8,7 @@
 //! then clique expansion level by level ([`super::nerve`]).
 //!
 //! The value rule (GUDHI's `assign_MEB_filtration`, `MEB_filtration.h`, MIT,
-//! on this package's own enclosing-ball code; justified from the definition
+//! on the Rust core's enclosing-ball code; justified from the definition
 //! of the smallest enclosing ball): for a simplex `s` and a vertex `v` of
 //! it, if `v` lies in the ball of `s` without `v`, that ball is the ball of
 //! `s`; otherwise every vertex is on the boundary of the ball of `s`. So
@@ -341,7 +341,7 @@ pub fn cech_complex(
     let max_dimension = max_simplex_dimension as usize;
     let budget = || {
         Error::TooLarge(format!(
-            "cech_complex: simplex budget exceeded ({max_simplices}); reduce max_radius/max_simplex_dimension or raise max_simplices"
+            "cech_complex: more than {max_simplices} simplices; use a smaller maxRadius or maxSimplexDim"
         ))
     };
     if (1..=circumball::MAX_DIM).contains(&dim) {
@@ -707,7 +707,7 @@ mod tests {
         );
         assert_eq!(
             msg(cech_complex(&p, 1, 10.0, 3, 9)),
-            "cech_complex: simplex budget exceeded (9); reduce max_radius/max_simplex_dimension or raise max_simplices"
+            "cech_complex: more than 9 simplices; use a smaller maxRadius or maxSimplexDim"
         );
         // A NaN radius passes the check and keeps no edge.
         assert_eq!(cech_complex(&p, 1, f64::NAN, 3, 9).unwrap().len(), 4);

@@ -117,6 +117,7 @@ import {
   complexDigest, simplicesToFlat, setDigest, fullComplex, errorMessage, vocSummary, vocRecord,
 } from './fixtures/witness_voc/digest.mjs';
 import { simplexTreeOrder } from './fixtures/flat_api/digest.mjs';
+import { apiMessage } from './api_messages.mjs';
 import { farthestPointLandmarks, slotOrderLandmarks, witnessComplex as witnessComplexReference, samePoints } from './fixtures/witness_voc/reference.mjs';
 
 await load();
@@ -386,8 +387,8 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
     for (const c of vocErrorCases()) {
       const recordedMessages = oracle.vocErrors[c.name];
       const want = wrapper[c.name] ?? {
-        all: recordedMessages.all === null ? null : engineText(recordedMessages.all),
-        single: engineText(recordedMessages.single),
+        all: recordedMessages.all === null ? null : apiMessage('volumeOptimalCycles', engineText(recordedMessages.all)),
+        single: apiMessage('volumeOptimalCycles', engineText(recordedMessages.single)),
       };
       assert.equal(want.all === null, recordedMessages.all === null, `${c.name}: recorded forms`);
       if (!wrapper[c.name]) assert.equal(want.all ?? want.single, want.single, `${c.name}: the engine says the same in both forms`);
@@ -443,7 +444,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
     refused({ vertices: Int32Array.of(0, 1), offsets: Uint32Array.of(0, 2, 1, 2), filtrations: Float64Array.of(0, 0, 0) },
       'flat simplices: offsets must be non-decreasing');
     refused({ vertices: Int32Array.of(0, 1, 0, 1), offsets: Uint32Array.of(0, 1, 2, 4), filtrations: Float64Array.of(0, NaN, 1) },
-      'volume_optimal_cycle: filtration values must be finite');
+      'volumeOptimalCycles: filtration values must be finite');
     assert.throws(() => volumeOptimalCycles({ vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) }, { dim: 0, pair: [0, 1] }),
       { name: 'RangeError', message: 'complex must hold at least one simplex to find the cycle of a pair' });
     assert.deepEqual(materialize(volumeOptimalCycles({ vertices: new Int32Array(0), offsets: Uint32Array.of(0), filtrations: new Float64Array(0) }, { dim: 0 })), []);

@@ -79,8 +79,9 @@ fn flag_complex(
 ///
 /// `points` is `count × dim` row-major; `in_lower[i]` says whether point `i`
 /// survives the thinning (is in `P'`); `thresholds` are the strictly
-/// increasing radii `r_1 < … < r_n` (a simplex enters at the first `r_i` not
-/// smaller than its diameter); simplices up to `max_dim` are built.
+/// increasing edge lengths `ℓ_1 < … < ℓ_n` (a simplex enters at the first
+/// `ℓ_i` not smaller than its diameter, its longest edge); simplices up to
+/// `max_dim` are built.
 pub fn rips_ladder(
     points: &[f64],
     dim: usize,

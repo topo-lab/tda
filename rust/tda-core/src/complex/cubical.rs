@@ -56,13 +56,16 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
         if s == 0 {
             return Err(Error::InvalidInput(format!("extent {i} is 0")));
         }
-        pixels = pixels
-            .checked_mul(s)
-            .ok_or_else(|| Error::TooLarge("grid size overflows".into()))?;
+        pixels = pixels.checked_mul(s).ok_or_else(|| {
+            Error::TooLarge(
+                "the grid has more cells than a size can count; use a smaller image or volume"
+                    .into(),
+            )
+        })?;
         mult.push(total);
         total = total
             .checked_mul(2 * s as u64 + 1)
-            .ok_or_else(|| Error::TooLarge("cell count overflows".into()))?;
+            .ok_or_else(|| Error::TooLarge("the cubical complex has more cells than a size can count; use a smaller image or volume".into()))?;
     }
     if pixels != values.len() {
         return Err(Error::InvalidInput(format!(
@@ -72,7 +75,7 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
     }
     if total > u64::from(u32::MAX) {
         return Err(Error::TooLarge(format!(
-            "the complex has {total} cells; cell positions are 32-bit"
+            "the cubical complex has {total} cells, and cell positions are 32-bit; use a smaller image or volume"
         )));
     }
     if let Some(i) = values.iter().position(|v| v.is_nan()) {
@@ -87,7 +90,7 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
     for _ in 0..d {
         count = count
             .checked_mul(3)
-            .ok_or_else(|| Error::TooLarge("too many axes".into()))?;
+            .ok_or_else(|| Error::TooLarge("the grid has too many axes; use at most 16".into()))?;
     }
     let mut deltas: Vec<i64> = with_capacity(count)?;
     let mut delta_dims: Vec<u8> = with_capacity(count)?;

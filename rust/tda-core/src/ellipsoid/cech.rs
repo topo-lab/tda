@@ -776,7 +776,7 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
     }
     if opts.max_simplex_dimension as usize + 1 > MAX_FAMILY {
         return Err(Error::Invalid(format!(
-            "ellipsoid_cech_complex: max_simplex_dimension must be at most {}, got {}",
+            "ellipsoid_cech_complex: maxSimplexDim must be at most {}, got {}",
             MAX_FAMILY - 1,
             opts.max_simplex_dimension
         )));
@@ -834,9 +834,8 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         cutoff: Cutoff::NotAbove(opts.fit.max_filtration),
     };
     let nerve = nerve::expand(n, &edges, &mut rule, &nerve_opts).map_err(|b| {
-        Error::Failed(format!(
-            "ellipsoid_cech_complex: simplex budget exceeded ({}); reduce \
-             max_filtration/max_simplex_dimension or raise max_simplices",
+        Error::TooLarge(format!(
+            "ellipsoid_cech_complex: more than {} simplices; use a smaller maxRadius or maxSimplexDim",
             b.limit
         ))
     })?;

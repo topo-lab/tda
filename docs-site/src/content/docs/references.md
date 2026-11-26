@@ -19,7 +19,7 @@ Used for: [persistence images](/guides/vectorizations/#persistence-images) (`per
 
 E. Alvarado, P. Gupta and B. Krishnamoorthy. *Box Filtration* (also referred to as *Any Dimension Polynomial Time Algorithm for Multiparameter Persistent Homology*). [arXiv:2404.05859](https://arxiv.org/abs/2404.05859).
 
-Used for: the [box filtration](/guides/box-filtration/) (`boxFiltration`, `boxFiltrationPersistence`), written from its definitions (Def. 2.1, §2.1.1, Lemma 2.24). The paper's growth program is solved in closed form; no LP solver is used.
+Used for: the [box filtration](/guides/box-filtration/) (`boxFiltration`, `boxFiltrationPersistence`), written from its definitions (Def. 2.1, §2.1.1, Lemma 2.24). The paper's growth program, a linear program per box and step, is solved by exact steepest descent with a closed-form line search (its objective is L♮-convex); no LP solver is used.
 
 ### Bauer 2021
 
@@ -179,7 +179,11 @@ Used for: the smallest enclosing balls of the [Čech complex](/guides/cech-and-w
 
 ### Edge collapse
 
-Boissonnat and Pritam; Glisse and Pritam (edge collapse). Used for: the edge collapse `ripsPersistence` runs before H2 and up.
+J.-D. Boissonnat and S. Pritam (2020). *Edge collapse and persistence of flag complexes*. 36th International Symposium on Computational Geometry (SoCG 2020), LIPIcs 164, 19:1–19:15. DOI [10.4230/LIPIcs.SoCG.2020.19](https://doi.org/10.4230/LIPIcs.SoCG.2020.19).
+
+M. Glisse and S. Pritam (2022). *Swap, shift and trim to edge collapse a filtration*. 38th International Symposium on Computational Geometry (SoCG 2022), LIPIcs 224, 44:1–44:14. DOI [10.4230/LIPIcs.SoCG.2022.44](https://doi.org/10.4230/LIPIcs.SoCG.2022.44).
+
+Used for: the edge collapse `ripsPersistence` runs before H2 and up, written from the papers.
 
 ## Software code is derived from
 
@@ -217,7 +221,7 @@ The WebAssembly modules are compiled from this package's Rust crates, the diagra
 | unicode-ident 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | A dependency of wasm-bindgen-shared, in both modules |
 | Rust standard library (toolchain 1.98.1), with dlmalloc 0.2.13, hashbrown and compiler_builtins | MIT OR Apache-2.0; Unicode-3.0 for `core`'s Unicode tables | Linked into both modules by the compiler |
 
-Where a crate is offered as "MIT OR Apache-2.0", the package takes the MIT branch. The commutative-ladder module (`ladder.wasm`) is this package's own code with wasm-bindgen and the crates marked above.
+Where a crate is offered as "MIT OR Apache-2.0", the package takes the MIT branch. The commutative-ladder module (`ladder.wasm`) is the package's ladder crates, with wasm-bindgen and the crates marked above.
 
 ## Citing the package
 

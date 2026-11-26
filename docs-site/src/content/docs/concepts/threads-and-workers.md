@@ -15,7 +15,7 @@ A loaded module belongs to the thread (the page, a Web Worker, a Node worker thr
 
 Because a call is synchronous, a long computation on the main thread freezes the page until it returns. Run large calls in a Web Worker so the page stays responsive. A worker keeps the page responsive; it does not increase the memory available to WebAssembly, and a module in a second worker has a memory of its own.
 
-The example on [Getting started](/getting-started/#in-a-web-worker) loads the module once in a worker and posts each diagram back.
+The example on [Getting started](/getting-started/#in-a-web-worker) loads the module once in a worker and posts each diagram back. It awaits `load()` inside the `try`, so a load that fails (a blocked fetch, a Content Security Policy without `wasm-unsafe-eval`) is posted back as an error instead of leaving the page waiting.
 
 ## Results cross threads whole
 

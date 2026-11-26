@@ -4,8 +4,8 @@
  * the API).
  */
 import { call, module } from './load.js';
-import { int, kind, minPersistence as checkMinPersistence, nonNegative, numbers, options, points } from './check.js';
-import type { PointCloud, Vec } from './check.js';
+import { f64, int, kind, minPersistence as checkMinPersistence, nonNegative, options, points } from './check.js';
+import type { Keys, PointCloud, Vec } from './check.js';
 import { gridArgs } from './complex.js';
 import { complexArgs } from './persistence.js';
 import type { Complex, ComplexLike, Grid, Scale } from './types.js';
@@ -19,6 +19,8 @@ export interface VineyardOptions {
    */
   minPersistence?: number;
 }
+
+const VINEYARD_KEYS: Keys<VineyardOptions> = { minPersistence: true };
 
 /**
  * The vines of a homotopy, as typed arrays. Vine `v` is one class followed
@@ -81,7 +83,7 @@ export interface Vineyard {
  */
 export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: VineyardOptions): Vineyard {
   module();
-  const o = options<VineyardOptions>(opts, 'opts');
+  const o = options<VineyardOptions>(opts, 'vineyard', VINEYARD_KEYS);
   const c = complexArgs(complex, 'complex');
   const minPersistence = checkMinPersistence(o.minPersistence);
   if (!isList(frames)) {
@@ -92,13 +94,13 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
   const all = new Float64Array(n * count);
   all.set(c.filtrations);
   for (let m = 0; m < frames.length; m++) {
-    const frame = numbers(frames[m], `frames[${m}]`);
+    const frame = f64(frames[m], `frames[${m}]`);
     if (frame.length !== n) {
       throw new RangeError(`frames[${m}] must have one value per simplex (${n}), got ${frame.length}`);
     }
     all.set(frame, n * (m + 1));
   }
-  return call((m) => vinesOf(m.vineyardFlat(c.vertices, c.offsets, all, count, minPersistence), c.scale));
+  return call('vineyard', (m) => vinesOf(m.vineyardFlat(c.vertices, c.offsets, all, count, minPersistence), c.scale));
 }
 
 /** What the module's vineyard functions return. */
@@ -201,7 +203,7 @@ export interface CubicalVineyard {
  */
 export function cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions): CubicalVineyard {
   module();
-  const o = options<VineyardOptions>(opts, 'opts');
+  const o = options<VineyardOptions>(opts, 'cubicalVineyard', VINEYARD_KEYS);
   const minPersistence = checkMinPersistence(o.minPersistence);
   const count = frameList(images, 'images', 'images { values: Float64Array, shape: number[] }', 'image');
   const extents = gridArgs(images[0], 'images[0]');
@@ -219,7 +221,7 @@ export function cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions)
     }
     all.set(image!.values, size * m);
   }
-  return call((m) => {
+  return call('cubicalVineyard', (m) => {
     const raw = m.cubicalVineyardFlat(extents, all, count, minPersistence);
     const { birthSimplices, deathSimplices, ...rest } = vinesOf(raw, 'value');
     return { ...rest, birthCells: birthSimplices, deathCells: deathSimplices, shape, scale: 'value' as const, coeff: 2 as const };
@@ -248,6 +250,8 @@ export interface RipsVineyardOptions {
    */
   minPersistence?: number;
 }
+
+const RIPS_VINEYARD_KEYS: Keys<RipsVineyardOptions> = { maxDim: true, maxEdgeLength: true, minPersistence: true };
 
 /** The result of {@link ripsVineyard}: the vines and the complex they live on. */
 export interface RipsVineyard extends Vineyard {
@@ -287,26 +291,26 @@ export interface RipsVineyard extends Vineyard {
  */
 export function ripsVineyard(clouds: ArrayLike<PointCloud>, opts?: RipsVineyardOptions): RipsVineyard {
   module();
-  const o = options<RipsVineyardOptions>(opts, 'opts');
+  const o = options<RipsVineyardOptions>(opts, 'ripsVineyard', RIPS_VINEYARD_KEYS);
   const maxDim = o.maxDim === undefined ? 1 : int(o.maxDim, 'maxDim', 0, 9);
   const maxEdgeLength = o.maxEdgeLength === undefined ? Infinity : nonNegative(o.maxEdgeLength, 'maxEdgeLength');
   const minPersistence = checkMinPersistence(o.minPersistence);
   const count = frameList(clouds, 'clouds', 'point clouds { coords: Float64Array, d: number }', 'point cloud');
-  const n = points(clouds[0], 'clouds[0]');
+  const n = points(clouds[0], 'clouds[0]', { squaredDistances: true });
   const d = clouds[0]!.d;
   const size = clouds[0]!.coords.length;
   const all = new Float64Array(size * count);
   for (let m = 0; m < count; m++) {
     const c = clouds[m];
     if (m > 0) {
-      const k = points(c, `clouds[${m}]`);
+      const k = points(c, `clouds[${m}]`, { squaredDistances: true });
       if (c!.d !== d || k !== n) {
         throw new RangeError(`clouds[${m}] must have the ${n} points of ${d} coordinates of clouds[0], got ${k} points of ${c!.d}`);
       }
     }
     all.set(c!.coords, size * m);
   }
-  return call((m) => {
+  return call('ripsVineyard', (m) => {
     const raw = m.ripsVineyardFlat(all, d, count, maxEdgeLength, maxDim, minPersistence);
     return {
       ...vinesOf(raw, 'edgeLength'),

@@ -1,6 +1,6 @@
 /*
  * Starlight on the topolab theme: Tailwind 4 in Starlight's cascade layers (@astrojs/starlight-tailwind),
- * then web-ui's topolab.css (byte-identical copy), then Starlight's variables mapped onto its tokens.
+ * then web-ui's topolab.css (byte-identical copy), then Starlight's variables mapped onto its theme variables.
  */
 @layer base, starlight, theme, components, utilities;
 @import "@astrojs/starlight-tailwind";

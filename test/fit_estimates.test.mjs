@@ -70,7 +70,7 @@ test('diagramWasserstein rounded fit succeeds at 64 MiB',async()=>{
 });
 test('landscape grid rounded fit succeeds at 64 MiB',async()=>{
  await api.load(bytes);
- const invoke=n=>api.persistenceLandscape(Float64Array.of(0,1),{first:1,last:2,grid:new Float64Array(n)});
+ const invoke=n=>api.persistenceLandscape(Float64Array.of(0,1),{grid:new Float64Array(n)});
  const error=failure(()=>invoke(4*1024*1024));const n=estimate(error);assert.ok(invoke(n));api.unload();
 });
 test('image pixel rounded fit succeeds at 64 MiB',async()=>{

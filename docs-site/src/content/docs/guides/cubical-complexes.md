@@ -9,7 +9,7 @@ description: Sublevel-set persistence of images and volumes in NumPy order, with
 
 ## Images and volumes
 
-An image or volume is `{ values: Float64Array, shape }` in NumPy's order: the last axis varies fastest, so a `height × width` image is `shape: [height, width]`, its pixel `(row, column)` at `values[row · width + column]`, and a volume is `[depth, height, width]`. From 1 to 16 axes, each a positive integer; `values` has one finite value per cell of the shape.
+An image or volume is `{ values: Float64Array, shape }` in NumPy's order: the last axis varies fastest, so a `height × width` image is `shape: [height, width]`, its pixel `(row, column)` at `values[row · width + column]`, and a volume is `[depth, height, width]`. From 1 to 16 axes, each a positive integer; `values` has one finite value per cell of the shape. The cubical complex, ∏ (2 · `shape[i]` + 1) cells, must have fewer than 2^32 cells (cell positions are 32-bit): a larger grid is refused with a `RangeError` whose message starts with `input too large:`.
 
 :::caution[A reversed shape on a non-square image runs and gives a wrong diagram]
 It does not transpose the picture: it reads the flat array with the wrong stride. Only a square grid is safe from it, which is why such a mistake can pass tests on square images.

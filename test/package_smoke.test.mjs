@@ -160,7 +160,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       console.log(h0, objects, cloud);
       const f: LadderFiltration = { n: 1, simplices: [[0]], lower: [1], upper: [1] };
       const delta: Int32Array = intervalApproximation(f, { dim: 0 }).delta;
-      const schema: CpdRecordV1['schema'] = 'topoLab.cpd.v1';
+      const schema: CpdRecordV1['schema'] = 'topolab.cpd.v1';
       console.log(delta, schema);
       const prepared: PreparedComplex = prepareComplex(complex);
       const again: Diagram = prepared.persistence({ coeff: 3, minPersistence: 0 });
@@ -201,7 +201,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
     // GUDHI or Boost names and header paths.
     assert.strictEqual('gudhi_version' in buildInfo, false);
     assert.strictEqual('gudhi_include_dir' in buildInfo, false);
-    assert.strictEqual(buildInfo.sources, 'rust/ (tda-core, ot-diagram and musl-math through rust/tda-wasm)');
+    assert.strictEqual(buildInfo.sources, 'the Rust crates tda-core, ot-diagram and musl-math, through tda-wasm');
     const packagedWasm = readFileSync(join(installed, 'dist/tda.wasm')).toString('latin1');
     assert.doesNotMatch(packagedWasm, /gudhi|boost/i, 'the packaged module names neither GUDHI nor Boost');
     for (const path of packagedPaths) {

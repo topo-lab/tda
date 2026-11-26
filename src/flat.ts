@@ -10,7 +10,8 @@ import type { Complex, ComplexLike, Scale, Simplex } from './types.js';
 
 /**
  * A point cloud from one array of coordinates per point. Every row must have
- * the same positive length `d`.
+ * the same positive length `d`, and every coordinate must be a number (a
+ * string, `null` or a hole is a `TypeError`).
  */
 export function pointCloud(rows: ArrayLike<ArrayLike<number>>): PointCloud {
   if (rows === null || typeof rows !== 'object' || typeof rows.length !== 'number')
@@ -27,7 +28,11 @@ export function pointCloud(rows: ArrayLike<ArrayLike<number>>): PointCloud {
     if (row === null || typeof row !== 'object' || typeof row.length !== 'number')
       throw new TypeError(`rows[${i}] must be an array of numbers, got ${kind(row)}`);
     if (row.length !== d) throw new RangeError(`rows[${i}] has ${row.length} coordinates, rows[0] has ${d}`);
-    for (let c = 0; c < d; c++) coords[i * d + c] = row[c]!;
+    for (let c = 0; c < d; c++) {
+      const x = row[c];
+      if (typeof x !== 'number') throw new TypeError(`rows[${i}][${c}] must be a number, got ${kind(x)}`);
+      coords[i * d + c] = x;
+    }
   }
   return { coords, d };
 }
@@ -152,6 +157,7 @@ export function flatten(simplices: Simplex[], scale: Scale = 'value'): Complex {
     if (typeof s.filtration !== 'number') throw new TypeError(`simplices[${i}].filtration must be a number, got ${kind(s.filtration)}`);
     for (let j = 0; j < s.vertices.length; j++) {
       const v = s.vertices[j];
+      if (typeof v !== 'number') throw new TypeError(`simplices[${i}].vertices[${j}] must be a number, got ${kind(v)}`);
       if (!Number.isInteger(v) || v! < -2147483648 || v! > 2147483647) {
         throw new RangeError(`simplices[${i}].vertices[${j}] must be an integer from -2147483648 to 2147483647, got ${String(v)}`);
       }

@@ -18,11 +18,11 @@ test('volume scope rejects fractional ambient dimensions and incomplete filtrati
   for(const ambient of [1.5,NaN,Infinity,2**31]) for(const complex of [input,[]])
     assert.throws(()=>mergeTree(complex,ambient),range(`dim must be an integer from 0 to 2147483646, got ${ambient-1}`));
   assert.deepEqual(mergeTree([],2),[]);
-  assert.throws(()=>mergeTree([{vertices:[0,1,2],filtration:1}],2),range('volume_optimal_cycle: input must be face-closed with nondecreasing filtration'));
+  assert.throws(()=>mergeTree([{vertices:[0,1,2],filtration:1}],2),range('volumeOptimalCycles: input must be face-closed with nondecreasing filtration'));
   assert.throws(()=>mergeTree(input,0),range('dim must be an integer from 0 to 2147483646, got -1'));
-  assert.throws(()=>mergeTree([...input,{vertices:[0,1,2],filtration:2}],1),range('volume_optimal_cycle: simplex dimension exceeds ambient_dim'));
+  assert.throws(()=>mergeTree([...input,{vertices:[0,1,2],filtration:2}],1),range('volumeOptimalCycles: simplex dimension exceeds dim + 1, the ambient dimension'));
   const descending=[{vertices:[0],filtration:2},{vertices:[1],filtration:0},{vertices:[0,1],filtration:1}];
-  assert.throws(()=>mergeTree(descending,1),range('volume_optimal_cycle: input must be face-closed with nondecreasing filtration'));
+  assert.throws(()=>mergeTree(descending,1),range('volumeOptimalCycles: input must be face-closed with nondecreasing filtration'));
   // Same vertex set at a later filtration must not create a second dual node.
   const duplicate=[...input,{vertices:[0,1],filtration:2},{vertices:[2],filtration:.5}];
   assert.deepEqual(mergeTree(duplicate,1),mergeTree([...input,{vertices:[2],filtration:.5}],1));

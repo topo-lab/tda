@@ -1,11 +1,10 @@
 /**
  * Prepared complexes: a native snapshot of a complex that answers repeated
- * persistence queries. Exported only from `@topolab/tda/experimental`
- * (src/experimental.ts).
+ * persistence queries. Exported only from `@topolab/tda/experimental`.
  */
 import { call, module, onUnload } from './load.js';
 import { coeff as checkCoeff, minPersistence as checkMinPersistence, options } from './check.js';
-import { complexArgs } from './persistence.js';
+import { complexArgs, PERSISTENCE_KEYS } from './persistence.js';
 import type { PersistenceOptions } from './persistence.js';
 import { diagramOf } from './diagram_of.js';
 import type { ComplexLike, Diagram, Scale } from './types.js';
@@ -60,7 +59,7 @@ export interface PreparedComplex {
  *   `Error`.
  * - `unload()` disposes every outstanding handle, and a later `load()` never
  *   revives one. So does a trap of the module (a call that runs out of
- *   memory), which replaces its instance. Undisposed handles stay alive until `unload()`, so dispose
+ *   memory), which replaces its instance. Undisposed handles stay allocated until `unload()`, so dispose
  *   each one explicitly.
  * - Native allocations are freed on disposal, but the wasm linear memory
  *   does not shrink: its high-water mark stays until the module is unloaded
@@ -75,7 +74,7 @@ export function prepareComplex(complex: ComplexLike): PreparedComplex {
   const { top, scale } = c;
   // The native object stays in this closure: no pointer is exposed that could
   // be forged or used after its module is unloaded.
-  let raw = call((m) => new m.PreparedComplex(c.vertices, c.offsets, c.filtrations));
+  let raw = call('prepareComplex', (m) => new m.PreparedComplex(c.vertices, c.offsets, c.filtrations));
   let unregister: (() => void) | undefined;
   // After a trap the instance may be mid-operation (wasm-bindgen's borrow of
   // this handle never released): the handle is abandoned with the instance
@@ -102,10 +101,10 @@ export function prepareComplex(complex: ComplexLike): PreparedComplex {
     },
     persistence(opts?: PersistenceOptions): Diagram {
       if (raw === null) throw new Error('prepared complex has been disposed');
-      const o = options<PersistenceOptions>(opts, 'opts');
+      const o = options<PersistenceOptions>(opts, 'PreparedComplex.persistence', PERSISTENCE_KEYS);
       const coeff = checkCoeff(o.coeff);
       const minPersistence = checkMinPersistence(o.minPersistence);
-      return call(() => diagramOf(raw!.persistence(coeff), top, scale, coeff, minPersistence));
+      return call('prepareComplex', () => diagramOf(raw!.persistence(coeff), top, scale, coeff, minPersistence));
     },
     dispose
   });

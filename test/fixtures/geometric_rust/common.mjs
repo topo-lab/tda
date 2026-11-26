@@ -15,6 +15,9 @@
 //        `-` when the TypeScript checks refuse the call before the engine>
 // then either
 //   error <RangeError | Error | TypeError> <message>
+// (an engine refusal with the engine's message, which names the Rust routine
+// that refused; the public functions name themselves there instead, and
+// `apiLines` gives the lines they return)
 // or the result, flattened by `flatten` below (one line per array of
 // numbers, keyed by its path, in the result's own key order), and `end`.
 // Numbers are the shortest decimal that reads back to the same double (so
@@ -27,6 +30,7 @@
 // and x86-64.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { apiMessage } from '../../api_messages.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -79,6 +83,12 @@ export function flatten(value, key = 'out', out = []) {
     for (const k of Object.keys(value)) flatten(value[k], `${key}.${k}`, out);
   } else out.push(`${key} =${JSON.stringify(value)}`);
   return out;
+}
+
+/** A case's lines as `pkg[c.api]` returns them: an engine refusal names the API function, not the Rust routine. */
+export function apiLines(c) {
+  const m = /^error (\w+) (.*)$/s.exec(c.lines[0] ?? '');
+  return m === null ? c.lines : [`error ${m[1]} ${apiMessage(c.api, m[2])}`, ...c.lines.slice(1)];
 }
 
 /** What a call returned, as lines: the flattened result, or its refusal. */

@@ -75,7 +75,7 @@ Within a dimension, `persistence` and the builders' `…Persistence` functions l
 
 ## Infinite deaths
 
-An essential class has `death = Infinity`. It means the class still persists at the end of the computed filtration, not that it is never destroyed: with a finite cutoff (`maxEdgeLength`, `maxRadius`, `maxSquaredRadius` and the others below) or a truncated `maxSimplexDim`, the class may die at a larger scale.
+An essential class has `death = Infinity`. It means the class still persists at the end of the computed filtration, not that it is never destroyed: with a finite cutoff (`maxEdgeLength`, `maxRadius`, `maxSquaredRadius` and the others below) or a truncated `maxSimplexDim`, the class may be destroyed at a larger scale.
 
 ## Scales and cutoffs
 

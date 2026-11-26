@@ -27,18 +27,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from '@topolab/tda';
 import * as pkg from '@topolab/tda';
-import { call, outcome, readCases } from './fixtures/geometric_rust/common.mjs';
+import { apiLines, call, outcome, readCases } from './fixtures/geometric_rust/common.mjs';
 
 await load();
 const cases = readCases(new URL('./fixtures/ellipsoid_rust/rips.txt', import.meta.url));
 
 test('the oracle has its cases', () => {
   assert.ok(cases.length >= 100, `${cases.length} cases`);
-  assert.ok(cases.some((c) => c.lines[0].startsWith('error Error ellipsoid_complex: fitted shape matrix')));
+  assert.ok(cases.some((c) => c.lines[0].startsWith('error Error ellipsoid_complex: a fitted ellipsoid is too thin')));
 });
 
 for (const c of cases) {
   test(c.name, () => {
-    assert.deepEqual(outcome(() => call(pkg, c.api, c.coords, c.d, c.options)), c.lines);
+    assert.deepEqual(outcome(() => call(pkg, c.api, c.coords, c.d, c.options)), apiLines(c));
   });
 }

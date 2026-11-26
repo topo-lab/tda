@@ -5,16 +5,19 @@ description: How a call fails, the TOO_LARGE capacity error and its recovery, th
 
 ## Errors
 
-A call fails in one of four ways, and each has its own signature:
+A call fails in one of five ways, and each has its own signature:
 
 | What happened | What is thrown | `code` |
 |---|---|---|
-| A bad argument: a value of the wrong type, or out of range | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`) | none |
-| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, a vineyard frame that is not monotone, coincident points for the k-fold cover, a dense Wasserstein problem of more than 16,777,216 entries | `RangeError` with the engine's own message | none |
+| A bad argument: a value of the wrong type, or out of range, or an option the function does not take | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`), and an option the function does not take names the function and the key (`cechPersistence: unknown option "maxDim"`) | none |
+| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, a vineyard frame that is not monotone, coincident points for the k-fold cover | `RangeError` with the engine's message; where the engine names the routine that refused, the message names the API function | none |
+| An input over a fixed size limit of an engine ([the limits](#fixed-limits)) | `RangeError` whose message starts with `input too large:` and says what to make smaller | none |
 | **The input is too large for the module's memory** | `RangeError` with **`code: 'TOO_LARGE'`** and a `details` object ([below](#too_large-the-input-does-not-fit)) | `'TOO_LARGE'` |
-| A failure inside an engine (for example a Rips cohomology column over its 256 MiB limit), or a call before `load()` | `Error` with the engine's message | none |
+| A failure inside an engine (for example an ellipsoid too thin to factor in double precision), or a call before `load()` | `Error` with the engine's message | none |
 
-`TOO_LARGE` is the only error with a `code`. There is no other error class of the package's own.
+`TOO_LARGE` is the only error with a `code`; every error is a `TypeError`, a `RangeError` or an `Error`.
+
+Every option object is checked for keys the function does not take, nested ones included (`representatives`, `bounds`); a key set to `undefined` is allowed. A key that differs from one the function takes only in case is named in the message: `ripsPersistence: unknown option "maxdim" (did you mean "maxDim"?)`. Every entry of an array of numbers must be a number: a string, `null`, `undefined`, a boolean or a hole is a `TypeError` naming the parameter and the index (`D[1] must be a number, got null`). Typed arrays made in another realm (an iframe, a `vm` context, a test runner's sandbox) are accepted as the same typed arrays of this one.
 
 ```js
 import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda';
@@ -156,4 +159,23 @@ The next tested size and why it stopped:
 
 At 16,777,216 weighted 3D alpha points, all three runtimes refuse with `TOO_LARGE` (the 3,758,096,384-byte Delaunay cell buffer, a checked capacity overflow). At 8,388,608 zigzag vertices given as objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit reach a `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds.
 
-Beyond memory, some engines have fixed limits of their own: `ripsComplex` refuses complexes above 2^25 simplices; a Rips cohomology column is limited to 256 MiB; `ripsPersistence` takes `maxDim` at most 9; the coupled alpha complex takes at most 24 points; the dense Wasserstein cost matrix has at most 16,777,216 entries. Each guide gives the limits of its functions.
+## Fixed limits
+
+Beyond memory, some engines have fixed limits. An input over one is refused with a `RangeError` whose message starts with `input too large:` (or, for an argument, names it), before the engine runs out of memory or time. Each guide gives the limits of its functions.
+
+| Function | Limit | What to change |
+|---|---|---|
+| `ripsPersistence` | `maxDim` at most 9 | a smaller `maxDim` |
+| `ripsPersistence` | a simplex of dimension `maxDim + 1` is keyed by the 32-bit colex index of its vertices off its longest edge, so C(n, `maxDim`) must be below 2^32 for n points: at most 92,682 points at `maxDim` 2, 2,954 at 3, 568 at 4, 222 at 5, 123 at 6, 83 at 7, 63 at 8 and 52 at 9 (when the filtration has an edge) | fewer points or a smaller `maxDim` |
+| `ripsPersistence` with `representatives` | a working column of 256 MiB: past it, cocycles are refused and cycles are computed on the collapsed filtration | a `maxEdgeLength` below the enclosing radius, or fewer points |
+| `ripsComplex`, `ripsVineyard`, `witnessComplex`, `cechComplex` (and `cechPersistence` above dimension 3), the flag complexes and a complex given to `persistence` | 2^25 (33,554,432) simplices; `witnessComplex` with a relaxation of at least twice the squared diagonal of the points' bounding box (which witnesses every set of landmarks, `Infinity` included) is refused at once when its whole skeleton is larger | a smaller cutoff or `maxSimplexDim`, fewer landmarks |
+| `cubicalComplex`, `cubicalPersistence` | at most 16 axes, and the T-construction complex, ∏ (2 · `shape[i]` + 1) cells, below 2^32 | a smaller image or volume |
+| `cubicalVineyard` | the T-construction complex below 2^31 cells | smaller images |
+| `coupledAlphaComplex` | at most 24 points | |
+| `ellipsoidCechComplex`, `ellipsoidCechPersistence` | `maxSimplexDim` at most 15 | |
+| `boxFiltration` with `boxes: true` | (`numSteps` + 1) · n · 2d box coordinates below 2^28 | a larger `stepSize` or a smaller `maxSteps` |
+| `persistenceLandscape`, `persistenceImage` | at most 2^27 values | fewer layers or grid points, a smaller resolution |
+| `diagramWasserstein` | at most 16,777,216 entries of the dense cost matrix | smaller diagrams |
+| `@topolab/tda/ladder` | `dim` at most 61, a simplex at most 64 vertices, `decomposeCL4` at most CL(4); `intervalApproximation` holds C(n + 3, 4) + n(n + 1) intervals and runs n(n + 1)/2 zigzag computations, so a long ladder ends in `TOO_LARGE` | a shorter ladder |
+
+The Rips, witness, ellipsoid and Rips-thinning builders compute distances from squared coordinate differences in double precision: a cloud with two points whose squared distance, computed so, overflows (points about 1.3e154 apart) is refused with a `RangeError` that names the two points and says to rescale the cloud. No other cloud is refused: the pairs are checked only when the squared diagonal of the bounding box overflows, which every overflowing pair needs. The Čech, Delaunay–Čech, alpha and k-fold builders keep accepting such clouds.

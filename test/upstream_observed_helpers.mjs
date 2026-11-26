@@ -5,27 +5,31 @@ import * as tda from '@topolab/tda';
 
 const revive = x => Array.isArray(x) ? x.map(revive) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k,v]) => [k,revive(v)])) : x === 'inf' ? Infinity : x === '-inf' ? -Infinity : x;
 const flat = x => Float64Array.from(x.flat());
+/** The options of a call out of a case's input (the input also holds the data and the case's own fields). */
+const pick = (i, keys) => Object.fromEntries(keys.filter(k => i[k] !== undefined).map(k => [k, i[k]]));
+const RIPS_PERSISTENCE = ['maxDim', 'maxEdgeLength', 'coeff', 'representatives', 'minPersistence'];
+const PERSISTENCE = ['coeff', 'minPersistence'];
 export function evaluateObservation(c) {
   const i = revive(c.input);
   switch (c.kind) {
     case 'bottleneck': return tda.diagramBottleneck(flat(i.a), flat(i.b)).distance;
-    case 'wasserstein': return tda.diagramWasserstein(flat(i.a), flat(i.b), i).distance;
-    case 'image': return Array.from(tda.persistenceImage(flat(i.pairs),i).values);
+    case 'wasserstein': return tda.diagramWasserstein(flat(i.a), flat(i.b), pick(i, ['order', 'internalP'])).distance;
+    case 'image': return Array.from(tda.persistenceImage(flat(i.pairs), pick(i, ['resolution', 'bounds', 'sigma', 'weightPower'])).values);
     case 'betti': return Array.from(tda.bettiCurve({pairs:[flat(i.pairs)],coeff:2,scale:'value'},i.grid)[0]);
-    case 'landscape': return tda.persistenceLandscape(flat(i.pairs), i).map(a => Array.from(a));
-    case 'alpha': return tda.materialize(tda.alphaComplex(tda.pointCloud(i.points), i)).map(s => [s.vertices.sort((a,b)=>a-b),s.filtration]).sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
+    case 'landscape': return tda.persistenceLandscape(flat(i.pairs), pick(i, ['grid', 'layers'])).map(a => Array.from(a));
+    case 'alpha': return tda.materialize(tda.alphaComplex(tda.pointCloud(i.points), pick(i, ['weights', 'maxSquaredRadius', 'flatTolerance']))).map(s => [s.vertices.sort((a,b)=>a-b),s.filtration]).sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
     case 'ripsPersistence': {
       const p = i.points ? tda.pointCloud(i.points) : { distances: flat(i.matrix), n: i.matrix.length };
-      return normalizeDiagram(diagram(tda.ripsPersistence(p, i)),i);
+      return normalizeDiagram(diagram(tda.ripsPersistence(p, pick(i, RIPS_PERSISTENCE))),i);
     }
     case 'ripsComplex': {
       const p=i.points ? tda.pointCloud(i.points) : {distances:flat(i.matrix),n:i.matrix.length};
-      return tda.materialize(tda.ripsComplex(p,i)).map(s=>[s.vertices,s.filtration])
+      return tda.materialize(tda.ripsComplex(p, pick(i, ['maxEdgeLength', 'maxSimplexDim']))).map(s=>[s.vertices,s.filtration])
         .sort((a,b)=>JSON.stringify(a[0]).localeCompare(JSON.stringify(b[0])));
     }
     case 'cechPersistence': return normalizeDiagram(diagram(tda.persistence(
-      tda.cechComplex(tda.pointCloud(i.points),i),i)),i);
-    case 'persistence': return normalizeDiagram(diagram(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))),i)),i);
+      tda.cechComplex(tda.pointCloud(i.points), pick(i, ['maxRadius', 'maxSimplexDim'])), pick(i, PERSISTENCE))),i);
+    case 'persistence': return normalizeDiagram(diagram(tda.persistence(tda.flatten(i.simplices.map(([vertices,filtration])=>({vertices,filtration}))), pick(i, PERSISTENCE))),i);
     case 'cubical': return normalizeDiagram(diagram(tda.cubicalPersistence({values:flat(i.values),shape:i.shape},{construction:i.construction ?? 'T'})),i);
     case 'volumeOptimal': {
       const complex = tda.flatten(i.simplices.map(([vertices, filtration]) => ({ vertices, filtration })));

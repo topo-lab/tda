@@ -4,15 +4,16 @@
 //! `computeEllipsoidGeometry`.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_of, Failure, Out, Simplices};
+use super::{simplices_of, too_large, Failure, Out, Simplices};
 use tda_core::ellipsoid::{self, Error};
 
-/// The C ABI's statuses: the engine's message verbatim, an invalid argument
-/// a `RangeError`, a failed fit or a size limit an `Error`.
+/// The engine's message verbatim: an invalid argument a `RangeError`, a
+/// size limit a `RangeError` with its prefix, a failed fit an `Error`.
 fn failure(e: Error) -> Failure {
     match e {
         Error::Invalid(m) => Failure::range(m),
-        Error::Failed(m) | Error::TooLarge(m) => Failure::error(m),
+        Error::TooLarge(m) => too_large(m),
+        Error::Failed(m) => Failure::error(m),
     }
 }
 
@@ -134,5 +135,19 @@ mod tests {
         let p = rips_pipeline(&pts, 2, 3, 2.0, 2, 0.0, 2, true).unwrap();
         assert_eq!(p.simplices, Some(s));
         assert_eq!(geometry(&pts, 2, 3, 2.0).unwrap().len(), 5 * 8);
+    }
+
+    #[test]
+    fn a_size_limit_is_a_range_error_with_its_prefix_and_a_failed_fit_an_error() {
+        let budget = failure(Error::TooLarge(
+            "ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+                .into(),
+        ));
+        assert!(budget.range);
+        assert_eq!(
+            budget.message,
+            "input too large: ellipsoid_cech_complex: more than 12 simplices; use a smaller maxRadius or maxSimplexDim"
+        );
+        assert!(!failure(Error::Failed("ellipsoid_complex: too thin".into())).range);
     }
 }

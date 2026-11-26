@@ -32,6 +32,16 @@ import { fileURLToPath } from 'node:url';
 import * as api from '@topolab/tda';
 import { cases } from './fixtures/triangulation/inputs.mjs';
 import { run } from './fixtures/triangulation/record.mjs';
+import { apiMessage } from './api_messages.mjs';
+
+/** The API's names of the two calls of each family, as `run` makes them. */
+const NAMES = { alpha: ['alphaComplex', 'alphaPersistence'], dcech: ['delaunayCechComplex', 'cechPersistence'], kfold: ['kFoldCoverComplex', 'kFoldCoverPersistence'] };
+
+/** A recorded refusal as the API reports it. */
+const asApi = (part, fn) => {
+  const m = /^(\w+): (.*)$/s.exec(part?.error ?? '');
+  return m ? { ...part, error: `${m[1]}: ${apiMessage(fn, m[2])}` } : part;
+};
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ORACLE = JSON.parse(readFileSync(join(here, 'fixtures', 'triangulation', 'oracle.json'), 'utf8'));
@@ -56,8 +66,8 @@ for (const c of all) {
       stats.nowStable++;
       return;
     }
-    assert.deepEqual(got.complex, want.complex, 'T1/T3: complex');
-    assert.deepEqual(got.pairs, want.pairs, 'T1/T3: diagram');
+    assert.deepEqual(got.complex, asApi(want.complex, NAMES[c.fn][0]), 'T1/T3: complex');
+    assert.deepEqual(got.pairs, asApi(want.pairs, NAMES[c.fn][1]), 'T1/T3: diagram');
     if (want.rerecorded?.diagramUnchanged) assert.deepEqual(got.pairs, want.before.pairs, 'T4: the diagram is the old one');
     stats.equal++;
   });

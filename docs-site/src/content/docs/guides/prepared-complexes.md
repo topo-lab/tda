@@ -65,7 +65,7 @@ The handle is the one object in the package that owns native memory.
 
 ## When it pays
 
-Preparing and disposing cost a little less than one ordinary call, so a handle pays from the second query on the same complex. On one quiet Apple M2 Ultra (Node 24.4.0, 11 alternating rounds, 2026-10-14), on a 219-cell and a 59,660-cell complex:
+On the two complexes measured, of 219 and 59,660 cells, preparing and disposing cost a little less than one ordinary call, so the handle paid from the second query on. Measured 2026-10-14 on a pre-release build of 0.3.0, on one quiet Apple M2 Ultra (Node 24.4.0, 11 alternating rounds); the table will be updated from a run on the published build:
 
 | | 219 cells | 59,660 cells |
 |---|---:|---:|
@@ -75,10 +75,6 @@ Preparing and disposing cost a little less than one ordinary call, so a handle p
 | Two queries with preparation and disposal, against two `persistence` calls | 1.5× faster | 1.6× faster |
 | Five queries, likewise | 2.4× faster | 2.6× faster |
 
-This compares the package with itself, not with another library, in an in-repository measurement.
-
-## What may change
-
-Being experimental, the entry point, its options, its result shape or its existence can change in any release; the package's `CHANGELOG.md` lists every change that affects a caller.
+This compares the package with itself, not with another library.
 
 API: [`@topolab/tda/experimental`](/api/js/).

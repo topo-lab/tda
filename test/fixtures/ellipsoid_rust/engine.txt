@@ -2781,8 +2781,8 @@ case edge_16
 d 2
 args 3 1.0000000000000001e+300 2 0
 points 0 0 1 0 0 1 1 1
-geometry error failed ellipsoid_complex: fitted shape matrix is not positive definite; raise min_semi_axis
-rips error failed ellipsoid_complex: fitted shape matrix is not positive definite; raise min_semi_axis
+geometry error failed ellipsoid_complex: a fitted ellipsoid is too thin for double precision (its shape matrix is not positive definite); use a smaller axes ratio
+rips error failed ellipsoid_complex: a fitted ellipsoid is too thin for double precision (its shape matrix is not positive definite); use a smaller axes ratio
 case edge_17
 d 2
 args 3 2 2 -1
