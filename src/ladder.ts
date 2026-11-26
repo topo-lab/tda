@@ -826,7 +826,13 @@ export function courseRank(
   const flat = flattenLadderFiltration(f);
   const { q, p } = ladderOptions(opts, 'courseRank');
   if (!Array.isArray(labels)) throw new TypeError(`labels must be an array of [column, row] pairs, got ${kind(labels)}`);
-  const lab = u32('labels', labels.flat());
+  // Entries are named by the caller's own indices (`labels[1][0]`).
+  const lab = new Uint32Array(2 * labels.length);
+  for (let i = 0; i < labels.length; i++) {
+    const label = arrayLike(labels[i], `labels[${i}]`, 'a [column, row] pair');
+    if (label.length !== 2) throw new RangeError(`labels[${i}] must be a [column, row] pair, got length ${label.length}`);
+    for (let j = 0; j < 2; j++) lab[2 * i + j] = entry(label[j], `labels[${i}][${j}]`);
+  }
   return run((r) => r.courseRank(flat.n, flat.offsets, flat.vertices, flat.lower, flat.upper, lab, q, p));
 }
 

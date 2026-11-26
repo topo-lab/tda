@@ -482,6 +482,15 @@ test('invalid input is refused with a message naming it', () => {
   assert.throws(() => decomposeCL4(xa, { dim: 1, prime: 2 }), type(/^decomposeCL4: unknown option "prime"$/));
   assert.throws(() => courseRank(xa, [[3, 1], [3, 2]], { dim: 1, q: 1 }), type(/^courseRank: unknown option "q"$/));
   assert.throws(() => courseRank(xa, 'x', { dim: 1 }), type(/^labels must be an array of \[column, row\] pairs, got string x$/));
+  // A label's entries are named by the caller's own indices, not flattened ones.
+  const hole = [3, 2];
+  delete hole[1];
+  assert.throws(() => courseRank(xa, [[3, 1], hole], { dim: 1 }), type(/^labels\[1\]\[1\] must be a number, got undefined$/));
+  assert.throws(() => courseRank(xa, [[3, 1], [3, '2']], { dim: 1 }), type(/^labels\[1\]\[1\] must be a number, got string 2$/));
+  assert.throws(() => courseRank(xa, [[3, 1], [3, -2]], { dim: 1 }), range(/^labels\[1\]\[1\] must be an integer from 0 to 4294967295, got -2$/));
+  assert.throws(() => courseRank(xa, [[3, 1], 3], { dim: 1 }), type(/^labels\[1\] must be a \[column, row\] pair, got number 3$/));
+  assert.throws(() => courseRank(xa, [[3], [1, 3, 2]], { dim: 1 }), range(/^labels\[0\] must be a \[column, row\] pair, got length 1$/));
+  assert.equal(courseRank(xa, [Uint32Array.of(3, 1), Uint32Array.of(3, 2)], { dim: 1 }), courseRank(xa, [[3, 1], [3, 2]], { dim: 1 }));
   // ripsThinningLadder.
   const { points, keep } = twoCircles();
   const cloud = tda.pointCloud(points);
