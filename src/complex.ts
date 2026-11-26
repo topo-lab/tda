@@ -739,9 +739,14 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
  * are twice the birth radius, on the Rips scale (`'edgeLength'`), so
  * `axes: 1` (balls) reproduces {@link ripsComplex}.
  *
- * Complexes above 2^25 simplices are refused (a `RangeError` whose message
- * starts with `input too large:`): when every pair is an edge, before any
- * pair is solved; otherwise at the first edge past the limit.
+ * Complexes above 2^25 simplices are refused with a `RangeError` whose
+ * message starts with `input too large:`. Without `maxEdgeLength`, or with
+ * one at which the centroid of the points lies in every ellipsoid (every
+ * pair is then an edge), the count of every set of at most
+ * `maxSimplexDim + 1` points is checked before any pair is solved.
+ * Otherwise, when the vertices and edges alone exceed the limit, the pairs
+ * stop at the first edge past it; when only the higher cliques do, they
+ * are refused while they are enumerated.
  */
 export function ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
   module();
