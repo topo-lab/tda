@@ -1,6 +1,6 @@
 ---
 title: Zigzag persistence
-description: Persistence of a sequence of cell insertions and removals over Z/2, by the FastZigzag conversion of Dey and Hou, with bars on operation indices and, optionally, on values.
+description: Persistence of a sequence of cell insertions and removals over Z/2, by the FastZigzag conversion, with bars on operation indices and, optionally, on values.
 ---
 
 ## What is computed

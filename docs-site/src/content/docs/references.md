@@ -7,7 +7,7 @@ tableOfContents:
 
 ## Papers
 
-The documentation cites these papers by number: [n] in a page links to the entry here, and each entry lists the pages that cite it.
+Every paper the documentation cites. Each page numbers the papers it cites and lists them at its end; here each entry names the pages that cite it.
 
 ### Adams et al. 2017
 
@@ -81,6 +81,14 @@ H. Edelsbrunner and G. Osang. *A Simple Algorithm for Higher-order Delaunay Mosa
 
 E. G. Escolar and Y. Hiraoka (2016). *Persistence Modules on Commutative Ladders of Finite Type*. Discrete & Computational Geometry 55, 100–157. [arXiv:1404.7588](https://arxiv.org/abs/1404.7588).
 
+### Escolar and Hiraoka 2016, optimal cycles
+
+E. G. Escolar and Y. Hiraoka (2016). *Optimal Cycles for Persistent Homology Via Linear Programming*. In K. Fujisawa, Y. Shinano and H. Waki (eds.), Optimization in the Real World, Mathematics for Industry 13, Springer. DOI [10.1007/978-4-431-55420-2_5](https://doi.org/10.1007/978-4-431-55420-2_5).
+
+### Garin et al. 2020
+
+A. Garin, T. Heiss, K. Maggs, B. Bleile and V. Robins (2020). *Duality in Persistent Homology of Images*. SoCG 2020 Young Researchers Forum. [arXiv:2005.04597](https://arxiv.org/abs/2005.04597).
+
 ### Giunti, Hill and Ye
 
 Giunti, Hill and Ye. *Minimal intersection radius for n growing, non-homogeneous ellipsoids in R^d*. [arXiv:2606.01548](https://arxiv.org/abs/2606.01548).
@@ -93,9 +101,17 @@ M. Glisse and S. Pritam (2022). *Swap, shift and trim to edge collapse a filtrat
 
 T. F. Gonzalez (1985). *Clustering to minimize the maximum intercluster distance*. Theoretical Computer Science 38.
 
+### Higham 2002
+
+N. J. Higham (2002). *Accuracy and Stability of Numerical Algorithms*, 2nd ed. SIAM. DOI [10.1137/1.9780898718027](https://doi.org/10.1137/1.9780898718027).
+
 ### Hiraoka, Nakashima, Obayashi and Xu 2023
 
 Y. Hiraoka, K. Nakashima, I. Obayashi and C. Xu (2023). *Refinement of Interval Approximations for Fully Commutative Quivers*. [arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2).
+
+### Joldes, Muller and Popescu 2017
+
+M. Joldes, J.-M. Muller and V. Popescu (2017). *Tight and Rigorous Error Bounds for Basic Building Blocks of Double-Word Arithmetic*. ACM Trans. Math. Softw. 44(2), 15:1–15:27. DOI [10.1145/3121432](https://doi.org/10.1145/3121432).
 
 ### Kaczynski, Mischaikow and Mrozek 2004
 
@@ -116,6 +132,10 @@ C. Maria, J.-D. Boissonnat, M. Glisse and M. Yvinec (2014). *The Gudhi Library: 
 ### Obayashi 2018
 
 I. Obayashi (2018). *Volume Optimal Cycle: Tightest representative cycle of a generator on persistent homology*. SIAM Journal on Applied Algebra and Geometry. [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
+
+### Obayashi 2023
+
+I. Obayashi (2023). *Stable Volumes for Persistent Homology*. J. Appl. Comput. Topol. 7, 671–706. DOI [10.1007/s41468-023-00119-8](https://doi.org/10.1007/s41468-023-00119-8). [arXiv:2109.11711](https://arxiv.org/abs/2109.11711).
 
 ### Reani and Bobrowski 2021
 

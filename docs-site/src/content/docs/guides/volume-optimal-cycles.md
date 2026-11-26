@@ -1,6 +1,6 @@
 ---
 title: Volume-optimal cycles
-description: Inverse persistent homology for codimension-1 features of convex triangulations, the merge-tree method of Obayashi, returning the tightest cycle and the volume it bounds.
+description: Inverse persistent homology for codimension-1 features of convex triangulations by the merge-tree method, returning the tightest cycle and the volume it bounds.
 ---
 
 :::caution[Experimental]
@@ -103,8 +103,8 @@ Without `pair`, the results are every finite pair's (longer than `minPersistence
 ## Not implemented
 
 - The general-q ℓ¹ volume-optimal cycles [@obayashi-2018, §4], which need a linear-programming solver.
-- Stable volumes (Obayashi, *Stable volumes for persistent homology*, 2023).
-- The LP-based optimal cycles of Escolar and Hiraoka, a different optimality.
+- Stable volumes [@obayashi-2023].
+- The LP-based optimal cycles [@escolar-and-hiraoka-2016-optimal-cycles], a different optimality.
 
 ## Checks and speed
 

@@ -343,7 +343,7 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
  * The Vietoris–Rips persistence diagram of a point cloud or of a distance
  * matrix, H₀ up to dimension `maxDim`, by the Rust core without building the complex
  * (persistent cohomology with clearing, implicit coboundaries and
- * apparent pairs, after Ripser [3](https://topolab.ai/tda/docs/references/#bauer-2021); an edge collapse before H₂ and up).
+ * apparent pairs, after Ripser ([reference](https://topolab.ai/tda/docs/references/#bauer-2021)); an edge collapse before H₂ and up).
  * Distances are computed in double precision in GUDHI's order, so the
  * diagram is GUDHI's, value for value, on dimensions 0 to `maxDim`; the
  * classes a truncated complex reports in dimension `maxDim + 1` are not
@@ -544,7 +544,7 @@ export interface ZigzagPersistence {
 
 /**
  * Zigzag persistence of a sequence of insertions and removals of cells,
- * by the FastZigzag conversion [13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022): the zigzag becomes one ordinary
+ * by the FastZigzag conversion ([reference](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary
  * filtration of the cone over a non-repetitive copy of it, reduced over Z/2
  * and read back as zigzag intervals. Homology up to
  * the highest cell dimension. Z/2 only; no representatives.
@@ -718,7 +718,7 @@ function cyclesOf(out: Float64Array, dim: number): VolumeOptimalCycles {
 
 /**
  * Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree /
- * Alexander-duality method [27, §5](https://topolab.ai/tda/docs/references/#obayashi-2018).
+ * Alexander-duality method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5).
  * Meaningful for triangulations of convex
  * domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of
  * that one finite pair (or the pair echoed with `found[0] === 0`); without,

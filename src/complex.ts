@@ -226,7 +226,7 @@ const CECH_PERSISTENCE_KEYS: Keys<CechPersistenceOptions> = { ...CECH_COMPLEX_KE
  * The persistence of the Čech complex of a point cloud ({@link cechComplex}),
  * built and reduced in one call. For points in dimension 1 to 3 it is
  * computed on the Delaunay–Čech complex, whose diagram is the Čech
- * complex's [4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017), and `complex: true`
+ * complex's ([reference](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)), and `complex: true`
  * returns that complex; above dimension 3 on the full Čech complex, whose
  * values are monotone as built (see {@link cechComplex}).
  * Homology up to `maxSimplexDim`; in that top dimension a truncated full
@@ -429,7 +429,7 @@ const COUPLED_ALPHA_KEYS: Keys<CoupledAlphaComplexOptions> = { colors: true, max
 /**
  * The coupled alpha complex of a planar two-colour point cloud: the nerve of
  * the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by
- * each colour's own Voronoi cells) [28, Def. 3.1](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021). A simplex enters at the smallest squared
+ * each colour's own Voronoi cells) ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1). A simplex enters at the smallest squared
  * radius at which its vertices' sets meet (scale `'squaredRadius'`). The
  * simplices whose vertices all have colour 0 form the alpha complex of the
  * survivors, with that complex's values up to rounding, and the whole
@@ -491,7 +491,7 @@ export interface WitnessComplexOptions {
 const WITNESS_KEYS: Keys<WitnessComplexOptions> = { landmarks: true, maxSquaredRelaxation: true, maxSimplexDim: true };
 
 /**
- * The Euclidean (relaxed weak) witness complex of a point cloud [11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004), relaxed as in [6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009), on
+ * The Euclidean (relaxed weak) witness complex of a point cloud ([reference](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([reference](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)), on
  * squared distances: a set of landmarks is a simplex at the smallest
  * `a <= maxSquaredRelaxation` at which it and its faces are a-witnessed, a
  * witness w a-witnessing it when its squared distance to the farthest of
@@ -613,7 +613,7 @@ function kFoldOf(raw: Raw): KFoldCoverComplex {
  * The k-fold cover complex of unweighted points in three dimensions: the
  * order-k Delaunay mosaic filtered by the squared radius function (scale
  * `'squaredRadius'`), the exact nerve of the k-fold cover, so its
- * persistence is the k-fold cover's [16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018). `k = 1` is the
+ * persistence is the k-fold cover's ([reference](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018)). `k = 1` is the
  * alpha complex. The input must be genuinely three-dimensional and must not
  * repeat a point; exactly cospherical input that makes two order-k sites
  * coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic
@@ -648,7 +648,7 @@ export function kFoldCoverPersistence(points: PointCloud, opts: KFoldCoverPersis
 
 /**
  * The semi-axes of the ellipsoids: a tangent-to-normal ratio `q >= 1`
- * ([7, §2.1](https://topolab.ai/tda/docs/references/#canova-et-al); the `d − 1` tangent semi-axes have length 1, the
+ * ([reference](https://topolab.ai/tda/docs/references/#canova-et-al), §2.1; the `d − 1` tangent semi-axes have length 1, the
  * normal one `1/q`), or `'pca'`, the semi-axes from the normalized local
  * singular values with a 1e-4 floor (the paper's Appendix 8.1).
  */
@@ -729,7 +729,7 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
 
 /**
  * The Rips-type ellipsoid complex of points in two or three dimensions
- * [7](https://topolab.ai/tda/docs/references/#canova-et-al): each point
+ * ([reference](https://topolab.ai/tda/docs/references/#canova-et-al)): each point
  * gets an ellipsoid from a local PCA frame, an edge appears when two
  * ellipsoids first touch, and higher simplices come from flag expansion. A
  * flag complex, as the paper builds it (Definition 2.2), not a nerve. Values
@@ -786,7 +786,7 @@ export interface EllipsoidCechComplexOptions extends EllipsoidOptions {
 const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLIPSOID_KEYS, maxRadius: true, maxSimplexDim: true };
 
 /**
- * The ellipsoidal Čech complex, a nerve [19](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye): the ellipsoids of {@link ellipsoidRipsComplex}, but a simplex enters
+ * The ellipsoidal Čech complex, a nerve ([reference](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of {@link ellipsoidRipsComplex}, but a simplex enters
  * only when the ellipsoids of all its vertices share a point, at the
  * smallest radius at which they do (scale `'radius'`). The ellipsoids are
  * convex, so the cover is good and the nerve lemma applies: its persistence
@@ -871,7 +871,7 @@ function wingArgs(points: PointCloud, o: Partial<WingOptions>): { q: number; the
 /**
  * How the unit normal α a wing was built from was obtained:
  * `'supplied'` (the caller's, normalised), `'osculating'` (an
- * osculating-circle fit on the k nearest neighbours [30, Eq. 3.1](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)), `'tangent'` (the fit was singular or its radius exceeded 1e6 times
+ * osculating-circle fit on the k nearest neighbours ([reference](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026), Eq. 3.1)), `'tangent'` (the fit was singular or its radius exceeded 1e6 times
  * the local scale, so the 90° rotation of the PCA tangent pointing away from
  * the neighbourhood centroid), or `'isolated'` (no neighbours: `+e_x`, a
  * placeholder).
@@ -942,7 +942,7 @@ const WING_COMPLEX_KEYS: Keys<WingComplexOptions> = { ...WING_KEYS, maxEpsilon: 
 
 /**
  * The curvature-adaptive wing complex of a planar point cloud, a flag
- * complex (not a nerve) [30](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026). Pair
+ * complex (not a nerve) ([reference](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). Pair
  * births are analytic; the 1-skeleton is expanded to a flag complex by the
  * Rust core. Values on the wing scale ε (`'epsilon'`).
  */
@@ -1089,7 +1089,7 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
 
 /**
  * The box filtration of points in two or three dimensions, a nerve
- * [2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy): every point starts
+ * ([reference](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts
  * as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of
  * radius `j · stepSize` around itself (scale `'growthRadius'`), following
  * the paper's rule: growth is worth taking when it covers other points (each

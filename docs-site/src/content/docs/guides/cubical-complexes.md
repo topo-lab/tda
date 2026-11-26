@@ -82,7 +82,7 @@ console.log(Array.from(cubicalPersistence({ values: shell, shape: [3, 3, 3] }).p
 
 ## The V-construction (2D)
 
-For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value belongs to a grid vertex, and every edge and square enters at the largest value of its vertices. The construction names are those of Garin et al. 2020 and CubicalRipser. The implementation is a primal/planar-dual union-find over F₂ [@le-breton-szustakowski-and-piraud, §§3.1, 4.1]. It returns the positive-length H0 and H1 intervals and the essential H0 interval. It covers 2D images only (another shape is a `RangeError`) and does not implement the paper's 3D algorithm or its lookup-table optimizations.
+For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value belongs to a grid vertex, and every edge and square enters at the largest value of its vertices. The construction names are those of [@garin-et-al-2020] and CubicalRipser. The implementation is a primal/planar-dual union-find over F₂ [@le-breton-szustakowski-and-piraud, §§3.1, 4.1]. It returns the positive-length H0 and H1 intervals and the essential H0 interval. It covers 2D images only (another shape is a `RangeError`) and does not implement the paper's 3D algorithm or its lookup-table optimizations.
 
 The two constructions differ where pixels touch only at a corner:
 
