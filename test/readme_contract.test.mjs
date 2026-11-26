@@ -22,6 +22,7 @@
  * - the generated API Reference markers moved out of their section.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -99,10 +100,37 @@ test('installation: the npm install line, the exports and the binaries; the tarb
   }
   // The tarball is not a source-build route: no build inputs in "files".
   for (const input of ['rust/', 'ladder/', 'third_party/']) assert.ok(!pkg.files.includes(input), input);
-  // The README states the approximate module size.
-  assert.match(flat(install), /`dist\/tda\.wasm`, about 1\.6 MB/);
-  const size = statSync(new URL('dist/tda.wasm', root)).size;
-  assert.ok(Math.abs(size - 1.6e6) / 1.6e6 < 0.05, `dist/tda.wasm is ${size} bytes, not about 1.6 MB`);
+  // The README states the approximate module size (checked against the build below).
+  assert.match(flat(install), /`dist\/tda\.wasm`, about \d+\.\d MB/);
+});
+
+test('every stated module size is the built file, rounded as written', () => {
+  // A size is "about N MB", optionally "(about G MB gzipped)", after the module's name.
+  const modules = [
+    { names: ['`tda.wasm`', '`dist/tda.wasm`'], bytes: readFileSync(new URL('dist/tda.wasm', root)) },
+    { names: ['`ladder.wasm`', '`dist/ladder/tda_ladder_bg.wasm`'], bytes: readFileSync(new URL('dist/ladder/tda_ladder_bg.wasm', root)) },
+  ];
+  const pages = ['README.md', 'README.npm.md', 'docs-site/src/content/docs/index.md',
+    'docs-site/src/content/docs/benchmarks.md', 'docs-site/src/content/docs/getting-started.mdx'];
+  const rounded = (n, written) => (n / 1e6).toFixed((written.split('.')[1] ?? '').length);
+  const seen = new Set();
+  for (const page of pages) {
+    const text = readFileSync(new URL(page, root), 'utf8').replace(/\s+/g, ' ');
+    for (const m of text.matchAll(/about (\d+(?:\.\d+)?) MB(?: \(about (\d+(?:\.\d+)?) MB gzipped\))?/g)) {
+      const before = text.slice(Math.max(0, m.index - 200), m.index);
+      const at = modules.map((mod) => Math.max(...mod.names.map((name) => before.lastIndexOf(name))));
+      const i = at[0] >= at[1] ? 0 : 1;
+      assert.ok(at[i] >= 0, `${page}: "${m[0]}" follows no module name`);
+      const { names, bytes } = modules[i];
+      assert.equal(m[1], rounded(bytes.length, m[1]), `${page}: ${names[0]} is ${bytes.length} bytes, not ${m[0]}`);
+      if (m[2]) {
+        const gz = gzipSync(bytes).length;
+        assert.equal(m[2], rounded(gz, m[2]), `${page}: ${names[0]} is ${gz} bytes gzipped, not about ${m[2]} MB`);
+      }
+      seen.add(`${page} ${i}`);
+    }
+  }
+  for (const page of pages) assert.ok(seen.has(`${page} 0`), `${page} no longer states the size of tda.wasm`);
 });
 
 test('npm test runs the ot-diagram copy check first; every npm script the README names exists', () => {
