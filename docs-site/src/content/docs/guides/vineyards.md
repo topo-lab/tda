@@ -44,7 +44,7 @@ The result is plain data: typed arrays and numbers.
 |---|---|---|
 | `dims` | `Uint8Array` | The homology dimension of each vine (constant along it). |
 | `offsets` | `Uint32Array` | Length `count + 1`; vine `v` owns the knots `offsets[v] .. offsets[v + 1]`. |
-| `times` | `Float64Array` | The time of each knot: frame `m` is at time `m`. |
+| `times` | `Float64Array` | The time of each knot: frame `m` is at time `m`. Non-decreasing along a vine; two knots may share a time. |
 | `births` | `Float64Array` | The birth at each knot. |
 | `deaths` | `Float64Array` | The death at each knot, `Infinity` for an essential class. |
 | `birthSimplices` | `Uint32Array` | The simplex (an index into the input complex) that creates the class from each knot to the next. |
@@ -54,7 +54,7 @@ The result is plain data: typed arrays and numbers.
 | `scale` | `Scale` | The complex's `scale`, `'value'` when it has none. |
 | `coeff` | `2` | Always 2. |
 
-A vine's knots are, in time order, its state at time 0, at every switch of the pairing that involves it, and at every frame. Between two consecutive knots its birth and death are linear in time, so the knots are the whole vine. The vines come by dimension, and within a dimension in the order of `persistence(complex)` at time 0: the classes with a death by their death simplex, then the essential classes by their birth simplex.
+A vine's knots are, in time order, its state at time 0, at every switch of the pairing that involves it, and at every frame. Between two consecutive knots its birth and death are linear in time, so the knots are the whole vine. Knot times are non-decreasing, not strictly increasing: two knots of a vine share a time when a switch happens at time 0 or at a frame (where values are tied), and when two crossings are equal within rounding. The vines come by dimension, and within a dimension in the order of `persistence(complex)` at time 0: the classes with a death by their death simplex, then the essential classes by their birth simplex.
 
 At a frame, the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values, and at a time between two frames those of the interpolated values. Simplices of equal value keep their relative order (at time 0 the documented order of a complex, see [Filtrations and scales](/concepts/filtrations-and-scales/)), so on tied simplices the simplices that carry a class can differ from the ones `persistence` would pair, while the diagram is the same. Crossing times are computed in double precision: crossings at times equal to within rounding may be taken in either order.
 
