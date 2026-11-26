@@ -346,8 +346,8 @@ function representativesOf(raw: Raw, kindOf: 'cycles' | 'cocycles'): { diagram: 
  * classes a truncated complex reports in dimension `maxDim + 1` are not
  * reported. A distance matrix is read in its strict lower triangle;
  * `Infinity` entries are absent edges and no entry may be NaN or negative.
- * A point cloud whose squared distances overflow double precision is
- * refused (a `RangeError`: rescale it). Within a dimension the pairs come in
+ * A point cloud with two points whose squared distance overflows double
+ * precision is refused (a `RangeError`: rescale it). Within a dimension the pairs come in
  * the engine's order. The Rips key holds the colex index of a simplex's
  * vertices off its longest edge in 32 bits, so C(n, `maxDim`) must be below
  * 2^32 for n points (at most 2,954 points at `maxDim` 3, 52 at 9); a larger

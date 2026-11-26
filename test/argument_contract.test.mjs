@@ -164,17 +164,31 @@ test('points and distances together are refused; a negative distance anywhere in
     { name: 'RangeError', message: 'points.distances[0] (row 0, column 0) must be non-negative or Infinity, got -1' });
 });
 
-test('coordinates whose squared distances overflow are refused, saying to rescale; the rescaled cloud is computed', () => {
+test('a cloud with a pair whose squared distance overflows is refused, saying to rescale; no other cloud is', () => {
   const huge = tda.pointCloud([[0, 0], [1e200, 0], [0, 1e200]]);
-  const message = 'points.coords: squared distances between these points overflow double precision (the coordinates span 1e+200 along axis 0); rescale the points';
+  const message = 'points.coords: the squared distance between points 0 and 1 overflows double precision; rescale the points';
   for (const run of [() => tda.ripsPersistence(huge), () => tda.ripsComplex(huge, { maxEdgeLength: Infinity }),
+    () => tda.witnessComplex(huge, { landmarks: 3, maxSquaredRelaxation: Infinity }),
     () => tda.ellipsoidRipsComplex(huge, { neighbors: 2, axes: 1 }), () => tda.ellipsoidCechComplex(huge, { neighbors: 2, axes: 1 }),
     () => ladder.ripsThinningLadder(huge, { keep: [true, true, false], edgeLengths: [1] })]) {
     assert.throws(run, { name: 'RangeError', message });
   }
   assert.throws(() => tda.ripsVineyard([huge, huge]), { name: 'RangeError', message: message.replace('points.coords', 'clouds[0].coords') });
   // 1e154 apart along two axes: each square fits, their sum does not.
-  assert.throws(() => tda.ripsPersistence(tda.pointCloud([[0, 0], [1e154, 1e154]])), { name: 'RangeError', message: /^points\.coords: squared distances .* overflow/ });
+  assert.throws(() => tda.ripsPersistence(tda.pointCloud([[0, 0], [5, 5], [1e154, 1e154]])),
+    { name: 'RangeError', message: 'points.coords: the squared distance between points 0 and 2 overflows double precision; rescale the points' });
+  // Bounding boxes whose squared diagonal overflows, though no pair's squared
+  // distance does (2 · 0.8e154² = 1.28e308; 1.25e308 at most): accepted, with
+  // the distances the engine computes.
+  const diagonal3 = tda.pointCloud([[0.8e154, 0, 0], [0, 0.8e154, 0], [0, 0, 0.8e154]]);
+  const diagonal2 = tda.pointCloud([[0, 0.5e154], [1e154, 0], [1e154, 1e154]]);
+  for (const c of [diagonal3, diagonal2]) {
+    const complex = tda.ripsComplex(c, { maxEdgeLength: Infinity, maxSimplexDim: 1 });
+    assert.ok(complex.filtrations.every(Number.isFinite), 'every edge length is finite');
+    assert.equal(tda.ripsPersistence(c).pairs[0].length, 6);
+    assert.equal(tda.witnessComplex(c, { landmarks: 3, maxSquaredRelaxation: 0, maxSimplexDim: 1 }).filtrations.length > 0, true);
+  }
+  assert.equal(tda.ripsComplex(diagonal3, { maxEdgeLength: Infinity, maxSimplexDim: 1 }).filtrations[3], Math.sqrt(2 * 0.8e154 * 0.8e154));
   // Rescaled, the same shape: one H0 class per point merges at 1 and sqrt 2.
   const unit = tda.ripsPersistence(tda.pointCloud([[0, 0], [1, 0], [0, 1]]));
   assert.deepEqual(Array.from(unit.pairs[0]), [0, 1, 0, 1, 0, Infinity]);

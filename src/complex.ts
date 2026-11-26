@@ -149,8 +149,8 @@ const RIPS_COMPLEX_KEYS: Keys<RipsComplexOptions> = { maxEdgeLength: true, maxSi
  * so the values are GUDHI's `Rips_complex`'s, bit for bit. A distance matrix
  * is read in its strict lower triangle, as GUDHI reads it; none of its
  * entries may be NaN or negative (`Infinity` is an absent edge). A point
- * cloud whose squared distances overflow double precision is refused (a
- * `RangeError`: rescale it), and so is an input with both `coords` and
+ * cloud with two points whose squared distance overflows double precision
+ * is refused (a `RangeError`: rescale it), and so is an input with both `coords` and
  * `distances`. Complexes above 2^25 simplices are refused (a `RangeError`
  * whose message starts with `input too large:`). Values on the
  * `'edgeLength'` scale.
@@ -488,12 +488,13 @@ const WITNESS_KEYS: Keys<WitnessComplexOptions> = { landmarks: true, maxSquaredR
  * landmark (scale `'squaredRelaxation'`). Landmarks are chosen by
  * deterministic farthest-point sampling; vertex ids index the landmarks in
  * selection order, not the input points. The strong witness complex is not
- * implemented.
+ * implemented. A cloud with two points whose squared distance overflows
+ * double precision is refused (a `RangeError`: rescale it).
  */
 export function witnessComplex(points: PointCloud, opts: WitnessComplexOptions): Complex {
   module();
   const o = options<WitnessComplexOptions>(opts, 'witnessComplex', WITNESS_KEYS);
-  checkPoints(points, 'points');
+  checkPoints(points, 'points', { squaredDistances: true });
   const landmarks = int(o.landmarks, 'landmarks', 1);
   const relaxation = nonNegative(o.maxSquaredRelaxation, 'maxSquaredRelaxation');
   const cap = maxSimplexDim(o.maxSimplexDim, 3);

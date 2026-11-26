@@ -536,7 +536,8 @@ impl Round<'_, '_> {
 /// distance is at most that diagonal, with room for its rounding), every
 /// witness a-witnesses every set, and the complex is the skeleton of the
 /// simplex on the landmarks up to `max_simplex_dimension`: the sum of
-/// `C(landmarks, k + 1)`, saturating. `None` when the relaxation is smaller.
+/// `C(landmarks, k + 1)`, saturating. `None` when the relaxation is smaller
+/// or the diagonal overflows.
 fn full_skeleton_size(
     points: &[f64],
     dim: usize,
@@ -554,7 +555,9 @@ fn full_skeleton_size(
         let extent = hi - lo;
         diagonal += extent * extent;
     }
-    if !(max_alpha_square >= 2.0 * diagonal) {
+    // An infinite diagonal (squared distances that may overflow) decides
+    // nothing: the enumeration's comparisons are then those of infinities.
+    if !diagonal.is_finite() || !(max_alpha_square >= 2.0 * diagonal) {
         return None;
     }
     let top = (max_simplex_dimension as u64).min(landmarks as u64);
@@ -898,6 +901,12 @@ mod tests {
             );
         }
         assert_eq!(full_skeleton_size(&pts, 2, 20, 1.0, 3), None);
+        // Squared distances that overflow: no up-front decision, even at an
+        // infinite relaxation.
+        assert_eq!(
+            full_skeleton_size(&[0.0, 1e155], 1, 2, f64::INFINITY, 1),
+            None
+        );
         assert_eq!(full_skeleton_size(&pts, 2, 3, f64::INFINITY, 9), Some(7));
     }
 

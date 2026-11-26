@@ -255,9 +255,9 @@ export function int(v: unknown, name: string, min: number, max = 0x7fffffff): nu
  * A point cloud (`cloud`) whose coordinates are finite, with `d` among
  * `dims` when given and at least `min` points; returns its number of points.
  * With `squaredDistances`, for the builders that compute distances from
- * squared differences in double precision, the squared diagonal of the
- * points' bounding box must not overflow (every squared distance is at most
- * that diagonal), or the call is a `RangeError` that says to rescale.
+ * squared coordinate differences in double precision, no pair of points may
+ * have a squared distance that overflows (computed as those builders compute
+ * it), or the call is a `RangeError` that says to rescale.
  */
 export function points(
   v: unknown,
@@ -273,15 +273,20 @@ export function points(
     throw new RangeError(`${name} must hold at least ${opts.min} points, got ${n}`);
   }
   allFinite(coords, `${name}.coords`);
-  if (opts.squaredDistances) squaredDiagonal(coords, d, name);
+  if (opts.squaredDistances) squaredDistances(coords, d, name);
   return n;
 }
 
-/** Refuses a cloud whose bounding box's squared diagonal overflows double precision. */
-function squaredDiagonal(coords: Float64Array, d: number, name: string): void {
-  let sum = 0;
-  let widest = 0;
-  let axis = 0;
+/**
+ * Refuses a cloud with a pair of points whose squared distance overflows
+ * double precision, computed as the builders compute it: the squares of the
+ * coordinate differences added in coordinate order. Rounding is monotone, so
+ * every pair's sum is at most the same sum over the extents of the bounding
+ * box; only when that one overflows are the pairs themselves checked (in
+ * time quadratic in the number of points, as the builders' own distances).
+ */
+function squaredDistances(coords: Float64Array, d: number, name: string): void {
+  let bound = 0;
   for (let c = 0; c < d; c++) {
     let lo = Infinity;
     let hi = -Infinity;
@@ -291,17 +296,23 @@ function squaredDiagonal(coords: Float64Array, d: number, name: string): void {
       if (x > hi) hi = x;
     }
     const extent = hi - lo;
-    sum += extent * extent;
-    if (!(extent <= widest)) {
-      widest = extent;
-      axis = c;
-    }
+    bound += extent * extent;
   }
-  if (sum === Infinity) {
-    throw new RangeError(
-      `${name}.coords: squared distances between these points overflow double precision ` +
-        `(the coordinates span ${widest} along axis ${axis}); rescale the points`
-    );
+  if (bound !== Infinity) return;
+  const n = coords.length / d;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      let sum = 0;
+      for (let c = 0; c < d; c++) {
+        const diff = coords[i * d + c]! - coords[j * d + c]!;
+        sum += diff * diff;
+      }
+      if (sum === Infinity) {
+        throw new RangeError(
+          `${name}.coords: the squared distance between points ${i} and ${j} overflows double precision; rescale the points`
+        );
+      }
+    }
   }
 }
 
