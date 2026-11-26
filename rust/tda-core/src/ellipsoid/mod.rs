@@ -22,7 +22,7 @@ mod linalg;
 
 use core::fmt;
 
-use crate::complex::Complex;
+use crate::complex::{too_many, Complex, MAX_DIMENSION, MAX_SIMPLICES};
 use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, MAX_DIM};
 
 /// A refusal of the ellipsoid builders.
@@ -684,20 +684,32 @@ pub struct RipsEdges {
 /// Fits the ellipsoids and emits the edges of the Rips-type complex.
 pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, Error> {
     let ellipsoids = fit_ellipsoids(points, dim, o)?;
+    pair_edges(ellipsoids, dim, o, usize::MAX)
+        .ok_or_else(|| Error::TooLarge("ellipsoid_rips_edges: too many edges".into()))
+}
+
+/// The edges of the Rips-type complex of fitted `ellipsoids`, or `None` as
+/// soon as more than `max_edges` are kept (the pairs after that are not
+/// solved).
+pub(crate) fn pair_edges(
+    ellipsoids: Vec<Ellipsoid>,
+    dim: usize,
+    o: &Options,
+    max_edges: usize,
+) -> Option<RipsEdges> {
     let mut out = RipsEdges {
         ellipsoids,
         edges: Vec::new(),
         pruned_pairs: 0,
         unconverged_pairs: 0,
     };
-    by_dim(dim, |dim| pairs_in(&mut out, o, dim));
-    Ok(out)
+    by_dim(dim, |dim| pairs_in(&mut out, o, dim, max_edges)).then_some(out)
 }
 
-/// The pair phase of [`rips_edges`] in dimension `dim` (inlined into
-/// [`by_dim`]'s arms).
+/// The pair phase of [`pair_edges`] in dimension `dim` (inlined into
+/// [`by_dim`]'s arms); `false` when it stopped past `max_edges` edges.
 #[inline(always)]
-fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize) {
+fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize, max_edges: usize) -> bool {
     let n = out.ellipsoids.len();
     for i in 0..n {
         for j in i + 1..n {
@@ -728,14 +740,70 @@ fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize) {
             }
             let filtration = 2.0 * birth.radius;
             if filtration <= o.max_filtration {
-                out.edges.push(Edge {
-                    u: i as u32,
-                    v: j as u32,
-                    filtration,
-                });
+                if out.edges.len() == max_edges {
+                    return false;
+                }
+                crate::grow::push(
+                    &mut out.edges,
+                    Edge {
+                        u: i as u32,
+                        v: j as u32,
+                        filtration,
+                    },
+                );
             }
         }
     }
+    true
+}
+
+/// Whether every family of `ellipsoids` shares a point at a value (twice
+/// the radius) not above `cutoff`: with no cutoff, and when the centroid of
+/// the centres lies in every ellipsoid at a radius whose double is below
+/// it. The intersection radius of any family is then at most that radius,
+/// so every pair is an edge and every candidate of a nerve is kept. The
+/// margin covers the rounding of the Mahalanobis distances; an input inside
+/// it is left to the builders' own limits.
+pub(crate) fn all_kept(ellipsoids: &[Ellipsoid], dim: usize, cutoff: f64) -> bool {
+    if cutoff == f64::INFINITY {
+        return true;
+    }
+    let mut x = [0.0; MAX_DIM];
+    for e in ellipsoids {
+        for a in 0..dim {
+            x[a] += e.center[a];
+        }
+    }
+    for a in x.iter_mut().take(dim) {
+        *a /= ellipsoids.len() as f64;
+    }
+    let mut r2 = 0.0f64;
+    for e in ellipsoids {
+        let mut t = [0.0; MAX_DIM];
+        for a in 0..dim {
+            t[a] = x[a] - e.center[a];
+        }
+        let q = quad_form(&e.inverse_shape, &t, dim);
+        if !(q <= r2) {
+            r2 = q;
+        }
+    }
+    2.0 * r2.sqrt() * (1.0 + 1e-6) <= cutoff
+}
+
+/// Whether the sets of 1 to `max_dim + 1` of `n` points are more than
+/// `limit`: the size of a complex that has every such set (exactly, with
+/// `C(n, k)` from `C(n, k - 1)`).
+pub(crate) fn all_sets_exceed(n: usize, max_dim: usize, limit: usize) -> bool {
+    let (mut sets, mut total) = (1u128, 0u128);
+    for k in 1..=(max_dim as u128 + 1).min(n as u128) {
+        sets = sets * (n as u128 + 1 - k) / k;
+        total += sets;
+        if total > limit as u128 {
+            return true;
+        }
+    }
+    false
 }
 
 /// The checks and options of the ellipsoid entry points: `axes_ratio > 0` is the fixed ratio,
@@ -810,7 +878,24 @@ pub fn rips_complex(
     let n = points.len() / dim;
     let mut edges: Vec<(u32, u32, f64)> = Vec::new();
     if max_simplex_dim >= 1 {
-        let stream = rips_edges(points, dim, &options)?;
+        // The flag complex's limit, refused as it refuses it, before the
+        // pairs that would pass it are solved: at once when every pair is
+        // an edge (the complex is then every set of at most
+        // `max_simplex_dim + 1` points), else at the first edge past it.
+        let over = || Error::from(too_many("the flag complex", MAX_SIMPLICES + 1));
+        if n > MAX_SIMPLICES {
+            return Err(over());
+        }
+        let ellipsoids = fit_ellipsoids(points, dim, &options)?;
+        let top = (max_simplex_dim as usize).min(MAX_DIMENSION);
+        if all_kept(&ellipsoids, dim, options.max_filtration)
+            && all_sets_exceed(n, top, MAX_SIMPLICES)
+        {
+            return Err(over());
+        }
+        let Some(stream) = pair_edges(ellipsoids, dim, &options, MAX_SIMPLICES - n) else {
+            return Err(over());
+        };
         memory_phase::capacity_reserve!(
             edges,
             stream.edges.len(),
@@ -918,5 +1003,58 @@ mod tests {
         assert_eq!(out, [4, 1]);
         knn_indices(&pts, 2, 3, 9, &mut out, &mut scratch);
         assert_eq!(out, [3, 0, 2, 1, 4]);
+    }
+
+    /// Points in the unit square, the same on every platform.
+    fn square(n: usize) -> Vec<f64> {
+        let mut a = 1u64;
+        (0..2 * n)
+            .map(|_| {
+                a = a * 48271 % 2147483647;
+                a as f64 / 2147483647.0
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_sets_of_n_points_are_counted_exactly() {
+        // 8 + 28 + 56 + 70 = 162 sets of 1 to 4 of 8 points.
+        assert!(!all_sets_exceed(8, 3, 162));
+        assert!(all_sets_exceed(8, 3, 161));
+        // At most n points to a set, whatever the dimension.
+        assert!(!all_sets_exceed(8, 100, 255));
+        assert!(all_sets_exceed(8, 100, 254));
+        assert!(all_sets_exceed(30, 15, 1 << 25));
+    }
+
+    #[test]
+    fn the_pairs_stop_at_the_edge_limit() {
+        let pts = square(12);
+        let o = entry_options(&pts, 2, 4, 2.0, 0.0).unwrap();
+        let fits = fit_ellipsoids(&pts, 2, &o).unwrap();
+        let all = pair_edges(fits.clone(), 2, &o, usize::MAX).unwrap();
+        assert_eq!(all.edges.len(), 66);
+        assert_eq!(
+            pair_edges(fits.clone(), 2, &o, 66).unwrap().edges,
+            all.edges
+        );
+        assert!(pair_edges(fits, 2, &o, 65).is_none());
+        assert_eq!(rips_edges(&pts, 2, &o).unwrap().edges, all.edges);
+    }
+
+    #[test]
+    fn a_flag_complex_over_the_limit_is_refused_before_its_pairs_are_solved() {
+        // Without a cutoff every pair is an edge: 8193 points have
+        // 33,566,721 vertices and edges, refused at once.
+        let message = "input too large: the flag complex would have more than 33554432 simplices \
+                       (33554433 or more); lower the threshold or the simplex dimension";
+        let e = rips_complex(&square(8193), 2, 4, 2.0, 1, 0.0).unwrap_err();
+        assert_eq!(e, Error::TooLarge(message.into()));
+        // A cutoff every family reaches is the same complex.
+        let e = rips_complex(&square(8193), 2, 4, 2.0, 1, 100.0).unwrap_err();
+        assert_eq!(e, Error::TooLarge(message.into()));
+        // Below the limit the complex is every set of points.
+        let c = rips_complex(&square(20), 2, 4, 2.0, 3, 0.0).unwrap();
+        assert_eq!(c.len(), 20 + 190 + 1140 + 4845);
     }
 }

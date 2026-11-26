@@ -20,6 +20,9 @@
  *  G5 ellipsoidCechComplex without maxRadius, or with one that a single
  *     point reaches from every ellipsoid: a nerve over 2^25 simplices is
  *     refused before any is solved (it had no limit)
+ *  G6 ellipsoidRipsComplex and ellipsoidCechComplex of 12,000 points: every
+ *     pair an edge, refused before the 72 million pairs are solved (their
+ *     edge list outgrew 2 GiB and trapped)
  * After each refusal the next call works without load().
  */
 import { test } from 'node:test';
@@ -124,5 +127,22 @@ test('G5 ellipsoidCechComplex without maxRadius, or with one every family reache
   }
   // Below the limit the complex is every set of at most maxSimplexDim + 1 points.
   assert.equal(tda.ellipsoidCechComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
+  tda.unload();
+});
+
+test('G6 the ellipsoid complexes: a 1-skeleton over the limit is refused before its pairs are solved', { timeout: 60000 }, async () => {
+  await tda.load();
+  const flag = 'input too large: the flag complex would have more than 33554432 simplices (33554433 or more); lower the threshold or the simplex dimension';
+  const nerve = 'input too large: ellipsoidCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
+  for (const cutoff of [{}, { maxEdgeLength: 100 }]) {
+    assert.throws(() => tda.ellipsoidRipsComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(flag));
+  }
+  assert.throws(() => tda.ellipsoidRipsPersistence(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1 }),
+    (e) => e instanceof RangeError && e.message === flag);
+  for (const cutoff of [{}, { maxRadius: 50 }]) {
+    assert.throws(() => tda.ellipsoidCechComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(nerve));
+  }
+  // Below the limit, every pair: 20 points to dimension 3 have every set of at most 4.
+  assert.equal(tda.ellipsoidRipsComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
   tda.unload();
 });

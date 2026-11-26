@@ -738,6 +738,10 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
  * flag complex, as the paper builds it (Definition 2.2), not a nerve. Values
  * are twice the birth radius, on the Rips scale (`'edgeLength'`), so
  * `axes: 1` (balls) reproduces {@link ripsComplex}.
+ *
+ * Complexes above 2^25 simplices are refused (a `RangeError` whose message
+ * starts with `input too large:`): when every pair is an edge, before any
+ * pair is solved; otherwise at the first edge past the limit.
  */
 export function ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
   module();

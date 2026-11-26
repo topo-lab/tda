@@ -1987,6 +1987,8 @@ ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Com
 
 The Rips-type ellipsoid complex of points in two or three dimensions (arXiv:2408.11450, Canova, Kališnik, Moser, Rieck, Žegarac): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. A flag complex, as the paper builds it (Definition 2.2), not a nerve. Values are twice the birth radius, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex`.
 
+Complexes above 2^25 simplices are refused (a `RangeError` whose message starts with `input too large:`): when every pair is an edge, before any pair is solved; otherwise at the first edge past the limit.
+
 Options (`EllipsoidRipsComplexOptions`):
 
 - `maxEdgeLength?: number` — Drop the simplices valued above this edge length, positive (`Infinity` keeps all). Default `Infinity`.
