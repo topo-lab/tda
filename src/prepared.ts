@@ -59,7 +59,7 @@ export interface PreparedComplex {
  *   `Error`.
  * - `unload()` disposes every outstanding handle, and a later `load()` never
  *   revives one. So does a trap of the module (a call that runs out of
- *   memory), which replaces its instance. Undisposed handles stay alive until `unload()`, so dispose
+ *   memory), which replaces its instance. Undisposed handles stay allocated until `unload()`, so dispose
  *   each one explicitly.
  * - Native allocations are freed on disposal, but the wasm linear memory
  *   does not shrink: its high-water mark stays until the module is unloaded

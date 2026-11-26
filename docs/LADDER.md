@@ -111,7 +111,7 @@ consecutive complexes is inserted (or removed, cofaces first) column by
 column. After each vertex the walk records a *checkpoint*. Restricting the
 zigzag module to the checkpoints composes maps that all point one way, so it
 is the tour, and a bar of the big zigzag restricts to the checkpoints it
-covers. A course function is therefore the number of bars alive at its first
+covers. A course function is therefore the number of bars present at its first
 and its last checkpoint.
 
 **All `c^ξss` from `n(n+1)/2` zigzags** (`approx.rs`). For a two-row interval
@@ -173,7 +173,7 @@ have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
 - **Forks.** Example 4.3 rewrites a fork as an A4 course with a repeated first
   arrow and says the function is unchanged; from data the engine evaluates the
   fork's three checkpoints `(d2,2) ← (b1,1) → (d1,1)` directly.
-- **One-index classes.** A point `(b, b+1)` (alive at one column) is kept in
+- **One-index classes.** A point `(b, b+1)` (present at one column) is kept in
   the record; the Explorer's `/cpd` has a lifetime filter.
 - **Field.** The papers fix an arbitrary field; the engine takes any GF(p),
   `p < 2^31`; results can depend on `p` (they do for the record's N1 over GF(2)).
@@ -215,7 +215,7 @@ accepts (`offsets`, `vertices`, `lower`, `upper` as `Uint32Array`).
 Rust (`cd ladder && cargo test`: 56 tests in `tda-ladder`, 1 in `tda-ladder-wasm`):
 
 - **zigzag vs dense algebra**: random repetitive zigzags (cells inserted and
-  removed again); for every window `[i, j]` the number of bars alive at both
+  removed again); for every window `[i, j]` the number of bars present at both
   ends equals rank(lim → colim) of the homology zigzag computed with explicit
   bases (`homology.rs`), in H0–H2 over GF(2), GF(3), GF(5); the homology and
   cohomology reducers give identical bars.

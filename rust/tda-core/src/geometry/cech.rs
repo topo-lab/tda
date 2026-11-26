@@ -8,7 +8,7 @@
 //! then clique expansion level by level ([`super::nerve`]).
 //!
 //! The value rule (GUDHI's `assign_MEB_filtration`, `MEB_filtration.h`, MIT,
-//! on this package's own enclosing-ball code; justified from the definition
+//! on the Rust core's enclosing-ball code; justified from the definition
 //! of the smallest enclosing ball): for a simplex `s` and a vertex `v` of
 //! it, if `v` lies in the ball of `s` without `v`, that ball is the ball of
 //! `s`; otherwise every vertex is on the boundary of the ball of `s`. So

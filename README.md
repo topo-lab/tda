@@ -445,17 +445,18 @@ representatives, when you ask for them.
 
 ### Errors
 
-A call fails in one of four ways, and each has its own signature:
+A call fails in one of five ways, and each has its own signature:
 
 | What happened | What is thrown | `code` |
 |---|---|---|
-| A bad argument: a value of the wrong type, or out of range | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`) | none |
-| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, coincident points for the k-fold cover, a dense Wasserstein problem of more than 16,777,216 entries | `RangeError` with the engine's own message | none |
+| A bad argument: a value of the wrong type, or out of range, or an option the function does not take | `TypeError` or `RangeError`; the message names the parameter as the API calls it (`points.coords`, `maxEdgeLength`, `coeff`, `opts`), and an option the function does not take names the function and the key (`cechPersistence: unknown option "maxDim"`) | none |
+| An input an engine refuses: a complex that is not closed, an operation that does not make a zigzag, coincident points for the k-fold cover | `RangeError` with the engine's message; where the engine names the routine that refused, the message names the API function | none |
+| An input over a fixed size limit of an engine (a Rips complex above 2^25 simplices, a Rips cohomology column over 256 MiB, a dense Wasserstein problem of more than 16,777,216 entries) | `RangeError` whose message starts with `input too large:` and says what to make smaller | none |
 | **The input is too large for the module's memory** | `RangeError` with **`code: 'TOO_LARGE'`** and a `details` object ([below](#too_large-the-input-does-not-fit)) | `'TOO_LARGE'` |
-| A failure inside an engine (for example a Rips cohomology column over its 256 MiB limit), or a call before `load()` | `Error` with the engine's message | none |
+| A failure inside an engine (for example an ellipsoid too thin to factor in double precision), or a call before `load()` | `Error` with the engine's message | none |
 
-`TOO_LARGE` is the only error with a `code`. There is no other error class of
-the package's own.
+`TOO_LARGE` is the only error with a `code`; every error is a `TypeError`, a
+`RangeError` or an `Error`.
 
 ```js
 import { load, pointCloud, ripsPersistence, persistence, zigzagPersistence, insertOp } from '@topolab/tda';
@@ -576,7 +577,7 @@ the module itself.
 `ripsComplex` builds the complex GUDHI's `Rips_complex` builds (the same
 simplices, every value bit) by clique enumeration in the Rust core, without a
 simplex tree; `maxEdgeLength` is required, and complexes above 2^25 simplices
-are refused with an `Error`. For the diagram alone, `ripsPersistence` skips the
+are refused with a `RangeError` whose message starts with `input too large:`. For the diagram alone, `ripsPersistence` skips the
 complex: the Rust core computes the pairs of H0 to H`maxDim` with GUDHI's
 values (see [Rust persistence core](#rust-persistence-core)).
 
@@ -705,7 +706,7 @@ bound is claimed for weighted input.
 
 The Rips-type ellipsoid complex of [arXiv:2408.11450](https://arxiv.org/abs/2408.11450) (Canova, Kališnik, Moser, Rieck, Žegarac). Each point gets an anisotropic ellipsoid oriented by a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion.
 
-This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; this package implements that variant separately as `ellipsoidCechComplex` below.
+This is a **flag complex**, which is what the paper builds and says it builds (Def. 2.2: "the Rips-type ellipsoid complex is a *flag complex*"). It is **not a nerve** and no nerve lemma applies to it. The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; the package implements that variant separately as `ellipsoidCechComplex` below.
 
 Values are **twice the birth radius**, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex` exactly, and the cutoff is `maxEdgeLength`. This matches the reference implementation's own radius-to-Rips conversion.
 
@@ -793,7 +794,7 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is created at the same scale in both (radius 0.139, edge length 0.278) and destroyed at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a length of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges lives in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs`.
+The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs`.
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
@@ -1528,7 +1529,7 @@ for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin
 const ladder = ripsThinningLadder(pointCloud(rows), { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] });
 console.log(ladder.n, ladder.lower.length);     // 4, 92
 
-// The octagon's loop lives at columns 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
+// The octagon's loop persists at columns 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
 const d = decomposeCL4(ladder, { dim: 1 });
 console.log(d.summands.map((s) => `${s.name} × ${s.multiplicity}`)); // ['[1,2]_2 ⊔ [2,3]_1 × 1']
 console.log(d.isIntervalDecomposable);          // true
@@ -1559,8 +1560,8 @@ The handle is the one object in the package that owns native memory:
   its own snapshot.
 - `dispose()` is idempotent; `persistence` on a disposed handle throws an
   `Error`. `unload()` disposes every outstanding handle, and a later `load()`
-  does not revive them. A handle that is never disposed lives until
-  `unload()`, so dispose each one.
+  does not revive them. A handle that is never disposed stays allocated
+  until `unload()`, so dispose each one.
 - Disposal frees the native allocations; the wasm memory's high-water mark
   stays until the module is unloaded.
 
@@ -1570,8 +1571,8 @@ Ultra (Node 24.4.0, 11 alternating rounds, 2026-10-14), on a 219-cell and a
 59,660-cell complex: preparation and disposal 24.9 us and 7.22 ms, a
 `persistence` call 32.4 us and 9.36 ms, a reused query 8.5 us and 2.17 ms;
 two queries with preparation and disposal were 1.5x and 1.6x faster than two
-`persistence` calls, five 2.4x and 2.6x (this package against itself, not
-against another library; an in-repository measurement, `benchmarks/prepared.mjs`).
+`persistence` calls, five 2.4x and 2.6x (the package against itself, not
+against another library; measured with `benchmarks/prepared.mjs`).
 
 ```js
 import { load, flatten } from '@topolab/tda';
@@ -1604,8 +1605,8 @@ the flag expansion of the Rips-type ellipsoid, wing and box complexes, the
 checks and the documented order of explicit complexes (for `persistence`, and
 for the k-fold, full Čech, ellipsoidal Čech and witness builders) and the cells
 of cubical complexes run a persistence core written in Rust
-(`rust/tda-core`); the diagram distances run `rust/ot-diagram`, ot-wasm's
-code. Both are linked into
+(`rust/tda-core`); the diagram distances run `rust/ot-diagram`, the code of
+@topolab/ot. Both are linked into
 the same WebAssembly module as everything else (`rust/tda-wasm`), so there
 is nothing extra to load and no second wasm memory.
 
@@ -1645,8 +1646,8 @@ for H1 when the plain reduction outgrows its budget: `max(2^20, 2m)` entries
 in one column (m edges) on low-dimensional data such as a noisy circle,
 128 MiB otherwise. The diagram does not depend on it. Representatives are
 computed on the uncollapsed filtration; past a working column of 256 MiB,
-cocycles are refused (an `Error`) and cycles are computed on the collapsed
-filtration instead.
+cocycles are refused (a `RangeError`, `input too large:`) and cycles are
+computed on the collapsed filtration instead.
 
 Diagrams are off-diagonal only and equal, value for value, to what the
 engine's GUDHI paths returned before the routing: Rips to GUDHI's
@@ -2618,7 +2619,7 @@ Ownership:
   `Error`.
 - `unload()` disposes every outstanding handle, and a later `load()` never
   revives one. So does a trap of the module (a call that runs out of
-  memory), which replaces its instance. Undisposed handles stay alive until `unload()`, so dispose
+  memory), which replaces its instance. Undisposed handles stay allocated until `unload()`, so dispose
   each one explicitly.
 - Native allocations are freed on disposal, but the wasm linear memory
   does not shrink: its high-water mark stays until the module is unloaded
@@ -2681,7 +2682,7 @@ npm run prepare:release                                         # build and pack
 
 `scripts/sync-ot-diagram.mjs --check` verifies that the files of
 `rust/ot-diagram` are the ot-core files `rust/ot-diagram/UPSTREAM.json`
-records, by SHA-256; `--compare` compares them with an ot-wasm checkout and
+records, by SHA-256; `--compare` compares them with a checkout of @topolab/ot and
 `--from` copies a newer ot-core.
 
 ### Build configuration
@@ -2822,7 +2823,7 @@ sizes, machines, browsers or thread counts).
 │   │   volume-optimal cycles, landscapes, │
 │   │   images, Betti curves               │
 │   ├── ot-diagram: bottleneck,            │
-│   │   Wasserstein (ot-wasm's ot-core)    │
+│   │   Wasserstein (@topolab/ot's code)   │
 │   └── musl-math: exp, log, pow, hypot    │
 └──────────────────────────────────────────┘
 ```
@@ -2945,7 +2946,7 @@ tda-wasm/
 ├── rust/
 │   ├── tda-core/                  # the Rust engines
 │   ├── tda-wasm/                  # the module's bindings (wasm-bindgen)
-│   ├── ot-diagram/                # ot-wasm's diagram distances, copied verbatim
+│   ├── ot-diagram/                # @topolab/ot's diagram distances, synced
 │   ├── musl-math/                 # musl's exp, log, pow, hypot in Rust
 │   └── musl-math-oracle/          # musl-math against recorded results of musl
 ├── ladder/                        # the commutative-ladder engine (Rust → ladder.wasm)
@@ -2971,8 +2972,8 @@ oracle and fixture rules. Report security issues as described in
 
 The papers behind each algorithm are listed in [docs/REFERENCES.md](docs/REFERENCES.md). To cite this
 software itself, use [CITATION.cff](CITATION.cff) (also readable via GitHub's
-"Cite this repository" button). Citations for the original research this
-package implements belong to the papers listed there, not to this package.
+"Cite this repository" button). Cite the papers listed there for the original research the
+package implements.
 
 ## License
 
