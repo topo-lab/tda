@@ -124,6 +124,7 @@ import { setDigest, setListing, countsByDimension, closureAndMonotonicity, close
 import { createHash } from 'node:crypto';
 import { referencePairing } from './fixtures/no_gudhi/pairing.mjs';
 import { flatSimplexList, persistentPairs } from './fixtures/no_gudhi/raw_pairs.mjs';
+import { apiMessage } from './api_messages.mjs';
 import { farthestPointLandmarks, slotOrderLandmarks, witnessComplex } from './fixtures/witness_voc/reference.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -617,9 +618,11 @@ describe('builders without the simplex tree (B1-B9)', () => {
       assert.ok(typeof rec.flat === 'string', `${e.name}: refused in the recording`);
       if (fam.persistence) assert.equal(rec.pipeline, rec.flat, `${e.name}: the recorded Pipeline refusal is the complex's`);
       const want = REFUSALS[e.name];
-      const message = typeof want === 'string' ? want : engineText(rec.flat, want.prefix);
-      assert.throws(() => fam.complex(points, opts), { name: 'RangeError', message }, `${e.name} complex`);
-      if (fam.persistence) assert.throws(() => fam.persistence(points, { ...opts, coeff: 2 }), { name: 'RangeError', message }, `${e.name} xPersistence`);
+      const message = (fn) => (typeof want === 'string' ? want : apiMessage(fn.name, engineText(rec.flat, want.prefix)));
+      assert.throws(() => fam.complex(points, opts), { name: 'RangeError', message: message(fam.complex) }, `${e.name} complex`);
+      if (fam.persistence) {
+        assert.throws(() => fam.persistence(points, { ...opts, coeff: 2 }), { name: 'RangeError', message: message(fam.persistence) }, `${e.name} xPersistence`);
+      }
       report.checks++;
     }
   });

@@ -29,12 +29,23 @@ import * as api from '@topolab/tda';
 import { call } from '../dist/load.js';
 import { cases } from './fixtures/kfold_port/inputs.mjs';
 import { run, ORACLE } from './fixtures/kfold_port/record.mjs';
+import { apiMessage } from './api_messages.mjs';
 
 const oracle = JSON.parse(readFileSync(ORACLE, 'utf8'));
 
 await api.load();
 
 const all = cases();
+
+/** A recording made through the API, its refusals as the API reports them (the function's name, not the routine's). */
+function asApi(recorded) {
+  const out = { ...recorded };
+  for (const [key, fn] of [['complex', 'kFoldCoverComplex'], ['pairs', 'kFoldCoverPersistence'], ['pairs3', 'kFoldCoverPersistence']]) {
+    const m = /^(\w+): (.*)$/s.exec(out[key]?.error ?? '');
+    if (m) out[key] = { ...out[key], error: `${m[1]}: ${apiMessage(fn, m[2])}` };
+  }
+  return out;
+}
 
 test('the oracle covers every case of inputs.mjs, and nothing else', () => {
   assert.deepEqual(all.map((c) => c.name).sort(), Object.keys(oracle.cases).sort());
@@ -50,6 +61,6 @@ for (const c of all) {
       assert.deepEqual(run(api, call, c), got, 'K5: the result moved between calls');
     }
     const { kind, covers, n, opts, stable, addedFrom, rerecorded, before, ...recorded } = want;
-    assert.deepEqual(got, recorded, 'K1-K4');
+    assert.deepEqual(got, c.kind === 'raw' ? recorded : asApi(recorded), 'K1-K4');
   });
 }

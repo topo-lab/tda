@@ -477,12 +477,12 @@ test('wings - input validation matches the builder', () => {
   // functions; a zero normal is refused inside resolve_wing_normals, the
   // builder's own call, whose message now crosses the WASM boundary.
   const kMessage = (k) => range(new RegExp(`^normals must be an integer from 2 to 2147483647, got ${k}$`));
-  const zeroNormal = range(/^resolve_wing_normals: normal must be a finite nonzero vector$/);
+  const zeroNormal = (fn) => range(new RegExp(`^${fn}: normal must be a finite nonzero vector$`));
   assert.throws(() => tda.wings(points, { ...base, normals: 1 }), kMessage(1));
   assert.throws(() => tda.wings(points, { ...base, normals: 2.5 }), kMessage(2.5));
-  assert.throws(() => tda.wings(points, { ...base, normals: [0, 0, 1, 0] }), zeroNormal);
+  assert.throws(() => tda.wings(points, { ...base, normals: [0, 0, 1, 0] }), zeroNormal('wings'));
   // The builder refuses the same three, so the two functions stay in step.
   assert.throws(() => tda.wingComplex(points, { ...base, normals: 1 }), kMessage(1));
   assert.throws(() => tda.wingComplex(points, { ...base, normals: 2.5 }), kMessage(2.5));
-  assert.throws(() => tda.wingComplex(points, { ...base, normals: [0, 0, 1, 0] }), zeroNormal);
+  assert.throws(() => tda.wingComplex(points, { ...base, normals: [0, 0, 1, 0] }), zeroNormal('wingComplex'));
 });

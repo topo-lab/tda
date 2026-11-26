@@ -4,8 +4,8 @@
  * module; the package root re-exports the API).
  */
 import { call, module } from './load.js';
-import { f64, finite, int, kind, noNaN, num, numbers, options } from './check.js';
-import type { Vec } from './check.js';
+import { f64, finite, int, kind, noNaN, num, options } from './check.js';
+import type { Keys, Vec } from './check.js';
 import type { Diagram } from './types.js';
 
 /**
@@ -19,7 +19,7 @@ function perDimension(diagram: Diagram, name: string): Float64Array[] {
     throw new TypeError(`${name} must be a diagram { pairs: Float64Array[], … }, got ${kind(diagram)}`);
   }
   return diagram.pairs.map((p, k) => {
-    const a = numbers(p, `${name}.pairs[${k}]`);
+    const a = f64(p, `${name}.pairs[${k}]`);
     evenLength(a, `${name}.pairs[${k}]`);
     for (let i = 0; i < a.length; i += 2) {
       if (!(a[i]! <= a[i + 1]!)) {
@@ -78,8 +78,7 @@ function cut<T>(out: Float64Array, rows: number, length: number, as: (part: Floa
  * pairs of Hₖ with `birth <= t < death`, an essential class (death
  * `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the
  * rank of Hₖ of the complex of the simplices valued `<= t`. One entry per
- * dimension of the diagram. Computed by the Rust core
- * (rust/tda-core/src/representations/betti.rs), by binary search in each
+ * dimension of the diagram. Computed by the Rust core, by binary search in each
  * dimension's sorted births and finite deaths.
  */
 export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
@@ -87,7 +86,7 @@ export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
   const pairs = perDimension(diagram, 'diagram');
   num(t, 't');
   if (Number.isNaN(t)) throw new RangeError('t must not be NaN');
-  const out: Float64Array = call((m) => m.bettiNumbersFlat(packed(pairs), t));
+  const out: Float64Array = call('bettiNumbers', (m) => m.bettiNumbersFlat(packed(pairs), t));
   return Uint32Array.from(out);
 }
 
@@ -100,9 +99,9 @@ export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
 export function bettiCurve(diagram: Diagram, grid: Vec): Uint32Array[] {
   module();
   const pairs = perDimension(diagram, 'diagram');
-  const g = numbers(grid, 'grid');
+  const g = f64(grid, 'grid');
   noNaN(g, 'grid');
-  const out: Float64Array = call((m) => m.bettiCurveFlat(packed(pairs), g));
+  const out: Float64Array = call('bettiCurve', (m) => m.bettiCurveFlat(packed(pairs), g));
   return cut(out, pairs.length, g.length, (c) => Uint32Array.from(c));
 }
 
@@ -114,29 +113,30 @@ export interface PersistenceLandscapeOptions {
   layers?: number;
 }
 
+const LANDSCAPE_KEYS: Keys<PersistenceLandscapeOptions> = { grid: true, layers: true };
+
 /**
  * The persistence landscape of one dimension's pairs `[birth, death, …]`:
  * `λ_k(t)` is the k-th largest of `max(0, min(t − birth, death − t))` over
  * the finite pairs, counted with multiplicity (0 when fewer than k pairs hold
  * `t` strictly inside). Essential pairs carry no tent. Returns `layers`
  * arrays, `landscape[k − 1][i] = λ_k(grid[i])`. Each value is one tent
- * evaluated as `min(t − birth, death − t)` (the Rust core,
- * rust/tda-core/src/representations/landscape.rs), so the result does not
+ * evaluated as `min(t − birth, death − t)` (by the Rust core), so the result does not
  * depend on how the work is ordered.
  */
 export function persistenceLandscape(pairs: Vec, opts: PersistenceLandscapeOptions): Float64Array[] {
   module();
-  const o = options<PersistenceLandscapeOptions>(opts, 'opts');
-  const a = numbers(pairs, 'pairs');
+  const o = options<PersistenceLandscapeOptions>(opts, 'persistenceLandscape', LANDSCAPE_KEYS);
+  const a = f64(pairs, 'pairs');
   pairCheck(a, 'pairs');
   if (o.grid === undefined) throw new TypeError('grid must be a Float64Array or an array of numbers, got undefined');
-  const grid = numbers(o.grid, 'grid');
+  const grid = f64(o.grid, 'grid');
   for (let i = 0; i < grid.length; i++) finite(grid[i], `grid[${i}]`);
   const layers = o.layers === undefined ? 1 : int(o.layers, 'layers', 1);
   if (layers * grid.length > MAX_VALUES) {
     throw new RangeError(`layers · grid.length must be at most ${MAX_VALUES} values, got ${layers} · ${grid.length}`);
   }
-  const out: Float64Array = call((m) => m.persistenceLandscapeFlat(a, 1, layers, grid));
+  const out: Float64Array = call('persistenceLandscape', (m) => m.persistenceLandscapeFlat(a, 1, layers, grid));
   return layers === 1 ? [out] : cut(out, layers, grid.length, (l) => l.slice());
 }
 
@@ -160,6 +160,9 @@ export interface PersistenceImageOptions {
   weightPower?: number;
 }
 
+const IMAGE_KEYS: Keys<PersistenceImageOptions> = { resolution: true, bounds: true, sigma: true, weightPower: true };
+const BOUNDS_KEYS: Keys<ImageBounds> = { birthMin: true, birthMax: true, persMin: true, persMax: true };
+
 /** A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. */
 export interface PersistenceImage {
   /** Row-major: row `r` at persistence `persMin + (r + ½)·(persMax − persMin)/rows` (row 0 the lowest), column `c` at birth `birthMin + (c + ½)·(birthMax − birthMin)/columns`. */
@@ -172,16 +175,17 @@ export interface PersistenceImage {
 /**
  * The persistence image of one dimension's pairs (Adams et al., JMLR 18,
  * 2017): each finite pair with `death > birth` adds `persistence^weightPower`
- * times a Gaussian of standard deviation `sigma` centred at
- * `(birth, persistence)`, evaluated at the pixel centres (the Rust core,
- * rust/tda-core/src/representations/image.rs; each pixel's terms are added
- * in the order of the pairs). The result is a
+ * times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`,
+ * evaluated at the pixel centres (by the Rust core; each pixel's terms are
+ * added in the order of the pairs). The Gaussian is not normalised: Adams et
+ * al. and GUDHI's `PersistenceImage` divide it by `2π sigma²`, so their
+ * values are these times `1 / (2π sigma²)`. The result is a
  * {@link Grid}-shaped image (it can be fed to {@link cubicalPersistence}).
  */
 export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): PersistenceImage {
   module();
-  const o = options<PersistenceImageOptions>(opts, 'opts');
-  const a = numbers(pairs, 'pairs');
+  const o = options<PersistenceImageOptions>(opts, 'persistenceImage', IMAGE_KEYS);
+  const a = f64(pairs, 'pairs');
   pairCheck(a, 'pairs');
   let rows: number;
   let columns: number;
@@ -201,6 +205,7 @@ export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): Per
     for (let i = 1; i < a.length && !finitePair; i += 2) finitePair = a[i] !== Infinity;
     if (!finitePair) throw new RangeError("bounds 'auto' needs a finite pair; give the bounds for a diagram without one");
   } else if (typeof o.bounds === 'object' && o.bounds !== null) {
+    options<ImageBounds>(o.bounds, 'persistenceImage', BOUNDS_KEYS, 'bounds', 'bounds.');
     given = {
       birthMin: finite(o.bounds.birthMin, 'bounds.birthMin'),
       birthMax: finite(o.bounds.birthMax, 'bounds.birthMax'),
@@ -217,7 +222,7 @@ export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): Per
   if (!(sigma > 0)) throw new RangeError(`sigma must be positive, got ${sigma}`);
   const weightPower = o.weightPower === undefined ? 1 : finite(o.weightPower, 'weightPower');
   // The module returns the bounds it used, then the pixels.
-  const out: Float64Array = call((m) => m.persistenceImageFlat(a, rows, columns, auto, given.birthMin, given.birthMax, given.persMin, given.persMax, sigma, weightPower));
+  const out: Float64Array = call('persistenceImage', (m) => m.persistenceImageFlat(a, rows, columns, auto, given.birthMin, given.birthMax, given.persMin, given.persMax, sigma, weightPower));
   return {
     values: out.slice(4),
     shape: [rows, columns],
@@ -226,7 +231,7 @@ export function persistenceImage(pairs: Vec, opts: PersistenceImageOptions): Per
 }
 
 // ---------------------------------------------------------------------------
-// Distances: the code, signatures and messages of @topolab/ot's
+// Distances: the same code, signatures and messages as @topolab/ot's
 // ---------------------------------------------------------------------------
 
 /** Options of {@link diagramWasserstein}. */
@@ -236,6 +241,8 @@ export interface DiagramWassersteinOptions {
   /** The ground metric `L_p` between points, ≥ 1 or `Infinity`. Default `Infinity` (GUDHI's). */
   internalP?: number;
 }
+
+const WASSERSTEIN_KEYS: Keys<DiagramWassersteinOptions> = { order: true, internalP: true };
 
 /** Result of the diagram distances. */
 export interface DiagramMatching {
@@ -248,24 +255,26 @@ export interface DiagramMatching {
 const unpackMatching = (out: Float64Array): DiagramMatching => ({ distance: out[0]!, matching: Int32Array.from(out.subarray(1)) });
 
 /**
- * Dense finite-point costs are limited to 16,777,216 entries (128 MiB);
- * larger requests throw `RangeError` before allocation.
- *
  * The exact Wasserstein distance of order `order` between two persistence
  * diagrams of one homology dimension, each a flat `[birth, death, …]`
- * array. Essential points (`death = Infinity`) are matched among their own
- * kind by their finite coordinate; differing counts give `Infinity` (as
- * GUDHI and Hera). Throws `RangeError` when a distance to the power `order`
- * overflows, or underflows while the diagrams differ.
+ * array. Essential points (`death = Infinity`, `birth = -Infinity`, or
+ * both) are matched among their own kind by their finite coordinate;
+ * differing counts of a kind give `Infinity` (as GUDHI and Hera).
+ *
+ * Throws a `RangeError` when the sum of the `order`-th powers of the
+ * distances overflows, or underflows while the diagrams differ (no distance
+ * is returned then: rescale the diagrams or use a lower `order`). Dense
+ * finite-point costs are limited to 16,777,216 entries (128 MiB); larger
+ * requests throw a `RangeError` before allocation.
  */
 export function diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptions): DiagramMatching {
   module();
-  const o = options<DiagramWassersteinOptions>(opts, 'opts');
+  const o = options<DiagramWassersteinOptions>(opts, 'diagramWasserstein', WASSERSTEIN_KEYS);
   const order = num(o.order, 'order');
   const internalP = o.internalP === undefined ? Infinity : num(o.internalP, 'internalP');
   const d = f64(D, 'D');
   const e = f64(E, 'E');
-  return call((m) => unpackMatching(m.diagramWassersteinFlat(d, e, order, internalP)));
+  return call('diagramWasserstein', (m) => unpackMatching(m.diagramWassersteinFlat(d, e, order, internalP)));
 }
 
 /** The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. */
@@ -273,5 +282,5 @@ export function diagramBottleneck(D: Vec, E: Vec): DiagramMatching {
   module();
   const d = f64(D, 'D');
   const e = f64(E, 'E');
-  return call((m) => unpackMatching(m.diagramBottleneckFlat(d, e)));
+  return call('diagramBottleneck', (m) => unpackMatching(m.diagramBottleneckFlat(d, e)));
 }

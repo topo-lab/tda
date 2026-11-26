@@ -6,7 +6,7 @@ import type { Diagram, Scale } from './types.js';
  * The engine pairs `[dimension, birth, death] * m` without the finite pairs
  * with `death - birth <= minPersistence` (GUDHI's `min_persistence`;
  * essential pairs are always kept), in the same order: the Rust core's
- * filter (rust/tda-core/src/min_persistence.rs). At 0 the pairs are returned
+ * filter. At 0 the pairs are returned
  * as they are: every engine already leaves out the pairs of length zero.
  */
 export function longPairs(flat: Float64Array, minPersistence: number): Float64Array {

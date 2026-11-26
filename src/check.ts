@@ -1,37 +1,54 @@
 /**
  * Argument checks shared by the API (internal). A value of the wrong type is
  * a `TypeError`, a value out of range a `RangeError`; both messages name the
- * parameter as the caller wrote it (`maxEdgeLength`, `points.d`). The checks
- * that `@topolab/ot` also has (`kind` to `sized`) are its own, word for
- * word, so the two packages refuse the same input with the same message.
+ * parameter as the caller wrote it (`maxEdgeLength`, `points.d`). Typed
+ * arrays are recognised by their kind, not by `instanceof`, so arrays made
+ * in another realm (an iframe, a `vm` context, a test runner's sandbox) are
+ * accepted.
  */
 
 /** Weights, matrices and values: a `Float64Array`, or an array of numbers (converted). */
 export type Vec = Float64Array | number[];
 
+/** The kinds of typed array the API reads. */
+type TypedArrayName = 'Float64Array' | 'Float32Array' | 'Int32Array' | 'Uint32Array' | 'Uint8Array';
+interface TypedArrays {
+  Float64Array: Float64Array;
+  Float32Array: Float32Array;
+  Int32Array: Int32Array;
+  Uint32Array: Uint32Array;
+  Uint8Array: Uint8Array;
+}
+
+/** The kind of a typed array or `DataView` (`'Float64Array'`, …), from any realm; `undefined` for anything else. */
+export function viewKind(v: unknown): string | undefined {
+  if (!ArrayBuffer.isView(v)) return undefined;
+  // The tag of a typed array is read from its internal slot, so it is the
+  // same in every realm and cannot be forged by a plain object.
+  return Object.prototype.toString.call(v).slice(8, -1);
+}
+
+/** Whether `v` is a typed array of kind `name`, from this realm or another. */
+export function isTyped<K extends TypedArrayName>(v: unknown, name: K): v is TypedArrays[K] {
+  return viewKind(v) === name;
+}
+
 /** How a wrong value is described in a message. */
 export function kind(v: unknown): string {
   if (v === null || v === undefined) return String(v);
   if (Array.isArray(v)) return 'an array';
-  if (ArrayBuffer.isView(v)) return `a ${v.constructor.name}`;
+  const view = viewKind(v);
+  if (view !== undefined) return `a ${view}`;
   return typeof v === 'object' ? 'an object' : `${typeof v} ${String(v)}`;
 }
 
-/** A `Float64Array` as it is, an array converted; anything else is a `TypeError`. */
-export function f64(v: unknown, name: string): Float64Array {
-  if (v instanceof Float64Array) return v;
-  if (Array.isArray(v)) return Float64Array.from(v);
-  throw new TypeError(`${name} must be a Float64Array or an array of numbers, got ${kind(v)}`);
-}
-
 /**
- * A `Float64Array` as it is, an array of numbers converted with every entry
- * checked (`f64`, ot-wasm's check, converts any array: `['0.5']` becomes 0.5
- * and `null` 0; the diagram distances keep it, to refuse what ot-wasm
- * refuses); anything else is a `TypeError`.
+ * A `Float64Array` as it is, an array of numbers converted; an entry that is
+ * not a number (a string, `null`, `undefined`, a boolean, a hole) is a
+ * `TypeError` naming its index, and anything else is a `TypeError`.
  */
-export function numbers(v: unknown, name: string): Float64Array {
-  if (v instanceof Float64Array) return v;
+export function f64(v: unknown, name: string): Float64Array {
+  if (isTyped(v, 'Float64Array')) return v;
   if (Array.isArray(v)) {
     for (let i = 0; i < v.length; i++) {
       if (typeof v[i] !== 'number') throw new TypeError(`${name}[${i}] must be a number, got ${kind(v[i])}`);
@@ -39,6 +56,50 @@ export function numbers(v: unknown, name: string): Float64Array {
     return Float64Array.from(v);
   }
   throw new TypeError(`${name} must be a Float64Array or an array of numbers, got ${kind(v)}`);
+}
+
+/**
+ * Every key of an options type, for {@link options}: listing them as an
+ * object of this type makes the compiler check that none is missing or
+ * extra.
+ */
+export type Keys<T> = { readonly [K in keyof T]-?: true };
+
+/**
+ * The `TypeError` for an option `key` that `known` does not list: `fn: unknown
+ * option "key"`, with the known key it differs from only in case when there
+ * is one.
+ */
+function unknownKey(fn: string, key: string, known: object, prefix: string, what: string): TypeError {
+  const lower = key.toLowerCase();
+  const near = Object.keys(known).find((k) => k.toLowerCase() === lower);
+  const hint = near === undefined ? '' : ` (did you mean "${prefix}${near}"?)`;
+  return new TypeError(`${fn}: unknown ${what} "${prefix}${key}"${hint}`);
+}
+
+/**
+ * An options object (`undefined` reads as `{}`) of function `fn`: every own
+ * key must be one of `known` (a key set to `undefined` is allowed), or the
+ * call is refused with a `TypeError` naming the function and the key. `name`
+ * is the parameter's name in messages, and `prefix` what goes before a key in
+ * them (`'representatives.'` for an options object nested in another).
+ */
+export function options<T extends object>(
+  v: unknown,
+  fn: string,
+  known: Keys<T>,
+  name = 'opts',
+  prefix = '',
+  what = 'option'
+): Partial<T> {
+  if (v === undefined) return {};
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) {
+    throw new TypeError(`${name} must be an object, got ${kind(v)}`);
+  }
+  for (const key of Object.keys(v)) {
+    if (!Object.prototype.hasOwnProperty.call(known, key)) throw unknownKey(fn, key, known, prefix, what);
+  }
+  return v as Partial<T>;
 }
 
 /** A number (any value; ranges are checked where they are known). */
@@ -73,15 +134,6 @@ export function oneOf<T extends string>(v: unknown, name: string, allowed: reado
   return v as T;
 }
 
-/** An options object (`undefined` reads as `{}`). */
-export function options<T extends object>(v: unknown, name: string): Partial<T> {
-  if (v === undefined) return {};
-  if (v === null || typeof v !== 'object' || Array.isArray(v)) {
-    throw new TypeError(`${name} must be an object, got ${kind(v)}`);
-  }
-  return v as Partial<T>;
-}
-
 /** A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). */
 export interface PointCloud {
   /** The coordinates, point after point (length `n · d`). */
@@ -92,7 +144,7 @@ export interface PointCloud {
 
 /** A point cloud with at least one point; returns its number of points. */
 export function cloud(v: unknown, name: string): number {
-  if (v === null || typeof v !== 'object' || !((v as PointCloud).coords instanceof Float64Array))
+  if (v === null || typeof v !== 'object' || !isTyped((v as PointCloud).coords, 'Float64Array'))
     throw new TypeError(`${name} must be a point cloud { coords: Float64Array, d: number }, got ${kind(v)}`);
   const { coords, d } = v as PointCloud;
   u32(d, `${name}.d`, 1);
@@ -105,10 +157,6 @@ export function cloud(v: unknown, name: string): number {
 export function sized(length: number, expected: number, name: string, what: string): void {
   if (length !== expected) throw new RangeError(`${name} must have ${what} (${expected}), got length ${length}`);
 }
-
-// ---------------------------------------------------------------------------
-// Checks of this package's own
-// ---------------------------------------------------------------------------
 
 /** A number that is not NaN. */
 export function notNaN(v: unknown, name: string): number {
@@ -206,8 +254,16 @@ export function int(v: unknown, name: string, min: number, max = 0x7fffffff): nu
 /**
  * A point cloud (`cloud`) whose coordinates are finite, with `d` among
  * `dims` when given and at least `min` points; returns its number of points.
+ * With `squaredDistances`, for the builders that compute distances from
+ * squared differences in double precision, the squared diagonal of the
+ * points' bounding box must not overflow (every squared distance is at most
+ * that diagonal), or the call is a `RangeError` that says to rescale.
  */
-export function points(v: unknown, name: string, opts: { min?: number; dims?: readonly number[] } = {}): number {
+export function points(
+  v: unknown,
+  name: string,
+  opts: { min?: number; dims?: readonly number[]; squaredDistances?: boolean } = {}
+): number {
   const n = cloud(v, name);
   const { coords, d } = v as PointCloud;
   if (opts.dims !== undefined && !opts.dims.includes(d)) {
@@ -217,7 +273,36 @@ export function points(v: unknown, name: string, opts: { min?: number; dims?: re
     throw new RangeError(`${name} must hold at least ${opts.min} points, got ${n}`);
   }
   allFinite(coords, `${name}.coords`);
+  if (opts.squaredDistances) squaredDiagonal(coords, d, name);
   return n;
+}
+
+/** Refuses a cloud whose bounding box's squared diagonal overflows double precision. */
+function squaredDiagonal(coords: Float64Array, d: number, name: string): void {
+  let sum = 0;
+  let widest = 0;
+  let axis = 0;
+  for (let c = 0; c < d; c++) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = c; i < coords.length; i += d) {
+      const x = coords[i]!;
+      if (x < lo) lo = x;
+      if (x > hi) hi = x;
+    }
+    const extent = hi - lo;
+    sum += extent * extent;
+    if (!(extent <= widest)) {
+      widest = extent;
+      axis = c;
+    }
+  }
+  if (sum === Infinity) {
+    throw new RangeError(
+      `${name}.coords: squared distances between these points overflow double precision ` +
+        `(the coordinates span ${widest} along axis ${axis}); rescale the points`
+    );
+  }
 }
 
 /** An integer option with a default. */

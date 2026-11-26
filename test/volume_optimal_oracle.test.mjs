@@ -33,6 +33,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as tda from '@topolab/tda';
+import { apiMessage } from './api_messages.mjs';
 import { GENERATOR_VERSION, allCases, calls, errorCases, outcome } from './fixtures/volume_optimal_rust/inputs.mjs';
 
 const oracle = JSON.parse(readFileSync(new URL('./fixtures/volume_optimal_rust/oracle.json', import.meta.url), 'utf8'));
@@ -55,7 +56,9 @@ for (const group of ['alpha', 'grid', 'edge']) {
         assert.equal(want.name, c.name);
         const got = calls(tda, c);
         assert.deepEqual(got[0], want.calls[0], `${c.name}: the input changed (a builder change, not a volume-optimal-cycle one)`);
-        assert.deepEqual(got, want.calls);
+        // A recorded refusal names the Rust routine; the API names itself.
+        const asApi = ([label, r]) => [label, r?.error ? { error: { ...r.error, message: apiMessage('volumeOptimalCycles', r.error.message) } } : r];
+        assert.deepEqual(got, want.calls.map(asApi));
       });
     }
   });
@@ -67,7 +70,8 @@ describe('refusals (V7)', () => {
     const [name, run] = cases[i];
     test(name, () => {
       assert.equal(oracle.errors[i].name, name);
-      assert.deepEqual(outcome(() => run(tda)).error, oracle.errors[i].error);
+      const want = oracle.errors[i].error;
+      assert.deepEqual(outcome(() => run(tda)).error, { ...want, message: apiMessage('volumeOptimalCycles', want.message) });
     });
   }
 });

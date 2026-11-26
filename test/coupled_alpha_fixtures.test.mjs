@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { apiMessage } from './api_messages.mjs';
 import { load, coupledAlphaComplex } from '@topolab/tda';
 
 await load();
@@ -66,7 +67,7 @@ test('the recorded calls give the recorded complexes, bit for bit, and the recor
     const call = () =>
       coupledAlphaComplex({ coords: Float64Array.from(c.points), d: 2 }, { colors: c.colors, maxSquaredRadius: c.cutoff, maxSimplexDim: c.maxdim });
     if (c.error) {
-      assert.throws(call, (e) => e.constructor.name === c.error.type && e.message === c.error.message, c.name);
+      assert.throws(call, (e) => e.constructor.name === c.error.type && e.message === apiMessage('coupledAlphaComplex', c.error.message), c.name);
       continue;
     }
     const out = call();
