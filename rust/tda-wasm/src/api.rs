@@ -408,6 +408,28 @@ pub fn persistence(
     complex_persistence(&mut c, coeff_field)
 }
 
+/// Representative cycles of a vineyard (`vineyardFlat`, `cubicalVineyardFlat`,
+/// `ripsVineyardFlat` when requested).
+#[derive(Debug, Clone, PartialEq)]
+pub struct VineyardReps {
+    /// Requested time per representative.
+    pub times: Vec<f64>,
+    /// Vine index per representative.
+    pub vines: Vec<u32>,
+    /// Homology dimension per representative.
+    pub dims: Vec<u8>,
+    /// Birth at `times[r]`.
+    pub births: Vec<f64>,
+    /// Death at `times[r]`, `+inf` for an essential class.
+    pub deaths: Vec<f64>,
+    /// CSR offsets into `cells` and `coefficients` (length count + 1).
+    pub offsets: Vec<u32>,
+    /// Cell indices of each cycle.
+    pub cells: Vec<u32>,
+    /// Coefficients in `(-p/2, p/2]`; all 1 over Z/2.
+    pub coefficients: Vec<i32>,
+}
+
 /// Vines (`vineyardFlat`): the arrays of `tda_core::vineyard::Vineyard` as
 /// the binding hands them over.
 #[derive(Debug, Clone, PartialEq)]
@@ -430,11 +452,25 @@ pub struct Vines {
     pub transpositions: f64,
     /// Transpositions that switched the pairing.
     pub switches: f64,
+    /// Representative cycles when requested.
+    pub representatives: Option<VineyardReps>,
+}
+
+fn check_rep_times(rep_times: &[f64], max_time: f64) -> Out<()> {
+    for (i, &t) in rep_times.iter().enumerate() {
+        if !t.is_finite() || !(0.0..=max_time).contains(&t) {
+            return Err(Failure::range(format!(
+                "representatives.times[{i}] must be between 0 and {max_time}, got {t}"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// `vineyardFlat`: the vines of the homotopy through `frame_count` frames of
 /// values on a caller's complex (`frames` is the frames end to end, one
 /// value per simplex each, the first at time 0), over Z/`coeff_field`.
+#[allow(clippy::too_many_arguments)]
 pub fn vineyard(
     vertices: &[i32],
     offsets: &[u32],
@@ -442,12 +478,19 @@ pub fn vineyard(
     frame_count: u32,
     min_persistence: f64,
     coeff_field: i32,
+    rep_times: &[f64],
+    with_reps: bool,
+    rep_dims: &[u32],
+    filter_dims: bool,
 ) -> Out<Vines> {
     field(coeff_field)?;
     let n = offsets.len().saturating_sub(1);
     let count = frame_count as usize;
     if count == 0 {
         return Err(Failure::range("at least one frame of values is required"));
+    }
+    if with_reps {
+        check_rep_times(rep_times, (count - 1) as f64)?;
     }
     if n.checked_mul(count) != Some(frames.len()) {
         return Err(Failure::range(format!(
@@ -460,12 +503,17 @@ pub fn vineyard(
     } else {
         frames.chunks_exact(n).collect()
     };
+    let reps = with_reps.then_some(tda_core::vineyard::RepresentativesRequest {
+        times: rep_times,
+        dims: filter_dims.then_some(rep_dims),
+    });
     let v = tda_core::vineyard::simplicial_vineyard(
         vertices,
         offsets,
         &split,
         min_persistence,
         coeff_field,
+        reps,
     )
     .map_err(status)?;
     Ok(vines_of(v))
@@ -486,6 +534,16 @@ fn vines_of(v: tda_core::vineyard::Vineyard) -> Vines {
             .collect(),
         transpositions: v.transpositions as f64,
         switches: v.switches as f64,
+        representatives: v.representatives.map(|r| VineyardReps {
+            times: r.times,
+            vines: r.vines,
+            dims: r.dims.iter().map(|&d| d as u8).collect(),
+            births: r.births,
+            deaths: r.deaths,
+            offsets: r.offsets,
+            cells: r.cells,
+            coefficients: r.coefficients,
+        }),
     }
 }
 
@@ -493,18 +551,26 @@ fn vines_of(v: tda_core::vineyard::Vineyard) -> Vines {
 /// of a grid of extents `dimensions` (the core's order, axis 0 fastest)
 /// through `frame_count` images (`frames` end to end, one value per pixel
 /// each), over Z/`coeff_field`. The cells of the result are bitmap positions.
+#[allow(clippy::too_many_arguments)]
 pub fn cubical_vineyard(
     dimensions: &[u32],
     frames: &[f64],
     frame_count: u32,
     min_persistence: f64,
     coeff_field: i32,
+    rep_times: &[f64],
+    with_reps: bool,
+    rep_dims: &[u32],
+    filter_dims: bool,
 ) -> Out<Vines> {
     field(coeff_field)?;
     let shape: Vec<usize> = dimensions.iter().map(|&d| d as usize).collect();
     let count = frame_count as usize;
     if count == 0 {
         return Err(Failure::range("at least one image is required"));
+    }
+    if with_reps {
+        check_rep_times(rep_times, (count - 1) as f64)?;
     }
     if frames.is_empty() || frames.len() % count != 0 {
         return Err(Failure::range(format!(
@@ -513,8 +579,13 @@ pub fn cubical_vineyard(
         )));
     }
     let split: Vec<&[f64]> = frames.chunks_exact(frames.len() / count).collect();
-    let v = tda_core::vineyard::cubical_vineyard(&shape, &split, min_persistence, coeff_field)
-        .map_err(status)?;
+    let reps = with_reps.then_some(tda_core::vineyard::RepresentativesRequest {
+        times: rep_times,
+        dims: filter_dims.then_some(rep_dims),
+    });
+    let v =
+        tda_core::vineyard::cubical_vineyard(&shape, &split, min_persistence, coeff_field, reps)
+            .map_err(status)?;
     Ok(vines_of(v))
 }
 
@@ -535,6 +606,7 @@ pub struct RipsVines {
 /// `ripsVineyardFlat`: the vines of the Rips filtrations of `frame_count`
 /// clouds of one size (`clouds` end to end, `dimension` coordinates per
 /// point), homology up to `max_dim`, over Z/`coeff_field`.
+#[allow(clippy::too_many_arguments)]
 pub fn rips_vineyard(
     clouds: &[f64],
     dimension: u32,
@@ -543,11 +615,18 @@ pub fn rips_vineyard(
     max_dim: u32,
     min_persistence: f64,
     coeff_field: i32,
+    rep_times: &[f64],
+    with_reps: bool,
+    rep_dims: &[u32],
+    filter_dims: bool,
 ) -> Out<RipsVines> {
     field(coeff_field)?;
     let count = frame_count as usize;
     if count == 0 {
         return Err(Failure::range("at least one point cloud is required"));
+    }
+    if with_reps {
+        check_rep_times(rep_times, (count - 1) as f64)?;
     }
     if clouds.len() % count != 0 {
         return Err(Failure::range(format!(
@@ -561,6 +640,10 @@ pub fn rips_vineyard(
     } else {
         clouds.chunks_exact(size).collect()
     };
+    let reps = with_reps.then_some(tda_core::vineyard::RepresentativesRequest {
+        times: rep_times,
+        dims: filter_dims.then_some(rep_dims),
+    });
     let r = tda_core::vineyard::rips_vineyard(
         &split,
         dimension as usize,
@@ -568,6 +651,7 @@ pub fn rips_vineyard(
         max_dim as usize,
         min_persistence,
         coeff_field,
+        reps,
     )
     .map_err(status)?;
     Ok(RipsVines {
@@ -1124,20 +1208,40 @@ mod tests {
     /// Empty flat inputs are refused, never split into chunks of size 0.
     #[test]
     fn vineyards_refuse_empty_frames() {
-        assert!(cubical_vineyard(&[2], &[], 1, 0.0, 2).is_err());
-        assert!(cubical_vineyard(&[2], &[], 3, 0.0, 2).is_err());
-        assert!(rips_vineyard(&[], 2, 1, f64::INFINITY, 1, 0.0, 2).is_err());
+        assert!(cubical_vineyard(&[2], &[], 1, 0.0, 2, &[], false, &[], false).is_err());
+        assert!(cubical_vineyard(&[2], &[], 3, 0.0, 2, &[], false, &[], false).is_err());
+        assert!(
+            rips_vineyard(&[], 2, 1, f64::INFINITY, 1, 0.0, 2, &[], false, &[], false).is_err()
+        );
         assert_eq!(
-            vineyard(&[], &[0], &[], 1, 0.0, 4),
+            vineyard(&[], &[0], &[], 1, 0.0, 4, &[], false, &[], false),
             Err(Failure::range("coefficient field must be a prime, got 4"))
         );
         assert_eq!(
-            cubical_vineyard(&[2], &[0.0, 1.0], 1, 0.0, 4),
+            cubical_vineyard(&[2], &[0.0, 1.0], 1, 0.0, 4, &[], false, &[], false),
             Err(Failure::range("coefficient field must be a prime, got 4"))
         );
         assert_eq!(
-            rips_vineyard(&[0.0, 0.0], 2, 1, f64::INFINITY, 1, 0.0, 4),
+            rips_vineyard(
+                &[0.0, 0.0],
+                2,
+                1,
+                f64::INFINITY,
+                1,
+                0.0,
+                4,
+                &[],
+                false,
+                &[],
+                false
+            ),
             Err(Failure::range("coefficient field must be a prime, got 4"))
+        );
+        assert_eq!(
+            vineyard(&[], &[0], &[], 1, 0.0, 2, &[0.5], true, &[], false),
+            Err(Failure::range(
+                "representatives.times[0] must be between 0 and 0, got 0.5"
+            ))
         );
     }
 

@@ -23,7 +23,7 @@ module.
 | **Cubical complex** | Stable | Rust core | `cubicalComplex`, `cubicalPersistence` of an image or volume `{ values, shape }` in NumPy's axis order, up to 16 axes. Cells with GUDHI's bitmap numbering, values and order, as typed arrays, without building a bitmap (a cell whose smallest top cells carry both -0 and +0 is at -0). Persistence of 2D and 3D grids (T-construction) by the Rust core (union-find with Alexander duality, H1 of volumes over Z/p), other dimensions by the reducer on the Rust core's cells. Same diagrams as GUDHI's bitmap |
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion ([reference](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by the Rust core's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
-| **Persistence vineyards** | Experimental | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class). Compared with the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
+| **Persistence vineyards** | Experimental | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class), and `representatives: { times, dims? }` extracts representative cycles at chosen times. Compared with the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
 | **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from minimal enclosing balls ([reference](https://topolab.ai/tda/docs/references/#welzl-1991)). `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram ([reference](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)) (bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex. Above dimension 3 it computes on the full complex. |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA ([reference](https://topolab.ai/tda/docs/references/#canova-et-al)). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius ([reference](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
@@ -80,7 +80,7 @@ npm install @topolab/tda
 The package is ES-module only and has no runtime dependencies. It needs
 Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
 reference types (see [Requirements](#requirements)). The WebAssembly module,
-`dist/tda.wasm`, about 1.7 MB (about 0.6 MB gzipped), is part of the package;
+`dist/tda.wasm`, about 1.8 MB (about 0.7 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda`, `@topolab/tda/ladder`,
@@ -1383,6 +1383,33 @@ console.log(Array.from(V.deaths.subarray(a, b)));         // [1.4142135623730951
 console.log(V.complex.filtrations.length, V.scale);       // 14, 'edgeLength'
 ```
 
+All three vineyard functions take `representatives: { times, dims? }`. For each
+requested time `t` in `[0, frames − 1]` and each kept vine persisting at `t`
+(`death > birth` at `t`, or essential) in `dims` (default: all dimensions), the
+result carries `representatives` as flat typed arrays ordered by requested time
+then by vine: `times`, `vines`, `dims`, `births`, `deaths`, `offsets`, `cells`
+(indices into the input complex for `vineyard`, bitmap positions for
+`cubicalVineyard`, indices into `V.complex` for `ripsVineyard`) and
+`coefficients` in `(−coeff/2, coeff/2]` (all 1 over Z/2).
+
+```js
+import { load, ripsVineyard } from '@topolab/tda';
+
+await load();
+
+const square = { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 };
+const wide = { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 };
+const V = ripsVineyard([square, wide], { representatives: { times: [0, 1], dims: [1] } });
+const R = V.representatives;
+
+console.log(Array.from(R.times), Array.from(R.vines), Array.from(R.dims)); // [0, 1], [4, 4], [1, 1]
+const edges = Array.from(R.cells.subarray(R.offsets[0], R.offsets[1]), (i) =>
+  Array.from(V.complex.vertices.subarray(V.complex.offsets[i], V.complex.offsets[i + 1]))
+);
+console.log(edges);                                                       // [[0, 1], [0, 3], [1, 2], [2, 3]]
+console.log(Array.from(R.coefficients.subarray(R.offsets[0], R.offsets[1]))); // [1, 1, 1, 1]
+```
+
 ### Representatives of Rips bars
 
 `ripsPersistence(points, { representatives })` returns the same pairs plus a
@@ -1779,6 +1806,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `vineyard` | function | The persistence vineyard of a filtered simplicial complex whose values change: `complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. |
 | `Vineyard` | interface | The vines of a homotopy, as typed arrays. |
 | `VineyardOptions` | interface | Options of `vineyard` and `cubicalVineyard`. |
+| `VineyardRepresentatives` | interface | Representative cycles of a vineyard at requested times, as typed arrays. |
+| `VineyardRepresentativesOptions` | interface | Which representative cycles a vineyard function returns. |
 | `VolumeOptimalCycle` | interface | One volume-optimal cycle as an object (what `materialize` builds from `VolumeOptimalCycles`). |
 | `volumeOptimalCycles` | function | Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree / Alexander-duality method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5). |
 | `VolumeOptimalCycles` | interface | Volume-optimal cycles as typed arrays (`materialize()` builds the objects). |
@@ -2304,6 +2333,7 @@ Options (`VineyardOptions`):
 
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
+- `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions. Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
 
 ##### `cubicalVineyard(images, opts?)`
 
@@ -2321,6 +2351,7 @@ Options (`VineyardOptions`):
 
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out.
+- `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions. Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
 
 ##### `ripsVineyard(clouds, opts?)`
 
@@ -2342,6 +2373,7 @@ Options (`RipsVineyardOptions`):
 - `maxEdgeLength?: number` — Non-negative edge-length threshold. Keep only simplices whose edges each have length at most `maxEdgeLength` in at least one cloud (the cloud may differ from edge to edge). Default `Infinity`: include every simplex up to dimension `maxDim + 1`, so every vine is exact.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `minPersistence?: number` — Minimum persistence threshold, a finite number `>= 0`. Omit vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. Default 0: omit only vines that never leave the diagonal.
+- `representatives?: VineyardRepresentativesOptions` — Also return one representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential) in the requested dimensions (up to `maxDim`). Every transposition at crossing time `<= t` is applied before the snapshot at `t` is taken.
 
 ##### `volumeOptimalCycles(complex, opts)`
 
@@ -2778,7 +2810,7 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 `dist/tda.wasm`, the module of every function except the commutative ladders,
-is about 1.7 MB (about 0.6 MB gzipped); the ladder engine,
+is about 1.8 MB (about 0.7 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 

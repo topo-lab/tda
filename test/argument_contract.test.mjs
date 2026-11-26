@@ -98,6 +98,12 @@ test('A1: the Rips option names given to Čech, and the nested options objects',
   assert.throws(() => tda.ripsPersistence(P2, { representatives: { kinds: 'cycles' } }), typeError('ripsPersistence: unknown option "representatives.kinds"'));
   assert.throws(() => tda.ripsPersistence(P2, { representatives: { Dims: [1] } }),
     typeError('ripsPersistence: unknown option "representatives.Dims" (did you mean "representatives.dims"?)'));
+  assert.throws(() => tda.vineyard(C, [[0, 0, 2]], { representatives: { Times: [0] } }),
+    typeError('vineyard: unknown option "representatives.Times" (did you mean "representatives.times"?)'));
+  assert.throws(() => tda.cubicalVineyard([img, img], { representatives: { bogus: 1 } }),
+    typeError('cubicalVineyard: unknown option "representatives.bogus"'));
+  assert.throws(() => tda.ripsVineyard([P2, P2], { representatives: { Dims: [1], times: [0] } }),
+    typeError('ripsVineyard: unknown option "representatives.Dims" (did you mean "representatives.dims"?)'));
   const bounds = { birthMin: 0, birthMax: 1, persMin: 0, persMax: 1 };
   assert.equal(tda.persistenceImage([0, 1], { resolution: 2, bounds }).values.length, 4);
   assert.throws(() => tda.persistenceImage([0, 1], { resolution: 2, bounds: { ...bounds, birthmax: 2 } }),
@@ -117,6 +123,7 @@ test('A2: every entry of an array of numbers must be a number', () => {
     assert.throws(() => tda.bettiCurve({ pairs: [[0, x]] }, [0]), typeError(`diagram.pairs[0][1] must be a number, got ${what}`));
     assert.throws(() => tda.alphaComplex(P3, { weights: [0, x, 0, 0, 0] }), typeError(`weights[1] must be a number, got ${what}`));
     assert.throws(() => tda.vineyard(C, [[0, x, 2]]), typeError(`frames[0][1] must be a number, got ${what}`));
+    assert.throws(() => tda.vineyard(C, [[0, 0, 2]], { representatives: { times: [x] } }), typeError(`representatives.times[0] must be a number, got ${what}`));
     assert.throws(() => ladder.ripsThinningLadder(P2, { keep: [true, true, true, true], edgeLengths: [x] }), typeError(`edgeLengths[0] must be a number, got ${what}`));
     // The integer arrays of a complex: a non-number is a TypeError, a number out of range a RangeError.
     assert.throws(() => tda.persistence({ vertices: [0, x, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] }), typeError(`complex.vertices[1] must be a number, got ${what}`));
@@ -148,6 +155,10 @@ test('A3: typed arrays from another realm are accepted, with the same results', 
   assert.deepEqual(tda.persistenceLandscape(foreign('new Float64Array([0, 1])'), { grid: foreign('new Float64Array([0.5])') }), tda.persistenceLandscape([0, 1], { grid: [0.5] }));
   assert.deepEqual(tda.bettiNumbers({ pairs: [foreign('new Float64Array([0, 1])')] }, 0.5), tda.bettiNumbers({ pairs: [Float64Array.of(0, 1)] }, 0.5));
   assert.deepEqual(tda.diagramBottleneck(foreign('new Float64Array([0, 1])'), [0, 2]), tda.diagramBottleneck([0, 1], [0, 2]));
+  assert.deepEqual(
+    tda.vineyard(C, [[0, 0, 2]], { representatives: { times: foreign('new Float64Array([0, 1])') } }),
+    tda.vineyard(C, [[0, 0, 2]], { representatives: { times: [0, 1] } })
+  );
   const records = foreign('new Float64Array([0, 0, 0, 0, 0])');
   assert.deepEqual(tda.zigzagPersistence({ records }), tda.zigzagPersistence([tda.insertOp(0, [], 0)]));
   // A typed array of the right kind passes through as it is, uncopied.

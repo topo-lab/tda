@@ -8,6 +8,8 @@
 //! coefficients in `1..p` and every addition carries the scalar that cancels
 //! the target entry.
 
+use std::collections::BinaryHeap;
+
 use crate::field::{Field, Zp, Z2};
 use crate::grow;
 use crate::persistence::{validate_coefficient_field, FilteredCells};
@@ -402,9 +404,25 @@ struct Slot {
     sig: u64,
 }
 
+/// Checks that appending `add` representative cells to `cur_len` stays
+/// strictly below `NONE` (`2^32 - 1`), so `u32` CSR offsets can never wrap or
+/// truncate.
+#[inline]
+pub(super) fn check_rep_cells(cur_len: usize, add: usize) -> Result<(), Error> {
+    if add >= (NONE as usize).saturating_sub(cur_len) {
+        return Err(Error::TooLarge(
+            "vineyard: representatives have 2^32 - 1 cells or more".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// Common interface used by the homotopy driver so that `vineyard` runs
 /// directly on a monomorphised `Core<Z2>` or `Core<Zp>` without enum
 /// dispatch per transposition, while `vineyard_with` drives `Decomposition`.
+/// Packed `(offsets, cells, coefficients)` returned by [`Decomposition::extract_cycles`].
+pub type ExtractedCycles = (Vec<u32>, Vec<u32>, Vec<i32>);
+
 pub(super) trait Decomp {
     fn num_cells(&self) -> u32;
     fn dimension(&self, cell: u32) -> u32;
@@ -415,6 +433,11 @@ pub(super) trait Decomp {
     fn role(&self, cell: u32) -> Role;
     fn boundary(&self, cell: u32) -> &[u32];
     fn transpose_valid(&mut self, i: u32) -> Transposition;
+    /// Extracts representative cycles for the requested classes at the current
+    /// decomposition state: `(birth_cell, death_cell)` (`NONE` if essential).
+    /// Returns `(offsets, cells, coefficients)` with coefficients in
+    /// `(-p/2, p/2]` (all 1 over Z/2), aligned with `requests`.
+    fn extract_cycles(&self, requests: &[(u32, u32)]) -> Result<ExtractedCycles, Error>;
 }
 
 /// The field-specialised RU-decomposition behind [`Decomposition`].
@@ -1260,6 +1283,263 @@ impl<F: VineyardField> Core<F> {
         self.sign(low_a);
         Transposition::Switched
     }
+
+    /// Extracts one representative cycle per `(birth_cell, death_cell)` in
+    /// `requests` (`death_cell == NONE` for an essential class), with
+    /// coefficients in `(-p/2, p/2]` (all 1 over Z/2).
+    ///
+    /// * Finite class `(i, j)`: column `j` of `R` (`R = D V`).
+    /// * Essential class `(i, NONE)`: column `i` of `V = U^-1`, solved on
+    ///   demand via `U v = e_i` using a sparse column-transpose of `U` built
+    ///   once for the dimensions `>= 1` that have essential classes here.
+    #[cold]
+    #[inline(never)]
+    fn extract_cycles(&self, requests: &[(u32, u32)]) -> Result<ExtractedCycles, Error> {
+        let n = self.num_cells() as usize;
+        // Identify which dimensions >= 1 have at least one essential class.
+        let mut max_ess_dim = 0usize;
+        let mut has_ess_ge1 = false;
+        for &(birth, death) in requests {
+            if death == NONE {
+                let d = self.dimension(birth) as usize;
+                if d >= 1 {
+                    has_ess_ge1 = true;
+                    max_ess_dim = max_ess_dim.max(d);
+                }
+            }
+        }
+        let mut need_dim = if has_ess_ge1 {
+            memory_phase::capacity_repeat!(false, max_ess_dim + 1, (max_ess_dim) as u64 + 1u64)
+        } else {
+            Vec::new()
+        };
+        if has_ess_ge1 {
+            for &(birth, death) in requests {
+                if death == NONE {
+                    let d = self.dimension(birth) as usize;
+                    if d >= 1 {
+                        need_dim[d] = true;
+                    }
+                }
+            }
+        }
+
+        // Build column-transpose of U (off-diagonal entries only) for the
+        // needed dimensions >= 1, plus -U[x, x]^-1 for each destroyer over Z/p.
+        let mut col_offsets: Vec<usize> = Vec::new();
+        let mut col_rows = Vec::new();
+        let mut col_coefs: Vec<F::E> = Vec::new();
+        let mut neg_diag_inv: Vec<F::E> = Vec::new();
+        if has_ess_ge1 {
+            col_offsets = memory_phase::capacity_repeat!(0usize, n + 1, (n) as u64 + 1u64);
+            for x in 0..n as u32 {
+                if self.low[x as usize] == NONE {
+                    continue;
+                }
+                let d = self.dimension(x) as usize;
+                if d >= need_dim.len() || !need_dim[d] {
+                    continue;
+                }
+                for &y in self.u.get(x) {
+                    if y != x {
+                        col_offsets[y as usize + 1] =
+                            col_offsets[y as usize + 1].checked_add(1).ok_or_else(|| {
+                                Error::TooLarge(
+                                    "vineyard: U transpose exceeds address space".into(),
+                                )
+                            })?;
+                    }
+                }
+            }
+            for y in 0..n {
+                col_offsets[y + 1] =
+                    col_offsets[y + 1]
+                        .checked_add(col_offsets[y])
+                        .ok_or_else(|| {
+                            Error::TooLarge("vineyard: U transpose exceeds address space".into())
+                        })?;
+            }
+            let nnz = col_offsets[n];
+            col_rows = memory_phase::capacity_repeat!(0u32, nnz, (nnz) as u64);
+            let mut write = memory_phase::capacity_collect!(col_offsets[..n].iter().copied());
+            if F::IS_Z2 {
+                for x in 0..n as u32 {
+                    if self.low[x as usize] == NONE {
+                        continue;
+                    }
+                    let d = self.dimension(x) as usize;
+                    if d >= need_dim.len() || !need_dim[d] {
+                        continue;
+                    }
+                    for &y in self.u.get(x) {
+                        if y != x {
+                            let at = write[y as usize];
+                            col_rows[at] = x;
+                            write[y as usize] += 1;
+                        }
+                    }
+                }
+            } else {
+                col_coefs = memory_phase::capacity_repeat!(self.field.zero(), nnz, (nnz) as u64);
+                neg_diag_inv = memory_phase::capacity_repeat!(self.field.zero(), n, (n) as u64);
+                for x in 0..n as u32 {
+                    if self.low[x as usize] == NONE {
+                        continue;
+                    }
+                    let d = self.dimension(x) as usize;
+                    if d >= need_dim.len() || !need_dim[d] {
+                        continue;
+                    }
+                    for (&y, &u_xy) in self.u.get(x).iter().zip(self.u.coefs(x)) {
+                        if y == x {
+                            neg_diag_inv[x as usize] = self.field.neg(self.field.inv(u_xy));
+                        } else {
+                            let at = write[y as usize];
+                            col_rows[at] = x;
+                            col_coefs[at] = u_xy;
+                            write[y as usize] += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Reusable sparse back-substitution scratch (allocated only if needed).
+        let mut queued = if has_ess_ge1 {
+            memory_phase::capacity_repeat!(false, n, (n) as u64)
+        } else {
+            Vec::new()
+        };
+        let mut parity = if has_ess_ge1 && F::IS_Z2 {
+            memory_phase::capacity_repeat!(0u8, n, (n) as u64)
+        } else {
+            Vec::new()
+        };
+        let mut acc: Vec<F::E> = if has_ess_ge1 && !F::IS_Z2 {
+            memory_phase::capacity_repeat!(self.field.zero(), n, (n) as u64)
+        } else {
+            Vec::new()
+        };
+        let mut touched: Vec<u32> = Vec::new();
+        let mut heap: BinaryHeap<(u32, u32)> = BinaryHeap::new();
+
+        let mut offsets =
+            memory_phase::capacity_vec!(requests.len() + 1, (requests.len()) as u64 + 1u64);
+        let mut cells = Vec::new();
+        let mut coefs = Vec::new();
+        offsets.push(0u32);
+
+        for &(birth, death) in requests {
+            if death != NONE {
+                // Finite class: column `death` of R.
+                let col = self.r.get(death);
+                check_rep_cells(cells.len(), col.len())?;
+                grow::extend(&mut cells, col);
+                if F::IS_Z2 {
+                    let new_len = coefs.len() + col.len();
+                    grow::resize(&mut coefs, new_len, 1);
+                } else {
+                    for &c in self.r.coefs(death) {
+                        grow::push(&mut coefs, self.field.signed(c));
+                    }
+                }
+            } else if self.dimension(birth) == 0 {
+                // Essential H0 class: every vertex row of U is the unit row.
+                check_rep_cells(cells.len(), 1)?;
+                grow::push(&mut cells, birth);
+                grow::push(&mut coefs, 1);
+            } else {
+                // Essential class in dim >= 1: solve U v = e_birth.
+                let start = cells.len();
+                check_rep_cells(cells.len(), 1)?;
+                grow::push(&mut cells, birth);
+                grow::push(&mut coefs, 1);
+                touched.clear();
+                let (s, e) = (col_offsets[birth as usize], col_offsets[birth as usize + 1]);
+                if F::IS_Z2 {
+                    for &x in &col_rows[s..e] {
+                        parity[x as usize] ^= 1;
+                        if !queued[x as usize] {
+                            queued[x as usize] = true;
+                            grow::push(&mut touched, x);
+                            grow::heap_push(&mut heap, (self.pos[x as usize], x));
+                        }
+                    }
+                    while let Some((_, y)) = heap.pop() {
+                        if parity[y as usize] == 0 {
+                            continue;
+                        }
+                        check_rep_cells(cells.len(), 1)?;
+                        grow::push(&mut cells, y);
+                        grow::push(&mut coefs, 1);
+                        let (ys, ye) = (col_offsets[y as usize], col_offsets[y as usize + 1]);
+                        for &x in &col_rows[ys..ye] {
+                            parity[x as usize] ^= 1;
+                            if !queued[x as usize] {
+                                queued[x as usize] = true;
+                                grow::push(&mut touched, x);
+                                grow::heap_push(&mut heap, (self.pos[x as usize], x));
+                            }
+                        }
+                    }
+                    for &x in &touched {
+                        parity[x as usize] = 0;
+                        queued[x as usize] = false;
+                    }
+                } else {
+                    for (&x, &u_xb) in col_rows[s..e].iter().zip(&col_coefs[s..e]) {
+                        acc[x as usize] = self.field.add(acc[x as usize], u_xb);
+                        if !queued[x as usize] {
+                            queued[x as usize] = true;
+                            grow::push(&mut touched, x);
+                            grow::heap_push(&mut heap, (self.pos[x as usize], x));
+                        }
+                    }
+                    while let Some((_, y)) = heap.pop() {
+                        let sum = acc[y as usize];
+                        if self.field.is_zero(sum) {
+                            continue;
+                        }
+                        let vy = self.field.mul(neg_diag_inv[y as usize], sum);
+                        check_rep_cells(cells.len(), 1)?;
+                        grow::push(&mut cells, y);
+                        grow::push(&mut coefs, self.field.signed(vy));
+                        let (ys, ye) = (col_offsets[y as usize], col_offsets[y as usize + 1]);
+                        for (&x, &u_xy) in col_rows[ys..ye].iter().zip(&col_coefs[ys..ye]) {
+                            acc[x as usize] =
+                                self.field.add(acc[x as usize], self.field.mul(u_xy, vy));
+                            if !queued[x as usize] {
+                                queued[x as usize] = true;
+                                grow::push(&mut touched, x);
+                                grow::heap_push(&mut heap, (self.pos[x as usize], x));
+                            }
+                        }
+                    }
+                    for &x in &touched {
+                        acc[x as usize] = self.field.zero();
+                        queued[x as usize] = false;
+                    }
+                }
+                // Canonical order: sort the cycle's (cell, coef) by cell name.
+                let end = cells.len();
+                if end - start > 1 {
+                    let mut pairs: Vec<(u32, i32)> = memory_phase::capacity_collect!(cells
+                        [start..end]
+                        .iter()
+                        .copied()
+                        .zip(coefs[start..end].iter().copied()));
+                    pairs.sort_unstable_by_key(|&(c, _)| c);
+                    for (k, (c, v)) in pairs.into_iter().enumerate() {
+                        cells[start + k] = c;
+                        coefs[start + k] = v;
+                    }
+                }
+            }
+            check_rep_cells(cells.len(), 0)?;
+            offsets.push(cells.len() as u32);
+        }
+        Ok((offsets, cells, coefs))
+    }
 }
 
 impl<F: VineyardField> Decomp for Core<F> {
@@ -1295,6 +1575,9 @@ impl<F: VineyardField> Decomp for Core<F> {
     #[inline(always)]
     fn transpose_valid(&mut self, i: u32) -> Transposition {
         self.transpose_valid(i)
+    }
+    fn extract_cycles(&self, requests: &[(u32, u32)]) -> Result<ExtractedCycles, Error> {
+        self.extract_cycles(requests)
     }
 }
 
@@ -1500,6 +1783,18 @@ impl Decomposition {
             Inner::Zp(c) => c.transpose_valid(i),
         }
     }
+    /// Extracts one representative cycle per `(birth_cell, death_cell)` in
+    /// `requests` (`death_cell == u32::MAX` for an essential class), with
+    /// coefficients in `(-p/2, p/2]` (all 1 over Z/2).
+    ///
+    /// Refused (`Error::TooLarge`) if the extracted cycles would total `2^32 - 1`
+    /// cells or more (or if the sparse transpose of `U` exceeds the address space).
+    pub fn extract_cycles(&self, requests: &[(u32, u32)]) -> Result<ExtractedCycles, Error> {
+        match &self.0 {
+            Inner::Z2(c) => c.extract_cycles(requests),
+            Inner::Zp(c) => c.extract_cycles(requests),
+        }
+    }
 }
 
 impl Decomp for Decomposition {
@@ -1535,6 +1830,9 @@ impl Decomp for Decomposition {
     #[inline(always)]
     fn transpose_valid(&mut self, i: u32) -> Transposition {
         self.transpose_valid(i)
+    }
+    fn extract_cycles(&self, requests: &[(u32, u32)]) -> Result<ExtractedCycles, Error> {
+        self.extract_cycles(requests)
     }
 }
 
@@ -1693,5 +1991,30 @@ mod tests {
                 assert_eq!(&ov[..len], &want_v[..]);
             }
         }
+    }
+
+    #[test]
+    fn rep_cell_limit_refuses_overflow() {
+        let limit = NONE as usize;
+        assert!(check_rep_cells(0, 0).is_ok());
+        assert!(check_rep_cells(limit - 2, 1).is_ok());
+        assert!(matches!(
+            check_rep_cells(limit - 1, 1),
+            Err(Error::TooLarge(_))
+        ));
+        assert!(matches!(
+            check_rep_cells(limit - 2, 2),
+            Err(Error::TooLarge(_))
+        ));
+        assert!(matches!(
+            check_rep_cells(10, limit - 10),
+            Err(Error::TooLarge(_))
+        ));
+        assert!(check_rep_cells(10, limit - 11).is_ok());
+        assert!(matches!(
+            check_rep_cells(limit - 1, usize::MAX),
+            Err(Error::TooLarge(_))
+        ));
+        assert!(matches!(check_rep_cells(limit, 0), Err(Error::TooLarge(_))));
     }
 }

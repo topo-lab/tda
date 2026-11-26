@@ -67,7 +67,8 @@ use tda_core::persistence::{
     FilteredCells, FlatComplex,
 };
 use tda_core::vineyard::{
-    simplicial_vineyard, vineyard, vineyard_with, Decomposition, Role, Transposition, Vineyard,
+    simplicial_vineyard, vineyard, vineyard_with, Decomposition, RepresentativesRequest, Role,
+    Transposition, Vineyard, VineyardRepresentatives,
 };
 use tda_core::Error;
 
@@ -883,21 +884,28 @@ fn homotopy_orders() {
         }
         let mut seen = 0u64;
         let mut last_time = 0.0;
-        let out = vineyard_with(&cells.view(), &slices(&later), 0.0, 2, |dec, i, time, _| {
-            seen += 1;
-            assert!(time >= last_time, "case {case}: time went back");
-            assert!(time <= later.len() as f64);
-            last_time = time;
-            assert!(i + 1 < dec.num_cells());
-            if seen % 7 == 0 {
-                check_invariants(dec, &format!("case {case}, transposition {seen}"));
-                assert_eq!(
-                    pairing(dec),
-                    oracle_pairing(dec),
-                    "case {case}, transposition {seen}"
-                );
-            }
-        })
+        let out = vineyard_with(
+            &cells.view(),
+            &slices(&later),
+            0.0,
+            2,
+            None,
+            |dec, i, time, _| {
+                seen += 1;
+                assert!(time >= last_time, "case {case}: time went back");
+                assert!(time <= later.len() as f64);
+                last_time = time;
+                assert!(i + 1 < dec.num_cells());
+                if seen % 7 == 0 {
+                    check_invariants(dec, &format!("case {case}, transposition {seen}"));
+                    assert_eq!(
+                        pairing(dec),
+                        oracle_pairing(dec),
+                        "case {case}, transposition {seen}"
+                    );
+                }
+            },
+        )
         .unwrap();
         assert_eq!(seen, inversions, "case {case}: transpositions");
         assert_eq!(out.transpositions, inversions, "case {case}");
@@ -911,6 +919,7 @@ fn homotopy_orders() {
                 &slices(&later[..j]),
                 0.0,
                 2,
+                None,
                 |dec, _, _, _| {
                     last = dec.order();
                     partner = Some((pairing(dec), oracle_pairing(dec)));
@@ -1021,7 +1030,7 @@ fn vines_match_diagrams() {
         let count = rng.range(2, 4);
         let frames = random_frames(&mut rng, &faces, count, ties);
         let (v, o) = flat(&faces);
-        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2).unwrap();
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2, None).unwrap();
         // Every class is a vine.
         let creators = out.len();
         assert_eq!(out.offsets.len(), creators + 1);
@@ -1061,7 +1070,7 @@ fn vines_are_continuous() {
         let count = rng.range(2, 5);
         let frames = random_frames(&mut rng, &faces, count, case % 2 == 0);
         let (v, o) = flat(&faces);
-        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2).unwrap();
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2, None).unwrap();
         let value = |cell: u32, time: f64| -> f64 {
             if cell == NONE {
                 return f64::INFINITY;
@@ -1135,7 +1144,7 @@ fn vine_order_and_filter() {
         let faces = random_simplices(&mut rng, 8);
         let frames = random_frames(&mut rng, &faces, 3, true);
         let (v, o) = flat(&faces);
-        let all = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2).unwrap();
+        let all = simplicial_vineyard(&v, &o, &slices(&frames), -1.0, 2, None).unwrap();
         // The order: that of the reducer's diagram at time 0.
         let cells = ordered(&faces, &frames[0]);
         let (_, order, _) = in_order(&faces, &frames);
@@ -1161,7 +1170,7 @@ fn vine_order_and_filter() {
         }
         // The filter: a vine is kept when some knot is longer than the bound.
         for bound in [0.0, 0.5, 1.0, 2.5] {
-            let some = simplicial_vineyard(&v, &o, &slices(&frames), bound, 2).unwrap();
+            let some = simplicial_vineyard(&v, &o, &slices(&frames), bound, 2, None).unwrap();
             let mut kept = 0;
             for vine in 0..all.len() {
                 let (a, b) = (all.offsets[vine] as usize, all.offsets[vine + 1] as usize);
@@ -1191,7 +1200,7 @@ fn simplicial_entry() {
     // component that dies changes its vertex; one vine each.
     let (v, o) = (vec![7, -3, -3, 7], vec![0, 1, 2, 4]);
     let frames: [&[f64]; 2] = [&[0.0, 1.0, 2.0], &[1.0, 0.0, 2.0]];
-    let out = simplicial_vineyard(&v, &o, &frames, 0.0, 2).unwrap();
+    let out = simplicial_vineyard(&v, &o, &frames, 0.0, 2, None).unwrap();
     assert_eq!(out.transpositions, 1);
     assert_eq!(out.switches, 1);
     assert_eq!(out.dims, [0, 0]);
@@ -1209,7 +1218,7 @@ fn simplicial_entry() {
     assert_eq!(out.birth_cells[3..], [0, 1, 1]);
     assert_eq!(out.death_cells[3..], [NONE; 3]);
     // One frame: the diagram at time 0, one knot per vine.
-    let one = simplicial_vineyard(&v, &o, &frames[..1], 0.0, 2).unwrap();
+    let one = simplicial_vineyard(&v, &o, &frames[..1], 0.0, 2, None).unwrap();
     assert_eq!(one.offsets, [0, 1, 2]);
     assert_eq!((one.transpositions, one.switches), (0, 0));
     assert_eq!(one.births, [1.0, 0.0]);
@@ -1218,7 +1227,7 @@ fn simplicial_entry() {
 #[test]
 fn simplicial_errors() {
     let (v, o) = (vec![0, 1, 0, 1], vec![0, 1, 2, 4]);
-    let run = |frames: &[&[f64]]| match simplicial_vineyard(&v, &o, frames, 0.0, 2) {
+    let run = |frames: &[&[f64]]| match simplicial_vineyard(&v, &o, frames, 0.0, 2, None) {
         Err(Error::InvalidInput(m)) => m,
         other => panic!("accepted: {other:?}"),
     };
@@ -1244,7 +1253,7 @@ fn simplicial_errors() {
         "frame 0 is not monotone: simplex 2 [0, 1] has the value 1, below the value 3 of its face [0] (simplex 0); a face must enter no later than its cofaces"
     );
     // What Complex::from_flat refuses, with its text.
-    let open = simplicial_vineyard(&[0, 0, 1], &[0, 1, 3], &[&[0.0, 1.0]], 0.0, 2);
+    let open = simplicial_vineyard(&[0, 0, 1], &[0, 1, 3], &[&[0.0, 1.0]], 0.0, 2, None);
     match open {
         Err(Error::InvalidInput(m)) => assert!(m.starts_with("the complex is not closed"), "{m}"),
         other => panic!("accepted: {other:?}"),
@@ -1257,7 +1266,7 @@ fn core_errors() {
     let run = |values: &[f64], frames: &[&[f64]]| {
         let view =
             FlatComplex::cellular(&cells.dims, values, &cells.offsets, &cells.facets).unwrap();
-        match vineyard(&view, frames, 0.0, 2) {
+        match vineyard(&view, frames, 0.0, 2, None) {
             Err(Error::InvalidInput(m)) => m,
             other => panic!("accepted: {other:?}"),
         }
@@ -1282,10 +1291,10 @@ fn core_errors() {
 
 #[test]
 fn small_inputs() {
-    let empty = simplicial_vineyard(&[], &[0], &[&[], &[]], 0.0, 2).unwrap();
+    let empty = simplicial_vineyard(&[], &[0], &[&[], &[]], 0.0, 2, None).unwrap();
     assert_eq!(empty.len(), 0);
     assert_eq!(empty.offsets, [0]);
-    let one = simplicial_vineyard(&[5], &[0, 1], &[&[1.0], &[-2.0], &[4.0]], 0.0, 2).unwrap();
+    let one = simplicial_vineyard(&[5], &[0, 1], &[&[1.0], &[-2.0], &[4.0]], 0.0, 2, None).unwrap();
     assert_eq!(one.dims, [0]);
     assert_eq!(one.times, [0.0, 1.0, 2.0]);
     assert_eq!(one.births, [1.0, -2.0, 4.0]);
@@ -1295,7 +1304,7 @@ fn small_inputs() {
     let (v, o) = (vec![0, 1, 0, 1], vec![0, 1, 2, 4]);
     let big = f64::MAX;
     let frames: [&[f64]; 2] = [&[-big, big, big], &[big, -big, big]];
-    let out = simplicial_vineyard(&v, &o, &frames, 0.0, 2).unwrap();
+    let out = simplicial_vineyard(&v, &o, &frames, 0.0, 2, None).unwrap();
     assert_eq!((out.transpositions, out.switches), (1, 1));
     assert_eq!(out.times, [0.0, 0.5, 1.0, 0.0, 0.5, 1.0]);
     assert_eq!(out.births, [big, 0.0, big, -big, 0.0, -big]);
@@ -1366,7 +1375,7 @@ fn cubical_entry() {
                     .collect()
             })
             .collect();
-        let out = cubical_vineyard(&shape, &slices(&frames), -1.0, 2).unwrap();
+        let out = cubical_vineyard(&shape, &slices(&frames), -1.0, 2, None).unwrap();
         // The complex of frame 0, and every frame's cell values in its order.
         let grid0 = cubical_cells(&shape, &frames[0]).unwrap();
         let cells = Cells::of(&CubicalView::new(&shape, &grid0).unwrap());
@@ -1507,7 +1516,7 @@ fn rips_entry() {
                     .collect(),
             );
         }
-        let out = rips_vineyard(&slices(&clouds), dim, threshold, max_dim, -1.0, 2).unwrap();
+        let out = rips_vineyard(&slices(&clouds), dim, threshold, max_dim, -1.0, 2, None).unwrap();
         let faces = faces_of(&out.vertices, &out.offsets);
         // The complex: every simplex of up to max_dim + 1 dimensions whose
         // edges are each within the threshold in some cloud (the cliques of
@@ -1624,21 +1633,25 @@ fn cubical_and_rips_errors() {
         Err(Error::InvalidInput(m)) => assert!(m.contains(needle), "{m}"),
         other => panic!("expected a refusal with {needle:?}, got {other:?}"),
     };
-    refused(cubical_vineyard(&[2], &[], 0.0, 2), "at least one frame");
     refused(
-        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0]], 0.0, 2),
+        cubical_vineyard(&[2], &[], 0.0, 2, None),
+        "at least one frame",
+    );
+    refused(
+        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0]], 0.0, 2, None),
         "frame 1 has 1 values",
     );
     refused(
-        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0, f64::INFINITY]], 0.0, 2),
+        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0, f64::INFINITY]], 0.0, 2, None),
         "frame 1: the value of pixel 1",
     );
     refused(
-        cubical_vineyard(&[3], &[&[0.0, 1.0]], 0.0, 2),
+        cubical_vineyard(&[3], &[&[0.0, 1.0]], 0.0, 2, None),
         "2 values for a grid of 3",
     );
-    let rips =
-        |c: &[&[f64]], dim: usize, t: f64| rips_vineyard(c, dim, t, 1, 0.0, 2).map(|r| r.vines);
+    let rips = |c: &[&[f64]], dim: usize, t: f64| {
+        rips_vineyard(c, dim, t, 1, 0.0, 2, None).map(|r| r.vines)
+    };
     refused(rips(&[], 2, 1.0), "at least one point cloud");
     refused(rips(&[&[0.0, 0.0]], 0, 1.0), "dimension must be positive");
     refused(rips(&[&[0.0, 0.0]], 2, -1.0), "threshold");
@@ -1653,7 +1666,7 @@ fn cubical_and_rips_errors() {
         "cloud 1: coordinate 1",
     );
     refused(
-        rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, usize::MAX, 0.0, 2).map(|r| r.vines),
+        rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, usize::MAX, 0.0, 2, None).map(|r| r.vines),
         "max_dim",
     );
     // Too large: refused before anything is built.
@@ -1661,13 +1674,13 @@ fn cubical_and_rips_errors() {
         Err(Error::TooLarge(_)) => {}
         other => panic!("expected TooLarge, got {other:?}"),
     };
-    too_large(cubical_vineyard(&[1 << 30], &[&[0.0, 1.0]], 0.0, 2));
-    too_large(cubical_vineyard(&[usize::MAX], &[&[0.0]], 0.0, 2));
+    too_large(cubical_vineyard(&[1 << 30], &[&[0.0, 1.0]], 0.0, 2, None));
+    too_large(cubical_vineyard(&[usize::MAX], &[&[0.0]], 0.0, 2, None));
     // 65537 points: n (n - 1) passes 2^32.
     let line: Vec<f64> = (0..65537).map(f64::from).collect();
     too_large(rips(&[&line], 1, f64::INFINITY));
     // One point, one frame: one essential H0 vine with one knot.
-    let one = rips_vineyard(&[&[0.5, 0.5]], 2, f64::INFINITY, 1, 0.0, 2).unwrap();
+    let one = rips_vineyard(&[&[0.5, 0.5]], 2, f64::INFINITY, 1, 0.0, 2, None).unwrap();
     assert_eq!(one.vines.dims, vec![0]);
     assert_eq!(one.vines.offsets, vec![0, 1]);
     assert_eq!(one.values, vec![0.0]);
@@ -1692,7 +1705,7 @@ fn rips_entry_grid() {
                     .collect(),
             );
         }
-        let out = rips_vineyard(&slices(&clouds), dim, threshold, 1, -1.0, 2).unwrap();
+        let out = rips_vineyard(&slices(&clouds), dim, threshold, 1, -1.0, 2, None).unwrap();
         let faces = faces_of(&out.vertices, &out.offsets);
         // The edges: every pair within the threshold in some cloud.
         let mut want_edges: Vec<Vec<i32>> = Vec::new();
@@ -1902,8 +1915,16 @@ fn zp_moving_rips_transpositions() {
                         .collect(),
                 );
             }
-            let out =
-                rips_vineyard(&slices(&clouds), dim, f64::INFINITY, max_dim, -1.0, coeff).unwrap();
+            let out = rips_vineyard(
+                &slices(&clouds),
+                dim,
+                f64::INFINITY,
+                max_dim,
+                -1.0,
+                coeff,
+                None,
+            )
+            .unwrap();
             let faces = faces_of(&out.vertices, &out.offsets);
             // Build per-frame Rips values on the shared complex and verify every transposition.
             let rips_vals = |c: &[f64]| -> Vec<f64> {
@@ -1931,6 +1952,7 @@ fn zp_moving_rips_transpositions() {
                 &slices(&later),
                 0.0,
                 coeff,
+                None,
                 |dec, _, _, _| {
                     step_idx += 1;
                     let ctx = format!("Z/{coeff} rips case {case}, swap {step_idx}");
@@ -2087,10 +2109,10 @@ fn zp_rp2_torsion_homotopy() {
         interleaved_frame(&mut rng, &faces),
         interleaved_frame(&mut rng, &faces),
     ];
-    let v2 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2).unwrap();
-    let v3 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 3).unwrap();
-    let v5 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 5).unwrap();
-    let v_big = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2_147_483_647).unwrap();
+    let v2 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2, None).unwrap();
+    let v3 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 3, None).unwrap();
+    let v5 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 5, None).unwrap();
+    let v_big = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2_147_483_647, None).unwrap();
 
     // Essential classes of RP^2: Z/2 has H0, H1, H2; odd primes have H0 only.
     let essential_dims = |vy: &Vineyard| -> Vec<u32> {
@@ -2121,6 +2143,7 @@ fn zp_rp2_torsion_homotopy() {
             &slices(&later),
             0.0,
             coeff,
+            None,
             |dec, i, _, outcome| {
                 swaps += 1;
                 let (c0, c1) = (dec.cell_at(i), dec.cell_at(i + 1));
@@ -2235,10 +2258,10 @@ fn zp_moore_z3_torsion_homotopy() {
         interleaved_frame(&mut rng, &faces),
         interleaved_frame(&mut rng, &faces),
     ];
-    let v2 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2).unwrap();
-    let v3 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 3).unwrap();
-    let v5 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 5).unwrap();
-    let v_big = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2_147_483_647).unwrap();
+    let v2 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2, None).unwrap();
+    let v3 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 3, None).unwrap();
+    let v5 = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 5, None).unwrap();
+    let v_big = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2_147_483_647, None).unwrap();
 
     let essential_dims = |vy: &Vineyard| -> Vec<u32> {
         let mut d: Vec<u32> = (0..vy.len())
@@ -2272,6 +2295,7 @@ fn zp_moore_z3_torsion_homotopy() {
             &slices(&later),
             0.0,
             coeff,
+            None,
             |dec, i, _, outcome| {
                 swaps += 1;
                 let (c0, c1) = (dec.cell_at(i), dec.cell_at(i + 1));
@@ -2392,12 +2416,26 @@ fn near_max_values_stay_finite() {
         ],
     ];
     for coeff in [2, 3] {
-        let vy = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, coeff).unwrap();
+        let rep_times = [0.0, 0.25, 0.5, 0.75, 1.0];
+        let vy = simplicial_vineyard(
+            &v,
+            &o,
+            &slices(&frames),
+            0.0,
+            coeff,
+            Some(RepresentativesRequest {
+                times: &rep_times,
+                dims: None,
+            }),
+        )
+        .unwrap();
         assert!(vy.switches > 0, "expected switches near f64::MAX");
         let mut essential = 0usize;
-        for vi in 0..vy.len() {
+        let mut is_vine_ess = vec![false; vy.len()];
+        for (vi, ess_slot) in is_vine_ess.iter_mut().enumerate() {
             let (a, b) = (vy.offsets[vi] as usize, vy.offsets[vi + 1] as usize);
             let is_ess = vy.death_cells[a] == u32::MAX;
+            *ess_slot = is_ess;
             if is_ess {
                 essential += 1;
             }
@@ -2425,6 +2463,21 @@ fn near_max_values_stay_finite() {
             essential, 1,
             "filled triangle has exactly one essential H0 class"
         );
+        let reps = vy.representatives.as_ref().unwrap();
+        assert!(!reps.is_empty());
+        for r in 0..reps.len() {
+            assert!(reps.births[r].is_finite());
+            if is_vine_ess[reps.vines[r] as usize] {
+                assert_eq!(reps.deaths[r], f64::INFINITY);
+            } else {
+                assert!(
+                    reps.deaths[r].is_finite(),
+                    "Z/{coeff} rep {r} at t={}: finite death turned {}",
+                    reps.times[r],
+                    reps.deaths[r]
+                );
+            }
+        }
     }
 }
 
@@ -2436,22 +2489,1098 @@ fn zp_bad_coeff_errors() {
     for bad in [-2, 0, 1, 4, 9, 15, 2_147_483_645] {
         let want = persistence_diagram(&view, bad).unwrap_err();
         assert_eq!(Decomposition::new(&view, bad).unwrap_err(), want);
-        assert_eq!(vineyard(&view, &[], 0.0, bad).unwrap_err(), want);
+        assert_eq!(vineyard(&view, &[], 0.0, bad, None).unwrap_err(), want);
         assert_eq!(
-            vineyard_with(&view, &[], 0.0, bad, |_, _, _, _| {}).unwrap_err(),
+            vineyard_with(&view, &[], 0.0, bad, None, |_, _, _, _| {}).unwrap_err(),
             want
         );
         assert_eq!(
-            simplicial_vineyard(&[], &[0], &[&[]], 0.0, bad).unwrap_err(),
+            simplicial_vineyard(&[], &[0], &[&[]], 0.0, bad, None).unwrap_err(),
             want
         );
         assert_eq!(
-            cubical_vineyard(&[2], &[&[0.0, 1.0]], 0.0, bad).unwrap_err(),
+            cubical_vineyard(&[2], &[&[0.0, 1.0]], 0.0, bad, None).unwrap_err(),
             want
         );
         assert_eq!(
-            rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, 1, 0.0, bad).unwrap_err(),
+            rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, 1, 0.0, bad, None).unwrap_err(),
             want
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// Representative cycles at chosen times (Phase 2)
+// ---------------------------------------------------------------------------
+
+fn mod_norm(x: i64, p: u64) -> u64 {
+    x.rem_euclid(p as i64) as u64
+}
+
+fn mod_inv(a: u64, p: u64) -> u64 {
+    let (mut t, mut new_t) = (0i128, 1i128);
+    let (mut r, mut new_r) = (p as i128, a as i128);
+    while new_r != 0 {
+        let q = r / new_r;
+        (t, new_t) = (new_t, t - q * new_t);
+        (r, new_r) = (new_r, r - q * new_r);
+    }
+    assert_eq!(r, 1, "{a} is not invertible mod {p}");
+    if t < 0 {
+        t += p as i128;
+    }
+    t as u64
+}
+
+type SparseVec = BTreeMap<u32, u64>;
+
+/// Sparse column-echelon basis over Z/p for cycle, bounding-chain, and
+/// homology-independence rank checks.
+struct BasisZp {
+    p: u64,
+    pivots: BTreeMap<u32, SparseVec>,
+}
+
+impl BasisZp {
+    fn new(p: u64) -> Self {
+        Self {
+            p,
+            pivots: BTreeMap::new(),
+        }
+    }
+
+    fn reduce(&self, mut col: BTreeMap<u32, u64>) -> BTreeMap<u32, u64> {
+        let p = self.p;
+        while let Some((&low, &val)) = col.iter().next_back() {
+            let Some(piv) = self.pivots.get(&low) else {
+                break;
+            };
+            // Pivot is normalized so piv[low] == 1; subtract val * piv.
+            let factor = (p - val) % p;
+            for (&r, &pv) in piv {
+                let cur = col.get(&r).copied().unwrap_or(0);
+                let next = (cur + factor * pv) % p;
+                if next == 0 {
+                    col.remove(&r);
+                } else {
+                    col.insert(r, next);
+                }
+            }
+        }
+        col
+    }
+
+    fn in_span(&self, col: BTreeMap<u32, u64>) -> bool {
+        self.reduce(col).is_empty()
+    }
+
+    fn insert(&mut self, col: BTreeMap<u32, u64>) -> bool {
+        let mut r = self.reduce(col);
+        let Some((&low, &val)) = r.iter().next_back() else {
+            return false;
+        };
+        let inv = mod_inv(val, self.p);
+        for v in r.values_mut() {
+            *v = (*v * inv) % self.p;
+        }
+        self.pivots.insert(low, r);
+        true
+    }
+
+    fn rank(&self) -> usize {
+        self.pivots.len()
+    }
+}
+
+/// Cellular complex description keyed by external cell IDs (simplex indices or
+/// cubical bitmap positions), with exact signed boundaries and per-frame values.
+struct RepComplex {
+    dims: BTreeMap<u32, u32>,
+    boundaries: BTreeMap<u32, Vec<(u32, i32)>>,
+    frames: Vec<BTreeMap<u32, f64>>,
+}
+
+impl RepComplex {
+    fn from_simplicial(faces: &[Vec<i32>], frames: &[Vec<f64>]) -> Self {
+        let mut by_face: BTreeMap<Vec<i32>, u32> = BTreeMap::new();
+        let mut sorted_faces: Vec<Vec<i32>> = Vec::with_capacity(faces.len());
+        for (i, f) in faces.iter().enumerate() {
+            let mut s = f.clone();
+            s.sort_unstable();
+            by_face.insert(s.clone(), i as u32);
+            sorted_faces.push(s);
+        }
+        let mut dims = BTreeMap::new();
+        let mut boundaries = BTreeMap::new();
+        for (i, f) in sorted_faces.iter().enumerate() {
+            let d = f.len() as u32 - 1;
+            dims.insert(i as u32, d);
+            let mut bd = Vec::new();
+            if d > 0 {
+                for drop_j in 0..f.len() {
+                    let facet: Vec<i32> = f
+                        .iter()
+                        .enumerate()
+                        .filter(|&(j, _)| j != drop_j)
+                        .map(|(_, &x)| x)
+                        .collect();
+                    let fid = by_face[&facet];
+                    let sign = if drop_j % 2 == 0 { 1 } else { -1 };
+                    bd.push((fid, sign));
+                }
+            }
+            boundaries.insert(i as u32, bd);
+        }
+        let frames = frames
+            .iter()
+            .map(|f| f.iter().enumerate().map(|(i, &v)| (i as u32, v)).collect())
+            .collect();
+        Self {
+            dims,
+            boundaries,
+            frames,
+        }
+    }
+
+    fn from_cubical(shape: &[usize], frames: &[Vec<f64>]) -> Self {
+        let grid0 = cubical_cells(shape, &frames[0]).unwrap();
+        let view0 = CubicalView::new(shape, &grid0).unwrap();
+        let mut dims = BTreeMap::new();
+        let mut boundaries = BTreeMap::new();
+        let mut buf = Vec::new();
+        for k in 0..view0.num_cells() {
+            let pos = grid0.cells[k as usize];
+            let d = view0.dimension(k);
+            dims.insert(pos, d);
+            let mut bd = Vec::new();
+            if d > 0 {
+                for (j, &fk) in view0.facets(k, &mut buf).iter().enumerate() {
+                    let sign = if j % 2 == 0 { 1 } else { -1 };
+                    bd.push((grid0.cells[fk as usize], sign));
+                }
+            }
+            boundaries.insert(pos, bd);
+        }
+        let frame_maps = frames
+            .iter()
+            .map(|f| {
+                let g = cubical_cells(shape, f).unwrap();
+                g.cells
+                    .iter()
+                    .copied()
+                    .zip(g.values.iter().copied())
+                    .collect()
+            })
+            .collect();
+        Self {
+            dims,
+            boundaries,
+            frames: frame_maps,
+        }
+    }
+
+    fn value_at(&self, cell: u32, time: f64) -> f64 {
+        if self.frames.len() == 1 {
+            return self.frames[0][&cell];
+        }
+        let last = self.frames.len() - 1;
+        let m = (time.floor() as usize).min(last - 1);
+        let s = time - m as f64;
+        if s == 0.0 {
+            self.frames[m][&cell]
+        } else if s == 1.0 {
+            self.frames[m + 1][&cell]
+        } else {
+            let a = self.frames[m][&cell];
+            let b = self.frames[m + 1][&cell];
+            (1.0 - s) * a + s * b
+        }
+    }
+
+    fn boundary_col(&self, cell: u32, p: u64) -> BTreeMap<u32, u64> {
+        let mut col = BTreeMap::new();
+        for &(f, s) in &self.boundaries[&cell] {
+            let c = mod_norm(i64::from(s), p);
+            let e = col.entry(f).or_insert(0);
+            *e = (*e + c) % p;
+            if *e == 0 {
+                col.remove(&f);
+            }
+        }
+        col
+    }
+}
+
+/// Checks every required property of `reps` on `cx` over `Z/coeff`:
+/// 1. Structural invariants, ordering by requested time then vine, completeness,
+///    and coefficient range `(-p/2, p/2]` (all 1 over Z/2).
+/// 2. Cycle property: `partial(rep) == 0 mod p`.
+/// 3. Birth filtration bound: every cell has value `<= birth` at `t` (exact at
+///    frames, `<= birth + tol` at interior/switch times), and contains the
+///    vine's active creator cell at `t`.
+/// 4. Finite death bound: for finite classes, `rep` lies in the image of the
+///    boundary of `(dim + 1)`-cells with value `<= death` at `t`.
+/// 5. Homology independence: for each requested time `t`, dimension `d`, and
+///    each birth level `w`, the representatives of classes with
+///    `birth <= w < death` are linearly independent modulo boundaries of
+///    `(d + 1)`-cells with value `<= w` over `Z/p`.
+#[allow(clippy::too_many_arguments)]
+fn check_representatives(
+    cx: &RepComplex,
+    vy: &Vineyard,
+    reps: &VineyardRepresentatives,
+    req_times: &[f64],
+    req_dims: Option<&[u32]>,
+    coeff: i32,
+    full_basis: bool,
+    ctx: &str,
+) {
+    let p = u64::from(coeff as u32);
+    let count = reps.len();
+    assert_eq!(reps.times.len(), count, "{ctx}: times len");
+    assert_eq!(reps.vines.len(), count, "{ctx}: vines len");
+    assert_eq!(reps.dims.len(), count, "{ctx}: dims len");
+    assert_eq!(reps.births.len(), count, "{ctx}: births len");
+    assert_eq!(reps.deaths.len(), count, "{ctx}: deaths len");
+    assert_eq!(reps.offsets.len(), count + 1, "{ctx}: offsets len");
+    assert_eq!(reps.offsets[0], 0, "{ctx}: offsets[0]");
+    assert_eq!(
+        reps.offsets[count] as usize,
+        reps.cells.len(),
+        "{ctx}: offsets end"
+    );
+    assert_eq!(
+        reps.cells.len(),
+        reps.coefficients.len(),
+        "{ctx}: cells/coefs len"
+    );
+
+    let dim_ok = |d: u32| req_dims.is_none_or(|ds| ds.contains(&d));
+    let active_knot = |v: usize, t: f64| -> usize {
+        let (a, b) = (vy.offsets[v] as usize, vy.offsets[v + 1] as usize);
+        let mut k = a;
+        while k + 1 < b && vy.times[k + 1] <= t {
+            k += 1;
+        }
+        k
+    };
+
+    // Walk through requested times in exact order and partition `reps`.
+    let mut cursor = 0usize;
+    for (ti, &orig_t) in req_times.iter().enumerate() {
+        let t = orig_t + 0.0;
+        let is_frame = t.fract() == 0.0;
+        let tol_for = |val: f64| {
+            if is_frame {
+                0.0
+            } else {
+                1e-12 * (1.0 + val.abs())
+            }
+        };
+
+        // Expected alive vines at `t` in requested dimensions, in vine order.
+        let mut expected_vines: Vec<(u32, u32, u32, u32, f64, f64)> = Vec::new();
+        for v in 0..vy.len() {
+            let dim = vy.dims[v];
+            if !dim_ok(dim) {
+                continue;
+            }
+            let k = active_knot(v, t);
+            let bc = vy.birth_cells[k];
+            let dc = vy.death_cells[k];
+            let birth = cx.value_at(bc, t);
+            let death = if dc == NONE {
+                f64::INFINITY
+            } else {
+                cx.value_at(dc, t)
+            };
+            if death > birth {
+                expected_vines.push((v as u32, dim, bc, dc, birth, death));
+            }
+        }
+
+        let block_start = cursor;
+        let block_end = block_start + expected_vines.len();
+        assert!(
+            block_end <= count,
+            "{ctx}, time[{ti}]={t}: expected {} reps, only {} left",
+            expected_vines.len(),
+            count - block_start
+        );
+
+        let mut by_dim: BTreeMap<u32, Vec<(f64, f64, SparseVec)>> = BTreeMap::new();
+
+        for (offset, &(ev, edim, ebc, edc, ebirth, edeath)) in expected_vines.iter().enumerate() {
+            let r = block_start + offset;
+            assert_eq!(reps.times[r], t, "{ctx}, rep {r}: time");
+            assert_eq!(reps.vines[r], ev, "{ctx}, rep {r}: vine");
+            assert_eq!(reps.dims[r], edim, "{ctx}, rep {r}: dim");
+            let btol = tol_for(ebirth);
+            assert!(
+                (reps.births[r] - ebirth).abs() <= btol,
+                "{ctx}, rep {r}: birth {} vs {ebirth}",
+                reps.births[r]
+            );
+            if edc == NONE {
+                assert_eq!(reps.deaths[r], f64::INFINITY, "{ctx}, rep {r}: essential");
+            } else {
+                let dtol = tol_for(edeath);
+                assert!(
+                    (reps.deaths[r] - edeath).abs() <= dtol,
+                    "{ctx}, rep {r}: death {} vs {edeath}",
+                    reps.deaths[r]
+                );
+            }
+
+            let (s, e) = (reps.offsets[r] as usize, reps.offsets[r + 1] as usize);
+            let cells = &reps.cells[s..e];
+            let coefs = &reps.coefficients[s..e];
+            assert!(!cells.is_empty(), "{ctx}, rep {r}: empty cycle");
+            assert!(
+                cells.windows(2).all(|w| w[0] < w[1]),
+                "{ctx}, rep {r}: cells not strictly sorted"
+            );
+
+            // Check coefficient range, cell dimension, filtration bound, creator membership,
+            // and build sparse cycle vector + boundary sum mod p.
+            let mut cycle: BTreeMap<u32, u64> = BTreeMap::new();
+            let mut boundary: BTreeMap<u32, u64> = BTreeMap::new();
+            let mut has_creator = false;
+            let birth_bound = reps.births[r] + tol_for(reps.births[r]);
+            for (&cell, &coef) in cells.iter().zip(coefs) {
+                if p == 2 {
+                    assert_eq!(coef, 1, "{ctx}, rep {r}: Z/2 coef must be 1");
+                } else {
+                    let half = (p / 2) as i32;
+                    assert!(
+                        coef != 0 && coef >= -half && coef <= half,
+                        "{ctx}, rep {r}: coef {coef} outside (-{p}/2, {p}/2]"
+                    );
+                }
+                assert_eq!(
+                    cx.dims[&cell], edim,
+                    "{ctx}, rep {r}: cell {cell} wrong dim"
+                );
+                let cval = cx.value_at(cell, t);
+                assert!(
+                    cval <= birth_bound,
+                    "{ctx}, rep {r}: cell {cell} value {cval} > birth {} (+tol) at t={t}",
+                    reps.births[r]
+                );
+                if cell == ebc {
+                    has_creator = true;
+                }
+                let cm = mod_norm(i64::from(coef), p);
+                cycle.insert(cell, cm);
+                for &(f, sgn) in &cx.boundaries[&cell] {
+                    let term = (cm * mod_norm(i64::from(sgn), p)) % p;
+                    let entry = boundary.entry(f).or_insert(0);
+                    *entry = (*entry + term) % p;
+                    if *entry == 0 {
+                        boundary.remove(&f);
+                    }
+                }
+            }
+            assert!(
+                has_creator,
+                "{ctx}, rep {r}: cycle {cells:?} lacks creator {ebc} at t={t}"
+            );
+            assert!(
+                boundary.is_empty(),
+                "{ctx}, rep {r}: non-zero boundary {boundary:?} mod {p} at t={t}"
+            );
+
+            // Finite class: must be the boundary of a chain whose cells all have value <= death.
+            if edc != NONE {
+                let death_bound = reps.deaths[r] + tol_for(reps.deaths[r]);
+                let mut bd_basis = BasisZp::new(p);
+                for (&cell, &d) in &cx.dims {
+                    if d == edim + 1 && cx.value_at(cell, t) <= death_bound {
+                        bd_basis.insert(cx.boundary_col(cell, p));
+                    }
+                }
+                assert!(
+                    bd_basis.in_span(cycle.clone()),
+                    "{ctx}, rep {r} (vine {ev}, dim {edim}, t={t}): finite rep not a boundary at death {}",
+                    reps.deaths[r]
+                );
+            }
+
+            by_dim
+                .entry(edim)
+                .or_default()
+                .push((reps.births[r], reps.deaths[r], cycle));
+        }
+
+        // Homology independence in each dimension at each birth value w:
+        // build B(w) with the same tolerance as the cycle bound, assert every
+        // alive representative is linearly independent modulo B(w), and at
+        // frame times verify the count matches (or when min_persistence > 0,
+        // does not exceed) the exact sublevel Betti number beta_d(K_w).
+        for (dim, list) in &by_dim {
+            let mut levels: Vec<f64> = list.iter().map(|&(b, _, _)| b).collect();
+            levels.sort_by(f64::total_cmp);
+            levels.dedup();
+            for w in levels {
+                let wtol = tol_for(w);
+                let mut basis = BasisZp::new(p);
+                for (&cell, &d) in &cx.dims {
+                    if d == dim + 1 && cx.value_at(cell, t) <= w + wtol {
+                        basis.insert(cx.boundary_col(cell, p));
+                    }
+                }
+                let base_rank = basis.rank();
+                let mut alive_count = 0usize;
+                for (b, d, cyc) in list {
+                    if *b <= w && *d > w + wtol {
+                        alive_count += 1;
+                        assert!(
+                            basis.insert(cyc.clone()),
+                            "{ctx}, t={t}, dim={dim}, w={w}: representative is dependent in homology mod {p}"
+                        );
+                    }
+                }
+                if is_frame {
+                    let mut count_d = 0usize;
+                    let mut d_basis = BasisZp::new(p);
+                    for (&cell, &d) in &cx.dims {
+                        if d == *dim && cx.value_at(cell, t) <= w {
+                            count_d += 1;
+                            if *dim > 0 {
+                                d_basis.insert(cx.boundary_col(cell, p));
+                            }
+                        }
+                    }
+                    let betti_w = count_d - d_basis.rank() - base_rank;
+                    if full_basis {
+                        assert_eq!(
+                            alive_count, betti_w,
+                            "{ctx}, t={t}, dim={dim}, w={w}: alive representatives do not span H_{dim}(K_w)"
+                        );
+                    } else {
+                        assert!(
+                            alive_count <= betti_w,
+                            "{ctx}, t={t}, dim={dim}, w={w}: alive_count {alive_count} > betti {betti_w}"
+                        );
+                    }
+                }
+            }
+        }
+
+        cursor = block_end;
+    }
+    assert_eq!(cursor, count, "{ctx}: trailing extra representatives");
+}
+
+#[test]
+fn representatives_simplicial_zp() {
+    for coeff in [2, 3, 5, 2_147_483_647] {
+        let mut rng = Rng(0x5e95_0000_0000 ^ (coeff as u64));
+        for case in 0..35 {
+            let faces = random_simplices(&mut rng, 8);
+            let ties = case % 2 == 0;
+            let frame_count = rng.range(2, 4);
+            let frames = random_frames(&mut rng, &faces, frame_count, ties);
+            let (v, o) = flat(&faces);
+            let base = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, coeff, None).unwrap();
+            assert!(base.representatives.is_none());
+
+            // Collect frames, interior times, and exact switch times.
+            let mut times: Vec<f64> = (0..frame_count).map(|m| m as f64).collect();
+            times.push(0.25);
+            times.push(0.5);
+            if frame_count >= 3 {
+                times.push(1.375);
+            }
+            let mut switches: Vec<f64> = base
+                .times
+                .iter()
+                .copied()
+                .filter(|t| t.fract() != 0.0)
+                .collect();
+            switches.sort_by(f64::total_cmp);
+            switches.dedup();
+            // Sample up to 6 exact switch times (first, middle, last, etc.).
+            if !switches.is_empty() {
+                for idx in 0..switches.len().min(6) {
+                    times.push(switches[idx * switches.len() / switches.len().min(6)]);
+                }
+            }
+
+            let req = RepresentativesRequest {
+                times: &times,
+                dims: None,
+            };
+            let out = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, coeff, Some(req)).unwrap();
+            let reps = out
+                .representatives
+                .as_ref()
+                .expect("representatives present");
+            // Vines themselves are identical with or without representatives.
+            assert_eq!(out.dims, base.dims);
+            assert_eq!(out.offsets, base.offsets);
+            assert_eq!(out.times, base.times);
+            assert_eq!(out.births, base.births);
+            assert_eq!(out.deaths, base.deaths);
+            assert_eq!(out.birth_cells, base.birth_cells);
+            assert_eq!(out.death_cells, base.death_cells);
+
+            let cx = RepComplex::from_simplicial(&faces, &frames);
+            check_representatives(
+                &cx,
+                &out,
+                reps,
+                &times,
+                None,
+                coeff,
+                true,
+                &format!("simplicial Z/{coeff} case {case}"),
+            );
+        }
+    }
+}
+
+#[test]
+fn representatives_essential_and_torsion() {
+    // 1. RP^2 homotopy: essential H0/H1/H2 over Z/2; essential H0 and finite
+    //    torsion H1 over Z/3, Z/5, Z/2147483647.
+    let faces = rp2_faces();
+    let (v, o) = flat(&faces);
+    let mut rng = Rng(0x292_5e95);
+    let frames = random_frames(&mut rng, &faces, 3, false);
+    let cx = RepComplex::from_simplicial(&faces, &frames);
+
+    for coeff in [2, 3, 5, 2_147_483_647] {
+        let base = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, coeff, None).unwrap();
+        let mut times = vec![0.0, 0.3, 0.5, 1.0, 1.4, 2.0];
+        let mut sw: Vec<f64> = base
+            .times
+            .iter()
+            .copied()
+            .filter(|t| t.fract() != 0.0)
+            .collect();
+        sw.sort_by(f64::total_cmp);
+        sw.dedup();
+        times.extend(sw.iter().copied().take(8));
+
+        let req = RepresentativesRequest {
+            times: &times,
+            dims: None,
+        };
+        let out = simplicial_vineyard(&v, &o, &slices(&frames), 0.0, coeff, Some(req)).unwrap();
+        let reps = out.representatives.as_ref().unwrap();
+        check_representatives(
+            &cx,
+            &out,
+            reps,
+            &times,
+            None,
+            coeff,
+            true,
+            &format!("RP2 Z/{coeff}"),
+        );
+        // Verify essential dims present in representatives at t = 0.5.
+        let mut ess_dims: Vec<u32> = (0..reps.len())
+            .filter(|&r| reps.times[r] == 0.5 && reps.deaths[r] == f64::INFINITY)
+            .map(|r| reps.dims[r])
+            .collect();
+        ess_dims.sort_unstable();
+        if coeff == 2 {
+            assert_eq!(ess_dims, vec![0, 1, 2]);
+        } else {
+            assert_eq!(ess_dims, vec![0]);
+        }
+    }
+
+    // 2. Moore space M(Z/3, 1): essential H0/H1/H2 over Z/3; essential H0 only
+    //    over Z/2, Z/5, Z/2147483647.
+    let mfaces = moore_z3_faces();
+    let (mv, mo) = flat(&mfaces);
+    let mframes = vec![
+        interleaved_frame(&mut rng, &mfaces),
+        interleaved_frame(&mut rng, &mfaces),
+        interleaved_frame(&mut rng, &mfaces),
+    ];
+    let mcx = RepComplex::from_simplicial(&mfaces, &mframes);
+    for coeff in [2, 3, 5, 2_147_483_647] {
+        let base = simplicial_vineyard(&mv, &mo, &slices(&mframes), 0.0, coeff, None).unwrap();
+        let mut times = vec![0.0, 0.35, 0.5, 1.0, 1.6, 2.0];
+        let mut sw: Vec<f64> = base
+            .times
+            .iter()
+            .copied()
+            .filter(|t| t.fract() != 0.0)
+            .collect();
+        sw.sort_by(f64::total_cmp);
+        sw.dedup();
+        times.extend(sw.iter().copied().take(6));
+
+        let req = RepresentativesRequest {
+            times: &times,
+            dims: None,
+        };
+        let out = simplicial_vineyard(&mv, &mo, &slices(&mframes), 0.0, coeff, Some(req)).unwrap();
+        let reps = out.representatives.as_ref().unwrap();
+        check_representatives(
+            &mcx,
+            &out,
+            reps,
+            &times,
+            None,
+            coeff,
+            true,
+            &format!("Moore(Z/3) Z/{coeff}"),
+        );
+        let mut ess_dims: Vec<u32> = (0..reps.len())
+            .filter(|&r| reps.times[r] == 0.5 && reps.deaths[r] == f64::INFINITY)
+            .map(|r| reps.dims[r])
+            .collect();
+        ess_dims.sort_unstable();
+        if coeff == 3 {
+            assert_eq!(ess_dims, vec![0, 1, 2]);
+        } else {
+            assert_eq!(ess_dims, vec![0]);
+        }
+    }
+
+    // 3. Hollow 2-sphere (boundary of a tetrahedron) + two disjoint loops
+    //    (essential H0, two essential H1, and essential H2) over Z/2, Z/3,
+    //    and Z/2147483647 — exercises essential dim >= 1 back-substitution
+    //    with multiple simultaneous essential classes and odd-prime signs.
+    let sphere_and_loops: Vec<Vec<i32>> = vec![
+        // Hollow tetrahedron on vertices 0..4
+        vec![0],
+        vec![1],
+        vec![2],
+        vec![3],
+        vec![0, 1],
+        vec![0, 2],
+        vec![0, 3],
+        vec![1, 2],
+        vec![1, 3],
+        vec![2, 3],
+        vec![0, 1, 2],
+        vec![0, 1, 3],
+        vec![0, 2, 3],
+        vec![1, 2, 3],
+        // Two triangles sharing vertex 0 as a wedge of two circles (hollow)
+        vec![4],
+        vec![5],
+        vec![0, 4],
+        vec![0, 5],
+        vec![4, 5],
+        vec![6],
+        vec![7],
+        vec![0, 6],
+        vec![0, 7],
+        vec![6, 7],
+    ];
+    let (sv, so) = flat(&sphere_and_loops);
+    let sframes = random_frames(&mut rng, &sphere_and_loops, 3, false);
+    let scx = RepComplex::from_simplicial(&sphere_and_loops, &sframes);
+
+    for coeff in [2, 3, 2_147_483_647] {
+        let base = simplicial_vineyard(&sv, &so, &slices(&sframes), 0.0, coeff, None).unwrap();
+        let mut times = vec![0.0, 0.5, 1.0, 1.5, 2.0];
+        let mut sw: Vec<f64> = base
+            .times
+            .iter()
+            .copied()
+            .filter(|t| t.fract() != 0.0)
+            .collect();
+        sw.sort_by(f64::total_cmp);
+        sw.dedup();
+        times.extend(sw.iter().copied().take(8));
+
+        let req = RepresentativesRequest {
+            times: &times,
+            dims: None,
+        };
+        let out = simplicial_vineyard(&sv, &so, &slices(&sframes), 0.0, coeff, Some(req)).unwrap();
+        let reps = out.representatives.as_ref().unwrap();
+        check_representatives(
+            &scx,
+            &out,
+            reps,
+            &times,
+            None,
+            coeff,
+            true,
+            &format!("sphere+loops Z/{coeff}"),
+        );
+        // Must have essential H0 (1), essential H1 (2), essential H2 (1) at every time.
+        let mut ess_at_mid: Vec<u32> = (0..reps.len())
+            .filter(|&r| reps.times[r] == 0.5 && reps.deaths[r] == f64::INFINITY)
+            .map(|r| reps.dims[r])
+            .collect();
+        ess_at_mid.sort_unstable();
+        assert_eq!(ess_at_mid, vec![0, 1, 1, 2], "Z/{coeff}");
+    }
+}
+
+#[test]
+fn representatives_cubical_zp() {
+    use tda_core::vineyard::cubical_vineyard;
+    for coeff in [2, 3, 5] {
+        let mut rng = Rng(0xc0b3_5e95 ^ (coeff as u64));
+        for case in 0..16 {
+            let shape: Vec<usize> = if case == 0 {
+                vec![5, 5]
+            } else if case % 4 == 3 {
+                vec![2, 3, 2]
+            } else {
+                vec![rng.range(2, 4), rng.range(2, 4)]
+            };
+            let pixels: usize = shape.iter().product();
+            let ties = case % 2 == 0;
+            let frames: Vec<Vec<f64>> = if case == 0 {
+                // Two 5x5 rings with shifting hole peak values.
+                vec![
+                    vec![
+                        10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 0.0, 0.0, 0.0, 10.0, 10.0, 0.0, 8.0,
+                        0.0, 10.0, 10.0, 0.0, 0.0, 0.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+                    ],
+                    vec![
+                        5.0, 5.0, 5.0, 5.0, 5.0, 5.0, 1.0, 1.0, 1.0, 5.0, 5.0, 1.0, 12.0, 1.0, 5.0,
+                        5.0, 1.0, 1.0, 1.0, 5.0, 5.0, 5.0, 5.0, 5.0, 5.0,
+                    ],
+                ]
+            } else {
+                (0..3)
+                    .map(|_| {
+                        (0..pixels)
+                            .map(|_| if ties { rng.below(4) as f64 } else { rng.f64() })
+                            .collect()
+                    })
+                    .collect()
+            };
+            let base = cubical_vineyard(&shape, &slices(&frames), 0.0, coeff, None).unwrap();
+            let mut times: Vec<f64> = (0..frames.len()).map(|m| m as f64).collect();
+            times.push(0.5);
+            if frames.len() >= 3 {
+                times.push(1.25);
+            }
+            let mut sw: Vec<f64> = base
+                .times
+                .iter()
+                .copied()
+                .filter(|t| t.fract() != 0.0)
+                .collect();
+            sw.sort_by(f64::total_cmp);
+            sw.dedup();
+            times.extend(sw.iter().copied().take(4));
+
+            let req = RepresentativesRequest {
+                times: &times,
+                dims: None,
+            };
+            let out = cubical_vineyard(&shape, &slices(&frames), 0.0, coeff, Some(req)).unwrap();
+            let reps = out.representatives.as_ref().unwrap();
+            let cx = RepComplex::from_cubical(&shape, &frames);
+            check_representatives(
+                &cx,
+                &out,
+                reps,
+                &times,
+                None,
+                coeff,
+                true,
+                &format!("cubical Z/{coeff} case {case}"),
+            );
+        }
+    }
+}
+
+#[test]
+fn representatives_rips_zp() {
+    use tda_core::vineyard::rips_vineyard;
+    for coeff in [2, 3, 2_147_483_647] {
+        let mut rng = Rng(0x2195_5e95 ^ (coeff as u64));
+        for case in 0..8 {
+            let dim = 2 + (case % 2);
+            let n = 6 + (case % 3);
+            let max_dim = 1 + (case % 2);
+            let threshold = if case % 2 == 0 { f64::INFINITY } else { 0.55 };
+            let mut clouds: Vec<Vec<f64>> = vec![(0..n * dim).map(|_| rng.f64()).collect()];
+            for _ in 0..2 {
+                let last = clouds.last().unwrap().clone();
+                clouds.push(
+                    last.iter()
+                        .map(|x| x + 0.2 * (2.0 * rng.f64() - 1.0))
+                        .collect(),
+                );
+            }
+            let base =
+                rips_vineyard(&slices(&clouds), dim, threshold, max_dim, 0.0, coeff, None).unwrap();
+            let mut times = vec![0.0, 0.5, 1.0, 1.5, 2.0];
+            let mut sw: Vec<f64> = base
+                .vines
+                .times
+                .iter()
+                .copied()
+                .filter(|t| t.fract() != 0.0)
+                .collect();
+            sw.sort_by(f64::total_cmp);
+            sw.dedup();
+            times.extend(sw.iter().copied().take(5));
+
+            let req = RepresentativesRequest {
+                times: &times,
+                dims: None,
+            };
+            let out = rips_vineyard(
+                &slices(&clouds),
+                dim,
+                threshold,
+                max_dim,
+                0.0,
+                coeff,
+                Some(req),
+            )
+            .unwrap();
+            let reps = out.vines.representatives.as_ref().unwrap();
+            let faces = faces_of(&out.vertices, &out.offsets);
+            let frames: Vec<Vec<f64>> = clouds
+                .iter()
+                .map(|c| {
+                    faces
+                        .iter()
+                        .map(|row| {
+                            let mut w = 0.0f64;
+                            for (i, &a) in row.iter().enumerate() {
+                                for &b in &row[i + 1..] {
+                                    let (p, q) = (
+                                        &c[a as usize * dim..][..dim],
+                                        &c[b as usize * dim..][..dim],
+                                    );
+                                    let s: f64 =
+                                        p.iter().zip(q).map(|(x, y)| (x - y) * (x - y)).sum();
+                                    w = w.max(s.sqrt());
+                                }
+                            }
+                            w
+                        })
+                        .collect()
+                })
+                .collect();
+            let cx = RepComplex::from_simplicial(&faces, &frames);
+            check_representatives(
+                &cx,
+                &out.vines,
+                reps,
+                &times,
+                None,
+                coeff,
+                true,
+                &format!("rips Z/{coeff} case {case} thr={threshold}"),
+            );
+        }
+    }
+}
+
+#[test]
+fn representatives_options_and_errors() {
+    use tda_core::vineyard::{cubical_vineyard, rips_vineyard};
+
+    // Triangle with 2 frames: one H1 vine [2..3] -> [1..4] and H0 vines.
+    let faces = vec![
+        vec![0],
+        vec![1],
+        vec![2],
+        vec![0, 1],
+        vec![1, 2],
+        vec![0, 2],
+        vec![0, 1, 2],
+    ];
+    let (v, o) = flat(&faces);
+    let frames = vec![
+        vec![0.0, 0.5, 1.0, 1.0, 1.5, 2.0, 3.0],
+        vec![1.0, 0.0, 0.5, 1.0, 1.0, 1.5, 4.0],
+    ];
+    let cx = RepComplex::from_simplicial(&faces, &frames);
+
+    // Ordering: unsorted and duplicate times are preserved in exact request order.
+    let times = [1.0, 0.0, 0.5, 1.0];
+    let out = simplicial_vineyard(
+        &v,
+        &o,
+        &slices(&frames),
+        0.0,
+        3,
+        Some(RepresentativesRequest {
+            times: &times,
+            dims: None,
+        }),
+    )
+    .unwrap();
+    let reps = out.representatives.as_ref().unwrap();
+    check_representatives(&cx, &out, reps, &times, None, 3, true, "unsorted+dup");
+
+    // dims filter: only dim 1.
+    let out_d1 = simplicial_vineyard(
+        &v,
+        &o,
+        &slices(&frames),
+        0.0,
+        3,
+        Some(RepresentativesRequest {
+            times: &times,
+            dims: Some(&[1]),
+        }),
+    )
+    .unwrap();
+    let reps_d1 = out_d1.representatives.as_ref().unwrap();
+    assert!(!reps_d1.is_empty());
+    assert!(reps_d1.dims.iter().all(|&d| d == 1));
+    check_representatives(
+        &cx,
+        &out_d1,
+        reps_d1,
+        &times,
+        Some(&[1]),
+        3,
+        true,
+        "dims=[1]",
+    );
+
+    // dims: Some(&[]) returns empty representatives; times: &[] returns empty too.
+    let out_empty_dims = simplicial_vineyard(
+        &v,
+        &o,
+        &slices(&frames),
+        0.0,
+        2,
+        Some(RepresentativesRequest {
+            times: &[0.0, 1.0],
+            dims: Some(&[]),
+        }),
+    )
+    .unwrap();
+    let r_ed = out_empty_dims.representatives.as_ref().unwrap();
+    assert!(r_ed.is_empty() && r_ed.offsets == [0]);
+
+    let out_empty_times = simplicial_vineyard(
+        &v,
+        &o,
+        &slices(&frames),
+        0.0,
+        2,
+        Some(RepresentativesRequest {
+            times: &[],
+            dims: None,
+        }),
+    )
+    .unwrap();
+    let r_et = out_empty_times.representatives.as_ref().unwrap();
+    assert!(r_et.is_empty() && r_et.offsets == [0]);
+
+    // min_persistence filter drops short vines from both Vineyard and representatives.
+    let out_filt = simplicial_vineyard(
+        &v,
+        &o,
+        &slices(&frames),
+        1.5,
+        3,
+        Some(RepresentativesRequest {
+            times: &[0.0, 0.5, 1.0],
+            dims: None,
+        }),
+    )
+    .unwrap();
+    let r_filt = out_filt.representatives.as_ref().unwrap();
+    assert!(out_filt.len() < out.len());
+    check_representatives(
+        &cx,
+        &out_filt,
+        r_filt,
+        &[0.0, 0.5, 1.0],
+        None,
+        3,
+        false,
+        "min_persistence=1.5",
+    );
+
+    // Single frame and empty complex.
+    let one = simplicial_vineyard(
+        &v,
+        &o,
+        &slices(&frames[..1]),
+        0.0,
+        2,
+        Some(RepresentativesRequest {
+            times: &[0.0],
+            dims: None,
+        }),
+    )
+    .unwrap();
+    let cx1 = RepComplex::from_simplicial(&faces, &frames[..1]);
+    check_representatives(
+        &cx1,
+        &one,
+        one.representatives.as_ref().unwrap(),
+        &[0.0],
+        None,
+        2,
+        true,
+        "single frame",
+    );
+
+    let empty = simplicial_vineyard(
+        &[],
+        &[0],
+        &[&[]],
+        0.0,
+        2,
+        Some(RepresentativesRequest {
+            times: &[0.0],
+            dims: None,
+        }),
+    )
+    .unwrap();
+    assert_eq!(empty.representatives.as_ref().unwrap().offsets, [0]);
+
+    // Out-of-range / non-finite times refused everywhere.
+    let cells = triangle(&["0", "1", "01"]);
+    let view = cells.view();
+    for bad_t in [-0.1, 1.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let bad_req = Some(RepresentativesRequest {
+            times: &[bad_t],
+            dims: None,
+        });
+        assert!(matches!(
+            vineyard(&view, &[&[0.0, 1.0, 2.0]], 0.0, 2, bad_req),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            vineyard_with(&view, &[&[0.0, 1.0, 2.0]], 0.0, 2, bad_req, |_, _, _, _| {}),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            simplicial_vineyard(&v, &o, &slices(&frames), 0.0, 2, bad_req),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            cubical_vineyard(&[2], &[&[0.0, 1.0], &[1.0, 0.0]], 0.0, 2, bad_req),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            rips_vineyard(&[&[0.0, 0.0], &[1.0, 0.0]], 2, 2.0, 1, 0.0, 2, bad_req),
+            Err(Error::InvalidInput(_))
+        ));
+    }
+    // Single frame refuses t > 0.
+    assert!(matches!(
+        simplicial_vineyard(
+            &v,
+            &o,
+            &slices(&frames[..1]),
+            0.0,
+            2,
+            Some(RepresentativesRequest {
+                times: &[0.001],
+                dims: None,
+            })
+        ),
+        Err(Error::InvalidInput(_))
+    ));
 }

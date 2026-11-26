@@ -91,7 +91,7 @@ Some single stages where it is faster than the fastest other package, for compar
 
 ## Module size
 
-`tda.wasm`, the module of every function except the commutative ladders, is about 1.7 MB (about 0.6 MB gzipped); the ladder engine, `ladder.wasm`, is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
+`tda.wasm`, the module of every function except the commutative ladders, is about 1.8 MB (about 0.7 MB gzipped); the ladder engine, `ladder.wasm`, is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
 ## Other measurements in these docs
 

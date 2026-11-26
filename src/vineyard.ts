@@ -10,6 +10,86 @@ import { gridArgs } from './complex.js';
 import { complexArgs } from './persistence.js';
 import type { Complex, ComplexLike, Grid, Scale } from './types.js';
 
+/** Which representative cycles a vineyard function returns. */
+export interface VineyardRepresentativesOptions {
+  /**
+   * Times at which to extract representative cycles, each a finite number in
+   * `[0, number of frames − 1]`. Representatives are returned in this order.
+   * Every transposition with crossing time `<= t` is applied before the
+   * snapshot at `t` is taken (in particular, at `t = 0` on a multi-frame
+   * input, tied cells whose order reverses in frame 1 transpose before the
+   * `t = 0` snapshot, whereas a 1-frame input has no transpositions).
+   */
+  times: Vec;
+  /**
+   * Homology dimensions to return representatives for. Default: all
+   * dimensions present in the vineyard; `[]` returns none.
+   */
+  dims?: number[];
+}
+
+const VINEYARD_REPRESENTATIVES_KEYS: Keys<VineyardRepresentativesOptions> = { times: true, dims: true };
+
+/**
+ * Representative cycles of a vineyard at requested times, as typed arrays.
+ * Representative `r` stands for vine `vines[r]` at time `times[r]` (with
+ * homology dimension `dims[r]`, birth `births[r]` and death `deaths[r]` at
+ * that time); its cycle is the linear combination of
+ * `cells[offsets[r] .. offsets[r + 1]]` with coefficients
+ * `coefficients[offsets[r] .. offsets[r + 1]]` in `(−coeff/2, coeff/2]`
+ * (all 1 over `Z/2`).
+ *
+ * Ordered by requested time, then by vine index.
+ */
+export interface VineyardRepresentatives {
+  /** Requested time of each representative. */
+  times: Float64Array;
+  /** Vine index (`0 .. dims.length − 1` of the enclosing vineyard) of each representative. */
+  vines: Uint32Array;
+  /** Homology dimension of each representative. */
+  dims: Uint8Array;
+  /** Birth of the vine at `times[r]`. */
+  births: Float64Array;
+  /** Death of the vine at `times[r]`, `Infinity` for an essential class. */
+  deaths: Float64Array;
+  /** Length `count + 1`: representative `r` owns `offsets[r] .. offsets[r + 1]` of `cells` and `coefficients`. */
+  offsets: Uint32Array;
+  /**
+   * Cell indices of each cycle: simplex indices into the input complex for
+   * {@link vineyard}, bitmap positions for {@link cubicalVineyard}, simplex
+   * indices into the returned `complex` for {@link ripsVineyard}.
+   */
+  cells: Uint32Array;
+  /** Coefficient of each cell in `(−coeff/2, coeff/2]`; all 1 over `Z/2`. */
+  coefficients: Int32Array;
+}
+
+const EMPTY_F64 = new Float64Array(0);
+const EMPTY_U32 = new Uint32Array(0);
+
+/** Checks a vineyard `representatives` option against `[0, maxTime]` and `0 .. maxDim`. */
+function repRequest(
+  v: unknown,
+  fn: string,
+  maxTime: number,
+  maxDim: number
+): { withReps: boolean; times: Float64Array; filterDims: boolean; dims: Uint32Array } {
+  if (v === undefined) return { withReps: false, times: EMPTY_F64, filterDims: false, dims: EMPTY_U32 };
+  const o = options<VineyardRepresentativesOptions>(v, fn, VINEYARD_REPRESENTATIVES_KEYS, 'representatives', 'representatives.');
+  const times = f64(o.times, 'representatives.times');
+  for (let i = 0; i < times.length; i++) {
+    const t = times[i]!;
+    if (!Number.isFinite(t) || t < 0 || t > maxTime) {
+      throw new RangeError(`representatives.times[${i}] must be between 0 and ${maxTime}, got ${t}`);
+    }
+  }
+  if (o.dims === undefined) return { withReps: true, times, filterDims: false, dims: EMPTY_U32 };
+  if (!Array.isArray(o.dims)) throw new TypeError(`representatives.dims must be an array of integers, got ${kind(o.dims)}`);
+  const dims = new Uint32Array(o.dims.length);
+  for (let i = 0; i < o.dims.length; i++) dims[i] = int(o.dims[i], `representatives.dims[${i}]`, 0, maxDim);
+  return { withReps: true, times, filterDims: true, dims };
+}
+
 /** Options of {@link vineyard} and {@link cubicalVineyard}. */
 export interface VineyardOptions {
   /** The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2. */
@@ -20,9 +100,16 @@ export interface VineyardOptions {
    * Default 0: only the vines that never leave the diagonal are left out.
    */
   minPersistence?: number;
+  /**
+   * Also return one representative cycle per kept vine persisting at each
+   * requested time (`death > birth` at that time, or essential) in the
+   * requested dimensions. Every transposition at crossing time `<= t` is
+   * applied before the snapshot at `t` is taken.
+   */
+  representatives?: VineyardRepresentativesOptions;
 }
 
-const VINEYARD_KEYS: Keys<VineyardOptions> = { coeff: true, minPersistence: true };
+const VINEYARD_KEYS: Keys<VineyardOptions> = { coeff: true, minPersistence: true, representatives: true };
 
 /**
  * The vines of a homotopy, as typed arrays. Vine `v` is one class followed
@@ -62,6 +149,8 @@ export interface Vineyard {
   scale: Scale;
   /** The prime `p` of the coefficient field `Z/p`. */
   coeff: number;
+  /** Present only when `representatives` was requested. */
+  representatives?: VineyardRepresentatives;
 }
 
 /**
@@ -104,6 +193,7 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
   }
   const n = c.filtrations.length;
   const count = frames.length + 1;
+  const rep = repRequest(o.representatives, 'vineyard', count - 1, 255);
   const all = new Float64Array(n * count);
   all.set(c.filtrations);
   for (let m = 0; m < frames.length; m++) {
@@ -113,7 +203,9 @@ export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: Vi
     }
     all.set(frame, n * (m + 1));
   }
-  return call('vineyard', (m) => vinesOf(m.vineyardFlat(c.vertices, c.offsets, all, count, minPersistence, coeff), c.scale, coeff));
+  return call('vineyard', (m) =>
+    vinesOf(m.vineyardFlat(c.vertices, c.offsets, all, count, minPersistence, coeff, rep.times, rep.withReps, rep.dims, rep.filterDims), c.scale, coeff)
+  );
 }
 
 /** What the module's vineyard functions return. */
@@ -122,7 +214,7 @@ type Raw = any;
 
 /** The vines of a module result. */
 function vinesOf(raw: Raw, scale: Scale, coeff: number): Vineyard {
-  return {
+  const out: Vineyard = {
     dims: raw.dims,
     offsets: raw.offsets,
     times: raw.times,
@@ -135,6 +227,8 @@ function vinesOf(raw: Raw, scale: Scale, coeff: number): Vineyard {
     scale,
     coeff
   };
+  if (raw.representatives !== undefined) out.representatives = raw.representatives;
+  return out;
 }
 
 /** An array or array-like object (not a typed array) whose length is a non-negative integer. */
@@ -205,6 +299,8 @@ export interface CubicalVineyard {
   scale: 'value';
   /** The prime `p` of the coefficient field `Z/p`. */
   coeff: number;
+  /** Present only when `representatives` was requested. */
+  representatives?: VineyardRepresentatives;
 }
 
 /**
@@ -234,6 +330,7 @@ export function cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions)
   const coeff = checkCoeff(o.coeff);
   const minPersistence = checkMinPersistence(o.minPersistence);
   const count = frameList(images, 'images', 'images { values: Float64Array, shape: number[] }', 'image');
+  const rep = repRequest(o.representatives, 'cubicalVineyard', count - 1, 255);
   const extents = gridArgs(images[0], 'images[0]');
   const size = images[0]!.values.length;
   const shape = [...images[0]!.shape];
@@ -250,7 +347,7 @@ export function cubicalVineyard(images: ArrayLike<Grid>, opts?: VineyardOptions)
     all.set(image!.values, size * m);
   }
   return call('cubicalVineyard', (m) => {
-    const raw = m.cubicalVineyardFlat(extents, all, count, minPersistence, coeff);
+    const raw = m.cubicalVineyardFlat(extents, all, count, minPersistence, coeff, rep.times, rep.withReps, rep.dims, rep.filterDims);
     const { birthSimplices, deathSimplices, ...rest } = vinesOf(raw, 'value', coeff);
     return { ...rest, birthCells: birthSimplices, deathCells: deathSimplices, shape, scale: 'value' as const };
   });
@@ -280,9 +377,22 @@ export interface RipsVineyardOptions {
    * diagonal.
    */
   minPersistence?: number;
+  /**
+   * Also return one representative cycle per kept vine persisting at each
+   * requested time (`death > birth` at that time, or essential) in the
+   * requested dimensions (up to `maxDim`). Every transposition at crossing
+   * time `<= t` is applied before the snapshot at `t` is taken.
+   */
+  representatives?: VineyardRepresentativesOptions;
 }
 
-const RIPS_VINEYARD_KEYS: Keys<RipsVineyardOptions> = { maxDim: true, maxEdgeLength: true, coeff: true, minPersistence: true };
+const RIPS_VINEYARD_KEYS: Keys<RipsVineyardOptions> = {
+  maxDim: true,
+  maxEdgeLength: true,
+  coeff: true,
+  minPersistence: true,
+  representatives: true
+};
 
 /** Result of {@link ripsVineyard}: the vineyard and its shared complex. */
 export interface RipsVineyard extends Vineyard {
@@ -328,6 +438,7 @@ export function ripsVineyard(clouds: ArrayLike<PointCloud>, opts?: RipsVineyardO
   const coeff = checkCoeff(o.coeff);
   const minPersistence = checkMinPersistence(o.minPersistence);
   const count = frameList(clouds, 'clouds', 'point clouds { coords: Float64Array, d: number }', 'point cloud');
+  const rep = repRequest(o.representatives, 'ripsVineyard', count - 1, maxDim);
   const n = points(clouds[0], 'clouds[0]', { squaredDistances: true });
   const d = clouds[0]!.d;
   const size = clouds[0]!.coords.length;
@@ -343,7 +454,7 @@ export function ripsVineyard(clouds: ArrayLike<PointCloud>, opts?: RipsVineyardO
     all.set(c!.coords, size * m);
   }
   return call('ripsVineyard', (m) => {
-    const raw = m.ripsVineyardFlat(all, d, count, maxEdgeLength, maxDim, minPersistence, coeff);
+    const raw = m.ripsVineyardFlat(all, d, count, maxEdgeLength, maxDim, minPersistence, coeff, rep.times, rep.withReps, rep.dims, rep.filterDims);
     return {
       ...vinesOf(raw, 'edgeLength', coeff),
       complex: { vertices: raw.vertices, offsets: raw.complexOffsets, filtrations: raw.filtrations, scale: 'edgeLength' as const }

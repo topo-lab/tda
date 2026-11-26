@@ -87,6 +87,8 @@ import {
   type VolumeOptimalCycle,
   type Vineyard,
   type VineyardOptions,
+  type VineyardRepresentatives,
+  type VineyardRepresentativesOptions,
   type CubicalVineyard,
   type RipsVineyard,
   type RipsVineyardOptions,
@@ -278,8 +280,11 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   // Two vertices that exchange their values under an edge: one transposition,
   // which switches the pairing; each of the two vines gets a knot at 1/2.
   const frames: Vec[] = [[1, 0, 2]];
-  const vineyardOptions: VineyardOptions = { minPersistence: 0 };
+  const repOpts: VineyardRepresentativesOptions = { times: [0, 0.5, 1], dims: [0] };
+  const vineyardOptions: VineyardOptions = { minPersistence: 0, coeff: 2, representatives: repOpts };
   const vines: Vineyard = vineyard({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 1, 2] }, frames, vineyardOptions);
+  const vineReps: VineyardRepresentatives | undefined = vines.representatives;
+  expect(vineReps !== undefined && vineReps.times.length === 6 && vineReps.coefficients.every((c) => c === 1), 'vineyard representatives');
   expect(vines.coeff === 2 && vines.transpositions === 1 && vines.switches === 1, 'vineyard counts');
   same(vines.offsets, [0, 3, 6], 'vineyard offsets');
   same(vines.times, [0, 0.5, 1, 0, 0.5, 1], 'vineyard knot times');

@@ -7,7 +7,7 @@ description: Follow persistence classes through a straight-line homotopy of valu
 import { VineyardExample } from '@tda-docs/examples/VineyardExample';
 
 :::caution[Experimental]
-Vineyards do not compute representative cycles. These functions and their results may change in any release.
+These functions and their results may change in any release.
 :::
 
 <VineyardExample client:visible />
@@ -58,6 +58,7 @@ The result is plain data: typed arrays and numbers.
 | `switches` | `number` | How many of them switched the pairing (each adds a knot to two vines). |
 | `scale` | `Scale` | The complex's `scale`, `'value'` when it has none. |
 | `coeff` | `number` | The prime `p` of the coefficient field `Z/p`. |
+| `representatives` | `VineyardRepresentatives` | Present only when `representatives` was requested (see [Representative cycles](#representative-cycles)). |
 
 A vine's knots are, in time order, its state at time 0, at every switch of the pairing that involves it, and at every frame. Between two consecutive knots its birth and death are linear in time, so the knots are the whole vine. Knot times are non-decreasing, not strictly increasing: two knots of a vine share a time when a switch happens at time 0 or at a frame (where values are tied), and when two crossings are equal within rounding. The vines come by dimension, and within a dimension in the order of `persistence(complex)` at time 0: the classes with a death by their death simplex, then the essential classes by their birth simplex.
 
@@ -112,8 +113,50 @@ The returned object is a vineyard plus `complex`, the shared complex with its va
 | `maxEdgeLength` | `number` | `Infinity` | Non-negative threshold. Keep only simplices whose edges each have length at most `maxEdgeLength` in at least one cloud (the cloud may differ from edge to edge). |
 | `coeff` | `number` | 2 | The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. |
 | `minPersistence` | `number` | 0 | Same as for `vineyard`. |
+| `representatives` | `VineyardRepresentativesOptions` | — | Request representative cycles at chosen times (`{ times, dims? }`). |
 
 The full complex up to dimension `maxDim + 1` grows with the point count to the power `maxDim + 2`; `maxEdgeLength` bounds its size. Because many simplices in a Rips complex have equal or nearly equal values (for example, every triangle sharing a longest edge has that edge's length), even small point movements reorder many pairs of simplices, and the transpositions that drive the cost (see [Cost and checks](#cost-and-checks)) grow much faster than the complex itself. With a finite `maxEdgeLength`, at each cloud and at every time between consecutive clouds, the complex contains every simplex of value at most `maxEdgeLength` with its exact value. Each vine is therefore exact while `death` is below `maxEdgeLength`, whereas a death at or above `maxEdgeLength` indicates only that the class persists until at least `maxEdgeLength`. Every cloud must have the same number of points and `d` as `clouds[0]`, with finite coordinates.
+
+## Representative cycles
+
+All three vineyard functions take `representatives: { times, dims? }`. Each entry of `times` must be finite and in `[0, number of frames − 1]` (a value outside that range is a `RangeError`). `dims` chooses the homology dimensions to include (default: all dimensions present in the vineyard; `[]` returns none).
+
+At each requested time `t`, after every transposition with crossing time at most `t` has been applied, each kept vine persisting at `t` (`death > birth` at `t`, or essential) in the requested dimensions receives one representative cycle (in particular, at `t = 0` on a multi-frame input, tied cells whose order reverses in frame 1 transpose before the `t = 0` snapshot, whereas a 1-frame input has no transpositions):
+
+- for a finite class created by cell `i` and destroyed by cell `j`, column `j` of `R` (`R = D V`);
+- for an essential class created by cell `i`, column `i` of `V = U⁻¹`.
+
+The result carries `representatives` (omitted when not requested), ordered by `times` as requested and then by vine index:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `times` | `Float64Array` | Requested time of each representative. |
+| `vines` | `Uint32Array` | Vine index in the enclosing vineyard (`0 .. dims.length − 1`). |
+| `dims` | `Uint8Array` | Homology dimension of each representative. |
+| `births` | `Float64Array` | Birth of the vine at `times[r]`. |
+| `deaths` | `Float64Array` | Death of the vine at `times[r]`, `Infinity` for an essential class. |
+| `offsets` | `Uint32Array` | Length `count + 1`; representative `r` owns `offsets[r] .. offsets[r + 1]` of `cells` and `coefficients`. |
+| `cells` | `Uint32Array` | Indices into the input complex for `vineyard`, bitmap positions for `cubicalVineyard`, indices into `complex` for `ripsVineyard`. |
+| `coefficients` | `Int32Array` | Coefficient of each cell in `(−coeff/2, coeff/2]`; all 1 over `Z/2`. |
+
+```js
+import { load, ripsVineyard } from '@topolab/tda';
+
+await load();
+
+const square = { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 };
+const wide = { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 };
+const V = ripsVineyard([square, wide], { representatives: { times: [0, 1], dims: [1] } });
+const R = V.representatives;
+
+console.log(Array.from(R.times), Array.from(R.vines), Array.from(R.dims)); // [0, 1], [4, 4], [1, 1]
+const edges = Array.from(R.cells.subarray(R.offsets[0], R.offsets[1]), (i) =>
+  Array.from(V.complex.vertices.subarray(V.complex.offsets[i], V.complex.offsets[i + 1]))
+);
+console.log(edges);                                                       // [[0, 1], [0, 3], [1, 2], [2, 3]]
+console.log(Array.from(R.coefficients.subarray(R.offsets[0], R.offsets[1]))); // [1, 1, 1, 1]
+```
+
 ## Input and errors
 
 - The complex is `{ vertices, offsets, filtrations, scale? }`, as for `persistence`: a builder's result or one built by hand. It must be closed, and monotone at time 0 and at every frame (no face valued above a coface); every value must be finite. Anything else is a `RangeError` naming the simplex, for example `invalid input: frame 1 is not monotone: simplex 2 [0, 1] has the value 1, below the value 2 of its face [1] (simplex 1); a face must enter no later than its cofaces`. These messages number the frames from 0, the complex's own values, so `frames[m]` is frame `m + 1`.
@@ -125,6 +168,7 @@ The full complex up to dimension `maxDim + 1` grows with the point count to the 
 |---|---|---|---|
 | `coeff` | `number` | 2 | The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. |
 | `minPersistence` | `number` | 0 | Leave out the vines whose `death − birth` is at most `minPersistence` at every knot; essential vines are always kept. A finite number `>= 0`. Default 0: only the vines that never leave the diagonal are left out. |
+| `representatives` | `VineyardRepresentativesOptions` | — | Request representative cycles at chosen times (`{ times, dims? }`). |
 
 A vine that starts on the diagonal and leaves it later is kept: the filter looks at every knot, not at time 0 only.
 
