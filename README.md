@@ -1998,6 +1998,8 @@ ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Com
 
 The ellipsoidal Čech complex, a nerve (arXiv:2606.01548, Giunti, Hill, Ye): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`, simplex for simplex, with values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
 
+Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). Without `maxRadius` the complex is every set of at most `maxSimplexDim + 1` points, and that count is checked before anything is solved.
+
 Options (`EllipsoidCechComplexOptions`):
 
 - `maxRadius?: number` — Drop the simplices valued above this radius, positive (`Infinity` keeps all). Default `Infinity`; without one every triple reaches the solver, so pass one.

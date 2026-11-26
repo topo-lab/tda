@@ -197,6 +197,39 @@ fn the_budget_is_a_runtime_error() {
 }
 
 #[test]
+fn without_a_cutoff_the_nerve_is_counted_before_it_is_solved() {
+    // No cutoff: every set of at most four of the 8 points is a simplex,
+    // 8 + 28 + 56 + 70 = 162 of them.
+    let pts = cloud(7, 8, 2);
+    let opts = |max_simplices| CechOptions {
+        fit: Options {
+            neighborhood_size: 3,
+            ..Options::default()
+        },
+        max_simplex_dimension: 3,
+        max_simplices,
+        ..CechOptions::default()
+    };
+    assert_eq!(simplices(&pts, 2, &opts(162)).unwrap().values.len(), 162);
+    assert_eq!(
+        simplices(&pts, 2, &opts(161)).unwrap_err(),
+        Error::TooLarge(
+            "ellipsoid_cech_complex: more than 161 simplices; use a smaller maxRadius or maxSimplexDim"
+                .into()
+        )
+    );
+    // The default budget is the explicit complex's limit: 30 points up to
+    // dimension 15 are refused at once.
+    let pts = cloud(7, 30, 2);
+    let o = CechOptions {
+        max_simplex_dimension: 15,
+        ..opts(MAX_SIMPLICES)
+    };
+    assert_eq!(CechOptions::default().max_simplices, MAX_SIMPLICES);
+    assert!(matches!(simplices(&pts, 2, &o), Err(Error::TooLarge(_))));
+}
+
+#[test]
 fn a_candidate_is_never_inherited_from_an_edge() {
     // Edges carry no witness (the header's has_witness is false for them).
     // With the third point at the origin, a zero witness and a zero upper

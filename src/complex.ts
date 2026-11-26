@@ -783,6 +783,11 @@ const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLI
  * `axes: 1` reproduces {@link cechComplex}, simplex for simplex, with
  * values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16
  * in 3D).
+ *
+ * Complexes above 2^25 simplices are refused while they are built (a
+ * `RangeError` whose message starts with `input too large:`). Without
+ * `maxRadius` the complex is every set of at most `maxSimplexDim + 1`
+ * points, and that count is checked before anything is solved.
  */
 export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
   module();

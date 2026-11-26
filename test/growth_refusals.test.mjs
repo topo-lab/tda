@@ -17,6 +17,8 @@
  *  G4 cubicalVineyard and ripsVineyard: the decomposition's U outgrowing
  *     2 GiB (two constant 1500 x 1500 images; two 300-point clouds) is
  *     TOO_LARGE, reported as building the boundary matrix
+ *  G5 ellipsoidCechComplex without maxRadius: a nerve over 2^25 simplices is
+ *     refused before any is solved (it had no limit)
  * After each refusal the next call works without load().
  */
 import { test } from 'node:test';
@@ -104,5 +106,18 @@ test('G4 ripsVineyard: U outgrowing 2 GiB is TOO_LARGE while building the bounda
   });
   assert.throws(() => tda.ripsVineyard([frame(1), frame(1.01)], { maxDim: 1 }), tooLarge('ripsVineyard', 'boundary matrix'));
   stillWorks();
+  tda.unload();
+});
+
+test('G5 ellipsoidCechComplex without maxRadius: a nerve over 2^25 simplices is refused at once', { timeout: 60000 }, async () => {
+  await tda.load();
+  const message = 'input too large: ellipsoidCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
+  for (const [n, maxSimplexDim] of [[30, 15], [100, 6]]) {
+    assert.throws(() => tda.ellipsoidCechComplex(cloud(n), { neighbors: 5, axes: 2, maxSimplexDim }), sizeLimit(message));
+    assert.throws(() => tda.ellipsoidCechPersistence(cloud(n), { neighbors: 5, axes: 2, maxSimplexDim }),
+      sizeLimit(message.replace('ellipsoidCechComplex', 'ellipsoidCechPersistence')));
+  }
+  // Below the limit the complex is every set of at most maxSimplexDim + 1 points.
+  assert.equal(tda.ellipsoidCechComplex(cloud(20), { neighbors: 5, axes: 2, maxSimplexDim: 3 }).filtrations.length, 20 + 190 + 1140 + 4845);
   tda.unload();
 });
