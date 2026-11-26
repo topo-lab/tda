@@ -171,6 +171,53 @@ test('load, unload, isLoaded, version: a failed load is retryable, unload then l
   assert.equal(decomposeCL4(exampleXa(), { dim: 1 }).summands.length, 1);
 });
 
+test('concurrent loads: another source does not share a failure, the same source does, unload rejects every one', async () => {
+  const bytes = readFileSync(new URL('../dist/ladder/tda_ladder_bg.wasm', import.meta.url));
+  unload();
+  const bad = load(new Uint8Array([0, 1, 2, 3]));
+  const byDefault = load();
+  const byBytes = load(bytes);
+  await assert.rejects(bad, WebAssembly.CompileError);
+  await byDefault;
+  await byBytes;
+  assert.equal(isLoaded(), true);
+  assert.equal(version(), PACKAGE_VERSION);
+  // The same source shares the load in progress.
+  unload();
+  const first = load(bytes);
+  assert.equal(load(bytes), first);
+  await first;
+  // unload() while one load is in flight and another waits for it: both reject.
+  unload();
+  const failing = load(new Uint8Array([0, 1, 2, 3]));
+  const waiting = load(bytes);
+  unload();
+  await assert.rejects(failing);
+  await assert.rejects(waiting, /unload\(\) was called while load\(\) was in progress/);
+  assert.equal(isLoaded(), false);
+  await load();
+  assert.equal(isLoaded(), true);
+});
+
+test('an entry of simplices is named by the caller\'s own indices', () => {
+  const f = { n: 2, simplices: [[0], [1], [0, 1]], lower: [1, 1, 2], upper: [1, 1, 1] };
+  const hole = [0, 1];
+  delete hole[1];
+  for (const [simplex, got] of [[[0, '1'], 'string 1'], [[0, null], 'null'], [[0, true], 'boolean true'], [hole, 'undefined']]) {
+    assert.throws(() => flattenLadderFiltration({ ...f, simplices: [[0], [1], simplex] }),
+      { name: 'TypeError', message: `simplices[2][1] must be a number, got ${got}` });
+  }
+  assert.throws(() => flattenLadderFiltration({ ...f, simplices: [[0], [1], [0, -1]] }),
+    { name: 'RangeError', message: 'simplices[2][1] must be an integer from 0 to 4294967295, got -1' });
+  assert.throws(() => flattenLadderFiltration({ ...f, simplices: [[0], 1, [0, 1]] }),
+    { name: 'TypeError', message: 'simplices[1] must be an array of vertex ids, got number 1' });
+  assert.throws(() => flattenLadderFiltration({ ...f, simplices: null }),
+    { name: 'TypeError', message: 'simplices must be an array of vertex lists, got null' });
+  const flat = flattenLadderFiltration(f);
+  assert.deepEqual(Array.from(flat.offsets), [0, 1, 2, 4]);
+  assert.deepEqual(Array.from(flat.vertices), [0, 1, 0, 1]);
+});
+
 test('the CL(4) catalogue is the Explorer record', () => {
   const { indecomposables, courses } = cl4Catalogue();
   assert.equal(indecomposables.length, 76);
@@ -435,6 +482,15 @@ test('invalid input is refused with a message naming it', () => {
   assert.throws(() => decomposeCL4(xa, { dim: 1, prime: 2 }), type(/^decomposeCL4: unknown option "prime"$/));
   assert.throws(() => courseRank(xa, [[3, 1], [3, 2]], { dim: 1, q: 1 }), type(/^courseRank: unknown option "q"$/));
   assert.throws(() => courseRank(xa, 'x', { dim: 1 }), type(/^labels must be an array of \[column, row\] pairs, got string x$/));
+  // A label's entries are named by the caller's own indices, not flattened ones.
+  const hole = [3, 2];
+  delete hole[1];
+  assert.throws(() => courseRank(xa, [[3, 1], hole], { dim: 1 }), type(/^labels\[1\]\[1\] must be a number, got undefined$/));
+  assert.throws(() => courseRank(xa, [[3, 1], [3, '2']], { dim: 1 }), type(/^labels\[1\]\[1\] must be a number, got string 2$/));
+  assert.throws(() => courseRank(xa, [[3, 1], [3, -2]], { dim: 1 }), range(/^labels\[1\]\[1\] must be an integer from 0 to 4294967295, got -2$/));
+  assert.throws(() => courseRank(xa, [[3, 1], 3], { dim: 1 }), type(/^labels\[1\] must be a \[column, row\] pair, got number 3$/));
+  assert.throws(() => courseRank(xa, [[3], [1, 3, 2]], { dim: 1 }), range(/^labels\[0\] must be a \[column, row\] pair, got length 1$/));
+  assert.equal(courseRank(xa, [Uint32Array.of(3, 1), Uint32Array.of(3, 2)], { dim: 1 }), courseRank(xa, [[3, 1], [3, 2]], { dim: 1 }));
   // ripsThinningLadder.
   const { points, keep } = twoCircles();
   const cloud = tda.pointCloud(points);

@@ -116,13 +116,19 @@ export function distanceMatrix(v: unknown, name: string): number {
   return n;
 }
 
-/** Whether the input of a Rips function is a distance matrix, after the type check of either form. */
+/**
+ * Whether the input of a Rips function is a distance matrix, after the type
+ * check of either form. A key whose value is `undefined` counts as absent.
+ */
 export function isMatrix(v: unknown, name: string): boolean {
-  if (v !== null && typeof v === 'object' && 'distances' in v && 'coords' in v) {
+  const object = v !== null && typeof v === 'object';
+  const coords = object && (v as { coords?: unknown }).coords !== undefined;
+  const distances = object && (v as { distances?: unknown }).distances !== undefined;
+  if (coords && distances) {
     throw new TypeError(`${name} must be a point cloud { coords, d } or a distance matrix { distances }, not both`);
   }
-  if (v !== null && typeof v === 'object' && 'distances' in v) return true;
-  if (v === null || typeof v !== 'object' || !('coords' in v)) {
+  if (distances) return true;
+  if (!coords) {
     throw new TypeError(
       `${name} must be a point cloud { coords: Float64Array, d: number } or a distance matrix { distances: Float64Array }, got ${kind(v)}`
     );
@@ -195,6 +201,11 @@ const CECH_COMPLEX_KEYS: Keys<CechComplexOptions> = { maxRadius: true, maxSimple
  * where the input's ties are not exact in double precision, rounding can put
  * a face a few ulps above a coface, and the builder raises such a coface to
  * its faces' values (a face is never lowered).
+ *
+ * Complexes above 2^25 simplices are refused while they are built (a
+ * `RangeError` whose message starts with `input too large:`). The builder
+ * keeps the smallest enclosing ball of every simplex below `maxSimplexDim`
+ * for its cofaces, so memory can run out first (`TOO_LARGE`).
  */
 export function cechComplex(points: PointCloud, opts: CechComplexOptions): Complex {
   module();
@@ -454,8 +465,10 @@ export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComple
   sized(colors.length, n, 'colors', 'one colour per point');
   const c = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    if (colors[i] !== 0 && colors[i] !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${String(colors[i])}`);
-    c[i] = colors[i]!;
+    const x = colors[i];
+    if (typeof x !== 'number') throw new TypeError(`colors[${i}] must be a number, got ${kind(x)}`);
+    if (x !== 0 && x !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${x}`);
+    c[i] = x;
   }
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3, 3);
@@ -725,6 +738,15 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
  * flag complex, as the paper builds it (Definition 2.2), not a nerve. Values
  * are twice the birth radius, on the Rips scale (`'edgeLength'`), so
  * `axes: 1` (balls) reproduces {@link ripsComplex}.
+ *
+ * Complexes above 2^25 simplices are refused with a `RangeError` whose
+ * message starts with `input too large:`. Without `maxEdgeLength`, or with
+ * one at which the centroid of the points lies in every ellipsoid (every
+ * pair is then an edge), the count of every set of at most
+ * `maxSimplexDim + 1` points is checked before any pair is solved.
+ * Otherwise, when the vertices and edges alone exceed the limit, the pairs
+ * stop at the first edge past it; when only the higher cliques do, they
+ * are refused while they are enumerated.
  */
 export function ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
   module();
@@ -778,6 +800,12 @@ const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLI
  * `axes: 1` reproduces {@link cechComplex}, simplex for simplex, with
  * values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16
  * in 3D).
+ *
+ * Complexes above 2^25 simplices are refused while they are built (a
+ * `RangeError` whose message starts with `input too large:`). Without
+ * `maxRadius`, or with one at which the centroid of the points lies in
+ * every ellipsoid, the complex is every set of at most `maxSimplexDim + 1`
+ * points, and that count is checked before anything is solved.
  */
 export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
   module();
@@ -1009,7 +1037,11 @@ export interface BoxFiltrationOptions {
   maxSteps?: number;
   /** Largest simplex dimension, a non-negative integer. Default 3. */
   maxSimplexDim?: number;
-  /** Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. */
+  /**
+   * Also return every box at every step, `(numSteps + 1) · n` records.
+   * Default `false`. The build holds those boxes either way, so the step
+   * limit of {@link boxFiltration} applies with `false` too.
+   */
   boxes?: boolean;
 }
 
@@ -1076,6 +1108,12 @@ function boxOf(d: number, withBoxes: boolean): (raw: Raw) => BoxFiltration {
  * `stepSize`. Deterministic, bit for bit: the steps are integer and the
  * intersection tests exact. Duplicate, collinear and coincident points are
  * accepted.
+ *
+ * The build holds every box at every step, whether or not `boxes` returns
+ * them: `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are
+ * refused, with `boxes` `true` or `false`, by a `RangeError` whose message
+ * starts with `input too large:` (a larger `stepSize` or a smaller
+ * `maxSteps` takes fewer steps).
  */
 export function boxFiltration(points: PointCloud, opts: BoxFiltrationOptions): BoxFiltration {
   module();
@@ -1089,7 +1127,11 @@ export interface BoxFiltrationPersistenceOptions extends BoxFiltrationOptions, B
 
 const BOX_PERSISTENCE_KEYS: Keys<BoxFiltrationPersistenceOptions> = { ...BOX_KEYS, ...FUSED_KEYS };
 
-/** The persistence of {@link boxFiltration}, built and reduced in one call: homology up to `maxSimplexDim`. */
+/**
+ * The persistence of {@link boxFiltration}, built and reduced in one call:
+ * homology up to `maxSimplexDim`. The step limit of {@link boxFiltration}
+ * applies, with `boxes` `true` or `false`.
+ */
 export function boxFiltrationPersistence(points: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration> {
   module();
   const o = options<BoxFiltrationPersistenceOptions>(opts, 'boxFiltrationPersistence', BOX_PERSISTENCE_KEYS);

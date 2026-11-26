@@ -153,7 +153,7 @@ test('the point-cloud Rips complex validates its input', () => {
     { name: 'RangeError', message: 'maxSimplexDim must be an integer from 0 to 2147483647, got 1.5' });
   // Coordinates are a Float64Array: a plain array is a TypeError, not a silent conversion.
   assert.throws(() => rips({ coords: [0, 0, 1, 1], d: 2 }, { maxEdgeLength: 1 }),
-    { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' });
+    { name: 'TypeError', message: 'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point' });
   // One entry point: the raw flat builder is not part of the API.
   assert.equal(tda.ripsComplexFlat, undefined);
 });

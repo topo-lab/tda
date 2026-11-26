@@ -284,10 +284,11 @@ function representativeRequest(v: unknown, maxDim: number): { kind: 'cycles' | '
     mask = (1 << (maxDim + 1)) - 1;
   } else {
     if (!Array.isArray(o.dims)) throw new TypeError(`representatives.dims must be an array of integers, got ${kind(o.dims)}`);
-    o.dims.forEach((d, i) => {
-      int(d, `representatives.dims[${i}]`, 0, maxDim);
+    // An index loop, not forEach: a hole is an entry like any other, and refused.
+    for (let i = 0; i < o.dims.length; i++) {
+      const d = int(o.dims[i], `representatives.dims[${i}]`, 0, maxDim);
       mask |= 1 << d;
-    });
+    }
   }
   return { kind: k, mask };
 }
@@ -571,7 +572,9 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
   if (ops.length === 0) throw new RangeError('ops must hold at least one operation');
   let length = 0;
   let valued = 0;
-  ops.forEach((op, i) => {
+  // Index loops, not forEach: a hole is an entry like any other, and refused.
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i]!;
     if (op === null || typeof op !== 'object') throw new TypeError(`ops[${i}] must be an operation, got ${kind(op)}`);
     // Build parameter paths only on refusal, preserving the existing checks
     // and messages without allocating a string for every valid cell/face.
@@ -584,16 +587,18 @@ export function zigzagPersistence(ops: ZigzagOp[] | PackedZigzag, opts?: ZigzagP
     }
     if (op.type === 'insert') {
       if (!Array.isArray(op.boundary)) throw new TypeError(`ops[${i}].boundary must be an array of cell ids, got ${kind(op.boundary)}`);
-      op.boundary.forEach((id, j) => {
+      const boundary = op.boundary;
+      for (let j = 0; j < boundary.length; j++) {
+        const id = boundary[j]!;
         if (!Number.isInteger(id) || id < INT32_MIN || id > INT32_MAX) int(id, `ops[${i}].boundary[${j}]`, INT32_MIN, INT32_MAX);
-      });
+      }
       if (!Number.isSafeInteger(op.dim) || op.dim < 0 || op.dim > INT32_MAX) int(op.dim, `ops[${i}].dim`, 0);
       top = Math.max(top, op.dim);
-      length += 5 + op.boundary.length;
+      length += 5 + boundary.length;
     } else {
       length += 5;
     }
-  });
+  }
   if (valued !== 0 && valued !== ops.length) {
     const missing = ops.findIndex((op) => op.value === undefined);
     throw new RangeError(`ops[${missing}].value is missing: give every operation a value, or none`);

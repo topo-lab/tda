@@ -29,8 +29,11 @@
 //! witness), closure checked after the value, the cutoff `not above`.
 
 use super::linalg::{cholesky, cholesky_solve, dot, mat_vec, quad_form, MAX_DIM};
-use super::{cmax, cmin, entry_options, rips_edges, Ellipsoid, Error, Options};
-use crate::complex::{Complex, Monotonicity};
+use super::{
+    all_kept, all_sets_exceed, cmax, cmin, entry_options, fit_ellipsoids, pair_edges, Ellipsoid,
+    Error, Options, RipsEdges,
+};
+use crate::complex::{Complex, Monotonicity, MAX_SIMPLICES};
 use crate::geometry::nerve::{
     self, Certificate, Closure, Cutoff, Edges, Facet, InheritFrom, NerveOptions, NerveRule,
 };
@@ -663,7 +666,8 @@ pub struct CechOptions {
     pub fit: Options,
     /// Highest simplex dimension.
     pub max_simplex_dimension: i32,
-    /// Most simplices, vertices and edges included.
+    /// Most simplices, vertices and edges included (default: the explicit
+    /// complex's limit, [`MAX_SIMPLICES`]).
     pub max_simplices: usize,
     /// Certified relative tolerance on the MIR of 3 or more members.
     pub mir_tolerance: f64,
@@ -676,7 +680,7 @@ impl Default for CechOptions {
         CechOptions {
             fit: Options::default(),
             max_simplex_dimension: 2,
-            max_simplices: usize::MAX,
+            max_simplices: MAX_SIMPLICES,
             mir_tolerance: 1e-10,
             mir_max_iterations: 128,
         }
@@ -792,8 +796,40 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         ));
     }
 
-    let pairs = rips_edges(points, dim, &opts.fit)?;
-    let n = pairs.ellipsoids.len();
+    let budget = |limit: usize| {
+        Error::TooLarge(format!(
+            "ellipsoid_cech_complex: more than {limit} simplices; use a smaller maxRadius or maxSimplexDim"
+        ))
+    };
+    let ellipsoids = fit_ellipsoids(points, dim, &opts.fit)?;
+    let n = ellipsoids.len();
+    // The vertices alone over the budget (the nerve's first refusal).
+    if n > opts.max_simplices {
+        return Err(budget(opts.max_simplices));
+    }
+    // Every candidate is kept without a cutoff (every family of ellipsoids
+    // shares a point at some radius), and below a cutoff that one point
+    // reaches from every ellipsoid ([`all_kept`]): the nerve is then every
+    // set of at most `max_simplex_dimension + 1` points, counted here before
+    // any pair or family is solved.
+    if all_kept(&ellipsoids, dim, opts.fit.max_filtration)
+        && all_sets_exceed(n, opts.max_simplex_dimension as usize, opts.max_simplices)
+    {
+        return Err(budget(opts.max_simplices));
+    }
+    // The edges, refused at the first one past the budget; none are needed
+    // for the vertices alone.
+    let pairs = if opts.max_simplex_dimension == 0 {
+        RipsEdges {
+            ellipsoids,
+            edges: Vec::new(),
+            pruned_pairs: 0,
+            unconverged_pairs: 0,
+        }
+    } else {
+        pair_edges(ellipsoids, dim, &opts.fit, opts.max_simplices - n)
+            .ok_or_else(|| budget(opts.max_simplices))?
+    };
     let m = pairs.edges.len();
     let (mut u, mut v, mut values) = (
         memory_phase::capacity_vec!(m, (m) as u64),
@@ -805,8 +841,16 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         v.push(e.v);
         values.push(e.filtration);
     }
-    let uppers = memory_phase::capacity_repeat!(0.0, m, (m) as u64);
-    let witnesses = memory_phase::capacity_repeat!(0.0, m * dim, (m) as u64 * (dim) as u64);
+    // The edges' upper bounds and (empty) witnesses are read by the
+    // triangles only.
+    let certified = if opts.max_simplex_dimension >= 2 {
+        m
+    } else {
+        0
+    };
+    let uppers = memory_phase::capacity_repeat!(0.0, certified, (certified) as u64);
+    let witnesses =
+        memory_phase::capacity_repeat!(0.0, certified * dim, (certified) as u64 * (dim) as u64);
     let edges = Edges {
         u: &u,
         v: &v,
@@ -833,20 +877,16 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         closure: Closure::AfterValue,
         cutoff: Cutoff::NotAbove(opts.fit.max_filtration),
     };
-    let nerve = nerve::expand(n, &edges, &mut rule, &nerve_opts).map_err(|b| {
-        Error::TooLarge(format!(
-            "ellipsoid_cech_complex: more than {} simplices; use a smaller maxRadius or maxSimplexDim",
-            b.limit
-        ))
-    })?;
+    let nerve = nerve::expand(n, &edges, &mut rule, &nerve_opts).map_err(|b| budget(b.limit))?;
     if let Some(e) = rule.error {
         return Err(e);
     }
     // Vertices, edges, then each level in the order found: the header's
     // emission order.
     let total = nerve.len();
+    let entries: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
     let mut out = CechSimplices {
-        vertices: Vec::new(),
+        vertices: memory_phase::capacity_vec!(entries, (entries) as u64),
         offsets: memory_phase::capacity_vec!(total + 1, (total) as u64 + 1u64),
         values: memory_phase::capacity_vec!(total, (total) as u64),
     };

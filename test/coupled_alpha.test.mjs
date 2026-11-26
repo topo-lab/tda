@@ -209,10 +209,18 @@ test('invalid input is refused before it reaches the module, and the module surv
   // coordinates that are not numbers: not a Float64Array, a TypeError
   assert.throws(
     () => coupledAlphaComplex({ coords: [{ x: 0, y: 0 }], d: 2 }, { colors: [0], maxSimplexDim: 2 }),
-    { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' }
+    { name: 'TypeError', message: 'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point' }
   );
   assert.throws(() => coupledAlphaComplex({ coords: Float64Array.of(0, 0), d: 2 }, {}),
     { name: 'TypeError', message: 'colors must be an array of 0s and 1s, got undefined' });
+  // A colour that is not a number is a TypeError naming its index (a string
+  // '1' must not read as "must be 0 or 1, got 1").
+  const two = { coords: Float64Array.of(0, 0, 1, 0), d: 2 };
+  const hole = [0, 1];
+  delete hole[1];
+  for (const [colors, got] of [[[0, '1'], 'string 1'], [[0, null], 'null'], [[0, undefined], 'undefined'], [[0, true], 'boolean true'], [[0, 1n], 'bigint 1'], [[0, {}], 'an object'], [hole, 'undefined']]) {
+    assert.throws(() => coupledAlphaComplex(two, { colors }), { name: 'TypeError', message: `colors[1] must be a number, got ${got}` });
+  }
   assert.throws(() => coupledAlphaComplex({ coords: Float64Array.of(0, 0, 0), d: 3 }, { colors: [0] }),
     { name: 'RangeError', message: 'points.d must be 2, got 3' });
   assert.equal(stats(coupled(new Array(48).fill(0), new Array(24).fill(0), 0, 0)).vertices, 24);

@@ -28,7 +28,10 @@ const VINEYARD_KEYS: Keys<VineyardOptions> = { minPersistence: true };
  * `times`, `births`, `deaths`, `birthSimplices` and `deathSimplices`, in
  * time order: its state at time 0, at every switch of the pairing that
  * involves it, and at every frame. Between two consecutive knots its birth
- * and death are linear in time, so the knots are the whole vine.
+ * and death are linear in time, so the knots are the whole vine. The times
+ * of a vine's knots are non-decreasing, not strictly increasing: two knots
+ * share a time when a switch happens at time 0 or at a frame (where values
+ * are tied), and when two crossings are equal within rounding.
  *
  * The vines come by dimension, and within a dimension in the order of
  * `persistence(complex)` at time 0 (the classes with a death by their death
@@ -39,7 +42,7 @@ export interface Vineyard {
   dims: Uint8Array;
   /** Length `count + 1`; vine `v` owns the knots `offsets[v] .. offsets[v + 1]`. */
   offsets: Uint32Array;
-  /** The time of each knot: frame `m` is at time `m`. */
+  /** The time of each knot: frame `m` is at time `m`. Non-decreasing along a vine; two knots may share a time. */
   times: Float64Array;
   /** The birth at each knot. */
   births: Float64Array;
@@ -80,6 +83,13 @@ export interface Vineyard {
  * frame the vines' points with `death > birth` are the pairs of
  * `persistence` of the complex with that frame's values, and at any time in
  * between those of the interpolated values.
+ *
+ * Memory bounds a vineyard before its size limits do: the decomposition
+ * keeps U, every column addition of the reduction at time 0 (on tied or
+ * evenly spread values many times the number of simplices), and
+ * transpositions fill it in further. A vineyard that does not fit throws
+ * `TOO_LARGE` (phase `'boundary matrix'`). The same holds for
+ * {@link cubicalVineyard} and {@link ripsVineyard}.
  */
 export function vineyard(complex: ComplexLike, frames: ArrayLike<Vec>, opts?: VineyardOptions): Vineyard {
   module();
@@ -158,7 +168,7 @@ export interface CubicalVineyard {
    * `offsets[v] .. offsets[v + 1]`.
    */
   offsets: Uint32Array;
-  /** Time coordinate of each knot; image `m` is at time `m`. */
+  /** Time coordinate of each knot; image `m` is at time `m`. Non-decreasing along a vine; two knots may share a time (see {@link Vineyard}). */
   times: Float64Array;
   /** The `birth` coordinate at each knot. */
   births: Float64Array;

@@ -79,6 +79,7 @@ pub mod cubical;
 pub mod ellipsoid;
 mod field;
 pub mod geometry;
+mod grow;
 mod heap;
 pub mod kfold;
 pub mod min_persistence;

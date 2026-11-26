@@ -142,10 +142,21 @@ export interface PointCloud {
   d: number;
 }
 
-/** A point cloud with at least one point; returns its number of points. */
+/**
+ * A point cloud with at least one point; returns its number of points. When
+ * `coords` is given but is not a `Float64Array`, the message says so, and
+ * for a plain array names `pointCloud`, which builds a cloud from rows.
+ */
 export function cloud(v: unknown, name: string): number {
-  if (v === null || typeof v !== 'object' || !isTyped((v as PointCloud).coords, 'Float64Array'))
+  if (v === null || typeof v !== 'object')
     throw new TypeError(`${name} must be a point cloud { coords: Float64Array, d: number }, got ${kind(v)}`);
+  const given = (v as { coords?: unknown }).coords;
+  if (!isTyped(given, 'Float64Array')) {
+    if (given === undefined)
+      throw new TypeError(`${name} must be a point cloud { coords: Float64Array, d: number }, got ${kind(v)}`);
+    const hint = Array.isArray(given) ? '; pointCloud(rows) builds a point cloud from one array of numbers per point' : '';
+    throw new TypeError(`${name}.coords must be a Float64Array, got ${kind(given)}${hint}`);
+  }
   const { coords, d } = v as PointCloud;
   u32(d, `${name}.d`, 1);
   if (coords.length === 0 || coords.length % d !== 0)

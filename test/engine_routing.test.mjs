@@ -358,7 +358,7 @@ describe('routed engines against the recorded oracle', () => {
     }
     // R8: coordinates are a Float64Array
     assert.throws(() => tda.ripsPersistence({ coords: [0, 0, 1, 0, 0, 1], d: 2 }),
-      { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' });
+      { name: 'TypeError', message: 'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point' });
     const triangle = cloud([0, 0, 1, 0, 0, 1], 2);
     const z2 = tda.ripsPersistence(triangle, { coeff: 2 });
     for (const p of INVALID_FIELDS) {
@@ -506,7 +506,7 @@ describe('routed engines against the recorded oracle', () => {
     assert.ok(exact <= hera * (1 + 1e-12), `${what}: exact ${exact} above Hera ${hera}`);
     assert.ok(hera <= exact * (1 + delta) * (1 + 1e-12), `${what}: Hera ${hera} beyond (1 + ${delta}) x exact ${exact}`);
   };
-  const ORDER_INFINITY = { name: 'RangeError', message: 'invalid parameter order=Infinity' };
+  const ORDER_INFINITY = { name: 'RangeError', message: 'order must be finite and ≥ 1, got Infinity' };
 
   for (const c of distanceCases()) {
     test(`distances ${c.name}`, () => {
@@ -578,7 +578,7 @@ describe('routed engines against the recorded oracle', () => {
     for (const q of INVALID_EXPONENTS) {
       const rec = oracle.distanceErrors.invalidExponents[String(q)];
       assert.throws(() => tda.diagramWasserstein(Float64Array.of(0, 1), Float64Array.of(0.2, 0.5), { order: q }),
-        { name: 'RangeError', message: `invalid parameter order=${q}` }, `was: ${rec.wasserstein}`);
+        { name: 'RangeError', message: `order must be finite and ≥ 1, got ${q}` }, `was: ${rec.wasserstein}`);
     }
     assert.throws(() => tda.diagramWasserstein(Float64Array.of(0, 1), Float64Array.of(0.2, 0.5), {}),
       { name: 'TypeError', message: 'order must be a number, got undefined' });

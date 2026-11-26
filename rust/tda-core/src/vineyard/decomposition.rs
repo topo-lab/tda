@@ -1,6 +1,7 @@
 //! The decomposition `D = R U` over Z/2 and its update under a transposition
 //! of two adjacent cells (the module documentation states the algorithm).
 
+use crate::grow;
 use crate::persistence::FilteredCells;
 use crate::Error;
 
@@ -44,7 +45,7 @@ pub enum Role {
 fn symmetric_difference(a: &[u32], b: &[u32], out: &mut Vec<u32>) -> usize {
     let need = a.len() + b.len();
     if out.len() < need {
-        out.resize(need, 0);
+        grow::resize(out, need, 0);
     }
     let out = &mut out[..need];
     let (mut i, mut j, mut k) = (0, 0, 0);
@@ -167,7 +168,7 @@ impl Lists {
     fn new(lists: usize) -> Lists {
         Lists {
             data: Vec::new(),
-            places: vec![Place::default(); lists],
+            places: memory_phase::capacity_repeat!(Place::default(), lists, (lists) as u64),
         }
     }
 
@@ -198,8 +199,8 @@ impl Lists {
             len: content.len() as u32,
             room: room as u32,
         };
-        self.data.extend_from_slice(content);
-        self.data.resize(p.start + room, 0);
+        grow::extend(&mut self.data, content);
+        grow::resize(&mut self.data, p.start + room, 0);
     }
 
     /// Exchanges lists `i` and `j`.
@@ -269,14 +270,17 @@ impl Decomposition {
     /// of dimension `>= 1` with no facet. That the boundary of a boundary
     /// is zero is not checked.
     pub fn new<C: FilteredCells + ?Sized>(cx: &C) -> Result<Decomposition, Error> {
+        // A refusal from here on is reported as building the boundary matrix.
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(7);
         let n = cx.num_cells() as usize;
         if n >= NONE as usize {
             return Err(Error::TooLarge(format!(
                 "vineyard: {n} cells; fewer than {NONE} are supported"
             )));
         }
-        let mut dims = Vec::with_capacity(n);
-        let mut d_offsets = Vec::with_capacity(n + 1);
+        let mut dims = memory_phase::capacity_vec!(n, (n) as u64);
+        let mut d_offsets = memory_phase::capacity_vec!(n + 1, (n) as u64 + 1u64);
         let mut d_rows: Vec<u32> = Vec::new();
         let mut buf = Vec::new();
         d_offsets.push(0u32);
@@ -309,7 +313,7 @@ impl Decomposition {
                             "filtered complex: cell {k} of dimension {d} lists cell {f}, of dimension {e}, as a facet"
                         )));
                     }
-                    d_rows.push(f);
+                    grow::push(&mut d_rows, f);
                 }
                 d_rows[at..].sort_unstable();
                 if let Some(w) = d_rows[at..].windows(2).find(|w| w[0] == w[1]) {
@@ -333,13 +337,13 @@ impl Decomposition {
         }
 
         let mut r = Lists::new(n);
-        let mut low = vec![NONE; n];
-        let mut killer = vec![NONE; n];
+        let mut low = memory_phase::capacity_repeat!(NONE, n, (n) as u64);
+        let mut killer = memory_phase::capacity_repeat!(NONE, n, (n) as u64);
         let mut column = Pivots::new(n);
         // The entries (k, j), k != j, of U, in the order of j; and how many
         // each row has.
         let mut entries: Vec<(u32, u32)> = Vec::new();
-        let mut row_len = vec![0u32; n];
+        let mut row_len = memory_phase::capacity_repeat!(0u32, n, (n) as u64);
         let mut rest: Vec<u32> = Vec::new();
         // Cells of different dimensions share no row: one pass in the order.
         for j in 0..n {
@@ -366,7 +370,7 @@ impl Decomposition {
                     killer[p as usize] = j as u32;
                     rest.clear();
                     while let Some(q) = column.max() {
-                        rest.push(q);
+                        grow::push(&mut rest, q);
                         column.toggle(q);
                     }
                     rest.reverse();
@@ -378,13 +382,13 @@ impl Decomposition {
                 for &q in r.get(k) {
                     column.toggle(q);
                 }
-                entries.push((k, j as u32));
+                grow::push(&mut entries, (k, j as u32));
                 row_len[k as usize] += 1;
             }
         }
         // The rows of U of the cells that destroy: the diagonal entry, then
         // the entries found, which come sorted.
-        let mut at = vec![0usize; n + 1];
+        let mut at = memory_phase::capacity_repeat!(0usize, n + 1, (n) as u64 + 1u64);
         for c in 0..n {
             at[c + 1] = at[c]
                 + if low[c] == NONE {
@@ -393,7 +397,7 @@ impl Decomposition {
                     1 + row_len[c] as usize
                 };
         }
-        let mut rows = vec![0u32; at[n]];
+        let mut rows = memory_phase::capacity_repeat!(0u32, at[n], (at[n]) as u64);
         for c in 0..n {
             if low[c] != NONE {
                 rows[at[c]] = c as u32;
@@ -414,14 +418,12 @@ impl Decomposition {
         }
         drop(rows);
 
-        let pos: Vec<u32> = (0..n as u32).collect();
-        let slots: Vec<Slot> = (0..n)
-            .map(|c| Slot {
-                cell: c as u32,
-                kind: 2 * dims[c] + u32::from(low[c] != NONE),
-                sig: 0,
-            })
-            .collect();
+        let pos: Vec<u32> = memory_phase::capacity_collect!(0..n as u32);
+        let slots: Vec<Slot> = memory_phase::capacity_collect!((0..n).map(|c| Slot {
+            cell: c as u32,
+            kind: 2 * dims[c] + u32::from(low[c] != NONE),
+            sig: 0,
+        }));
         let mut dec = Decomposition {
             pos,
             slots,

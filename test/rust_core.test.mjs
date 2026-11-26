@@ -227,7 +227,7 @@ describe('Rust core input validation and result shape', () => {
       'points.distances[2] (row 1, column 0) must be non-negative or Infinity, got -1');
     // Coordinates and distances are Float64Arrays.
     rejects(() => tda.ripsPersistence({ coords: [0, 1], d: 1 }), 'TypeError',
-      'points must be a point cloud { coords: Float64Array, d: number }, got an object');
+      'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point');
     rejects(() => tda.ripsPersistence({ distances: [0, 1, 1, 0] }), 'TypeError', 'points.distances must be a Float64Array, got an array');
   });
 

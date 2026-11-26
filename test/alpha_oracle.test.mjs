@@ -440,7 +440,7 @@ describe('weighted alpha against the recorded oracle', () => {
       assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2, false)), want, `${name} raw pipeline`);
     }
     // Wrong types are TypeErrors.
-    assert.throws(() => alphaComplex({ coords: [0, 0, 0], d: 3 }), { name: 'TypeError', message: /^points must be a point cloud/ });
+    assert.throws(() => alphaComplex({ coords: [0, 0, 0], d: 3 }), { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ });
     assert.throws(() => alphaComplex({ coords: Float64Array.of(0, 0), d: 2 }), { name: 'RangeError', message: 'points.d must be 3, got 2' });
     assert.throws(() => alphaComplex(cloudOf([{ x: 0, y: 0, z: 0 }]), { weights: 'none' }), { name: 'TypeError', message: /^weights must be a Float64Array or an array of numbers/ });
   });

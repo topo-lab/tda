@@ -250,7 +250,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
         }
         if (c.typed) {
           assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { landmarks: c.args[2], maxSquaredRelaxation: a, maxSimplexDim: maxDim }),
-            { name: 'TypeError', message: /^points must be a point cloud \{ coords: Float64Array, d: number \}/ }, `${c.name}: number[] coordinates`);
+            { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ }, `${c.name}: number[] coordinates`);
         }
         report.checks += parted.samePoints ? 6 : 4;
         report.witness[c.name] = {
@@ -275,7 +275,7 @@ describe('witness complex and volume-optimal cycles against the recorded engine'
       if (c.typed) {
         const [points, dim, numLandmarks, a, maxDim] = c.args;
         assert.throws(() => witnessComplex({ coords: Array.from(points), d: dim }, { landmarks: numLandmarks, maxSquaredRelaxation: a, maxSimplexDim: maxDim }),
-          { name: 'TypeError', message: /^points must be a point cloud \{ coords: Float64Array, d: number \}/ }, `${c.name}: number[] coordinates`);
+          { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ }, `${c.name}: number[] coordinates`);
         report.checks++;
       }
       report.witness[c.name] = { count: rec.count, set: rec.set, ordered: rec.ordered, beforeMs: rec.recordMs, afterMs: took };

@@ -103,6 +103,17 @@ describe('zigzagPersistence checks its operations', () => {
   test('rejects a missing boundary or a boundary id that is not an integer', () => {
     assert.throws(() => zigzagPersistence([{ type: 'insert', cell: 0, dim: 0 }]), typeError('ops[0].boundary must be an array of cell ids, got undefined'));
     assert.throws(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0, 1.5], 1)]), rangeError('ops[1].boundary[1] must be an integer from -2147483648 to 2147483647, got 1.5'));
+    // A hole or an entry that is not a number: a TypeError naming the operation and the index.
+    const hole = [0, 1];
+    delete hole[1];
+    for (const [boundary, got] of [[hole, 'undefined'], [[0, '1'], 'string 1'], [[0, null], 'null'], [[0, true], 'boolean true']]) {
+      assert.throws(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [], 0), insertOp(2, boundary, 1)]),
+        typeError(`ops[2].boundary[1] must be a number, got ${got}`));
+    }
+    // A hole among the operations is refused too.
+    const ops = [insertOp(0, [], 0), insertOp(1, [], 0), insertOp(2, [0, 1], 1)];
+    delete ops[1];
+    assert.throws(() => zigzagPersistence(ops), typeError('ops[1] must be an operation, got undefined'));
   });
 
   test('rejects a value that is not a number, and values on some operations only', () => {

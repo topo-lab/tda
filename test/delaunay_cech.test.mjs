@@ -547,7 +547,7 @@ describe('Delaunay–Čech persistence', () => {
     assert.throws(() => dc([0, 0, 1, 1], 2, NaN), range('maxRadius must be positive, got NaN'));
     assert.throws(() => dc([0, 0, 1, 1], 2, 1, -1), range('maxSimplexDim must be an integer from 0 to 2147483647, got -1'));
     assert.throws(() => dc([0, 0, 1, 1], 2, 1, 1.5), range('maxSimplexDim must be an integer from 0 to 2147483647, got 1.5'));
-    assert.throws(() => delaunayCechComplex({ coords: [0, 0, 1, 1], d: 2 }, { maxRadius: 1 }), { name: 'TypeError', message: /^points must be a point cloud/ });
+    assert.throws(() => delaunayCechComplex({ coords: [0, 0, 1, 1], d: 2 }, { maxRadius: 1 }), { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ });
     report.checks += 10;
     // cechPersistence (the 0.2 Čech and Delaunay–Čech pipelines): the same
     // checks, any dimension, at least two points, a prime field

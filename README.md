@@ -137,9 +137,13 @@ package's code, `new URL('./tda.wasm', import.meta.url)`:
   `WebAssembly.Module`: `await load('/assets/tda.wasm')`,
   `await load(fetch(url))`, `await load(bytes)`.
 
-`load` writes nothing to `globalThis`. Calling it again while a load is in
-progress or done returns the same promise and ignores the argument; a failed
-load is not kept, so a later call can retry. `unload()` drops the module so
+`load` writes nothing to `globalThis`. Once the module is loaded, calling it
+again returns the same promise and ignores the argument. While a load is in
+progress, a call with the same argument (or none both times) shares it and its
+outcome; a call with another argument waits for it, resolves when it succeeds,
+and when it fails loads from its own argument instead of sharing the failure.
+A failed load is not kept, so a later call can retry. `unload()` rejects every
+load in progress and drops the module so
 that its memory (which wasm never shrinks) can be reclaimed; results already
 returned stay valid. `isLoaded()` says whether a load has resolved, and
 `version()` is the version the module was built as (the package's).
@@ -466,7 +470,7 @@ await load();
 const square = pointCloud([[0, 0], [1, 0], [0, 1], [1, 1]]);
 const error = (f) => { try { f(); } catch (e) { return `${e.name}: ${e.message}`; } };
 
-console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points must be a point cloud { coords: Float64Array, d: number }, got an object'
+console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point'
 console.log(error(() => ripsPersistence(square, { maxEdgeLength: -1 }))); // 'RangeError: maxEdgeLength must be non-negative, got -1'
 console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] }))); // 'RangeError: invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 0, which is not a simplex of the complex'
 console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 1)]))); // 'RangeError: zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices'
@@ -505,7 +509,7 @@ try {
 |---|---|
 | `function` | the API function that failed |
 | `phase` | the structure being built (`edge list`, `boundary matrix`, `filtration` and so on); `'input-copy'`, `'output-copy'` or `'input-conversion'` for copying data in or out; `'allocator'` when the structure is not known |
-| `requestedBytes` | the bytes the failed request asked for |
+| `requestedBytes` | the bytes the failed request asked for; 2,147,483,648, a lower bound, when the message says `at least` (a buffer the standard library refused to lay out before its size was checked) |
 | `memoryBytes`, `committedBytes` | the WebAssembly memory committed when it failed (it includes free allocator space, so it is not the bytes in use) |
 | `limitBytes` | the ceiling that applied: the memory size the host reached, the module maximum, the single-allocation ceiling, or the budget for a JavaScript conversion buffer |
 | `declaredMaxBytes`, `allocationLimitBytes` | the module's maximum (4 GiB), even when the host refused earlier, and the single-allocation ceiling (2,147,483,647 bytes) |
@@ -982,7 +986,9 @@ Other limits worth knowing:
   optimal box. `diagnostics.iterationCapHits` must be 0.
 - `boxes: true` returns `boxes[step][i] = { lower, upper }` for renderers that
   want to draw the cover growing. It is opt-in because it costs
-  `(numSteps + 1) · n` box records.
+  `(numSteps + 1) · n` box records. The build holds every box at every step
+  either way, so `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are
+  refused (`input too large:`) with `boxes: false` too.
 
 ### Euclidean witness complex
 
@@ -1815,7 +1821,7 @@ load(source?: LoadSource): Promise<void>
 
 Load the module. Without `source` it is read from `tda.wasm` next to the package's code (`@topolab/tda/tda.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
 
-Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
+Once the module is loaded, `load` returns the same resolved promise and ignores `source`. While a load is in progress, a call with the same `source` (the same value, or none both times) shares that load and its outcome. A call with another `source` waits for the load in progress: if it succeeds, the call resolves too, without using its own `source` (the module is loaded once); if it fails, the call does not share that failure but loads from its own `source`. Two loads never instantiate at once. A failed load is not kept, so a later call can retry with a corrected source; `unload` rejects every load in progress.
 
 ##### `unload()`
 
@@ -1861,6 +1867,8 @@ materialize(representatives: RipsRepresentatives): RipsRepresentative[]
 
 Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[].
 
+A complex's arrays are checked as `persistence` checks them: an entry that is not a number is a `TypeError` naming it (`complex.vertices[1]`), and `offsets` that do not frame `vertices` (one offset per simplex plus one, from 0 to `vertices.length`, increasing) are a `RangeError`. Closure and monotonicity are not checked.
+
 ##### `flatten(simplices, scale?)`
 
 ```typescript
@@ -1893,6 +1901,8 @@ cechComplex(points: PointCloud, opts: CechComplexOptions): Complex
 ```
 
 The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered).
+
+Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). The builder keeps the smallest enclosing ball of every simplex below `maxSimplexDim` for its cofaces, so memory can run out first (`TOO_LARGE`).
 
 Options (`CechComplexOptions`):
 
@@ -1981,6 +1991,8 @@ ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Com
 
 The Rips-type ellipsoid complex of points in two or three dimensions (arXiv:2408.11450, Canova, Kališnik, Moser, Rieck, Žegarac): each point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion. A flag complex, as the paper builds it (Definition 2.2), not a nerve. Values are twice the birth radius, on the Rips scale (`'edgeLength'`), so `axes: 1` (balls) reproduces `ripsComplex`.
 
+Complexes above 2^25 simplices are refused with a `RangeError` whose message starts with `input too large:`. Without `maxEdgeLength`, or with one at which the centroid of the points lies in every ellipsoid (every pair is then an edge), the count of every set of at most `maxSimplexDim + 1` points is checked before any pair is solved. Otherwise, when the vertices and edges alone exceed the limit, the pairs stop at the first edge past it; when only the higher cliques do, they are refused while they are enumerated.
+
 Options (`EllipsoidRipsComplexOptions`):
 
 - `maxEdgeLength?: number` — Drop the simplices valued above this edge length, positive (`Infinity` keeps all). Default `Infinity`.
@@ -1995,6 +2007,8 @@ ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Com
 ```
 
 The ellipsoidal Čech complex, a nerve (arXiv:2606.01548, Giunti, Hill, Ye): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`, simplex for simplex, with values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
+
+Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). Without `maxRadius`, or with one at which the centroid of the points lies in every ellipsoid, the complex is every set of at most `maxSimplexDim + 1` points, and that count is checked before anything is solved.
 
 Options (`EllipsoidCechComplexOptions`):
 
@@ -2029,13 +2043,15 @@ The box filtration of points in two or three dimensions, a nerve (Alvarado, Gupt
 
 Every value is a multiple of `stepSize`: compare diagrams only at equal `stepSize`. Deterministic, bit for bit: the steps are integer and the intersection tests exact. Duplicate, collinear and coincident points are accepted.
 
+The build holds every box at every step, whether or not `boxes` returns them: `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are refused, with `boxes` `true` or `false`, by a `RangeError` whose message starts with `input too large:` (a larger `stepSize` or a smaller `maxSteps` takes fewer steps).
+
 Options (`BoxFiltrationOptions`):
 
 - `stepSize: number` — π > 0, finite: the growth increment and the grid of values. Required.
 - `growth: number` — The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
 - `maxSteps?: number` — Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`.
+- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. The build holds those boxes either way, so the step limit of `boxFiltration` applies with `false` too.
 
 ##### `cubicalComplex(image)`
 
@@ -2224,7 +2240,7 @@ Options (`WingPersistenceOptions`):
 boxFiltrationPersistence(points: PointCloud, opts: BoxFiltrationPersistenceOptions): BuilderPersistence<BoxFiltration>
 ```
 
-The persistence of `boxFiltration`, built and reduced in one call: homology up to `maxSimplexDim`.
+The persistence of `boxFiltration`, built and reduced in one call: homology up to `maxSimplexDim`. The step limit of `boxFiltration` applies, with `boxes` `true` or `false`.
 
 Options (`BoxFiltrationPersistenceOptions`):
 
@@ -2232,7 +2248,7 @@ Options (`BoxFiltrationPersistenceOptions`):
 - `growth: number` — The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5. Required.
 - `maxSteps?: number` — Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.
 - `maxSimplexDim?: number` — Largest simplex dimension, a non-negative integer. Default 3.
-- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`.
+- `boxes?: boolean` — Also return every box at every step, `(numSteps + 1) · n` records. Default `false`. The build holds those boxes either way, so the step limit of `boxFiltration` applies with `false` too.
 - `coeff?: number` — The prime `p` of the coefficient field `Z/p`, from 2 to `2^31 − 1`. Default 2.
 - `complex?: boolean` — Also return the complex, as the builder returns it. Default `false`.
 - `minPersistence?: number` — Leave out the finite pairs with `death − birth <= minPersistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`. Default 0: only the pairs of length zero are left out. `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice.
@@ -2292,6 +2308,8 @@ The persistence vineyard of a filtered simplicial complex whose values change: `
 The algorithm is that of Cohen-Steiner, Edelsbrunner and Morozov ("Vines and vineyards by updating persistence in linear time", SoCG 2006): the matrix decomposition behind `persistence` is computed once, at time 0, and repaired in time linear in the number of simplices each time two simplices adjacent in the filtration order exchange their places, instead of being recomputed. Over Z/2.
 
 The complex must be closed, and monotone at time 0 and at every frame (no face valued above a coface); every value must be finite. Anything else is a `RangeError` naming the simplex. Simplices of equal value keep their order, which at time 0 is the documented order of `Complex`: at a frame the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values, and at any time in between those of the interpolated values.
+
+Memory bounds a vineyard before its size limits do: the decomposition keeps U, every column addition of the reduction at time 0 (on tied or evenly spread values many times the number of simplices), and transpositions fill it in further. A vineyard that does not fit throws `TOO_LARGE` (phase `'boundary matrix'`). The same holds for `cubicalVineyard` and `ripsVineyard`.
 
 Options (`VineyardOptions`):
 
@@ -2403,7 +2421,7 @@ diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptions): DiagramMatc
 
 The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, each a flat `[birth, death, …]` array. Essential points (`death = Infinity`, `birth = -Infinity`, or both) are matched among their own kind by their finite coordinate; differing counts of a kind give `Infinity` (as GUDHI and Hera).
 
-Distances between points and to the diagonal are computed without overflow or underflow wherever they are representable. The distance is returned only when the powers it is summed from are: a distance to the power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the diagrams differ, throws a `RangeError` that says so. As `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an overflow, up for an underflow) or a lower `order` brings the powers into range. Dense finite-point costs are limited to 16,777,216 entries (128 MiB); larger requests throw a `RangeError` before allocation.
+Distances between points and to the diagonal are computed without overflow or underflow wherever they are representable. The distance is returned only when the powers it is summed from are: a distance to the power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the diagrams differ, throws a `RangeError` that says so. As `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an overflow, up for an underflow) or a lower `order` brings the powers into range. Dense finite-point costs are limited to 16,777,216 entries (128 MiB, about 4,096 finite points per side); a larger request throws, before allocation, a `RangeError` whose message starts with `input too large:` and gives the count and the limit (use fewer points, or `diagramBottleneck`, which builds no matrix).
 
 Options (`DiagramWassersteinOptions`):
 
@@ -2416,7 +2434,7 @@ Options (`DiagramWassersteinOptions`):
 diagramBottleneck(D: Vec, E: Vec): DiagramMatching
 ```
 
-The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching.
+The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. Essential points are matched as by `diagramWasserstein`, and differing counts give `Infinity`. Distances between finite points and to the diagonal never overflow; a finite distance that a double cannot hold (matched essential points about `1e308` apart) throws a `RangeError`, as `diagramWasserstein` does.
 
 ### `@topolab/tda/ladder`
 
@@ -2464,7 +2482,7 @@ load(source?: LoadSource): Promise<void>
 
 Load the engine. Without `source` it is read from `ladder.wasm` next to the package's code (`@topolab/tda/ladder.wasm`): from the file in Node, by `fetch` in a browser, where bundlers that understand `new URL(…, import.meta.url)` resolve it. Nothing is written to `globalThis`.
 
-Calling `load` again while a load is in progress or done returns the same promise and ignores `source`; a failed load is not kept, so a later call can retry with a corrected source.
+Concurrent calls behave as the root module's `load` does. Once the engine is loaded, `load` returns the same resolved promise and ignores `source`. While a load is in progress, a call with the same `source` (the same value, or none both times) shares that load and its outcome. A call with another `source` waits for the load in progress: if it succeeds, the call resolves too, without using its own `source`; if it fails, the call does not share that failure but loads from its own `source`. A failed load is not kept, so a later call can retry with a corrected source; `unload` rejects every load in progress.
 
 ##### `unload()`
 
@@ -3099,7 +3117,7 @@ Next tested size and stop by runtime. The 4 GiB check's memory refusals are `TOO
 | Zigzag | 8388608 JavaScript heap OOM (process abort) | 8388608 TOO_LARGE | 8388608 TOO_LARGE | ceiling 10000000; returned ok |
 | Volume optimal cycles | 2097152 TOO_LARGE during setup | 2097152 TOO_LARGE during setup | 2097152 TOO_LARGE during setup | 4194304 timeout at 60000 ms |
 | Diagram bottleneck | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 65536 timeout at 60000 ms |
-| Diagram Wasserstein | 4096 refusal: `invalid parameter diagramWasserstein cost entries exceed memory budget (16777216)=16785409` | same | same | same |
+| Diagram Wasserstein | 4096 refusal: cost entries exceed the 16,777,216-entry budget | same | same | same |
 
 At 16,777,216 weighted 3D alpha points, all three runtimes refuse with `TOO_LARGE` (the first run of this table recorded an internal `Error` there; the capacity-overflow check described below fixed it). At 8,388,608 zigzag vertices given as caller-built objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
 
@@ -3118,9 +3136,15 @@ uses the existing instance-recovery path. It reports `RangeError` with
 `code: 'TOO_LARGE'`, `details.capacityOverflow: true`, and the single-allocation
 ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum).
 `declaredMaxBytes` still identifies the module maximum. Amortized reserves also
-check the capacity Vec would request after doubling. Unknown traps with neither
-record remain internal errors. Existing native allocation calls and numerical
-fixtures are unchanged; native infallible OOM may still abort.
+check the capacity Vec would request after doubling. A buffer that grows past
+that ceiling where the package does not check its growth is refused by Rust's
+standard library before any allocation, without its size. A panic hook in the
+main and ladder modules records it, and it is reported the same way, with
+`details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the
+smallest size refused; the message says `at least 2.00 GiB requested`. Unknown
+traps with neither record remain internal errors. Existing native allocation
+calls and numerical fixtures are unchanged; native infallible OOM may still
+abort.
 
 The checked ceiling describes one buffer, not the whole live working set.
 Geometry and zigzag still omit whole-input fit estimates because their later

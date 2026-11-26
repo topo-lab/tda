@@ -155,7 +155,7 @@ test('A3: typed arrays from another realm are accepted, with the same results', 
   assert.strictEqual(ladder.flattenLadderFiltration({ n: 1, offsets, vertices: [0], lower: [1], upper: [1] }).offsets, offsets);
   // A typed array of another kind is still refused, named by its own kind.
   assert.throws(() => tda.cubicalPersistence({ values: foreign('new Float32Array(4)'), shape: [2, 2] }), typeError('image.values must be a Float64Array, got a Float32Array'));
-  assert.throws(() => tda.ripsPersistence({ coords: new Float32Array(4), d: 2 }), typeError('points must be a point cloud { coords: Float64Array, d: number }, got an object'));
+  assert.throws(() => tda.ripsPersistence({ coords: new Float32Array(4), d: 2 }), typeError('points.coords must be a Float64Array, got a Float32Array'));
 });
 
 test('points and distances together are refused; a negative distance anywhere in the matrix is refused', () => {
@@ -163,6 +163,13 @@ test('points and distances together are refused; a negative distance anywhere in
     typeError('points must be a point cloud { coords, d } or a distance matrix { distances }, not both'));
   assert.throws(() => tda.ripsComplex({ coords: P2.coords, d: 2, distances: Float64Array.of(0, 1, 1, 0) }, { maxEdgeLength: 1 }),
     typeError('points must be a point cloud { coords, d } or a distance matrix { distances }, not both'));
+  // A key set to undefined is absent: the other form is what was given.
+  const D = Float64Array.of(0, 1, 1, 0);
+  assert.deepEqual(tda.ripsPersistence({ coords: undefined, distances: D }), tda.ripsPersistence({ distances: D }));
+  assert.deepEqual(tda.ripsComplex({ coords: undefined, distances: D }, { maxEdgeLength: 2 }), tda.ripsComplex({ distances: D }, { maxEdgeLength: 2 }));
+  assert.deepEqual(tda.ripsPersistence({ coords: P2.coords, d: 2, distances: undefined }), tda.ripsPersistence({ coords: P2.coords, d: 2 }));
+  assert.throws(() => tda.ripsPersistence({ coords: undefined, distances: undefined }),
+    typeError('points must be a point cloud { coords: Float64Array, d: number } or a distance matrix { distances: Float64Array }, got an object'));
   // The upper entry alone negative: it is not read, but it is not a distance.
   assert.throws(() => tda.ripsPersistence({ distances: Float64Array.of(0, -1, 2, 1, 0, 3, 2, 3, 0) }),
     { name: 'RangeError', message: 'points.distances[1] (row 0, column 1) must be non-negative or Infinity, got -1' });

@@ -27,7 +27,7 @@ await load();
 const square = pointCloud([[0, 0], [1, 0], [0, 1], [1, 1]]);
 const error = (f) => { try { f(); } catch (e) { return `${e.name}: ${e.message}`; } };
 
-console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points must be a point cloud { coords: Float64Array, d: number }, got an object'
+console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point'
 console.log(error(() => ripsPersistence(square, { maxEdgeLength: -1 }))); // 'RangeError: maxEdgeLength must be non-negative, got -1'
 console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] }))); // 'RangeError: invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 0, which is not a simplex of the complex'
 console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 1)]))); // 'RangeError: zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices'
@@ -67,7 +67,7 @@ Messages use binary sizes, such as `1.00 GiB requested; 1.00 GiB committed (live
 |---|---|
 | `function` | the API function that failed |
 | `phase` | the structure being built (`edge list`, `coboundary columns`, `Delaunay triangulation`, `filtration`, `boundary matrix` and so on); `'input-copy'`, `'output-copy'` or `'input-conversion'` for copying data in or out; `'allocator'` when the structure is not known |
-| `requestedBytes` | the bytes the failed request asked for (the total buffer capacity, including on realloc) |
+| `requestedBytes` | the bytes the failed request asked for (the total buffer capacity, including on realloc); 2,147,483,648, a lower bound, when the message says `at least` ([below](#checked-capacity-overflow)) |
 | `memoryBytes`, `committedBytes` | the WebAssembly memory committed when it failed; it includes free allocator space, so it is not the bytes in use |
 | `inUseBytes` | always `null`: the bytes in use are not known |
 | `limitBytes` | the ceiling that applied: the memory size the host reached, the module maximum, the single-allocation ceiling, or the budget for a JavaScript conversion buffer |
@@ -94,6 +94,8 @@ Input-copy reservations and checked result-copy failures can throw the same erro
 ### Checked capacity overflow
 
 Large up-front reservations, repeated buffers, resizes and known-length collections check their byte count before the allocation is attempted, with wide arithmetic before any multiplication or narrowing. Such a refusal reports `TOO_LARGE` with `details.capacityOverflow: true` and the single-allocation ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum), through the same recovery. The checked ceiling describes one buffer, not the whole live working set.
+
+A buffer that grows past that ceiling where the package does not check its growth is refused by Rust's standard library before any allocation, without its size. A panic hook in the main and ladder modules records it, and it is reported the same way, with `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the smallest size refused; the message says `at least 2.00 GiB requested`.
 
 ### Not covered
 
@@ -168,14 +170,16 @@ Beyond memory, some engines have fixed limits. An input over one is refused with
 | `ripsPersistence` | `maxDim` at most 9 | a smaller `maxDim` |
 | `ripsPersistence` | a simplex of dimension `maxDim + 1` is keyed by the 32-bit colex index of its vertices off its longest edge, so C(n, `maxDim`) must be below 2^32 for n points: at most 92,682 points at `maxDim` 2, 2,954 at 3, 568 at 4, 222 at 5, 123 at 6, 83 at 7, 63 at 8 and 52 at 9 (when the filtration has an edge) | fewer points or a smaller `maxDim` |
 | `ripsPersistence` with `representatives` | a working column of 256 MiB: past it, cocycles are refused and cycles are computed on the collapsed filtration | a `maxEdgeLength` below the enclosing radius, or fewer points |
-| `ripsComplex`, `ripsVineyard`, `witnessComplex`, `cechComplex` (and `cechPersistence` above dimension 3), the flag complexes and a complex given to `persistence` | 2^25 (33,554,432) simplices; `witnessComplex` with a relaxation of at least twice the squared diagonal of the points' bounding box (which witnesses every set of landmarks, `Infinity` included) is refused at once when its whole skeleton is larger | a smaller cutoff or `maxSimplexDim`, fewer landmarks |
+| `ripsComplex`, `ripsVineyard`, `witnessComplex`, `cechComplex` (and `cechPersistence` above dimension 3), `ellipsoidCechComplex`, `ellipsoidCechPersistence`, the flag complexes and a complex given to `persistence` | 2^25 (33,554,432) simplices; `witnessComplex` with a relaxation of at least twice the squared diagonal of the points' bounding box (which witnesses every set of landmarks, `Infinity` included) is refused at once when its whole skeleton is larger, and so is `ellipsoidCechComplex` without `maxRadius`, or with one that the centroid of the points reaches from every ellipsoid (its complex is then every set of at most `maxSimplexDim` + 1 points) | a smaller cutoff or `maxSimplexDim`, fewer landmarks |
 | `cubicalComplex`, `cubicalPersistence` | at most 16 axes, and the T-construction complex, ∏ (2 · `shape[i]` + 1) cells, below 2^32 | a smaller image or volume |
 | `cubicalVineyard` | the T-construction complex below 2^31 cells | smaller images |
 | `coupledAlphaComplex` | at most 24 points | |
 | `ellipsoidCechComplex`, `ellipsoidCechPersistence` | `maxSimplexDim` at most 15 | |
-| `boxFiltration` with `boxes: true` | (`numSteps` + 1) · n · 2d box coordinates below 2^28 | a larger `stepSize` or a smaller `maxSteps` |
+| `boxFiltration`, `boxFiltrationPersistence`, with `boxes` `true` or `false` (the build holds every box at every step) | (`numSteps` + 1) · n · 2d box coordinates below 2^28 | a larger `stepSize` or a smaller `maxSteps` |
 | `persistenceLandscape`, `persistenceImage` | at most 2^27 values | fewer layers or grid points, a smaller resolution |
-| `diagramWasserstein` | at most 16,777,216 entries of the dense cost matrix | smaller diagrams |
+| `diagramWasserstein` | at most 16,777,216 entries of the dense cost matrix (about 4,096 finite points per side) | smaller diagrams, or `diagramBottleneck` |
 | `@topolab/tda/ladder` | `dim` at most 61, a simplex at most 64 vertices, `decomposeCL4` at most CL(4); `intervalApproximation` holds C(n + 3, 4) + n(n + 1) intervals and runs n(n + 1)/2 zigzag computations, so a long ladder ends in `TOO_LARGE` | a shorter ladder |
+
+Memory can run out below these limits, and the call then ends in `TOO_LARGE`, as above. The full Čech complex keeps, for each simplex below its top dimension, the smallest ball enclosing it (13 numbers per simplex in the plane), which its cofaces read: in the plane with `maxSimplexDim` 3, the balls of the triangles of 467 points outgrow one 2 GiB buffer. The vineyards keep the decomposition D = RU, and U records every column addition of the reduction at time 0, which on tied or evenly spread values can outnumber the simplices many times: the vineyard of two constant 1500 × 1500 images (9 million cells) and the Rips vineyard of two 300-point planar clouds at `maxDim` 1 (4.5 million simplices) end in `TOO_LARGE` while building the boundary matrix. See [Vineyards](/guides/vineyards/#cost-and-checks).
 
 The Rips, witness, ellipsoid and Rips-thinning builders compute distances from squared coordinate differences in double precision: a cloud with two points whose squared distance, computed so, overflows (points about 1.3e154 apart) is refused with a `RangeError` that names the two points and says to rescale the cloud. No other cloud is refused: the pairs are checked only when the squared diagonal of the bounding box overflows, which every overflowing pair needs. The Čech, Delaunay–Čech, alpha and k-fold builders keep accepting such clouds.

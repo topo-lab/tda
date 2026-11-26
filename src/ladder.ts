@@ -131,6 +131,8 @@ const raw = rawModule as unknown as RawLadder;
 
 /** The load in progress or done, `null` when none is. */
 let ready: Promise<void> | null = null;
+/** The `source` the load in {@link ready} was given (`undefined` for the default). */
+let readySource: LoadSource | undefined;
 /** Settles when the last load started has settled: a new load waits for it. */
 let settled: Promise<unknown> = Promise.resolve();
 let loaded = false;
@@ -144,12 +146,32 @@ let generation = 0;
  * `new URL(…, import.meta.url)` resolve it. Nothing is written to
  * `globalThis`.
  *
- * Calling `load` again while a load is in progress or done returns the same
- * promise and ignores `source`; a failed load is not kept, so a later call
- * can retry with a corrected source.
+ * Concurrent calls behave as the root module's `load` does. Once the engine
+ * is loaded, `load` returns the same resolved promise and ignores `source`.
+ * While a load is in progress, a call with the same `source` (the same
+ * value, or none both times) shares that load and its outcome. A call with
+ * another `source` waits for the load in progress: if it succeeds, the call
+ * resolves too, without using its own `source`; if it fails, the call does
+ * not share that failure but loads from its own `source`. A failed load is
+ * not kept, so a later call can retry with a corrected source;
+ * {@link unload} rejects every load in progress.
  */
 export function load(source?: LoadSource): Promise<void> {
+  if (ready && !loaded && !Object.is(source, readySource)) {
+    const mine = generation;
+    const overtaken = () => new Error('@topolab/tda/ladder: unload() was called while load() was in progress');
+    return ready.then(
+      () => {
+        if (mine !== generation) throw overtaken();
+      },
+      () => {
+        if (mine !== generation) throw overtaken();
+        return load(source);
+      }
+    );
+  }
   if (!ready) {
+    readySource = source;
     const mine = generation;
     const p = settled
       .then(() =>
@@ -269,20 +291,28 @@ export interface LadderOptions {
 
 const LADDER_KEYS: Keys<LadderOptions> = { dim: true, coeff: true };
 
+/** An entry of an integer array, named `name` in messages: an integer from 0 to 2^32 - 1. */
+function entry(v: unknown, name: string): number {
+  if (typeof v !== 'number') throw new TypeError(`${name} must be a number, got ${kind(v)}`);
+  if (!Number.isInteger(v) || v < 0 || v > 0xffffffff) {
+    throw new RangeError(`${name} must be an integer from 0 to 4294967295, got ${v}`);
+  }
+  return v;
+}
+
+/** An array-like (an array or a typed array) or a `TypeError` saying what `name` must be. */
+function arrayLike(v: unknown, name: string, what: string): ArrayLike<unknown> {
+  if (v === null || typeof v !== 'object' || typeof (v as ArrayLike<unknown>).length !== 'number') {
+    throw new TypeError(`${name} must be ${what}, got ${kind(v)}`);
+  }
+  return v as ArrayLike<unknown>;
+}
+
 function u32(name: string, values: ArrayLike<number>): Uint32Array {
   if (isTyped(values, 'Uint32Array')) return values;
-  if (values === null || typeof values !== 'object' || typeof values.length !== 'number') {
-    throw new TypeError(`${name} must be an array of integers, got ${kind(values)}`);
-  }
+  arrayLike(values, name, 'an array of integers');
   const out = new Uint32Array(values.length);
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i] as number;
-    if (typeof v !== 'number') throw new TypeError(`${name}[${i}] must be a number, got ${kind(v)}`);
-    if (!Number.isInteger(v) || v < 0 || v > 0xffffffff) {
-      throw new RangeError(`${name}[${i}] must be an integer from 0 to 4294967295, got ${v}`);
-    }
-    out[i] = v;
-  }
+  for (let i = 0; i < values.length; i++) out[i] = entry(values[i], `${name}[${i}]`);
   return out;
 }
 
@@ -292,14 +322,19 @@ export function flattenLadderFiltration(f: LadderFiltration): FlatLadderFiltrati
   int(f.n, 'n', 1);
   let offsets: Uint32Array;
   let vertices: Uint32Array;
-  if (f.simplices) {
-    offsets = new Uint32Array(f.simplices.length + 1);
-    const flat: number[] = [];
-    f.simplices.forEach((s, i) => {
-      for (const v of s) flat.push(v);
-      offsets[i + 1] = flat.length;
-    });
-    vertices = u32('vertices', flat);
+  if (f.simplices !== undefined) {
+    // Entries are named by the caller's own indices (`simplices[2][1]`).
+    const simplices = arrayLike(f.simplices, 'simplices', 'an array of vertex lists');
+    offsets = new Uint32Array(simplices.length + 1);
+    for (let i = 0; i < simplices.length; i++) {
+      const s = arrayLike(simplices[i], `simplices[${i}]`, 'an array of vertex ids');
+      offsets[i + 1] = offsets[i]! + s.length;
+    }
+    vertices = new Uint32Array(offsets[simplices.length]!);
+    for (let i = 0; i < simplices.length; i++) {
+      const s = simplices[i] as ArrayLike<unknown>;
+      for (let j = 0; j < s.length; j++) vertices[offsets[i]! + j] = entry(s[j], `simplices[${i}][${j}]`);
+    }
   } else if (f.offsets && f.vertices) {
     offsets = u32('offsets', f.offsets);
     vertices = u32('vertices', f.vertices);
@@ -791,7 +826,13 @@ export function courseRank(
   const flat = flattenLadderFiltration(f);
   const { q, p } = ladderOptions(opts, 'courseRank');
   if (!Array.isArray(labels)) throw new TypeError(`labels must be an array of [column, row] pairs, got ${kind(labels)}`);
-  const lab = u32('labels', labels.flat());
+  // Entries are named by the caller's own indices (`labels[1][0]`).
+  const lab = new Uint32Array(2 * labels.length);
+  for (let i = 0; i < labels.length; i++) {
+    const label = arrayLike(labels[i], `labels[${i}]`, 'a [column, row] pair');
+    if (label.length !== 2) throw new RangeError(`labels[${i}] must be a [column, row] pair, got length ${label.length}`);
+    for (let j = 0; j < 2; j++) lab[2 * i + j] = entry(label[j], `labels[${i}][${j}]`);
+  }
   return run((r) => r.courseRank(flat.n, flat.offsets, flat.vertices, flat.lower, flat.upper, lab, q, p));
 }
 

@@ -529,7 +529,7 @@ fn error_messages() {
             wasserstein(&ok, &ok, q, INF)
                 .unwrap_err()
                 .message_with(|v| format!("{v}")),
-            format!("invalid parameter order={q}")
+            format!("order must be finite and ≥ 1, got {q}")
         );
     }
     for p in [0.5, 0.0, f64::NAN, -INF] {
@@ -537,7 +537,7 @@ fn error_messages() {
             wasserstein(&ok, &ok, 2.0, p)
                 .unwrap_err()
                 .message_with(|v| format!("{v}")),
-            format!("invalid parameter internal_p={p}")
+            format!("internal_p must be ≥ 1 or Infinity, got {p}")
         );
     }
 }
@@ -550,8 +550,8 @@ fn checks_run_in_order() {
     // diagram 1 before diagram 2 before the parameters
     assert!(invalid(wasserstein(&bad1, &bad2, 0.5, 0.5)).starts_with("dgm1:"));
     assert!(invalid(wasserstein(&ok, &bad2, 0.5, 0.5)).starts_with("dgm2:"));
-    assert!(invalid(wasserstein(&ok, &ok, 0.5, 0.5)).starts_with("invalid parameter order="));
-    assert!(invalid(wasserstein(&ok, &ok, 1.0, 0.5)).starts_with("invalid parameter internal_p="));
+    assert!(invalid(wasserstein(&ok, &ok, 0.5, 0.5)).starts_with("order must be "));
+    assert!(invalid(wasserstein(&ok, &ok, 1.0, 0.5)).starts_with("internal_p must be "));
 }
 
 #[test]

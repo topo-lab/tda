@@ -269,7 +269,10 @@ const unpackMatching = (out: Float64Array): DiagramMatching => ({ distance: out[
  * `W_q(kD, kE) = k · W_q(D, E)`, scaling the diagrams (down for an
  * overflow, up for an underflow) or a lower `order` brings the powers into
  * range. Dense finite-point costs are limited to 16,777,216 entries
- * (128 MiB); larger requests throw a `RangeError` before allocation.
+ * (128 MiB, about 4,096 finite points per side); a larger request throws,
+ * before allocation, a `RangeError` whose message starts with
+ * `input too large:` and gives the count and the limit (use fewer points,
+ * or {@link diagramBottleneck}, which builds no matrix).
  */
 export function diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptions): DiagramMatching {
   module();
@@ -281,7 +284,15 @@ export function diagramWasserstein(D: Vec, E: Vec, opts: DiagramWassersteinOptio
   return call('diagramWasserstein', (m) => unpackMatching(m.diagramWassersteinFlat(d, e, order, internalP)));
 }
 
-/** The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. */
+/**
+ * The exact bottleneck distance (L∞ ground metric) between two persistence
+ * diagrams of one homology dimension, with an optimal matching. Essential
+ * points are matched as by {@link diagramWasserstein}, and differing counts
+ * give `Infinity`. Distances between finite points and to the diagonal
+ * never overflow; a finite distance that a double cannot hold (matched
+ * essential points about `1e308` apart) throws a `RangeError`, as
+ * {@link diagramWasserstein} does.
+ */
 export function diagramBottleneck(D: Vec, E: Vec): DiagramMatching {
   module();
   const d = f64(D, 'D');

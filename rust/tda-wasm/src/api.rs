@@ -878,8 +878,13 @@ fn diagram_name(name: &'static str) -> &'static str {
 
 /// ot-core's error with the API's names and JavaScript's spelling of
 /// numbers; a `RangeError` (an unrepresentable result included) unless the
-/// exact solver itself failed.
+/// exact solver itself failed. A size limit (the dense cost matrix of
+/// `diagramWasserstein` over its entry limit) is the package's size-limit
+/// refusal: ot-core's message after `input too large: `.
 fn diagram_failure(e: OtError) -> Failure {
+    if let OtError::TooLarge { .. } = e {
+        return too_large(e.message_with(js_number));
+    }
     let range = !matches!(e, OtError::IterationLimit | OtError::Infeasible);
     let renamed = match e {
         OtError::Shape {
@@ -893,7 +898,22 @@ fn diagram_failure(e: OtError) -> Failure {
         },
         OtError::Empty(w) => OtError::Empty(diagram_name(w)),
         OtError::InvalidWeights(w) => OtError::InvalidWeights(diagram_name(w)),
-        OtError::InvalidParameter(w, v) => OtError::InvalidParameter(diagram_name(w), v),
+        OtError::InvalidParameter { name, value, valid } => OtError::InvalidParameter {
+            name: diagram_name(name),
+            value,
+            valid,
+        },
+        OtError::InvalidEntry {
+            what,
+            index,
+            value,
+            valid,
+        } => OtError::InvalidEntry {
+            what: diagram_name(what),
+            index,
+            value,
+            valid,
+        },
         OtError::InvalidDiagram(w) => OtError::InvalidDiagram(diagram_name(w)),
         other => other,
     };
@@ -1026,6 +1046,43 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `order` and `internalP` out of range say what they must be; the dense
+    /// cost limit is the package's size-limit refusal.
+    #[test]
+    fn diagram_parameters_and_the_cost_limit() {
+        let ok = [0.0, 1.0];
+        for (order, got) in [
+            (0.5, "0.5"),
+            (0.0, "0"),
+            (f64::NAN, "NaN"),
+            (f64::INFINITY, "Infinity"),
+        ] {
+            assert_eq!(
+                diagram_wasserstein(&ok, &ok, order, f64::INFINITY).unwrap_err(),
+                Failure::range(format!("order must be finite and ≥ 1, got {got}"))
+            );
+        }
+        assert_eq!(
+            diagram_wasserstein(&ok, &ok, 2.0, 0.5).unwrap_err(),
+            Failure::range("internalP must be ≥ 1 or Infinity, got 0.5")
+        );
+        // The diagrams are checked first.
+        assert_eq!(
+            diagram_wasserstein(&[1.0, 0.0], &ok, 0.5, 0.5)
+                .unwrap_err()
+                .message,
+            "D: diagram points need birth <= death, no NaN, birth < +inf and death > -inf"
+        );
+        let d: Vec<f64> = (0..4100).flat_map(|i| [i as f64, i as f64 + 1.0]).collect();
+        assert_eq!(
+            diagram_wasserstein(&d, &d, 2.0, f64::INFINITY).unwrap_err(),
+            Failure::range(
+                "input too large: diagramWasserstein needs 16818201 cost entries, above the limit of \
+                 16777216 (about 4096 finite points per side); use fewer points or diagramBottleneck"
+            )
+        );
+    }
 
     /// A diagram distance whose powers a double cannot hold is a RangeError
     /// with ot-core's text, as every other refusal of the distances.
