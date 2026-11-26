@@ -173,12 +173,10 @@ export interface PersistenceImage {
 }
 
 /**
- * The persistence image of one dimension's pairs (Adams et al., JMLR 18,
- * 2017): each finite pair with `death > birth` adds `persistence^weightPower`
+ * The persistence image of one dimension's pairs ([reference](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower`
  * times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`,
  * evaluated at the pixel centres (by the Rust core; each pixel's terms are
- * added in the order of the pairs). The Gaussian is not normalised: Adams et
- * al. and GUDHI's `PersistenceImage` divide it by `2π sigma²`, so their
+ * added in the order of the pairs). The Gaussian is not normalised: ([reference](https://topolab.ai/tda/docs/references/#adams-et-al-2017)) and GUDHI's `PersistenceImage` divide it by `2π sigma²`, so their
  * values are these times `1 / (2π sigma²)`. The result is a
  * {@link Grid}-shaped image (it can be fed to {@link cubicalPersistence}).
  */

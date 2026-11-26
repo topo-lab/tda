@@ -12,6 +12,7 @@
 .tda-ex__bar-top {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.6rem 1rem;
@@ -39,16 +40,16 @@
 .tda-ex__run {
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 0;
+  border: 0.5px solid var(--kicker);
   border-radius: var(--radius);
-  background: var(--foreground);
-  color: var(--background);
+  background: transparent;
+  color: var(--kicker);
   font: inherit;
   cursor: pointer;
   transition: background-color 180ms ease;
 }
 .tda-ex__run:hover {
-  background: var(--h1);
+  background: color-mix(in oklab, var(--kicker) 8%, transparent);
 }
 .tda-ex__run:focus-visible {
   outline: 2px solid var(--ring);
@@ -193,4 +194,28 @@
   font-size: 0.75rem;
   line-height: 1.7;
   white-space: pre;
+}
+.tda-ex__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.tda-ex__toggle {
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: 0.5px solid var(--night-line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--night-text);
+  font: inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tda-ex__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tda-ex__body[hidden] {
+  display: none;
 }

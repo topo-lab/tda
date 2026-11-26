@@ -5,7 +5,7 @@ description: Sublevel-set persistence of images and volumes in NumPy order, with
 
 ## What is computed
 
-`cubicalPersistence` computes the sublevel-set persistence diagram of an image or a volume, with homology up to the number of axes; `cubicalComplex` returns every cell of its cubical complex. Values are the image's own (scale `'value'`; there is no cutoff). The cubical boundary and its signs are those of Kaczynski, Mischaikow and Mrozek ([2004](/references/#kaczynski-mischaikow-and-mrozek-2004)); 2D and 3D grids run a union-find with Alexander duality (H1 of volumes by a cohomology reduction over `Z/coeff`), following the primal/dual union-find of Le Breton, Szustakowski and Piraud ([arXiv:2606.04801](/references/#le-breton-szustakowski-and-piraud)); other grids, up to 16 axes, run the persistence reducer over the cells. The T diagram is GUDHI's bitmap cubical complex's in every case, up to the sign of a zero on input holding both -0 and +0.
+`cubicalPersistence` computes the sublevel-set persistence diagram of an image or a volume, with homology up to the number of axes; `cubicalComplex` returns every cell of its cubical complex. Values are the image's own (scale `'value'`; there is no cutoff). The cubical boundary and its signs follow [@kaczynski-mischaikow-and-mrozek-2004]; 2D and 3D grids run a union-find with Alexander duality (H1 of volumes by a cohomology reduction over `Z/coeff`), following the primal/dual union-find [@le-breton-szustakowski-and-piraud]; other grids, up to 16 axes, run the persistence reducer over the cells. The T diagram is GUDHI's bitmap cubical complex's in every case, up to the sign of a zero on input holding both -0 and +0.
 
 ## Images and volumes
 
@@ -82,7 +82,7 @@ console.log(Array.from(cubicalPersistence({ values: shell, shape: [3, 3, 3] }).p
 
 ## The V-construction (2D)
 
-For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value belongs to a grid vertex, and every edge and square enters at the largest value of its vertices. The construction names are those of Garin et al. 2020 and CubicalRipser. The implementation is a primal/planar-dual union-find over F₂ (Le Breton et al., §§3.1 and 4.1). It returns the positive-length H0 and H1 intervals and the essential H0 interval. It covers 2D images only (another shape is a `RangeError`) and does not implement the paper's 3D algorithm or its lookup-table optimizations.
+For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value belongs to a grid vertex, and every edge and square enters at the largest value of its vertices. The construction names are those of [@garin-et-al-2020] and CubicalRipser. The implementation is a primal/planar-dual union-find over F₂ [@le-breton-szustakowski-and-piraud, §§3.1, 4.1]. It returns the positive-length H0 and H1 intervals and the essential H0 interval. It covers 2D images only (another shape is a `RangeError`) and does not implement the paper's 3D algorithm or its lookup-table optimizations.
 
 The two constructions differ where pixels touch only at a corner:
 

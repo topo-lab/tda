@@ -5,7 +5,7 @@ description: The curvature-adaptive wing complex of a planar point cloud, a flag
 
 ## What is computed
 
-`wingComplex` builds the curvature-adaptive wing complex of a planar point cloud, written from Weng and Zhao, *Persistent homology via curvature-adaptive wing complexes*, AIMS Mathematics 11(1):785–809, 2026 ([References](/references/#weng-and-zhao-2026)); `wingPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
+`wingComplex` builds the curvature-adaptive wing complex of a planar point cloud [@weng-and-zhao-2026]; `wingPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
 
 Each point carries a wing, a concave hexagon set by the point's unit normal, the spine ratio `q` and the wing angle `θ`, which grows with the scale ε. The complex is the **flag complex (Rips-type) of pairwise wing intersection**, not a nerve: pair births are analytic, and the 1-skeleton is expanded to a flag complex. Values are on the wing scale ε (scale `'epsilon'`, cutoff `maxEpsilon`). **2D only**: the points have `d = 2` and are at least 2.
 

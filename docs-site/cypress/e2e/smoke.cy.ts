@@ -79,9 +79,13 @@ describe("search", () => {
   });
 });
 
+/** Visit with the reader's live-examples choice already made (src/tda-docs/examples/live-setting.ts). */
+const visitWith = (path: string, mode: "auto" | "manual") =>
+  cy.visit(path, { onBeforeLoad: (win) => win.localStorage.setItem("topolab-docs:live-examples", mode) });
+
 describe("the live example", () => {
   it("loads the WebAssembly module and draws the alpha barcode", () => {
-    cy.visit("/getting-started/");
+    visitWith("/getting-started/", "manual");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
     cy.contains("button", "Run example").should("be.enabled").click();
     cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
@@ -100,6 +104,40 @@ describe("the live example", () => {
       const ticks = [...$t].map((t) => t.textContent ?? "").filter((t) => /^[\d.]+$/.test(t));
       expect(ticks).to.deep.eq(["0", "0.2", "0.4", "0.6", "0.8"]);
     });
+  });
+});
+
+describe("live examples", () => {
+  it("run by themselves when they scroll into view, and print what the comments say", () => {
+    visitWith("/getting-started/", "auto");
+    cy.get("[data-testid=alpha-example]").scrollIntoView();
+    cy.get("[data-testid=alpha-example-pairs]", { timeout: 30000 }).should(
+      "contain.text",
+      "0.7883927373008658",
+    );
+    visitWith("/guides/vineyards/", "auto");
+    cy.get(".live-ex").should("have.length", 3).first().scrollIntoView();
+    cy.get(".live-ex__out", { timeout: 30000 })
+      .first()
+      .should("contain.text", "[0, 0] [0, 3, 6]")
+      .and("contain.text", "1 1 2");
+    cy.get("[data-testid=vineyard-example]").scrollIntoView();
+    cy.get("[data-testid=vineyard-example] .tda-vy__legend li", { timeout: 30000 }).should("have.length", 3);
+  });
+
+  it("load no WebAssembly with the switch off until a Run button is pressed", () => {
+    let wasm = 0;
+    cy.intercept("**/*.wasm", () => {
+      wasm++;
+    });
+    visitWith("/guides/vineyards/", "manual");
+    cy.get("[data-live-switch]").first().should("have.attr", "aria-pressed", "false");
+    cy.get(".live-ex").first().scrollIntoView();
+    cy.get("[data-testid=vineyard-example]").scrollIntoView();
+    cy.wait(1000).then(() => expect(wasm).to.eq(0));
+    cy.get(".live-ex__out").first().should("not.be.visible");
+    cy.get(".live-ex__run").first().click();
+    cy.get(".live-ex__out", { timeout: 30000 }).first().should("contain.text", "[0, 0.5, 1]");
   });
 });
 

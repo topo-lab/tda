@@ -1,0 +1,98 @@
+/**
+ * Runs the code blocks of the page in this browser. A block is runnable when the build made a module of
+ * it (src/integrations/live-examples.mjs); it is found by the id of its code, which Expressive Code's copy
+ * button carries (newlines as U+007F). Under each runnable block: a Run button, then what the block
+ * printed, one line per console.log, and the time it took. In "auto" mode a block runs when it scrolls into
+ * view; the first run loads the WebAssembly module, which the browser then keeps for every page.
+ */
+import registry from "virtual:live-examples";
+import { liveMode, onLiveMode, whenVisible } from "../tda-docs/examples/live-setting";
+
+function blockId(code: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < code.length; i++) {
+    h ^= code.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/** A printed value as the console would show it: typed arrays as arrays, ∞ as Infinity. */
+function show(v: unknown): string {
+  if (ArrayBuffer.isView(v) && !(v instanceof DataView))
+    return show(Array.from(v as unknown as ArrayLike<number>));
+  if (Array.isArray(v)) return `[${v.map(show).join(", ")}]`;
+  if (typeof v === "string") return v;
+  if (typeof v === "number") return Object.is(v, -0) ? "-0" : String(v);
+  if (v && typeof v === "object") {
+    return `{ ${Object.entries(v)
+      .map(([k, x]) => `${k}: ${typeof x === "string" ? `'${x}'` : show(x)}`)
+      .join(", ")} }`;
+  }
+  return String(v);
+}
+
+function setUp(
+  figure: HTMLElement,
+  load: () => Promise<{ default: (c: Pick<Console, "log">) => Promise<void> }>,
+) {
+  const bar = document.createElement("div");
+  bar.className = "live-ex not-content";
+  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span><button type="button" class="live-ex__toggle" aria-expanded="true" hidden>Hide output</button></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
+  figure.after(bar);
+  const button = bar.querySelector("button")!;
+  const status = bar.querySelector(".live-ex__status")!;
+  const out = bar.querySelector("pre")!;
+  const toggle = bar.querySelector<HTMLButtonElement>(".live-ex__toggle")!;
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? "Hide output" : "Show output";
+    out.hidden = !open;
+  });
+  let running = false;
+
+  async function run() {
+    if (running) return;
+    running = true;
+    button.disabled = true;
+    status.textContent = "Running…";
+    const lines: string[] = [];
+    try {
+      const mod = await load();
+      const start = performance.now();
+      await mod.default({ log: (...args: unknown[]) => lines.push(args.map(show).join(" ")) });
+      const ms = performance.now() - start;
+      out.textContent = lines.join("\n") || "(nothing printed)";
+      out.hidden = false;
+      toggle.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.textContent = "Hide output";
+      out.classList.remove("live-ex__out--error");
+      status.textContent = `Ran in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms`;
+      button.textContent = "Run again";
+    } catch (e) {
+      out.textContent = String(e instanceof Error ? `${e.name}: ${e.message}` : e);
+      out.hidden = false;
+      out.classList.add("live-ex__out--error");
+      status.textContent = "Threw an error";
+    } finally {
+      running = false;
+      button.disabled = false;
+    }
+  }
+
+  button.addEventListener("click", run);
+  let cancel = liveMode() === "auto" ? whenVisible(figure, run) : () => {};
+  onLiveMode((mode) => {
+    cancel();
+    cancel = mode === "auto" && out.hidden ? whenVisible(figure, run) : () => {};
+  });
+}
+
+for (const copy of document.querySelectorAll<HTMLButtonElement>(".expressive-code .copy button[data-code]")) {
+  const code = copy.dataset.code!.replace(/\u007f/g, "\n");
+  const load = (registry as Record<string, () => Promise<never>>)[blockId(code)];
+  const figure = copy.closest<HTMLElement>(".expressive-code");
+  if (load && figure && !figure.closest(".not-runnable")) setUp(figure, load);
+}

@@ -5,7 +5,7 @@ description: The coupled alpha complex of a planar two-colour point cloud, whose
 
 ## What is computed
 
-`coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })` builds the coupled alpha complex of a planar point cloud whose points are coloured 0 (survivors) or 1 (deleted). It is the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`: each point's closed ball cut by the Voronoi cell of its own colour. A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). It follows Definition 3.1 and the radius function of §4.2, Eq. (7), of [Reani and Bobrowski 2021](/references/#reani-and-bobrowski-2021).
+`coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })` builds the coupled alpha complex of a planar point cloud whose points are coloured 0 (survivors) or 1 (deleted). It is the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`: each point's closed ball cut by the Voronoi cell of its own colour. A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). It follows the definition and radius function of [@reani-and-bobrowski-2021, Def. 3.1, §4.2, Eq. (7)].
 
 The builder is a bounded solver of the convex problem that defines each birth, not the paper's scalable lifted-Delaunay algorithm. It enumerates every candidate minimizer of that planar convex problem:
 
@@ -18,7 +18,7 @@ The minimizer is among them, so the smallest feasible value is the birth. Faces 
 Two properties make the complex useful:
 
 - The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding (closed Voronoi cells). Restricting the alpha complex of the whole cloud to the survivors does not give these values.
-- The whole complex has, at every radius, the homotopy type of the union of all the balls, and the inclusion of the colour-0 subcomplex models the inclusion of the survivors' union into it. The compatible nerve and homotopy statements are Lemmas 3.4–3.5 and Theorem 3.8 of [Cultrera di Montesano et al.](/references/#cultrera-di-montesano-et-al) (Chromatic Alpha Complexes).
+- The whole complex has, at every radius, the homotopy type of the union of all the balls, and the inclusion of the colour-0 subcomplex models the inclusion of the survivors' union into it. The compatible nerve and homotopy statements are [@cultrera-di-montesano-et-al, Lemmas 3.4–3.5, Thm. 3.8].
 
 There is no `coupledAlphaPersistence`: the whole complex has the diagram of the planar alpha complex of all the points, and its use is the inclusion of the survivors' subcomplex, which `persistence` of either complex does not give. The function emits the complex; the maps come from persistence of the two subcomplexes, or from the [commutative-ladder engine](/guides/commutative-ladders/).
 

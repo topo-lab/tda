@@ -14,7 +14,7 @@ description: Persistence modules over the commutative ladder CL(n) from a ladder
 - **`decomposeCL4`**, CL(n) for n ≤ 4, exact: the multiplicity of each of the 76 indecomposables of CL(4) (55 intervals and the 21 non-intervals N1…N21) in `H_q` of a ladder filtration, from the ranks of the 76 alternating zigzag courses and the inverse of their 76 × 76 matrix (§4.1). CL(1), CL(2) and CL(3) embed in CL(4) by extension by zero, and the summands are reported on CL(n) (3, 11 and 29 indecomposables).
 - **`intervalApproximation`** and **`connectedPersistenceDiagram`**, CL(n) for any n: the source-sink interval approximation δ (Definition 3.25, Remark 3.26) and the connected persistence diagram (Definitions 4.5, 4.7), written as a `topolab.cpd.v1` record.
 
-The mathematics is from [Hiraoka, Nakashima, Obayashi and Xu 2023](/references/#hiraoka-nakashima-obayashi-and-xu-2023) (arXiv:2310.03649, v2 numbering), with [Escolar and Hiraoka 2016](/references/#escolar-and-hiraoka-2016) for the commutative ladders of finite type, [Dey, Kim and Mémoli 2022](/references/#dey-kim-and-mémoli-2022) for the full-interval multiplicity as a zigzag rank, and [Dey and Hou 2022](/references/#dey-and-hou-2022) for the zigzag conversion.
+The mathematics follows [@hiraoka-nakashima-obayashi-and-xu-2023] (v2 numbering), with [@escolar-and-hiraoka-2016] for the commutative ladders of finite type, [@dey-kim-and-mémoli-2022] for the full-interval multiplicity as a zigzag rank, and [@dey-and-hou-2022] for the zigzag conversion.
 
 ## Loading
 

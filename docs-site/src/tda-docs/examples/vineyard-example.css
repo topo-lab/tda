@@ -1,0 +1,251 @@
+/* The vineyard figure (VineyardExample.tsx). Theme variables only; both sites load the topolab theme. */
+.tda-vy {
+  margin: 2rem 0;
+  padding: 0 1.25rem 1rem;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+.tda-vy__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+@media (max-width: 640px) {
+  .tda-vy__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-vy__title {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-vy__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tda-vy__grid {
+  stroke: var(--border);
+  stroke-width: 0.5;
+}
+.tda-vy__diag {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 3;
+}
+.tda-vy__tick,
+.tda-vy__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--muted-foreground);
+}
+.tda-vy__inf {
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.tda-vy__signal {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.tda-vy__bar {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.tda-vy__dot {
+  fill: currentColor;
+  stroke: var(--background);
+  stroke-width: 1.5;
+}
+.tda-vy__trail {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  cursor: default;
+}
+.tda-vy__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.tda-vy__play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--kicker);
+  cursor: pointer;
+}
+.tda-vy__play svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+.tda-vy__play:hover {
+  border-color: var(--kicker);
+}
+.tda-vy__play:focus-visible,
+.tda-vy__run button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.tda-vy__slider {
+  flex: 1;
+  display: flex;
+}
+.tda-vy__slider input {
+  width: 100%;
+  min-height: 2.75rem;
+  accent-color: var(--kicker);
+}
+.tda-vy__time {
+  flex: none;
+  min-width: 7.5rem;
+  text-align: end;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--muted-foreground);
+}
+.tda-vy__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+.tda-vy__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+}
+.tda-vy__swatch {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+.tda-vy__pair {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.tda-vy__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 0.5px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-vy__run button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0.5px solid var(--kicker);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--kicker);
+  font: inherit;
+  cursor: pointer;
+}
+.tda-vy__run button:hover {
+  background: color-mix(in oklab, var(--kicker) 8%, transparent);
+}
+.tda-vy__run button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.tda-vy__caption {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.tda-vy__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.25rem 1rem;
+  padding: 0 0.5rem 0 1.25rem;
+  min-height: 2.75rem;
+  border-bottom: 0.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-vy[data-collapsed="true"] {
+  padding-bottom: 0;
+}
+.tda-vy[data-collapsed="true"] .tda-vy__head {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.tda-vy__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+.tda-vy__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--kicker);
+  font: inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tda-vy__toggle svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.tda-vy__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.tda-vy__panel--side {
+  margin-top: 1rem;
+}
+.tda-vy__side {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.tda-vy__cursor {
+  stroke: var(--foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
+}

@@ -7,9 +7,9 @@ description: Multicover persistence at a fixed k, exactly, from the order-k Dela
 
 `kFoldCoverComplex` builds the k-fold cover complex of unweighted points in three dimensions: the order-k Delaunay mosaic filtered by the squared radius function (scale `'squaredRadius'`, cutoff `maxSquaredRadius`). `kFoldCoverPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
 
-**The result is exact.** The sublevel sets of this filtration are homotopy equivalent to the k-fold cover `Cover_k(X, r) = {x : |B(x, r) ∩ X| ≥ k}` at every radius, and the equivalence commutes with the inclusions: the "Almost Nerve" lemma of Edelsbrunner and Osang, *The Multi-cover Persistence of Euclidean Balls*, SoCG 2018 (LIPIcs 99:34; journal version Discrete Comput. Geom. 65 (2021) 1296–1313; [References](/references/#edelsbrunner-and-osang-2018)). So the persistence of this filtration is multicover persistence, not an approximation, and carries no `(1 + ε)` factor. `k = 1` is the ordinary [alpha complex](/guides/alpha-complex/).
+**The result is exact.** The sublevel sets of this filtration are homotopy equivalent to the k-fold cover `Cover_k(X, r) = {x : |B(x, r) ∩ X| ≥ k}` at every radius, and the equivalence commutes with the inclusions: the "Almost Nerve" lemma [@edelsbrunner-and-osang-2018]. So the persistence of this filtration is multicover persistence, not an approximation, and carries no `(1 + ε)` factor. `k = 1` is the ordinary [alpha complex](/guides/alpha-complex/).
 
-The model is the order-k Delaunay mosaic, built level by level from a single order-1 weighted Delaunay triangulation per level (Edelsbrunner and Osang, *A Simple Algorithm for Higher-order Delaunay Mosaics and Alpha Shapes*, arXiv:2011.03617, Algorithm 1; [References](/references/#edelsbrunner-and-osang-higher-order-delaunay-mosaics)) over the package's exact 3D regular triangulation: no 4-dimensional triangulation. Level sites use exact subset sums and exact lifted heights, and expansion predicates decide the signs the floating-point filters cannot certify. Filtration values keep the 2^-44 relative accuracy of the [numerical contracts](/concepts/numerical-contracts/).
+The model is the order-k Delaunay mosaic, built level by level from a single order-1 weighted Delaunay triangulation per level [@edelsbrunner-and-osang-higher-order-delaunay-mosaics, Algorithm 1] over the package's exact 3D regular triangulation: no 4-dimensional triangulation. Level sites use exact subset sums and exact lifted heights, and expansion predicates decide the signs the floating-point filters cannot certify. Filtration values keep the 2^-44 relative accuracy of the [numerical contracts](/concepts/numerical-contracts/).
 
 :::note[Vertex ids index mosaicVertices]
 Vertex ids in the result index into `mosaicVertices`, not into the points. A vertex of the order-k mosaic stands for a k-subset of the input, the k points nearest to its order-k Voronoi domain; `mosaicVertices[i]` is that sorted k-subset of input indices.
@@ -40,7 +40,7 @@ console.log(D.pairs.map((p) => p.length / 2));    // [65, 98, 38, 0]
 
 ## Input
 
-- **Unweighted points only.** The level-by-level construction rests on Theorem 5 of arXiv:2011.03617, which does not hold for weighted points.
+- **Unweighted points only.** The level-by-level construction rests on [@edelsbrunner-and-osang-higher-order-delaunay-mosaics, Thm. 5], which does not hold for weighted points.
 - **Three dimensions only** (`d = 3`), and the input must have full 3D affine rank: coplanar, collinear and coincident clouds are refused instead of degrading.
 - **At least `k + 3` points.**
 - **No repeated points**: duplicates are refused by name, and so is exactly cospherical input that makes two order-k sites coincide. An integer grid or an unjittered close packing does that from `k = 2` on, so jitter lattices.

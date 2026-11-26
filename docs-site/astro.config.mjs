@@ -8,7 +8,9 @@ import tailwindcss from "@tailwindcss/vite";
 import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 import starlightLinksValidator from "starlight-links-validator";
 import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
+import { remarkCitations } from "./src/plugins/remark-citations.mjs";
 import { mainSkipTarget } from "./src/integrations/main-skip-target.mjs";
+import { liveExamples } from "./src/integrations/live-examples.mjs";
 
 /**
  * The site base: SITE_BASE if set; otherwise /tda/docs/ for a Vercel production build
@@ -33,7 +35,12 @@ export default defineConfig({
   base: BASE,
   trailingSlash: "always",
   server: { port: 58911 },
-  markdown: { remarkPlugins: [remarkBaseLinks({ base: BASE })] },
+  markdown: {
+    remarkPlugins: [
+      remarkCitations({ bibliography: path.resolve("src/content/docs/references.md") }),
+      remarkBaseLinks({ base: BASE }),
+    ],
+  },
   integrations: [
     mainSkipTarget(),
     starlight({
@@ -47,6 +54,7 @@ export default defineConfig({
        * Measured on the built index (10 queries per site): concept queries list the guide first, exact
        * symbol queries the API page; the other weights stay at Starlight's defaults.
        */
+      lastUpdated: true,
       pagefind: { ranking: { metaWeights: { title: 0, concept: 10, symbol: 5 } } },
       customCss: ["./src/styles/global.css"],
       components: {
@@ -57,6 +65,8 @@ export default defineConfig({
         ThemeProvider: "./src/components/ThemeProvider.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
         Footer: "./src/components/Footer.astro",
+        TwoColumnContent: "./src/components/TwoColumnContent.astro",
+        PageTitle: "./src/components/PageTitle.astro",
       },
       expressiveCode: {
         themes: ["github-dark-default"],
@@ -106,7 +116,7 @@ export default defineConfig({
     react(),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), liveExamples(path.resolve("."))],
     resolve: { alias: { "@tda-docs/examples": path.resolve("src/tda-docs/examples") } },
     optimizeDeps: { exclude: ["@topolab/tda"] },
   },

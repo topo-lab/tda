@@ -9,7 +9,7 @@ Each point of a cloud in two or three dimensions gets an anisotropic ellipsoid, 
 
 | | `ellipsoidRipsComplex` | `ellipsoidCechComplex` |
 |---|---|---|
-| Paper | Canova, Kališnik, Moser, Rieck, Žegarac, [arXiv:2408.11450](/references/#canova-et-al) | Giunti, Hill, Ye, [arXiv:2606.01548](/references/#giunti-hill-and-ye) |
+| Paper | [@canova-et-al] | [@giunti-hill-and-ye] |
 | A simplex enters when | its edges have entered: an edge when two ellipsoids first touch, higher simplices by flag expansion | the ellipsoids of **all** its vertices share a common point |
 | Kind | **flag complex**, not a nerve; no nerve lemma applies | **nerve** of a good cover |
 | Value | twice the birth radius, scale `'edgeLength'` | the radius, scale `'radius'` |

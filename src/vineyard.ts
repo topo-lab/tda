@@ -69,8 +69,7 @@ export interface Vineyard {
  * Between two frames every value moves on a straight line, and the result
  * follows every class of the persistence diagram through that homotopy.
  *
- * The algorithm is that of Cohen-Steiner, Edelsbrunner and Morozov ("Vines
- * and vineyards by updating persistence in linear time", SoCG 2006): the
+ * The algorithm is the linear-time transposition update ([reference](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)): the
  * matrix decomposition behind `persistence` is computed once, at time 0,
  * and repaired in time linear in the number of simplices each time two
  * simplices adjacent in the filtration order exchange their places, instead

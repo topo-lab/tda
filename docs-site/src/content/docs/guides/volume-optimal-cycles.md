@@ -1,6 +1,6 @@
 ---
 title: Volume-optimal cycles
-description: Inverse persistent homology for codimension-1 features of convex triangulations, the merge-tree method of Obayashi, returning the tightest cycle and the volume it bounds.
+description: Inverse persistent homology for codimension-1 features of convex triangulations by the merge-tree method, returning the tightest cycle and the volume it bounds.
 ---
 
 :::caution[Experimental]
@@ -9,9 +9,9 @@ The merge-tree method covers (n − 1)-homology on triangulations of convex doma
 
 ## What is computed
 
-Given a finite pair of `H_dim`, `volumeOptimalCycles` returns the cycle that bounds the smallest volume, and that volume as a list of top-dimensional simplices. It follows the merge-tree / Alexander-duality method of [Obayashi 2018](/references/#obayashi-2018) (SIAM J. Appl. Algebra Geometry, arXiv:1712.05103, §5: Algorithm 3, Theorem 9), with its own merge tree and no LP solver.
+Given a finite pair of `H_dim`, `volumeOptimalCycles` returns the cycle that bounds the smallest volume, and that volume as a list of top-dimensional simplices. It follows the merge-tree / Alexander-duality method [@obayashi-2018, §5, Algorithm 3, Thm. 9], with its own merge tree and no LP solver.
 
-For a finite pair (b, d) in D_q, a persistent volume is a (q + 1)-chain that contains the death simplex, whose boundary vanishes on all q-simplices strictly between birth and death, and whose boundary is non-zero on the birth simplex (Obayashi, Definition 2). The optimal volume minimizes the ℓ⁰ size of that chain; the volume-optimal cycle is its boundary.
+For a finite pair (b, d) in D_q, a persistent volume is a (q + 1)-chain that contains the death simplex, whose boundary vanishes on all q-simplices strictly between birth and death, and whose boundary is non-zero on the birth simplex [@obayashi-2018, Def. 2]. The optimal volume minimizes the ℓ⁰ size of that chain; the volume-optimal cycle is its boundary.
 
 For (n − 1)-homology of a triangulation of a convex set in Rⁿ (every lower simplex a face of an n-simplex; alpha and Delaunay subcomplexes qualify), Alexander duality identifies D_(n−1) with the 0th persistent cohomology of the dual filtration. The merge tree is built on the n-cells plus an exterior cell by walking the filtration backwards; each finite tree edge is a pair, its optimal volume the descendant n-cells of the death cell, its cycle the Z/2 boundary of that volume. The cost is essentially linear in the number of n-simplices (union-find with path compression).
 
@@ -102,9 +102,9 @@ Without `pair`, the results are every finite pair's (longer than `minPersistence
 
 ## Not implemented
 
-- The general-q ℓ¹ volume-optimal cycles (Obayashi §4), which need a linear-programming solver.
-- Stable volumes (Obayashi, *Stable volumes for persistent homology*, 2023, arXiv:2109.11711).
-- The LP-based optimal cycles of Escolar and Hiraoka, a different optimality.
+- The general-q ℓ¹ volume-optimal cycles [@obayashi-2018, §4], which need a linear-programming solver.
+- Stable volumes [@obayashi-2023].
+- The LP-based optimal cycles [@escolar-and-hiraoka-2016-optimal-cycles], a different optimality.
 
 ## Checks and speed
 
