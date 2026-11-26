@@ -171,6 +171,25 @@ test('load, unload, isLoaded, version: a failed load is retryable, unload then l
   assert.equal(decomposeCL4(exampleXa(), { dim: 1 }).summands.length, 1);
 });
 
+test('an entry of simplices is named by the caller\'s own indices', () => {
+  const f = { n: 2, simplices: [[0], [1], [0, 1]], lower: [1, 1, 2], upper: [1, 1, 1] };
+  const hole = [0, 1];
+  delete hole[1];
+  for (const [simplex, got] of [[[0, '1'], 'string 1'], [[0, null], 'null'], [[0, true], 'boolean true'], [hole, 'undefined']]) {
+    assert.throws(() => flattenLadderFiltration({ ...f, simplices: [[0], [1], simplex] }),
+      { name: 'TypeError', message: `simplices[2][1] must be a number, got ${got}` });
+  }
+  assert.throws(() => flattenLadderFiltration({ ...f, simplices: [[0], [1], [0, -1]] }),
+    { name: 'RangeError', message: 'simplices[2][1] must be an integer from 0 to 4294967295, got -1' });
+  assert.throws(() => flattenLadderFiltration({ ...f, simplices: [[0], 1, [0, 1]] }),
+    { name: 'TypeError', message: 'simplices[1] must be an array of vertex ids, got number 1' });
+  assert.throws(() => flattenLadderFiltration({ ...f, simplices: null }),
+    { name: 'TypeError', message: 'simplices must be an array of vertex lists, got null' });
+  const flat = flattenLadderFiltration(f);
+  assert.deepEqual(Array.from(flat.offsets), [0, 1, 2, 4]);
+  assert.deepEqual(Array.from(flat.vertices), [0, 1, 0, 1]);
+});
+
 test('the CL(4) catalogue is the Explorer record', () => {
   const { indecomposables, courses } = cl4Catalogue();
   assert.equal(indecomposables.length, 76);

@@ -325,7 +325,7 @@ test('ellipsoid functions reject invalid arguments', () => {
   assert.throws(() => tda.ellipsoidRipsComplex({ coords: Float64Array.of(0, 1, 2), d: 2 }, { neighbors: 5, axes: 2 }),
     range(/^points\.coords must hold a positive whole number of points of 2 coordinates, got length 3$/));
   assert.throws(() => tda.ellipsoidRipsComplex({ coords: [0, 0, 1, 1], d: 2 }, { neighbors: 5, axes: 2 }),
-    { name: 'TypeError', message: /^points must be a point cloud \{ coords: Float64Array, d: number \}/ });
+    { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ });
 
   // Too few points.
   assert.throws(() => tda.ellipsoidRipsComplex({ coords: Float64Array.of(0, 1), d: 2 }, { neighbors: 5, axes: 2 }),

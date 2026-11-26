@@ -269,20 +269,28 @@ export interface LadderOptions {
 
 const LADDER_KEYS: Keys<LadderOptions> = { dim: true, coeff: true };
 
+/** An entry of an integer array, named `name` in messages: an integer from 0 to 2^32 - 1. */
+function entry(v: unknown, name: string): number {
+  if (typeof v !== 'number') throw new TypeError(`${name} must be a number, got ${kind(v)}`);
+  if (!Number.isInteger(v) || v < 0 || v > 0xffffffff) {
+    throw new RangeError(`${name} must be an integer from 0 to 4294967295, got ${v}`);
+  }
+  return v;
+}
+
+/** An array-like (an array or a typed array) or a `TypeError` saying what `name` must be. */
+function arrayLike(v: unknown, name: string, what: string): ArrayLike<unknown> {
+  if (v === null || typeof v !== 'object' || typeof (v as ArrayLike<unknown>).length !== 'number') {
+    throw new TypeError(`${name} must be ${what}, got ${kind(v)}`);
+  }
+  return v as ArrayLike<unknown>;
+}
+
 function u32(name: string, values: ArrayLike<number>): Uint32Array {
   if (isTyped(values, 'Uint32Array')) return values;
-  if (values === null || typeof values !== 'object' || typeof values.length !== 'number') {
-    throw new TypeError(`${name} must be an array of integers, got ${kind(values)}`);
-  }
+  arrayLike(values, name, 'an array of integers');
   const out = new Uint32Array(values.length);
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i] as number;
-    if (typeof v !== 'number') throw new TypeError(`${name}[${i}] must be a number, got ${kind(v)}`);
-    if (!Number.isInteger(v) || v < 0 || v > 0xffffffff) {
-      throw new RangeError(`${name}[${i}] must be an integer from 0 to 4294967295, got ${v}`);
-    }
-    out[i] = v;
-  }
+  for (let i = 0; i < values.length; i++) out[i] = entry(values[i], `${name}[${i}]`);
   return out;
 }
 
@@ -292,14 +300,19 @@ export function flattenLadderFiltration(f: LadderFiltration): FlatLadderFiltrati
   int(f.n, 'n', 1);
   let offsets: Uint32Array;
   let vertices: Uint32Array;
-  if (f.simplices) {
-    offsets = new Uint32Array(f.simplices.length + 1);
-    const flat: number[] = [];
-    f.simplices.forEach((s, i) => {
-      for (const v of s) flat.push(v);
-      offsets[i + 1] = flat.length;
-    });
-    vertices = u32('vertices', flat);
+  if (f.simplices !== undefined) {
+    // Entries are named by the caller's own indices (`simplices[2][1]`).
+    const simplices = arrayLike(f.simplices, 'simplices', 'an array of vertex lists');
+    offsets = new Uint32Array(simplices.length + 1);
+    for (let i = 0; i < simplices.length; i++) {
+      const s = arrayLike(simplices[i], `simplices[${i}]`, 'an array of vertex ids');
+      offsets[i + 1] = offsets[i]! + s.length;
+    }
+    vertices = new Uint32Array(offsets[simplices.length]!);
+    for (let i = 0; i < simplices.length; i++) {
+      const s = simplices[i] as ArrayLike<unknown>;
+      for (let j = 0; j < s.length; j++) vertices[offsets[i]! + j] = entry(s[j], `simplices[${i}][${j}]`);
+    }
   } else if (f.offsets && f.vertices) {
     offsets = u32('offsets', f.offsets);
     vertices = u32('vertices', f.vertices);

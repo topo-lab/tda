@@ -358,7 +358,7 @@ describe('routed engines against the recorded oracle', () => {
     }
     // R8: coordinates are a Float64Array
     assert.throws(() => tda.ripsPersistence({ coords: [0, 0, 1, 0, 0, 1], d: 2 }),
-      { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' });
+      { name: 'TypeError', message: 'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point' });
     const triangle = cloud([0, 0, 1, 0, 0, 1], 2);
     const z2 = tda.ripsPersistence(triangle, { coeff: 2 });
     for (const p of INVALID_FIELDS) {

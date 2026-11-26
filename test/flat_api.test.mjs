@@ -406,7 +406,7 @@ describe('flat API against the recorded object API', () => {
     refused(() => tda.ripsComplex(cloud([0, 0, 1, 1, 2, 2], 2), { maxEdgeLength: 5, maxSimplexDim: 1.5 }), /integer/, 'fractional cap');
     // R7: coordinates are a Float64Array
     refused(() => tda.ripsComplex({ coords: [0, 0, 1, 1], d: 2 }, { maxEdgeLength: 1 }),
-      { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' }, 'plain coordinates');
+      { name: 'TypeError', message: 'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point' }, 'plain coordinates');
     // R8: a complex that cannot fit is refused, not a crash: the complete
     // 9-skeleton of 200 points has about 2.4e16 simplices.
     const pts = cloud(Array.from({ length: 400 }, (_, i) => (i * 0.618) % 1), 2);
@@ -844,6 +844,39 @@ describe('flat API against the recorded object API', () => {
     refused(() => tda.flatten([{ vertices: [0], filtration: 'x' }]), { name: 'TypeError', message: /number/ }, 'flatten: value not a number');
     // materialize(pairs) is removed: a diagram already lists the pairs of H_k in pairs[k]
     refused(() => tda.materialize(tda.persistence(flat)), { name: 'TypeError', message: /^materialize takes a complex, volume-optimal cycles or Rips representatives/ }, 'materialize(diagram)');
+  });
+
+  test('materialize() checks a complex as persistence() does: its entries and its CSR shape', () => {
+    const shape = (n, length) =>
+      `invalid input: offsets must have length n + 1 = ${n + 1} (one per value, plus one), start at 0 and end at vertices.length = ${length}`;
+    // Offsets that run past the vertices, that stop short, that do not start at 0.
+    for (const [c, message] of [
+      [{ vertices: [0, 1, 2], offsets: [0, 5], filtrations: [0] }, shape(1, 3)],
+      [{ vertices: [0, 1, 2], offsets: [0, 1], filtrations: [0, 1] }, shape(2, 3)],
+      [{ vertices: [0, 1, 2], offsets: [1, 3], filtrations: [0] }, shape(1, 3)],
+      [{ vertices: [0, 1, 2], offsets: [0, 2, 1, 3], filtrations: [0, 1, 2] }, 'invalid input: offsets must be non-decreasing; offsets[2] = 1 < offsets[1] = 2'],
+      [{ vertices: [0], offsets: [0, 0, 1], filtrations: [0, 1] }, 'invalid input: simplex 0 is empty']
+    ]) {
+      refused(() => tda.materialize(c), { name: 'RangeError', message }, JSON.stringify(c));
+      refused(() => tda.persistence(c), { name: 'RangeError', message }, `persistence ${JSON.stringify(c)}`);
+    }
+    // Entries that are not numbers, named by their index.
+    const hole = [0, 1, 2];
+    delete hole[1];
+    for (const [bad, got] of [['1', 'string 1'], [null, 'null'], [true, 'boolean true'], [{}, 'an object']]) {
+      refused(() => tda.materialize({ vertices: [0, bad, 2], offsets: [0, 1, 2, 3], filtrations: [0, 0, 0] }),
+        { name: 'TypeError', message: `complex.vertices[1] must be a number, got ${got}` }, `vertex ${got}`);
+      refused(() => tda.materialize({ vertices: [0, 1, 2], offsets: [0, bad, 2, 3], filtrations: [0, 0, 0] }),
+        { name: 'TypeError', message: `complex.offsets[1] must be a number, got ${got}` }, `offset ${got}`);
+      refused(() => tda.materialize({ vertices: [0, 1, 2], offsets: [0, 1, 2, 3], filtrations: [0, bad, 0] }),
+        { name: 'TypeError', message: `complex.filtrations[1] must be a number, got ${got}` }, `value ${got}`);
+    }
+    refused(() => tda.materialize({ vertices: hole, offsets: [0, 1, 2, 3], filtrations: [0, 0, 0] }),
+      { name: 'TypeError', message: 'complex.vertices[1] must be a number, got undefined' }, 'a hole');
+    // The empty complex and plain arrays that are a complex.
+    assert.deepEqual(tda.materialize({ vertices: [], offsets: [0], filtrations: [] }), []);
+    assert.deepEqual(tda.materialize({ vertices: [0, 1, 0, 1], offsets: [0, 1, 2, 4], filtrations: [0, 0, 1] }),
+      [{ vertices: [0], filtration: 0 }, { vertices: [1], filtration: 0 }, { vertices: [0, 1], filtration: 1 }]);
   });
 
   test('the merged Flat twins and computePersistenceFlat are gone', () => {

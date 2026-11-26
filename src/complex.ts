@@ -459,8 +459,10 @@ export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComple
   sized(colors.length, n, 'colors', 'one colour per point');
   const c = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    if (colors[i] !== 0 && colors[i] !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${String(colors[i])}`);
-    c[i] = colors[i]!;
+    const x = colors[i];
+    if (typeof x !== 'number') throw new TypeError(`colors[${i}] must be a number, got ${kind(x)}`);
+    if (x !== 0 && x !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${x}`);
+    c[i] = x;
   }
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
   const cap = maxSimplexDim(o.maxSimplexDim, 3, 3);

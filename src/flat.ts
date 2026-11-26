@@ -5,6 +5,7 @@
  */
 import { kind, oneOf } from './check.js';
 import type { PointCloud } from './check.js';
+import { complexArgs } from './persistence.js';
 import type { RipsRepresentatives, VolumeOptimalCycles } from './persistence.js';
 import type { Complex, ComplexLike, Scale, Simplex } from './types.js';
 
@@ -81,6 +82,12 @@ function idRows(values: Int32Array, from: number, to: number, width: number): nu
  * results: a complex as `{ vertices, filtration }[]` (same order, same
  * vertex order); volume-optimal cycles as {@link VolumeOptimalCycle}[]; Rips
  * representatives as {@link RipsRepresentative}[].
+ *
+ * A complex's arrays are checked as `persistence` checks them: an
+ * entry that is not a number is a `TypeError` naming it
+ * (`complex.vertices[1]`), and `offsets` that do not frame `vertices` (one
+ * offset per simplex plus one, from 0 to `vertices.length`, increasing) are
+ * a `RangeError`. Closure and monotonicity are not checked.
  */
 export function materialize(complex: ComplexLike): Simplex[];
 export function materialize(cycles: VolumeOptimalCycles): VolumeOptimalCycle[];
@@ -125,9 +132,24 @@ export function materialize(
     }
     return out;
   }
-  const { vertices, offsets, filtrations } = input as ComplexLike;
-  if (vertices === undefined || offsets === undefined || filtrations === undefined) {
+  const given = input as Partial<ComplexLike>;
+  if (given.vertices === undefined || given.offsets === undefined || given.filtrations === undefined) {
     throw new TypeError(`materialize takes a complex, volume-optimal cycles or Rips representatives, got ${kind(input)}`);
+  }
+  // The entries as for every function that takes a complex, then its CSR
+  // shape as the engine checks it, with the engine's messages.
+  const { vertices, offsets, filtrations } = complexArgs(input, 'complex');
+  const n = filtrations.length;
+  if (offsets.length !== n + 1 || offsets[0] !== 0 || offsets[n] !== vertices.length) {
+    throw new RangeError(
+      `invalid input: offsets must have length n + 1 = ${n + 1} (one per value, plus one), start at 0 and end at vertices.length = ${vertices.length}`
+    );
+  }
+  for (let i = 0; i < n; i++) {
+    if (offsets[i + 1]! < offsets[i]!) {
+      throw new RangeError(`invalid input: offsets must be non-decreasing; offsets[${i + 1}] = ${offsets[i + 1]} < offsets[${i}] = ${offsets[i]}`);
+    }
+    if (offsets[i + 1] === offsets[i]) throw new RangeError(`invalid input: simplex ${i} is empty`);
   }
   const out: Simplex[] = [];
   for (let i = 0; i < filtrations.length; i++) {

@@ -466,7 +466,7 @@ await load();
 const square = pointCloud([[0, 0], [1, 0], [0, 1], [1, 1]]);
 const error = (f) => { try { f(); } catch (e) { return `${e.name}: ${e.message}`; } };
 
-console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points must be a point cloud { coords: Float64Array, d: number }, got an object'
+console.log(error(() => ripsPersistence({ coords: [0, 0, 1, 0], d: 2 }))); // 'TypeError: points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point'
 console.log(error(() => ripsPersistence(square, { maxEdgeLength: -1 }))); // 'RangeError: maxEdgeLength must be non-negative, got -1'
 console.log(error(() => persistence({ vertices: [0, 1], offsets: [0, 2], filtrations: [0] }))); // 'RangeError: invalid input: the complex is not closed: simplex 0 [0, 1] has the vertex 0, which is not a simplex of the complex'
 console.log(error(() => zigzagPersistence([insertOp(0, [], 0), insertOp(1, [0], 1)]))); // 'RangeError: zigzag: operation 1 inserts the edge 1 with 1 face; an edge has two vertices'
@@ -1860,6 +1860,8 @@ materialize(representatives: RipsRepresentatives): RipsRepresentative[]
 ```
 
 Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[].
+
+A complex's arrays are checked as `persistence` checks them: an entry that is not a number is a `TypeError` naming it (`complex.vertices[1]`), and `offsets` that do not frame `vertices` (one offset per simplex plus one, from 0 to `vertices.length`, increasing) are a `RangeError`. Closure and monotonicity are not checked.
 
 ##### `flatten(simplices, scale?)`
 

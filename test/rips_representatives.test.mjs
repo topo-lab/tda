@@ -382,7 +382,7 @@ describe('Rips representatives: the Rust core against the oracle and the input',
     assert.deepEqual(t, r);
     // Coordinates are a Float64Array: a plain array is refused, not converted.
     assert.throws(() => tda.ripsPersistence({ coords: c.input.points, d: 2 }, { representatives: true }),
-      { name: 'TypeError', message: 'points must be a point cloud { coords: Float64Array, d: number }, got an object' });
+      { name: 'TypeError', message: 'points.coords must be a Float64Array, got an array; pointCloud(rows) builds a point cloud from one array of numbers per point' });
   });
 
   test('ripser.py: its cocycles pass our checker, pair with our cycles, and are cohomologous to ours at the birth (F21)', (t) => {

@@ -155,7 +155,7 @@ test('A3: typed arrays from another realm are accepted, with the same results', 
   assert.strictEqual(ladder.flattenLadderFiltration({ n: 1, offsets, vertices: [0], lower: [1], upper: [1] }).offsets, offsets);
   // A typed array of another kind is still refused, named by its own kind.
   assert.throws(() => tda.cubicalPersistence({ values: foreign('new Float32Array(4)'), shape: [2, 2] }), typeError('image.values must be a Float64Array, got a Float32Array'));
-  assert.throws(() => tda.ripsPersistence({ coords: new Float32Array(4), d: 2 }), typeError('points must be a point cloud { coords: Float64Array, d: number }, got an object'));
+  assert.throws(() => tda.ripsPersistence({ coords: new Float32Array(4), d: 2 }), typeError('points.coords must be a Float64Array, got a Float32Array'));
 });
 
 test('points and distances together are refused; a negative distance anywhere in the matrix is refused', () => {
