@@ -85,11 +85,19 @@ export async function compileSource(
   return compiled as Exclude<Awaited<LoadSource>, string | Request | URL | Response | ArrayBuffer | ArrayBufferView>;
 }
 
+/** The built-in kind of a value (`'ArrayBuffer'`, `'URL'`, …), the same for one made in another realm (an iframe, a `vm` context). */
+function tag(v: unknown): string {
+  return Object.prototype.toString.call(v).slice(8, -1);
+}
+
 async function compile(source: LoadSource | undefined, fallback: () => URL): Promise<WebAssembly.Module> {
   let s: unknown = await source;
   if (s === undefined) s = fallback();
-  if (s instanceof WebAssembly.Module) return s;
-  if (s instanceof ArrayBuffer) return WebAssembly.compile(s);
+  // Kinds are told by their tags, not instanceof, so that a source made in
+  // another realm is read as the same kind of source.
+  const kind = tag(s);
+  if (kind === 'WebAssembly.Module') return s as WebAssembly.Module;
+  if (kind === 'ArrayBuffer') return WebAssembly.compile(s as ArrayBuffer);
   if (ArrayBuffer.isView(s)) {
     // Every view as its bytes: WebAssembly.compile itself takes no DataView.
     return WebAssembly.compile(new Uint8Array(s.buffer, s.byteOffset, s.byteLength) as Uint8Array<ArrayBuffer>);
@@ -100,6 +108,8 @@ async function compile(source: LoadSource | undefined, fallback: () => URL): Pro
         'or the bytes (for example from fs.readFile)'
     );
   }
+  // A URL of another realm, as a URL of this one.
+  if (kind === 'URL') s = new URL(String(s));
   if (isNode && (s instanceof URL || (typeof s === 'string' && s.startsWith('file:')))) {
     const url = s instanceof URL ? s : new URL(s);
     if (url.protocol === 'file:') {
@@ -107,15 +117,16 @@ async function compile(source: LoadSource | undefined, fallback: () => URL): Pro
       return WebAssembly.compile((await readFile(url)) as Uint8Array<ArrayBuffer>);
     }
   }
-  if (typeof s === 'string' || s instanceof URL || (typeof Request !== 'undefined' && s instanceof Request)) {
+  if (typeof s === 'string' || s instanceof URL || tag(s) === 'Request') {
     s = await fetch(s as RequestInfo | URL);
   }
-  if (typeof Response !== 'undefined' && s instanceof Response) {
-    if (!s.ok) throw new Error(`fetching the WebAssembly module failed: ${s.status} ${s.statusText} (${s.url})`);
-    if (typeof WebAssembly.compileStreaming === 'function' && s.headers.get('Content-Type') === 'application/wasm') {
-      return WebAssembly.compileStreaming(s);
+  if (tag(s) === 'Response') {
+    const r = s as Response;
+    if (!r.ok) throw new Error(`fetching the WebAssembly module failed: ${r.status} ${r.statusText} (${r.url})`);
+    if (typeof WebAssembly.compileStreaming === 'function' && r.headers.get('Content-Type') === 'application/wasm') {
+      return WebAssembly.compileStreaming(r);
     }
-    return WebAssembly.compile(await s.arrayBuffer());
+    return WebAssembly.compile(await r.arrayBuffer());
   }
   throw new TypeError('source must be a URL, a Request, a Response, the bytes or a WebAssembly.Module');
 }
