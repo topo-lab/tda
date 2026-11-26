@@ -50,6 +50,6 @@ fixture.distances.forEach((c, i) => {
       assert.ok(close(bottleneck, exactB, ULP4), `bottleneck ${bottleneck} vs ${exactB}, dimension ${expected.dimension}`);
     }
     assert.throws(() => tda.diagramWasserstein(a[0], b[0], { order: Infinity }),
-      { name: 'RangeError', message: 'invalid parameter order=Infinity' });
+      { name: 'RangeError', message: 'order must be finite and at least 1, got Infinity' });
   });
 });

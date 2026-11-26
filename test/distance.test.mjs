@@ -221,12 +221,19 @@ test('diagramWasserstein and diagramBottleneck refuse bad input with ot-wasm\'s 
   // order: required, finite and >= 1.
   refuses(() => tda.diagramWasserstein(DIAGRAM_A[1], DIAGRAM_B[1], {}), 'TypeError', 'order must be a number, got undefined');
   refuses(() => tda.diagramWasserstein(DIAGRAM_A[1], DIAGRAM_B[1]), 'TypeError', 'order must be a number, got undefined');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5 }), 'RangeError', 'invalid parameter order=0.5');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0 }), 'RangeError', 'invalid parameter order=0');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: Number.NaN }), 'RangeError', 'invalid parameter order=NaN');
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: Infinity }), 'RangeError', 'invalid parameter order=Infinity');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5 }), 'RangeError', 'order must be finite and at least 1, got 0.5');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0 }), 'RangeError', 'order must be finite and at least 1, got 0');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: Number.NaN }), 'RangeError', 'order must be finite and at least 1, got NaN');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: Infinity }), 'RangeError', 'order must be finite and at least 1, got Infinity');
+  // Dense costs over the budget: the package's size-limit refusal.
+  const big = Float64Array.from({ length: 2 * 4100 }, (_, i) => (i % 2 ? (i - 1) / 2 + 1 : i / 2));
+  assert.throws(() => tda.diagramWasserstein(big, big, { order: 2 }), (e) => {
+    assert.ok(e instanceof RangeError && e.code === undefined, `${e.name}: ${e.message}`);
+    assert.match(e.message, /^input too large: /);
+    return true;
+  });
   // internalP: >= 1 or Infinity.
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 2, internalP: 0.5 }), 'RangeError', 'invalid parameter internalP=0.5');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 2, internalP: 0.5 }), 'RangeError', 'internalP must be at least 1 or Infinity, got 0.5');
   // A diagram is [birth, death, ...]: an even length.
   for (const D of [[0, 1, 2], Float64Array.of(0, 1, 2)]) {
     refuses(() => tda.diagramWasserstein(D, ok, { order: 2 }), 'RangeError', 'D: expected length 2, got 3');
@@ -244,7 +251,7 @@ test('diagramWasserstein and diagramBottleneck refuse bad input with ot-wasm\'s 
   // D before E before the parameters.
   refuses(() => tda.diagramWasserstein([1, 0], [Number.NaN, 0], { order: 0.5, internalP: 0.5 }), 'RangeError', point('D'));
   refuses(() => tda.diagramWasserstein(ok, [Number.NaN, 0], { order: 0.5, internalP: 0.5 }), 'RangeError', point('E'));
-  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5, internalP: 0.5 }), 'RangeError', 'invalid parameter order=0.5');
+  refuses(() => tda.diagramWasserstein(ok, ok, { order: 0.5, internalP: 0.5 }), 'RangeError', 'order must be finite and at least 1, got 0.5');
   // A diagram is a Float64Array or an array of numbers.
   refuses(() => tda.diagramBottleneck('x', ok), 'TypeError', 'D must be a Float64Array or an array of numbers, got string x');
   refuses(() => tda.diagramBottleneck({ pairs: [ok] }, ok), 'TypeError', 'D must be a Float64Array or an array of numbers, got an object');
