@@ -137,9 +137,13 @@ package's code, `new URL('./tda.wasm', import.meta.url)`:
   `WebAssembly.Module`: `await load('/assets/tda.wasm')`,
   `await load(fetch(url))`, `await load(bytes)`.
 
-`load` writes nothing to `globalThis`. Calling it again while a load is in
-progress or done returns the same promise and ignores the argument; a failed
-load is not kept, so a later call can retry. `unload()` drops the module so
+`load` writes nothing to `globalThis`. Once the module is loaded, calling it
+again returns the same promise and ignores the argument. While a load is in
+progress, a call with the same argument (or none both times) shares it and its
+outcome; a call with another argument waits for it, resolves when it succeeds,
+and when it fails loads from its own argument instead of sharing the failure.
+A failed load is not kept, so a later call can retry. `unload()` rejects every
+load in progress and drops the module so
 that its memory (which wasm never shrinks) can be reclaimed; results already
 returned stay valid. `isLoaded()` says whether a load has resolved, and
 `version()` is the version the module was built as (the package's).
@@ -3113,7 +3117,7 @@ Next tested size and stop by runtime. The 4 GiB check's memory refusals are `TOO
 | Zigzag | 8388608 JavaScript heap OOM (process abort) | 8388608 TOO_LARGE | 8388608 TOO_LARGE | ceiling 10000000; returned ok |
 | Volume optimal cycles | 2097152 TOO_LARGE during setup | 2097152 TOO_LARGE during setup | 2097152 TOO_LARGE during setup | 4194304 timeout at 60000 ms |
 | Diagram bottleneck | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 32768 timeout at 60000 ms | 65536 timeout at 60000 ms |
-| Diagram Wasserstein | 4096 refusal: `invalid parameter diagramWasserstein cost entries exceed memory budget (16777216)=16785409` | same | same | same |
+| Diagram Wasserstein | 4096 refusal: cost entries exceed the 16,777,216-entry budget | same | same | same |
 
 At 16,777,216 weighted 3D alpha points, all three runtimes refuse with `TOO_LARGE` (the first run of this table recorded an internal `Error` there; the capacity-overflow check described below fixed it). At 8,388,608 zigzag vertices given as caller-built objects, Node exhausts its default JavaScript heap and aborts the process; Chrome and WebKit instead reach a wasm `TOO_LARGE` refusal, and the packed-record form refuses with `TOO_LARGE` in all three. Host termination is outside the instance-recovery contract. Node's witness result at 1,048,576 points took 58.6 seconds; its former stop was a timeout, so that changed measured size is not evidence of a memory-caused speed gain.
 
