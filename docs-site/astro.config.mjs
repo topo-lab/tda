@@ -47,6 +47,7 @@ export default defineConfig({
        * Measured on the built index (10 queries per site): concept queries list the guide first, exact
        * symbol queries the API page; the other weights stay at Starlight's defaults.
        */
+      lastUpdated: true,
       pagefind: { ranking: { metaWeights: { title: 0, concept: 10, symbol: 5 } } },
       customCss: ["./src/styles/global.css"],
       components: {
@@ -57,6 +58,8 @@ export default defineConfig({
         ThemeProvider: "./src/components/ThemeProvider.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",
         Footer: "./src/components/Footer.astro",
+        TwoColumnContent: "./src/components/TwoColumnContent.astro",
+        PageTitle: "./src/components/PageTitle.astro",
       },
       expressiveCode: {
         themes: ["github-dark-default"],

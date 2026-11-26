@@ -1,0 +1,125 @@
+---
+/**
+ * Starlight's two columns (the page and its table of contents), then the topolab footer across both, as
+ * the web-ui footer contract has it: brand mark, tagline, named link columns, © year topolab. No email
+ * address: Contact links to https://topolab.ai/contact/, the page that lists them. The table of contents
+ * is position: fixed, so the footer stacks above it.
+ */
+import Default from "@astrojs/starlight/components/TwoColumnContent.astro";
+import horizontal from "../brand/topolab-horizontal.svg";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+type Link = { href: string; label: string; external?: boolean };
+const columns: { label: string; links: Link[] }[] = [
+  {
+    label: "Documentation",
+    links: [
+      { href: `${base}/getting-started/`, label: "Getting started" },
+      { href: `${base}/api/js/`, label: "API reference" },
+      { href: `${base}/benchmarks/`, label: "Benchmarks" },
+      { href: `${base}/references/`, label: "References and licences" },
+    ],
+  },
+  {
+    label: "topolab",
+    links: [
+      { href: "https://topolab.ai", label: "topolab.ai", external: true },
+      { href: "https://topolab.ai/contact/", label: "Contact", external: true },
+    ],
+  },
+];
+---
+
+<Default>
+  <slot name="right-sidebar" slot="right-sidebar" />
+  <slot />
+</Default>
+<footer class="site-footer not-content" data-pagefind-ignore>
+  <div class="inner">
+    <div class="brand">
+      <img src={horizontal.src} width="765.328" height="206.969" alt="topolab" class="mark" />
+      <p class="tagline">Topological data analysis on WebAssembly.</p>
+      <p class="copy">© {new Date().getFullYear()} topolab</p>
+    </div>
+    <nav aria-label="Footer" class="columns">
+      {columns.map((col) => (
+        <div>
+          <p class="col-label">{col.label}</p>
+          <ul>
+            {col.links.map((l) => (
+              <li>
+                <a href={l.href}>
+                  {l.label}
+                  {l.external ? <span aria-hidden="true"> ↗</span> : null}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative;
+    z-index: 2;
+    margin-top: 4rem;
+    border-top: 0.5px solid var(--sl-color-hairline-light);
+    background: var(--sl-color-bg);
+    font-size: var(--sl-text-sm);
+  }
+  .inner {
+    display: grid;
+    gap: 2rem;
+    padding: 2.5rem var(--sl-content-pad-x) 3rem;
+  }
+  @media (min-width: 50rem) {
+    .inner {
+      grid-template-columns: 1fr auto;
+      align-items: start;
+    }
+  }
+  .mark {
+    height: 1.75rem;
+    width: auto;
+  }
+  .tagline {
+    margin-top: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+  .copy {
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    color: var(--sl-color-gray-3);
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(9rem, auto));
+    gap: 1rem 4rem;
+  }
+  .col-label {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--kicker);
+  }
+</style>

@@ -1,87 +1,85 @@
 ---
 /**
- * Starlight's footer (pagination), then the topolab footer contract: brand mark, tagline, chapter nav,
- * contact dev@topolab.ai, © year topolab.
+ * The end of a page, in the content column: when the page last changed, then the previous and next pages.
+ * The topolab footer is not here: it spans the content and the table of contents (TwoColumnContent.astro).
  */
-import Default from "@astrojs/starlight/components/Footer.astro";
-import horizontal from "../brand/topolab-horizontal.svg";
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const nav = [
-  { href: `${base}/`, label: "Overview" },
-  { href: `${base}/getting-started/`, label: "Getting started" },
-  { href: `${base}/benchmarks/`, label: "Benchmarks" },
-  { href: `${base}/api/js/`, label: "API reference" },
-  { href: `${base}/references/`, label: "References and licences" },
-  { href: "https://topolab.ai", label: "topolab.ai" },
-];
+import LastUpdated from "@astrojs/starlight/components/LastUpdated.astro";
+const { prev, next } = Astro.locals.starlightRoute.pagination;
 ---
 
-<Default />
-<div class="topolab-footer not-content" data-pagefind-ignore>
-  <div>
-    <img src={horizontal.src} width="765.328" height="206.969" alt="topolab" class="mark" />
-    <p class="tagline">Topological data analysis on WebAssembly.</p>
-    <p class="copy">© {new Date().getFullYear()} topolab</p>
+<footer class="page-end not-content" data-pagefind-ignore>
+  <div class="meta">
+    <LastUpdated />
   </div>
-  <nav aria-label="Footer">
-    {nav.map((item) => (
-      <a href={item.href}>{item.label}</a>
-    ))}
-  </nav>
-  <div class="contact">
-    <span>Contact</span>
-    <a href="mailto:dev@topolab.ai">dev@topolab.ai</a>
-  </div>
-</div>
+  {(prev || next) && (
+    <nav class="pager" aria-label="Previous and next page">
+      {prev ? (
+        <a href={prev.href} rel="prev">
+          <span class="dir">Previous</span>
+          <span class="title">{prev.label}</span>
+        </a>
+      ) : (
+        <span />
+      )}
+      {next ? (
+        <a href={next.href} rel="next">
+          <span class="dir">Next</span>
+          <span class="title">{next.label}</span>
+        </a>
+      ) : null}
+    </nav>
+  )}
+</footer>
 
 <style>
-  .topolab-footer {
-    display: grid;
-    gap: 2rem;
-    margin-top: 3rem;
-    padding-top: 2rem;
-    border-top: 0.5px solid var(--sl-color-hairline-light);
-    font-size: var(--sl-text-sm);
+  .page-end {
+    margin-top: 4rem;
   }
-  @media (min-width: 50rem) {
-    .topolab-footer {
-      grid-template-columns: 1.2fr 1fr auto;
-    }
-  }
-  .mark {
-    height: 2.25rem;
-    width: auto;
-  }
-  .tagline {
-    margin-top: 0.75rem;
-    color: var(--sl-color-gray-3);
-  }
-  .copy {
-    margin-top: 1.25rem;
+  .meta {
     font-family: var(--font-mono);
-    font-size: var(--sl-text-2xs);
+    font-size: var(--text-label);
     color: var(--sl-color-gray-3);
   }
-  nav {
+  .meta :global(p) {
+    margin: 0;
+  }
+  .pager {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    align-content: start;
-    gap: 0.25rem 1rem;
+    margin-top: 1rem;
+    border-top: 0.5px solid var(--sl-color-hairline-light);
   }
-  nav a,
-  .contact a {
-    color: var(--sl-color-white);
-    text-decoration: none;
-    min-height: 2.75rem;
+  .pager a {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.25rem 0;
+    text-decoration: none;
+    color: var(--sl-color-white);
   }
-  nav a:hover,
-  .contact a:hover {
-    color: var(--kicker);
+  .pager a[rel="next"] {
+    grid-column: 2;
+    text-align: end;
   }
-  .contact span {
-    display: block;
+  .dir {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--sl-color-gray-3);
+  }
+  .title {
+    font-size: var(--sl-text-lg);
+  }
+  .pager a[rel="prev"] .title::before {
+    content: "← ";
+    color: var(--sl-color-gray-3);
+  }
+  .pager a[rel="next"] .title::after {
+    content: " →";
+    color: var(--sl-color-gray-3);
+  }
+  .pager a:hover .title {
+    color: var(--kicker);
   }
 </style>
