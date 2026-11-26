@@ -1,7 +1,7 @@
 /* The vineyard figure (VineyardExample.tsx). Theme variables only; both sites load the topolab theme. */
 .tda-vy {
   margin: 2rem 0;
-  padding: 1.25rem 1.25rem 1rem;
+  padding: 0 1.25rem 1rem;
   border: 0.5px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
@@ -183,4 +183,69 @@
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--muted-foreground);
+}
+.tda-vy__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.25rem 1rem;
+  padding: 0 0.5rem 0 1.25rem;
+  min-height: 2.75rem;
+  border-bottom: 0.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-vy[data-collapsed="true"] {
+  padding-bottom: 0;
+}
+.tda-vy[data-collapsed="true"] .tda-vy__head {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.tda-vy__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+.tda-vy__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--kicker);
+  font: inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tda-vy__toggle svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.tda-vy__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.tda-vy__panel--side {
+  margin-top: 1rem;
+}
+.tda-vy__side {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.tda-vy__cursor {
+  stroke: var(--foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
 }

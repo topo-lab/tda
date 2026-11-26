@@ -38,11 +38,18 @@ function setUp(
 ) {
   const bar = document.createElement("div");
   bar.className = "live-ex not-content";
-  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
+  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span><button type="button" class="live-ex__toggle" aria-expanded="true" hidden>Hide output</button></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
   figure.after(bar);
   const button = bar.querySelector("button")!;
   const status = bar.querySelector(".live-ex__status")!;
   const out = bar.querySelector("pre")!;
+  const toggle = bar.querySelector<HTMLButtonElement>(".live-ex__toggle")!;
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? "Hide output" : "Show output";
+    out.hidden = !open;
+  });
   let running = false;
 
   async function run() {
@@ -58,6 +65,9 @@ function setUp(
       const ms = performance.now() - start;
       out.textContent = lines.join("\n") || "(nothing printed)";
       out.hidden = false;
+      toggle.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.textContent = "Hide output";
       out.classList.remove("live-ex__out--error");
       status.textContent = `Ran in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms`;
       button.textContent = "Run again";
@@ -65,7 +75,7 @@ function setUp(
       out.textContent = String(e instanceof Error ? `${e.name}: ${e.message}` : e);
       out.hidden = false;
       out.classList.add("live-ex__out--error");
-      status.textContent = "The example threw";
+      status.textContent = "Threw an error";
     } finally {
       running = false;
       button.disabled = false;

@@ -12,7 +12,7 @@ import {
   type VinePoint,
   type Vines,
 } from "./vineyard-example";
-import { liveMode, onLiveMode, whenVisible } from "./live-setting";
+import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./vineyard-example.css";
 
 /**
@@ -115,7 +115,7 @@ function DiagramPanel({ V, points, lo, hi, focus, setFocus }: {
       ))}
       {V.dims.length === 0 ? (
         <text x={(PAD.l + W - PAD.r) / 2} y={(PAD.t + H - PAD.b) / 2} className="tda-vy__label" textAnchor="middle">
-          DRAFT The vines appear once they are computed.
+          The vines appear once they are computed.
         </text>
       ) : null}
       {V.dims.map((_, v) => (
@@ -150,6 +150,62 @@ function DiagramPanel({ V, points, lo, hi, focus, setFocus }: {
   );
 }
 
+/**
+ * The side view of the paper (Cohen-Steiner, Edelsbrunner and Morozov 2006, Figure 8: "the side view
+ * (y − x, t)"): each finite vine's persistence, death − birth, against time, with the cursor at t.
+ */
+function SidePanel({ V, t, focus, setFocus }: { V: Vines; t: number; focus: number | null; setFocus: (v: number | null) => void }) {
+  const SW = 2 * W + 20;
+  const SH = 150;
+  let max = 0;
+  V.deaths.forEach((d, k) => {
+    if (d !== null) max = Math.max(max, d - V.births[k]!);
+  });
+  max = max > 0 ? Math.ceil(max * 10) / 10 : 1;
+  const x = scale(0, FRAMES - 1, PAD.l, SW - PAD.r);
+  const y = scale(0, max, SH - 30, 10);
+  return (
+    <svg viewBox={`0 0 ${SW} ${SH}`} className="tda-vy__svg" role="img" aria-label="Persistence of each vine against time">
+      {[0, max / 2, max].map((v) => (
+        <g key={v}>
+          <line x1={PAD.l} x2={SW - PAD.r} y1={y(v)} y2={y(v)} className="tda-vy__grid" />
+          <text x={PAD.l - 6} y={y(v)} className="tda-vy__tick" textAnchor="end" dominantBaseline="middle">
+            {v.toFixed(2)}
+          </text>
+        </g>
+      ))}
+      {[0, 6, 12, 18, 24].map((m) => (
+        <text key={m} x={x(m)} y={SH - 16} className="tda-vy__tick" textAnchor="middle">
+          {m}
+        </text>
+      ))}
+      <text x={(PAD.l + SW - PAD.r) / 2} y={SH - 2} className="tda-vy__label" textAnchor="middle">
+        t
+      </text>
+      {V.dims.map((_, v) => {
+        const pts: string[] = [];
+        for (let k = V.offsets[v]!; k < V.offsets[v + 1]!; k++) {
+          const d = V.deaths[k];
+          if (d === null) return null;
+          pts.push(`${x(V.times[k]!).toFixed(1)},${y(d - V.births[k]!).toFixed(1)}`);
+        }
+        return (
+          <path
+            key={v}
+            d={`M${pts.join("L")}`}
+            className="tda-vy__side"
+            style={{ color: colour(v) }}
+            opacity={focus !== null && focus !== v ? 0.2 : 1}
+            onPointerEnter={() => setFocus(v)}
+            onPointerLeave={() => setFocus(null)}
+          />
+        );
+      })}
+      <line x1={x(t)} x2={x(t)} y1={6} y2={SH - 30} className="tda-vy__cursor" />
+    </svg>
+  );
+}
+
 const FRAMES_DATA = Array.from({ length: FRAMES }, (_, m) => signal(m));
 const NO_VINES: Vines = { dims: [], offsets: [0], times: [], births: [], deaths: [], birthCells: [], deathCells: [], transpositions: 0, switches: 0 };
 
@@ -162,6 +218,9 @@ export function VineyardExample() {
   const [focus, setFocus] = useState<number | null>(null);
   const [run, setRun] = useState<{ status: "idle" | "running" | "done" | "error"; text?: string }>({ status: "idle" });
   const raf = useRef(0);
+  const [collapsed, setCollapsed] = useState(false);
+  // The reader's last choice, read after hydration (the server renders the figure open).
+  useEffect(() => setCollapsed(figuresCollapsed()), []);
 
   useEffect(() => {
     if (!playing) return;
@@ -201,7 +260,7 @@ export function VineyardExample() {
       setV(plainVines(fresh));
       setRun({
         status: "done",
-        text: `DRAFT Computed in this browser in ${ms.toFixed(1)} ms: ${fresh.transpositions} transpositions, ${fresh.switches} switches.`,
+        text: `Computed in this browser in ${ms.toFixed(1)} ms: ${fresh.transpositions} transpositions, ${fresh.switches} switches.`,
       });
     } catch (e) {
       setRun({ status: "error", text: String(e instanceof Error ? e.message : e) });
@@ -212,7 +271,8 @@ export function VineyardExample() {
     let cancel = () => {};
     const arm = (mode: string) => {
       cancel();
-      cancel = mode === "auto" && figure.current ? whenVisible(figure.current, compute) : () => {};
+      cancel =
+        mode === "auto" && figure.current && !figuresCollapsed() ? whenVisible(figure.current, compute) : () => {};
     };
     arm(liveMode());
     const off = onLiveMode((mode) => {
@@ -226,7 +286,30 @@ export function VineyardExample() {
   }, []);
 
   return (
-    <figure className="tda-vy not-content" data-testid="vineyard-example" ref={figure}>
+    <figure className="tda-vy not-content" data-testid="vineyard-example" data-collapsed={collapsed} ref={figure}>
+      <div className="tda-vy__head">
+        <span>
+          live: <span className="tda-vy__id">cubicalVineyard</span>
+        </span>
+        <button
+          type="button"
+          className="tda-vy__toggle"
+          aria-expanded={!collapsed}
+          onClick={() => {
+            const next = !collapsed;
+            setCollapsed(next);
+            setFiguresCollapsed(next);
+            if (!next && V === NO_VINES && liveMode() === "auto") void compute();
+          }}
+        >
+          {collapsed ? "Show" : "Hide"}
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
+          </svg>
+        </button>
+      </div>
+      {collapsed ? null : (
+      <>
       <div className="tda-vy__panels">
         <div className="tda-vy__panel">
           <p className="tda-vy__title">Signal at time t</p>
@@ -236,6 +319,10 @@ export function VineyardExample() {
           <p className="tda-vy__title">Persistence diagram (H0)</p>
           <DiagramPanel V={V} points={points} lo={lo} hi={hi} focus={focus} setFocus={setFocus} />
         </div>
+      </div>
+      <div className="tda-vy__panel tda-vy__panel--side">
+        <p className="tda-vy__title">Persistence over time (side view)</p>
+        <SidePanel V={V} t={t} focus={focus} setFocus={setFocus} />
       </div>
       <div className="tda-vy__controls">
         <button
@@ -282,18 +369,23 @@ export function VineyardExample() {
         ))}
       </ul>
       <figcaption className="tda-vy__caption">
-        DRAFT A signal of 48 samples over 25 frames: the left well keeps its depth, the middle one deepens, the
-        right one fills up. Left, each class in H0 is a bar from its birth to its death at the minimum that
-        creates it, the essential class an arrow; right, each vine's whole path is faint and its point at t solid.
-      </figcaption>
+            The input is a 48-sample 1-D signal over 25 frames (t = 0 to 24): the line 1 − 0.4x minus three
+            wells, where the left keeps its depth, the middle deepens, and the right fills up. On the left, each H0
+            class of the sublevel set is drawn at the minimum that creates it as a coloured bar from birth to
+            death, or as an arrow for the essential class. On the right, faint paths show whole vines with solid
+            points at time t; at the bottom, the side view plots each finite vine&apos;s persistence (death − birth)
+            against t, and the two meet near t = 14 where the pairing switches.
+          </figcaption>
       <div className="tda-vy__run">
         <button type="button" onClick={compute} disabled={run.status === "running"}>
           {run.status === "running" ? "Computing…" : run.status === "done" ? "Compute again" : "Compute the vines"}
         </button>
         <span role="status">
-          {run.text ?? "DRAFT The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page."}
+          {run.text ?? "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page."}
         </span>
       </div>
+      </>
+      )}
     </figure>
   );
 }

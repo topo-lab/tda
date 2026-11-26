@@ -62,3 +62,25 @@ export function whenVisible(el: Element, fn: () => void): () => void {
     io.disconnect();
   };
 }
+
+const COLLAPSED_KEY = "topolab-docs:live-figures-collapsed";
+
+/**
+ * Whether live figures start collapsed. Each figure has its own Hide/Show button; the last choice is kept
+ * and becomes how figures open on the next page. A collapsed figure computes nothing.
+ */
+export function figuresCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setFiguresCollapsed(collapsed: boolean): void {
+  try {
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+    // Storage blocked: the choice lasts for this figure only.
+  }
+}

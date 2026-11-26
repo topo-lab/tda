@@ -312,3 +312,20 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
 .starlight-aside__content {
   font-size: var(--sl-text-sm);
 }
+.live-ex__toggle {
+  margin-inline-start: auto;
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--night-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.live-ex__toggle:hover {
+  color: var(--night-text);
+}
+.live-ex__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

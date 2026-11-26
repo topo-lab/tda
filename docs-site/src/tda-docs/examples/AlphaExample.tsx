@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { liveMode, onLiveMode, whenVisible } from "./live-setting";
+import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-example.css";
 
 /**
@@ -231,13 +231,15 @@ export function AlphaExample() {
   const [t, setT] = useState(0.3);
   const rows = exampleRows();
   const root = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(figuresCollapsed()), []);
 
   // Runs by itself when it scrolls into view if the reader runs examples automatically (live-setting.ts).
   useEffect(() => {
     let cancel = () => {};
     const arm = (mode: string) => {
       cancel();
-      cancel = mode === "auto" && root.current ? whenVisible(root.current, run) : () => {};
+      cancel = mode === "auto" && root.current && !figuresCollapsed() ? whenVisible(root.current, run) : () => {};
     };
     arm(liveMode());
     const off = onLiveMode(arm);
@@ -283,9 +285,24 @@ export function AlphaExample() {
         <span>
           live: <span className="tda-ex__id">alphaPersistence</span>
         </span>
-        <span className="tda-ex__id">{result ? `@topolab/tda ${result.version}` : "@topolab/tda"}</span>
+        <span className="tda-ex__right">
+          <span className="tda-ex__id">{result ? `@topolab/tda ${result.version}` : "@topolab/tda"}</span>
+          <button
+            type="button"
+            className="tda-ex__toggle"
+            aria-expanded={!collapsed}
+            onClick={() => {
+              const next = !collapsed;
+              setCollapsed(next);
+              setFiguresCollapsed(next);
+              if (!next && status === "idle" && liveMode() === "auto") void run();
+            }}
+          >
+            {collapsed ? "Show" : "Hide"}
+          </button>
+        </span>
       </div>
-      <div className="tda-ex__body">
+      <div className="tda-ex__body" hidden={collapsed}>
         <div className="tda-ex__actions">
           <button type="button" className="tda-ex__run" onClick={run} disabled={!hydrated || status === "running"}>
             {status === "running" ? "Running…" : status === "done" ? "Run again" : "Run example"}
