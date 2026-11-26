@@ -267,6 +267,25 @@ pub fn rips_thinning_ladder(
 mod tests {
     use super::*;
 
+    /// The module's panic hook (memory-phase's, installed by every export)
+    /// reports a buffer too large to lay out, and no other panic, as
+    /// TOO_LARGE.
+    #[test]
+    fn a_capacity_overflow_panic_is_told_apart() {
+        let caught = |f: fn() -> usize| std::panic::catch_unwind(f).unwrap_err();
+        let grown = caught(|| {
+            let mut v = vec![0u64; 4];
+            v.reserve(usize::MAX - 2);
+            v.len()
+        });
+        assert!(memory_phase::capacity_overflow(grown.as_ref()));
+        let index = caught(|| {
+            let v: Vec<u32> = Vec::new();
+            v[std::hint::black_box(1)] as usize
+        });
+        assert!(!memory_phase::capacity_overflow(index.as_ref()));
+    }
+
     /// Example 4.10's filtration X_a through the flat interface.
     #[test]
     fn flat_round_trip() {

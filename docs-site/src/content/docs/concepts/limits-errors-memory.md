@@ -95,7 +95,7 @@ Input-copy reservations and checked result-copy failures can throw the same erro
 
 Large up-front reservations, repeated buffers, resizes and known-length collections check their byte count before the allocation is attempted, with wide arithmetic before any multiplication or narrowing. Such a refusal reports `TOO_LARGE` with `details.capacityOverflow: true` and the single-allocation ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum), through the same recovery. The checked ceiling describes one buffer, not the whole live working set.
 
-A buffer that grows past that ceiling where the package does not check its growth is refused by Rust's standard library before any allocation, without its size. The module reports it the same way, with `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the smallest size refused; the message says `at least 2.00 GiB requested`.
+A buffer that grows past that ceiling where the package does not check its growth is refused by Rust's standard library before any allocation, without its size. A panic hook in the main and ladder modules records it, and it is reported the same way, with `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the smallest size refused; the message says `at least 2.00 GiB requested`.
 
 ### Not covered
 

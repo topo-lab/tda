@@ -69,19 +69,6 @@ impl Failure {
 /// What every binding returns.
 pub type Out<T> = Result<T, Failure>;
 
-/// Whether a panic's payload is the standard library's "capacity overflow":
-/// a buffer whose size has no `Layout` on the target (on wasm32, more than
-/// 2,147,483,647 bytes). The module's panic hook reports it as `TOO_LARGE`.
-pub fn capacity_overflow(payload: &(dyn core::any::Any + Send)) -> bool {
-    const MESSAGE: &str = "capacity overflow";
-    payload
-        .downcast_ref::<&str>()
-        .is_some_and(|m| *m == MESSAGE)
-        || payload
-            .downcast_ref::<String>()
-            .is_some_and(|m| m == MESSAGE)
-}
-
 /// The message with its prefix ("invalid input: ", "input too large: "), as a
 /// `RangeError`: an input the engine refuses and an input over one of its
 /// size limits are both a `RangeError`.
@@ -1059,31 +1046,6 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The panic of a buffer too large to lay out is told apart from every
-    /// other panic.
-    #[test]
-    fn a_capacity_overflow_panic_is_told_apart() {
-        let caught = |f: fn() -> usize| std::panic::catch_unwind(f).unwrap_err();
-        let reserved = caught(|| Vec::<u64>::with_capacity(usize::MAX).len());
-        let grown = caught(|| {
-            let mut v = vec![0u32; 4];
-            v.reserve(usize::MAX - 2);
-            v.len()
-        });
-        let repeated = caught(|| vec![0u16; usize::MAX].len());
-        for payload in [&reserved, &grown, &repeated] {
-            assert!(capacity_overflow(payload.as_ref()));
-        }
-        let index = caught(|| {
-            let v: Vec<u8> = Vec::new();
-            v[std::hint::black_box(1)] as usize
-        });
-        assert!(!capacity_overflow(index.as_ref()));
-        assert!(!capacity_overflow(
-            caught(|| panic!("capacity overflows")).as_ref()
-        ));
-    }
 
     /// `order` and `internalP` out of range say what they must be; the dense
     /// cost limit is the package's size-limit refusal.

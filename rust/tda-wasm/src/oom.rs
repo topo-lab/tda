@@ -11,7 +11,8 @@ static mut RECORD: [usize; 5] = [0; 5];
 
 #[inline(always)]
 pub(crate) fn enter(id: usize, phase: usize) {
-    install_capacity_hook();
+    // A capacity-overflow panic is reported as TOO_LARGE (memory-phase).
+    memory_phase::install_capacity_hook();
     // Single-threaded wasm only: no shared-memory/atomics build is supported.
     unsafe {
         core::ptr::write_volatile(core::ptr::addr_of_mut!(RECORD).cast::<usize>().add(2), id);
@@ -88,41 +89,4 @@ pub extern "C" fn oom_reserve(elements: usize, width: usize) -> *mut u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn __capacity_record() -> *const core::sync::atomic::AtomicUsize {
     memory_phase::capacity_record()
-}
-
-/// A buffer with no wasm32 `Layout` (more than 2,147,483,647 bytes) that a
-/// growth path the package does not check asked for: the standard library
-/// panics with "capacity overflow" before the allocator sees the request,
-/// and the panic traps. The panic hook records it in the capacity record
-/// as a refusal of at least 2^31 bytes, alignment 0 (size not known), so
-/// the module reports `TOO_LARGE` as for a checked refusal. Any other panic
-/// leaves the record empty (an internal trap).
-#[inline(always)]
-fn install_capacity_hook() {
-    static HOOK: std::sync::Once = std::sync::Once::new();
-    HOOK.call_once(|| {
-        std::panic::set_hook(Box::new(|info| {
-            if crate::api::capacity_overflow(info.payload()) {
-                record_capacity_overflow();
-            }
-        }))
-    });
-}
-
-#[cold]
-fn record_capacity_overflow() {
-    use core::sync::atomic::Ordering::Relaxed;
-    let p = memory_phase::capacity_record();
-    // The record's layout: bytes (low, high word), alignment, phase, pages.
-    let words: [usize; 5] = [
-        1 << 31,
-        0,
-        0,
-        memory_phase::get(),
-        core::arch::wasm32::memory_size::<0>(),
-    ];
-    for (k, w) in words.into_iter().enumerate() {
-        // Five words of memory-phase's static capacity record.
-        unsafe { (*p.add(k)).store(w, Relaxed) };
-    }
 }
