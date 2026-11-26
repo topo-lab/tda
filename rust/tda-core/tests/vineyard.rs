@@ -1195,3 +1195,422 @@ fn small_inputs() {
     assert_eq!(out.times, [0.0, 0.5, 1.0, 0.0, 0.5, 1.0]);
     assert_eq!(out.births, [big, 0.0, big, -big, 0.0, -big]);
 }
+
+// ---------------------------------------------------------------------------
+// The cubical and Rips entry points
+// ---------------------------------------------------------------------------
+//
+//  V14 cubical frames: a later frame valued otherwise than the
+//      T-construction of its image, cells not reported as bitmap positions,
+//      the order at time 0 not that of `cubical_cells` .......... cubical_entry
+//  V15 Rips frames: the complex is not the flag complex of the union of the
+//      clouds' graphs, a frame's values are not its longest edges, the vines
+//      below the threshold are not the cut Rips diagrams, vines above
+//      `max_dim` kept ................................................ rips_entry
+//  V16 bad clouds and grids accepted ............ cubical_and_rips_errors
+
+/// The cells of `cells` sorted (stably) by `values`, with the facets
+/// renumbered: a filtration order of the same complex valued by `values`.
+fn reordered(cells: &Cells, values: &[f64]) -> Cells {
+    let mut order: Vec<u32> = (0..cells.len() as u32).collect();
+    order.sort_by(|&x, &y| values[x as usize].total_cmp(&values[y as usize]));
+    let mut place = vec![0u32; cells.len()];
+    for (k, &i) in order.iter().enumerate() {
+        place[i as usize] = k as u32;
+    }
+    let mut out = Cells {
+        dims: Vec::new(),
+        values: Vec::new(),
+        offsets: vec![0],
+        facets: Vec::new(),
+    };
+    for &i in &order {
+        let i = i as usize;
+        out.dims.push(cells.dims[i]);
+        out.values.push(values[i]);
+        for &f in &cells.facets[cells.offsets[i] as usize..cells.offsets[i + 1] as usize] {
+            out.facets.push(place[f as usize]);
+        }
+        out.offsets.push(out.facets.len() as u32);
+    }
+    out
+}
+
+fn cells_points(cells: &Cells) -> Vec<(u32, f64, f64)> {
+    let dg = persistence_diagram_auto(&cells.view(), 2).unwrap();
+    points(
+        dg.pairs()
+            .iter()
+            .map(|p| (p.dimension, p.birth, p.death))
+            .collect(),
+    )
+}
+
+#[test]
+fn cubical_entry() {
+    use tda_core::vineyard::cubical_vineyard;
+    let mut rng = Rng(0xc0be_5eed);
+    for case in 0..120 {
+        let shape: Vec<usize> = (0..rng.range(1, 3)).map(|_| rng.range(1, 4)).collect();
+        let pixels: usize = shape.iter().product();
+        let ties = case % 2 == 0;
+        let frames: Vec<Vec<f64>> = (0..rng.range(1, 4))
+            .map(|_| {
+                (0..pixels)
+                    .map(|_| if ties { rng.below(4) as f64 } else { rng.f64() })
+                    .collect()
+            })
+            .collect();
+        let out = cubical_vineyard(&shape, &slices(&frames), -1.0).unwrap();
+        // The complex of frame 0, and every frame's cell values in its order.
+        let grid0 = cubical_cells(&shape, &frames[0]).unwrap();
+        let cells = Cells::of(&CubicalView::new(&shape, &grid0).unwrap());
+        let at: Vec<Vec<f64>> = frames
+            .iter()
+            .map(|f| {
+                let g = cubical_cells(&shape, f).unwrap();
+                let mut by_position = vec![f64::NAN; g.cells.len()];
+                for (&p, &v) in g.cells.iter().zip(&g.values) {
+                    by_position[p as usize] = v;
+                }
+                grid0
+                    .cells
+                    .iter()
+                    .map(|&p| by_position[p as usize])
+                    .collect()
+            })
+            .collect();
+        // At time 0 the vines are the diagram of frame 0 cell for cell, and
+        // the cells are bitmap positions carrying the knots' values.
+        let dg = persistence_diagram_auto(&cells.view(), 2).unwrap();
+        let mut want: Vec<(u32, u32, u32)> = dg
+            .pairs()
+            .iter()
+            .map(|p| {
+                let pos = |k: u32| grid0.cells[k as usize];
+                (
+                    p.dimension,
+                    pos(p.birth_cell),
+                    p.death_cell.map_or(NONE, pos),
+                )
+            })
+            .collect();
+        // The diagram leaves out the pairs of length zero.
+        let mut got: Vec<(u32, u32, u32)> = (0..out.len())
+            .filter(|&v| {
+                let k = out.offsets[v] as usize;
+                out.deaths[k] > out.births[k]
+            })
+            .map(|v| {
+                let k = out.offsets[v] as usize;
+                (out.dims[v], out.birth_cells[k], out.death_cells[k])
+            })
+            .collect();
+        want.sort_unstable();
+        got.sort_unstable();
+        assert_eq!(got, want, "case {case}: pairing at time 0");
+        let value0 = |p: u32| {
+            let k = grid0.cells.iter().position(|&c| c == p).unwrap();
+            grid0.values[k]
+        };
+        for k in 0..out.times.len() {
+            if out.times[k] == 0.0 {
+                assert_eq!(out.births[k], value0(out.birth_cells[k]), "case {case}");
+            }
+        }
+        // At every frame, the cubical diagram of that frame's image.
+        for (m, f) in frames.iter().enumerate() {
+            let g = cubical_cells(&shape, f).unwrap();
+            let want = cells_points(&Cells::of(&CubicalView::new(&shape, &g).unwrap()));
+            let got = points(vine_points(&out, m as f64));
+            assert_eq!(got, want, "case {case}, frame {m}");
+        }
+        // Between frames, the diagram of the interpolated cell values.
+        for _ in 0..4 {
+            if frames.len() < 2 {
+                break;
+            }
+            let m = rng.range(0, frames.len() - 2);
+            let s = [0.25, 0.5, 0.75, 0.375][rng.range(0, 3)];
+            let values: Vec<f64> = at[m]
+                .iter()
+                .zip(&at[m + 1])
+                .map(|(a, b)| (1.0 - s) * a + s * b)
+                .collect();
+            let want = cells_points(&reordered(&cells, &values));
+            let got = points(vine_points(&out, m as f64 + s));
+            close(&got, &want, 1e-9, &format!("case {case}, time {m} + {s}"));
+        }
+    }
+}
+
+type Point = (u32, f64, f64);
+
+fn faces_of(vertices: &[i32], offsets: &[u32]) -> Vec<Vec<i32>> {
+    (0..offsets.len() - 1)
+        .map(|k| vertices[offsets[k] as usize..offsets[k + 1] as usize].to_vec())
+        .collect()
+}
+
+/// The finite points `(dimension, birth, death)` of the Rips diagram of one
+/// cloud cut at `threshold`, dimensions up to `max_dim`, and the births of
+/// its classes that persist past the threshold.
+fn rips_points(
+    cloud: &[f64],
+    dim: usize,
+    threshold: f64,
+    max_dim: usize,
+) -> (Vec<Point>, Vec<(u32, f64)>) {
+    let mut c = Complex::flag_from_points(cloud, dim, threshold, max_dim + 1).unwrap();
+    let view = FlatComplex::from_complex(&mut c).unwrap();
+    let dg = persistence_diagram_auto(&view, 2).unwrap();
+    let mut short = Vec::new();
+    let mut long = Vec::new();
+    for p in dg.pairs() {
+        if p.dimension as usize > max_dim {
+            continue;
+        }
+        if p.death < threshold {
+            short.push((p.dimension, p.birth, p.death));
+        } else {
+            long.push((p.dimension, p.birth));
+        }
+    }
+    long.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    (points(short), long)
+}
+
+#[test]
+fn rips_entry() {
+    use tda_core::vineyard::rips_vineyard;
+    let mut rng = Rng(0x0219_5e7e);
+    for case in 0..80 {
+        let dim = rng.range(1, 3);
+        let n = rng.range(1, 11);
+        let max_dim = rng.range(0, 2);
+        let threshold = if case % 3 == 0 {
+            f64::INFINITY
+        } else {
+            0.3 + 0.5 * rng.f64()
+        };
+        let mut clouds: Vec<Vec<f64>> = vec![(0..n * dim).map(|_| rng.f64()).collect()];
+        for _ in 0..rng.range(0, 3) {
+            let last = clouds.last().unwrap().clone();
+            clouds.push(
+                last.iter()
+                    .map(|x| x + 0.3 * (2.0 * rng.f64() - 1.0))
+                    .collect(),
+            );
+        }
+        let out = rips_vineyard(&slices(&clouds), dim, threshold, max_dim, -1.0).unwrap();
+        let faces = faces_of(&out.vertices, &out.offsets);
+        // The complex: every simplex of up to max_dim + 1 dimensions whose
+        // edges are each within the threshold in some cloud (the cliques of
+        // the union of the clouds' graphs).
+        let near = |u: usize, v: usize| {
+            clouds.iter().any(|c| {
+                let (p, q) = (&c[u * dim..][..dim], &c[v * dim..][..dim]);
+                let s: f64 = p.iter().zip(q).map(|(x, y)| (x - y) * (x - y)).sum();
+                s.sqrt() <= threshold
+            })
+        };
+        let mut want_faces: Vec<Vec<i32>> = Vec::new();
+        for mask in 1u32..(1 << n) {
+            let row: Vec<i32> = (0..n as i32).filter(|&i| mask & (1 << i) != 0).collect();
+            if row.len() > max_dim + 2 {
+                continue;
+            }
+            let clique = row
+                .iter()
+                .enumerate()
+                .all(|(i, &a)| row[i + 1..].iter().all(|&b| near(a as usize, b as usize)));
+            if clique {
+                want_faces.push(row);
+            }
+        }
+        want_faces.sort();
+        let mut got_faces = faces.clone();
+        got_faces.sort();
+        assert_eq!(got_faces, want_faces, "case {case}: the complex");
+        assert!(
+            out.values.windows(2).all(|w| w[0] <= w[1]),
+            "case {case}: order"
+        );
+        assert!(
+            out.vines.dims.iter().all(|&d| d as usize <= max_dim),
+            "case {case}"
+        );
+        if threshold == f64::INFINITY {
+            // Exactly the Rips complex of the first cloud, in its order.
+            let mut cx =
+                Complex::flag_from_points(&clouds[0], dim, threshold, max_dim + 1).unwrap();
+            cx.prepare(true, false).unwrap();
+            assert_eq!(out.vertices, cx.vertices(), "case {case}");
+            assert_eq!(out.offsets, cx.offsets(), "case {case}");
+            assert_eq!(out.values, cx.values(), "case {case}");
+        }
+        // At every frame: below the threshold, the cut Rips diagram.
+        for (m, c) in clouds.iter().enumerate() {
+            let (short, long) = rips_points(c, dim, threshold, max_dim);
+            let vines = vine_points(&out.vines, m as f64);
+            let got_short = points(vines.iter().copied().filter(|p| p.2 < threshold).collect());
+            assert_eq!(got_short, short, "case {case}, frame {m}");
+            let mut got_long: Vec<(u32, f64)> = vines
+                .iter()
+                .filter(|p| p.2 >= threshold && p.1 < threshold)
+                .map(|p| (p.0, p.1))
+                .collect();
+            got_long.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+            let long: Vec<(u32, f64)> = long.into_iter().filter(|p| p.1 < threshold).collect();
+            assert_eq!(
+                got_long, long,
+                "case {case}, frame {m}: classes past the threshold"
+            );
+        }
+        // Between frames: below the threshold, the diagram of the
+        // interpolated values on the complex of every simplex.
+        if clouds.len() > 1 {
+            let mut all_faces: Vec<Vec<i32>> = Vec::new();
+            for mask in 1u32..(1 << n) {
+                let row: Vec<i32> = (0..n as i32).filter(|&i| mask & (1 << i) != 0).collect();
+                if row.len() <= max_dim + 2 {
+                    all_faces.push(row);
+                }
+            }
+            let below = |p: &(u32, f64, f64)| threshold == f64::INFINITY || p.2 < threshold;
+            let value = |c: &[f64], row: &[i32]| {
+                let mut w = 0.0f64;
+                for (i, &a) in row.iter().enumerate() {
+                    for &b in &row[i + 1..] {
+                        let (p, q) = (&c[a as usize * dim..][..dim], &c[b as usize * dim..][..dim]);
+                        let s: f64 = p.iter().zip(q).map(|(x, y)| (x - y) * (x - y)).sum();
+                        w = w.max(s.sqrt());
+                    }
+                }
+                w
+            };
+            for _ in 0..3 {
+                let m = rng.range(0, clouds.len() - 2);
+                let s = rng.f64();
+                let values: Vec<f64> = all_faces
+                    .iter()
+                    .map(|r| (1.0 - s) * value(&clouds[m], r) + s * value(&clouds[m + 1], r))
+                    .collect();
+                let want: Vec<(u32, f64, f64)> = diagram_points(&all_faces, &values)
+                    .into_iter()
+                    .filter(|p| p.0 as usize <= max_dim && below(p))
+                    .collect();
+                let got = points(
+                    vine_points(&out.vines, m as f64 + s)
+                        .into_iter()
+                        .filter(below)
+                        .collect(),
+                );
+                close(&got, &want, 1e-9, &format!("case {case}, time {m} + {s}"));
+            }
+        }
+    }
+}
+
+#[test]
+fn cubical_and_rips_errors() {
+    use tda_core::vineyard::{cubical_vineyard, rips_vineyard};
+    let refused = |r: Result<Vineyard, Error>, needle: &str| match r {
+        Err(Error::InvalidInput(m)) => assert!(m.contains(needle), "{m}"),
+        other => panic!("expected a refusal with {needle:?}, got {other:?}"),
+    };
+    refused(cubical_vineyard(&[2], &[], 0.0), "at least one frame");
+    refused(
+        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0]], 0.0),
+        "frame 1 has 1 values",
+    );
+    refused(
+        cubical_vineyard(&[2], &[&[0.0, 1.0], &[0.0, f64::INFINITY]], 0.0),
+        "frame 1: the value of pixel 1",
+    );
+    refused(
+        cubical_vineyard(&[3], &[&[0.0, 1.0]], 0.0),
+        "2 values for a grid of 3",
+    );
+    let rips = |c: &[&[f64]], dim: usize, t: f64| rips_vineyard(c, dim, t, 1, 0.0).map(|r| r.vines);
+    refused(rips(&[], 2, 1.0), "at least one point cloud");
+    refused(rips(&[&[0.0, 0.0]], 0, 1.0), "dimension must be positive");
+    refused(rips(&[&[0.0, 0.0]], 2, -1.0), "threshold");
+    refused(rips(&[&[0.0, 0.0]], 2, f64::NAN), "threshold");
+    refused(rips(&[&[0.0, 0.0, 1.0]], 2, 1.0), "not a positive multiple");
+    refused(
+        rips(&[&[0.0, 0.0], &[0.0]], 2, 1.0),
+        "cloud 1 has 1 coordinates",
+    );
+    refused(
+        rips(&[&[0.0, 0.0], &[0.0, f64::NAN]], 2, 1.0),
+        "cloud 1: coordinate 1",
+    );
+    refused(
+        rips_vineyard(&[&[0.0, 0.0]], 2, 1.0, usize::MAX, 0.0).map(|r| r.vines),
+        "max_dim",
+    );
+    // Too large: refused before anything is built.
+    let too_large = |r: Result<Vineyard, Error>| match r {
+        Err(Error::TooLarge(_)) => {}
+        other => panic!("expected TooLarge, got {other:?}"),
+    };
+    too_large(cubical_vineyard(&[1 << 30], &[&[0.0, 1.0]], 0.0));
+    too_large(cubical_vineyard(&[usize::MAX], &[&[0.0]], 0.0));
+    // 65537 points: n (n - 1) passes 2^32.
+    let line: Vec<f64> = (0..65537).map(f64::from).collect();
+    too_large(rips(&[&line], 1, f64::INFINITY));
+    // One point, one frame: one essential H0 vine with one knot.
+    let one = rips_vineyard(&[&[0.5, 0.5]], 2, f64::INFINITY, 1, 0.0).unwrap();
+    assert_eq!(one.vines.dims, vec![0]);
+    assert_eq!(one.vines.offsets, vec![0, 1]);
+    assert_eq!(one.values, vec![0.0]);
+}
+
+/// 64 points or more in at most 3 dimensions with a finite threshold: the
+/// edges come from the spatial grid of `grid_pairs`, not from every pair.
+#[test]
+fn rips_entry_grid() {
+    use tda_core::vineyard::rips_vineyard;
+    let mut rng = Rng(0x0219_9a1d);
+    for case in 0..6 {
+        let dim = 1 + case % 3;
+        let n = 64 + 20 * case;
+        let threshold = [0.12, 0.25, 0.35][case % 3];
+        let mut clouds: Vec<Vec<f64>> = vec![(0..n * dim).map(|_| rng.f64()).collect()];
+        for _ in 0..2 {
+            let last = clouds.last().unwrap().clone();
+            clouds.push(
+                last.iter()
+                    .map(|x| x + 0.05 * (2.0 * rng.f64() - 1.0))
+                    .collect(),
+            );
+        }
+        let out = rips_vineyard(&slices(&clouds), dim, threshold, 1, -1.0).unwrap();
+        let faces = faces_of(&out.vertices, &out.offsets);
+        // The edges: every pair within the threshold in some cloud.
+        let mut want_edges: Vec<Vec<i32>> = Vec::new();
+        for u in 0..n {
+            for v in u + 1..n {
+                let near = clouds.iter().any(|c| {
+                    let (p, q) = (&c[u * dim..][..dim], &c[v * dim..][..dim]);
+                    let s: f64 = p.iter().zip(q).map(|(x, y)| (x - y) * (x - y)).sum();
+                    s.sqrt() <= threshold
+                });
+                if near {
+                    want_edges.push(vec![u as i32, v as i32]);
+                }
+            }
+        }
+        let mut got_edges: Vec<Vec<i32>> = faces.iter().filter(|r| r.len() == 2).cloned().collect();
+        got_edges.sort();
+        assert_eq!(got_edges, want_edges, "case {case}: the edges");
+        assert!(want_edges.len() > n, "case {case}: too few edges to test");
+        for (m, c) in clouds.iter().enumerate() {
+            let (short, _) = rips_points(c, dim, threshold, 1);
+            let vines = vine_points(&out.vines, m as f64);
+            let got_short = points(vines.iter().copied().filter(|p| p.2 < threshold).collect());
+            assert_eq!(got_short, short, "case {case}, frame {m}");
+        }
+    }
+}

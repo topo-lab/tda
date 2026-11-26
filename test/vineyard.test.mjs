@@ -9,10 +9,15 @@
  * Rust tests (rust/tda-core/tests/vineyard.rs) compare the pairing with the
  * from-scratch reducer after every transposition; these check the binding,
  * the wrapper and the result's shape.
+ *
+ * cubicalVineyard(): at every image, cubicalPersistence() of that image.
+ * ripsVineyard(): at every cloud, ripsPersistence() of that cloud (below
+ * maxEdgeLength when it is finite), and the same vines as vineyard() on the
+ * complex it returns with the clouds' Rips values.
  */
 import { describe, test, before } from 'node:test';
 import assert from 'node:assert';
-import { load, persistence, ripsComplex, vineyard } from '@topolab/tda';
+import { cubicalComplex, cubicalPersistence, cubicalVineyard, load, persistence, ripsComplex, ripsPersistence, ripsVineyard, vineyard } from '@topolab/tda';
 
 /** mulberry32 */
 function rng(seed) {
@@ -236,5 +241,186 @@ describe('vineyard', () => {
     // What persistence() refuses of the complex itself, vineyard() refuses.
     assert.throws(() => vineyard({ vertices: [0, 0, 1], offsets: [0, 1, 3], filtrations: [0, 1] }, []), { name: 'RangeError', message: /the complex is not closed/ });
     assert.throws(() => vineyard(null, []), { name: 'TypeError' });
+  });
+});
+
+/** A walk of `count` clouds of `n` points in `d` dimensions, steps up to `step`. */
+function walk(random, n, d, count, step) {
+  const clouds = [];
+  let coords = Float64Array.from({ length: n * d }, () => random());
+  for (let m = 0; m < count; m++) {
+    clouds.push({ coords, d });
+    coords = coords.map((x) => x + step * (2 * random() - 1));
+  }
+  return clouds;
+}
+
+describe('cubicalVineyard', () => {
+  before(async () => {
+    await load();
+  });
+
+  test('the vines are the cubical diagrams at every image; cells are bitmap positions', () => {
+    const random = rng(20261125);
+    for (let round = 0; round < 16; round++) {
+      const shape = round % 4 === 3 ? [2, 3, 2] : [2 + Math.floor(random() * 5), 2 + Math.floor(random() * 5)];
+      const size = shape.reduce((a, b) => a * b, 1);
+      const ties = round % 2 === 0;
+      const images = [];
+      for (let m = 0; m < 3; m++) {
+        images.push({ shape, values: Float64Array.from({ length: size }, () => (ties ? Math.floor(random() * 4) : random())) });
+      }
+      const V = cubicalVineyard(images);
+      assert.ok(V.birthCells instanceof Uint32Array && V.deathCells instanceof Int32Array);
+      assert.deepStrictEqual(V.shape, shape);
+      assert.equal(V.scale, 'value');
+      assert.equal(V.coeff, 2);
+      assert.ok(V.switches <= V.transpositions);
+      for (let m = 0; m < images.length; m++) {
+        const want = diagramPoints(cubicalPersistence(images[m]));
+        assert.deepStrictEqual(vinePoints(V, m), want, `round ${round}, image ${m}`);
+      }
+      // At every frame knot the births and deaths are the values of the
+      // named cells in that image's cubical complex.
+      const valueAt = images.map((image) => {
+        const c = cubicalComplex(image);
+        const map = new Map();
+        c.cells.forEach((p, k) => map.set(p, c.filtrations[k]));
+        return map;
+      });
+      for (let v = 0; v + 1 < V.offsets.length; v++) {
+        for (let k = V.offsets[v]; k < V.offsets[v + 1]; k++) {
+          const t = V.times[k];
+          if (t !== Math.round(t)) continue;
+          assert.equal(V.births[k], valueAt[t].get(V.birthCells[k]), `round ${round}, vine ${v}, knot ${k}`);
+          if (V.deathCells[k] >= 0) assert.equal(V.deaths[k], valueAt[t].get(V.deathCells[k]));
+          else assert.equal(V.deaths[k], Infinity);
+        }
+      }
+    }
+  });
+
+  test('one image: the diagram; minPersistence', () => {
+    const image = { shape: [3, 3], values: Float64Array.of(0, 5, 0, 5, 9, 5, 0, 5, 0) };
+    const V = cubicalVineyard([image]);
+    assert.equal(V.transpositions, 0);
+    assert.deepStrictEqual(Array.from(V.times), Array(V.dims.length).fill(0));
+    assert.deepStrictEqual(vinePoints(V, 0), diagramPoints(cubicalPersistence(image)));
+    const long = cubicalVineyard([image], { minPersistence: 5 });
+    assert.ok(long.dims.length < V.dims.length);
+    for (let v = 0; v < long.dims.length; v++) assert.ok(long.deaths[long.offsets[v]] - long.births[long.offsets[v]] > 5);
+  });
+
+  test('bad arguments', () => {
+    const a = { shape: [2, 2], values: Float64Array.of(0, 1, 2, 3) };
+    assert.throws(() => cubicalVineyard(), { name: 'TypeError', message: 'images must be an array of images { values: Float64Array, shape: number[] }, got undefined' });
+    assert.throws(() => cubicalVineyard(a.values), { name: 'TypeError', message: /^images must be an array of images/ });
+    assert.throws(() => cubicalVineyard([]), { name: 'RangeError', message: 'images must hold at least one image, got none' });
+    for (const length of [0.5, -1, NaN, Infinity]) {
+      assert.throws(() => cubicalVineyard({ 0: a, length }), { name: 'TypeError', message: /^images must be an array of images/ }, String(length));
+      assert.throws(() => ripsVineyard({ 0: { coords: Float64Array.of(0, 0), d: 2 }, length }), { name: 'TypeError', message: /^clouds must be an array/ }, String(length));
+      assert.throws(() => vineyard({ vertices: [0], offsets: [0, 1], filtrations: [0] }, { length }), { name: 'TypeError', message: /^frames must be an array/ }, String(length));
+    }
+    assert.throws(() => cubicalVineyard([a, { shape: [4], values: a.values }]), {
+      name: 'RangeError',
+      message: 'images[1].shape must be the shape of images[0] ([2, 2]), got [4]'
+    });
+    assert.throws(() => cubicalVineyard([a, { shape: [2, 2], values: Float64Array.of(0, 1, 2) }]), { name: 'RangeError', message: /^images\[1\]\.values/ });
+    assert.throws(() => cubicalVineyard([a, { shape: [2, 2], values: [0, 1, 2, 3] }]), { name: 'TypeError', message: /^images\[1\]\.values must be a Float64Array/ });
+    assert.throws(() => cubicalVineyard([a, { shape: [2, 2], values: Float64Array.of(0, 1, NaN, 3) }]), { name: 'RangeError', message: /^images\[1\]\.values/ });
+    assert.throws(() => cubicalVineyard([a], { minPersistence: -1 }), { name: 'RangeError' });
+  });
+});
+
+describe('ripsVineyard', () => {
+  before(async () => {
+    await load();
+  });
+
+  test('the vines are the Rips diagrams at every cloud, and vineyard() on the returned complex', () => {
+    const random = rng(1125);
+    for (let round = 0; round < 12; round++) {
+      const d = 2 + (round % 2);
+      const n = 6 + Math.floor(random() * 8);
+      const maxDim = round % 3 === 2 ? 2 : 1;
+      const clouds = walk(random, n, d, 3, 0.2);
+      const R = ripsVineyard(clouds, { maxDim });
+      assert.equal(R.scale, 'edgeLength');
+      assert.equal(R.complex.scale, 'edgeLength');
+      assert.ok(Array.from(R.dims).every((k) => k <= maxDim));
+      // The complex is every simplex up to maxDim + 1, at its values in clouds[0].
+      const all = ripsComplex(clouds[0], { maxEdgeLength: Infinity, maxSimplexDim: maxDim + 1 });
+      assert.deepStrictEqual(R.complex.vertices, all.vertices);
+      assert.deepStrictEqual(R.complex.offsets, all.offsets);
+      assert.deepStrictEqual(R.complex.filtrations, all.filtrations);
+      for (let m = 0; m < clouds.length; m++) {
+        const want = diagramPoints(ripsPersistence(clouds[m], { maxDim }));
+        assert.deepStrictEqual(vinePoints(R, m), want, `round ${round}, cloud ${m}`);
+      }
+      // The same vines as vineyard() with the Rips values of every cloud.
+      const values = clouds.map((c) => ripsValues(R.complex, c.coords, d));
+      const V = vineyard(R.complex, values.slice(1));
+      const cut = V.dims.findIndex((k) => k > maxDim);
+      const vines = cut < 0 ? V.dims.length : cut;
+      const knots = V.offsets[vines];
+      assert.deepStrictEqual(R.dims, V.dims.slice(0, vines));
+      assert.deepStrictEqual(R.offsets, V.offsets.slice(0, vines + 1));
+      for (const key of ['times', 'births', 'deaths', 'birthSimplices', 'deathSimplices']) {
+        assert.deepStrictEqual(R[key], V[key].slice(0, knots), `round ${round}: ${key}`);
+      }
+      assert.equal(R.transpositions, V.transpositions);
+    }
+  });
+
+  test('maxEdgeLength: exact below the threshold', () => {
+    const random = rng(42);
+    for (let round = 0; round < 12; round++) {
+      const d = 2;
+      const clouds = walk(random, 10 + Math.floor(random() * 10), d, 3, 0.15);
+      const L = 0.25 + 0.3 * random();
+      const R = ripsVineyard(clouds, { maxEdgeLength: L });
+      const full = ripsVineyard(clouds);
+      assert.ok(R.complex.filtrations.length <= full.complex.filtrations.length);
+      for (let m = 0; m < clouds.length; m++) {
+        const below = (points) => points.filter((p) => p[2] < L);
+        const want = below(diagramPoints(ripsPersistence(clouds[m], { maxEdgeLength: L })));
+        assert.deepStrictEqual(below(vinePoints(R, m)), want, `round ${round}, cloud ${m}`);
+        // The classes created below the threshold that persist past it are
+        // created at the same values.
+        const past = (points) => points.filter((p) => p[1] < L && p[2] >= L).map((p) => [p[0], p[1]]);
+        assert.deepStrictEqual(past(vinePoints(R, m)), past(diagramPoints(ripsPersistence(clouds[m], { maxEdgeLength: L }))));
+      }
+      // Between two clouds: below the threshold, the vines of every simplex.
+      for (let m = 0; m + 1 < clouds.length; m++) {
+        for (const s of [0.25, 0.5, 0.8]) {
+          const below = (points) => points.filter((p) => p[2] < L);
+          assertClose(below(vinePoints(R, m + s)), below(vinePoints(full, m + s)), 1e-9, `round ${round}, time ${m + s}`);
+        }
+      }
+    }
+  });
+
+  test('one cloud, one point', () => {
+    const R = ripsVineyard([{ coords: Float64Array.of(0.5, 0.5), d: 2 }]);
+    assert.deepStrictEqual(Array.from(R.dims), [0]);
+    assert.deepStrictEqual(Array.from(R.deaths), [Infinity]);
+    assert.deepStrictEqual(Array.from(R.complex.filtrations), [0]);
+    assert.deepStrictEqual(structuredClone(R), R);
+  });
+
+  test('bad arguments', () => {
+    const a = { coords: Float64Array.of(0, 0, 1, 0), d: 2 };
+    assert.throws(() => ripsVineyard(), { name: 'TypeError', message: 'clouds must be an array of point clouds { coords: Float64Array, d: number }, got undefined' });
+    assert.throws(() => ripsVineyard([]), { name: 'RangeError', message: 'clouds must hold at least one point cloud, got none' });
+    assert.throws(() => ripsVineyard([a, { coords: Float64Array.of(0, 0, 1), d: 3 }]), {
+      name: 'RangeError',
+      message: 'clouds[1] must have the 2 points of 2 coordinates of clouds[0], got 1 points of 3'
+    });
+    assert.throws(() => ripsVineyard([a, { coords: Float64Array.of(0, 0), d: 2 }]), { name: 'RangeError', message: /^clouds\[1\] must have the 2 points/ });
+    assert.throws(() => ripsVineyard([a, { coords: Float64Array.of(0, 0, 1, NaN), d: 2 }]), { name: 'RangeError', message: /^clouds\[1\]\.coords/ });
+    assert.throws(() => ripsVineyard([a, [0, 0, 1, 0]]), { name: 'TypeError', message: /^clouds\[1\] must be a point cloud/ });
+    assert.throws(() => ripsVineyard([a], { maxDim: 10 }), { name: 'RangeError', message: /maxDim/ });
+    assert.throws(() => ripsVineyard([a], { maxEdgeLength: -1 }), { name: 'RangeError', message: /maxEdgeLength/ });
+    assert.throws(() => ripsVineyard([a], { minPersistence: -1 }), { name: 'RangeError' });
   });
 });

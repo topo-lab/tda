@@ -17,6 +17,8 @@ import {
   removeOp,
   ripsPersistence,
   vineyard,
+  cubicalVineyard,
+  ripsVineyard,
   volumeOptimalCycles,
   zigzagPersistence,
   type CapacityError,
@@ -54,6 +56,10 @@ export function rejected(diagram: Diagram, error: CapacityError, f: LadderFiltra
   zigzagPersistence([0, 1, 2]);
   // @ts-expect-error frames is an array of value arrays, not one array of numbers
   vineyard(complex, [0, 1, 2]);
+  // @ts-expect-error cubicalVineyard takes an array of images
+  cubicalVineyard({ values: new Float64Array(1), shape: [1] });
+  // @ts-expect-error ripsVineyard takes an array of point clouds
+  ripsVineyard({ coords: new Float64Array(2), d: 2 });
   // @ts-expect-error materialize takes a complex, cycles or representatives
   materialize({ births: new Float64Array(0) });
   // @ts-expect-error scale is one of the documented quantities

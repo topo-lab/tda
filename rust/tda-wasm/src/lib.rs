@@ -210,7 +210,13 @@ pub fn vineyard_flat(
         api::vineyard(vertices, offsets, frames, frame_count, min_persistence).map_err(throw)?;
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(15);
-    Ok(object(&[
+    vines(&v, &[])
+}
+
+/// The vines as the object the wrapper reads, with `extra` fields first.
+fn vines(v: &api::Vines, extra: &[(&'static str, JsValue)]) -> Result<JsValue, JsValue> {
+    let mut fields: Vec<(&'static str, JsValue)> = extra.to_vec();
+    fields.extend([
         ("dims", copy_u8(&v.dims[..])?),
         ("offsets", copy_u32(&v.offsets[..])?),
         ("times", copy_f64(&v.times[..])?),
@@ -220,7 +226,56 @@ pub fn vineyard_flat(
         ("deathSimplices", copy_i32(&v.death_simplices[..])?),
         ("transpositions", JsValue::from_f64(v.transpositions)),
         ("switches", JsValue::from_f64(v.switches)),
-    ]))
+    ]);
+    Ok(object(&fields))
+}
+
+#[wasm_bindgen(js_name = cubicalVineyardFlat)]
+pub fn cubical_vineyard_flat(
+    dimensions: &[u32],
+    frames: &[f64],
+    frame_count: u32,
+    min_persistence: f64,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(47, 8);
+    let v =
+        api::cubical_vineyard(dimensions, frames, frame_count, min_persistence).map_err(throw)?;
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    vines(&v, &[])
+}
+
+#[wasm_bindgen(js_name = ripsVineyardFlat)]
+pub fn rips_vineyard_flat(
+    clouds: &[f64],
+    dimension: u32,
+    frame_count: u32,
+    max_edge_length: f64,
+    max_dim: u32,
+    min_persistence: f64,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(48, 1);
+    let r = api::rips_vineyard(
+        clouds,
+        dimension,
+        frame_count,
+        max_edge_length,
+        max_dim,
+        min_persistence,
+    )
+    .map_err(throw)?;
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    vines(
+        &r.vines,
+        &[
+            ("vertices", copy_i32(&r.vertices[..])?),
+            ("complexOffsets", copy_u32(&r.offsets[..])?),
+            ("filtrations", copy_f64(&r.filtrations[..])?),
+        ],
+    )
 }
 
 /// Undeleted [`PreparedComplex`] objects (`liveCount`, for tests).

@@ -51,6 +51,8 @@ const NEEDS_MODULE = {
   cubicalPersistence: () => tda.cubicalPersistence(img),
   zigzagPersistence: () => tda.zigzagPersistence([tda.insertOp(0, [], 0)]),
   vineyard: () => tda.vineyard(C, [[0, 0, 2]]),
+  cubicalVineyard: () => tda.cubicalVineyard([img]),
+  ripsVineyard: () => tda.ripsVineyard([P2]),
   volumeOptimalCycles: () => tda.volumeOptimalCycles(C, { dim: 0 }),
   // The Rust core computes them, so they need the module.
   bettiNumbers: () => tda.bettiNumbers({ pairs: [Float64Array.of(0, 1, 0, Infinity), Float64Array.of(0.5, 2)], scale: 'value', coeff: 2 }, 0.75),
