@@ -487,7 +487,7 @@ export interface CpdRecordMeta {
   readonly title: string;
   /** One non-empty sentence: where the numbers came from (data set, model, thresholds). */
   readonly provenance: string;
-  /** What each row is, e.g. `{ 1: 'the thinned cloud', 2: 'the full cloud' }`: the keys `'1'` and `'2'`, each a string. Default: the lower row and the upper row. */
+  /** What each row is, e.g. `{ 1: 'the thinned cloud', 2: 'the full cloud' }`: the keys `'1'` and `'2'`, each a non-empty string; a row left out keeps its default, the lower row (1) or the upper row (2). */
   readonly rows?: Readonly<Record<string, string>>;
   /** What wrote the record. Default: this function and the package version. */
   readonly generator?: string;
@@ -557,7 +557,8 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
       if (k !== '1' && k !== '2') throw new RangeError(`meta.rows may only describe rows "1" and "2", got "${k}"`);
       text(v, `meta.rows[${k}]`);
     }
-    rows = m.rows;
+    // A row the caller does not describe keeps its default description.
+    rows = { ...rows, ...m.rows };
   }
   const upper: CpdPointV1[] = [];
   const lower: CpdPointV1[] = [];

@@ -470,6 +470,8 @@ test('connectedPersistenceDiagram: the record and its meta are checked; syntheti
   assert.equal(invented.synthetic, true);
   assert.equal(invented.generator, 'a test');
   assert.deepEqual(invented.ladder.rows, { 1: 'thinned', 2: 'full' });
+  // A row left out keeps its default description: the record always describes both.
+  assert.deepEqual(connectedPersistenceDiagram(a, { ...meta, rows: { 1: 'thinned' } }).ladder.rows, { 1: 'thinned', 2: 'the upper row' });
   const type = (message) => ({ name: 'TypeError', message });
   const range = (message) => ({ name: 'RangeError', message });
   assert.throws(() => connectedPersistenceDiagram(a, { ...meta, titel: 'x' }), type('connectedPersistenceDiagram: unknown meta field "titel"'));
