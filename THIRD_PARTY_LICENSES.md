@@ -1,8 +1,8 @@
 # Third-Party Licenses
 
 `@topolab/tda` is MIT (see LICENSE). Its WebAssembly modules, `dist/tda.wasm`
-and `dist/ladder/tda_ladder_bg.wasm`, are compiled from the Rust crates in
-this repository. This file lists the third-party code those modules contain
+and `dist/ladder/tda_ladder_bg.wasm`, are compiled from the package's Rust
+crates. This file lists the third-party code those modules contain
 and reproduces the notices its licences require.
 
 ## GUDHI (MIT)
@@ -205,8 +205,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Rust crates compiled into the WebAssembly modules
 
-The crates compiled into `dist/tda.wasm` and `dist/ladder/tda_ladder_bg.wasm`
-(`test/third_party_notices.test.mjs` checks this list against the lockfiles).
+The crates compiled into `dist/tda.wasm` and `dist/ladder/tda_ladder_bg.wasm`.
 Where a crate is offered under "MIT OR Apache-2.0", this package takes the MIT
 branch. The licence texts are in "Notice texts" at the end of this file.
 
@@ -222,10 +221,10 @@ branch. The licence texts are in "Notice texts" at the end of this file.
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
 | unicode-ident | 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | none in its LICENSE-MIT (author: David Tolnay); Unicode-3.0 part: Copyright (c) 1991-2023 Unicode, Inc. | yes | yes |
 | libm | 0.2.16 | **MIT** | Copyright (c) 2018 Jorge Aparicio; portions of musl libc (Copyright (c) 2005-2020 Rich Felker, et al.), the CORE-MATH project, and the Sun, FreeBSD and Arm notices listed in its file | yes | no |
-| `memory-phase` (this repository, `rust/memory-phase`) | 0.1.0 | own code | topolab | yes | yes |
-| `musl-math` (this repository, `rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.0 | own code; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" | yes | no |
-| `ot-diagram` (this repository; derived from LEMON, see "LEMON") | 0.1.0 | own code; BSL-1.0 part | see "LEMON" | yes | no |
-| `tda-core`, `tda-wasm` / `tda-ladder`, `tda-ladder-wasm` (this repository) | | own code | topolab | yes | yes (ladder crates) |
+| `memory-phase` (this package, `rust/memory-phase`) | 0.1.0 | MIT | topolab | yes | yes |
+| `musl-math` (this package, `rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.0 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" | yes | no |
+| `ot-diagram` (this package; derived from LEMON, see "LEMON") | 0.1.0 | MIT; BSL-1.0 part | see "LEMON" | yes | no |
+| `tda-core`, `tda-wasm` / `tda-ladder`, `tda-ladder-wasm` (this package) | | MIT | topolab | yes | yes (ladder crates) |
 
 **The Rust standard library** (`core`, `alloc`, `std`; toolchain 1.98.1,
 target `wasm32-unknown-unknown`) is MIT OR Apache-2.0, "Copyright The Rust
@@ -250,11 +249,11 @@ sources carry notices of their own, which the toolchain publishes in
 The generated JavaScript glue (`dist/pkg/tda_wasm.js`,
 `dist/ladder/tda_ladder.js`) is wasm-bindgen's output (MIT OR Apache-2.0).
 
-## Ported code in this repository's crates
+## Ported code in this package's crates
 
 - **`rust/ot-diagram`:** the Wasserstein and bottleneck distances of
   `diagramWasserstein` and `diagramBottleneck`, the same code as
-  `@topolab/ot`'s `ot-core` (topolab's own, MIT). Its network simplex pivot
+  `@topolab/ot`'s diagram distances (MIT, topolab). Its network simplex pivot
   is derived from LEMON (see "LEMON" above).
 - **`rust/tda-core/src/coupled_alpha/binary128.rs`:** a software IEEE
   binary128.

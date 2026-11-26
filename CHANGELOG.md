@@ -2,8 +2,7 @@
 
 Every user-visible change to `@topolab/tda` is listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
-follow [Semantic Versioning](https://semver.org/), under which a 0.x version
-promises no compatibility.
+follow [Semantic Versioning](https://semver.org/).
 
 ## [0.3.0] — first public release
 
@@ -43,18 +42,16 @@ promises no compatibility.
   memory inside WebAssembly, except the handle of the experimental
   `prepareComplex`.
 - **Errors.** `TypeError` or `RangeError` naming the parameter for a bad
-  argument, `RangeError` with the engine's message for an input an engine
-  refuses, `Error` for a failure inside an engine or a call before `load()`.
-  An input too large for the module's memory is a `RangeError` with
+  argument, and a `TypeError` naming the function and the key for an option
+  the function does not take; `RangeError` with the engine's message for an
+  input an engine refuses, and with a message that starts with
+  `input too large:` for an input over a fixed size limit; `Error` for a
+  failure inside an engine or a call before `load()`. Every entry of an array
+  of numbers must be a number; typed arrays made in another realm are
+  accepted. An input too large for the module's memory is a `RangeError` with
   `code: 'TOO_LARGE'` and a `details` object (types `CapacityError`,
   `CapacityDetails`); the instance is replaced before the error is thrown, so
   the next call needs no `load()`.
 - **Runtimes.** ES modules only, no runtime dependencies. Node.js 22 or later,
   or a browser with WebAssembly SIMD, bulk memory and reference types.
 - **Licence.** MIT (LICENSE); third-party notices in THIRD_PARTY_LICENSES.md.
-
-### Changed
-
-- **Name.** The library is topolab TDA and its npm package is `@topolab/tda`.
-  Import specifiers, error messages and the `generator` field of a
-  connected persistence diagram name `@topolab/tda`.

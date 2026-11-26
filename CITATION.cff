@@ -36,7 +36,7 @@ references:
     volume: 22
     year: 2017
     url: "https://github.com/anigmetov/hera"
-    notes: "The bottleneck distance follows this paper; its code is ot-wasm's ot-core, copied verbatim into rust/ot-diagram."
+    notes: "The bottleneck distance follows this paper."
   - type: software
     title: "LEMON"
     authors:
@@ -44,7 +44,7 @@ references:
     license: "BSL-1.0"
     version: "1.3.1"
     url: "https://lemon.cs.elte.hu/"
-    notes: "The network simplex pivot of the exact Wasserstein distance (rust/ot-diagram/src/emd.rs, a verbatim copy of ot-wasm's crates/ot-core/src/emd.rs) is a Rust translation of parts of lemon/network_simplex.h (class NetworkSimplex), Copyright (C) 2003-2013 EGRES; the notice and licence text are in THIRD_PARTY_LICENSES.md."
+    notes: "The network simplex pivot of the exact Wasserstein distance is a Rust translation of parts of lemon/network_simplex.h (class NetworkSimplex), Copyright (C) 2003-2013 EGRES; the notice and licence text are in THIRD_PARTY_LICENSES.md."
   - type: software
     title: "Geogram (Delaunay PSM)"
     authors:
@@ -52,7 +52,7 @@ references:
         given-names: "Bruno"
     license: "BSD-3-Clause"
     url: "https://github.com/BrunoLevy/geogram.psm.Delaunay"
-    notes: "The Rust triangulations of rust/tda-core/src/triangulation, behind the weighted alpha, Delaunay–Čech and k-fold cover builders, follow its conventions (insertion semantics and the 3D symbolic perturbation). The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
+    notes: "The Rust triangulations behind the weighted alpha, Delaunay–Čech and k-fold cover builders follow its conventions (insertion semantics and the 3D symbolic perturbation). The PSM sources carry Copyright (c) 2000-2022 Inria; the repository's LICENSE reads Copyright (c) 2022, Bruno Levy."
   - type: conference-paper
     title: "The Gudhi Library: Simplicial Complexes and Persistent Homology"
     authors:
@@ -69,4 +69,4 @@ references:
       name: "Springer"
     year: 2014
     url: "https://gudhi.inria.fr/"
-    notes: "MIT. rust/tda-core/src/geometry/sampling.rs (farthest-point subsampling) is an edited port of GUDHI 3.11.0's choose_n_farthest_points (Copyright (C) 2016 Inria; notice in the file and in THIRD_PARTY_LICENSES.md), and the enclosing-ball value rule of the Čech builders is the rule of its MEB_filtration.h."
+    notes: "MIT. The farthest-point subsampling of the witness complex is an edited port of GUDHI 3.11.0's choose_n_farthest_points (Copyright (C) 2016 Inria; notice in THIRD_PARTY_LICENSES.md), and the enclosing-ball value rule of the Čech builders is the rule of its MEB_filtration.h."

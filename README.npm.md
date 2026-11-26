@@ -20,13 +20,13 @@ The minimum browser versions come from the WebAssembly features the module uses,
 
 ### Loading the WebAssembly module
 
-Call `await load()` once per thread before the functions that need the module; until it resolves they throw `Error('@topolab/tda is not loaded: await load() first')`. `load()` without an argument reads the binary next to the package's code, `new URL('./tda.wasm', import.meta.url)`:
+Call `await load()` once per thread before the functions that need the module; until it resolves they throw `Error('@topolab/tda is not loaded: await load() first')`. `unload()` drops the module so that its memory can be reclaimed, `isLoaded()` says whether it is loaded, and `version()` gives the version it was built as. `load()` without an argument reads the binary next to the package's code, `new URL('./tda.wasm', import.meta.url)`:
 
 - **Node** reads the file with `fs`.
 - **A bundler** that understands `new URL(…, import.meta.url)` emits `tda.wasm` as an asset and rewrites the URL; the browser then fetches it. Vite 8 and webpack 5 do. esbuild does not: it leaves the expression as it is, and `import.meta.url` is then the bundle's own URL, so copy the package's `dist/tda.wasm` next to the bundle (and, if you use `./ladder`, its `dist/ladder/tda_ladder_bg.wasm` into a `ladder` folder there), or pass `load` a URL.
 - **Otherwise** serve `@topolab/tda/tda.wasm` yourself and pass its URL, or pass the bytes, a `Response` (or a promise of one) or a compiled `WebAssembly.Module`: `await load('/assets/tda.wasm')`, `await load(fetch(url))`, `await load(bytes)`.
 
-Every call is synchronous and the module is single-threaded, so a long computation on the main thread freezes the page. In a Web Worker, load once in the worker and post results back: they are plain data. See [Threads and workers](https://topolab.ai/tda/docs/concepts/threads-and-workers/).
+Every call is synchronous and the module is single-threaded, so a long computation on the main thread freezes the page. In a Web Worker, await `load()` in the worker inside the `try` of its message handler, so that a failed load is posted back too, and post results back: they are plain data. See [Threads and workers](https://topolab.ai/tda/docs/concepts/threads-and-workers/).
 
 ## First computation
 
@@ -67,7 +67,7 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 | Coupled alpha complex (2D) | `coupledAlphaComplex` | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable |
-| Vineyards: the classes of a diagram followed through a homotopy of the values | `vineyard` | Experimental |
+| Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Experimental |
 | Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental |
