@@ -67,7 +67,7 @@ Messages use binary sizes, such as `1.00 GiB requested; 1.00 GiB committed (live
 |---|---|
 | `function` | the API function that failed |
 | `phase` | the structure being built (`edge list`, `coboundary columns`, `Delaunay triangulation`, `filtration`, `boundary matrix` and so on); `'input-copy'`, `'output-copy'` or `'input-conversion'` for copying data in or out; `'allocator'` when the structure is not known |
-| `requestedBytes` | the bytes the failed request asked for (the total buffer capacity, including on realloc) |
+| `requestedBytes` | the bytes the failed request asked for (the total buffer capacity, including on realloc); 2,147,483,648, a lower bound, when the message says `at least` ([below](#checked-capacity-overflow)) |
 | `memoryBytes`, `committedBytes` | the WebAssembly memory committed when it failed; it includes free allocator space, so it is not the bytes in use |
 | `inUseBytes` | always `null`: the bytes in use are not known |
 | `limitBytes` | the ceiling that applied: the memory size the host reached, the module maximum, the single-allocation ceiling, or the budget for a JavaScript conversion buffer |
@@ -94,6 +94,8 @@ Input-copy reservations and checked result-copy failures can throw the same erro
 ### Checked capacity overflow
 
 Large up-front reservations, repeated buffers, resizes and known-length collections check their byte count before the allocation is attempted, with wide arithmetic before any multiplication or narrowing. Such a refusal reports `TOO_LARGE` with `details.capacityOverflow: true` and the single-allocation ceiling of 2,147,483,647 bytes as `limitBytes` (or a lower declared module maximum), through the same recovery. The checked ceiling describes one buffer, not the whole live working set.
+
+A buffer that grows past that ceiling where the package does not check its growth is refused by Rust's standard library before any allocation, without its size. The module reports it the same way, with `details.capacityOverflow: true` and `requestedBytes` 2,147,483,648, the smallest size refused; the message says `at least 2.00 GiB requested`.
 
 ### Not covered
 

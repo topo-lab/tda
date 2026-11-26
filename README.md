@@ -505,7 +505,7 @@ try {
 |---|---|
 | `function` | the API function that failed |
 | `phase` | the structure being built (`edge list`, `boundary matrix`, `filtration` and so on); `'input-copy'`, `'output-copy'` or `'input-conversion'` for copying data in or out; `'allocator'` when the structure is not known |
-| `requestedBytes` | the bytes the failed request asked for |
+| `requestedBytes` | the bytes the failed request asked for; 2,147,483,648, a lower bound, when the message says `at least` (a buffer the standard library refused to lay out before its size was checked) |
 | `memoryBytes`, `committedBytes` | the WebAssembly memory committed when it failed (it includes free allocator space, so it is not the bytes in use) |
 | `limitBytes` | the ceiling that applied: the memory size the host reached, the module maximum, the single-allocation ceiling, or the budget for a JavaScript conversion buffer |
 | `declaredMaxBytes`, `allocationLimitBytes` | the module's maximum (4 GiB), even when the host refused earlier, and the single-allocation ceiling (2,147,483,647 bytes) |
