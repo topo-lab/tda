@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import starlightTypeDoc, { typeDocSidebarGroup } from "starlight-typedoc";
 import starlightLinksValidator from "starlight-links-validator";
 import { remarkBaseLinks } from "./src/plugins/remark-base-links.mjs";
+import { remarkCitations } from "./src/plugins/remark-citations.mjs";
 import { mainSkipTarget } from "./src/integrations/main-skip-target.mjs";
 import { liveExamples } from "./src/integrations/live-examples.mjs";
 
@@ -34,7 +35,12 @@ export default defineConfig({
   base: BASE,
   trailingSlash: "always",
   server: { port: 58911 },
-  markdown: { remarkPlugins: [remarkBaseLinks({ base: BASE })] },
+  markdown: {
+    remarkPlugins: [
+      remarkCitations({ bibliography: path.resolve("src/content/docs/references.md") }),
+      remarkBaseLinks({ base: BASE }),
+    ],
+  },
   integrations: [
     mainSkipTarget(),
     starlight({

@@ -73,4 +73,4 @@ The version is 0.3.0. A 0.x version promises no compatibility under semantic ver
 
 ## Licence
 
-MIT, "Copyright (c) 2026 topolab". Third-party notices and the papers each method follows are on [References and licences](/references/). Contact: dev@topolab.ai.
+MIT, "Copyright (c) 2026 topolab". Third-party notices are on [Licences](/licences/); the papers each method follows are on [References](/references/). Contact: dev@topolab.ai.

@@ -41,7 +41,8 @@
   {
     "label": "Sources",
     "items": [
-      { "label": "References and licences", "slug": "references" }
+      { "label": "References", "slug": "references" },
+      { "label": "Licences", "slug": "licences" }
     ]
   }
 ]

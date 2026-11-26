@@ -7,7 +7,7 @@ description: Persistence of a sequence of cell insertions and removals over Z/2,
 
 Zigzag persistence allows removals as well as insertions of cells. `zigzagPersistence(ops)` takes a sequence of operations and returns the bars of `H_k` for every `k` up to the highest cell dimension, over Z/2.
 
-The engine is the FastZigzag conversion of [Dey and Hou 2022](/references/#dey-and-hou-2022) ("Fast Computation of Zigzag Persistence", ESA 2022, arXiv:2204.11080): the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 by persistent cohomology and read back as zigzag intervals. Z/2 only; no representative cycles.
+The engine is the FastZigzag conversion [@dey-and-hou-2022]: the zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 by persistent cohomology and read back as zigzag intervals. Z/2 only; no representative cycles.
 
 ## Operations
 

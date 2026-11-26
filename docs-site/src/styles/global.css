@@ -329,3 +329,12 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Numbered citations (src/plugins/remark-citations.mjs): [12], the number links to the References entry. */
+.sl-markdown-content a.cite {
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content a.cite:hover {
+  text-decoration: underline;
+}

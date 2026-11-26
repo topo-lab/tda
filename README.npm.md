@@ -98,4 +98,4 @@ Please report security issues privately, not in a public issue, by email to secu
 
 ## Licence
 
-MIT, "Copyright (c) 2026 topolab". The full text is the `LICENSE` file in the package. Third-party notices and the papers each method follows are on [References and licences](https://topolab.ai/tda/docs/references/). The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package and at [topolab.ai/licenses/](https://topolab.ai/licenses/).
+MIT, "Copyright (c) 2026 topolab". The full text is the `LICENSE` file in the package. Third-party notices are on [Licences](https://topolab.ai/tda/docs/licences/); the papers each method follows are on [References](https://topolab.ai/tda/docs/references/). The full notices and licence texts are in `THIRD_PARTY_LICENSES.md` in the package and at [topolab.ai/licenses/](https://topolab.ai/licenses/).
