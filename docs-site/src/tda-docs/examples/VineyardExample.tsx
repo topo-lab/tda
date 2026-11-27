@@ -227,7 +227,7 @@ export function VineyardExample() {
     if (!playing) return;
     let last = performance.now();
     const step = (now: number) => {
-      const dt = (now - last) / 1000;
+      const dt = Math.max(0, (now - last) / 1000);
       last = now;
       setT((cur) => {
         const next = cur + dt * ((FRAMES - 1) / 8);
