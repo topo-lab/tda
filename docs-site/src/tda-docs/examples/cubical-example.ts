@@ -72,6 +72,7 @@ export function defaultImage(): number[] {
 
 /** Return a copy of `values` with pixel `(row, col)` shifted by `BRUSH_STEP` according to `mode`. */
 export function paintPixel(values: readonly number[], row: number, col: number, mode: BrushMode): number[] {
+  if (row < 0 || row >= GRID_SIZE || col < 0 || col >= GRID_SIZE) return [...values];
   const idx = row * GRID_SIZE + col;
   const cur = values[idx];
   if (cur === undefined) return [...values];
@@ -182,4 +183,9 @@ export function fmtValue(x: number): string {
 export function greyOpacity(v: number): number {
   const ratio = (MAX_VALUE - v) / (MAX_VALUE - MIN_VALUE);
   return 0.04 + 0.78 * Math.min(1, Math.max(0, ratio));
+}
+
+/** Linear scale mapping domain `[d0, d1]` to range `[r0, r1]`. */
+export function scale(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
 }
