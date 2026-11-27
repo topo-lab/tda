@@ -1,34 +1,40 @@
 //! The vineyard of a sequence of images or volumes of one shape: the
 //! T-construction cubical complex of the grid, valued by each frame.
 
-use super::{invalid, vineyard, Vineyard};
+use super::{check_rep_request, invalid, vineyard, RepresentativesRequest, Vineyard};
 use crate::complex::cubical_cells;
-use crate::persistence::CubicalView;
+use crate::persistence::{validate_coefficient_field, CubicalView};
 use crate::Error;
 
 /// [`vineyard`] of the T-construction cubical complex of a grid of extents
 /// `shape` (axis 0 fastest, as [`cubical_cells`] takes it), with `frames[m]`
 /// the values of its top-dimensional cells at time `m` (one per pixel, axis
-/// 0 fastest). Every cell of the grid is valued at each frame as
-/// [`cubical_cells`] values it there (a top cell by its pixel, every other
+/// 0 fastest), over `Z/coeff`. Every cell of the grid is valued at each frame
+/// as [`cubical_cells`] values it there (a top cell by its pixel, every other
 /// cell by the smallest value of the top cells containing it), and the
 /// homotopy between two frames moves every cell's value on a straight line.
 ///
-/// The cells of the result (`birth_cells`, `death_cells`) are bitmap
-/// positions. The order at time 0 is that of [`cubical_cells`] on
-/// `frames[0]`, so the pairing at time 0 is that of the cubical persistence
-/// of `frames[0]`.
+/// The cells of the result (`birth_cells`, `death_cells`, and
+/// `representatives.cells` when requested) are bitmap positions. The order at
+/// time 0 is that of [`cubical_cells`] on `frames[0]`, so the pairing at time
+/// 0 is that of the cubical persistence of `frames[0]`.
 ///
-/// Refused: what [`cubical_cells`] refuses, no frame, a frame of another
-/// length, a value that is not finite, a grid of 2^31 cells or more.
+/// Refused: a `coeff` that is not a prime in `[2, 2^31 - 1]` (checked first),
+/// what [`cubical_cells`] refuses, no frame, a frame of another length, a
+/// value that is not finite, a requested representative time outside
+/// `[0, frames.len() - 1]`, a grid of 2^31 cells or more.
 pub fn cubical_vineyard(
     shape: &[usize],
     frames: &[&[f64]],
     min_persistence: f64,
+    coeff: i32,
+    representatives: Option<RepresentativesRequest<'_>>,
 ) -> Result<Vineyard, Error> {
+    validate_coefficient_field(coeff)?;
     let Some(first) = frames.first() else {
         return Err(invalid("at least one frame of values is required".into()));
     };
+    check_rep_request(representatives, (frames.len() - 1) as f64)?;
     for (m, f) in frames.iter().enumerate() {
         if f.len() != first.len() {
             return Err(invalid(format!(
@@ -47,8 +53,9 @@ pub fn cubical_vineyard(
     // The bitmap has prod(2 * s + 1) cells (s >= 1); refuse it before
     // building it.
     let positions = shape.iter().try_fold(1u64, |acc, &s| {
-        (2 * s as u64)
-            .checked_add(1)
+        (s as u64)
+            .checked_mul(2)
+            .and_then(|e| e.checked_add(1))
             .and_then(|e| acc.checked_mul(e))
     });
     if positions.is_none_or(|p| p > i32::MAX as u64) {
@@ -80,7 +87,7 @@ pub fn cubical_vineyard(
     drop(at_position);
     let later: Vec<&[f64]> = later.iter().map(Vec::as_slice).collect();
     let view = CubicalView::new(shape, &cells)?;
-    let mut out = vineyard(&view, &later, min_persistence)?;
+    let mut out = vineyard(&view, &later, min_persistence, coeff, representatives)?;
     for c in out.birth_cells.iter_mut() {
         *c = cells.cells[*c as usize];
     }
@@ -88,6 +95,9 @@ pub fn cubical_vineyard(
         if *c != u32::MAX {
             *c = cells.cells[*c as usize];
         }
+    }
+    if let Some(reps) = out.representatives.as_mut() {
+        reps.remap_cells(&cells.cells);
     }
     Ok(out)
 }

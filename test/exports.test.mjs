@@ -43,7 +43,7 @@ const ROOT_TYPES = [
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
   'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
   'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
-  'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'Vec', 'Vineyard', 'VineyardOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
+  'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'Vec', 'Vineyard', 'VineyardOptions', 'VineyardRepresentatives', 'VineyardRepresentativesOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
   'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence', 'ZigzagPersistenceOptions'
 ];

@@ -122,7 +122,15 @@ export type {
 } from './persistence.js';
 
 export { cubicalVineyard, ripsVineyard, vineyard } from './vineyard.js';
-export type { CubicalVineyard, RipsVineyard, RipsVineyardOptions, Vineyard, VineyardOptions } from './vineyard.js';
+export type {
+  CubicalVineyard,
+  RipsVineyard,
+  RipsVineyardOptions,
+  Vineyard,
+  VineyardOptions,
+  VineyardRepresentatives,
+  VineyardRepresentativesOptions
+} from './vineyard.js';
 
 export {
   bettiNumbers,

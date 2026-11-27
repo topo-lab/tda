@@ -116,7 +116,7 @@ describe("live examples", () => {
       "0.7883927373008658",
     );
     visitWith("/guides/vineyards/", "auto");
-    cy.get(".live-ex").should("have.length", 3).first().scrollIntoView();
+    cy.get(".live-ex").should("have.length", 4).first().scrollIntoView();
     cy.get(".live-ex__out", { timeout: 30000 })
       .first()
       .should("contain.text", "[0, 0] [0, 3, 6]")

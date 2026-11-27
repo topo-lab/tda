@@ -130,7 +130,7 @@ console.log(ripsPersistence(lattice, { minPersistence: 1e-12 }).pairs[1].length)
 
 `coeff` is the prime p of the coefficient field Z/p: any prime from 2 to 2147483647 (2^31 − 1), default 2; anything else is a `RangeError` (`coeff must be a prime from 2 to 2147483647, got …`). The bound is where the engines stay exact: a sum of two elements stays below 2^32, a product is taken in 64 bits, an inverse comes from a table below 2^16 and from Fermat's a^(p − 2) above, and 2^31 − 1, a prime, is the largest integer a 32-bit `int` argument of the module carries.
 
-Zigzag persistence and [vineyards](/guides/vineyards/) are over Z/2 only. 2D cubical diagrams and H0 and H2 of volumes are the same over every field. The [commutative-ladder](/guides/commutative-ladders/) module computes over GF(p).
+Zigzag persistence is over Z/2 only. 2D cubical diagrams and H0 and H2 of volumes are the same over every field. The [commutative-ladder](/guides/commutative-ladders/) module computes over GF(p).
 
 The real projective plane is where the field shows: over Z/2 it has a loop and a void, over any odd prime neither.
 

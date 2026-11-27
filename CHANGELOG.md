@@ -4,6 +4,22 @@ Every user-visible change to `@topolab/tda` is listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Vineyards over `Z/p`.** `vineyard`, `cubicalVineyard` and `ripsVineyard`
+  now take `coeff` (any prime `p` from 2 to 2^31 − 1, default 2), matching
+  `persistence`. The result's `coeff` field reports the prime used (type
+  `number`).
+- **Vineyard representative cycles.** `vineyard`, `cubicalVineyard` and
+  `ripsVineyard` now take `representatives: { times, dims? }` to extract one
+  representative cycle per persisting vine at each requested time in
+  `[0, frames − 1]` over `Z/coeff`, returned as flat typed arrays in
+  `representatives` (`times`, `vines`, `dims`, `births`, `deaths`, `offsets`,
+  `cells`, `coefficients` in `(−coeff/2, coeff/2]`; types
+  `VineyardRepresentatives` and `VineyardRepresentativesOptions`).
+
 ## [0.3.0] — first public release
 
 ### Added

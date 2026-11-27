@@ -7,9 +7,16 @@
 /// A prime field. `Z2` short-circuits all arithmetic.
 pub(crate) trait Field {
     /// Field element. `()` for Z/2 (every stored entry is 1).
-    type E: Copy + PartialEq + core::fmt::Debug;
+    type E: Copy + Default + PartialEq + core::fmt::Debug;
     /// True for Z/2.
     const IS_Z2: bool;
+    /// The prime modulus `p`.
+    fn modulus(&self) -> u32;
+    /// The additive identity (`()` for Z/2, `0` for Z/p).
+    ///
+    /// Over `Z2`, `()` is a zero-sized unit and never represents zero in a
+    /// stored list; generic callers must branch on [`Field::IS_Z2`].
+    fn zero(&self) -> Self::E;
     /// The multiplicative identity.
     fn one(&self) -> Self::E;
     /// `+1` or `-1`.
@@ -23,6 +30,10 @@ pub(crate) trait Field {
     /// `a^-1` for `a != 0`.
     fn inv(&self, a: Self::E) -> Self::E;
     /// `a == 0`.
+    ///
+    /// Only valid when `!Self::IS_Z2`: over `Z2`, `()` never stands for zero
+    /// in a stored list, so generic callers must branch on [`Field::IS_Z2`]
+    /// instead of calling `is_zero`.
     fn is_zero(&self, a: Self::E) -> bool;
     /// `a` as an integer in `(-p/2, p/2]` (1 for every element of Z/2 but 0,
     /// which is never stored).
@@ -37,6 +48,12 @@ impl Field for Z2 {
     type E = ();
     const IS_Z2: bool = true;
     #[inline(always)]
+    fn modulus(&self) -> u32 {
+        2
+    }
+    #[inline(always)]
+    fn zero(&self) {}
+    #[inline(always)]
     fn one(&self) {}
     #[inline(always)]
     fn sign(&self, _negative: bool) {}
@@ -50,6 +67,10 @@ impl Field for Z2 {
     fn inv(&self, _a: ()) {}
     #[inline(always)]
     fn is_zero(&self, _a: ()) -> bool {
+        debug_assert!(
+            false,
+            "Z2::is_zero must not be called; branch on Field::IS_Z2 instead"
+        );
         false
     }
     #[inline(always)]
@@ -129,6 +150,14 @@ fn inverse_table(p: u32) -> Vec<u32> {
 impl Field for Zp {
     type E = u32;
     const IS_Z2: bool = false;
+    #[inline(always)]
+    fn modulus(&self) -> u32 {
+        self.p
+    }
+    #[inline(always)]
+    fn zero(&self) -> u32 {
+        0
+    }
     #[inline(always)]
     fn one(&self) -> u32 {
         1

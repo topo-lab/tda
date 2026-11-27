@@ -1,8 +1,9 @@
 //! The vineyard of a moving point cloud: one flag complex for every frame,
 //! valued at each frame by the Rips value of its simplices there.
 
-use super::{invalid, simplicial_vineyard, Vineyard};
+use super::{check_rep_request, invalid, simplicial_vineyard, RepresentativesRequest, Vineyard};
 use crate::complex::{too_many, Complex, MAX_SIMPLICES};
+use crate::persistence::validate_coefficient_field;
 use crate::rips::graph::{euclidean, grid_pairs, point};
 use crate::Error;
 
@@ -44,19 +45,25 @@ pub struct RipsVineyard {
 ///
 /// The vines of dimension above `max_dim` are left out.
 ///
-/// Refused: no cloud, clouds of different sizes, a coordinate that is not
-/// finite, a negative or NaN `threshold`, `max_dim` of `usize::MAX`, a
-/// complex of more than [`MAX_SIMPLICES`] simplices.
+/// Refused: a `coeff` that is not a prime in `[2, 2^31 - 1]` (checked first),
+/// no cloud, clouds of different sizes, a coordinate that is not finite, a
+/// negative or NaN `threshold`, `max_dim` of `usize::MAX`, a requested
+/// representative time outside `[0, clouds.len() - 1]`, a complex of more
+/// than [`MAX_SIMPLICES`] simplices.
 pub fn rips_vineyard(
     clouds: &[&[f64]],
     dim: usize,
     threshold: f64,
     max_dim: usize,
     min_persistence: f64,
+    coeff: i32,
+    representatives: Option<RepresentativesRequest<'_>>,
 ) -> Result<RipsVineyard, Error> {
+    validate_coefficient_field(coeff)?;
     let Some(first) = clouds.first() else {
         return Err(invalid("at least one point cloud is required".into()));
     };
+    check_rep_request(representatives, (clouds.len() - 1) as f64)?;
     if dim == 0 {
         return Err(invalid("dimension must be positive".into()));
     }
@@ -192,7 +199,34 @@ pub fn rips_vineyard(
     let mut frames: Vec<&[f64]> = Vec::with_capacity(clouds.len());
     frames.push(&values);
     frames.extend(later.iter().map(Vec::as_slice));
-    let mut vines = simplicial_vineyard(&vertices, &offsets, &frames, min_persistence)?;
+    // Intersect requested representative dimensions with 0..=max_dim so vines
+    // above max_dim (truncated below) never get representatives.
+    let capped_dims: Vec<u32>;
+    let capped_reps = match representatives {
+        None => None,
+        Some(req) => {
+            capped_dims = match req.dims {
+                None => (0..=max_dim.min(u32::MAX as usize) as u32).collect(),
+                Some(ds) => ds
+                    .iter()
+                    .copied()
+                    .filter(|&d| (d as usize) <= max_dim)
+                    .collect(),
+            };
+            Some(RepresentativesRequest {
+                times: req.times,
+                dims: Some(&capped_dims),
+            })
+        }
+    };
+    let mut vines = simplicial_vineyard(
+        &vertices,
+        &offsets,
+        &frames,
+        min_persistence,
+        coeff,
+        capped_reps,
+    )?;
     drop(later);
 
     // The vines come by dimension: cut those above `max_dim`.
