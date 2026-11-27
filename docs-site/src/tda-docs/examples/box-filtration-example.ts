@@ -167,3 +167,8 @@ export function gridTicks(numSteps: number, stepSize: number): number[] {
   }
   return ticks;
 }
+
+/** Linear scale mapping domain `[d0, d1]` to range `[r0, r1]`. */
+export function scale(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+}

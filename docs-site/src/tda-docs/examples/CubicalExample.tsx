@@ -12,6 +12,7 @@ import {
   groupPairs,
   isPairActive,
   paintPixel,
+  scale,
   vSublevelCells,
   type BrushMode,
   type Construction,
@@ -130,10 +131,6 @@ const CELL = IMG_W / GRID_SIZE;
 const DIAG_W = 340;
 const DIAG_H = 300;
 const PAD = { l: 38, r: 16, t: 26, b: 36 };
-
-function scale(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
 
 function ImagePanel({
   values,
