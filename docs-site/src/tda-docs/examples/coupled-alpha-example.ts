@@ -45,6 +45,44 @@ export const DEFAULT_T = 0.35;
 /** Fixed upper end of the squared-radius slider and barcode axis. */
 export const T_MAX = 0.6;
 
+/** Axis tick values for the stacked persistence barcodes. */
+export const BARCODE_TICKS = [0, 0.15, 0.3, 0.45, 0.6] as const;
+
+/** World-coordinate viewport bounds of the planar coupled alpha complex panel. */
+export const COMPLEX_BOUNDS = { xMin: -2.15, xMax: 1.95, yMin: -1.48, yMax: 1.48 } as const;
+
+/** Linear scale mapping domain `[d0, d1]` onto range `[r0, r1]`. */
+export function linScale(d0: number, d1: number, r0: number, r1: number): (v: number) => number {
+  return (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+/** Keeps H0 bars followed by H1 bars in their existing order. */
+export function keepH0H1(bars: readonly Bar[]): Bar[] {
+  const h0 = bars.filter((b) => b.dim === 0);
+  const h1 = bars.filter((b) => b.dim === 1);
+  return [...h0, ...h1];
+}
+
+/** Filters simplices active at squared radius `t` and partitions edges and triangles by colour membership. */
+export function activeSimplices(simplices: readonly SimplexEntry[], t: number) {
+  const active = simplices.filter((s) => s.filtration <= t + 1e-12);
+  const mixedTris = active.filter((s) => s.vertices.length === 3 && !s.survivorOnly);
+  const survTris = active.filter((s) => s.vertices.length === 3 && s.survivorOnly);
+  const mixedEdges = active.filter((s) => s.vertices.length === 2 && !s.survivorOnly);
+  const survEdges = active.filter((s) => s.vertices.length === 2 && s.survivorOnly);
+  const activeSurvCount = active.filter((s) => s.survivorOnly).length;
+  return { active, activeSurvCount, mixedTris, survTris, mixedEdges, survEdges };
+}
+
+/** Returns a fresh colour array with point `index` flipped between 0 (survivor) and 1 (deleted). */
+export function toggleColor(colors: readonly (0 | 1)[], index: number): (0 | 1)[] {
+  const next = [...colors] as (0 | 1)[];
+  if (index >= 0 && index < next.length) {
+    next[index] = next[index] === 0 ? 1 : 0;
+  }
+  return next;
+}
+
 export interface SimplexEntry {
   vertices: number[];
   filtration: number;
