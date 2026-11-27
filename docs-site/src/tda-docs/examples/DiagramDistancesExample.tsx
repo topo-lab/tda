@@ -18,6 +18,7 @@ import {
 } from "./diagram-distances-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./diagram-distances-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy in one object for copy editing. */
 const STRINGS = {
@@ -477,6 +478,8 @@ export function DiagramDistancesExample() {
           type="button"
           className="tda-dd__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -484,10 +487,7 @@ export function DiagramDistancesExample() {
             if (!next && result === null && liveMode() === "auto") void compute();
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
 

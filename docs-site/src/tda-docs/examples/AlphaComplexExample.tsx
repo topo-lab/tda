@@ -19,6 +19,7 @@ import {
 } from "./alpha-complex-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-complex-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Alpha complex guide: a 14-point planar cloud (x, y, 0) with its
@@ -505,6 +506,8 @@ export function AlphaComplexExample() {
           type="button"
           className="tda-ac__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -512,10 +515,7 @@ export function AlphaComplexExample() {
             if (!next && !tdaRef.current && liveMode() === "auto") void compute();
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
 

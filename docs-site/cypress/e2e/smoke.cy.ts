@@ -336,7 +336,9 @@ describe("Alpha complex guide figure", () => {
     cy.get("[data-testid=alpha-complex-main-h1]").should("contain.text", "(0.0825, 0.3499)");
     cy.get("[data-testid=alpha-complex-stats]").should("contain.text", "1 hidden");
 
-    cy.get("[data-testid=alpha-complex-example] button.tda-ac__toggle").contains("Hide").click();
+    cy.get("[data-testid=alpha-complex-example] button.tda-ac__toggle")
+      .should("have.attr", "aria-label", "Hide figure")
+      .click();
     cy.get("[data-testid=alpha-complex-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=alpha-complex-stats]").should("not.exist");
   });
@@ -362,7 +364,9 @@ describe("Čech and witness guide figure", () => {
     setRange("[data-testid=witness-landmarks]", 6);
     cy.get("[data-testid=witness-h1-readout]").should("contain.text", "Witness H1 (1)");
 
-    cy.get("[data-testid=cech-witness-example] button.tda-cw__toggle").contains("Hide").click();
+    cy.get("[data-testid=cech-witness-example] button.tda-cw__toggle")
+      .should("have.attr", "aria-label", "Hide figure")
+      .click();
     cy.get("[data-testid=cech-witness-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=witness-h1-readout]").should("not.exist");
   });
@@ -387,10 +391,10 @@ describe("cubical complexes and box filtration figures", () => {
     cy.get("[data-testid=cubical-example] [role=status]").should("contain.text", "3 H0, 2 H1");
 
     // Hide collapses the figure and Show restores it.
-    cy.get("[data-testid=cubical-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=cubical-example]").find('button[aria-label="Hide figure"]').click();
     cy.get("[data-testid=cubical-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=cubical-grid]").should("not.exist");
-    cy.get("[data-testid=cubical-example]").contains("button", "Show").click();
+    cy.get("[data-testid=cubical-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=cubical-grid]").should("be.visible");
   });
 
@@ -413,10 +417,10 @@ describe("cubical complexes and box filtration figures", () => {
     cy.get("[data-testid=box-betti]").should("contain.text", "β0 = 12, β1 = 0");
 
     // Hide collapses the figure and Show restores it.
-    cy.get("[data-testid=box-filtration-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=box-filtration-example]").find('button[aria-label="Hide figure"]').click();
     cy.get("[data-testid=box-filtration-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=box-plane]").should("not.exist");
-    cy.get("[data-testid=box-filtration-example]").contains("button", "Show").click();
+    cy.get("[data-testid=box-filtration-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=box-plane]").should("be.visible");
   });
 });
@@ -447,10 +451,10 @@ describe("zigzag persistence figure", () => {
     cy.get("[data-testid=zigzag-table]").should("contain.text", "remove / insert");
 
     // Hide collapses the figure; Show opens it again.
-    cy.get("[data-testid=zigzag-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=zigzag-example]").find('button[aria-label="Hide figure"]').click();
     cy.get("[data-testid=zigzag-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=zigzag-betti]").should("not.exist");
-    cy.get("[data-testid=zigzag-example]").contains("button", "Show").click();
+    cy.get("[data-testid=zigzag-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=zigzag-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=zigzag-betti]").should("be.visible");
   });
@@ -479,10 +483,10 @@ describe("commutative ladders figure", () => {
       .and("contain.text", "[1,1]_1 × 3");
 
     // Hide collapses the figure; Show opens it again.
-    cy.get("[data-testid=ladder-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=ladder-example]").find('button[aria-label="Hide figure"]').click();
     cy.get("[data-testid=ladder-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=ladder-summands]").should("not.exist");
-    cy.get("[data-testid=ladder-example]").contains("button", "Show").click();
+    cy.get("[data-testid=ladder-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=ladder-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=ladder-summands]").should("be.visible");
   });
@@ -507,7 +511,9 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=diagram-distances-example] .tda-dd__toggle").click();
     cy.get("[data-testid=diagram-distances-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=dd-bottleneck-distance]").should("not.exist");
-    cy.get("[data-testid=diagram-distances-example] .tda-dd__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=diagram-distances-example] .tda-dd__toggle")
+      .should("have.attr", "aria-label", "Show figure")
+      .click();
     cy.get("[data-testid=dd-bottleneck-distance]").should("be.visible");
   });
 
@@ -528,7 +534,9 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=vectorizations-example] .tda-vz__toggle").click();
     cy.get("[data-testid=vectorizations-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=vz-landscape-peak]").should("not.exist");
-    cy.get("[data-testid=vectorizations-example] .tda-vz__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=vectorizations-example] .tda-vz__toggle")
+      .should("have.attr", "aria-label", "Show figure")
+      .click();
     cy.get("[data-testid=vz-landscape-peak]").should("be.visible");
   });
 });
@@ -552,7 +560,9 @@ describe("Ellipsoid complexes figure", () => {
     cy.get("[data-testid=ellipsoid-example] .tda-el__toggle").click();
     cy.get("[data-testid=ellipsoid-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=ellipsoid-summary]").should("not.exist");
-    cy.get("[data-testid=ellipsoid-example] .tda-el__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=ellipsoid-example] .tda-el__toggle")
+      .should("have.attr", "aria-label", "Show figure")
+      .click();
     cy.get("[data-testid=ellipsoid-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=ellipsoid-summary]").should("be.visible");
   });
@@ -576,7 +586,9 @@ describe("Wing complex figure", () => {
     cy.get("[data-testid=wing-example] .tda-wg__toggle").click();
     cy.get("[data-testid=wing-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=wing-summary]").should("not.exist");
-    cy.get("[data-testid=wing-example] .tda-wg__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=wing-example] .tda-wg__toggle")
+      .should("have.attr", "aria-label", "Show figure")
+      .click();
     cy.get("[data-testid=wing-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=wing-summary]").should("be.visible");
   });

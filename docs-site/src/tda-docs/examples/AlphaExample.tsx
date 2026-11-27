@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * The live example of the Getting started page: runs the code printed above it with the package's
@@ -291,6 +292,8 @@ export function AlphaExample() {
             type="button"
             className="tda-ex__toggle"
             aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
             onClick={() => {
               const next = !collapsed;
               setCollapsed(next);
@@ -298,7 +301,7 @@ export function AlphaExample() {
               if (!next && status === "idle" && liveMode() === "auto") void run();
             }}
           >
-            {collapsed ? "Show" : "Hide"}
+            <ToggleIcon collapsed={collapsed} />
           </button>
         </span>
       </div>

@@ -38,16 +38,25 @@ function setUp(
 ) {
   const bar = document.createElement("div");
   bar.className = "live-ex not-content";
-  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span><button type="button" class="live-ex__toggle" aria-expanded="true" hidden>Hide output</button></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
+  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span><button type="button" class="live-ex__toggle" aria-expanded="true" aria-label="Hide output" title="Hide output" hidden></button></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
   figure.after(bar);
   const button = bar.querySelector("button")!;
   const status = bar.querySelector(".live-ex__status")!;
   const out = bar.querySelector("pre")!;
   const toggle = bar.querySelector<HTMLButtonElement>(".live-ex__toggle")!;
+  /** Square-minus while the output shows (the button hides it), square-plus while it is hidden. */
+  const showToggle = (open: boolean) => {
+    const label = open ? "Hide output" : "Show output";
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+    toggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/>${open ? "" : '<path d="M12 8v8"/>'}</svg>`;
+  };
+  showToggle(true);
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.textContent = open ? "Hide output" : "Show output";
+    showToggle(open);
     out.hidden = !open;
   });
   let running = false;
@@ -66,8 +75,7 @@ function setUp(
       out.textContent = lines.join("\n") || "(nothing printed)";
       out.hidden = false;
       toggle.hidden = false;
-      toggle.setAttribute("aria-expanded", "true");
-      toggle.textContent = "Hide output";
+      showToggle(true);
       out.classList.remove("live-ex__out--error");
       status.textContent = `Ran in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms`;
       button.textContent = "Run again";

@@ -14,6 +14,7 @@ import {
 } from "./vineyard-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./vineyard-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * The figure of the Vineyards guide. The signal needs no computation and is drawn at once; the vines are
@@ -295,6 +296,8 @@ export function VineyardExample() {
           type="button"
           className="tda-vy__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -302,10 +305,7 @@ export function VineyardExample() {
             if (!next && V === NO_VINES && liveMode() === "auto") void compute();
           }}
         >
-          {collapsed ? "Show" : "Hide"}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
       {collapsed ? null : (

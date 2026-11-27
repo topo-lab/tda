@@ -21,6 +21,7 @@ import {
   type RipsTriangle,
 } from "./rips-example";
 import "./rips-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the Rips complex figure, grouped for editing. */
 const STRINGS = {
@@ -755,6 +756,8 @@ export function RipsExample() {
           type="button"
           className="tda-rp__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -765,10 +768,7 @@ export function RipsExample() {
             }
           }}
         >
-          {collapsed ? STRINGS.showButton : STRINGS.hideButton}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
 

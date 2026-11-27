@@ -25,6 +25,7 @@ import {
 } from "./ellipsoid-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./ellipsoid-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Ellipsoid complexes guide: compares isotropic Rips (balls) against the
@@ -496,6 +497,8 @@ export function EllipsoidExample() {
           type="button"
           className="tda-el__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -503,10 +506,7 @@ export function EllipsoidExample() {
             if (!next && !computed && liveMode() === "auto") void compute(axesRef.current);
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
       {collapsed ? null : (
