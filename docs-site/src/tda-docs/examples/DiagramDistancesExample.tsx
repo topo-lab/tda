@@ -2,15 +2,26 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   DOMAIN_MAX,
   DOMAIN_MIN,
+  H,
   INITIAL_D,
   INITIAL_E,
+  PAD,
+  TICKS,
+  W,
   WASSERSTEIN_ORDERS,
   clampPoint,
   clonePoints,
+  diamondPath,
+  findNearestPoint,
   flattenDiagram,
   formatFixed,
+  invX,
+  invY,
+  isAttainingSegment,
   matchingSegments,
   pointLabel,
+  sx,
+  sy,
   type DiagramPoint,
   type MatchedSegment,
   type PointRef,
@@ -110,63 +121,12 @@ interface DistanceResult {
   ms: number;
 }
 
-const W = 360;
-const H = 300;
-const PAD = { l: 38, r: 16, t: 18, b: 38 };
-const TICKS = [0, 1, 2, 3, 4] as const;
-const HIT_RADIUS_SVG = 22;
-
-function sx(v: number): number {
-  return PAD.l + ((v - DOMAIN_MIN) / (DOMAIN_MAX - DOMAIN_MIN)) * (W - PAD.l - PAD.r);
-}
-
-function sy(v: number): number {
-  return H - PAD.b - ((v - DOMAIN_MIN) / (DOMAIN_MAX - DOMAIN_MIN)) * (H - PAD.t - PAD.b);
-}
-
-function invX(px: number): number {
-  return DOMAIN_MIN + ((px - PAD.l) / (W - PAD.l - PAD.r)) * (DOMAIN_MAX - DOMAIN_MIN);
-}
-
-function invY(py: number): number {
-  return DOMAIN_MIN + ((H - PAD.b - py) / (H - PAD.t - PAD.b)) * (DOMAIN_MAX - DOMAIN_MIN);
-}
-
-function diamondPath(cx: number, cy: number, r: number): string {
-  return `M${cx.toFixed(1)},${(cy - r).toFixed(1)}L${(cx + r).toFixed(1)},${cy.toFixed(1)}L${cx.toFixed(1)},${(cy + r).toFixed(1)}L${(cx - r).toFixed(1)},${cy.toFixed(1)}Z`;
-}
-
 function svgCoords(svg: SVGSVGElement, clientX: number, clientY: number): { x: number; y: number } {
   const rect = svg.getBoundingClientRect();
   return {
     x: ((clientX - rect.left) / rect.width) * W,
     y: ((clientY - rect.top) / rect.height) * H,
   };
-}
-
-function findNearestPoint(
-  D: readonly DiagramPoint[],
-  E: readonly DiagramPoint[],
-  x: number,
-  y: number,
-): PointRef | null {
-  let best: PointRef | null = null;
-  let bestDist = HIT_RADIUS_SVG;
-  D.forEach((p, index) => {
-    const dist = Math.hypot(sx(p.birth) - x, sy(p.death) - y);
-    if (dist <= bestDist) {
-      bestDist = dist;
-      best = { side: "D", index };
-    }
-  });
-  E.forEach((p, index) => {
-    const dist = Math.hypot(sx(p.birth) - x, sy(p.death) - y);
-    if (dist <= bestDist) {
-      bestDist = dist;
-      best = { side: "E", index };
-    }
-  });
-  return best;
 }
 
 function DiagramSvg({
@@ -269,10 +229,7 @@ function DiagramSvg({
 
       {/* Matching segments returned by the package. */}
       {segments.map((seg, idx) => {
-        const isAttaining =
-          attainingDistance !== null &&
-          attainingDistance > 0 &&
-          Math.abs(seg.linfCost - attainingDistance) <= 1e-6;
+        const isAttaining = isAttainingSegment(seg, attainingDistance);
         const cls = [
           "tda-dd__seg",
           seg.toDiagonal ? "tda-dd__seg--diag" : "tda-dd__seg--pair",
