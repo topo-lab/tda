@@ -621,7 +621,8 @@ export function RipsExample() {
     let last = performance.now();
     const sweepDurationSec = 6;
     const step = (now: number) => {
-      const dt = (now - last) / 1000;
+      // The first frame's timestamp can precede the effect's performance.now(): never step backwards.
+      const dt = Math.max(0, (now - last) / 1000);
       last = now;
       setScale((cur) => {
         const next = cur + (dt * scaleMax) / sweepDurationSec;

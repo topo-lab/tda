@@ -398,7 +398,8 @@ export function AlphaComplexExample() {
     if (!playing) return;
     let last = performance.now();
     const step = (now: number) => {
-      const dt = (now - last) / 1000;
+      // The first frame's timestamp can precede the effect's performance.now(): never step backwards.
+      const dt = Math.max(0, (now - last) / 1000);
       last = now;
       const lo = -wRef.current;
       const span = T_MAX - lo;
