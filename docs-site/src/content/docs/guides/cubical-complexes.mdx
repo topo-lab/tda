@@ -3,9 +3,13 @@ title: Cubical complexes
 description: Sublevel-set persistence of images and volumes in NumPy order, with the T-construction or the 2D V-construction.
 ---
 
+import { CubicalExample } from '@tda-docs/examples/CubicalExample';
+
 ## What is computed
 
 `cubicalPersistence` computes the sublevel-set persistence diagram of an image or a volume, with homology up to the number of axes; `cubicalComplex` returns every cell of its cubical complex. Values are the image's own (scale `'value'`; there is no cutoff). The cubical boundary and its signs follow [@kaczynski-mischaikow-and-mrozek-2004]; 2D and 3D grids run a union-find with Alexander duality (H1 of volumes by a cohomology reduction over `Z/coeff`), following the primal/dual union-find [@le-breton-szustakowski-and-piraud]; other grids, up to 16 axes, run the persistence reducer over the cells. The T diagram is GUDHI's bitmap cubical complex's in every case, up to the sign of a zero on input holding both -0 and +0.
+
+<CubicalExample client:visible />
 
 ## Images and volumes
 
