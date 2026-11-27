@@ -29,6 +29,31 @@ export const DIAGRAM_TICKS = [0, 1, 2, 3, 4] as const;
 /** World bounds for the 360 x 210 geometry viewports (isotropic 60 px per world unit). */
 export const WORLD = { xMin: -3.0, xMax: 3.0, yMin: -1.75, yMax: 1.75 } as const;
 
+/** Geometry and persistence diagram SVG viewport dimensions and diagram padding. */
+export const GW = 360;
+export const GH = 210;
+export const DW = 360;
+export const DH = 250;
+export const DPAD = { l: 38, r: 14, t: 22, b: 34 } as const;
+
+/** Isotropic pixels per world unit in the geometry viewports. */
+export const WORLD_SCALE = GW / (WORLD.xMax - WORLD.xMin);
+
+/** Maps world x in `[WORLD.xMin, WORLD.xMax]` to geometry SVG x in `[0, GW]`. */
+export function sxWorld(x: number): number {
+  return ((x - WORLD.xMin) / (WORLD.xMax - WORLD.xMin)) * GW;
+}
+
+/** Maps y-up world y in `[WORLD.yMin, WORLD.yMax]` to y-down geometry SVG y in `[GH, 0]`. */
+export function syWorld(y: number): number {
+  return ((WORLD.yMax - y) / (WORLD.yMax - WORLD.yMin)) * GH;
+}
+
+/** Linear scale mapping `[d0, d1]` to `[r0, r1]`. */
+export function linear(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+}
+
 export interface DiagramPair {
   dim: number;
   birth: number;
