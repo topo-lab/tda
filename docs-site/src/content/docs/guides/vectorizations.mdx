@@ -3,6 +3,8 @@ title: Vectorizations
 description: Betti numbers and Betti curves read off a diagram, persistence landscapes and persistence images of one dimension's pairs.
 ---
 
+import { VectorizationsExample } from '@tda-docs/examples/VectorizationsExample';
+
 ## What is computed
 
 Four functions turn a diagram into numbers for plots or models. All run in the Rust core of the module, so `await load()` first, as for every other function.
@@ -13,6 +15,8 @@ Four functions turn a diagram into numbers for plots or models. All run in the R
 | `bettiCurve(diagram, grid)` | a diagram and a grid | `Uint32Array[]`, one curve per dimension |
 | `persistenceLandscape(pairs, opts)` | one dimension's `[birth, death, …]` | `Float64Array[]`, one array per layer |
 | `persistenceImage(pairs, opts)` | one dimension's `[birth, death, …]` | `{ values, shape, bounds }` |
+
+<VectorizationsExample client:visible />
 
 ## Betti numbers and curves
 

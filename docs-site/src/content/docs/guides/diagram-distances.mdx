@@ -3,6 +3,8 @@ title: Diagram distances
 description: The exact bottleneck and Wasserstein distances between two persistence diagrams of one homology dimension, with an optimal matching.
 ---
 
+import { DiagramDistancesExample } from '@tda-docs/examples/DiagramDistancesExample';
+
 ## What is computed
 
 `diagramBottleneck(D, E)` and `diagramWasserstein(D, E, { order, internalP })` compare the pairs of one homology dimension, each a flat `[birth, death, …]` array (`A.pairs[k]` of a diagram), and return `{ distance, matching }`. Both are exact.
@@ -11,6 +13,8 @@ description: The exact bottleneck and Wasserstein distances between two persiste
 - **Wasserstein**: the exact Wasserstein distance of order q = `order`, solved as a transport problem with the diagonal as one extra node on each side, by network simplex (the pivot derived from [LEMON](/licences/#lemon)). The result is the rooted q-distance, not its q-th power.
 
 Both run the code of `@topolab/ot`'s diagram distances, copied verbatim, with its signatures, checks and messages: the two packages return the same values.
+
+<DiagramDistancesExample client:visible />
 
 ## Example
 
