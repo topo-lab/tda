@@ -67,14 +67,14 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 | Coupled alpha complex (2D) | `coupledAlphaComplex` | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable |
-| Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Experimental |
+| Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Stable |
 | Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental |
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental |
 | Prepared complexes | `prepareComplex` (`@topolab/tda/experimental`) | Experimental |
 
-Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence and vineyards are over Z/2.
+Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2.
 
 Each feature carries one of two labels, shown in the table above.
 
