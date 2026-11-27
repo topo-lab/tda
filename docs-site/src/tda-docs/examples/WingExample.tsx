@@ -58,7 +58,7 @@ const STRINGS = {
   diagAria: (eps: number, thetaDeg: number) =>
     `Wing complex persistence diagram in H0 and H1 for wing angle ${thetaDeg} degrees with scale cursor at ${fmt(eps, 2)}`,
   /** Placeholder inside the diagram before computation runs in manual mode. */
-  pendingDiagram: "The diagram appears once computed.",
+  pendingDiagram: "Diagram appears after computation.",
   /** Horizontal axis label on the persistence diagram. */
   axisBirth: "birth",
   /** Vertical axis label on the persistence diagram. */
@@ -82,7 +82,7 @@ const STRINGS = {
   /** Legend item for estimated normal ticks. */
   legendNormal: "unit normal α",
   /** Legend item explaining the shaded active region on the diagram. */
-  legendAlive: "shaded: classes alive at ε (birth ≤ ε < death)",
+  legendAlive: "shaded: classes present at ε (birth ≤ ε < death)",
   /** Heading for the main H1 summary block. */
   summaryH1Label: (edges: number, triangles: number) => `Main H1 · ${edges} edges, ${triangles} triangles`,
   /** Value for the main H1 summary block. */
@@ -102,12 +102,12 @@ const STRINGS = {
   pairsTableSummary: "Data table: persistence pairs (H0, H1)",
   /** Caption for the persistence pairs data table, stating rounding. */
   pairsTableCaption: (thetaDeg: number, eps: number) =>
-    `H0 and H1 persistence pairs of the wing complex (q = 1/3, θ = ${thetaDeg}°, normals = ${NORMALS_K}). Scale cursor at ε = ${fmt(eps, 2)}. Values rounded to three decimals.`,
+    `H0 and H1 persistence pairs of the wing complex (q = 1/3, θ = ${thetaDeg}°, normals = ${NORMALS_K}). Scale cursor at ε = ${fmt(eps, 2)}. Values are rounded to three decimals.`,
   /** Summary toggle label for the wing geometry data table. */
   wingsTableSummary: "Data table: fitted wings, normals, and curvature radii",
   /** Caption for the wing geometry data table, stating rounding. */
   wingsTableCaption: (thetaDeg: number) =>
-    `The ${POINTS_COUNT} fitted wings returned by wings() (q = 1/3, θ = ${thetaDeg}°, normals = ${NORMALS_K}). Values rounded to three decimals.`,
+    `${POINTS_COUNT} fitted wings returned by wings() (q = 1/3, θ = ${thetaDeg}°, normals = ${NORMALS_K}). Values are rounded to three decimals.`,
   /** Table column header: dimension. */
   colDim: "Dimension",
   /** Table column header: birth. */
@@ -128,7 +128,7 @@ const STRINGS = {
   colRadius: "Curvature radius",
   /** Explanatory figure caption. */
   caption:
-    "Twenty-four planar points along a curve of varying curvature (q = 1/3, normals = 6). Each concave hexagon is drawn directly from wings() at scale ε, with its estimated unit normal α shown as a short tick: normals point outward on the tight convex lobes and flip across the two inflection points of the upper indentation. Edges and triangles enter when wings meet pairwise, and the H1 loop is created once neighbouring wings bridge the curve and destroyed when wings cross the interior. Computed values are shown rounded to three decimals.",
+    "Twenty-four planar points lie on a curve of varying curvature (q = 1/3, normals = 6). Each concave hexagon is a wing from wings() at scale ε, with estimated unit normal α shown as a tick. Normals point outward on the convex lobes and flip across the two inflection points of the upper indentation. Edges and triangles enter when wings meet pairwise. The H1 class is created when neighbouring wings bridge the curve and destroyed when wings cross the interior. Values are rounded to three decimals.",
   /** Run button label before first run. */
   btnCompute: "Compute wings",
   /** Run button label while computing. */
@@ -137,12 +137,11 @@ const STRINGS = {
   btnAgain: "Compute again",
   /** Initial status message before WASM loads. */
   statusIdle:
-    "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+    "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser reuses it across pages.",
   /** Status message after computing in the browser. */
   statusDone: (ms: number, thetaDeg: number, simplices: number) =>
-    `Computed in this browser in ${ms.toFixed(1)} ms (θ = ${thetaDeg}°, ${simplices} simplices).`,
+    `Computed in the browser: ${ms.toFixed(1)} ms (θ = ${thetaDeg}°, ${simplices} simplices).`,
 };
-
 const POINTS = sampleBean();
 
 const W = 360;

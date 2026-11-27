@@ -49,7 +49,7 @@ const STRINGS = {
   /** Placeholder before the first computation. */
   pendingValue: "—",
   /** Placeholder inside computed panels before the first run. */
-  notComputedYet: "Appears once computed.",
+  notComputedYet: "Shown after computation.",
   /** Axis labels. */
   axisBirth: "birth",
   axisDeath: "death",
@@ -62,13 +62,13 @@ const STRINGS = {
     `Persistence diagram with ${count} draggable points plotted by birth and death.`,
   /** Accessible description for the persistence landscape SVG. */
   landscapeSvgLabel: (peak: string) =>
-    `Persistence landscape curves lambda 1, lambda 2, and lambda 3 over t from 0 to 4. Peak lambda 1: ${peak}.`,
+    `Persistence landscape layers lambda 1, lambda 2, and lambda 3 for t from 0 to 4. Peak lambda 1: ${peak}.`,
   /** Accessible description for the persistence image SVG. */
   imageSvgLabel: (resolution: number, sigma: string, peak: string) =>
     `Persistence image heat map at ${resolution} by ${resolution} resolution with sigma ${sigma} over birth and persistence from 0 to 4. Peak pixel value: ${peak}.`,
   /** Accessible description for the Betti curve SVG. */
   bettiSvgLabel: (peak: string) =>
-    `Betti curve counting active homology classes over t from 0 to 4. Maximum Betti number: ${peak}.`,
+    `Betti curve counting homology classes present at t from 0 to 4. Maximum Betti number: ${peak}.`,
   /** Image slider labels. */
   sigmaLabel: "Gaussian σ",
   resolutionLabel: "Resolution",
@@ -87,7 +87,7 @@ const STRINGS = {
   tableSummarySr: " of diagram points and computed vectorization peaks",
   /** Table caption. */
   tableCaption: (resolution: number, sigma: string) =>
-    `Diagram points and summary values computed by persistenceLandscape (3 layers), persistenceImage (${resolution}×${resolution}, σ = ${sigma}), and bettiCurve. Non-integer values shown to 3 decimals.`,
+    `Diagram points and summary values computed by persistenceLandscape (3 layers), persistenceImage (${resolution}×${resolution}, σ = ${sigma}), and bettiCurve. Non-integer values are rounded to 3 decimals.`,
   /** Table headers. */
   colItem: "Quantity",
   colDetail: "Parameters / coordinates",
@@ -97,14 +97,13 @@ const STRINGS = {
   computeRunning: "Computing…",
   computeDone: "Compute again",
   /** Status messages. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
-  statusRunning: "Loading the module and computing…",
-  statusDone: (ms: number) => `Computed in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms.`,
+  statusIdle: "First run loads the WebAssembly module (about 0.6 MB gzipped). The browser caches it across pages.",
+  statusRunning: "Loading module and computing…",
+  statusDone: (ms: number) => `Computed in the browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms.`,
   /** Explanatory caption below the figure. */
   caption:
-    "Drag any point in the diagram or adjust the selected point below to watch all three vectorizations update together: the first three persistence landscape layers λ₁, λ₂, λ₃ from persistenceLandscape; the weighted Gaussian heat map in (birth, persistence) coordinates from persistenceImage (adjust σ and resolution below; unnormalised Gaussians, pixel values to 3 decimals); and the step count of classes created by t and not yet destroyed from bettiCurve.",
+    "Drag a point in the diagram or edit the selected point below to update all three vectorizations. The first three persistence landscape layers λ₁, λ₂, λ₃ come from persistenceLandscape. The weighted Gaussian heat map in (birth, persistence) coordinates comes from persistenceImage, using unnormalized Gaussians with σ and resolution set below (pixel values rounded to 3 decimals). The Betti curve from bettiCurve gives the step count of classes created by t and not yet destroyed.",
 } as const;
-
 type TdaModule = typeof import("@topolab/tda");
 
 interface VectResult {

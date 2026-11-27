@@ -36,7 +36,7 @@ const STRINGS = {
   // Right panel heading.
   barcodeTitle: "Zigzag barcode (operation indices)",
   // Placeholder inside the barcode panel before computation runs.
-  barcodePlaceholder: "The zigzag barcode appears once computed.",
+  barcodePlaceholder: "Zigzag barcode appears after computation.",
   // Barcode horizontal axis label.
   axisLabel: "operation index (+ insert, − remove)",
   // Play button accessible label.
@@ -58,7 +58,7 @@ const STRINGS = {
   // Cell kind label for a 2-cell.
   cellTriangle: "triangle",
   // Active Betti readout label before counts.
-  bettiLabel: "Active classes:",
+  bettiLabel: "Classes present:",
   // Accessible label for the barcode legend list.
   legendLabel: "Barcode legend",
   // Legend item for H0 bars.
@@ -72,7 +72,7 @@ const STRINGS = {
   // Summary toggle for the barcode data table.
   tableSummary: "Data table of zigzag bars",
   // Data table caption prefix.
-  tableCaption: "Computed zigzag persistence bars on operation indices (Z/2).",
+  tableCaption: "Zigzag persistence bars on operation indices (Z/2).",
   // Table column header: homology dimension.
   colDim: "Dim",
   // Table column header: creation operation index.
@@ -94,10 +94,10 @@ const STRINGS = {
   // Run button label after a run.
   runAgain: "Compute again",
   // Default status message before WASM loads.
-  statusIdle: "Loads the WebAssembly module (about 0.6 MB gzipped) on the first run; the browser keeps it for every page.",
+  statusIdle: "First run loads the WebAssembly module (about 0.6 MB gzipped). The browser caches it across pages.",
   // Status message format after computing.
   statusDone: (ms: number, ops: number, barCount: number) =>
-    `Computed in this browser in ${ms.toFixed(2)} ms (${ops} operations, ${barCount} bars, Z/2).`,
+    `Computed in the browser in ${ms.toFixed(2)} ms (${ops} operations, ${barCount} bars, Z/2).`,
   // SVG aria-label for the complex panel.
   complexAria: (step: number, total: number, opText: string) =>
     `Simplicial complex after operation ${step} of ${total - 1}: ${opText}`,
@@ -106,9 +106,8 @@ const STRINGS = {
     `Zigzag persistence barcode with ${barCount} bars on operation indices, cursor at operation ${step}`,
   // Figure caption explaining the display.
   caption:
-    "Each step inserts or removes one cell of a four-vertex complex; the barcode is computed live by zigzagPersistence on operation indices. Active bars at the selected operation stay full strength. A filled endpoint marks an insertion and an open ring marks a removal, showing classes created or destroyed by either kind of operation.",
+    "Each step inserts or removes one cell of a four-vertex complex, and zigzagPersistence computes the barcode on operation indices. Bars present at the selected operation stay at full strength. A filled endpoint marks an insertion and an open ring marks a removal. Either operation can create or destroy a class.",
 } as const;
-
 const PRESET_ORDER: readonly { readonly id: ZigzagSequenceId; readonly label: string }[] = [
   { id: "break-rebuild", label: STRINGS.presetBreakRebuild },
   { id: "cap-puncture", label: STRINGS.presetCapPuncture },

@@ -48,21 +48,21 @@ const STRINGS = {
   // Left top panel heading.
   cloudTitle: "Thinning subset",
   // Helper text under the thinning subset heading.
-  cloudHint: "Click any point to toggle it in the lower row.",
+  cloudHint: "Click a point to toggle it in the lower row.",
   // Legend label for points kept in both rows.
   legendKept: "both rows",
   // Legend label for points in the upper row only.
   legendUpper: "upper only",
   // Accessible label for the point cloud SVG.
   cloudAria: (keptCount: number, total: number) =>
-    `Point cloud of ${total} points, ${keptCount} kept in the lower row. Activate a point to toggle whether it is kept.`,
+    `Point cloud of ${total} points, with ${keptCount} kept in the lower row. Activate a point to toggle it.`,
   // Accessible label for an individual clickable point.
   pointAria: (index: number, isCenter: boolean, kept: boolean) =>
     `${isCenter ? "Center point" : `Point ${index}`}: ${kept ? "kept in lower and upper rows" : "upper row only"}. Activate to toggle.`,
   // Right top panel heading.
   decompTitle: (dim: number) => `Exact decomposition in H${dim} (CL(4))`,
   // Placeholder inside decomposition panel before computation.
-  decompPlaceholder: "The exact CL(4) decomposition appears once computed.",
+  decompPlaceholder: "Exact CL(4) decomposition appears after computation.",
   // Empty decomposition message when homology is zero everywhere.
   decompZero: "Zero module (no non-zero summands).",
   // Tag for a two-row coupled interval summand.
@@ -81,7 +81,7 @@ const STRINGS = {
   // Bottom panel heading.
   ladderTitle: "Ladder filtration CL(4)",
   // Placeholder inside ladder filtration panel before computation.
-  ladderPlaceholder: "The two-row Rips thinning ladder appears once computed.",
+  ladderPlaceholder: "Two-row Rips thinning ladder appears after computation.",
   // Upper row axis label.
   rowUpper: "Row 2",
   // Upper row sub-label.
@@ -94,7 +94,7 @@ const STRINGS = {
   colHeader: (col: number, length: number) => `c${col} · ${length}`,
   // Accessible label for the 2 x 4 ladder filtration SVG.
   ladderAria: (dim: number, keptCount: number, total: number) =>
-    `Two-row commutative ladder filtration CL(4): upper row is the Rips complex of all ${total} points, lower row is the Rips complex of ${keptCount} kept points, annotated with H${dim} dimensions.`,
+    `Two-row commutative ladder filtration CL(4): Rips complexes of all ${total} points in the upper row and ${keptCount} kept points in the lower row, with H${dim} dimensions.`,
   // Summary toggle for the data table.
   tableSummary: "Data table of summands",
   // Caption for the summands table.
@@ -118,15 +118,14 @@ const STRINGS = {
   // Run button label after a run.
   runAgain: "Compute again",
   // Default status message before ladder WASM loads.
-  statusIdle: "Loads @topolab/tda/ladder (about 0.19 MB WebAssembly) on the first run.",
+  statusIdle: "First run loads @topolab/tda/ladder (about 0.19 MB WebAssembly).",
   // Status message after computing.
   statusDone: (ms: number, summandCount: number, simplices: number) =>
-    `Computed in this browser in ${ms.toFixed(1)} ms (@topolab/tda/ladder, ${simplices} simplices, ${summandCount} ${summandCount === 1 ? "summand" : "summands"}).`,
+    `Computed in the browser in ${ms.toFixed(1)} ms (@topolab/tda/ladder, ${simplices} simplices, ${summandCount} ${summandCount === 1 ? "summand" : "summands"}).`,
   // Figure caption explaining the display.
   caption:
-    "Upper row (row 2): Vietoris–Rips complexes of all points at edge lengths ℓ = 0.8, 1.5, 1.9, 2.1. Lower row (row 1): Vietoris–Rips complexes of the kept subset. Vertical arrows are the inclusions from row 1 into row 2. Toggling points or adding a center point recomputes ripsThinningLadder and decomposeCL4 live, showing which two-row coupled or single-row interval summands appear.",
+    "Row 2 (upper) shows the Vietoris–Rips complexes of all points at edge lengths ℓ = 0.8, 1.5, 1.9, 2.1. Row 1 (lower) uses the kept subset. Vertical arrows mark the inclusions from row 1 into row 2. Toggling points or adding a center point recomputes ripsThinningLadder and decomposeCL4.",
 } as const;
-
 const PRESET_LIST: readonly { readonly id: LadderPresetId; readonly label: string }[] = [
   { id: "square", label: STRINGS.presetSquare },
   { id: "triangle", label: STRINGS.presetTriangle },

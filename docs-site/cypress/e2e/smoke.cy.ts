@@ -254,6 +254,17 @@ describe("phones (390 px)", () => {
   });
 });
 
+/** Sets a React-controlled range input as a user would, firing input and change. */
+function setRange(selector: string, value: number | string) {
+  cy.get(selector).then(($el) => {
+    const input = $el[0] as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(input, String(value));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
 describe("Rips complex guide", () => {
   it("computes the Rips complex, barcode, Betti numbers and H1 representative in auto mode", () => {
     visitWith("/guides/rips-complex/", "auto");
@@ -308,15 +319,8 @@ describe("Rips complex guide", () => {
       .click();
     cy.get("[data-testid=rips-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=rips-example-stats]").should("be.visible");
-
-/** Set a React-controlled range input and fire input/change events. */
-const setRange = (selector: string, value: number) =>
-  cy.get(selector).then(($el) => {
-    const input = $el[0] as HTMLInputElement;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(value));
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
   });
+});
 
 describe("Alpha complex guide figure", () => {
   it("computes in auto mode, updates when weight changes, and hides cleanly", () => {
@@ -361,17 +365,8 @@ describe("Čech and witness guide figure", () => {
     cy.get("[data-testid=cech-witness-example] button.tda-cw__toggle").contains("Hide").click();
     cy.get("[data-testid=cech-witness-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=witness-h1-readout]").should("not.exist");
-
-/** Set a React-controlled `<input type="range">` value via the native setter so React sees the change. */
-function setRange(selector: string, value: number) {
-  cy.get(selector).then(($input) => {
-    const el = $input[0] as HTMLInputElement;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    setter.call(el, String(value));
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.dispatchEvent(new Event("change", { bubbles: true }));
   });
-}
+});
 
 describe("cubical complexes and box filtration figures", () => {
   it("computes the cubical diagram in auto mode, switches T to V, paints, and hides", () => {
@@ -423,6 +418,8 @@ describe("cubical complexes and box filtration figures", () => {
     cy.get("[data-testid=box-plane]").should("not.exist");
     cy.get("[data-testid=box-filtration-example]").contains("button", "Show").click();
     cy.get("[data-testid=box-plane]").should("be.visible");
+  });
+});
 
 describe("zigzag persistence figure", () => {
   it("computes the zigzag barcode in auto mode, updates on interaction, and hides", () => {
@@ -488,18 +485,8 @@ describe("commutative ladders figure", () => {
     cy.get("[data-testid=ladder-example]").contains("button", "Show").click();
     cy.get("[data-testid=ladder-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=ladder-summands]").should("be.visible");
-
-/** Set a React-controlled range input to a new value and fire its input/change event. */
-/** Sets a range input as a user would (React listens to input; some figures to change). */
-function setRangeValue(selector: string, value: number | string) {
-  cy.get(selector).then(($el) => {
-    const input = $el[0] as HTMLInputElement;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    setter.call(input, String(value));
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
   });
-}
+});
 
 describe("Diagram distances and Vectorizations figures", () => {
   it("computes bottleneck and Wasserstein distances, switches order, and collapses on Hide", () => {
@@ -513,7 +500,7 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=dd-wasserstein-distance]").should("contain.text", "1.242");
 
     // Moving a point updates the computed bottleneck distance.
-    setRangeValue("[data-testid=diagram-distances-example] input[type=range]:first", "0.2");
+    setRange("[data-testid=diagram-distances-example] input[type=range]:first", "0.2");
     cy.get("[data-testid=dd-bottleneck-distance]").should("not.contain.text", "0.850");
 
     // Hide collapses the figure body; Show restores it.
@@ -532,9 +519,9 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=vz-betti-peak]").should("contain.text", "4");
 
     // Adjusting sigma and resolution recomputes the persistence image.
-    setRangeValue("[data-testid=vz-sigma]", "0.8");
+    setRange("[data-testid=vz-sigma]", "0.8");
     cy.get("[data-testid=vz-image-peak]").should("not.contain.text", "3.317");
-    setRangeValue("[data-testid=vz-resolution]", "10");
+    setRange("[data-testid=vz-resolution]", "10");
     cy.get("[data-testid=vectorizations-example]").should("contain.text", "10×10");
 
     // Hide collapses the figure body; Show restores it.
@@ -543,8 +530,8 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=vz-landscape-peak]").should("not.exist");
     cy.get("[data-testid=vectorizations-example] .tda-vz__toggle").should("contain.text", "Show").click();
     cy.get("[data-testid=vz-landscape-peak]").should("be.visible");
-
-/** Sets a React-controlled `<input type="range">` value and dispatches input/change events. */
+  });
+});
 
 describe("Ellipsoid complexes figure", () => {
   it("computes in auto mode, responds to sliders, and hides on toggle", () => {
@@ -556,10 +543,10 @@ describe("Ellipsoid complexes figure", () => {
     cy.get("[data-testid=ellipsoid-rips-betti]").should("contain.text", "β0 = 1, β1 = 0");
     cy.get("[data-testid=ellipsoid-aniso-betti]").should("contain.text", "β0 = 1, β1 = 1");
 
-    setRangeValue("[data-testid=ellipsoid-axes-slider]", 3);
+    setRange("[data-testid=ellipsoid-axes-slider]", 3);
     cy.get("[data-testid=ellipsoid-aniso-h1]").should("contain.text", "[0.620, 3.947)");
 
-    setRangeValue("[data-testid=ellipsoid-scale-slider]", 1);
+    setRange("[data-testid=ellipsoid-scale-slider]", 1);
     cy.get("[data-testid=ellipsoid-rips-betti]").should("contain.text", "β0 = 1, β1 = 1");
 
     cy.get("[data-testid=ellipsoid-example] .tda-el__toggle").click();
@@ -580,10 +567,10 @@ describe("Wing complex figure", () => {
     cy.get("[data-testid=wing-betti]").should("contain.text", "β0 = 1, β1 = 1");
     cy.get("[data-testid=wing-curvature]").should("contain.text", "24 osculating");
 
-    setRangeValue("[data-testid=wing-theta-slider]", 45);
+    setRange("[data-testid=wing-theta-slider]", 45);
     cy.get("[data-testid=wing-h1]").should("contain.text", "[0.494, 1.267)");
 
-    setRangeValue("[data-testid=wing-eps-slider]", 1.4);
+    setRange("[data-testid=wing-eps-slider]", 1.4);
     cy.get("[data-testid=wing-betti]").should("contain.text", "β0 = 1, β1 = 0");
 
     cy.get("[data-testid=wing-example] .tda-wg__toggle").click();
@@ -592,6 +579,8 @@ describe("Wing complex figure", () => {
     cy.get("[data-testid=wing-example] .tda-wg__toggle").should("contain.text", "Show").click();
     cy.get("[data-testid=wing-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=wing-summary]").should("be.visible");
+  });
+});
 
 describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => {
   it("k-fold cover computes in auto mode, updates when k changes, and hides", () => {

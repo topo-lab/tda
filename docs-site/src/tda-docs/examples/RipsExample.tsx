@@ -52,12 +52,12 @@ const STRINGS = {
     triCount: number,
     repSummary: string,
   ) =>
-    `Vietoris–Rips complex of ${pointCount} points at edge length ${scaleText}, showing ${edgeCount} edges and ${triCount} triangles. ${repSummary}`,
+    `Vietoris–Rips complex on ${pointCount} points at edge length ${scaleText}, with ${edgeCount} edges and ${triCount} triangles. ${repSummary}`,
   /** Accessible fragment describing the highlighted H1 representative. */
   repSummaryActive: (kind: RepKind, edgeCount: number, birth: string, death: string) =>
-    `Highlighting the H1 representative ${kind === "cycles" ? "cycle" : "cocycle"} (${edgeCount} edges) for the bar [${birth}, ${death}).`,
+    `Highlighted H1 representative ${kind === "cycles" ? "cycle" : "cocycle"} (${edgeCount} edges) for bar [${birth}, ${death}).`,
   /** Accessible fragment when no H1 class exists. */
-  repSummaryNone: "No H1 classes in the current point cloud.",
+  repSummaryNone: "No H1 classes in this point cloud.",
   /** Accessible fragment before the first computation. */
   repSummaryIdle: "Not yet computed.",
   /** Accessible name of the barcode SVG. */
@@ -100,29 +100,29 @@ const STRINGS = {
   /** State of the highlighted H1 class when birth <= s < death. */
   h1StateAlive: "present at s",
   /** State of the highlighted H1 class when s >= death. */
-  h1StateAfter: "destroyed at s",
+  h1StateAfter: "destroyed",
   /** Notice in the stats strip when the cloud has no H1 classes. */
-  noH1Stats: "No H1 classes in this cloud",
+  noH1Stats: "No H1 classes in this point cloud",
   /** Summary label for the collapsible data tables. */
   dataTablesSummary: "Data tables (persistence pairs, representative, points)",
   /** Caption of the persistence pairs table. */
   pairsTableCaption: (count: number, scale: string, s: string, b0: number, b1: number) =>
-    `Persistence pairs from ripsPersistence (${count} bars, scale '${scale}', coeff 2; values rounded to four decimal places). At edge length s = ${s}: β₀ = ${b0}, β₁ = ${b1}.`,
+    `Persistence pairs from ripsPersistence (${count} bars, scale '${scale}', coeff 2; rounded to four decimal places). At edge length s = ${s}: β₀ = ${b0}, β₁ = ${b1}.`,
   /** Column headers of the persistence pairs table. */
   pairsCols: { bar: "Bar", dim: "Dimension", birth: "Birth", death: "Death", persistence: "Persistence" },
   /** Caption of the representative simplices table. */
   repTableCaption: (kind: RepKind, pairIndex: number, birth: string, death: string, count: number) =>
-    `Materialized H1 representative ${kind === "cycles" ? "cycle" : "cocycle"} for pair ${pairIndex} ([${birth}, ${death}), values rounded to four decimal places): ${count} edges.`,
+    `Materialized H1 representative ${kind === "cycles" ? "cycle" : "cocycle"} for pair ${pairIndex} ([${birth}, ${death}), rounded to four decimal places): ${count} edges.`,
   /** Column headers of the representative simplices table. */
   repCols: { edge: "Edge", vertices: "Vertices", coeff: "Coeff" },
   /** Caption of the point cloud coordinates table. */
   pointsTableCaption: (count: number) =>
-    `${count} points in the current cloud (exact three-decimal coordinates passed to pointCloud).`,
+    `${count} points in the point cloud (exact three-decimal coordinates passed to pointCloud).`,
   /** Column headers of the point cloud table. */
   pointsCols: { point: "Point", x: "x", y: "y" },
   /** Explanatory figure caption. */
   figcaption:
-    "Twenty points on a noisy circle (drag any point or draw a new sample). At edge length s (twice the ball radius s / 2), ripsComplex adds every edge of length ≤ s and every triangle whose three edges are present. On the right, ripsPersistence draws the H0 and H1 barcode with the current edge length marked; the Betti numbers come from bettiNumbers. The longest H1 bar's representative cycle (loop edges present when the class is created, fading once triangles destroy it) or cocycle (edges cutting the loop across its interval) from materialize(result.representatives) is highlighted in violet. Displayed lengths are rounded to three decimal places (four in the tables).",
+    "Twenty points on a noisy circle. Drag any point or draw a new sample. At edge length s (ball radius s / 2), ripsComplex includes every edge of length ≤ s and every triangle whose three edges are present. The barcode plots H0 and H1 from ripsPersistence at cursor s, with Betti numbers from bettiNumbers. Violet highlights materialize(result.representatives) for the longest H1 bar: a cycle present when the class is created (faded once triangles destroy it) or a cocycle cutting the loop across its interval. Lengths are rounded to three decimal places (four in the tables).",
   /** Footer compute button in idle state. */
   computeIdle: "Compute",
   /** Footer compute button while computing. */
@@ -130,7 +130,7 @@ const STRINGS = {
   /** Footer compute button after a run. */
   computeDone: "Compute again",
   /** Footer status before WebAssembly loads. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
   /** Footer status while computing. */
   statusRunning: "Loading the WebAssembly module and computing…",
   /** Footer status after computing. */
@@ -139,7 +139,6 @@ const STRINGS = {
   /** Footer status when computation fails. */
   statusError: "Computation failed.",
 } as const;
-
 type TdaModule = typeof import("@topolab/tda");
 type RipsDiagram = ReturnType<TdaModule["ripsPersistence"]>;
 

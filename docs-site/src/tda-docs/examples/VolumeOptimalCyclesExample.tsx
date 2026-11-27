@@ -28,12 +28,12 @@ const STRINGS = {
   meshAriaLabel: (selected: CycleItem | null, index: number) =>
     selected
       ? `Planar alpha triangulation of ${VOC_POINTS.length} points showing H1 pair ${index + 1} (${fmt3(selected.birth)}, ${fmt3(selected.death)}): cycle of ${selected.cycleSimplices.length} edges bounding ${selected.volumeSimplices.length} triangles`
-      : `Planar point cloud of ${VOC_POINTS.length} points awaiting volume-optimal cycle computation`,
+      : `Planar point cloud of ${VOC_POINTS.length} points before volume-optimal cycle computation`,
   /** Accessible label for the H1 persistence diagram SVG. */
   diagramAriaLabel: (count: number) =>
-    `H1 persistence diagram showing ${count} finite pairs with persistence above ${MIN_PERSISTENCE}, squared radius axes`,
+    `H1 persistence diagram of ${count} finite pairs with persistence above ${MIN_PERSISTENCE}, on squared-radius axes`,
   /** Placeholder text inside the diagram before computation. */
-  diagramEmpty: "The H1 pairs appear once computed.",
+  diagramEmpty: "H1 pairs appear after computation.",
   /** Horizontal axis label on the persistence diagram. */
   axisBirth: "birth",
   /** Vertical axis label on the persistence diagram. */
@@ -55,7 +55,7 @@ const STRINGS = {
   tableSummary: "Data table of volume-optimal H1 cycles",
   /** Table caption describing the query and rounding. */
   tableCaption: (count: number) =>
-    `${count} finite H1 pairs returned by volumeOptimalCycles(alphaComplex(points), { dim: 1, minPersistence: ${MIN_PERSISTENCE} }); squared radii rounded to three decimals.`,
+    `${count} finite H1 pairs returned by volumeOptimalCycles(alphaComplex(points), { dim: 1, minPersistence: ${MIN_PERSISTENCE} }). Squared radii are rounded to three decimals.`,
   /** Table column headers. */
   colIndex: "Pair",
   colBirth: "Birth",
@@ -63,21 +63,20 @@ const STRINGS = {
   colPersistence: "Death − birth",
   colVolume: "Volume (triangles)",
   colEdges: "Cycle (edges)",
-  colVertices: "Vertex ids",
+  colVertices: "Vertex IDs",
   /** Explanatory figure caption. */
   caption:
-    "Twenty-one planar points (embedded in z = 0) triangulated by alphaComplex and passed to volumeOptimalCycles(complex, { dim: 1, minPersistence: 0.02 }). Select any H1 pair below or on the diagram to fill the triangles of its minimum-size persistent volume and trace its boundary cycle. Squared radii are rounded to three decimals.",
+    "Twenty-one planar points (embedded in z = 0) are triangulated by alphaComplex and passed to volumeOptimalCycles(complex, { dim: 1, minPersistence: 0.02 }). Select an H1 pair below or on the diagram to shade the triangles of its minimum-size persistent volume and trace its boundary cycle. Squared radii are rounded to three decimals.",
   /** Compute button labels by run state. */
   runIdle: "Compute cycles",
   runRunning: "Computing…",
   runDone: "Compute again",
   /** Status message before the first run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser reuses it across pages.",
   /** Status message after a run completes. */
   statusDone: (ms: number, count: number, simplices: number) =>
-    `Computed in this browser in ${ms.toFixed(1)} ms: ${count} H1 cycles from ${simplices} alpha simplices.`,
+    `Computed in the browser: ${ms.toFixed(1)} ms (${count} H1 cycles from ${simplices} alpha simplices).`,
 };
-
 interface VocResult {
   meshEdges: [number, number][];
   cycles: CycleItem[];

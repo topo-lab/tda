@@ -42,17 +42,17 @@ const STRINGS = {
   /** Placeholder shown in distance readouts before the first computation. */
   pendingValue: "—",
   /** Placeholder shown inside an SVG before the first computation. */
-  notComputedYet: "Matchings appear once computed.",
+  notComputedYet: "Matchings appear after computation.",
   /** Horizontal diagram axis label. */
   axisBirth: "birth",
   /** Vertical diagram axis label. */
   axisDeath: "death",
   /** Accessible description of the Bottleneck SVG panel. */
   bottleneckSvgLabel: (distance: string) =>
-    `Persistence diagrams D and E with optimal bottleneck matching segments. Bottleneck distance: ${distance}.`,
+    `Persistence diagrams D and E with optimal bottleneck matching. Bottleneck distance: ${distance}.`,
   /** Accessible description of the Wasserstein SVG panel. */
   wassersteinSvgLabel: (order: number, distance: string) =>
-    `Persistence diagrams D and E with optimal order-${order} Wasserstein matching segments. Distance: ${distance}.`,
+    `Persistence diagrams D and E with optimal order-${order} Wasserstein matching. Distance: ${distance}.`,
   /** Legend label for diagram D points. */
   legendD: "Diagram D (circle)",
   /** Legend label for diagram E points. */
@@ -79,7 +79,7 @@ const STRINGS = {
   tableSummarySr: " of diagram points and optimal matchings",
   /** Table caption describing the points and rounding. */
   tableCaption: (order: number) =>
-    `Coordinates of diagrams D and E and optimal matchings returned by diagramBottleneck and diagramWasserstein (order ${order}, L∞ ground metric). Values shown to 3 decimals.`,
+    `Coordinates of diagrams D and E and optimal matchings returned by diagramBottleneck and diagramWasserstein (order ${order}, L∞ ground metric). Values are rounded to 3 decimals.`,
   /** Table column headers. */
   colMatcher: "Matcher",
   colPair: "Matched pair",
@@ -92,16 +92,15 @@ const STRINGS = {
   computeRunning: "Computing…",
   computeDone: "Compute again",
   /** Status text before the WebAssembly module has loaded. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "First run loads the WebAssembly module (about 0.6 MB gzipped). The browser caches it across pages.",
   /** Status text while computing. */
-  statusRunning: "Loading the module and computing…",
+  statusRunning: "Loading module and computing…",
   /** Status text after computing, with elapsed milliseconds. */
-  statusDone: (ms: number) => `Computed in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms.`,
+  statusDone: (ms: number) => `Computed in the browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms.`,
   /** Caption explaining the figure and interactions. */
   caption:
-    "Drag any point of D (circles) or E (diamonds) in either panel, or pick a point below to move its birth and death. Both panels show the same two diagrams with the optimal matchings returned by diagramBottleneck and diagramWasserstein (L∞ ground metric; distances rounded to 3 decimals). Dashed segments match a point to its nearest projection on the diagonal; the highlighted edge in the left panel attains the bottleneck distance. On the initial diagrams, order q = 1 picks a different matching from bottleneck; raising q to 2 or 4 switches to the bottleneck matching as the Wasserstein distance decreases toward dB.",
+    "Drag points of D (circles) or E (diamonds), or select one below to edit its birth and death. Both panels show the same two diagrams with optimal matchings returned by diagramBottleneck and diagramWasserstein under the L∞ ground metric (distances rounded to 3 decimals). Dashed segments match points to the nearest point on the diagonal. The highlighted edge on the left attains the bottleneck distance. On the initial diagrams, order q = 1 chooses a different matching from bottleneck. Raising q to 2 or 4 switches to the bottleneck matching as the Wasserstein distance decreases toward dB.",
 } as const;
-
 type TdaModule = typeof import("@topolab/tda");
 
 interface DistanceResult {

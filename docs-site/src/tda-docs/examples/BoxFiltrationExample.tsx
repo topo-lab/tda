@@ -43,12 +43,12 @@ const STRINGS = {
   diagramTitle: "Persistence diagram (H0, H1)",
   /** Accessible label for the boxes and nerve SVG. */
   planeAria: (step: number, val: string, edgeCount: number, triCount: number) =>
-    `Planar point cloud with axis-aligned boxes and nerve at step ${step}, scale ${val}: ${edgeCount} edges and ${triCount} triangles. Drag a point or focus and use arrow keys to move the selected point, bracket keys to switch points.`,
+    `Planar point cloud with axis-aligned boxes and nerve at step ${step} (scale ${val}): ${edgeCount} edges and ${triCount} triangles. Drag a point, or use arrow keys to move the selected point and bracket keys to switch points.`,
   /** Accessible label for the persistence diagram SVG. */
   diagramAria: (count: number, stepSize: number) =>
-    `Persistence diagram of the box filtration on multiples of ${stepSize}, with ${count} classes in H0 and H1`,
+    `Persistence diagram of the box filtration on multiples of ${stepSize}, with ${count} H0 and H1 classes.`,
   /** Placeholder text inside the diagram before the first computation in manual mode. */
-  diagramIdle: "Run the example to grow the boxes and nerve.",
+  diagramIdle: "Press Compute filtration to compute the boxes, nerve, and diagram.",
   /** Horizontal axis label of the persistence diagram. */
   axisBirth: "birth (j · stepSize)",
   /** Vertical axis label of the persistence diagram. */
@@ -79,7 +79,7 @@ const STRINGS = {
   tableSummarySr: " of box filtration pairs",
   /** Caption for the persistence pairs table, stating the rounding applied. */
   tableCaption: (count: number, stepSize: number, growth: number, numSteps: number) =>
-    `Persistence pairs (H0, H1) from boxFiltrationPersistence (stepSize = ${stepSize}, growth = ${growth.toFixed(2)}, numSteps = ${numSteps}), ${count} pairs. Values are rounded to three decimal places.`,
+    `Persistence pairs (H0, H1) from boxFiltrationPersistence (stepSize = ${stepSize}, growth = ${growth.toFixed(2)}, numSteps = ${numSteps}; ${count} pairs). Values rounded to three decimal places.`,
   /** Column header for pair index. */
   colIndex: "Pair",
   /** Column header for homology dimension. */
@@ -92,7 +92,7 @@ const STRINGS = {
   colPersistence: "Persistence",
   /** Figure caption explaining asymmetric box growth, the Helly nerve, and discrete steps. */
   caption:
-    "Twelve planar points grown with stepSize = 0.1. Sweep step j to watch each box expand asymmetrically inside its ℓ∞ ball of radius j · stepSize and its nerve's edges and triangles appear; drag any point to reshape the cover, or move growth α from 0 (no growth) through 0.5 (adaptive rectangles) to 1 (ℓ∞ squares). Every birth and death is a multiple of stepSize, and classes are created and destroyed at grid steps.",
+    "Axis-aligned boxes on twelve planar points with stepSize = 0.1. At step j, each box expands asymmetrically inside its ℓ∞ ball of radius j · stepSize, adding edges and triangles to the nerve. Drag any point to reshape the cover, or vary growth α from 0 (no growth) through 0.5 (adaptive rectangles) to 1 (ℓ∞ squares). Classes are created and destroyed at grid steps, so all birth and death values are multiples of stepSize.",
   /** Compute button label before the first computation. */
   runIdle: "Compute filtration",
   /** Compute button label while running. */
@@ -100,14 +100,13 @@ const STRINGS = {
   /** Compute button label after a successful computation. */
   runAgain: "Compute again",
   /** Status message before the first computation. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
   /** Status message after a successful computation. */
   statusDone: (ms: number, numSteps: number, numEdges: number, capHits: number) =>
     `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${numSteps} steps, ${numEdges} edges, ${capHits} cap hits.`,
   /** Status prefix when computation fails. */
   statusError: "Computation failed:",
 } as const;
-
 type TdaModule = typeof import("@topolab/tda");
 
 const noSubscribe = () => () => {};

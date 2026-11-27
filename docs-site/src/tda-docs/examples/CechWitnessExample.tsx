@@ -43,9 +43,9 @@ const STRINGS = {
   cechGeomTitle: "Delaunay–Čech complex",
   /** Sub-readout above the Delaunay–Čech geometry panel once computed. */
   cechGeomSub: (simplices: number) =>
-    `${CW_POINTS.length} points, ${simplices} simplices (r ≤ ${fmt(CECH_PREVIEW_RADIUS, 2)})`,
+    `${CW_POINTS.length} points, ${simplices} simplices (r ≤ ${fmt(CECH_PREVIEW_RADIUS, 2)} solid)`,
   /** Sub-readout above the Delaunay–Čech geometry panel before computation. */
-  cechGeomPending: `${CW_POINTS.length} points (two loops)`,
+  cechGeomPending: `${CW_POINTS.length} points (two rings)`,
   /** Title above the witness geometry panel. */
   witnessGeomTitle: "Witness complex on landmarks",
   /** Sub-readout above the witness geometry panel once computed. */
@@ -58,7 +58,7 @@ const STRINGS = {
   /** Title above the witness persistence diagram. */
   witnessDiagTitle: "Witness diagram (squared relaxation)",
   /** Placeholder inside a diagram before computation runs. */
-  diagramPending: "Diagrams appear once computed.",
+  diagramPending: "Press Compute both complexes to draw the diagrams.",
   /** Horizontal axis label for the Delaunay–Čech diagram. */
   cechAxisBirth: "birth (radius)",
   /** Vertical axis label for the Delaunay–Čech diagram. */
@@ -100,8 +100,8 @@ const STRINGS = {
   /** Accessible label for the Delaunay–Čech geometry SVG. */
   cechGeomAria: (simplices: number | null) =>
     simplices === null
-      ? `Planar point cloud of ${CW_POINTS.length} points arranged in two loops.`
-      : `Delaunay–Čech complex of ${CW_POINTS.length} points (${simplices} simplices total), highlighting simplices with enclosing-ball radius at most ${fmt(CECH_PREVIEW_RADIUS, 2)}.`,
+      ? `Planar point cloud of ${CW_POINTS.length} points on two rings.`
+      : `Delaunay–Čech complex on ${CW_POINTS.length} points (${simplices} simplices total), highlighting simplices with enclosing-ball radius at most ${fmt(CECH_PREVIEW_RADIUS, 2)}.`,
   /** Accessible label for the witness geometry SVG. */
   witnessGeomAria: (landmarks: number, a: number, simplices: number | null) =>
     simplices === null
@@ -112,15 +112,15 @@ const STRINGS = {
     `Delaunay–Čech persistence diagram on the radius scale with ${h0} H0 classes and ${h1} H1 classes.`,
   /** Accessible label for the witness persistence diagram SVG. */
   witnessDiagAria: (h0: number, h1: number, a: number) =>
-    `Witness complex persistence diagram on the squaredRelaxation scale with ${h0} H0 classes and ${h1} H1 classes up to relaxation ${fmt(a, 2)}.`,
+    `Witness complex persistence diagram on the squaredRelaxation scale with ${h0} H0 classes and ${h1} H1 classes up to squared relaxation ${fmt(a, 2)}.`,
   /** Summary label for the collapsible data tables. */
   tableSummary: "Data tables of persistence pairs",
   /** Caption for the Delaunay–Čech pairs table. */
   cechTableCaption: (shown: number, total: number) =>
-    `Delaunay–Čech pairs (scale: radius; showing all H1 and longest H0, ${shown} of ${total}). Values rounded to 4 decimals.`,
+    `Delaunay–Čech pairs (scale: radius; all H1 and longest H0, ${shown} of ${total}). Values rounded to 4 decimal places.`,
   /** Caption for the witness pairs table. */
   witnessTableCaption: (count: number, landmarks: number, a: number) =>
-    `Witness complex pairs (${landmarks} landmarks, a = ${fmt(a, 2)}, scale: squaredRelaxation; ${count} pairs). Values rounded to 4 decimals.`,
+    `Witness complex pairs (${landmarks} landmarks, a = ${fmt(a, 2)}, scale: squaredRelaxation; ${count} pairs). Values rounded to 4 decimal places.`,
   /** Table column header: dimension. */
   colDim: "Dim",
   /** Table column header: birth value. */
@@ -129,7 +129,7 @@ const STRINGS = {
   colDeath: "Death",
   /** Figure caption explaining the side-by-side comparison. */
   caption:
-    "Forty planar points on two rings of different radii. Left: the Delaunay–Čech complex (full triangulation dashed, simplices with radius ≤ 0.30 solid) and its diagram on the radius scale, which detects both loops. Right: the relaxed weak witness complex on landmarks chosen by farthest-point sampling (highlighted dots) and its diagram on the squaredRelaxation scale. Too few landmarks miss the smaller loop; raising max squared relaxation a fills first the smaller loop and then the larger one, moving classes down from ∞.",
+    "Forty planar points on two rings of different radii. Left: Delaunay–Čech complex (full triangulation dashed, simplices with radius ≤ 0.30 solid) and its diagram on the radius scale, where both loops appear. Right: relaxed weak witness complex on farthest-point landmarks (highlighted) and its diagram on the squaredRelaxation scale. With too few landmarks, the smaller loop is not created. Raising max squared relaxation a fills first the smaller loop and then the larger one, destroying each class at a finite value instead of ∞.",
   /** Run button label before the first computation. */
   runIdle: "Compute both complexes",
   /** Run button label while computing. */
@@ -137,12 +137,11 @@ const STRINGS = {
   /** Run button label after a successful computation. */
   runAgain: "Compute again",
   /** Status line before any computation has run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
   /** Status line after computation completes. */
   statusDone: (ms: number, dcSimplices: number, wSimplices: number) =>
-    `Computed in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: Delaunay–Čech ${dcSimplices} simplices, witness ${wSimplices} simplices.`,
+    `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: Delaunay–Čech ${dcSimplices} simplices, witness ${wSimplices} simplices.`,
 };
-
 const GW = 340;
 const GH = 220;
 const DW = 340;

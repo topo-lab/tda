@@ -45,9 +45,9 @@ const STRINGS = {
     `16 by 16 greyscale image with ${construction}-construction sublevel set at threshold ${t}. Use arrow keys to move the cursor and Space or Enter to paint.`,
   /** Accessible label for the persistence diagram SVG. */
   diagramAria: (construction: Construction, count: number) =>
-    `Persistence diagram for ${construction}-construction with ${count} classes across H0 and H1`,
+    `Persistence diagram for ${construction}-construction with ${count} H0 and H1 classes.`,
   /** Placeholder text inside the diagram before the first run in manual mode. */
-  diagramIdle: "Run the example to compute H0 and H1.",
+  diagramIdle: "Press Compute diagram to compute H0 and H1.",
   /** Horizontal axis label of the persistence diagram. */
   axisBirth: "birth",
   /** Vertical axis label of the persistence diagram. */
@@ -77,14 +77,14 @@ const STRINGS = {
   /** Legend item label for H1 classes. */
   legendH1: "H1 (loops)",
   /** Legend hint for highlighted classes at threshold t. */
-  legendActive: (t: number) => `Active at t = ${t}: birth ≤ ${t} < death`,
+  legendActive: (t: number) => `Present at t = ${t}: birth ≤ ${t} < death`,
   /** Summary label for the collapsible persistence pairs data table. */
   tableSummary: "Data table",
   /** Screen-reader suffix for the data table summary. */
   tableSummarySr: " of persistence pairs",
   /** Caption for the persistence pairs data table. */
   tableCaption: (construction: Construction, count: number) =>
-    `Exact persistence pairs returned by cubicalPersistence (construction '${construction}'), ${count} pairs.`,
+    `Exact persistence pairs from cubicalPersistence (construction '${construction}', ${count} pairs).`,
   /** Column header for pair index. */
   colIndex: "Pair",
   /** Column header for homology dimension. */
@@ -97,7 +97,7 @@ const STRINGS = {
   colPersistence: "Persistence",
   /** Figure caption describing the image, T vs V, and painting interaction. */
   caption:
-    "Drag or click across the 16×16 grid (values 0–9) to lower or raise pixel values; the diagram recomputes live. The left ring is edge-connected and creates an H1 loop [1, 9) in both constructions. The right diamond meets only at pixel corners: in T-construction those corners share a vertex, creating one component and a second H1 loop [2, 8); in V-construction diagonal vertices have no edge, leaving separate H0 components until value 8 fills the interior.",
+    "Click or drag on the 16×16 grid (values 0–9) to lower or raise pixel values; the diagram updates live. The edge-connected left ring creates an H1 class [1, 9) in both constructions. Pixels on the right diamond touch only at corners. In T-construction, those corners share a vertex, forming one component and creating a second H1 class [2, 8). In V-construction, diagonal vertices have no edge, leaving separate H0 components until value 8 fills the interior.",
   /** Compute button label before the first computation. */
   runIdle: "Compute diagram",
   /** Compute button label while WebAssembly is loading or running. */
@@ -105,14 +105,13 @@ const STRINGS = {
   /** Compute button label after a successful computation. */
   runAgain: "Compute again",
   /** Status message before the first computation. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
   /** Status message after a successful computation. */
   statusDone: (ms: number, construction: Construction, h0Count: number, h1Count: number) =>
     `Computed (${construction}) in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${h0Count} H0, ${h1Count} H1.`,
   /** Status prefix when computation fails. */
   statusError: "Computation failed:",
 } as const;
-
 type TdaModule = typeof import("@topolab/tda");
 
 const noSubscribe = () => () => {};

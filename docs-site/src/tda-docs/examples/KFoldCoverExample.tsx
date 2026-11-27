@@ -33,11 +33,11 @@ const STRINGS = {
   diagramTitle: "Persistence diagram (H0, H1)",
   /** Accessible label for the k-fold cover slice SVG. */
   coverAriaLabel: (k: number, t: number, r: number) =>
-    `Planar z = 0 cross-section of the ${k}-fold cover at squared radius ${fmt3(t)} (ball radius ${fmt3(r)}) for ${KFOLD_POINTS.length} points`,
+    `z = 0 cross-section of the ${k}-fold cover at squared radius ${fmt3(t)} (ball radius ${fmt3(r)}) for ${KFOLD_POINTS.length} points`,
   /** Accessible label for the persistence diagram SVG. */
-  diagramAriaLabel: (k: number) => `Persistence diagram of the ${k}-fold cover in H0 and H1, squared radius axes`,
+  diagramAriaLabel: (k: number) => `Persistence diagram of the ${k}-fold cover in H0 and H1, with squared-radius axes`,
   /** Placeholder text inside the diagram before computation. */
-  diagramEmpty: "The diagram appears once computed.",
+  diagramEmpty: "Diagram appears after computation.",
   /** Horizontal axis label on the persistence diagram. */
   axisBirth: "birth",
   /** Vertical axis label on the persistence diagram. */
@@ -47,7 +47,7 @@ const STRINGS = {
   /** Visible prefix next to the k selector buttons. */
   kPrefix: "k =",
   /** Visible label for the squared-radius slider. */
-  sliderLabel: (t: number, r: number) => `squared radius t = ${fmt3(t)} (ball radius √t = ${fmt3(r)})`,
+  sliderLabel: (t: number, r: number) => `Squared radius t = ${fmt3(t)} (ball radius √t = ${fmt3(r)})`,
   /** Readout label for Betti numbers at t. */
   bettiLabel: (t: number) => `bettiNumbers(diagram, ${fmt3(t)}) =`,
   /** Readout label for the longest H1 class. */
@@ -62,7 +62,7 @@ const STRINGS = {
   tableSummary: "Data table of persistence pairs",
   /** Table caption describing the current k and rounding. */
   tableCaption: (k: number, count: number) =>
-    `Persistence pairs returned by kFoldCoverPersistence for k = ${k} (${count} pairs; values rounded to three decimals).`,
+    `Persistence pairs returned by kFoldCoverPersistence for k = ${k} (${count} pairs). Values are rounded to three decimals.`,
   /** Table column headers. */
   colIndex: "Pair",
   colDim: "Dim",
@@ -71,18 +71,17 @@ const STRINGS = {
   colPersistence: "Death − birth",
   /** Explanatory figure caption. */
   caption:
-    "Nineteen points in R³ lie near the plane z = 0 (|z| ≤ 0.006 for full 3D affine rank): eighteen on a ring and one outlier near its centre. On the left, the shaded region is the z = 0 slice covered by at least k balls of radius √t. On the right, the exact diagram of kFoldCoverPersistence(points, { k }) on squared radii (values rounded to three decimals): at k = 1 the single outlier destroys the ring's H1 class at 0.319; from k = 2 on, a lone point cannot be covered k times, so the ring class persists past 0.92.",
+    "Nineteen points in R³ lie near the plane z = 0 (|z| ≤ 0.006 for full 3D affine rank): eighteen on a ring and one outlier near its centre. On the left, the shaded region is the z = 0 slice covered by at least k balls of radius √t. On the right, kFoldCoverPersistence(points, { k }) gives the exact diagram in squared radius. At k = 1, the outlier destroys the ring's H1 class at 0.319. From k = 2 on, a lone point cannot be covered k times, so the ring class persists past 0.92. Values are rounded to three decimals.",
   /** Compute button labels by run state. */
   runIdle: "Compute diagram",
   runRunning: "Computing…",
   runDone: "Compute again",
   /** Status message before the first run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser reuses it across pages.",
   /** Status message after a run completes. */
   statusDone: (k: number, ms: number, vertices: number, anomalies: number) =>
-    `Computed k = ${k} in this browser in ${ms.toFixed(1)} ms: ${vertices} mosaic vertices, ${anomalies} interval anomalies.`,
+    `Computed k = ${k} in the browser: ${ms.toFixed(1)} ms, ${vertices} mosaic vertices, ${anomalies} interval anomalies.`,
 };
-
 const W = 320;
 const H = 260;
 const PAD = { l: 38, r: 14, t: 22, b: 32 };

@@ -41,7 +41,7 @@ const STRINGS = {
   /** Title above the right persistence diagram panel. */
   diagramPanelTitle: "Persistence diagram (squared radius)",
   /** Placeholder inside the diagram before computation runs. */
-  diagramPending: "The complex and diagram appear once computed.",
+  diagramPending: "Press Compute complex to draw the complex and diagram.",
   /** Horizontal axis label on the persistence diagram. */
   axisBirth: "birth",
   /** Vertical axis label on the persistence diagram. */
@@ -67,7 +67,7 @@ const STRINGS = {
   /** Stat label for Betti numbers at t. */
   bettiAtT: (b0: number, b1: number) => `β(t) = [${b0}, ${b1}]`,
   /** Stat label for the longest H1 pair. */
-  mainH1: (b: number, d: number) => `Main H1: (${fmt(b, 4)}, ${fmt(d, 4)})`,
+  mainH1: (b: number, d: number) => `Longest H1: (${fmt(b, 4)}, ${fmt(d, 4)})`,
   /** Stat label when no H1 pair exists. */
   noH1: "H1: none",
   /** Accessible label for the geometry SVG. */
@@ -80,7 +80,7 @@ const STRINGS = {
   tableSummary: "Data table of persistence pairs",
   /** Caption inside the persistence data table (states rounding). */
   tableCaption: (count: number, w: number, t: number) =>
-    `${count} persistence pairs computed by alphaComplex and persistence (point ${WEIGHTED_INDEX + 1} weight w = ${fmt(w, 2)}, crosshair at t = ${fmt(t, 3)}). Values rounded to 4 decimals.`,
+    `${count} persistence pairs from alphaComplex and persistence (point ${WEIGHTED_INDEX + 1} weight w = ${fmt(w, 2)}, crosshair at t = ${fmt(t, 3)}). Values rounded to 4 decimal places.`,
   /** Table column header: homology dimension. */
   colDim: "Dim",
   /** Table column header: birth filtration value. */
@@ -92,14 +92,14 @@ const STRINGS = {
   /** Table column header: status at current t. */
   colStatus: "At t",
   /** Status text for a class alive at t (birth <= t < death). */
-  statusActive: "active",
+  statusActive: "present",
   /** Status text for a class not yet created at t (t < birth). */
   statusPending: "not yet created",
   /** Status text for a class already destroyed at t (death <= t). */
   statusDestroyed: "destroyed",
   /** Figure caption explaining the geometry, weights, and diagram. */
   caption:
-    "Fourteen planar points (x, y, 0) in general position. Dashed lines show the full regular triangulation (Delaunay when w = 0); solid edges and shaded triangles are the alpha complex simplices present at squared radius t, drawn over balls of radius √(t + w). Raising weight w on the ringed point (point 12) shifts its creation to −w (negative values), shrinks the loop's death, and empties nearby power cells so those points become hidden (dashed hollow circles).",
+    "Fourteen planar points (x, y, 0) in general position. Dashed lines show the regular triangulation (Delaunay when w = 0). Solid edges and shaded triangles show the alpha complex simplices present at squared radius t, over balls of radius √(t + w). Raising weight w on the ringed point (point 12) shifts its creation to −w, destroys the loop at a lower t, and empties nearby power cells so those points become hidden (dashed hollow circles).",
   /** Run button label before the first computation. */
   runIdle: "Compute complex",
   /** Run button label while computing. */
@@ -107,12 +107,11 @@ const STRINGS = {
   /** Run button label after a successful computation. */
   runAgain: "Compute again",
   /** Status line before any computation has run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
   /** Status line after computation completes. */
   statusDone: (ms: number, total: number, hidden: number, scale: string) =>
-    `Computed in this browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${total} simplices${hidden > 0 ? `, ${hidden} hidden` : ""}. Scale: ${scale}.`,
+    `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${total} simplices${hidden > 0 ? `, ${hidden} hidden` : ""}. Scale: ${scale}.`,
 };
-
 const W = 320;
 const H = 260;
 const PAD_C = 14;

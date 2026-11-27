@@ -56,15 +56,15 @@ const STRINGS = {
     `Twenty points on an ellipse with isotropic balls and Rips complex at edge-length scale ${fmt(f, 2)}`,
   /** Accessible label for the ellipsoid geometry SVG. */
   ellipsoidGeomAria: (f: number, q: number) =>
-    `Twenty points on an ellipse with PCA-oriented ellipsoids (axes ratio ${fmt(q, 2)}) and ellipsoid complex at edge-length scale ${fmt(f, 2)}`,
+    `Twenty points on an ellipse with PCA-oriented ellipsoids (axes = ${fmt(q, 2)}) and ellipsoid complex at edge-length scale ${fmt(f, 2)}`,
   /** Accessible label for the Rips persistence diagram SVG. */
   ripsDiagAria: (f: number) =>
     `Rips persistence diagram in H0 and H1 with scale cursor at ${fmt(f, 2)}`,
   /** Accessible label for the ellipsoid persistence diagram SVG. */
   ellipsoidDiagAria: (f: number, q: number) =>
-    `Ellipsoid persistence diagram in H0 and H1 for axes ratio ${fmt(q, 2)} with scale cursor at ${fmt(f, 2)}`,
+    `Ellipsoid persistence diagram in H0 and H1 (axes = ${fmt(q, 2)}) with scale cursor at ${fmt(f, 2)}`,
   /** Placeholder inside diagrams before computation runs in manual mode. */
-  pendingDiagram: "Diagrams appear once computed.",
+  pendingDiagram: "Diagrams appear after computation.",
   /** Horizontal axis label on persistence diagrams. */
   axisBirth: "birth",
   /** Vertical axis label on persistence diagrams. */
@@ -86,7 +86,7 @@ const STRINGS = {
   /** Legend item for H1 classes. */
   legendH1: "H1 (loops)",
   /** Legend item explaining the shaded active region on diagrams. */
-  legendAlive: "shaded: classes alive at scale f (birth ≤ f < death)",
+  legendAlive: "shaded: classes present at scale f (birth ≤ f < death)",
   /** Heading for the Rips main H1 summary block. */
   summaryRipsLabel: "Rips main H1",
   /** Heading for the ellipsoid main H1 summary block. */
@@ -98,7 +98,7 @@ const STRINGS = {
   tableSummary: "Data table: persistence pairs (Rips vs ellipsoid)",
   /** Caption for the persistence pairs data table, stating rounding. */
   tableCaption: (q: number, f: number) =>
-    `H0 and H1 persistence pairs on the ${POINTS_COUNT}-point ellipse (neighbors = ${NEIGHBORS}, axes = ${fmt(q, 2)}). Scale cursor at f = ${fmt(f, 2)}. Values rounded to three decimals.`,
+    `H0 and H1 persistence pairs for the ${POINTS_COUNT}-point ellipse (neighbors = ${NEIGHBORS}, axes = ${fmt(q, 2)}). Scale cursor: f = ${fmt(f, 2)}. Values are rounded to three decimals.`,
   /** Table column header: complex name. */
   colComplex: "Complex",
   /** Table column header: homology dimension. */
@@ -115,7 +115,7 @@ const STRINGS = {
   rowEllipsoid: (q: number) => `Ellipsoid (q = ${fmt(q, 2)})`,
   /** Explanatory figure caption. */
   caption:
-    "Twenty points sampled around an ellipse with semi-axes 2.0 and 0.7 (neighbors = 5). On the left, isotropic balls cross the narrow axis early and destroy the H1 loop. On the right, ellipsoids oriented by the package's local PCA frames (from ellipsoids()) stretch along the tangent and stay narrow across the normal, keeping the loop open to larger scales. Setting axes to 1 reproduces the Rips diagram. Computed values are shown rounded to three decimals.",
+    "Twenty points are sampled around an ellipse with semi-axes 2.0 and 0.7 (neighbors = 5). On the left, isotropic balls cross the narrow axis early and destroy the H1 loop. On the right, ellipsoids oriented by local PCA frames from ellipsoids() stretch along the tangent and stay narrow across the normal, so the loop persists to larger scales. Setting axes to 1 reproduces the Rips diagram. Values are rounded to three decimals.",
   /** Run button label before first run. */
   btnCompute: "Compute complexes",
   /** Run button label while computing. */
@@ -124,12 +124,11 @@ const STRINGS = {
   btnAgain: "Compute again",
   /** Initial status message before WASM loads. */
   statusIdle:
-    "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+    "First run loads the WebAssembly module (about 0.6 MB gzipped). The browser caches it across pages.",
   /** Status message after computing in the browser. */
   statusDone: (ms: number, q: number, simplices: number) =>
-    `Computed in this browser in ${ms.toFixed(1)} ms (axes = ${fmt(q, 2)}, ${simplices} simplices).`,
+    `Computed in the browser in ${ms.toFixed(1)} ms (axes = ${fmt(q, 2)}, ${simplices} simplices).`,
 };
-
 const POINTS = sampleEllipse();
 
 const GW = 360;

@@ -33,15 +33,15 @@ const STRINGS = {
     `Coupled alpha complex at squared radius ${fmt3(t)} with ${survivors} survivor points (colour 0) and ${deleted} deleted points (colour 1)`,
   /** Accessible label for the stacked barcodes SVG. */
   barcodeAriaLabel: (t: number) =>
-    `Persistence barcodes of the colour-0 subcomplex and the whole coupled complex in H0 and H1, with sweep line at squared radius ${fmt3(t)}`,
+    `Persistence barcodes of the colour-0 subcomplex and whole coupled complex in H0 and H1, with sweep line at squared radius ${fmt3(t)}`,
   /** Section heading inside the barcode SVG for the colour-0 subcomplex. */
   lowerBarcodeLabel: "Colour-0 subcomplex (survivors)",
   /** Section heading inside the barcode SVG for the whole coupled complex. */
   upperBarcodeLabel: "Whole coupled complex (all points)",
   /** Placeholder inside the barcode panel before computation. */
-  barcodeEmpty: "The barcodes appear once computed.",
+  barcodeEmpty: "Barcodes appear after computation.",
   /** Visible label for the squared-radius slider. */
-  sliderLabel: (t: number, r: number) => `squared radius t = ${fmt3(t)} (ball radius √t = ${fmt3(r)})`,
+  sliderLabel: (t: number, r: number) => `Squared radius t = ${fmt3(t)} (ball radius √t = ${fmt3(r)})`,
   /** Prefix next to the point-colour toggle buttons. */
   pointsPrefix: "Toggle colour (0 survivor / 1 deleted):",
   /** Reset button label. */
@@ -59,7 +59,7 @@ const STRINGS = {
   tableSummary: "Data table of H1 pairs and point colours",
   /** Table caption describing both complexes and rounding. */
   tableCaption: (lowerCount: number, upperCount: number) =>
-    `H1 persistence pairs of the colour-0 subcomplex (${lowerCount}) and the whole coupled complex (${upperCount}); squared radii rounded to three decimals.`,
+    `H1 persistence pairs of the colour-0 subcomplex (${lowerCount}) and whole coupled complex (${upperCount}). Squared radii are rounded to three decimals.`,
   /** Table column headers. */
   colComplex: "Complex",
   colBirth: "Birth",
@@ -72,18 +72,17 @@ const STRINGS = {
   noH1Row: "No H1 pairs",
   /** Explanatory figure caption. */
   caption:
-    "Nine planar points: solid circles are colour 0 (survivors) and open diamonds are colour 1 (deleted). Click any point or its button below to flip its colour. On the left, solid edges and filled triangles belong to the colour-0 subcomplex (the survivors' exact alpha complex); dashed edges and tinted triangles involve at least one deleted point. On the right, flipping a point changes the survivors' barcode while the whole complex's barcode stays fixed (values rounded to three decimals).",
+    "Nine planar points are coloured 0 (survivors, solid circles) or 1 (deleted, open diamonds). Select any point or its button below to toggle its colour. On the left, solid edges and filled triangles form the colour-0 subcomplex (the survivors' exact alpha complex). Dashed edges and tinted triangles include at least one deleted point. On the right, toggling a point updates the survivors' barcode while the whole complex's barcode stays fixed. Values are rounded to three decimals.",
   /** Compute button labels by run state. */
   runIdle: "Compute complex",
   runRunning: "Computing…",
   runDone: "Compute again",
   /** Status message before the first run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped); the browser keeps it for every page.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser reuses it across pages.",
   /** Status message after a run completes. */
   statusDone: (ms: number, lowerTotal: number, upperTotal: number) =>
-    `Computed in this browser in ${ms.toFixed(1)} ms: ${lowerTotal} colour-0 simplices inside ${upperTotal} total simplices.`,
+    `Computed in the browser: ${ms.toFixed(1)} ms (${lowerTotal} colour-0 simplices of ${upperTotal} total).`,
 };
-
 interface CoupledResult {
   simplices: SimplexEntry[];
   lowerBars: Bar[];
