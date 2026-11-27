@@ -282,3 +282,29 @@ describe("Alpha complex guide figure", () => {
     cy.get("[data-testid=alpha-complex-stats]").should("not.exist");
   });
 });
+
+describe("Čech and witness guide figure", () => {
+  it("computes in auto mode, updates on relaxation and landmark changes, and hides cleanly", () => {
+    visitWith("/guides/cech-and-witness/", "auto");
+    cy.get("[data-testid=cech-witness-example]").scrollIntoView();
+    cy.get("[data-testid=cech-h1-readout]", { timeout: 30000 })
+      .should("contain.text", "(0.128, 0.901)")
+      .and("contain.text", "(0.106, 0.495)");
+    cy.get("[data-testid=witness-h1-readout]")
+      .should("contain.text", "Witness H1 (2)")
+      .and("contain.text", "(0.000, ∞)")
+      .and("contain.text", "(0.000, 0.439)");
+
+    setRange("[data-testid=witness-relaxation]", 2.0);
+    cy.get("[data-testid=witness-h1-readout]")
+      .should("contain.text", "(0.000, 1.732)")
+      .and("not.contain.text", "∞");
+
+    setRange("[data-testid=witness-landmarks]", 6);
+    cy.get("[data-testid=witness-h1-readout]").should("contain.text", "Witness H1 (1)");
+
+    cy.get("[data-testid=cech-witness-example] button.tda-cw__toggle").contains("Hide").click();
+    cy.get("[data-testid=cech-witness-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=witness-h1-readout]").should("not.exist");
+  });
+});
