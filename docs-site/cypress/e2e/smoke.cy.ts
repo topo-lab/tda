@@ -253,3 +253,60 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+describe("Rips complex guide", () => {
+  it("computes the Rips complex, barcode, Betti numbers and H1 representative in auto mode", () => {
+    visitWith("/guides/rips-complex/", "auto");
+    cy.get("[data-testid=rips-example]").scrollIntoView();
+    cy.get("[data-testid=rips-example-stats]", { timeout: 30000 })
+      .should("contain.text", "β₀ = 1")
+      .and("contain.text", "β₁ = 1")
+      .and("contain.text", "37 edges · 17 triangles");
+    cy.get("[data-testid=rips-example-h1]")
+      .should("contain.text", "H1 [0.576, 1.609)")
+      .and("contain.text", "cycle: 20 edges");
+    cy.get("[data-testid=rips-example]").should("contain.text", "1350 simplices");
+  });
+
+  it("updates Betti numbers, simplex counts, representative kind and samples interactively", () => {
+    visitWith("/guides/rips-complex/", "auto");
+    cy.get("[data-testid=rips-example]").scrollIntoView();
+    cy.get("[data-testid=rips-example-stats]", { timeout: 30000 }).should("contain.text", "β₁ = 1");
+
+    // Moving the edge-length slider below H1 birth drops β₁ to 0 and increases β₀.
+    cy.get("[data-testid=rips-example] input[type=range]").then(($input) => {
+      const el = $input[0] as HTMLInputElement;
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
+      setter.call(el, "0.35");
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    cy.get("[data-testid=rips-example-stats]")
+      .should("contain.text", "β₀ = 12")
+      .and("contain.text", "β₁ = 0")
+      .and("contain.text", "8 edges · 0 triangles");
+
+    // Switching to cocycles recomputes representatives with kind: 'cocycles'.
+    cy.get("[data-testid=rips-example]").contains("button", "Cocycle").click();
+    cy.get("[data-testid=rips-example-h1]").should("contain.text", "cocycle: 12 edges");
+
+    // Drawing a new sample changes the H1 pair, and Reset restores the initial cloud.
+    cy.get("[data-testid=rips-example]").contains("button", "New sample").click();
+    cy.get("[data-testid=rips-example-h1]").should("not.contain.text", "H1 [0.576, 1.609)");
+    cy.get("[data-testid=rips-example]").contains("button", "Reset").click();
+    cy.get("[data-testid=rips-example-h1]").should("contain.text", "H1 [0.576, 1.609)");
+  });
+
+  it("hides and restores the figure cleanly", () => {
+    visitWith("/guides/rips-complex/", "auto");
+    cy.get("[data-testid=rips-example]").scrollIntoView();
+    cy.get("[data-testid=rips-example-stats]", { timeout: 30000 }).should("be.visible");
+    cy.get("[data-testid=rips-example] .tda-rp__toggle").should("have.attr", "aria-expanded", "true").click();
+    cy.get("[data-testid=rips-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=rips-example-stats]").should("not.exist");
+    cy.get("[data-testid=rips-example] .tda-rp__toggle")
+      .should("have.attr", "aria-expanded", "false")
+      .click();
+    cy.get("[data-testid=rips-example]").should("have.attr", "data-collapsed", "false");
+    cy.get("[data-testid=rips-example-stats]").should("be.visible");
+  });
+});
