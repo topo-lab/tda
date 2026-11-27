@@ -103,6 +103,36 @@ export function plainFiltration(f: {
   };
 }
 
+/** Converts `decomposeCL4`'s summands into plain objects annotated with interval kind. */
+export function plainSummands(
+  summands: ReadonlyArray<{
+    readonly name: string;
+    readonly cl4Name: string;
+    readonly multiplicity: number;
+    readonly interval: {
+      readonly upper: readonly [number, number] | null;
+      readonly lower: readonly [number, number] | null;
+    } | null;
+    readonly dimensionVector: ArrayLike<number>;
+  }>,
+): PlainSummand[] {
+  return summands.map((s) => {
+    const upper = s.interval?.upper ?? null;
+    const lower = s.interval?.lower ?? null;
+    const kind: PlainSummand["kind"] =
+      s.interval === null ? "non-interval" : upper && lower ? "coupled" : upper ? "upper" : "lower";
+    return {
+      name: s.name,
+      cl4Name: s.cl4Name,
+      multiplicity: s.multiplicity,
+      upper,
+      lower,
+      dimensionVector: Array.from(s.dimensionVector),
+      kind,
+    };
+  });
+}
+
 /** Extracts the simplicial complex at vertex `(col, row)` of CL(n), `row` 1 = lower, `row` 2 = upper. */
 export function complexAtVertex(f: PlainLadderFiltration, col: number, row: 1 | 2): LadderComplexAtVertex {
   const cols = row === 1 ? f.lower : f.upper;
