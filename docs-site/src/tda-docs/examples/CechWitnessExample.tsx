@@ -5,6 +5,8 @@ import {
   CW_POINTS,
   DEFAULT_LANDMARKS,
   DEFAULT_RELAXATION,
+  GEOM_H,
+  GEOM_W,
   LANDMARKS_MAX,
   LANDMARKS_MIN,
   RELAXATION_MAX,
@@ -17,6 +19,10 @@ import {
   farthestPointLandmarks,
   fmt,
   fmtTick,
+  groupOverlapping,
+  projectPoint,
+  scale,
+  selectRowsForTable,
   type ComplexSummary,
   type Pair,
 } from "./cech-witness-example";
@@ -143,28 +149,11 @@ const STRINGS = {
   statusDone: (ms: number, dcSimplices: number, wSimplices: number) =>
     `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: Delaunay–Čech ${dcSimplices} simplices, witness ${wSimplices} simplices.`,
 };
-const GW = 340;
-const GH = 220;
+const GW = GEOM_W;
+const GH = GEOM_H;
 const DW = 340;
 const DH = 230;
 const PAD_D = { l: 38, r: 16, t: 22, b: 34 };
-
-function scale(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
-
-/** Shared coordinate projection for the two-loop cloud (x in [-1.7, 1.5], y in [-1.05, 1.0]). */
-function projectPoint(p: readonly [number, number]): [number, number] {
-  const pad = 16;
-  const xMin = -1.72;
-  const xMax = 1.52;
-  const yMin = -1.06;
-  const yMax = 1.02;
-  const s = Math.min((GW - 2 * pad) / (xMax - xMin), (GH - 2 * pad) / (yMax - yMin));
-  const cx = (xMin + xMax) / 2;
-  const cy = (yMin + yMax) / 2;
-  return [GW / 2 + (p[0] - cx) * s, GH / 2 - (p[1] - cy) * s];
-}
 
 function CechGeomPanel({ cech }: { cech: ComplexSummary | null }) {
   return (
@@ -275,27 +264,6 @@ function WitnessGeomPanel({
   );
 }
 
-interface GroupedPoint {
-  dim: number;
-  birth: number;
-  death: number;
-  count: number;
-}
-
-/** Group points that fall on the exact same pixel bucket so stacked classes (such as two (0, ∞) loops) show ×n. */
-function groupOverlapping(pairs: Pair[]): GroupedPoint[] {
-  const map = new Map<string, GroupedPoint>();
-  for (const p of pairs) {
-    const bk = p.birth.toFixed(3);
-    const dk = p.death === Infinity ? "inf" : p.death.toFixed(3);
-    const key = `${p.dim}:${bk}:${dk}`;
-    const existing = map.get(key);
-    if (existing) existing.count++;
-    else map.set(key, { dim: p.dim, birth: p.birth, death: p.death, count: 1 });
-  }
-  return Array.from(map.values());
-}
-
 function DiagramSvg({
   pairs,
   maxVal,
@@ -392,12 +360,6 @@ function DiagramSvg({
       </text>
     </svg>
   );
-}
-
-function selectRowsForTable(pairs: Pair[], maxH0: number): Pair[] {
-  const h1 = pairs.filter((p) => p.dim === 1);
-  const h0 = pairs.filter((p) => p.dim === 0).slice(0, maxH0);
-  return [...h1, ...h0];
 }
 
 function PairTable({ rows, caption }: { rows: Pair[]; caption: string }) {

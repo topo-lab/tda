@@ -40,6 +40,34 @@ export const W_MAX = 0.7;
 /** Upper bound of the squared-radius slider. */
 export const T_MAX = 0.6;
 
+/** Geometry panel viewBox dimensions and coordinate projection parameters. */
+export const COMPLEX_W = 320;
+export const COMPLEX_H = 260;
+export const COMPLEX_PAD = 14;
+export const COMPLEX_SPAN = 1.48;
+export const COMPLEX_SCALE = (Math.min(COMPLEX_W, COMPLEX_H) / 2 - COMPLEX_PAD) / COMPLEX_SPAN;
+
+/** Linear map from domain `[d0, d1]` to range `[r0, r1]`. */
+export function scale(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+/** Project a planar point `(x, y)` (or `(x, y, 0)`) into the geometry panel SVG coordinate system. */
+export function projectComplexPoint(
+  p: readonly [number, number] | readonly [number, number, number],
+): [number, number] {
+  return [COMPLEX_W / 2 + p[0] * COMPLEX_SCALE, COMPLEX_H / 2 - p[1] * COMPLEX_SCALE];
+}
+
+export type PairStatus = "pending" | "active" | "destroyed";
+
+/** Classify a persistence pair relative to squared radius `t` (active when `birth <= t < death`). */
+export function pairStatus(p: DiagramPair, t: number): PairStatus {
+  if (t < p.birth) return "pending";
+  if (p.death === Infinity || t < p.death) return "active";
+  return "destroyed";
+}
+
 /** Fresh copy of the point rows for `pointCloud()`. */
 export function alphaRows(): number[][] {
   return ALPHA_POINTS.map((p) => [p[0], p[1], p[2]]);

@@ -76,6 +76,28 @@ export const CECH_DIAGRAM_MAX = 1.0;
 /** Fixed upper axis limit for the witness persistence diagram (squaredRelaxation scale). */
 export const WITNESS_DIAGRAM_MAX = 2.2;
 
+/** Geometry panel viewBox dimensions and padding. */
+export const GEOM_W = 340;
+export const GEOM_H = 220;
+export const GEOM_PAD = 16;
+
+/** Linear map from domain `[d0, d1]` to range `[r0, r1]`. */
+export function scale(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+/** Shared coordinate projection for the two-loop cloud (x in [-1.7, 1.5], y in [-1.05, 1.0]). */
+export function projectPoint(p: readonly [number, number]): [number, number] {
+  const xMin = -1.72;
+  const xMax = 1.52;
+  const yMin = -1.06;
+  const yMax = 1.02;
+  const s = Math.min((GEOM_W - 2 * GEOM_PAD) / (xMax - xMin), (GEOM_H - 2 * GEOM_PAD) / (yMax - yMin));
+  const cx = (xMin + xMax) / 2;
+  const cy = (yMin + yMax) / 2;
+  return [GEOM_W / 2 + (p[0] - cx) * s, GEOM_H / 2 - (p[1] - cy) * s];
+}
+
 /** Fresh copy of the 2D rows for `pointCloud()`. */
 export function cwRows(): number[][] {
   return CW_POINTS.map((p) => [p[0], p[1]]);
@@ -206,4 +228,32 @@ export function fmt(x: number, digits = 3): string {
 export function fmtTick(x: number): string {
   if (Object.is(x, -0) || Math.abs(x) < 1e-9) return "0";
   return Number(x.toFixed(2)).toString();
+}
+
+export interface GroupedPoint {
+  dim: number;
+  birth: number;
+  death: number;
+  count: number;
+}
+
+/** Group points that fall on the exact same pixel bucket so stacked classes (such as two (0, ∞) loops) show ×n. */
+export function groupOverlapping(pairs: Pair[]): GroupedPoint[] {
+  const map = new Map<string, GroupedPoint>();
+  for (const p of pairs) {
+    const bk = p.birth.toFixed(3);
+    const dk = p.death === Infinity ? "inf" : p.death.toFixed(3);
+    const key = `${p.dim}:${bk}:${dk}`;
+    const existing = map.get(key);
+    if (existing) existing.count++;
+    else map.set(key, { dim: p.dim, birth: p.birth, death: p.death, count: 1 });
+  }
+  return Array.from(map.values());
+}
+
+/** Select all H1 pairs followed by the longest `maxH0` H0 pairs for the summary data table. */
+export function selectRowsForTable(pairs: Pair[], maxH0: number): Pair[] {
+  const h1 = pairs.filter((p) => p.dim === 1);
+  const h0 = pairs.filter((p) => p.dim === 0).slice(0, maxH0);
+  return [...h1, ...h0];
 }
