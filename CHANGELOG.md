@@ -20,6 +20,14 @@ follow [Semantic Versioning](https://semver.org/).
   `cells`, `coefficients` in `(−coeff/2, coeff/2]`; types
   `VineyardRepresentatives` and `VineyardRepresentativesOptions`).
 
+### Changed
+
+- **Vineyards are Stable.** `vineyard`, `cubicalVineyard` and `ripsVineyard`
+  are now marked Stable, checked against GUDHI 3.12 (`SimplexTree`,
+  `CubicalComplex` and `RipsComplex`) on 30 seeded inputs over `Z/2` and
+  `Z/3` at every frame and at interpolated times between frames
+  (`test/vineyard_gudhi.test.mjs`, live via `scripts/check_python_oracles.py`).
+
 ## [0.3.0] — first public release
 
 ### Added

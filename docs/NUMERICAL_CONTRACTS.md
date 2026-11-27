@@ -287,6 +287,12 @@ on the field. Every function that takes `coeff` accepts any prime from 2 to
 2^31 − 1. Compare constructions, units, coefficient fields, top-dimensional and
 essential bars explicitly when using another package.
 
+## Persistence vineyards
+
+| API family | Current independent evidence | Boundary of the claim |
+|---|---|---|
+| Persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`) | GUDHI 3.12 (`SimplexTree`, `CubicalComplex` with `top_dimensional_cells` at frames and linearly interpolated `all_cells` between frames, `RipsComplex` on each cloud and `SimplexTree` on the shared flag complex between frames) on 30 seeded inputs: 10 simplicial (interleaved dimensions, ties, RP² 2-torsion and M(Z/3, 1) 3-torsion), 10 cubical (1D to 3D, ties, non-square grids and a 3D cavity) and 10 moving point clouds (2D to 4D, infinite and finite `maxEdgeLength`), over Z/2 and Z/3. At every integer frame (178 frame-field checks), evaluated vines (`death > birth`, essential classes included) match GUDHI's per-dimension pair multisets exactly; at interpolated times `m + 0.25`, `m + 0.5`, `m + 0.75` between consecutive frames (354 checks), every pair matches within a **relative** tolerance of `1e-12 * max(1, \|value\|)` (largest measured differences: `1.42e-14` absolute / `6.54e-15` relative simplicial, `1.78e-15` / `6.66e-16` cubical, `8.88e-16` / `3.17e-16` Rips). Committed in `test/fixtures/vineyard_gudhi/gudhi_oracle.json`, checked by `test/vineyard_gudhi.test.mjs`, and regenerated live by `scripts/check_python_oracles.py`. Rust tests (`rust/tda-core/tests/vineyard.rs`) also verify the maintained `D = RU` decomposition and pairing against the from-scratch reducer after every transposition. | Validates per-dimension persistence diagrams (`death > birth`, essential classes included) along per-simplex / per-cell straight-line homotopies over Z/2 and Z/3; between frames, `cubicalVineyard` interpolates cell values rather than pixel values and `ripsVineyard` interpolates simplex Rips values rather than point positions. Crossing times are computed in double precision, so simultaneous or near-simultaneous crossings can transpose in either order and vine identities across exact ties are not uniquely determined by diagrams alone. Representative cycles are validated internally (`test/vineyard.test.mjs`), not against an independent cycle oracle. |
+
 ## Diagram distances
 
 `diagramWasserstein(D, E, { order, internalP })` and `diagramBottleneck(D, E)`
