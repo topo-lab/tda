@@ -288,3 +288,35 @@ describe("zigzag persistence figure", () => {
     cy.get("[data-testid=zigzag-betti]").should("be.visible");
   });
 });
+
+describe("commutative ladders figure", () => {
+  it("computes the CL(4) decomposition in auto mode, updates on interaction, and hides", () => {
+    visitWith("/guides/commutative-ladders/", "auto");
+    cy.get("[data-testid=ladder-example]").scrollIntoView();
+    cy.get("[data-testid=ladder-summands]", { timeout: 30000 }).should(
+      "contain.text",
+      "[1,2]_2 ⊔ [2,3]_1 × 1",
+    );
+    cy.get("[data-testid=ladder-meta]").should("contain.text", "isIntervalDecomposable: true · 92 simplices");
+
+    // Adding the center point fills the upper loop at col 2, breaking the two-row coupling.
+    cy.get("[data-testid=ladder-example]").contains("button", "With center point").click();
+    cy.get("[data-testid=ladder-summands]", { timeout: 30000 })
+      .should("contain.text", "[1,1]_2 × 1")
+      .and("contain.text", "[2,3]_1 × 1");
+
+    // Switching to H0 recomputes the decomposition in degree 0.
+    cy.get("[data-testid=ladder-example]").contains("button", "H0").click();
+    cy.get("[data-testid=ladder-summands]", { timeout: 30000 })
+      .should("contain.text", "[1,4]_2 ⊔ [1,4]_1 × 1")
+      .and("contain.text", "[1,1]_1 × 3");
+
+    // Hide collapses the figure; Show opens it again.
+    cy.get("[data-testid=ladder-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=ladder-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=ladder-summands]").should("not.exist");
+    cy.get("[data-testid=ladder-example]").contains("button", "Show").click();
+    cy.get("[data-testid=ladder-example]").should("have.attr", "data-collapsed", "false");
+    cy.get("[data-testid=ladder-summands]").should("be.visible");
+  });
+});
