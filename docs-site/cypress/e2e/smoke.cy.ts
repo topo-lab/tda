@@ -289,3 +289,27 @@ describe("Ellipsoid complexes figure", () => {
     cy.get("[data-testid=ellipsoid-summary]").should("be.visible");
   });
 });
+
+describe("Wing complex figure", () => {
+  it("computes in auto mode, responds to sliders, and hides on toggle", () => {
+    visitWith("/guides/wing-complex/", "auto");
+    cy.get("[data-testid=wing-example]").scrollIntoView();
+    cy.get("[data-testid=wing-summary]", { timeout: 30000 }).should("be.visible");
+    cy.get("[data-testid=wing-h1]").should("contain.text", "[0.279, 1.190)");
+    cy.get("[data-testid=wing-betti]").should("contain.text", "β0 = 1, β1 = 1");
+    cy.get("[data-testid=wing-curvature]").should("contain.text", "24 osculating");
+
+    setRangeValue("[data-testid=wing-theta-slider]", 45);
+    cy.get("[data-testid=wing-h1]").should("contain.text", "[0.494, 1.267)");
+
+    setRangeValue("[data-testid=wing-eps-slider]", 1.4);
+    cy.get("[data-testid=wing-betti]").should("contain.text", "β0 = 1, β1 = 0");
+
+    cy.get("[data-testid=wing-example] .tda-wg__toggle").click();
+    cy.get("[data-testid=wing-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=wing-summary]").should("not.exist");
+    cy.get("[data-testid=wing-example] .tda-wg__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=wing-example]").should("have.attr", "data-collapsed", "false");
+    cy.get("[data-testid=wing-summary]").should("be.visible");
+  });
+});
