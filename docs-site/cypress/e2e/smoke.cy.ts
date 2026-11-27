@@ -267,4 +267,17 @@ describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => 
     cy.get("[data-testid=kfold-cover-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=kfold-cover-example] .tda-kf__panels").should("not.exist");
   });
+
+  it("coupled alpha computes in auto mode, updates when a point colour is toggled, and hides", () => {
+    visitWith("/guides/coupled-alpha/", "auto");
+    cy.get("[data-testid=coupled-alpha-example]").scrollIntoView();
+    cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 2, 0]");
+    cy.get("[data-testid=coupled-alpha-betti-upper]").should("have.text", "[1, 1, 0]");
+    cy.get("[data-testid=coupled-alpha-pt-5]").click();
+    cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 1, 0]");
+    cy.get("[data-testid=coupled-alpha-betti-upper]").should("have.text", "[1, 1, 0]");
+    cy.get("[data-testid=coupled-alpha-example] .tda-ca__toggle").click();
+    cy.get("[data-testid=coupled-alpha-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=coupled-alpha-example] .tda-ca__panels").should("not.exist");
+  });
 });
