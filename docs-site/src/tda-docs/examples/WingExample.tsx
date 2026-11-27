@@ -5,12 +5,16 @@ import {
   DIAGRAM_TICKS,
   EPS_MAX,
   EPS_STEP,
+  H,
   MAX_THETA_DEG,
   MIN_THETA_DEG,
   NORMALS_K,
+  NORMAL_TICK_LEN,
+  PAD,
   POINTS_COUNT,
   SPINE_RATIO,
   THETA_STEP_DEG,
+  W,
   countSimplicesAt,
   curvatureSummary,
   degToRad,
@@ -18,8 +22,11 @@ import {
   extractPairs,
   extractSimplices,
   fmt,
+  linear,
   longestFinite,
   sampleBean,
+  sxWorld,
+  syWorld,
   trianglesPath,
   wingPolygonPoints,
   type CurvatureSummary,
@@ -144,21 +151,6 @@ const STRINGS = {
     `Computed in the browser: ${ms.toFixed(1)} ms (θ = ${thetaDeg}°, ${simplices} simplices).`,
 };
 const POINTS = sampleBean();
-
-const W = 360;
-const H = 250;
-const PAD = { l: 38, r: 14, t: 22, b: 34 };
-
-/** Isotropic world-to-SVG projection centered on the bean curve (72 px per world unit). */
-const WORLD_SCALE = 72;
-const WORLD_Y_MID = -0.35;
-const sxWorld = (x: number) => W / 2 + x * WORLD_SCALE;
-const syWorld = (y: number) => H / 2 - (y - WORLD_Y_MID) * WORLD_SCALE;
-const NORMAL_TICK_LEN = 0.2;
-
-function linear(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
 
 type TdaModule = typeof import("@topolab/tda");
 type Diagram = ReturnType<TdaModule["wingPersistence"]>;

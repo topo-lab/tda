@@ -28,6 +28,31 @@ export const DEFAULT_EPS = 0.4;
 /** Diagram axis ticks on `[0, EPS_MAX]`. */
 export const DIAGRAM_TICKS = [0, 0.4, 0.8, 1.2, 1.6] as const;
 
+/** Geometry and persistence diagram SVG viewport dimensions and diagram padding. */
+export const W = 360;
+export const H = 250;
+export const PAD = { l: 38, r: 14, t: 22, b: 34 } as const;
+
+/** Isotropic world-to-SVG projection centered on the bean curve (72 px per world unit). */
+export const WORLD_SCALE = 72;
+export const WORLD_Y_MID = -0.35;
+export const NORMAL_TICK_LEN = 0.2;
+
+/** Maps world x to geometry SVG x. */
+export function sxWorld(x: number): number {
+  return W / 2 + x * WORLD_SCALE;
+}
+
+/** Maps y-up world y to y-down geometry SVG y centered on `WORLD_Y_MID`. */
+export function syWorld(y: number): number {
+  return H / 2 - (y - WORLD_Y_MID) * WORLD_SCALE;
+}
+
+/** Linear scale mapping `[d0, d1]` to `[r0, r1]`. */
+export function linear(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+}
+
 export interface DiagramPair {
   dim: number;
   birth: number;
