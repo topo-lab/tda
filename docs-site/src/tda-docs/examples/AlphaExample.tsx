@@ -1,7 +1,36 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  CLOUD_SIZE,
+  EXAMPLE_ROWS,
+  INITIAL_T,
+  barsOf,
+  cloudScale,
+  exampleRows,
+  fmt,
+  niceTicks,
+  persistenceOf,
+  rowsForTable,
+  tMaxFor,
+  type Bar,
+  type CloudScale,
+} from "./alpha-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-example.css";
 import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+
+export {
+  EXAMPLE_ROWS,
+  barsOf,
+  cloudScale,
+  exampleRows,
+  fmt,
+  niceTicks,
+  persistenceOf,
+  rowsForTable,
+  tMaxFor,
+  type Bar,
+  type CloudScale,
+};
 
 /**
  * The live example of the Getting started page: runs the code printed above it with the package's
@@ -9,33 +38,6 @@ import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
  * and reads the Betti numbers at t with `bettiNumbers`. Shared by both documentation sites; it imports
  * `@topolab/tda` from the site that renders it. No colour literal: theme variables only.
  */
-
-/**
- * The input of the printed example: twelve points around the unit circle at angles 30i degrees, radii
- * 1 + 0.15 sin(3i), in the plane z = 0, to three decimals. Literals, not Math.sin and Math.cos at run
- * time: those can differ in the last bit between JavaScript engines, and so would the printed H1 death.
- */
-export const EXAMPLE_ROWS: readonly (readonly number[])[] = [
-  [1, 0, 0],
-  [0.884, 0.511, 0],
-  [0.479, 0.83, 0],
-  [0, 1.062, 0],
-  [-0.46, 0.796, 0],
-  [-0.951, 0.549, 0],
-  [-0.887, 0, 0],
-  [-0.975, -0.563, 0],
-  [-0.432, -0.748, 0],
-  [0, -1.143, 0],
-  [0.426, -0.738, 0],
-  [0.996, -0.575, 0],
-];
-
-/** The input of the printed example, as fresh rows. */
-export function exampleRows(): number[][] {
-  return EXAMPLE_ROWS.map((row) => [...row]);
-}
-
-type Bar = { dim: number; birth: number; death: number };
 
 type Result = {
   version: string;
@@ -45,48 +47,12 @@ type Result = {
   betti: (t: number) => number[];
 };
 
-/** Pairs `[b0, d0, b1, d1, …]` per dimension to bars, longest first within a dimension. */
-export function barsOf(pairs: ArrayLike<number>[]): Bar[] {
-  const bars: Bar[] = [];
-  pairs.forEach((flat, dim) => {
-    const own: Bar[] = [];
-    for (let i = 0; i + 1 < flat.length; i += 2) own.push({ dim, birth: flat[i]!, death: flat[i + 1]! });
-    own.sort((a, b) => b.death - b.birth - (a.death - a.birth));
-    bars.push(...own);
-  });
-  return bars;
-}
-
-/** A number as the page prints it: −0 as 0, ∞ for Infinity, five significant digits otherwise. */
-export function fmt(x: number): string {
-  if (x === Infinity) return "∞";
-  if (Object.is(x, -0) || x === 0) return "0";
-  return Number(x.toPrecision(5)).toString();
-}
-
-/** Axis ticks at round values (1, 2 or 5 times a power of ten), from 0 up to `max`. */
-export function niceTicks(max: number, count = 4): number[] {
-  if (!(max > 0) || !Number.isFinite(max)) return [0];
-  const raw = max / count;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const r = raw / power;
-  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * power;
-  const ticks: number[] = [];
-  for (let i = 0; i * step <= max * (1 + 1e-9); i++) ticks.push(Number((i * step).toPrecision(12)));
-  return ticks;
-}
-
-const W = 320;
-const PAD = 16;
-
 /** The scale fits the cloud (radius up to 1.143) with its balls up to the slider's end, so no ball is cut. */
 function Cloud({ rows, t, tMax }: { rows: number[][]; t: number; tMax: number }) {
-  const s = (W / 2 - PAD) / (1.15 + Math.sqrt(tMax));
-  const r = Math.sqrt(Math.max(t, 0)) * s;
-  const x = (v: number) => W / 2 + v * s;
-  const y = (v: number) => W / 2 - v * s;
+  const { radius, x, y } = cloudScale(tMax);
+  const r = radius(t);
   return (
-    <svg viewBox={`0 0 ${W} ${W}`} className="tda-ex__cloud" aria-hidden="true">
+    <svg viewBox={`0 0 ${CLOUD_SIZE} ${CLOUD_SIZE}`} className="tda-ex__cloud" aria-hidden="true">
       {rows.map((p, i) => (
         <circle key={`b${i}`} cx={x(p[0]!)} cy={y(p[1]!)} r={r} className="tda-ex__ball" />
       ))}
@@ -139,18 +105,6 @@ function Barcode({ bars, t, tMax }: { bars: Bar[]; t: number; tMax: number }) {
       ))}
     </svg>
   );
-}
-
-const TABLE_LIMIT = 50;
-
-function persistenceOf(bar: Bar): number {
-  return bar.death === Infinity ? Number.POSITIVE_INFINITY : bar.death - bar.birth;
-}
-
-/** Chart order when every bar fits; otherwise the most persistent rows. */
-function rowsForTable(bars: Bar[]): Bar[] {
-  if (bars.length <= TABLE_LIMIT) return bars;
-  return [...bars].sort((a, b) => persistenceOf(b) - persistenceOf(a)).slice(0, TABLE_LIMIT);
 }
 
 function PointTable({ rows, t }: { rows: number[][]; t: number }) {
@@ -229,7 +183,7 @@ export function AlphaExample() {
   const [status, setStatus] = useState<"idle" | "running" | "done" | "error">("idle");
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
-  const [t, setT] = useState(0.3);
+  const [t, setT] = useState(INITIAL_T);
   const rows = exampleRows();
   const root = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -274,8 +228,7 @@ export function AlphaExample() {
     }
   }
 
-  const finite = result ? result.bars.filter((b) => b.death !== Infinity).map((b) => b.death) : [];
-  const tMax = finite.length > 0 ? Math.max(...finite) * 1.15 : 1;
+  const tMax = result ? tMaxFor(result.bars) : 1;
   const betti = result ? result.betti(t) : [];
   const h1 = result ? result.bars.filter((b) => b.dim === 1) : [];
   const h0 = result ? result.bars.filter((b) => b.dim === 0) : [];
