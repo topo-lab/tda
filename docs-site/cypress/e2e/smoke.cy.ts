@@ -253,3 +253,39 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+/** Sets a React-controlled `<input type="range">` value and dispatches input/change events. */
+function setRangeValue(selector: string, value: number) {
+  cy.get(selector).then(($el) => {
+    const input = $el[0] as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(input, String(value));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+describe("Ellipsoid complexes figure", () => {
+  it("computes in auto mode, responds to sliders, and hides on toggle", () => {
+    visitWith("/guides/ellipsoid-complexes/", "auto");
+    cy.get("[data-testid=ellipsoid-example]").scrollIntoView();
+    cy.get("[data-testid=ellipsoid-summary]", { timeout: 30000 }).should("be.visible");
+    cy.get("[data-testid=ellipsoid-rips-h1]").should("contain.text", "[0.619, 1.499)");
+    cy.get("[data-testid=ellipsoid-aniso-h1]").should("contain.text", "[0.620, 2.800)");
+    cy.get("[data-testid=ellipsoid-rips-betti]").should("contain.text", "β0 = 1, β1 = 0");
+    cy.get("[data-testid=ellipsoid-aniso-betti]").should("contain.text", "β0 = 1, β1 = 1");
+
+    setRangeValue("[data-testid=ellipsoid-axes-slider]", 3);
+    cy.get("[data-testid=ellipsoid-aniso-h1]").should("contain.text", "[0.620, 3.947)");
+
+    setRangeValue("[data-testid=ellipsoid-scale-slider]", 1);
+    cy.get("[data-testid=ellipsoid-rips-betti]").should("contain.text", "β0 = 1, β1 = 1");
+
+    cy.get("[data-testid=ellipsoid-example] .tda-el__toggle").click();
+    cy.get("[data-testid=ellipsoid-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=ellipsoid-summary]").should("not.exist");
+    cy.get("[data-testid=ellipsoid-example] .tda-el__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=ellipsoid-example]").should("have.attr", "data-collapsed", "false");
+    cy.get("[data-testid=ellipsoid-summary]").should("be.visible");
+  });
+});

@@ -1,0 +1,356 @@
+/* The ellipsoid complexes figure (EllipsoidExample.tsx). Theme variables only. */
+.tda-el {
+  margin: 2rem 0;
+  padding: 0 1.25rem 1rem;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+.tda-el__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.25rem 1rem;
+  padding: 0 0.5rem 0 1.25rem;
+  min-height: 2.75rem;
+  border-bottom: 0.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-el[data-collapsed="true"] {
+  padding-bottom: 0;
+}
+.tda-el[data-collapsed="true"] .tda-el__head {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.tda-el__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+.tda-el__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--kicker);
+  font: inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tda-el__toggle svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.tda-el__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.tda-el__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.tda-el__panels + .tda-el__panels {
+  margin-top: 1.25rem;
+}
+@media (max-width: 640px) {
+  .tda-el__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-el__panel {
+  min-width: 0;
+}
+.tda-el__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.tda-el__title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-el__betti {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.tda-el__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tda-el__frame {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 0.5;
+}
+.tda-el__shape {
+  fill: var(--h0);
+  fill-opacity: 0.12;
+  stroke: var(--h0);
+  stroke-opacity: 0.48;
+  stroke-width: 0.75;
+}
+.tda-el__tri {
+  fill: var(--h1);
+  fill-opacity: 0.07;
+  stroke: none;
+}
+.tda-el__edge {
+  fill: none;
+  stroke: var(--foreground);
+  stroke-opacity: 0.3;
+  stroke-width: 0.85;
+  stroke-linecap: round;
+}
+.tda-el__point {
+  fill: var(--foreground);
+}
+.tda-el__grid {
+  stroke: var(--border);
+  stroke-width: 0.5;
+}
+.tda-el__diag {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 3;
+}
+.tda-el__alive-box {
+  fill: var(--kicker);
+  fill-opacity: 0.07;
+}
+.tda-el__cursor {
+  stroke: var(--kicker);
+  stroke-width: 0.85;
+  stroke-dasharray: 3 3;
+}
+.tda-el__tick,
+.tda-el__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--muted-foreground);
+}
+.tda-el__inf {
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.tda-el__dot {
+  stroke: var(--background);
+  stroke-width: 1.25;
+}
+.tda-el__dot--h0 {
+  fill: var(--h0);
+}
+.tda-el__dot--h1 {
+  fill: var(--h1);
+}
+.tda-el__dot--dim {
+  opacity: 0.35;
+}
+.tda-el__controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+}
+@media (max-width: 640px) {
+  .tda-el__controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-el__slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--muted-foreground);
+}
+.tda-el__slider-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+.tda-el__slider-val {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.tda-el__slider input {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  accent-color: var(--kicker);
+}
+.tda-el__slider input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tda-el__summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .tda-el__summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-el__summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+}
+.tda-el__summary-label {
+  color: var(--muted-foreground);
+}
+.tda-el__swatch {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+.tda-el__swatch--h0 {
+  background: var(--h0);
+}
+.tda-el__swatch--h1 {
+  background: var(--h1);
+}
+.tda-el__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--muted-foreground);
+}
+.tda-el__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.tda-el__data {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-el__data summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--kicker);
+}
+.tda-el__data summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tda-el__table-wrap {
+  overflow-x: auto;
+  margin-top: 0.25rem;
+}
+.tda-el__data table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+.tda-el__data caption {
+  caption-side: top;
+  margin-bottom: 0.4rem;
+  text-align: start;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-el__data th,
+.tda-el__data td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 0.5px solid var(--border);
+  text-align: start;
+  font-weight: 400;
+}
+.tda-el__data th {
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.tda-el__caption {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.tda-el__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 0.5px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-el__run button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0.5px solid var(--kicker);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--kicker);
+  font: inherit;
+  cursor: pointer;
+}
+.tda-el__run button:hover {
+  background: color-mix(in oklab, var(--kicker) 8%, transparent);
+}
+.tda-el__run button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.tda-el__run button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
