@@ -8,6 +8,26 @@
 export const DOMAIN_MIN = 0;
 export const DOMAIN_MAX = 4;
 
+/** SVG geometry and axis ticks shared by the four vectorization panels. */
+export const W = 360;
+export const H = 260;
+export const PAD = { l: 38, r: 16, t: 18, b: 36 } as const;
+export const TICKS = [0, 1, 2, 3, 4] as const;
+export const LANDSCAPE_Y_MAX = 2;
+export const LANDSCAPE_Y_TICKS = [0, 0.5, 1, 1.5, 2] as const;
+export const HIT_RADIUS_SVG = 22;
+
+/** Linear scale mapping `[d0, d1]` to `[r0, r1]`. */
+export function scale(d0: number, d1: number, r0: number, r1: number): (x: number) => number {
+  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+/** Diagram panel coordinate scales and their inverses. */
+export const diagX = scale(DOMAIN_MIN, DOMAIN_MAX, PAD.l, W - PAD.r);
+export const diagY = scale(DOMAIN_MIN, DOMAIN_MAX, H - PAD.b, PAD.t);
+export const invDiagX = scale(PAD.l, W - PAD.r, DOMAIN_MIN, DOMAIN_MAX);
+export const invDiagY = scale(H - PAD.b, PAD.t, DOMAIN_MIN, DOMAIN_MAX);
+
 /** Number of intervals along `[DOMAIN_MIN, DOMAIN_MAX]` for the Betti curve and landscape grid. */
 export const GRID_STEPS = 160;
 
@@ -101,6 +121,32 @@ export function stepPath(
     parts.push(`H${sx(grid[i]!).toFixed(1)}V${sy(values[i]!).toFixed(1)}`);
   }
   return parts.join("");
+}
+
+/** Build the closed area `d` path beneath the Betti curve step path down to `y = 0`. */
+export function bettiAreaPath(
+  grid: readonly number[],
+  values: ArrayLike<number>,
+  sx: (x: number) => number,
+  sy: (y: number) => number,
+): string {
+  const lineD = stepPath(grid, values, sx, sy);
+  if (!lineD) return "";
+  return `${lineD}L${sx(DOMAIN_MAX).toFixed(1)},${sy(0).toFixed(1)}L${sx(DOMAIN_MIN).toFixed(1)},${sy(0).toFixed(1)}Z`;
+}
+
+/** Find the index of the diagram point closest to SVG `(x, y)` within `HIT_RADIUS_SVG`, or `null`. */
+export function findNearestPoint(points: readonly DiagramPoint[], x: number, y: number): number | null {
+  let best: number | null = null;
+  let bestDist = HIT_RADIUS_SVG;
+  points.forEach((p, idx) => {
+    const dist = Math.hypot(diagX(p.birth) - x, diagY(p.death) - y);
+    if (dist <= bestDist) {
+      bestDist = dist;
+      best = idx;
+    }
+  });
+  return best;
 }
 
 /** Maximum entry of a numeric array, or `0` if empty. */

@@ -4,20 +4,33 @@ import {
   DEFAULT_SIGMA,
   DOMAIN_MAX,
   DOMAIN_MIN,
+  H,
   IMAGE_BOUNDS,
   INITIAL_POINTS,
   LANDSCAPE_LAYERS,
+  LANDSCAPE_Y_MAX,
+  LANDSCAPE_Y_TICKS,
   MAX_RESOLUTION,
   MAX_SIGMA,
   MIN_RESOLUTION,
   MIN_SIGMA,
+  PAD,
+  TICKS,
+  W,
   arrayMax,
+  bettiAreaPath,
   clampPoint,
   clonePoints,
+  diagX,
+  diagY,
   evaluationGrid,
+  findNearestPoint,
   flattenDiagram,
   formatFixed,
+  invDiagX,
+  invDiagY,
   polylinePath,
+  scale,
   stepPath,
   type DiagramPoint,
 } from "./vectorizations-example";
@@ -120,21 +133,6 @@ interface VectResult {
 
 const GRID = evaluationGrid();
 const LAYER_COLOURS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"] as const;
-const TICKS = [0, 1, 2, 3, 4] as const;
-
-const W = 360;
-const H = 260;
-const PAD = { l: 38, r: 16, t: 18, b: 36 };
-const HIT_RADIUS_SVG = 22;
-
-function scale(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
-
-const diagX = scale(DOMAIN_MIN, DOMAIN_MAX, PAD.l, W - PAD.r);
-const diagY = scale(DOMAIN_MIN, DOMAIN_MAX, H - PAD.b, PAD.t);
-const invDiagX = scale(PAD.l, W - PAD.r, DOMAIN_MIN, DOMAIN_MAX);
-const invDiagY = scale(H - PAD.b, PAD.t, DOMAIN_MIN, DOMAIN_MAX);
 
 function svgCoords(svg: SVGSVGElement, clientX: number, clientY: number): { x: number; y: number } {
   const rect = svg.getBoundingClientRect();
@@ -167,15 +165,7 @@ function DiagramPanel({
   function handlePointerDown(e: React.PointerEvent<SVGSVGElement>) {
     if (e.button !== 0 || !svgRef.current) return;
     const pt = svgCoords(svgRef.current, e.clientX, e.clientY);
-    let best: number | null = null;
-    let bestDist = HIT_RADIUS_SVG;
-    points.forEach((p, idx) => {
-      const dist = Math.hypot(diagX(p.birth) - pt.x, diagY(p.death) - pt.y);
-      if (dist <= bestDist) {
-        bestDist = dist;
-        best = idx;
-      }
-    });
+    const best = findNearestPoint(points, pt.x, pt.y);
     if (best === null) return;
     e.preventDefault();
     activeIdx.current = best;
@@ -250,14 +240,13 @@ function DiagramPanel({
 }
 
 function LandscapePanel({ result }: { result: VectResult | null }) {
-  const yMax = 2;
   const x = scale(DOMAIN_MIN, DOMAIN_MAX, PAD.l, W - PAD.r);
-  const y = scale(0, yMax, H - PAD.b, PAD.t);
+  const y = scale(0, LANDSCAPE_Y_MAX, H - PAD.b, PAD.t);
   const peakText = result ? formatFixed(result.landscapePeaks[0] ?? 0) : STRINGS.pendingValue;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tda-vz__svg" role="img" aria-label={STRINGS.landscapeSvgLabel(peakText)}>
-      {[0, 0.5, 1, 1.5, 2].map((v) => (
+      {LANDSCAPE_Y_TICKS.map((v) => (
         <g key={v}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} className="tda-vz__grid" />
           <text x={PAD.l - 8} y={y(v)} className="tda-vz__tick" textAnchor="end" dominantBaseline="middle">
@@ -375,7 +364,7 @@ function BettiPanel({ result, pointCount }: { result: VectResult | null; pointCo
   const y = scale(0, yMax, H - PAD.b, PAD.t);
   const peakText = result ? String(result.bettiPeak) : STRINGS.pendingValue;
   const lineD = result ? stepPath(GRID, result.betti, x, y) : "";
-  const areaD = result ? `${lineD}L${x(DOMAIN_MAX).toFixed(1)},${y(0).toFixed(1)}L${x(DOMAIN_MIN).toFixed(1)},${y(0).toFixed(1)}Z` : "";
+  const areaD = result ? bettiAreaPath(GRID, result.betti, x, y) : "";
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tda-vz__svg" role="img" aria-label={STRINGS.bettiSvgLabel(peakText)}>
