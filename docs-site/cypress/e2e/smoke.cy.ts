@@ -286,4 +286,24 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=dd-bottleneck-distance]").should("be.visible");
   });
 
+  it("computes landscape, image, and Betti curve, updates on sliders, and collapses on Hide", () => {
+    visitWith("/guides/vectorizations/", "auto");
+    cy.get("[data-testid=vectorizations-example]").scrollIntoView();
+    cy.get("[data-testid=vz-landscape-peak]", { timeout: 30000 }).should("contain.text", "1.700");
+    cy.get("[data-testid=vz-image-peak]").should("contain.text", "3.317");
+    cy.get("[data-testid=vz-betti-peak]").should("contain.text", "4");
+
+    // Adjusting sigma and resolution recomputes the persistence image.
+    setRangeValue("[data-testid=vz-sigma]", "0.8");
+    cy.get("[data-testid=vz-image-peak]").should("not.contain.text", "3.317");
+    setRangeValue("[data-testid=vz-resolution]", "10");
+    cy.get("[data-testid=vectorizations-example]").should("contain.text", "10×10");
+
+    // Hide collapses the figure body; Show restores it.
+    cy.get("[data-testid=vectorizations-example] .tda-vz__toggle").click();
+    cy.get("[data-testid=vectorizations-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=vz-landscape-peak]").should("not.exist");
+    cy.get("[data-testid=vectorizations-example] .tda-vz__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=vz-landscape-peak]").should("be.visible");
+  });
 });
