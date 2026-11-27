@@ -3,6 +3,8 @@ title: Box filtration
 description: The box filtration of points in two or three dimensions, a nerve of growing axis-aligned boxes with values on a grid of steps.
 ---
 
+import { BoxFiltrationExample } from '@tda-docs/examples/BoxFiltrationExample';
+
 ## What is computed
 
 `boxFiltration` builds the box filtration of a point cloud in two or three dimensions [@alvarado-gupta-and-krishnamoorthy]; `boxFiltrationPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
@@ -10,6 +12,8 @@ description: The box filtration of points in two or three dimensions, a nerve of
 Each point starts as a degenerate box and grows, one step of `stepSize` (π in the paper) at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself. Growth is worth taking when it covers other points, each worth `growth` (the paper's α), for less than it costs in added width, each unit of which costs `1 − growth`. Because the boxes grow asymmetrically and at different rates per axis, the cover adapts to how the points are laid out. A simplex enters when its boxes first intersect. Values are on scale `'growthRadius'`, the ℓ∞ radius `j · stepSize` within which the boxes grow; vertex `i` is the box grown from point `i`.
 
 **This one is a nerve.** Axis-aligned boxes have the Helly property axis by axis, so a family of boxes that intersects pairwise already shares a common point (the paper's Lemma 2.24). The flag complex of the box-intersection graph therefore is the nerve of the cover, and the nerve lemma applies in full; the [wing](/guides/wing-complex/) and [Rips-type ellipsoid](/guides/ellipsoid-complexes/) complexes are flag complexes with no nerve claim available.
+
+<BoxFiltrationExample client:visible />
 
 ## Example
 
