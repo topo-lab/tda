@@ -280,4 +280,19 @@ describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => 
     cy.get("[data-testid=coupled-alpha-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=coupled-alpha-example] .tda-ca__panels").should("not.exist");
   });
+
+  it("volume-optimal cycles computes in auto mode, updates when another H1 pair is selected, and hides", () => {
+    visitWith("/guides/volume-optimal-cycles/", "auto");
+    cy.get("[data-testid=voc-example]").scrollIntoView();
+    cy.get("[data-testid=voc-selected-pair]", { timeout: 30000 }).should("contain.text", "(0.050, 0.459)");
+    cy.get("[data-testid=voc-selected-volume]").should("have.text", "8 triangles");
+    cy.get("[data-testid=voc-example] .tda-voc__vol-tri").should("have.length", 8);
+    cy.get("[data-testid=voc-pair-1]").click();
+    cy.get("[data-testid=voc-selected-pair]").should("contain.text", "(0.070, 0.231)");
+    cy.get("[data-testid=voc-selected-volume]").should("have.text", "5 triangles");
+    cy.get("[data-testid=voc-example] .tda-voc__vol-tri").should("have.length", 5);
+    cy.get("[data-testid=voc-example] .tda-voc__toggle").click();
+    cy.get("[data-testid=voc-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=voc-example] .tda-voc__panels").should("not.exist");
+  });
 });
