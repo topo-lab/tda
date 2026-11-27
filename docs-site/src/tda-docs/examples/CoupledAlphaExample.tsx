@@ -1,18 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  BARCODE_TICKS,
+  COMPLEX_BOUNDS,
   COUPLED_POINTS,
   DEFAULT_COLORS,
   DEFAULT_T,
   POINT_LABEL_OFFSETS,
   T_MAX,
+  activeSimplices,
   barsOf,
   coupledRows,
   fmt3,
+  keepH0H1,
+  linScale,
+  toggleColor,
   type Bar,
   type SimplexEntry,
 } from "./coupled-alpha-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./coupled-alpha-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the Coupled alpha (2D) figure. */
 const STRINGS = {
@@ -94,10 +101,6 @@ interface CoupledResult {
   ms: number;
 }
 
-function linScale(d0: number, d1: number, r0: number, r1: number) {
-  return (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
-}
-
 function ComplexPanel({
   colors,
   t,
@@ -112,20 +115,13 @@ function ComplexPanel({
   const clipId = useId();
   const W = 360;
   const H = 260;
-  const xMin = -2.15;
-  const xMax = 1.95;
-  const yMin = -1.48;
-  const yMax = 1.48;
+  const { xMin, xMax, yMin, yMax } = COMPLEX_BOUNDS;
   const sx = linScale(xMin, xMax, 12, W - 12);
   const sy = linScale(yMin, yMax, H - 12, 12);
   const rWorld = Math.sqrt(Math.max(t, 0));
   const rPx = (rWorld / (xMax - xMin)) * (W - 24);
 
-  const active = simplices ? simplices.filter((s) => s.filtration <= t + 1e-12) : [];
-  const mixedTris = active.filter((s) => s.vertices.length === 3 && !s.survivorOnly);
-  const survTris = active.filter((s) => s.vertices.length === 3 && s.survivorOnly);
-  const mixedEdges = active.filter((s) => s.vertices.length === 2 && !s.survivorOnly);
-  const survEdges = active.filter((s) => s.vertices.length === 2 && s.survivorOnly);
+  const { mixedTris, survTris, mixedEdges, survEdges } = activeSimplices(simplices ?? [], t);
 
   const survivors = colors.filter((c) => c === 0).length;
   const deleted = colors.length - survivors;
@@ -235,17 +231,10 @@ function BarcodesPanel({
   const right = W - 14;
   const rowH = 8.5;
   const sx = linScale(0, T_MAX, left, right);
-  const ticks = [0, 0.15, 0.3, 0.45, 0.6];
+  const ticks = BARCODE_TICKS;
 
-  // Keep H0 bars plus H1 bars with persistence > 0.005 or top bars so layout stays compact and readable.
-  const keep = (bars: Bar[]) => {
-    const h0 = bars.filter((b) => b.dim === 0);
-    const h1 = bars.filter((b) => b.dim === 1);
-    return [...h0, ...h1];
-  };
-
-  const lower = lowerBars ? keep(lowerBars) : [];
-  const upper = upperBars ? keep(upperBars) : [];
+  const lower = lowerBars ? keepH0H1(lowerBars) : [];
+  const upper = upperBars ? keepH0H1(upperBars) : [];
 
   const lowerTop = 18;
   const lowerRows = Math.max(lower.length, 4);
@@ -409,16 +398,15 @@ export function CoupledAlphaExample() {
   }
 
   function togglePoint(index: number) {
-    const next = [...colors] as (0 | 1)[];
-    next[index] = next[index] === 0 ? 1 : 0;
-    updateColors(next);
+    updateColors(toggleColor(colors, index));
   }
 
   const r = Math.sqrt(Math.max(t, 0));
   const lowerBetti = result ? result.bettiLower(t) : null;
   const upperBetti = result ? result.bettiUpper(t) : null;
-  const activeCount = result ? result.simplices.filter((s) => s.filtration <= t + 1e-12) : null;
-  const activeSurvCount = activeCount ? activeCount.filter((s) => s.survivorOnly).length : null;
+  const activeStats = result ? activeSimplices(result.simplices, t) : null;
+  const activeCount = activeStats ? activeStats.active : null;
+  const activeSurvCount = activeStats ? activeStats.activeSurvCount : null;
   const lowerH1 = result ? result.lowerBars.filter((b) => b.dim === 1) : [];
   const upperH1 = result ? result.upperBars.filter((b) => b.dim === 1) : [];
 
@@ -433,6 +421,8 @@ export function CoupledAlphaExample() {
           type="button"
           className="tda-ca__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -440,10 +430,7 @@ export function CoupledAlphaExample() {
             if (!next && !computedOnce.current && liveMode() === "auto") void computeFor(colors);
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
       {collapsed ? null : (

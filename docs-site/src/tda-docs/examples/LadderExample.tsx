@@ -8,12 +8,14 @@ import {
   formatDimVector,
   matchingPreset,
   plainFiltration,
+  plainSummands,
   type LadderPresetId,
   type PlainLadderFiltration,
   type PlainSummand,
 } from "./ladder-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./ladder-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible strings in one place for copy editing. */
 const STRINGS = {
@@ -467,21 +469,7 @@ export function LadderExample() {
         });
         const decomp = ladder.decomposeCL4(filt, { dim: q });
         const ms = performance.now() - start;
-        const summands: PlainSummand[] = decomp.summands.map((s) => {
-          const upper = s.interval?.upper ?? null;
-          const lower = s.interval?.lower ?? null;
-          const kind: PlainSummand["kind"] =
-            s.interval === null ? "non-interval" : upper && lower ? "coupled" : upper ? "upper" : "lower";
-          return {
-            name: s.name,
-            cl4Name: s.cl4Name,
-            multiplicity: s.multiplicity,
-            upper,
-            lower,
-            dimensionVector: [...s.dimensionVector],
-            kind,
-          };
-        });
+        const summands = plainSummands(decomp.summands);
         const plain = plainFiltration(filt);
         computedRef.current = true;
         setResult({
@@ -558,6 +546,8 @@ export function LadderExample() {
           type="button"
           className="tda-cl__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -565,10 +555,7 @@ export function LadderExample() {
             if (!next && !computedRef.current && liveMode() === "auto") void computeFor(withCenter, keep, dim);
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
 

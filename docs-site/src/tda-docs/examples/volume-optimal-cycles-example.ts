@@ -36,6 +36,29 @@ export const VOC_POINTS: readonly (readonly [number, number, number])[] = [
 /** Persistence threshold passed to `volumeOptimalCycles` to filter out near-zero sliver triangles. */
 export const MIN_PERSISTENCE = 0.02;
 
+/** World-coordinate viewport bounds of the planar triangulation panel. */
+export const MESH_BOUNDS = { xMin: -1.62, xMax: 1.48, yMin: -0.95, yMax: 0.9 } as const;
+
+/** Fixed upper end of the H1 persistence diagram axes. */
+export const DIAGRAM_MAX = 0.5;
+
+/** Axis tick values for the H1 persistence diagram. */
+export const DIAGRAM_TICKS = [0, 0.1, 0.2, 0.3, 0.4, 0.5] as const;
+
+/** Linear scale mapping domain `[d0, d1]` onto range `[r0, r1]`. */
+export function linScale(d0: number, d1: number, r0: number, r1: number): (v: number) => number {
+  return (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+/** Extracts 1-simplices `[u, v]` from a materialized simplicial complex. */
+export function meshEdgesOf(simplices: Iterable<{ vertices: readonly number[] }>): [number, number][] {
+  const edges: [number, number][] = [];
+  for (const s of simplices) {
+    if (s.vertices.length === 2) edges.push([s.vertices[0]!, s.vertices[1]!]);
+  }
+  return edges;
+}
+
 export interface CycleItem {
   birth: number;
   death: number;

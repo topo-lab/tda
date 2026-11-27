@@ -21,8 +21,8 @@ import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@to
 await load();
 
 // Eight points on the unit circle.
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const points = pointCloud(rows);
 
 // The diagram alone: H0 and H1 (maxDim defaults to 1); no complex is built.
@@ -30,13 +30,13 @@ const D = ripsPersistence(points);
 console.log(D.pairs.map((p) => p.length / 2)); // [8, 1]
 // The loop is created with the sides, of length 2 sin(π/8), and destroyed with the chords, 2 sin(3π/8);
 // the values are the edge lengths the engine computes from the coordinates.
-console.log(Array.from(D.pairs[1]));            // [0.7653668647301798, 1.8477590650225735]
+console.log(Array.from(D.pairs[1]));            // [0.7653668647301797, 1.8477590650225735]
 
 // The complex itself, up to triangles, and its persistence.
 const complex = ripsComplex(points, { maxEdgeLength: Infinity, maxSimplexDim: 2 });
 console.log(complex.filtrations.length);       // 92
 const E = persistence(complex);
-console.log(Array.from(E.pairs[1]));           // [0.7653668647301798, 1.8477590650225735]
+console.log(Array.from(E.pairs[1]));           // [0.7653668647301797, 1.8477590650225735]
 console.log(E.pairs[1].length / 2);            // 1
 ```
 
@@ -59,7 +59,11 @@ const b = { coords: Float64Array.from(rows.flat()), d: 2 };   // the same cloud 
 const n = rows.length;
 const distances = new Float64Array(n * n);
 for (let i = 0; i < n; i++) {
-  for (let j = 0; j < n; j++) distances[i * n + j] = Math.hypot(rows[i][0] - rows[j][0], rows[i][1] - rows[j][1]);
+  for (let j = 0; j < n; j++) {
+    const dx = rows[i][0] - rows[j][0];
+    const dy = rows[i][1] - rows[j][1];
+    distances[i * n + j] = Math.sqrt(dx * dx + dy * dy); // correctly rounded in every engine; Math.hypot need not be
+  }
 }
 
 console.log(Array.from(ripsPersistence(a).pairs[1]));             // [1, 1.4142135623730951]
@@ -103,8 +107,8 @@ import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda';
 await load();
 
 // Eight points on the unit circle.
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const points = pointCloud(rows);
 
 const result = ripsPersistence(points, { representatives: { dims: [1] } });
@@ -112,12 +116,12 @@ const result = ripsPersistence(points, { representatives: { dims: [1] } });
 const [loop] = materialize(result.representatives);
 console.log(loop.dim, loop.pairIndex);          // 1, 0
 // 2 sin(π/8), the side, and 2 sin(3π/8): the pair result.pairs[1][0], result.pairs[1][1].
-console.log(loop.birth, loop.death);            // 0.7653668647301798, 1.8477590650225735
-console.log(loop.simplices);                    // [[0, 1], [1, 2], [3, 4], [5, 6], [4, 5], [6, 7], [2, 3], [0, 7]]
+console.log(loop.birth, loop.death);            // 0.7653668647301797, 1.8477590650225735
+console.log(loop.simplices);                    // [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [0, 7], [6, 7]]
 console.log(loop.vertices);                     // [0, 1, 2, 3, 4, 5, 6, 7]
 
 const cocycles = ripsPersistence(points, { representatives: { kind: 'cocycles', dims: [1] } });
-console.log(materialize(cocycles.representatives)[0].simplices); // [[0, 7], [0, 6], [1, 7]]
+console.log(materialize(cocycles.representatives)[0].simplices); // [[6, 7], [0, 6], [5, 7]]
 ```
 
 The eight edges are the octagon itself, in filtration order. Every simplex of a cycle has diameter at most its `birth`, at least one attains it, and the chain is a cycle over `Z/coeff` that becomes a boundary at `death`. The cocycle is the birth edge plus two of the chords: zero on the boundary of every triangle that enters before the death. A cocycle is a function on simplices, not a subset of the cloud: an H1 cocycle sits on the edges that cut a loop. Representatives are neither unique nor the shortest.

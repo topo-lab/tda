@@ -27,8 +27,8 @@ import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@to
 
 await load();
 
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const D = ripsPersistence(pointCloud(rows));
 
 console.log(Array.from(bettiNumbers(D, 1)));    // [1, 1]

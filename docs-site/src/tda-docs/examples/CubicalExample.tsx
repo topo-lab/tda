@@ -12,6 +12,7 @@ import {
   groupPairs,
   isPairActive,
   paintPixel,
+  scale,
   vSublevelCells,
   type BrushMode,
   type Construction,
@@ -19,6 +20,7 @@ import {
 } from "./cubical-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./cubical-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Cubical complexes guide. The reader paints a 16×16 greyscale image
@@ -129,10 +131,6 @@ const CELL = IMG_W / GRID_SIZE;
 const DIAG_W = 340;
 const DIAG_H = 300;
 const PAD = { l: 38, r: 16, t: 26, b: 36 };
-
-function scale(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
 
 function ImagePanel({
   values,
@@ -561,6 +559,8 @@ export function CubicalExample() {
           type="button"
           className="tda-cb__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -571,10 +571,7 @@ export function CubicalExample() {
             }
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
 

@@ -161,16 +161,32 @@ describe('README examples, run as written', () => {
 });
 
 describe('README claims next to the examples', () => {
-  test('the octagon loop: the representative pair is the diagram pair, and 2 sin(π/8), 2 sin(3π/8)', async () => {
+  test('the octagon loop: the representative pair is the diagram pair, born with the sides and filled with the chords over three sides, 2 sin(π/8) and 2 sin(3π/8)', async () => {
     const tda = await import('@topolab/tda');
     await tda.load();
-    const rows = [];
-    for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+    // The README's octagon: coordinates 0, ±1 and ±√½ (Math.SQRT1_2, √½ correctly rounded).
+    const s = Math.SQRT1_2;
+    const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
     const points = tda.pointCloud(rows);
     const result = tda.ripsPersistence(points, { representatives: { dims: [1] } });
     const [loop] = tda.materialize(result.representatives);
     assert.equal(result.pairs[1][2 * loop.pairIndex], loop.birth);
     assert.equal(result.pairs[1][2 * loop.pairIndex + 1], loop.death);
+    // Exactly, for this input: an edge is valued sqrt(dx² + dy²) in double precision, the squares summed in
+    // coordinate order (rust/tda-core/src/rips/graph.rs). The literal octagon is exactly symmetric, so its eight
+    // sides have one length and its eight chords over three sides another, and the loop is born with the first
+    // and filled with the second.
+    const length = (i, j) => {
+      const dx = rows[i][0] - rows[j][0];
+      const dy = rows[i][1] - rows[j][1];
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+    for (let i = 0; i < 8; i++) {
+      assert.equal(length(i, (i + 1) % 8), loop.birth, `side ${i}, ${(i + 1) % 8}`);
+      assert.equal(length(i, (i + 3) % 8), loop.death, `chord ${i}, ${(i + 3) % 8}`);
+    }
+    // And the regular octagon's values: each coordinate is within half an ulp of the exact one, so the lengths are
+    // within a few ulps (1e-15 is about 9 ulps at these values) of 2 sin(π/8) and 2 sin(3π/8).
     assert.ok(Math.abs(loop.birth - 2 * Math.sin(Math.PI / 8)) < 1e-15);
     assert.ok(Math.abs(loop.death - 2 * Math.sin((3 * Math.PI) / 8)) < 1e-15);
     // "returns the same pairs": the multiset of every dimension equals the plain diagram's.
@@ -202,8 +218,10 @@ describe('README claims next to the examples', () => {
   test('the ellipsoidal Čech 1-skeleton is the Rips-type one halved, bit for bit, and the nerve is a subcomplex', async () => {
     const tda = await import('@topolab/tda');
     await tda.load();
+    // The README's ellipse, rounded to five decimals as there.
+    const round5 = (x) => Math.round(x * 1e5) / 1e5;
     const rows = [];
-    for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+    for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
     const points = tda.pointCloud(rows);
     const flag = tda.ellipsoidRipsComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
     const nerve = tda.ellipsoidCechComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
@@ -224,8 +242,10 @@ describe('README claims next to the examples', () => {
   test('the box filtration values are whole multiples of stepSize', async () => {
     const tda = await import('@topolab/tda');
     await tda.load();
+    // The README's twelve points, rounded to five decimals as there.
+    const round5 = (x) => Math.round(x * 1e5) / 1e5;
     const rows = [];
-    for (let i = 0; i < 12; i++) rows.push([Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+    for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
     const box = tda.boxFiltration(tda.pointCloud(rows), { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 });
     for (const v of box.filtrations) assert.equal(v, Math.round(v / 0.1) * 0.1);
   });

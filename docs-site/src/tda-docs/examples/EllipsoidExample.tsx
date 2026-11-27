@@ -3,21 +3,29 @@ import {
   AXES_STEP,
   DEFAULT_AXES,
   DEFAULT_SCALE,
+  DH,
   DIAGRAM_TICKS,
+  DPAD,
+  DW,
+  GH,
+  GW,
   MAX_AXES,
   MIN_AXES,
   NEIGHBORS,
   POINTS_COUNT,
   SCALE_MAX,
   SCALE_STEP,
-  WORLD,
+  WORLD_SCALE,
   edgesPath,
   ellipsoidSvgAngleDeg,
   extractPairs,
   extractSimplices,
   fmt,
+  linear,
   longestFinite,
   sampleEllipse,
+  sxWorld,
+  syWorld,
   trianglesPath,
   type DiagramPair,
   type FittedEllipsoid,
@@ -25,6 +33,7 @@ import {
 } from "./ellipsoid-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./ellipsoid-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Ellipsoid complexes guide: compares isotropic Rips (balls) against the
@@ -130,20 +139,6 @@ const STRINGS = {
     `Computed in the browser in ${ms.toFixed(1)} ms (axes = ${fmt(q, 2)}, ${simplices} simplices).`,
 };
 const POINTS = sampleEllipse();
-
-const GW = 360;
-const GH = 210;
-const DW = 360;
-const DH = 250;
-const DPAD = { l: 38, r: 14, t: 22, b: 34 };
-
-const sxWorld = (x: number) => ((x - WORLD.xMin) / (WORLD.xMax - WORLD.xMin)) * GW;
-const syWorld = (y: number) => ((WORLD.yMax - y) / (WORLD.yMax - WORLD.yMin)) * GH;
-const WORLD_SCALE = GW / (WORLD.xMax - WORLD.xMin);
-
-function linear(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
 
 type TdaModule = typeof import("@topolab/tda");
 type Diagram = ReturnType<TdaModule["ripsPersistence"]>;
@@ -496,6 +491,8 @@ export function EllipsoidExample() {
           type="button"
           className="tda-el__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -503,10 +500,7 @@ export function EllipsoidExample() {
             if (!next && !computed && liveMode() === "auto") void compute(axesRef.current);
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
       {collapsed ? null : (

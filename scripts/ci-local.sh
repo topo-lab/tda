@@ -141,6 +141,14 @@ step build_ladder on24 npm run build:ladder
 step build_ts on24 npm run build:ts
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
+# The docs site, on its vendored package: unit tests of the figures' helpers, the figures' integration
+# tests against the package, the site's checks and build, and the Cypress suite against the build.
+step docs_site_ci on24 bash -c 'cd docs-site && npm ci --no-audit --no-fund'
+step docs_site_unit on24 bash -c 'cd docs-site && npm run test:unit'
+step docs_site_check on24 bash -c 'cd docs-site && npm run format:check && npm run check'
+step docs_site_build on24 bash -c 'cd docs-site && npm run build'
+step docs_site_integration on24 bash -c 'cd docs-site && npm run test:integration'
+step docs_site_e2e on24 bash -c 'cd docs-site && npm run test:e2e'
 # Job "test", on the dist/ the build made (npm test, the packed package used
 # from typed TypeScript, then the packed package in browsers and bundlers).
 step test_node24 on24 npm test

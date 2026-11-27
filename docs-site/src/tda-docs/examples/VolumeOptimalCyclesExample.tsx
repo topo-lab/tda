@@ -1,14 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  DIAGRAM_MAX,
+  DIAGRAM_TICKS,
+  MESH_BOUNDS,
   MIN_PERSISTENCE,
   VOC_POINTS,
   fmt3,
+  linScale,
+  meshEdgesOf,
   sortCycles,
   vocRows,
   type CycleItem,
 } from "./volume-optimal-cycles-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./volume-optimal-cycles-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the Volume-optimal cycles figure. */
 const STRINGS = {
@@ -84,10 +90,6 @@ interface VocResult {
   ms: number;
 }
 
-function linScale(d0: number, d1: number, r0: number, r1: number) {
-  return (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
-}
-
 function MeshPanel({
   meshEdges,
   selected,
@@ -99,8 +101,8 @@ function MeshPanel({
 }) {
   const W = 380;
   const H = 250;
-  const sx = linScale(-1.62, 1.48, 16, W - 16);
-  const sy = linScale(-0.95, 0.9, H - 16, 16);
+  const sx = linScale(MESH_BOUNDS.xMin, MESH_BOUNDS.xMax, 16, W - 16);
+  const sy = linScale(MESH_BOUNDS.yMin, MESH_BOUNDS.yMax, H - 16, 16);
   const cycleVertSet = new Set(selected ? selected.cycleVertices : []);
 
   return (
@@ -173,10 +175,10 @@ function DiagramPanel({
   const W = 280;
   const H = 250;
   const pad = { l: 38, r: 16, t: 20, b: 34 };
-  const maxVal = 0.5;
+  const maxVal = DIAGRAM_MAX;
   const x = linScale(0, maxVal, pad.l, W - pad.r);
   const y = linScale(0, maxVal, H - pad.b, pad.t);
-  const ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+  const ticks = DIAGRAM_TICKS;
   const sel = cycles && cycles[selectedIndex] ? cycles[selectedIndex]! : null;
 
   return (
@@ -268,10 +270,7 @@ export function VolumeOptimalCyclesExample() {
       const complex = tda.alphaComplex(tda.pointCloud(vocRows()));
       const rawCycles = tda.volumeOptimalCycles(complex, { dim: 1, minPersistence: MIN_PERSISTENCE });
       const cycles = sortCycles(tda.materialize(rawCycles));
-      const meshEdges: [number, number][] = [];
-      for (const s of tda.materialize(complex)) {
-        if (s.vertices.length === 2) meshEdges.push([s.vertices[0]!, s.vertices[1]!]);
-      }
+      const meshEdges = meshEdgesOf(tda.materialize(complex));
       const ms = performance.now() - start;
       setResult({ meshEdges, cycles, simplexCount: complex.filtrations.length, ms });
       setSelectedIndex((cur) => (cur < cycles.length ? cur : 0));
@@ -313,6 +312,8 @@ export function VolumeOptimalCyclesExample() {
           type="button"
           className="tda-voc__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -320,10 +321,7 @@ export function VolumeOptimalCyclesExample() {
             if (!next && !computedOnce.current && liveMode() === "auto") void compute();
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
       {collapsed ? null : (

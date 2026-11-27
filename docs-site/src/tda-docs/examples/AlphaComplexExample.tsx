@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   ALPHA_POINTS,
+  COMPLEX_H,
+  COMPLEX_PAD,
+  COMPLEX_SCALE,
+  COMPLEX_W,
   DEFAULT_T,
   DEFAULT_W,
   T_MAX,
@@ -13,12 +17,16 @@ import {
   extractDiagramPairs,
   fmt,
   fmtTick,
+  pairStatus,
+  projectComplexPoint,
+  scale,
   weightsFor,
   type AlphaSnapshot,
   type DiagramPair,
 } from "./alpha-complex-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-complex-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Alpha complex guide: a 14-point planar cloud (x, y, 0) with its
@@ -112,14 +120,10 @@ const STRINGS = {
   statusDone: (ms: number, total: number, hidden: number, scale: string) =>
     `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${total} simplices${hidden > 0 ? `, ${hidden} hidden` : ""}. Scale: ${scale}.`,
 };
-const W = 320;
-const H = 260;
-const PAD_C = 14;
+const W = COMPLEX_W;
+const H = COMPLEX_H;
+const PAD_C = COMPLEX_PAD;
 const PAD_D = { l: 42, r: 14, t: 22, b: 34 };
-
-function scale(d0: number, d1: number, r0: number, r1: number) {
-  return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
-}
 
 type TdaModule = typeof import("@topolab/tda");
 
@@ -134,13 +138,6 @@ function ComplexPanel({
   w: number;
   clipId: string;
 }) {
-  // Fit cloud [-1.15, 1.15] comfortably with room for balls around the rim.
-  const span = 1.48;
-  const cx0 = W / 2;
-  const cy0 = H / 2;
-  const s = (Math.min(W, H) / 2 - PAD_C) / span;
-  const px = (v: number) => cx0 + v * s;
-  const py = (v: number) => cy0 - v * s;
   const weights = weightsFor(w);
   const counts = snap ? countSimplicesAt(snap, t) : { vertices: 0, edges: 0, triangles: 0 };
   const hiddenSet = new Set(snap?.hidden ?? []);
@@ -164,12 +161,13 @@ function ComplexPanel({
           if (hiddenSet.has(i)) return null;
           const r2 = t + weights[i]!;
           if (!(r2 > 0)) return null;
-          const r = Math.sqrt(r2) * s;
+          const r = Math.sqrt(r2) * COMPLEX_SCALE;
+          const [cx, cy] = projectComplexPoint(p);
           return (
             <circle
               key={`b${i}`}
-              cx={px(p[0])}
-              cy={py(p[1])}
+              cx={cx}
+              cy={cy}
               r={r}
               className={i === WEIGHTED_INDEX ? "tda-ac__ball tda-ac__ball--weighted" : "tda-ac__ball"}
             />
@@ -178,15 +176,15 @@ function ComplexPanel({
 
         {/* Ambient regular triangulation edges (all edges of the triangulation, faint dashed) */}
         {snap?.edges.map((e, i) => {
-          const a = ALPHA_POINTS[e.u]!;
-          const b = ALPHA_POINTS[e.v]!;
+          const [x1, y1] = projectComplexPoint(ALPHA_POINTS[e.u]!);
+          const [x2, y2] = projectComplexPoint(ALPHA_POINTS[e.v]!);
           return (
             <line
               key={`bg${i}`}
-              x1={px(a[0])}
-              y1={py(a[1])}
-              x2={px(b[0])}
-              y2={py(b[1])}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
               className="tda-ac__tri-bg"
             />
           );
@@ -195,13 +193,13 @@ function ComplexPanel({
         {/* Active alpha complex triangles (filtration <= t) */}
         {snap?.triangles.map((tr, i) => {
           if (tr.filtration > t) return null;
-          const a = ALPHA_POINTS[tr.u]!;
-          const b = ALPHA_POINTS[tr.v]!;
-          const c = ALPHA_POINTS[tr.w]!;
+          const [x1, y1] = projectComplexPoint(ALPHA_POINTS[tr.u]!);
+          const [x2, y2] = projectComplexPoint(ALPHA_POINTS[tr.v]!);
+          const [x3, y3] = projectComplexPoint(ALPHA_POINTS[tr.w]!);
           return (
             <polygon
               key={`tr${i}`}
-              points={`${px(a[0]).toFixed(1)},${py(a[1]).toFixed(1)} ${px(b[0]).toFixed(1)},${py(b[1]).toFixed(1)} ${px(c[0]).toFixed(1)},${py(c[1]).toFixed(1)}`}
+              points={`${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${x3.toFixed(1)},${y3.toFixed(1)}`}
               className="tda-ac__triangle"
             />
           );
@@ -210,15 +208,15 @@ function ComplexPanel({
         {/* Active alpha complex edges (filtration <= t) */}
         {snap?.edges.map((e, i) => {
           if (e.filtration > t) return null;
-          const a = ALPHA_POINTS[e.u]!;
-          const b = ALPHA_POINTS[e.v]!;
+          const [x1, y1] = projectComplexPoint(ALPHA_POINTS[e.u]!);
+          const [x2, y2] = projectComplexPoint(ALPHA_POINTS[e.v]!);
           return (
             <line
               key={`e${i}`}
-              x1={px(a[0])}
-              y1={py(a[1])}
-              x2={px(b[0])}
-              y2={py(b[1])}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
               className="tda-ac__edge"
             />
           );
@@ -235,12 +233,13 @@ function ComplexPanel({
           : active
             ? "tda-ac__vertex"
             : "tda-ac__vertex--pending";
+        const [cx, cy] = projectComplexPoint(p);
         return (
           <g key={`p${i}`}>
             {i === WEIGHTED_INDEX ? (
-              <circle cx={px(p[0])} cy={py(p[1])} r={7} className="tda-ac__weighted-ring" />
+              <circle cx={cx} cy={cy} r={7} className="tda-ac__weighted-ring" />
             ) : null}
-            <circle cx={px(p[0])} cy={py(p[1])} r={isHidden ? 3.5 : 3.2} className={cls} />
+            <circle cx={cx} cy={cy} r={isHidden ? 3.5 : 3.2} className={cls} />
           </g>
         );
       })}
@@ -314,7 +313,7 @@ function DiagramPanel({ snap, t, w }: { snap: AlphaSnapshot | null; t: number; w
 
       {/* Persistence points */}
       {pairs.map((p, idx) => {
-        const alive = p.birth <= t && t < p.death;
+        const alive = pairStatus(p, t) === "active";
         return (
           <circle
             key={`${p.dim}-${idx}`}
@@ -338,11 +337,12 @@ function DiagramPanel({ snap, t, w }: { snap: AlphaSnapshot | null; t: number; w
 }
 
 function PairsTable({ pairs, w, t }: { pairs: DiagramPair[]; w: number; t: number }) {
-  const statusOf = (p: DiagramPair) => {
-    if (t < p.birth) return STRINGS.statusPending;
-    if (p.death === Infinity || t < p.death) return STRINGS.statusActive;
-    return STRINGS.statusDestroyed;
-  };
+  const statusLabel = {
+    pending: STRINGS.statusPending,
+    active: STRINGS.statusActive,
+    destroyed: STRINGS.statusDestroyed,
+  } as const;
+  const statusOf = (p: DiagramPair) => statusLabel[pairStatus(p, t)];
   return (
     <div className="tda-ac__table-wrap">
       <table>
@@ -398,7 +398,8 @@ export function AlphaComplexExample() {
     if (!playing) return;
     let last = performance.now();
     const step = (now: number) => {
-      const dt = (now - last) / 1000;
+      // The first frame's timestamp can precede the effect's performance.now(): never step backwards.
+      const dt = Math.max(0, (now - last) / 1000);
       last = now;
       const lo = -wRef.current;
       const span = T_MAX - lo;
@@ -505,6 +506,8 @@ export function AlphaComplexExample() {
           type="button"
           className="tda-ac__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -512,10 +515,7 @@ export function AlphaComplexExample() {
             if (!next && !tdaRef.current && liveMode() === "auto") void compute();
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
 

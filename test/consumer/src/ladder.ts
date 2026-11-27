@@ -41,7 +41,9 @@ export async function useLadder(expectedVersion: string, source?: LoadSource): P
   expect(isLadderLoaded(), 'ladder isLoaded()');
   expect(ladderVersion() === expectedVersion, `ladder version() ${ladderVersion()}`);
 
-  const rows: number[][] = Array.from({ length: 8 }, (_, i) => [Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+  // The README's octagon: cos(π/4) = √½ is the constant Math.SQRT1_2.
+  const s = Math.SQRT1_2;
+  const rows: number[][] = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
   const cloud: PointCloud = pointCloud(rows);
   const thinning: RipsThinningOptions = { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] };
   const ladder: FlatLadderFiltration = ripsThinningLadder(cloud, thinning);

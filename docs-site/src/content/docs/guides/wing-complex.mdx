@@ -20,13 +20,14 @@ import { load, pointCloud, wingComplex, wingPersistence, wings } from '@topolab/
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { q: 1 / 3, theta: Math.PI / 2, normals: 6, maxSimplexDim: 2 };
 
 const D = wingPersistence(points, opts);
-console.log(Array.from(D.pairs[1]));            // [0.4978348882278572, 1.7709895316715234]
+console.log(Array.from(D.pairs[1]));            // [0.4978347745643977, 1.7709943042268483]
 
 // The wings the complex was built from, for drawing: at scale eps, wing i is the hexagon point + eps · outline[v].
 const w = wings(points, { q: 1 / 3, theta: Math.PI / 2, normals: 6 });

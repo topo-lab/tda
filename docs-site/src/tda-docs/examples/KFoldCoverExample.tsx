@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_K,
   DEFAULT_T,
+  DIAGRAM_INF,
+  DIAGRAM_TICKS,
   KFOLD_POINTS,
   K_VALUES,
   OUTLIER_INDEX,
@@ -10,12 +12,14 @@ import {
   fmt3,
   kFoldRows,
   kthSquaredDistanceGrid,
+  linScale,
   pairsOf,
   sublevelContourPath,
   type Pair,
 } from "./k-fold-cover-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./k-fold-cover-example.css";
+import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the k-fold cover figure. */
 const STRINGS = {
@@ -86,10 +90,6 @@ const W = 320;
 const H = 260;
 const PAD = { l: 38, r: 14, t: 22, b: 32 };
 
-function linScale(d0: number, d1: number, r0: number, r1: number) {
-  return (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
-}
-
 interface CoverResult {
   k: number;
   pairs: Pair[];
@@ -139,10 +139,10 @@ function CoverSlicePanel({ k, t, grid }: { k: number; t: number; grid: Float64Ar
 }
 
 function DiagramPanel({ k, t, pairs }: { k: number; t: number; pairs: Pair[] | null }) {
-  const inf = T_MAX * 1.12;
+  const inf = DIAGRAM_INF;
   const x = linScale(0, T_MAX, PAD.l, W - PAD.r);
   const y = linScale(0, inf, H - PAD.b, PAD.t);
-  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const ticks = DIAGRAM_TICKS;
   const leadH1 = pairs?.find((p) => p.dim === 1) ?? null;
 
   return (
@@ -298,6 +298,8 @@ export function KFoldCoverExample() {
           type="button"
           className="tda-kf__toggle"
           aria-expanded={!collapsed}
+          aria-label={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
+          title={collapsed ? TOGGLE_LABEL.show : TOGGLE_LABEL.hide}
           onClick={() => {
             const next = !collapsed;
             setCollapsed(next);
@@ -305,10 +307,7 @@ export function KFoldCoverExample() {
             if (!next && !computedOnce.current && liveMode() === "auto") void computeFor(k);
           }}
         >
-          {collapsed ? STRINGS.show : STRINGS.hide}
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={collapsed ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-          </svg>
+          <ToggleIcon collapsed={collapsed} />
         </button>
       </div>
       {collapsed ? null : (

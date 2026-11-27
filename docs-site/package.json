@@ -10,8 +10,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "cy:run": "cypress run --e2e",
-    "gate": "npm run format:check && npm run check && npm run build && npm run cy:run",
-    "astro": "astro"
+    "gate": "npm run format:check && npm run check && npm run test:unit && npm run build && npm run test:integration && npm run test:e2e",
+    "astro": "astro",
+    "test:unit": "node --test \"test/unit/**/*.test.ts\"",
+    "test:integration": "node --test \"test/integration/**/*.test.ts\"",
+    "test:e2e": "bash scripts/e2e.sh"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.4",
