@@ -253,3 +253,38 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+describe("zigzag persistence figure", () => {
+  it("computes the zigzag barcode in auto mode, updates on interaction, and hides", () => {
+    visitWith("/guides/zigzag-persistence/", "auto");
+    cy.get("[data-testid=zigzag-example]").scrollIntoView();
+    cy.get("[data-testid=zigzag-betti]", { timeout: 30000 }).should("contain.text", "β0 = 1, β1 = 1");
+    cy.get("[data-testid=zigzag-op]").should("contain.text", "op 7: insert edge {3, 0}");
+    cy.get("[data-testid=zigzag-table] summary").click();
+    cy.get("[data-testid=zigzag-table]").should("contain.text", "remove / remove");
+
+    // Step slider moves to operation 9 (removing edge {2, 3} splits off vertex 3).
+    cy.get("[data-testid=zigzag-example] input[type=range]").then(($input) => {
+      const el = $input[0] as HTMLInputElement;
+      const win = el.ownerDocument.defaultView!;
+      const set = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, "value")!.set!;
+      set.call(el, "9");
+      el.dispatchEvent(new win.Event("input", { bubbles: true }));
+    });
+    cy.get("[data-testid=zigzag-op]").should("contain.text", "op 9: remove edge {2, 3}");
+    cy.get("[data-testid=zigzag-betti]").should("contain.text", "β0 = 2, β1 = 0");
+
+    // Switching sequences recomputes zigzagPersistence live.
+    cy.get("[data-testid=zigzag-example]").contains("button", "Cap & puncture").click();
+    cy.get("[data-testid=zigzag-op]").should("contain.text", "op 7: remove triangle {0, 1, 2}");
+    cy.get("[data-testid=zigzag-table]").should("contain.text", "remove / insert");
+
+    // Hide collapses the figure; Show opens it again.
+    cy.get("[data-testid=zigzag-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=zigzag-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=zigzag-betti]").should("not.exist");
+    cy.get("[data-testid=zigzag-example]").contains("button", "Show").click();
+    cy.get("[data-testid=zigzag-example]").should("have.attr", "data-collapsed", "false");
+    cy.get("[data-testid=zigzag-betti]").should("be.visible");
+  });
+});
