@@ -3,9 +3,13 @@ title: Coupled alpha (2D)
 description: The coupled alpha complex of a planar two-colour point cloud, whose colour-0 subcomplex is the survivors' alpha complex, so one call gives both rows of a commutative ladder.
 ---
 
+import { CoupledAlphaExample } from '@tda-docs/examples/CoupledAlphaExample';
+
 ## What is computed
 
 `coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })` builds the coupled alpha complex of a planar point cloud whose points are coloured 0 (survivors) or 1 (deleted). It is the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)`: each point's closed ball cut by the Voronoi cell of its own colour. A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). It follows the definition and radius function of [@reani-and-bobrowski-2021, Def. 3.1, §4.2, Eq. (7)].
+
+<CoupledAlphaExample client:visible />
 
 The builder is a bounded solver of the convex problem that defines each birth, not the paper's scalable lifted-Delaunay algorithm. It enumerates every candidate minimizer of that planar convex problem:
 

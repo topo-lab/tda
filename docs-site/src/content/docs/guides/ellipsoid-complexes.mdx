@@ -3,6 +3,8 @@ title: Ellipsoid complexes
 description: The Rips-type ellipsoid complex, a flag complex on the edge-length scale, and the ellipsoidal Čech complex, a nerve on the radius scale.
 ---
 
+import { EllipsoidExample } from '@tda-docs/examples/EllipsoidExample';
+
 ## Two complexes on the same ellipsoids
 
 Each point of a cloud in two or three dimensions gets an anisotropic ellipsoid, centred at the point and oriented by a local PCA frame, and the ellipsoids grow with one scale parameter. Two complexes are built on them, with the same fitting and the same `neighbors` and `axes` options:
@@ -19,6 +21,8 @@ Each point of a cloud in two or three dimensions gets an anisotropic ellipsoid, 
 The Rips-type complex is a flag complex because the paper builds one and says so (Def. 2.2). The paper's §2.1 considers the Čech-like nerve variant and rejects it as computationally too expensive; the package implements that variant separately as `ellipsoidCechComplex`.
 
 The ellipsoidal Čech complex is a nerve: at every radius the sets are ellipsoids, hence convex; an intersection of convex sets is convex, so every subfamily intersection is empty or contractible; the cover is good and the nerve lemma applies; growing the radius induces the inclusions of covers and of nerves. So its persistence is the persistence of the growing union of ellipsoids, a guarantee the flag complex does not have, because pairwise intersection does not imply a common point.
+
+<EllipsoidExample client:visible />
 
 ## Rips-type
 

@@ -3,11 +3,15 @@ title: Wing complex
 description: The curvature-adaptive wing complex of a planar point cloud, a flag complex on the wing scale ε.
 ---
 
+import { WingExample } from '@tda-docs/examples/WingExample';
+
 ## What is computed
 
 `wingComplex` builds the curvature-adaptive wing complex of a planar point cloud [@weng-and-zhao-2026]; `wingPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
 
 Each point carries a wing, a concave hexagon set by the point's unit normal, the spine ratio `q` and the wing angle `θ`, which grows with the scale ε. The complex is the **flag complex (Rips-type) of pairwise wing intersection**, not a nerve: pair births are analytic, and the 1-skeleton is expanded to a flag complex. Values are on the wing scale ε (scale `'epsilon'`, cutoff `maxEpsilon`). **2D only**: the points have `d = 2` and are at least 2.
+
+<WingExample client:visible />
 
 ## Example
 

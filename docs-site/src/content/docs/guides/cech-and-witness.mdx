@@ -3,6 +3,12 @@ title: Čech and witness complexes
 description: The full Čech complex, the Delaunay–Čech complex that has its diagram, cechPersistence, and the relaxed weak witness complex.
 ---
 
+import { CechWitnessExample } from '@tda-docs/examples/CechWitnessExample';
+
+Compare the Delaunay–Čech filtration on all 40 points with the relaxed weak witness complex on farthest-point landmarks below.
+
+<CechWitnessExample client:visible />
+
 ## Čech and Delaunay–Čech
 
 `cechComplex` is the full Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`, cutoff `maxRadius`). It is a **nerve**, and it grows combinatorially with the radius and `maxSimplexDim`: every set of points within a ball of radius `maxRadius` is a simplex.

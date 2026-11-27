@@ -3,6 +3,8 @@ title: Volume-optimal cycles
 description: Inverse persistent homology for codimension-1 features of convex triangulations by the merge-tree method, returning the tightest cycle and the volume it bounds.
 ---
 
+import { VolumeOptimalCyclesExample } from '@tda-docs/examples/VolumeOptimalCyclesExample';
+
 :::caution[Experimental]
 The merge-tree method covers (n − 1)-homology on triangulations of convex domains in Rⁿ only. It is not the general-q volume-optimal cycle, and its results are not claimed to equal HomCloud's.
 :::
@@ -10,6 +12,8 @@ The merge-tree method covers (n − 1)-homology on triangulations of convex doma
 ## What is computed
 
 Given a finite pair of `H_dim`, `volumeOptimalCycles` returns the cycle that bounds the smallest volume, and that volume as a list of top-dimensional simplices. It follows the merge-tree / Alexander-duality method [@obayashi-2018, §5, Algorithm 3, Thm. 9], with its own merge tree and no LP solver.
+
+<VolumeOptimalCyclesExample client:visible />
 
 For a finite pair (b, d) in D_q, a persistent volume is a (q + 1)-chain that contains the death simplex, whose boundary vanishes on all q-simplices strictly between birth and death, and whose boundary is non-zero on the birth simplex [@obayashi-2018, Def. 2]. The optimal volume minimizes the ℓ⁰ size of that chain; the volume-optimal cycle is its boundary.
 
