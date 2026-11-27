@@ -31,7 +31,7 @@ The complexes, persistence engines, diagram distances and representations are Ru
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volumeOptimalCycles` | Experimental | [Volume-optimal cycles](/guides/volume-optimal-cycles/) |
 | Prepared complexes | `prepareComplex` (`@topolab/tda/experimental`) | Experimental | [Prepared complexes](/guides/prepared-complexes/) |
 
-Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence and vineyards are over Z/2.
+Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2.
 
 ## Entry points
 
@@ -44,7 +44,7 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 | `@topolab/tda/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
 | `@topolab/tda/package.json` | The package metadata |
 
-No other file of the package's `dist/` is exported. `tda.wasm` is about 1.7 MB (about 0.6 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
+No other file of the package's `dist/` is exported. `tda.wasm` is about 1.8 MB (about 0.7 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
 ## Platforms
 

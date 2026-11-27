@@ -131,6 +131,7 @@ test('the README examples are where they were (one js block per entry)', () => {
       'Vineyards',
       'Vineyards',
       'Vineyards',
+      'Vineyards',
       'Representatives of Rips bars',
       'Volume-optimal cycles',
       'Volume-optimal cycles',

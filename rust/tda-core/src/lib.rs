@@ -46,7 +46,7 @@
 //! * [`ellipsoid`]: local-PCA ellipsoids (Canova, Kališnik, Moser, Rieck
 //!   and Žegarac 2024), their pairwise touch radius by a certified dual
 //!   solve, and the Rips-type (flag) ellipsoid complex.
-//! * [`vineyard`]: persistence vineyards over Z/2 (Cohen-Steiner,
+//! * [`vineyard`]: persistence vineyards over Z/p (Cohen-Steiner,
 //!   Edelsbrunner and Morozov 2006): the decomposition `D = R U` kept under
 //!   transpositions of adjacent cells in linear time each, and the vines of
 //!   a straight-line homotopy between filtrations of one complex.

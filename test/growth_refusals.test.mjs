@@ -14,9 +14,9 @@
  *  G3 cechComplex: the top dimension keeps no certificate (no coface reads
  *     it), so 140 points up to dimension 2 fit in a 64 MiB module, with the
  *     same complex as in the full one
- *  G4 cubicalVineyard and ripsVineyard: the decomposition's U outgrowing
- *     2 GiB (two constant 1500 x 1500 images; two 300-point clouds) is
- *     TOO_LARGE, reported as building the boundary matrix
+ *  G4 cubicalVineyard (over Z/2 and Z/3) and ripsVineyard: the decomposition's
+ *     U outgrowing 2 GiB (two constant 1500 x 1500 images; two 300-point clouds)
+ *     is TOO_LARGE, reported as building the boundary matrix
  *  G5 ellipsoidCechComplex without maxRadius, or with one that a single
  *     point reaches from every ellipsoid: a nerve over 2^25 simplices is
  *     refused before any is solved (it had no limit)
@@ -97,6 +97,15 @@ test('G4 cubicalVineyard: U outgrowing 2 GiB is TOO_LARGE while building the bou
   const side = 1500;
   const images = [0, 1].map((v) => ({ shape: [side, side], values: new Float64Array(side * side).fill(v) }));
   assert.throws(() => tda.cubicalVineyard(images), tooLarge('cubicalVineyard', 'boundary matrix'));
+  stillWorks();
+  tda.unload();
+});
+
+test('G4 cubicalVineyard (Z/3): U outgrowing 2 GiB is TOO_LARGE while building the boundary matrix', async () => {
+  await tda.load();
+  const side = 1500;
+  const images = [0, 1].map((v) => ({ shape: [side, side], values: new Float64Array(side * side).fill(v) }));
+  assert.throws(() => tda.cubicalVineyard(images, { coeff: 3 }), tooLarge('cubicalVineyard', 'boundary matrix'));
   stillWorks();
   tda.unload();
 });

@@ -203,14 +203,43 @@ pub fn vineyard_flat(
     frames: &[f64],
     frame_count: u32,
     min_persistence: f64,
+    coeff_field: i32,
+    rep_times: &[f64],
+    with_reps: JsValue,
+    rep_dims: &[u32],
+    filter_dims: JsValue,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(46, 7);
-    let v =
-        api::vineyard(vertices, offsets, frames, frame_count, min_persistence).map_err(throw)?;
+    let v = api::vineyard(
+        vertices,
+        offsets,
+        frames,
+        frame_count,
+        min_persistence,
+        coeff_field,
+        rep_times,
+        with_reps.is_truthy(),
+        rep_dims,
+        filter_dims.is_truthy(),
+    )
+    .map_err(throw)?;
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(15);
     vines(&v, &[])
+}
+
+fn vineyard_reps(r: &api::VineyardReps) -> Result<JsValue, JsValue> {
+    Ok(object(&[
+        ("times", copy_f64(&r.times[..])?),
+        ("vines", copy_u32(&r.vines[..])?),
+        ("dims", copy_u8(&r.dims[..])?),
+        ("births", copy_f64(&r.births[..])?),
+        ("deaths", copy_f64(&r.deaths[..])?),
+        ("offsets", copy_u32(&r.offsets[..])?),
+        ("cells", copy_u32(&r.cells[..])?),
+        ("coefficients", copy_i32(&r.coefficients[..])?),
+    ]))
 }
 
 /// The vines as the object the wrapper reads, with `extra` fields first.
@@ -227,6 +256,9 @@ fn vines(v: &api::Vines, extra: &[(&'static str, JsValue)]) -> Result<JsValue, J
         ("transpositions", JsValue::from_f64(v.transpositions)),
         ("switches", JsValue::from_f64(v.switches)),
     ]);
+    if let Some(reps) = &v.representatives {
+        fields.push(("representatives", vineyard_reps(reps)?));
+    }
     Ok(object(&fields))
 }
 
@@ -236,11 +268,26 @@ pub fn cubical_vineyard_flat(
     frames: &[f64],
     frame_count: u32,
     min_persistence: f64,
+    coeff_field: i32,
+    rep_times: &[f64],
+    with_reps: JsValue,
+    rep_dims: &[u32],
+    filter_dims: JsValue,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(47, 8);
-    let v =
-        api::cubical_vineyard(dimensions, frames, frame_count, min_persistence).map_err(throw)?;
+    let v = api::cubical_vineyard(
+        dimensions,
+        frames,
+        frame_count,
+        min_persistence,
+        coeff_field,
+        rep_times,
+        with_reps.is_truthy(),
+        rep_dims,
+        filter_dims.is_truthy(),
+    )
+    .map_err(throw)?;
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(15);
     vines(&v, &[])
@@ -254,6 +301,11 @@ pub fn rips_vineyard_flat(
     max_edge_length: f64,
     max_dim: u32,
     min_persistence: f64,
+    coeff_field: i32,
+    rep_times: &[f64],
+    with_reps: JsValue,
+    rep_dims: &[u32],
+    filter_dims: JsValue,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(48, 1);
@@ -264,6 +316,11 @@ pub fn rips_vineyard_flat(
         max_edge_length,
         max_dim,
         min_persistence,
+        coeff_field,
+        rep_times,
+        with_reps.is_truthy(),
+        rep_dims,
+        filter_dims.is_truthy(),
     )
     .map_err(throw)?;
     #[cfg(target_arch = "wasm32")]
