@@ -253,3 +253,67 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+/** Set a React-controlled `<input type="range">` value via the native setter so React sees the change. */
+function setRange(selector: string, value: number) {
+  cy.get(selector).then(($input) => {
+    const el = $input[0] as HTMLInputElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(el, String(value));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+describe("cubical complexes and box filtration figures", () => {
+  it("computes the cubical diagram in auto mode, switches T to V, paints, and hides", () => {
+    visitWith("/guides/cubical-complexes/", "auto");
+    cy.get("[data-testid=cubical-example]").scrollIntoView();
+    cy.get("[data-testid=cubical-betti]", { timeout: 30000 }).should("contain.text", "[2, 2, 0]");
+    cy.get("[data-testid=cubical-example] [role=status]").should("contain.text", "2 H0, 2 H1");
+
+    // Switching from T- to V-construction separates the diagonal diamond corners.
+    cy.get("[data-testid=cubical-mode-v]").click();
+    cy.get("[data-testid=cubical-betti]").should("contain.text", "[9, 1, 0]");
+    cy.get("[data-testid=cubical-example] [role=status]").should("contain.text", "9 H0, 1 H1");
+
+    // Painting a background pixel in T-construction adds a new component at value 6.
+    cy.get("[data-testid=cubical-mode-t]").click();
+    cy.get("[data-testid=cubical-betti]").should("contain.text", "[2, 2, 0]");
+    cy.get("[data-testid=cubical-grid]").click(10, 10);
+    cy.get("[data-testid=cubical-example] [role=status]").should("contain.text", "3 H0, 2 H1");
+
+    // Hide collapses the figure and Show restores it.
+    cy.get("[data-testid=cubical-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=cubical-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=cubical-grid]").should("not.exist");
+    cy.get("[data-testid=cubical-example]").contains("button", "Show").click();
+    cy.get("[data-testid=cubical-grid]").should("be.visible");
+  });
+
+  it("computes the box filtration in auto mode, updates with step and growth, and hides", () => {
+    visitWith("/guides/box-filtration/", "auto");
+    cy.get("[data-testid=box-filtration-example]").scrollIntoView();
+    cy.get("[data-testid=box-betti]", { timeout: 30000 }).should(
+      "contain.text",
+      "At scale 0.9: β0 = 1, β1 = 1",
+    );
+    cy.get("[data-testid=box-filtration-example] [role=status]").should("contain.text", "19 steps, 66 edges");
+
+    // Changing step j to 14 destroys the H1 loop.
+    setRange("[data-testid=box-step-slider]", 14);
+    cy.get("[data-testid=box-betti]").should("contain.text", "At scale 1.4: β0 = 1, β1 = 0");
+
+    // Changing growth α to 0 stops box growth (0 edges, 12 components).
+    setRange("[data-testid=box-growth-slider]", 0);
+    cy.get("[data-testid=box-filtration-example] [role=status]").should("contain.text", "0 edges");
+    cy.get("[data-testid=box-betti]").should("contain.text", "β0 = 12, β1 = 0");
+
+    // Hide collapses the figure and Show restores it.
+    cy.get("[data-testid=box-filtration-example]").contains("button", "Hide").click();
+    cy.get("[data-testid=box-filtration-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=box-plane]").should("not.exist");
+    cy.get("[data-testid=box-filtration-example]").contains("button", "Show").click();
+    cy.get("[data-testid=box-plane]").should("be.visible");
+  });
+});
