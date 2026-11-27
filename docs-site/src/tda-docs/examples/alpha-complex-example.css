@@ -1,0 +1,349 @@
+/* The Alpha complex guide figure (AlphaComplexExample.tsx). Theme variables only. */
+.tda-ac {
+  margin: 2rem 0;
+  padding: 0 1.25rem 1rem;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+.tda-ac__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.25rem 1rem;
+  padding: 0 0.5rem 0 1.25rem;
+  min-height: 2.75rem;
+  border-bottom: 0.5px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-ac[data-collapsed="true"] {
+  padding-bottom: 0;
+}
+.tda-ac[data-collapsed="true"] .tda-ac__head {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.tda-ac__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+.tda-ac__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--kicker);
+  font: inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.tda-ac__toggle svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.tda-ac__toggle:focus-visible,
+.tda-ac__play:focus-visible,
+.tda-ac__run button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.tda-ac__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+@media (max-width: 640px) {
+  .tda-ac__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-ac__panel {
+  min-width: 0;
+}
+.tda-ac__title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.tda-ac__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tda-ac__frame {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 0.75;
+}
+.tda-ac__ball {
+  fill: var(--h0);
+  fill-opacity: 0.1;
+  stroke: var(--h0);
+  stroke-opacity: 0.35;
+  stroke-width: 0.6;
+}
+.tda-ac__ball--weighted {
+  fill: var(--h1);
+  fill-opacity: 0.12;
+  stroke: var(--h1);
+  stroke-opacity: 0.5;
+  stroke-width: 0.85;
+}
+.tda-ac__tri-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 0.75;
+  stroke-dasharray: 2.5 2.5;
+}
+.tda-ac__triangle {
+  fill: var(--h1);
+  fill-opacity: 0.16;
+  stroke: none;
+}
+.tda-ac__edge {
+  stroke: var(--h0);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.tda-ac__vertex {
+  fill: var(--foreground);
+  stroke: var(--background);
+  stroke-width: 1;
+}
+.tda-ac__vertex--pending {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 1.25;
+}
+.tda-ac__vertex--hidden {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 1.5;
+}
+.tda-ac__weighted-ring {
+  fill: none;
+  stroke: var(--h1);
+  stroke-width: 1.75;
+}
+.tda-ac__grid {
+  stroke: var(--border);
+  stroke-width: 0.5;
+}
+.tda-ac__diag {
+  stroke: var(--muted-foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 3;
+}
+.tda-ac__sweep {
+  stroke: var(--foreground);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
+}
+.tda-ac__active-region {
+  fill: var(--h1);
+  fill-opacity: 0.05;
+}
+.tda-ac__tick,
+.tda-ac__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--muted-foreground);
+}
+.tda-ac__inf {
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.tda-ac__dot {
+  stroke: var(--background);
+  stroke-width: 1.25;
+}
+.tda-ac__dot--h0 {
+  fill: var(--h0);
+}
+.tda-ac__dot--h1 {
+  fill: var(--h1);
+}
+.tda-ac__controls {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.tda-ac__control-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+@media (max-width: 640px) {
+  .tda-ac__control-row {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+  }
+}
+.tda-ac__play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0.5px solid var(--kicker);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kicker);
+  cursor: pointer;
+}
+.tda-ac__play svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+.tda-ac__play:hover {
+  background: color-mix(in oklab, var(--kicker) 8%, transparent);
+}
+.tda-ac__slider {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.tda-ac__slider-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--muted-foreground);
+}
+.tda-ac__slider-val {
+  color: var(--foreground);
+}
+.tda-ac__slider input {
+  width: 100%;
+  min-height: 2.75rem;
+  accent-color: var(--kicker);
+}
+.tda-ac__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--muted-foreground);
+}
+.tda-ac__stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.tda-ac__swatch {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+.tda-ac__swatch--h0 {
+  background: var(--h0);
+}
+.tda-ac__swatch--h1 {
+  background: var(--h1);
+}
+.tda-ac__strong {
+  color: var(--foreground);
+}
+.tda-ac__data {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-ac__data summary {
+  padding: 0.65rem 0;
+  cursor: pointer;
+}
+.tda-ac__table-wrap {
+  overflow-x: auto;
+}
+.tda-ac__data table {
+  width: 100%;
+  margin-top: 0.25rem;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--foreground);
+}
+.tda-ac__data caption {
+  caption-side: top;
+  margin-bottom: 0.35rem;
+  text-align: start;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-ac__data th,
+.tda-ac__data td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 0.5px solid var(--border);
+  text-align: start;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.tda-ac__data th {
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.tda-ac__caption {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.tda-ac__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 0.5px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.tda-ac__run button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0.5px solid var(--kicker);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--kicker);
+  font: inherit;
+  cursor: pointer;
+}
+.tda-ac__run button:hover {
+  background: color-mix(in oklab, var(--kicker) 8%, transparent);
+}
+.tda-ac__run button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

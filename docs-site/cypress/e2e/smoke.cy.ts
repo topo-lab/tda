@@ -253,3 +253,32 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+/** Set a React-controlled range input and fire input/change events. */
+const setRange = (selector: string, value: number) =>
+  cy.get(selector).then(($el) => {
+    const input = $el[0] as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(value));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+describe("Alpha complex guide figure", () => {
+  it("computes in auto mode, updates when weight changes, and hides cleanly", () => {
+    visitWith("/guides/alpha-complex/", "auto");
+    cy.get("[data-testid=alpha-complex-example]").scrollIntoView();
+    cy.get("[data-testid=alpha-complex-main-h1]", { timeout: 30000 }).should(
+      "contain.text",
+      "(0.0825, 0.5209)",
+    );
+    cy.get("[data-testid=alpha-complex-stats]").should("contain.text", "β(t) = [1, 1]");
+
+    setRange("[data-testid=alpha-complex-w]", 0.4);
+    cy.get("[data-testid=alpha-complex-main-h1]").should("contain.text", "(0.0825, 0.3499)");
+    cy.get("[data-testid=alpha-complex-stats]").should("contain.text", "1 hidden");
+
+    cy.get("[data-testid=alpha-complex-example] button.tda-ac__toggle").contains("Hide").click();
+    cy.get("[data-testid=alpha-complex-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=alpha-complex-stats]").should("not.exist");
+  });
+});
