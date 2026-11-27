@@ -47,6 +47,17 @@ export const DEFAULT_T = 0.45;
 /** Fixed upper end of the squared-radius slider and diagram axes. */
 export const T_MAX = 1.05;
 
+/** Vertical coordinate of the infinity line on the persistence diagram. */
+export const DIAGRAM_INF = T_MAX * 1.12;
+
+/** Axis tick values for the persistence diagram. */
+export const DIAGRAM_TICKS = [0, 0.25, 0.5, 0.75, 1] as const;
+
+/** Linear scale mapping domain `[d0, d1]` onto range `[r0, r1]`. */
+export function linScale(d0: number, d1: number, r0: number, r1: number): (v: number) => number {
+  return (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+}
+
 /** Planar viewport extent [-BOUND, BOUND] for the z = 0 slice. */
 export const SLICE_BOUND = 1.85;
 
@@ -93,6 +104,7 @@ export function kthSquaredDistanceGrid(
   const grid = new Float64Array(stride * stride);
   grid.fill(Infinity);
   const m = points.length;
+  if (k < 1 || k > m) return grid;
   const dists = new Float64Array(m);
   const step = (2 * bound) / (n - 1);
 
