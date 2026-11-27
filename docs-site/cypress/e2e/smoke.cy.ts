@@ -490,11 +490,14 @@ describe("commutative ladders figure", () => {
     cy.get("[data-testid=ladder-summands]").should("be.visible");
 
 /** Set a React-controlled range input to a new value and fire its input/change event. */
-function setRangeValue(selector: string, value: string) {
+/** Sets a range input as a user would (React listens to input; some figures to change). */
+function setRangeValue(selector: string, value: number | string) {
   cy.get(selector).then(($el) => {
+    const input = $el[0] as HTMLInputElement;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    setter.call($el[0], value);
-    $el[0]!.dispatchEvent(new Event("input", { bubbles: true }));
+    setter.call(input, String(value));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
 
@@ -542,15 +545,6 @@ describe("Diagram distances and Vectorizations figures", () => {
     cy.get("[data-testid=vz-landscape-peak]").should("be.visible");
 
 /** Sets a React-controlled `<input type="range">` value and dispatches input/change events. */
-function setRangeValue(selector: string, value: number) {
-  cy.get(selector).then(($el) => {
-    const input = $el[0] as HTMLInputElement;
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    setter.call(input, String(value));
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-}
 
 describe("Ellipsoid complexes figure", () => {
   it("computes in auto mode, responds to sliders, and hides on toggle", () => {
