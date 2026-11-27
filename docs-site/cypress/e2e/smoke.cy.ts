@@ -253,3 +253,37 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+/** Set a React-controlled range input to a new value and fire its input/change event. */
+function setRangeValue(selector: string, value: string) {
+  cy.get(selector).then(($el) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call($el[0], value);
+    $el[0]!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+describe("Diagram distances and Vectorizations figures", () => {
+  it("computes bottleneck and Wasserstein distances, switches order, and collapses on Hide", () => {
+    visitWith("/guides/diagram-distances/", "auto");
+    cy.get("[data-testid=diagram-distances-example]").scrollIntoView();
+    cy.get("[data-testid=dd-bottleneck-distance]", { timeout: 30000 }).should("contain.text", "0.850");
+    cy.get("[data-testid=dd-wasserstein-distance]").should("contain.text", "2.200");
+
+    // Raising the Wasserstein order switches the matching and lowers the distance toward dB.
+    cy.get("[data-testid=dd-order-2]").click();
+    cy.get("[data-testid=dd-wasserstein-distance]").should("contain.text", "1.242");
+
+    // Moving a point updates the computed bottleneck distance.
+    setRangeValue("[data-testid=diagram-distances-example] input[type=range]:first", "0.2");
+    cy.get("[data-testid=dd-bottleneck-distance]").should("not.contain.text", "0.850");
+
+    // Hide collapses the figure body; Show restores it.
+    cy.get("[data-testid=diagram-distances-example] .tda-dd__toggle").click();
+    cy.get("[data-testid=diagram-distances-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=dd-bottleneck-distance]").should("not.exist");
+    cy.get("[data-testid=diagram-distances-example] .tda-dd__toggle").should("contain.text", "Show").click();
+    cy.get("[data-testid=dd-bottleneck-distance]").should("be.visible");
+  });
+
+});
