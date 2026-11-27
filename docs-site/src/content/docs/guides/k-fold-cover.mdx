@@ -3,11 +3,15 @@ title: k-fold cover
 description: Multicover persistence at a fixed k, exactly, from the order-k Delaunay mosaic of points in three dimensions.
 ---
 
+import { KFoldCoverExample } from '@tda-docs/examples/KFoldCoverExample';
+
 ## What is computed
 
 `kFoldCoverComplex` builds the k-fold cover complex of unweighted points in three dimensions: the order-k Delaunay mosaic filtered by the squared radius function (scale `'squaredRadius'`, cutoff `maxSquaredRadius`). `kFoldCoverPersistence` builds and reduces it in one call, with homology up to `maxSimplexDim`.
 
 **The result is exact.** The sublevel sets of this filtration are homotopy equivalent to the k-fold cover `Cover_k(X, r) = {x : |B(x, r) ∩ X| ≥ k}` at every radius, and the equivalence commutes with the inclusions: the "Almost Nerve" lemma [@edelsbrunner-and-osang-2018]. So the persistence of this filtration is multicover persistence, not an approximation, and carries no `(1 + ε)` factor. `k = 1` is the ordinary [alpha complex](/guides/alpha-complex/).
+
+<KFoldCoverExample client:visible />
 
 The model is the order-k Delaunay mosaic, built level by level from a single order-1 weighted Delaunay triangulation per level [@edelsbrunner-and-osang-higher-order-delaunay-mosaics, Algorithm 1] over the package's exact 3D regular triangulation: no 4-dimensional triangulation. Level sites use exact subset sums and exact lifted heights, and expansion predicates decide the signs the floating-point filters cannot certify. Filtration values keep the 2^-44 relative accuracy of the [numerical contracts](/concepts/numerical-contracts/).
 

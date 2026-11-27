@@ -253,3 +253,18 @@ describe("phones (390 px)", () => {
     cy.location("pathname").should("eq", "/guides/box-filtration/");
   });
 });
+
+describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => {
+  it("k-fold cover computes in auto mode, updates when k changes, and hides", () => {
+    visitWith("/guides/k-fold-cover/", "auto");
+    cy.get("[data-testid=kfold-cover-example]").scrollIntoView();
+    cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should("contain.text", "(0.033, 0.319)");
+    cy.get("[data-testid=kfold-cover-stats]").should("contain.text", "[1, 0, 0, 0]");
+    cy.get("[data-testid=kfold-cover-example] .tda-kf__kbtn").contains("2").click();
+    cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should("contain.text", "(0.129, 0.923)");
+    cy.get("[data-testid=kfold-cover-stats]").should("contain.text", "[1, 1, 0, 0]");
+    cy.get("[data-testid=kfold-cover-example] .tda-kf__toggle").click();
+    cy.get("[data-testid=kfold-cover-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=kfold-cover-example] .tda-kf__panels").should("not.exist");
+  });
+});
