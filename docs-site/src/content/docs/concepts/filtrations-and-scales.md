@@ -26,7 +26,11 @@ const b = { coords: Float64Array.from(rows.flat()), d: 2 };   // the same cloud 
 const n = rows.length;
 const distances = new Float64Array(n * n);
 for (let i = 0; i < n; i++) {
-  for (let j = 0; j < n; j++) distances[i * n + j] = Math.hypot(rows[i][0] - rows[j][0], rows[i][1] - rows[j][1]);
+  for (let j = 0; j < n; j++) {
+    const dx = rows[i][0] - rows[j][0];
+    const dy = rows[i][1] - rows[j][1];
+    distances[i * n + j] = Math.sqrt(dx * dx + dy * dy); // correctly rounded in every engine; Math.hypot need not be
+  }
 }
 
 console.log(Array.from(ripsPersistence(a).pairs[1]));             // [1, 1.4142135623730951]

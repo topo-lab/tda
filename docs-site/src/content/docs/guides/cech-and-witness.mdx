@@ -26,18 +26,18 @@ import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, pe
 
 await load();
 
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const points = pointCloud(rows);
 
 const D = cechPersistence(points, { maxRadius: Infinity, maxSimplexDim: 2 });
 console.log(D.scale);                           // 'radius'
-console.log(Array.from(D.pairs[1]));            // [0.3826834323650899, 1]
+console.log(Array.from(D.pairs[1]));            // [0.38268343236508984, 1]
 
 const full = cechComplex(points, { maxRadius: Infinity, maxSimplexDim: 2 });
 const dc = delaunayCechComplex(points, { maxRadius: Infinity });
 console.log(full.filtrations.length, dc.filtrations.length); // 92, 27
-console.log(Array.from(persistence(full).pairs[1])); // [0.3826834323650899, 1]
+console.log(Array.from(persistence(full).pairs[1])); // [0.38268343236508984, 1]
 ```
 
 The H1 birth is half the Rips birth of the same points (`2 sin(π/8)` on the edge-length scale; see the [Rips guide](/guides/rips-complex/)): an edge enters at half its length, and `sin(π/8)` is half a side. The death is not half the Rips death (`2 sin(3π/8)`, half of it 0.924…): the loop is filled at 1, the radius of the circle the points lie on, when the balls first cover its centre.
@@ -86,11 +86,12 @@ import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda';
 await load();
 
 // 40 witnesses on the unit circle, 10 of them chosen as landmarks.
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 40; i++) rows.push([Math.cos((2 * Math.PI * i) / 40), Math.sin((2 * Math.PI * i) / 40)]);
+for (let i = 0; i < 40; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 40)), round5(Math.sin((2 * Math.PI * i) / 40))]);
 const complex = witnessComplex(pointCloud(rows), { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 });
-console.log(complex.filtrations.length);        // 141
-console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9309029188303568]
+console.log(complex.filtrations.length);        // 138
+console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9309252964000005]
 ```
 
 There is no `witnessPersistence`: pass the complex to `persistence`.

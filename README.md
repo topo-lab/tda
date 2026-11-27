@@ -262,7 +262,11 @@ const b = { coords: Float64Array.from(rows.flat()), d: 2 };   // the same cloud 
 const n = rows.length;
 const distances = new Float64Array(n * n);
 for (let i = 0; i < n; i++) {
-  for (let j = 0; j < n; j++) distances[i * n + j] = Math.hypot(rows[i][0] - rows[j][0], rows[i][1] - rows[j][1]);
+  for (let j = 0; j < n; j++) {
+    const dx = rows[i][0] - rows[j][0];
+    const dy = rows[i][1] - rows[j][1];
+    distances[i * n + j] = Math.sqrt(dx * dx + dy * dy); // correctly rounded in every engine; Math.hypot need not be
+  }
 }
 
 console.log(Array.from(ripsPersistence(a).pairs[1]));             // [1, 1.4142135623730951]
@@ -591,21 +595,21 @@ import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@to
 await load();
 
 // Eight points on the unit circle.
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const points = pointCloud(rows);
 
 // The diagram alone: H0 and H1 (maxDim defaults to 1); no complex is built.
 const D = ripsPersistence(points);
 console.log(D.pairs.map((p) => p.length / 2)); // [8, 1]
 // The loop is created with the sides, 2 sin(π/8), and destroyed with the chords 2 sin(3π/8).
-console.log(Array.from(D.pairs[1]));            // [0.7653668647301798, 1.8477590650225735]
+console.log(Array.from(D.pairs[1]));            // [0.7653668647301797, 1.8477590650225735]
 
 // The complex itself, up to triangles, and its persistence.
 const complex = ripsComplex(points, { maxEdgeLength: Infinity, maxSimplexDim: 2 });
 console.log(complex.filtrations.length);       // 92
 const E = persistence(complex);
-console.log(Array.from(E.pairs[1]));           // [0.7653668647301798, 1.8477590650225735]
+console.log(Array.from(E.pairs[1]));           // [0.7653668647301797, 1.8477590650225735]
 console.log(E.pairs[1].length / 2);            // 1
 ```
 
@@ -628,18 +632,18 @@ import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, pe
 
 await load();
 
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const points = pointCloud(rows);
 
 const D = cechPersistence(points, { maxRadius: Infinity, maxSimplexDim: 2 });
 console.log(D.scale);                           // 'radius'
-console.log(Array.from(D.pairs[1]));            // [0.3826834323650899, 1]
+console.log(Array.from(D.pairs[1]));            // [0.38268343236508984, 1]
 
 const full = cechComplex(points, { maxRadius: Infinity, maxSimplexDim: 2 });
 const dc = delaunayCechComplex(points, { maxRadius: Infinity });
 console.log(full.filtrations.length, dc.filtrations.length); // 92, 27
-console.log(Array.from(persistence(full).pairs[1])); // [0.3826834323650899, 1]
+console.log(Array.from(persistence(full).pairs[1])); // [0.38268343236508984, 1]
 ```
 
 These points lie on one circle up to rounding: every triangle's exact radius
@@ -719,14 +723,15 @@ import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellip
 await load();
 
 // Twelve points on an ellipse with semi-axes 2 and 1.
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
 
 console.log(ellipsoidRipsComplex(points, opts).filtrations.length); // 298
 const D = ellipsoidRipsPersistence(points, opts);
-console.log(Array.from(D.pairs[1]));            // [1.0488458657711395, 3.683663570172871]
+console.log(Array.from(D.pairs[1]));            // [1.048847377381896, 3.6836695638263137]
 
 // The fitted ellipsoids, for drawing: at value f, ellipsoid i has semi-axes (f / 2) · semiAxes along frame.
 const [first] = ellipsoids(points, { neighbors: 4, axes: 2 });
@@ -769,12 +774,13 @@ import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellip
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
 
-console.log(ellipsoidCechComplex(points, opts).filtrations.length); // 235
+console.log(ellipsoidCechComplex(points, opts).filtrations.length); // 241
 
 // The longest bar of one dimension's pairs.
 const longest = (p) => {
@@ -784,10 +790,10 @@ const longest = (p) => {
 };
 const nerve = ellipsoidCechPersistence(points, opts);
 const flag = ellipsoidRipsPersistence(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
-console.log(longest(nerve.pairs[1]));           // [0.5244229328855697, 2.0972579239888924]
+console.log(longest(nerve.pairs[1]));           // [0.524423688690948, 2.02649864933002]
 // The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.68 (radius 1.84).
-console.log(longest(flag.pairs[1]));            // [1.0488458657711395, 3.683663570172871]
-console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 40, 1
+console.log(longest(flag.pairs[1]));            // [1.048847377381896, 3.6836695638263137]
+console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 44, 1
 ```
 
 Two things you can check, and which the test suite does:
@@ -797,7 +803,7 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is created at the same scale in both (radius 0.139, edge length 0.278) and destroyed at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a length of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between; the flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs`.
+The nerve's H1 also holds short bars, 43 in the example above (39 of relative lengths 1e-8 to 2e-2, and 4 one ulp long): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between; the flag complex, which adds the triangle with its last edge, has none. Such a bar is a few ulps long, as those 4 are, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs`.
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 
@@ -812,13 +818,14 @@ import { load, pointCloud, wingComplex, wingPersistence, wings } from '@topolab/
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { q: 1 / 3, theta: Math.PI / 2, normals: 6, maxSimplexDim: 2 };
 
 const D = wingPersistence(points, opts);
-console.log(Array.from(D.pairs[1]));            // [0.4978348882278572, 1.7709895316715234]
+console.log(Array.from(D.pairs[1]));            // [0.4978347745643977, 1.7709943042268483]
 
 // The wings the complex was built from, for drawing: at scale eps, wing i is the hexagon point + eps · outline[v].
 const w = wings(points, { q: 1 / 3, theta: Math.PI / 2, normals: 6 });
@@ -927,8 +934,9 @@ import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topo
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
 
@@ -993,11 +1001,12 @@ import { load, pointCloud, witnessComplex, persistence } from '@topolab/tda';
 await load();
 
 // 40 witnesses on the unit circle, 10 of them chosen as landmarks.
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 40; i++) rows.push([Math.cos((2 * Math.PI * i) / 40), Math.sin((2 * Math.PI * i) / 40)]);
+for (let i = 0; i < 40; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 40)), round5(Math.sin((2 * Math.PI * i) / 40))]);
 const complex = witnessComplex(pointCloud(rows), { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 });
-console.log(complex.filtrations.length);        // 141
-console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9309029188303568]
+console.log(complex.filtrations.length);        // 138
+console.log(Array.from(persistence(complex).pairs[1])); // [0, 1.9309252964000005]
 ```
 
 Nearest landmarks come from the kd-tree in `rust/tda-core/src/geometry/kdtree.rs` (2D and 3D,
@@ -1052,8 +1061,9 @@ import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence 
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
 
@@ -1080,8 +1090,8 @@ import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@to
 
 await load();
 
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const D = ripsPersistence(pointCloud(rows));
 
 console.log(Array.from(bettiNumbers(D, 1)));    // [1, 1]
@@ -1427,8 +1437,8 @@ import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda';
 await load();
 
 // Eight points on the unit circle.
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const points = pointCloud(rows);
 
 const result = ripsPersistence(points, { representatives: { dims: [1] } });
@@ -1436,12 +1446,12 @@ const result = ripsPersistence(points, { representatives: { dims: [1] } });
 const [loop] = materialize(result.representatives);
 console.log(loop.dim, loop.pairIndex);          // 1, 0
 // 2 sin(π/8), the side, and 2 sin(3π/8): the pair result.pairs[1][0], result.pairs[1][1].
-console.log(loop.birth, loop.death);            // 0.7653668647301798, 1.8477590650225735
-console.log(loop.simplices);                    // [[0, 1], [1, 2], [3, 4], [5, 6], [4, 5], [6, 7], [2, 3], [0, 7]]
+console.log(loop.birth, loop.death);            // 0.7653668647301797, 1.8477590650225735
+console.log(loop.simplices);                    // [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [0, 7], [6, 7]]
 console.log(loop.vertices);                     // [0, 1, 2, 3, 4, 5, 6, 7]
 
 const cocycles = ripsPersistence(points, { representatives: { kind: 'cocycles', dims: [1] } });
-console.log(materialize(cocycles.representatives)[0].simplices); // [[0, 7], [0, 6], [1, 7]]
+console.log(materialize(cocycles.representatives)[0].simplices); // [[6, 7], [0, 6], [5, 7]]
 ```
 
 The eight edges are the octagon itself, in filtration order. Every simplex of
@@ -1546,8 +1556,8 @@ import { load, ripsThinningLadder, decomposeCL4, intervalApproximation, connecte
 await load();
 
 // Upper row: the octagon; lower row: every other point of it (a square). Rips at four edge lengths.
-const rows = [];
-for (let i = 0; i < 8; i++) rows.push([Math.cos((2 * Math.PI * i) / 8), Math.sin((2 * Math.PI * i) / 8)]);
+const s = Math.SQRT1_2; // cos(π/4) = √½, a constant: Math.cos and Math.sin can differ in the last bit between engines
+const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
 const ladder = ripsThinningLadder(pointCloud(rows), { keep: rows.map((_, i) => i % 2 === 0), edgeLengths: [0.8, 1.5, 1.9, 2.1] });
 console.log(ladder.n, ladder.lower.length);     // 4, 92
 

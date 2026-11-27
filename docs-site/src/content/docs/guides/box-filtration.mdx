@@ -22,8 +22,9 @@ import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topo
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
 
@@ -42,8 +43,9 @@ import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence 
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { stepSize: 0.1, growth: 0.5, maxSimplexDim: 2 };
 

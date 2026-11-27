@@ -36,40 +36,6 @@ function blockId(code: string): string {
 const visitWith = (path: string, mode: "auto" | "manual") =>
   cy.visit(path, { onBeforeLoad: (win) => win.localStorage.setItem("topolab-docs:live-examples", mode) });
 
-/** IEEE-754 distance in ULPs between two finite numbers of the same sign. */
-function ulpDistance(a: number, b: number): number {
-  if (Object.is(a, b)) return 0;
-  const buf = new ArrayBuffer(16);
-  const view = new DataView(buf);
-  view.setFloat64(0, a, true);
-  view.setFloat64(8, b, true);
-  const diff = view.getBigInt64(0, true) - view.getBigInt64(8, true);
-  return Number(diff < 0n ? -diff : diff);
-}
-
-/**
- * Three docs blocks build point clouds with JS Math.cos/Math.sin, whose last bit is not fixed across V8
- * releases (V8 13.6 in Node 24 vs V8 13.8 in Electron 37/Chromium 138 differ by 1 ULP on Math.sin(4π/3) and
- * on 6 of 40 angles of the regular 40-gon; WASM itself is bit-exact on identical input):
- * - 6286f701 (ellipsoid Čech, print 2) and 9312f86b (wing complex, print 1): 1 ULP shift in the printed pair.
- * - 0c4bd16c (witness complex on a regular 40-gon): 1 ULP breaks exact 16-way farthest-point-sampling ties
- *   differently for landmarks 9–10 (139 simplices and [0, 1.9999999999999996] in V8 13.8 vs 141 and
- *   [0, 1.9309029188303568] in V8 13.6).
- */
-const ULP_DRIFT_LINES = new Set(["6286f701:1", "9312f86b:0"]);
-
-function assertNumericArrayWithinUlps(actual: string, expected: string, maxUlps: number, label: string) {
-  const got = JSON.parse(actual) as number[];
-  const want = JSON.parse(expected) as number[];
-  expect(got.length, `${label} length`).to.eq(want.length);
-  got.forEach((v, i) => {
-    expect(
-      ulpDistance(v, want[i]!),
-      `${label}[${i}]: got ${v}, expected ${want[i]} (within ${maxUlps} ULPs)`,
-    ).to.be.at.most(maxUlps);
-  });
-}
-
 function assertOutputMatches(bar: JQuery<HTMLElement>, block: BlockSpec, pagePath: string) {
   const out = bar.find(".live-ex__out");
   const status = bar.find(".live-ex__status");
@@ -84,26 +50,7 @@ function assertOutputMatches(bar: JQuery<HTMLElement>, block: BlockSpec, pagePat
   block.expectedLines.forEach((expected, k) => {
     if (expected === null) return;
     const label = `${pagePath} block ${block.id} (line ${block.line}) print ${k + 1}`;
-    const actual = actualLines[k]!;
-    if (ULP_DRIFT_LINES.has(`${block.id}:${k}`)) {
-      assertNumericArrayWithinUlps(actual, expected, 2, label);
-      return;
-    }
-    if (block.id === "0c4bd16c") {
-      if (k === 0) {
-        expect(actual, label).to.match(/^\d+$/);
-        expect(Number(actual), `${label} (40-gon witness simplex count)`).to.be.within(120, 160);
-        return;
-      }
-      if (k === 1) {
-        const pair = JSON.parse(actual) as number[];
-        expect(pair.length, `${label} H1 pair length`).to.eq(2);
-        expect(pair[0], `${label} H1 birth`).to.eq(0);
-        expect(pair[1], `${label} H1 death`).to.be.within(1.9, 2.0);
-        return;
-      }
-    }
-    expect(actual, label).to.eq(expected);
+    expect(actualLines[k], label).to.eq(expected);
   });
 }
 

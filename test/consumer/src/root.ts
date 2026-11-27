@@ -102,8 +102,10 @@ import {
 } from '@topolab/tda';
 import { expect, firstPair, same } from './expect.js';
 
+/** Points on an ellipse, rounded to five decimals as in the README (Math.cos and Math.sin can differ in the last bit between engines). */
+const round5 = (x: number): number => Math.round(x * 1e5) / 1e5;
 const circle = (n: number, rx = 1, ry = rx): number[][] =>
-  Array.from({ length: n }, (_, i) => [rx * Math.cos((2 * Math.PI * i) / n), ry * Math.sin((2 * Math.PI * i) / n)]);
+  Array.from({ length: n }, (_, i) => [round5(rx * Math.cos((2 * Math.PI * i) / n)), round5(ry * Math.sin((2 * Math.PI * i) / n))]);
 
 /** The unit square, corners in cyclic order. */
 const square: PointCloud = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
@@ -198,8 +200,8 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   // --- witness, k-fold cover ----------------------------------------------
   const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 };
   const witness: Complex = witnessComplex(pointCloud(circle(40)), witnessOpts);
-  expect(witness.filtrations.length === 141, `witness complex: ${witness.filtrations.length} simplices`);
-  same(persistence(witness).pairs[1] ?? [], [0, 1.9309029188303568], 'witness H1');
+  expect(witness.filtrations.length === 138, `witness complex: ${witness.filtrations.length} simplices`);
+  same(persistence(witness).pairs[1] ?? [], [0, 1.9309252964000005], 'witness H1');
 
   let seed = 1;
   const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -216,21 +218,21 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const ellipsoidOpts: EllipsoidRipsComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
   expect(ellipsoidRipsComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
   const ER: BuilderPersistence = ellipsoidRipsPersistence(ellipse, ellipsoidOpts);
-  same(ER.pairs[1] ?? [], [1.0488458657711395, 3.683663570172871], 'ellipsoid Rips H1');
+  same(ER.pairs[1] ?? [], [1.048847377381896, 3.6836695638263137], 'ellipsoid Rips H1');
   const fitted: EllipsoidGeometry[] = ellipsoids(ellipse, { neighbors: 4, axes: 2 });
   const first = fitted[0];
   expect(first !== undefined, 'one ellipsoid per point');
   same(first.center, [2, 0], 'first ellipsoid centre', 1e-12);
   same(first.semiAxes, [1, 0.5], 'first ellipsoid semi-axes', 1e-12);
   const nerveOpts: EllipsoidCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
-  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
+  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 241, 'ellipsoid Čech complex size');
   const nerve: BuilderPersistence = ellipsoidCechPersistence(ellipse, nerveOpts);
-  expect((nerve.pairs[1]?.length ?? 0) / 2 === 40 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
+  expect((nerve.pairs[1]?.length ?? 0) / 2 === 44 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
 
   // --- wings ---------------------------------------------------------------
   const wingOpts: WingPersistenceOptions = { q: 1 / 3, theta: Math.PI / 2, normals: 6, maxSimplexDim: 2 };
   const W: BuilderPersistence = wingPersistence(ellipse, wingOpts);
-  same(W.pairs[1] ?? [], [0.4978348882278572, 1.7709895316715234], 'wing H1');
+  same(W.pairs[1] ?? [], [0.4978347745643977, 1.7709943042268483], 'wing H1');
   const w: WingGeometry[] = wings(ellipse, { q: 1 / 3, theta: Math.PI / 2, normals: 6 });
   const source: WingNormalSource | undefined = w[0]?.normalSource;
   expect(source === 'osculating', `first wing normal source ${String(source)}`);
@@ -316,7 +318,9 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   same(one.volumeVertices, [0, 1, 2, 3], 'one pair');
 
   // --- reading diagrams ----------------------------------------------------
-  const octagon: RipsPersistence = ripsPersistence(pointCloud(circle(8)));
+  // The README's octagon: cos(π/4) = √½ is the constant Math.SQRT1_2.
+  const s = Math.SQRT1_2;
+  const octagon: RipsPersistence = ripsPersistence(pointCloud([[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]]));
   same(bettiNumbers(octagon, 1), [1, 1], 'Betti numbers of the octagon at 1');
   const curves: Uint32Array[] = bettiCurve(octagon, [0, 0.5, 1, 1.5, 2]);
   same(curves[0] ?? [], [8, 8, 1, 1, 1], 'Betti curve H0');

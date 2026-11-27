@@ -34,14 +34,15 @@ import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellip
 await load();
 
 // Twelve points on an ellipse with semi-axes 2 and 1.
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
 
 console.log(ellipsoidRipsComplex(points, opts).filtrations.length); // 298
 const D = ellipsoidRipsPersistence(points, opts);
-console.log(Array.from(D.pairs[1]));            // [1.0488458657711395, 3.683663570172871]
+console.log(Array.from(D.pairs[1]));            // [1.048847377381896, 3.6836695638263137]
 
 // The fitted ellipsoids, for drawing: at value f, ellipsoid i has semi-axes (f / 2) · semiAxes along frame.
 const [first] = ellipsoids(points, { neighbors: 4, axes: 2 });
@@ -59,12 +60,13 @@ import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellip
 
 await load();
 
+const round5 = (x) => Math.round(x * 1e5) / 1e5; // Math.cos and Math.sin can differ in the last bit between engines
 const rows = [];
-for (let i = 0; i < 12; i++) rows.push([2 * Math.cos((2 * Math.PI * i) / 12), Math.sin((2 * Math.PI * i) / 12)]);
+for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
 const points = pointCloud(rows);
 const opts = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
 
-console.log(ellipsoidCechComplex(points, opts).filtrations.length); // 235
+console.log(ellipsoidCechComplex(points, opts).filtrations.length); // 241
 
 // The longest bar of one dimension's pairs.
 const longest = (p) => {
@@ -74,10 +76,10 @@ const longest = (p) => {
 };
 const nerve = ellipsoidCechPersistence(points, opts);
 const flag = ellipsoidRipsPersistence(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
-console.log(longest(nerve.pairs[1]));           // [0.5244229328855697, 2.0972579239888924]
+console.log(longest(nerve.pairs[1]));           // [0.524423688690948, 2.02649864933002]
 // The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.68 (radius 1.84).
-console.log(longest(flag.pairs[1]));            // [1.0488458657711395, 3.683663570172871]
-console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 40, 1
+console.log(longest(flag.pairs[1]));            // [1.048847377381896, 3.6836695638263137]
+console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 44, 1
 ```
 
 What can be checked, and what the package's test suite checks:
@@ -89,7 +91,7 @@ What the difference buys depends on the cloud. On a 60-point noisy circle (`neig
 
 ### Short bars in the nerve
 
-The nerve's H1 holds short bars, 39 in the example above (relative lengths 1e-8 to 4e-3): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between. The flag complex, which adds the triangle with its last edge, has none. On other input such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). `minPersistence` leaves out the finite bars no longer than its threshold.
+The nerve's H1 holds short bars, 43 in the example above (39 of relative lengths 1e-8 to 2e-2, and 4 one ulp long): where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between. The flag complex, which adds the triangle with its last edge, has none. Such a bar is a few ulps long, as those 4 are, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10). `minPersistence` leaves out the finite bars no longer than its threshold.
 
 ### Birth radii
 
