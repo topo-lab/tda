@@ -41,7 +41,9 @@
 //! grades ([`MulticriticalBifiltration`], [`degree_rips`]) are first
 //! replaced by a chain complex of free modules with the same homology.
 
+mod arrangement;
 mod bit_tree;
+mod cross;
 mod grid;
 mod multicritical;
 mod presentation;
@@ -49,7 +51,9 @@ mod rips;
 mod slice;
 #[cfg(test)]
 mod tests;
+mod vine;
 
+pub use arrangement::{Arrangement, ArrangementStats};
 pub use multicritical::{
     degree_rips, degree_rips_presentation_matrix, degree_rips_presentation_points,
     MulticriticalBifiltration,

@@ -632,3 +632,247 @@ fn the_degree_2_route_presents_the_same_module_on_spheres() {
     }
     assert!(nonzero >= 30, "{nonzero} of 40 inputs have H_2");
 }
+
+/// Barcodes from the augmented arrangement against the reduction along the
+/// line, on lines through anchors and grid points (where pushes tie) and on
+/// generic ones.
+fn check_arrangement(
+    p: &super::Presentation,
+    rng: &mut Rng,
+    span: f64,
+    lines: usize,
+) -> super::ArrangementStats {
+    let a = p.arrangement().unwrap();
+    let stats = a.stats();
+    assert!(stats.templates <= stats.faces);
+    for _ in 0..lines {
+        let line = random_line(rng, span);
+        assert_eq!(a.barcode(&line), p.slice(&line), "{line:?}");
+    }
+    // Lines through each anchor, at the angles where pushes are computed
+    // exactly on an integer grid.
+    let xs = p.xs();
+    let ys = p.ys();
+    for &(ix, iy) in a.anchors().iter().take(40) {
+        let point = [xs[ix as usize], ys[iy as usize]];
+        for direction in [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 2.0], [3.0, 1.0]] {
+            let line = Line::new(point, direction).unwrap();
+            assert_eq!(a.barcode(&line), p.slice(&line), "{line:?}");
+        }
+    }
+    stats
+}
+
+#[test]
+fn the_arrangement_gives_the_barcodes_of_the_reduction() {
+    let mut rng = Rng(0x5851_f42d_4c95_7f2d);
+    let mut faces = 0;
+    let mut several = 0;
+    for round in 0..400 {
+        let g = 2 + (round % 6) as u64;
+        let b = random_bifiltration(&mut rng, g);
+        for k in 0..3 {
+            let p = b.minimal_presentation(k).unwrap();
+            let s = check_arrangement(&p, &mut rng, g as f64, 12);
+            faces += s.faces;
+            several += usize::from(s.templates > 1);
+        }
+    }
+    assert!(
+        faces > 1500 && several > 150,
+        "{faces} faces, {several} with several templates"
+    );
+}
+
+#[test]
+fn the_arrangement_of_function_rips_modules() {
+    let mut rng = Rng(0x2b99_2ddf_a232_49d6);
+    let (mut faces, mut templates) = (0, 0);
+    for round in 0..12 {
+        let n = 12 + 6 * round;
+        // Points on a small integer grid with integer function values, so
+        // that grades repeat and anchors line up; every other round, points
+        // in general position (many more anchors).
+        let points: Vec<f64> = (0..2 * n)
+            .map(|_| {
+                if round % 2 == 0 {
+                    rng.below(8) as f64
+                } else {
+                    rng.unit() * 8.0
+                }
+            })
+            .collect();
+        let function: Vec<f64> = (0..n).map(|_| rng.below(6) as f64).collect();
+        for k in 0..2 {
+            let p =
+                function_rips_presentation_points(&points, 2, &function, f64::INFINITY, k).unwrap();
+            let s = check_arrangement(&p, &mut rng, 8.0, 300);
+            faces += s.faces;
+            templates += s.templates;
+        }
+    }
+    assert!(
+        faces > 25_000 && templates > 1000,
+        "{faces} faces, {templates} templates"
+    );
+}
+
+#[test]
+fn vineyard_updates_keep_the_reduction() {
+    use super::vine::Vine;
+    let mut rng = Rng(0x7a3c_1d2e_9f80_4b15);
+    let mut checked = 0;
+    for round in 0..60 {
+        let n = 6 + round % 10;
+        let points: Vec<f64> = (0..2 * n).map(|_| rng.below(5) as f64).collect();
+        let function: Vec<f64> = (0..n).map(|_| rng.below(4) as f64).collect();
+        let p = function_rips_presentation_points(&points, 2, &function, f64::INFINITY, round % 2)
+            .unwrap();
+        let (ng, nr) = (p.num_generators(), p.num_relations());
+        if ng < 2 || nr < 2 {
+            continue;
+        }
+        let gen_grade: Vec<u32> = (0..ng as u32).collect();
+        let rel_grade: Vec<u32> = (0..nr as u32).map(|j| ng as u32 + j).collect();
+        let mut vine = Vine::new(
+            &p,
+            &gen_grade,
+            &rel_grade,
+            (0..ng as u32).collect(),
+            (0..nr as u32).collect(),
+        );
+        for _ in 0..60 {
+            if rng.below(2) == 0 {
+                vine.swap_rows(rng.below(ng as u64 - 1) as usize);
+            } else {
+                vine.swap_cols(rng.below(nr as u64 - 1) as usize);
+            }
+            vine.check();
+            checked += 1;
+        }
+    }
+    assert!(checked > 1000, "{checked}");
+}
+
+#[test]
+fn the_arrangement_keeps_exact_signs_at_extreme_scales() {
+    // The same module with the axes scaled by 2^600 and 2^-400 (exact):
+    // anchors and lines scale with it, and the arrangement's signs must not
+    // depend on the scale.
+    let mut rng = Rng(0x3c6e_f372_fe94_f82b);
+    let (fx, fy) = (2f64.powi(600), 2f64.powi(-400));
+    for _ in 0..60 {
+        let points: Vec<f64> = (0..40).map(|_| rng.below(7) as f64).collect();
+        let function: Vec<f64> = (0..20).map(|_| rng.below(5) as f64).collect();
+        let p = function_rips_presentation_points(&points, 2, &function, f64::INFINITY, 1).unwrap();
+        let q = super::Presentation::from_parts(
+            p.xs().iter().map(|x| x * fx).collect(),
+            p.ys().iter().map(|y| y * fy).collect(),
+            p.generator_grid().to_vec(),
+            p.relation_grid().to_vec(),
+            p.offsets().to_vec(),
+            p.rows().to_vec(),
+        )
+        .unwrap();
+        let (a, b) = (p.arrangement().unwrap(), q.arrangement().unwrap());
+        assert_eq!(a.stats(), b.stats());
+        for _ in 0..50 {
+            let line = random_line(&mut rng, 7.0);
+            let (pt, d) = (line.point(), line.direction());
+            let scaled = Line::new([pt[0] * fx, pt[1] * fy], [d[0] * fx, d[1] * fy]).unwrap();
+            assert_eq!(b.barcode(&scaled), q.slice(&scaled), "{scaled:?}");
+            assert_eq!(a.locate(&line), b.locate(&scaled));
+        }
+    }
+}
+
+#[test]
+fn lines_outside_the_exact_range_still_get_their_barcodes() {
+    let mut rng = Rng(0xa54f_f53a_5f1d_36f1);
+    let points: Vec<f64> = (0..60).map(|_| rng.unit()).collect();
+    let function: Vec<f64> = (0..30).map(|_| rng.below(6) as f64).collect();
+    let p = function_rips_presentation_points(&points, 2, &function, f64::INFINITY, 1).unwrap();
+    let a = p.arrangement().unwrap();
+    for _ in 0..200 {
+        // Nearly horizontal or vertical: the direction's tiny coordinate
+        // takes the query out of the exact range, and the signs are then
+        // computed in double precision.
+        let tiny = 1e-300 * (1.0 + rng.unit());
+        let direction = if rng.below(2) == 0 {
+            [1.0, tiny]
+        } else {
+            [tiny, 1.0]
+        };
+        let line = Line::new([rng.unit() * 2.0 - 0.5, rng.unit() * 2.0 - 0.5], direction).unwrap();
+        assert_eq!(a.barcode(&line), p.slice(&line), "{line:?}");
+    }
+}
+
+#[test]
+fn modules_without_anchors_have_one_cell() {
+    // One generator and no relation, then a free module on a chain.
+    for (gens, rels, offsets, rows) in [
+        (vec![(0, 0)], vec![], vec![0], vec![]),
+        (vec![(0, 0), (1, 1)], vec![(2, 2)], vec![0, 1], vec![1]),
+    ] {
+        let p = super::Presentation::from_parts(
+            vec![0.0, 1.0, 2.0],
+            vec![0.0, 1.0, 2.0],
+            gens,
+            rels,
+            offsets,
+            rows,
+        )
+        .unwrap();
+        let a = p.arrangement().unwrap();
+        assert_eq!(a.stats().anchors, 0);
+        assert_eq!(a.stats().faces, 1);
+        for line in [
+            Line::new([0.0, 0.0], [1.0, 1.0]).unwrap(),
+            Line::new([0.0, 5.0], [1.0, 0.0]).unwrap(),
+            Line::new([1.5, 0.0], [0.0, 1.0]).unwrap(),
+        ] {
+            assert_eq!(a.barcode(&line), p.slice(&line));
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn arrangement_sizes() {
+    let mut rng = Rng(0x1111_2222_3333_4444);
+    let sizes: Vec<(usize, u64, u32)> = std::env::var("SIZES")
+        .unwrap_or("150:12:1,300:16:1,600:20:1,300:16:0".into())
+        .split(',')
+        .map(|t| {
+            let v: Vec<&str> = t.split(':').collect();
+            (
+                v[0].parse().unwrap(),
+                v[1].parse().unwrap(),
+                v[2].parse().unwrap(),
+            )
+        })
+        .collect();
+    for &(n, levels, k) in &sizes {
+        let points: Vec<f64> = (0..2 * n).map(|_| rng.unit()).collect();
+        let function: Vec<f64> = (0..n).map(|_| rng.below(levels) as f64).collect();
+        let p = function_rips_presentation_points(&points, 2, &function, f64::INFINITY, k).unwrap();
+        let t = std::time::Instant::now();
+        let a = p.arrangement().unwrap();
+        let built = t.elapsed();
+        let lines: Vec<Line> = (0..2000).map(|_| random_line(&mut rng, 1.0)).collect();
+        let t = std::time::Instant::now();
+        let got: Vec<Vec<[f64; 2]>> = lines.iter().map(|l| a.barcode(l)).collect();
+        let queried = t.elapsed();
+        let t = std::time::Instant::now();
+        let want: Vec<Vec<[f64; 2]>> = lines.iter().map(|l| p.slice(l)).collect();
+        let sliced = t.elapsed();
+        assert_eq!(got, want);
+        println!(
+            "n {n} k {k}: {} gens {} rels, {:?}, built {built:?}, 2000 queries {queried:?}, 2000 slices {sliced:?}",
+            p.num_generators(),
+            p.num_relations(),
+            a.stats()
+        );
+    }
+}
