@@ -29,7 +29,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       { cwd: packageRoot, encoding: 'utf8' }
     );
     const [{ filename, files }] = JSON.parse(output);
-    assert.strictEqual(filename, 'topolab-tda-0.3.0.tgz');
+    assert.strictEqual(filename, 'topolab-tda-0.3.1.tgz');
     const packagedPaths = new Set(files.map(file => file.path));
 
     for (const required of [
@@ -68,7 +68,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
       import { readFileSync } from 'node:fs';
       import { fileURLToPath } from 'node:url';
       await tda.load();
-      if (tda.version() !== '0.3.0') throw new Error('version ' + tda.version());
+      if (tda.version() !== '0.3.1') throw new Error('version ' + tda.version());
       const image = {
         values: Float64Array.from([
           100, 100, 100, 100, 100,
@@ -101,7 +101,7 @@ test('packed package imports by name and runs its bundled WASM', () => {
 
       const ladder = await import('@topolab/tda/ladder');
       await ladder.load();
-      if (ladder.version() !== '0.3.0') throw new Error('ladder version ' + ladder.version());
+      if (ladder.version() !== '0.3.1') throw new Error('ladder version ' + ladder.version());
       // A hollow triangle in both rows, filled at column 2 in the upper row
       // only: one H_1 class, coupled across the rows.
       const hollow = {

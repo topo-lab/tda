@@ -4,6 +4,14 @@ Every user-visible change to `@topolab/tda` is listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1]
+
+### Fixed
+
+- The changelog. 0.3.0 shipped the vineyard additions (any prime field, representative
+  cycles at chosen times) under an `[Unreleased]` heading; they are listed under 0.3.0 below. The
+  code is the same as in 0.3.0.
+
 ## [0.3.0] — first public release
 
 ### Added
