@@ -1,0 +1,105 @@
+/*
+ * The auto-run switch (auto-run-switch.ts): left of the Hide/Show button of every live figure and of every
+ * code block's run bar. A track and a knob holding Lucide play (on) or pause (off). Theme variables only;
+ * both sites load the topolab theme. The hit area is 40 px square, or --auto-run-size where the bar it sits
+ * in is 44 px tall.
+ */
+.auto-run {
+  --auto-run-track: var(--input);
+  --auto-run-knob: var(--background);
+  --auto-run-icon: var(--muted-foreground);
+  --auto-run-hover: color-mix(in oklab, var(--muted-foreground) 12%, transparent);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--auto-run-size, 2.5rem);
+  height: var(--auto-run-size, 2.5rem);
+  margin: 0;
+  /* At the end of its bar, beside the Hide/Show button that follows it. */
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+.auto-run:hover {
+  background: var(--auto-run-hover);
+}
+.auto-run:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.auto-run--light[aria-checked="true"] {
+  --auto-run-track: color-mix(in oklab, var(--kicker) 45%, var(--background));
+  --auto-run-icon: var(--kicker);
+}
+/* On the night bars. The knob stays white, so its icon takes the night ink rather than the night text. */
+.auto-run--dark {
+  --auto-run-track: var(--night-line);
+  --auto-run-knob: var(--night-text);
+  --auto-run-icon: var(--night-dim);
+  --auto-run-hover: color-mix(in oklab, var(--night-text) 10%, transparent);
+}
+.auto-run--dark[aria-checked="true"] {
+  --auto-run-track: color-mix(in oklab, var(--ring) 55%, var(--night));
+  --auto-run-icon: var(--night);
+}
+.auto-run__track {
+  position: relative;
+  width: 2.125rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: var(--auto-run-track);
+  transition: background-color 150ms ease;
+}
+/* 22 px, overhanging the track's ends by 2 px; it slides 16 px to the right when on. */
+.auto-run__knob {
+  position: absolute;
+  top: 50%;
+  left: -0.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: -0.6875rem;
+  border-radius: 999px;
+  background: var(--auto-run-knob);
+  color: var(--auto-run-icon);
+  box-shadow:
+    0 1px 3px color-mix(in oklab, var(--night) 30%, transparent),
+    0 0 0 0.5px color-mix(in oklab, var(--night) 12%, transparent);
+  transition: transform 150ms ease;
+}
+.auto-run[aria-checked="true"] .auto-run__knob {
+  transform: translateX(1rem);
+}
+/*
+ * Filled, with a thin round stroke: at 11 px, Lucide's outline at stroke 3 drew pause as two hollow boxes on a
+ * 1x screen. Filled, the same paths read as play and pause at any density.
+ */
+.auto-run__icon {
+  display: block;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auto-run__track,
+  .auto-run__knob {
+    transition: none;
+  }
+}
+/* Forced colours drop the fills: outline the track and the knob so the knob's side still reads. */
+@media (forced-colors: active) {
+  .auto-run__track,
+  .auto-run__knob {
+    border: 1px solid CanvasText;
+  }
+}

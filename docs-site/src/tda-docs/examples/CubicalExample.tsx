@@ -20,7 +20,7 @@ import {
 } from "./cubical-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./cubical-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Cubical complexes guide. The reader paints a 16×16 greyscale image
@@ -555,6 +555,7 @@ export function CubicalExample() {
         <span>
           {STRINGS.livePrefix} <span className="tda-cb__id">{STRINGS.functionId}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-cb__toggle"

@@ -20,7 +20,7 @@ import {
 } from "./box-filtration-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./box-filtration-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Box filtration guide. Shows twelve planar points whose axis-aligned
@@ -584,6 +584,7 @@ export function BoxFiltrationExample() {
         <span>
           {STRINGS.livePrefix} <span className="tda-bx__id">{STRINGS.functionId}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-bx__toggle"

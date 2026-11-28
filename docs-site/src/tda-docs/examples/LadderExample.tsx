@@ -15,7 +15,7 @@ import {
 } from "./ladder-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./ladder-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible strings in one place for copy editing. */
 const STRINGS = {
@@ -542,6 +542,7 @@ export function LadderExample() {
         <span>
           {STRINGS.kicker} <span className="tda-cl__id">{STRINGS.fnName}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-cl__toggle"

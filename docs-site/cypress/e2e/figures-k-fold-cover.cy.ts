@@ -139,8 +139,9 @@ describe("k-fold cover figure", () => {
     cy.get(FIG).scrollIntoView();
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get(`${FIG} .tda-kf__panels`).should("not.exist");
-    // Switch to manual before expanding: if the figure had computed while hidden, results would already be present.
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    // Switch to manual with the figure's own switch before expanding: if the figure had computed while hidden,
+    // results would already be present.
+    cy.get(`${FIG} [data-auto-run]`).click().should("have.attr", "aria-checked", "false");
     cy.get(`${FIG} button[aria-label="Show figure"]`).should("have.attr", "aria-expanded", "false").click();
     cy.get(FIG).should("have.attr", "data-collapsed", "false");
     cy.get(FIG).should("contain.text", "Diagram appears after computation.");

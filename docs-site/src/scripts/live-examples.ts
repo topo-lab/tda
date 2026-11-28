@@ -3,10 +3,13 @@
  * it (src/integrations/live-examples.mjs); it is found by the id of its code, which Expressive Code's copy
  * button carries (newlines as U+007F). Under each runnable block: a Run button, then what the block
  * printed, one line per console.log, and the time it took. In "auto" mode a block runs when it scrolls into
- * view; the first run loads the WebAssembly module, which the browser then keeps for every page.
+ * view; the first run loads the WebAssembly module, which the browser then keeps for every page. The bar ends
+ * with the auto-run switch, always shown, which moves with every other switch on the page, and the output's
+ * Hide/Show button once the block has printed.
  */
 import registry from "virtual:live-examples";
-import { liveMode, onLiveMode, whenVisible } from "../tda-docs/examples/live-setting";
+import { autoRunSwitchMarkup, autoRunTitle, knobIconMarkup } from "../tda-docs/examples/auto-run-switch";
+import { liveMode, onLiveMode, setLiveMode, whenVisible } from "../tda-docs/examples/live-setting";
 
 function blockId(code: string): string {
   let h = 0x811c9dc5;
@@ -38,12 +41,22 @@ function setUp(
 ) {
   const bar = document.createElement("div");
   bar.className = "live-ex not-content";
-  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span><button type="button" class="live-ex__toggle" aria-expanded="true" aria-label="Hide output" title="Hide output" hidden></button></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
+  bar.innerHTML = `<div class="live-ex__bar"><button type="button" class="live-ex__run">Run</button><span class="live-ex__status" role="status"></span>${autoRunSwitchMarkup(liveMode() === "auto", "dark")}<button type="button" class="live-ex__toggle" aria-expanded="true" aria-label="Hide output" title="Hide output" hidden></button></div><pre class="live-ex__out" hidden tabindex="0" aria-label="Output"></pre>`;
   figure.after(bar);
   const button = bar.querySelector("button")!;
   const status = bar.querySelector(".live-ex__status")!;
   const out = bar.querySelector("pre")!;
   const toggle = bar.querySelector<HTMLButtonElement>(".live-ex__toggle")!;
+  const autoRun = bar.querySelector<HTMLButtonElement>("[data-auto-run]")!;
+  /** The switch shows the reader's choice for the whole site; a click changes it for every switch. */
+  const showAutoRun = (on: boolean) => {
+    autoRun.setAttribute("aria-checked", String(on));
+    autoRun.title = autoRunTitle(on);
+    autoRun.querySelector(".auto-run__knob")!.innerHTML = knobIconMarkup(on);
+  };
+  autoRun.addEventListener("click", () =>
+    setLiveMode(autoRun.getAttribute("aria-checked") === "true" ? "manual" : "auto"),
+  );
   /** Square-minus while the output shows (the button hides it), square-plus while it is hidden. */
   const showToggle = (open: boolean) => {
     const label = open ? "Hide output" : "Show output";
@@ -93,6 +106,7 @@ function setUp(
   button.addEventListener("click", run);
   let cancel = liveMode() === "auto" ? whenVisible(figure, run) : () => {};
   onLiveMode((mode) => {
+    showAutoRun(mode === "auto");
     cancel();
     cancel = mode === "auto" && out.hidden ? whenVisible(figure, run) : () => {};
   });

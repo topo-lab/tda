@@ -186,12 +186,14 @@ describe("Cubical complexes figure", () => {
 
   it("computes nothing when hidden and restores cleanly when shown", () => {
     // 1. In auto mode with the figure initially hidden, scrolling it into view computes nothing for the figure:
-    //    switching to manual before pressing Show proves it stayed idle while collapsed.
+    //    switching to manual with its own switch before pressing Show proves it stayed idle while collapsed.
     visitWith("/guides/cubical-complexes/", "auto", true);
     cy.get("[data-testid=cubical-example]").scrollIntoView().should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=cubical-grid]").should("not.exist");
     cy.wait(500);
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    cy.get("[data-testid=cubical-example] [data-auto-run]")
+      .click()
+      .should("have.attr", "aria-checked", "false");
     cy.get("[data-testid=cubical-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=cubical-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=cubical-diagram]").should(

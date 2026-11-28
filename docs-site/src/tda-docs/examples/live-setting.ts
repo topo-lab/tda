@@ -1,5 +1,6 @@
 /**
- * The reader's choice for the live examples, shared by the header switch, the code blocks and the figures:
+ * The reader's choice for the live examples, shared by the code blocks and the figures, and set by the auto-run
+ * switch each of them has beside its Hide/Show button (auto-run-switch.ts):
  * "auto" runs each example when it scrolls into view, "manual" only on its Run button. Stored in
  * localStorage; the default is "auto", or "manual" when the browser asks to save data.
  */

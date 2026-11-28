@@ -28,7 +28,7 @@ import {
 } from "./cech-witness-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./cech-witness-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Čech and witness guide: compares on the same 40-point two-loop cloud
@@ -496,6 +496,7 @@ export function CechWitnessExample() {
         <span>
           {STRINGS.headerPrefix} <span className="tda-cw__id">{STRINGS.headerFunction}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-cw__toggle"

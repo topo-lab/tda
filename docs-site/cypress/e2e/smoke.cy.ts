@@ -131,9 +131,10 @@ describe("live examples", () => {
       wasm++;
     });
     visitWith("/guides/vineyards/", "manual");
-    cy.get("[data-live-switch]").first().should("have.attr", "aria-pressed", "false");
+    cy.get(".live-ex [data-auto-run]").first().should("have.attr", "aria-checked", "false");
     cy.get(".live-ex").first().scrollIntoView();
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+    cy.get("[data-testid=vineyard-example] [data-auto-run]").should("have.attr", "aria-checked", "false");
     cy.wait(1000).then(() => expect(wasm).to.eq(0));
     cy.get(".live-ex__out").first().should("not.be.visible");
     cy.get(".live-ex__run").first().click();

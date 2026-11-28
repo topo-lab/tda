@@ -13,6 +13,8 @@ import Default from "@astrojs/starlight/components/Head.astro";
 import grotesk from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
 import plexMono from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
 import popoverPolyfill from "@oddbird/popover-polyfill?url";
+// The auto-run switch's styles: the code blocks' run bars (src/scripts/live-examples.ts) can be on any page.
+import "../tda-docs/examples/auto-run-switch.css";
 
 const { id, entry } = Astro.locals.starlightRoute;
 const title = entry.data.title;

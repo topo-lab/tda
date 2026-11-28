@@ -126,8 +126,8 @@ describe("Coupled alpha (2D) figure", () => {
     cy.get(FIG).scrollIntoView();
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get(`${FIG} .tda-ca__panels`).should("not.exist");
-    // Switch to manual before expanding: proves the figure did not compute while hidden.
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    // Switch to manual with the figure's own switch before expanding: proves it did not compute while hidden.
+    cy.get(`${FIG} [data-auto-run]`).click().should("have.attr", "aria-checked", "false");
     cy.get(`${FIG} button[aria-label="Show figure"]`).should("have.attr", "aria-expanded", "false").click();
     cy.get(FIG).should("have.attr", "data-collapsed", "false");
     cy.get(FIG).should("contain.text", "Barcodes appear after computation.");

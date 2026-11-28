@@ -12,7 +12,7 @@ import {
 } from "./zigzag-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./zigzag-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible strings in one place for copy editing. */
 const STRINGS = {
@@ -435,6 +435,7 @@ export function ZigzagExample() {
         <span>
           {STRINGS.kicker} <span className="tda-zz__id">{STRINGS.fnName}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-zz__toggle"

@@ -36,7 +36,7 @@ import {
 } from "./wing-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./wing-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Wing complex guide: draws the 24-point planar curve of varying curvature,
@@ -484,6 +484,7 @@ export function WingExample() {
           {STRINGS.headerPrefix}
           <span className="tda-wg__id">{STRINGS.headerFn}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-wg__toggle"

@@ -36,7 +36,7 @@ import {
 } from "./vectorizations-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./vectorizations-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy in one object for copy editing. */
 const STRINGS = {
@@ -536,6 +536,7 @@ export function VectorizationsExample() {
         <span className="tda-vz__head-label">
           {STRINGS.headerPrefix} <span className="tda-vz__id">{STRINGS.headerIds}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-vz__toggle"

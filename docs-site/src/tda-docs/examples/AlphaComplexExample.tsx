@@ -26,7 +26,7 @@ import {
 } from "./alpha-complex-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-complex-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Alpha complex guide: a 14-point planar cloud (x, y, 0) with its
@@ -502,6 +502,7 @@ export function AlphaComplexExample() {
         <span>
           {STRINGS.headerPrefix} <span className="tda-ac__id">{STRINGS.headerFunction}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-ac__toggle"
