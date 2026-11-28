@@ -837,6 +837,113 @@ fn modules_without_anchors_have_one_cell() {
     }
 }
 
+/// Betti numbers and Hilbert function compared on a common grid.
+fn same_module(a: &super::Presentation, b: &super::Presentation) {
+    let (ba, bb) = (a.betti(), b.betti());
+    assert_eq!(ba, bb, "Betti numbers");
+    let (ha, hb) = (a.hilbert_function(), b.hilbert_function());
+    assert_eq!(ha, hb, "Hilbert function");
+}
+
+#[test]
+fn coarsening_a_presentation_is_coarsening_the_bifiltration() {
+    let mut rng = Rng(0x6a09_e667_f3bc_c908);
+    for round in 0..300 {
+        let g = 3 + (round % 5) as u64;
+        let b = random_bifiltration(&mut rng, g);
+        // A random grid of integers ending at g - 1 on each axis.
+        let grid = |rng: &mut Rng| -> Vec<f64> {
+            let mut v: Vec<f64> = (0..g - 1)
+                .filter(|_| rng.below(2) == 0)
+                .map(|x| x as f64)
+                .collect();
+            v.push((g - 1) as f64);
+            v
+        };
+        let (gx, gy) = (grid(&mut rng), grid(&mut rng));
+        let up = |grid: &[f64], v: f64| grid[grid.partition_point(|&w| w < v)];
+        let rounded = Bifiltration::new(
+            b.dims().to_vec(),
+            b.grades()
+                .iter()
+                .map(|c| [up(&gx, c[0]), up(&gy, c[1])])
+                .collect(),
+            b.offsets().to_vec(),
+            b.facets().to_vec(),
+        )
+        .unwrap();
+        for k in 0..3 {
+            let p = b.minimal_presentation(k).unwrap();
+            let want = rounded.minimal_presentation(k).unwrap();
+            same_module(&p.coarsen(&gx, &gy).unwrap(), &want);
+            // An empty grid keeps that axis.
+            let only_x = Bifiltration::new(
+                b.dims().to_vec(),
+                b.grades().iter().map(|c| [up(&gx, c[0]), c[1]]).collect(),
+                b.offsets().to_vec(),
+                b.facets().to_vec(),
+            )
+            .unwrap();
+            same_module(
+                &p.coarsen(&gx, &[]).unwrap(),
+                &only_x.minimal_presentation(k).unwrap(),
+            );
+            // The presentation's own axes as the grid change nothing.
+            same_module(&p.coarsen(p.xs(), p.ys()).unwrap(), &p);
+        }
+    }
+}
+
+#[test]
+fn coarsening_checks_its_grid() {
+    let p = super::Presentation::from_parts(
+        vec![0.0, 1.0],
+        vec![0.0, 2.0],
+        vec![(0, 0)],
+        vec![(1, 1)],
+        vec![0, 1],
+        vec![0],
+    )
+    .unwrap();
+    assert!(
+        p.coarsen(&[0.5], &[]).is_err(),
+        "grid below the largest grade"
+    );
+    assert!(p.coarsen(&[1.0, 0.5], &[]).is_err(), "not increasing");
+    assert!(p.coarsen(&[f64::NAN, 1.0], &[]).is_err(), "not finite");
+    let q = p.coarsen(&[1.0], &[2.0]).unwrap();
+    // Both grades rounded to (1, 2): the relation kills its generator there.
+    assert_eq!(q.num_generators(), 0);
+    assert_eq!(
+        super::uniform_grid(0.0, 10.0, 3).unwrap(),
+        vec![10.0 / 3.0, 20.0 / 3.0, 10.0]
+    );
+    assert_eq!(super::uniform_grid(2.0, 2.0, 4).unwrap(), vec![2.0]);
+    assert!(super::uniform_grid(1.0, 0.0, 2).is_err());
+    assert!(super::uniform_grid(0.0, 1.0, 0).is_err());
+    // Bins: an axis with at most that many grades is kept; otherwise RIVET's grid.
+    let r = super::Presentation::from_parts(
+        vec![0.0, 1.0, 2.0, 3.0],
+        vec![0.0, 1.0],
+        vec![(0, 0), (1, 0), (2, 0)],
+        vec![(3, 1)],
+        vec![0, 2],
+        vec![0, 2],
+    )
+    .unwrap();
+    assert_eq!(r.coarsen_bins(4, 4, None, None).unwrap().xs(), r.xs());
+    let c = r.coarsen_bins(2, 0, None, None).unwrap();
+    assert_eq!(c.xs(), &[1.5, 3.0]);
+    assert_eq!(
+        c.generator_grades(),
+        vec![[1.5, 0.0], [1.5, 0.0], [3.0, 0.0]]
+    );
+    assert!(
+        r.coarsen_bins(2, 0, Some([0.0, 2.0]), None).is_err(),
+        "range below a grade"
+    );
+}
+
 #[test]
 #[ignore]
 fn arrangement_sizes() {

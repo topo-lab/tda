@@ -8,9 +8,15 @@
 //! is one text line of `birth death` pairs (`inf` for a death that never
 //! comes), from the arrangement; the program stops with an error if the
 //! reduction along the line ([`Presentation::slice`]) disagrees.
+//!
+//! `XBINS` and `YBINS` (environment, default 0: none) coarsen the module
+//! first, onto RIVET's grids of that many bins over the range of the
+//! function values and over `[0, largest distance]`; as in RIVET, an axis
+//! whose bifiltration has at most that many distinct grades is left as it
+//! is.
 
 use std::io::Read;
-use tda_core::two_parameter::{function_rips_presentation_matrix, Line};
+use tda_core::two_parameter::{function_rips_presentation_matrix, uniform_grid, Line};
 
 fn main() {
     let mut text = String::new();
@@ -28,6 +34,33 @@ fn main() {
     let matrix: Vec<f64> = (0..n * n).map(|_| next()).collect();
     let p = function_rips_presentation_matrix(&matrix, n, &function, f64::INFINITY, degree)
         .expect("presentation");
+    let bins = |name: &str| -> usize {
+        std::env::var(name)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    };
+    let (xbins, ybins) = (bins("XBINS"), bins("YBINS"));
+    let distinct = |v: &[f64]| {
+        let mut v = v.to_vec();
+        v.sort_by(f64::total_cmp);
+        v.dedup();
+        v.len()
+    };
+    let (nfx, ndy) = (distinct(&function), distinct(&matrix));
+    let grid = |lo: f64, hi: f64, bins: usize, values: usize| {
+        if bins == 0 || values <= bins {
+            Vec::new()
+        } else {
+            uniform_grid(lo, hi, bins).expect("grid")
+        }
+    };
+    let fmin = function.iter().copied().fold(f64::INFINITY, f64::min);
+    let fmax = function.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let dmax = matrix.iter().copied().fold(0.0, f64::max);
+    let p = p
+        .coarsen(&grid(fmin, fmax, xbins, nfx), &grid(0.0, dmax, ybins, ndy))
+        .expect("coarsen");
     let a = p.arrangement().expect("arrangement");
     eprintln!(
         "{} generators, {} relations, {:?}",

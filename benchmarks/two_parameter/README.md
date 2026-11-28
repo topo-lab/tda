@@ -96,3 +96,10 @@ lines (29,097 intervals); the second (8 to 45 points, distances 1 to 80,
 function 0 to 40; arrangements of up to 580 anchors and 48,634 cells) on
 6,400 of 6,400 lines (81,023 intervals). Every case has 5% horizontal and 5%
 vertical lines through grades.
+
+`BINS=b` coarsens both modules first: RIVET with `-x b -y b`, ours with
+`Presentation::coarsen` onto the same grids (b bins over the range of the
+function values and over [0, largest distance]; an axis with at most b
+distinct grades is left as it is, as RIVET does). With the second run's
+inputs, BINS=5, 12 and 30 each agreed on 6,400 of 6,400 lines (45,352,
+55,695 and 70,937 intervals).

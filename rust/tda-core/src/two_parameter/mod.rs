@@ -35,7 +35,7 @@
 //! presentation; it is made minimal by cancelling every relation against a
 //! generator of the same grade. The barcode on a line is the one-parameter
 //! barcode of the presentation with every grade pushed onto the line
-//! (arXiv:1512.00180, section 1.8).
+//! (arXiv:1512.00180, section 3.2).
 //!
 //! Coefficients are Z/2. Grades must be finite. Cells with several minimal
 //! grades ([`MulticriticalBifiltration`], [`degree_rips`]) are first
@@ -43,6 +43,7 @@
 
 mod arrangement;
 mod bit_tree;
+mod coarsen;
 mod cross;
 mod grid;
 mod multicritical;
@@ -54,6 +55,7 @@ mod tests;
 mod vine;
 
 pub use arrangement::{Arrangement, ArrangementStats};
+pub use coarsen::uniform_grid;
 pub use multicritical::{
     degree_rips, degree_rips_presentation_matrix, degree_rips_presentation_points,
     MulticriticalBifiltration,

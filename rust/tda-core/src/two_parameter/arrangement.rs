@@ -1,9 +1,11 @@
 //! The augmented arrangement of a presented module (Lesnick and Wright,
 //! "Interactive visualization of 2-D persistence modules",
-//! arXiv:1512.00180, sections 3 and 4): the lines of non-negative slope cut
-//! into cells, each with a barcode template, so that the barcode along any
-//! line is read off its cell's template with one push per grade instead of
-//! a reduction.
+//! arXiv:1512.00180: anchors and the arrangement in section 3.1, barcode
+//! templates in 3.3, the query theorem in 4.2, the templates by vineyard
+//! updates in 6, reductions from scratch in 8.1): the lines of non-negative
+//! slope cut into cells, each with a barcode template, so that the barcode
+//! along any line is read off its cell's template with one push per grade
+//! instead of a reduction.
 //!
 //! # Why a template suffices
 //!
@@ -48,12 +50,12 @@
 //! generators, the block on the horizontal ray left of `u` with the block
 //! on the vertical ray below it (adjacent there), and the same for the
 //! relations: a sequence of adjacent transpositions, each updating the
-//! reduction ([`super::vine`]). The cells are visited along a minimum
-//! spanning tree of the faces' adjacency, weighted by the number of
-//! transpositions of each crossing (the paper's section 4.3 visits them by
-//! a path built from such a tree); a crossing longer than a fresh reduction
-//! is done by reordering and reducing again. Cells with the same pairing
-//! share one stored template.
+//! reduction ([`super::vine`]). The cells are visited depth first along a
+//! minimum spanning tree of their adjacency, weighted by the number of
+//! transpositions of each crossing (the paper visits them along a path,
+//! section 6.6); a crossing longer than a fresh reduction is done by
+//! reordering and reducing again. Cells with the same pairing share one
+//! stored template.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;

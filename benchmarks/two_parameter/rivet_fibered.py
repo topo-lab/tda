@@ -18,6 +18,11 @@ of an axis) and its direction, so the two barcodes are in the same
 parameter. RIVET prints 6 significant digits; endpoints are compared within
 1e-4 relative.
 
+BINS coarsens both modules first (RIVET's `-x` and `-y`, the example's XBINS
+and YBINS: bins over the range of the function values and over
+[0, largest distance]; an axis with at most BINS distinct grades is left as it
+is, as RIVET does).
+
 TWO_PARAMETER_TOOLS names the folder that holds rivet/build/rivet_console;
 WORK a scratch folder (default: `work` beside this file, git-ignored). The
 example is built with `cargo build --release -p tda-core --example
@@ -44,6 +49,8 @@ per_case = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 DIST = int(os.environ.get("DIST", "9"))
 FUNC = int(os.environ.get("FUNC", "5"))
 POINTS = int(os.environ.get("POINTS", "24"))
+# Coarsening (env BINS, default 0: none): RIVET's -x and -y, and XBINS and YBINS of the example.
+BINS = int(os.environ.get("BINS", "0"))
 
 
 def line_of(angle, offset):
@@ -113,7 +120,7 @@ for case in range(cases):
         for row in d:
             fh.write(" ".join(map(str, row)) + "\n")
     mi = os.path.join(WORK, f"fib{case}.mi")
-    subprocess.run([RIVET, src, mi, "-H", str(degree)], check=True, capture_output=True)
+    subprocess.run([RIVET, src, mi, "-H", str(degree), "-x", str(BINS), "-y", str(BINS)], check=True, capture_output=True)
     lf = os.path.join(WORK, f"fib{case}.lines")
     with open(lf, "w") as fh:
         for a, t in lines:
@@ -123,7 +130,8 @@ for case in range(cases):
     for a, t in lines:
         (px, py), (dx, dy) = line_of(a, t)
         stdin.append(f"{px!r} {py!r} {dx!r} {dy!r}")
-    run = subprocess.run([OURS], input="\n".join(stdin) + "\n", check=True, capture_output=True, text=True)
+    env = dict(os.environ, XBINS=str(BINS), YBINS=str(BINS))
+    run = subprocess.run([OURS], input="\n".join(stdin) + "\n", check=True, capture_output=True, text=True, env=env)
     ours = parse_ours(run.stdout)
     assert len(theirs) == len(ours) == len(lines), (len(theirs), len(ours), len(lines))
     bad = [k for k in range(len(lines)) if not same(theirs[k], ours[k])]
