@@ -32,6 +32,8 @@
     select { background: var(--surface); border: 0.5px solid var(--line); border-radius: 4px; padding: 6px 8px; font-size: 1rem; }
     input[type="range"] { width: 160px; accent-color: var(--accent); }
     .value { color: var(--text); }
+    label.check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
+    label.check input { accent-color: var(--accent); }
     .layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 280px); gap: 20px; align-items: start; }
     @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
     figure { margin: 0; }
@@ -57,7 +59,9 @@
     within distance r. The homology of this two-parameter family is a module over the plane. The middle panel shows its
     dimension at every (a, r) in grey and the grades of its generators, relations and second syzygies as dots.
     <strong>Drag the line</strong>, or its round handle to turn it: the bars beside it are the barcode of the module
-    restricted to that line. The view follows RIVET (Lesnick and Wright, arXiv:1512.00180).
+    restricted to that line, read off RIVET's <strong>augmented arrangement</strong> (computed once per module) or
+    computed by a reduction along the line. <strong>Bins</strong> coarsen the module onto a grid first, as RIVET does,
+    which keeps the arrangement small. The view follows RIVET (Lesnick and Wright, arXiv:1512.00180).
   </p>
 
   <div class="controls">
@@ -81,6 +85,14 @@
     <label>angle of the line <span class="value" id="angleValue"></span>
       <input id="angle" type="range" min="0" max="90" step="0.5" value="40" />
     </label>
+    <label>bins per axis
+      <select id="bins"><option value="0">none</option><option value="10">10</option><option value="20">20</option>
+        <option value="40" selected>40</option><option value="80">80</option></select>
+    </label>
+    <label>barcodes from
+      <select id="source"><option value="arrangement">the augmented arrangement</option><option value="reduction">a reduction per line</option></select>
+    </label>
+    <label class="check"><input id="showAnchors" type="checkbox" /> anchors</label>
   </div>
   <p class="status" id="status" role="status">Loading the WebAssembly module…</p>
 
@@ -93,6 +105,8 @@
         <dt>simplices of the complex</dt><dd id="statSimplices">–</dd>
         <dt>generators / relations</dt><dd id="statPresentation">–</dd>
         <dt>presentation, this run</dt><dd id="statTime">–</dd>
+        <dt>anchors / cells / templates</dt><dd id="statCells">–</dd>
+        <dt>arrangement, this run</dt><dd id="statArrangement">–</dd>
         <dt>one barcode, this run</dt><dd id="statSlice">–</dd>
       </dl>
     </figure>
@@ -120,12 +134,13 @@
 </main>
 
 <script type="module">
-  import { load, functionRipsPresentation, bigradedBetti, fiberedBarcode } from '../dist/index.js';
+  import { load, functionRipsPresentation, bigradedBetti, fiberedBarcode, coarsenPresentation } from '../dist/index.js';
+  import { augmentedArrangement } from '../dist/experimental.js';
 
   const $ = (id) => document.getElementById(id);
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const state = { points: null, values: null, presentation: null, betti: null, view: null, layer: null,
-    line: { u: 0.35, v: 0.25, angle: 40 }, bars: null, drag: null };
+    arrangement: null, line: { u: 0.35, v: 0.25, angle: 40 }, bars: null, drag: null };
 
   // --- data -----------------------------------------------------------------
   function generator(seed) {
@@ -254,6 +269,16 @@
       g.globalAlpha = 1;
     };
     dots(b2, css('--xi2')); dots(b1, css('--xi1')); dots(b0, css('--xi0'));
+    // Anchors: the least upper bounds whose side of the line decides the barcode's order.
+    if ($('showAnchors').checked && state.arrangement) {
+      const a = state.arrangement.anchors; const r = 3 * ratio;
+      g.strokeStyle = css('--muted'); g.lineWidth = ratio; g.globalAlpha = a.length > 4000 ? 0.4 : 0.7;
+      for (let i = 0; i < a.length; i += 2) {
+        const x = view.sx(a[i]), y = view.sy(a[i + 1]);
+        g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x - r, y + r); g.lineTo(x + r, y - r); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
     state.layer = layer;
     $('planeCaption').textContent = `dimension of the module over (function value, distance); darkest = ${top}`;
   }
@@ -274,7 +299,7 @@
     const ratio = view.ratio;
     g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(layer, 0, 0);
     const started = performance.now();
-    const result = fiberedBarcode(presentation, lineInData());
+    const result = state.arrangement ? state.arrangement.fiberedBarcode(lineInData()) : fiberedBarcode(presentation, lineInData());
     const elapsed = performance.now() - started;
     state.bars = result;
     const a = state.line.angle * Math.PI / 180;
@@ -313,7 +338,7 @@
     const longest = bars.length ? bars[0][1] - bars[0][0] : 0;
     $('statBars').textContent = bars.length > shownCount ? `${bars.length} (${shownCount} drawn)` : String(bars.length);
     $('statLongest').textContent = bars.length ? (Number.isFinite(longest) ? short(longest) : 'never dies') : '–';
-    $('statSlice').textContent = `${elapsed < 0.1 ? '< 0.1' : elapsed.toFixed(1)} ms`;
+    $('statSlice').textContent = `${elapsed < 0.1 ? '< 0.1' : elapsed.toFixed(1)} ms (${state.arrangement ? 'arrangement' : 'reduction'})`;
     $('angleValue').textContent = `${state.line.angle.toFixed(1)}°`;
     drawDiagram(bars);
   }
@@ -348,9 +373,11 @@
     $('nValue').textContent = n; $('kValue').textContent = k;
     state.points = makePoints($('dataset').value, n);
     state.values = kthNeighbourDistance(state.points, k);
+    const bins = Number($('bins').value);
     try {
       const started = performance.now();
-      state.presentation = functionRipsPresentation({ coords: state.points, d: 2 }, state.values, { degree });
+      const full = functionRipsPresentation({ coords: state.points, d: 2 }, state.values, { degree });
+      state.presentation = bins ? coarsenPresentation(full, { xbins: bins, ybins: bins }) : full;
       state.betti = bigradedBetti(state.presentation);
       const elapsed = performance.now() - started;
       const simplices = degree === 1 ? n + n * (n - 1) / 2 + n * (n - 1) * (n - 2) / 6 : n + n * (n - 1) / 2;
@@ -363,8 +390,28 @@
       $('status').textContent = String(error.message || error); $('status').classList.add('error');
       return;
     }
+    buildArrangement();
     $('barSwatch').style.background = css(degree === 1 ? '--h1' : '--h0');
     drawCloud(); renderLayer(); drawPlane();
+  }
+
+  // The augmented arrangement of the current module, when barcodes come from it.
+  function buildArrangement() {
+    if (state.arrangement) { state.arrangement.dispose(); state.arrangement = null; }
+    $('statCells').textContent = '–'; $('statArrangement').textContent = '–';
+    if ($('source').value !== 'arrangement') return;
+    try {
+      const started = performance.now();
+      state.arrangement = augmentedArrangement(state.presentation);
+      const elapsed = performance.now() - started;
+      const a = state.arrangement;
+      $('statCells').textContent = `${(a.anchors.length / 2).toLocaleString('en')} / ${a.cells.toLocaleString('en')} / ${a.templates.toLocaleString('en')}`;
+      $('statArrangement').textContent = `${elapsed < 1 ? '< 1' : elapsed.toFixed(0)} ms`;
+    } catch (error) {
+      // Too many anchors for an arrangement: barcodes by reduction, and say why.
+      $('status').textContent = `${String(error.message || error)} — barcodes by reduction instead`;
+      $('status').classList.add('error');
+    }
   }
 
   // --- interaction --------------------------------------------------------------
@@ -412,19 +459,22 @@
     if (used) { event.preventDefault(); drawPlane(); }
   });
   $('angle').addEventListener('input', () => { state.line.angle = Number($('angle').value); if (state.layer) drawPlane(); });
-  for (const id of ['dataset', 'n', 'k', 'degree']) $(id).addEventListener('change', compute);
+  for (const id of ['dataset', 'n', 'k', 'degree', 'bins']) $(id).addEventListener('change', compute);
+  $('source').addEventListener('change', () => { if (!state.presentation) return; buildArrangement(); renderLayer(); drawPlane(); });
+  $('showAnchors').addEventListener('change', () => { if (state.betti) { renderLayer(); drawPlane(); } });
   $('n').addEventListener('input', () => { $('nValue').textContent = $('n').value; });
   $('k').addEventListener('input', () => { $('kValue').textContent = $('k').value; });
   let resizeTimer = 0;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.betti) { drawCloud(); renderLayer(); drawPlane(); } }, 120); });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.betti) { drawCloud(); renderLayer(); drawPlane(); } });
 
-  // ?dataset=two&n=600&k=8&degree=0&angle=30 sets the controls.
+  // ?dataset=two&n=600&k=8&degree=0&angle=30&bins=20&source=reduction&anchors=1 sets the controls.
   const query = new URLSearchParams(location.search);
-  for (const id of ['dataset', 'n', 'k', 'degree', 'angle']) {
+  for (const id of ['dataset', 'n', 'k', 'degree', 'angle', 'bins', 'source']) {
     const value = query.get(id);
     if (value !== null && [...($(id).options || [{ value }])].some((o) => o.value === value)) $(id).value = value;
   }
+  if (query.get('anchors') === '1') $('showAnchors').checked = true;
   state.line.angle = Number($('angle').value);
   try { await load(); compute(); }
   catch (error) { $('status').textContent = `The module did not load: ${error.message || error}`; $('status').classList.add('error'); }

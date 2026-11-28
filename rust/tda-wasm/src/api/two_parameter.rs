@@ -2,8 +2,8 @@
 //! `functionRipsPresentationFromMatrixFlat`, `degreeRipsPresentationFlat`,
 //! `degreeRipsPresentationFromMatrixFlat`, `bifiltrationPresentationFlat`,
 //! `multicriticalPresentationFlat`,
-//! `presentationInvariantsFlat`, `presentationSliceFlat` and
-//! `presentationCoarsenFlat`, and the class `TwoParameterArrangement` (the
+//! `presentationInvariantsFlat`, `presentationSliceFlat`,
+//! `presentationCoarsenFlat` and `firepPresentationFlat`, and the class `TwoParameterArrangement` (the
 //! augmented arrangement, which stays in the module between calls), over
 //! `rust/tda-core/src/two_parameter`.
 //!
@@ -16,8 +16,8 @@
 use super::{non_negative as to_u32, payload, Failure, Out};
 use tda_core::two_parameter::{
     degree_rips_presentation_matrix, degree_rips_presentation_points,
-    function_rips_presentation_matrix, function_rips_presentation_points, Arrangement,
-    Bifiltration, Line, MulticriticalBifiltration, Presentation,
+    function_rips_presentation_matrix, function_rips_presentation_points, minimal_presentation,
+    Arrangement, Bifiltration, Firep, GradedMatrix, Line, MulticriticalBifiltration, Presentation,
 };
 
 /// A presentation as the six arrays.
@@ -308,6 +308,40 @@ pub fn coarsen(
     Ok(flat(&c))
 }
 
+fn graded(grades: &[f64], offsets: &[u32], rows: &[u32], what: &str) -> Out<GradedMatrix> {
+    if grades.len() % 2 != 0 {
+        return Err(Failure::range(format!(
+            "{what}.grades must hold two numbers per column"
+        )));
+    }
+    Ok(GradedMatrix {
+        grades: grades.chunks_exact(2).map(|g| [g[0], g[1]]).collect(),
+        offsets: offsets.to_vec(),
+        rows: rows.to_vec(),
+    })
+}
+
+/// `firepPresentationFlat`: the minimal presentation of the homology at
+/// the middle of a chain complex of free bigraded modules `C2 -> C1 -> C0`
+/// (RIVET's FIRep), each map as its columns' grades and CSR rows.
+#[allow(clippy::too_many_arguments)]
+pub fn firep(
+    high_grades: &[f64],
+    high_offsets: &[u32],
+    high_rows: &[u32],
+    low_grades: &[f64],
+    low_offsets: &[u32],
+    low_rows: &[u32],
+    low_rank: i32,
+) -> Out<Flat> {
+    let f = Firep {
+        high: graded(high_grades, high_offsets, high_rows, "high")?,
+        low: graded(low_grades, low_offsets, low_rows, "low")?,
+        low_rank: to_u32(low_rank, "lowRank")? as usize,
+    };
+    minimal_presentation(&f).map(|p| flat(&p)).map_err(payload)
+}
+
 /// The augmented arrangement held by the class `TwoParameterArrangement`.
 #[derive(Debug)]
 pub struct ArrangementHandle {
@@ -363,8 +397,8 @@ impl ArrangementHandle {
         let mut bars = Vec::new();
         let mut starts = Vec::with_capacity(lines.len() + 1);
         starts.push(0u32);
-        for line in &lines {
-            for bar in self.arrangement.barcode(line) {
+        for barcode in self.arrangement.barcodes(&lines) {
+            for bar in barcode {
                 bars.extend_from_slice(&bar);
             }
             starts.push((bars.len() / 2) as u32);

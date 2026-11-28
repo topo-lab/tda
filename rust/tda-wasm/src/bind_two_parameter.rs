@@ -251,3 +251,30 @@ impl Drop for TwoParameterArrangement {
         LIVE.fetch_sub(1, Ordering::Relaxed);
     }
 }
+
+/// The minimal presentation of a FIRep.
+#[wasm_bindgen(js_name = firepPresentationFlat)]
+#[allow(clippy::too_many_arguments)]
+pub fn firep_presentation_flat(
+    high_grades: &[f64],
+    high_offsets: &[u32],
+    high_rows: &[u32],
+    low_grades: &[f64],
+    low_offsets: &[u32],
+    low_rows: &[u32],
+    low_rank: i32,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(61, 5);
+    t::firep(
+        high_grades,
+        high_offsets,
+        high_rows,
+        low_grades,
+        low_offsets,
+        low_rows,
+        low_rank,
+    )
+    .map_err(throw)
+    .and_then(presentation)
+}

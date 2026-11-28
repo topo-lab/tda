@@ -60,7 +60,7 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
-use super::cross::{cross, cross_inexact, exact_range, Diff, Extent};
+use super::cross::{cross, cross_estimate, cross_inexact, exact_range, product_cmp, Diff, Extent};
 use super::grid::NONE;
 use super::slice::Line;
 use super::vine::Vine;
@@ -193,6 +193,11 @@ pub struct Arrangement {
     edge_above: Vec<u32>,
     /// Two anchors on the line of each vertex, lower first.
     vertex_pair: Vec<(u32, u32)>,
+    /// The anchors on each vertex's line, CSR, for replaying the sweep.
+    vertex_offsets: Vec<u32>,
+    vertex_items: Vec<u32>,
+    /// The segments from the bottom at t = 0+.
+    initial_order: Vec<u32>,
     /// The template of each face.
     face_template: Vec<u32>,
     /// Templates: CSR into `bars`.
@@ -284,6 +289,7 @@ impl Arrangement {
             let (ix, iy) = anchors[u as usize];
             (std::cmp::Reverse(iy), ix)
         });
+        let initial_order = order.clone();
         let mut pos = vec![0u32; k];
         for (q, &u) in order.iter().enumerate() {
             pos[u as usize] = q as u32;
@@ -347,7 +353,6 @@ impl Arrangement {
         for q in 0..k {
             push_edge(order[q], NONE, gap[q], gap[q + 1]);
         }
-        drop(vertex_items);
         let mut edge_line = vec![0u32; total];
         for u in 0..k {
             edge_line[edge_offsets[u] as usize..edge_offsets[u + 1] as usize].fill(u as u32);
@@ -367,6 +372,9 @@ impl Arrangement {
             edge_below,
             edge_above,
             vertex_pair,
+            vertex_offsets,
+            vertex_items,
+            initial_order,
             face_template: vec![NONE; faces],
             template_offsets: vec![0],
             bars: Vec::new(),
@@ -530,6 +538,74 @@ impl Arrangement {
         if self.anchors.is_empty() {
             return 0;
         }
+        self.query(line).locate()
+    }
+
+    /// The faces of many lines at once: the lines sorted by slope, and the
+    /// sweep replayed through them, each line found by a binary search in
+    /// the order of the segments at its slope. The same faces as
+    /// [`Arrangement::locate`], in `O(V + n log k)` exact signs for `V`
+    /// vertices, `n` lines and `k` anchors instead of `O(n k)`.
+    pub fn locate_many(&self, lines: &[Line]) -> Vec<usize> {
+        let k = self.anchors.len();
+        if k == 0 {
+            return vec![0; lines.len()];
+        }
+        let queries: Vec<Query> = lines.iter().map(|l| self.query(l)).collect();
+        let mut out = vec![0usize; lines.len()];
+        // Lines outside the exact range are located one by one; the others
+        // are sorted by slope, d2 / d1 against e2 / e1 as d2 e1 against
+        // e2 d1, exactly (t increases with the slope).
+        let mut by_slope: Vec<usize> = Vec::with_capacity(lines.len());
+        for (i, q) in queries.iter().enumerate() {
+            if q.exact {
+                by_slope.push(i);
+            } else {
+                out[i] = q.locate();
+            }
+        }
+        by_slope.sort_by(|&i, &j| {
+            let (d, e) = (lines[i].direction(), lines[j].direction());
+            product_cmp(d[1], e[0], e[1], d[0])
+        });
+        let mut order = self.initial_order.clone();
+        let mut pos = vec![0u32; k];
+        for (q, &u) in order.iter().enumerate() {
+            pos[u as usize] = q as u32;
+        }
+        let mut gap: Vec<u32> = (0..=k as u32).collect();
+        let mut faces = k as u32 + 1;
+        let mut next = 0;
+        for &i in &by_slope {
+            let q = &queries[i];
+            // The order at the line's t: every vertex at t or before.
+            while next < self.vertex_pair.len() && q.vertex_at_or_before(next as u32) {
+                let members = &self.vertex_items
+                    [self.vertex_offsets[next] as usize..self.vertex_offsets[next + 1] as usize];
+                let lo = members
+                    .iter()
+                    .map(|&u| pos[u as usize])
+                    .min()
+                    .expect("two or more") as usize;
+                let hi = lo + members.len() - 1;
+                order[lo..=hi].reverse();
+                for slot in lo..=hi {
+                    pos[order[slot] as usize] = slot as u32;
+                }
+                for slot in &mut gap[lo + 1..=hi] {
+                    *slot = faces;
+                    faces += 1;
+                }
+                next += 1;
+            }
+            // The segments below the line's point form a prefix of the order.
+            out[i] = gap[order.partition_point(|&u| q.side(u) > 0)] as usize;
+        }
+        out
+    }
+
+    /// A line prepared for exact signs against the anchors.
+    fn query(&self, line: &Line) -> Query<'_> {
         let point = line.point();
         let dir = line.direction();
         let ps = [times_pow2(point[0], self.sx), times_pow2(point[1], self.sy)];
@@ -549,77 +625,14 @@ impl Arrangement {
         };
         let qx = widen(self.extent.0, [point[0], dir[0]], self.sx);
         let qy = widen(self.extent.1, [point[1], dir[1]], self.sy);
-        let exact = ok && exact_range(qx, qy);
-        let sign = |a1: Diff, a2: Diff, b1: Diff, b2: Diff| {
-            if exact {
-                cross(a1, a2, b1, b2)
-            } else {
-                cross_inexact(a1, a2, b1, b2)
-            }
-        };
-        let d1 = Diff(ds[0], 0.0);
-        let d2 = Diff(ds[1], 0.0);
-        let horizontal = dir[1] == 0.0;
-        let vertical = dir[0] == 0.0;
-        // cross(d, v - u) > 0: the segment of u is above that of v at the
-        // line's t (v lies above the parallel to the line through u).
-        let higher = |u: u32, v: u32| -> Ordering {
-            let (a, b) = (self.scaled[u as usize], self.scaled[v as usize]);
-            let s = sign(d1, d2, Diff(b[0], a[0]), Diff(b[1], a[1]));
-            if s != 0 {
-                return if s > 0 {
-                    Ordering::Greater
-                } else {
-                    Ordering::Less
-                };
-            }
-            // Tied at t: compare just right of t (just left at t = 1), where
-            // the steeper segment u1 + u2 is higher (lower).
-            let (gu, gv) = (self.anchors[u as usize], self.anchors[v as usize]);
-            if vertical {
-                gv.1.cmp(&gu.1)
-            } else {
-                gu.0.cmp(&gv.0)
-            }
-        };
-        let mut below: Option<u32> = None;
-        let mut above: Option<u32> = None;
-        for (u, a) in self.scaled.iter().enumerate() {
-            let u = u as u32;
-            // > 0: the line passes below the anchor, its point in the dual
-            // plane above the segment.
-            let mut s = sign(d1, d2, Diff(a[0], ps[0]), Diff(a[1], ps[1]));
-            if s == 0 {
-                // A horizontal line through an anchor orders its blocks as
-                // the lines above it do, a vertical one as those below it.
-                s = if horizontal { -1 } else { 1 };
-            }
-            if s > 0 {
-                if below.is_none_or(|b| higher(u, b) == Ordering::Greater) {
-                    below = Some(u);
-                }
-            } else if above.is_none_or(|b| higher(u, b) == Ordering::Less) {
-                above = Some(u);
-            }
-        }
-        let (u, take_above) = match below {
-            Some(u) => (u, true),
-            None => (above.expect("some anchor"), false),
-        };
-        // The edge of u at the line's t: past every vertex of u at t or
-        // before (t increases with the slope of the vertex's line).
-        let s = self.edge_offsets[u as usize] as usize;
-        let e = self.edge_offsets[u as usize + 1] as usize;
-        let ends = &self.edge_end[s..e - 1];
-        let j = ends.partition_point(|&v| {
-            let (a, b) = self.vertex_pair[v as usize];
-            let (a, b) = (self.scaled[a as usize], self.scaled[b as usize]);
-            sign(d1, d2, Diff(b[0], a[0]), Diff(b[1], a[1])) <= 0
-        });
-        if take_above {
-            self.edge_above[s + j] as usize
-        } else {
-            self.edge_below[s + j] as usize
+        Query {
+            a: self,
+            p: ps,
+            d1: Diff(ds[0], 0.0),
+            d2: Diff(ds[1], 0.0),
+            exact: ok && exact_range(qx, qy),
+            horizontal: dir[1] == 0.0,
+            vertical: dir[0] == 0.0,
         }
     }
 
@@ -627,7 +640,31 @@ impl Arrangement {
     /// intervals `[birth, death)` in the line's parameter, sorted, empty
     /// ones left out.
     pub fn barcode(&self, line: &Line) -> Vec<[f64; 2]> {
-        let t = self.face_template[self.locate(line)] as usize;
+        self.barcode_in(line, self.locate(line))
+    }
+
+    /// The barcodes along many lines, each as [`Arrangement::barcode`]
+    /// gives it; the lines are located by one sweep
+    /// ([`Arrangement::locate_many`]) when that costs less than a scan of
+    /// the anchors per line.
+    pub fn barcodes(&self, lines: &[Line]) -> Vec<Vec<[f64; 2]>> {
+        let k = self.anchors.len() as u64;
+        let sweep = (lines.len() as u64) * k > 2 * (self.vertex_pair.len() as u64 + k);
+        let faces: Vec<usize> = if sweep {
+            self.locate_many(lines)
+        } else {
+            lines.iter().map(|l| self.locate(l)).collect()
+        };
+        lines
+            .iter()
+            .zip(faces)
+            .map(|(l, f)| self.barcode_in(l, f))
+            .collect()
+    }
+
+    /// The barcode along `line` from the template of face `face`.
+    fn barcode_in(&self, line: &Line, face: usize) -> Vec<[f64; 2]> {
+        let t = self.face_template[face] as usize;
         let push = |g: u32| {
             let (ix, iy) = self.grades[g as usize];
             line.push([self.xs[ix as usize], self.ys[iy as usize]])
@@ -649,6 +686,141 @@ impl Arrangement {
         }
         out.sort_unstable_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
         out
+    }
+}
+
+/// A query line in the arrangement's scaled coordinates.
+struct Query<'a> {
+    a: &'a Arrangement,
+    p: [f64; 2],
+    d1: Diff,
+    d2: Diff,
+    /// Whether every sign against the anchors can be exact.
+    exact: bool,
+    horizontal: bool,
+    vertical: bool,
+}
+
+impl Query<'_> {
+    #[inline]
+    fn sign(&self, a1: Diff, a2: Diff, b1: Diff, b2: Diff) -> i32 {
+        if self.exact {
+            cross(a1, a2, b1, b2)
+        } else {
+            cross_inexact(a1, a2, b1, b2)
+        }
+    }
+
+    /// The sign of `cross(d, u - p)`: > 0 when the line passes below the
+    /// anchor (its point in the dual plane above the segment of u), with
+    /// the rule for a line through the anchor: a horizontal line orders the
+    /// anchor's blocks as the lines above it do, a vertical one as those
+    /// below it, any other either way (here: as those below).
+    fn side(&self, u: u32) -> i32 {
+        let a = self.a.scaled[u as usize];
+        match self.sign(
+            self.d1,
+            self.d2,
+            Diff(a[0], self.p[0]),
+            Diff(a[1], self.p[1]),
+        ) {
+            0 if self.horizontal => -1,
+            0 => 1,
+            s => s,
+        }
+    }
+
+    /// Whether vertex `v` lies at the line's `t` or before (the slope of the
+    /// vertex's line at most the line's).
+    fn vertex_at_or_before(&self, v: u32) -> bool {
+        let (a, b) = self.a.vertex_pair[v as usize];
+        let (a, b) = (self.a.scaled[a as usize], self.a.scaled[b as usize]);
+        self.sign(self.d1, self.d2, Diff(b[0], a[0]), Diff(b[1], a[1])) <= 0
+    }
+
+    /// Whether the segment of `u` is above that of `v` at the line's `t`:
+    /// `cross(d, v - u) > 0` (v lies above the parallel to the line through
+    /// u); tied at `t`, compared just right of `t` (just left at `t = 1`),
+    /// where the steeper segment (larger `u1 + u2`) is higher (lower).
+    fn higher(&self, u: u32, v: u32) -> Ordering {
+        let (a, b) = (self.a.scaled[u as usize], self.a.scaled[v as usize]);
+        let s = self.sign(self.d1, self.d2, Diff(b[0], a[0]), Diff(b[1], a[1]));
+        if s != 0 {
+            return if s > 0 {
+                Ordering::Greater
+            } else {
+                Ordering::Less
+            };
+        }
+        let (gu, gv) = (self.a.anchors[u as usize], self.a.anchors[v as usize]);
+        if self.vertical {
+            gv.1.cmp(&gu.1)
+        } else {
+            gu.0.cmp(&gv.0)
+        }
+    }
+
+    /// The face of the line by a scan of the anchors.
+    fn locate(&self) -> usize {
+        let a = self.a;
+        // v(u) = cross(d, u - p) > 0: the line passes below the anchor. The
+        // segment just below the line's point has the least positive v, the
+        // one just above the greatest other v (v(b) - v(u) = cross(d, b -
+        // u), so the order of v is the order of `higher`). Each v is
+        // estimated with an error bound first; signs and comparisons the
+        // bounds cannot decide are exact.
+        let mut below: Option<(u32, f64, f64)> = None;
+        let mut above: Option<(u32, f64, f64)> = None;
+        for (u, s) in a.scaled.iter().enumerate() {
+            let u = u as u32;
+            let (b1, b2) = (Diff(s[0], self.p[0]), Diff(s[1], self.p[1]));
+            let (v, bound) = if self.exact {
+                cross_estimate(self.d1, self.d2, b1, b2).unwrap_or((0.0, f64::INFINITY))
+            } else {
+                (0.0, f64::INFINITY)
+            };
+            let side = if v > bound {
+                1
+            } else if -v > bound {
+                -1
+            } else {
+                self.side(u)
+            };
+            // Whether u comes before the best so far: by the estimates when
+            // their intervals are apart, exactly otherwise.
+            let before = |best: (u32, f64, f64), want: Ordering| -> bool {
+                let (b, bv, bb) = best;
+                if v + bound < bv - bb {
+                    want == Ordering::Greater
+                } else if v - bound > bv + bb {
+                    want == Ordering::Less
+                } else {
+                    self.higher(u, b) == want
+                }
+            };
+            if side > 0 {
+                if below.is_none_or(|best| before(best, Ordering::Greater)) {
+                    below = Some((u, v, bound));
+                }
+            } else if above.is_none_or(|best| before(best, Ordering::Less)) {
+                above = Some((u, v, bound));
+            }
+        }
+        let (u, take_above) = match (below, above) {
+            (Some(b), _) => (b.0, true),
+            (None, Some(b)) => (b.0, false),
+            (None, None) => return 0,
+        };
+        // The edge of u at the line's t: past every vertex of u at t or
+        // before.
+        let s = a.edge_offsets[u as usize] as usize;
+        let e = a.edge_offsets[u as usize + 1] as usize;
+        let j = a.edge_end[s..e - 1].partition_point(|&v| self.vertex_at_or_before(v));
+        if take_above {
+            a.edge_above[s + j] as usize
+        } else {
+            a.edge_below[s + j] as usize
+        }
     }
 }
 

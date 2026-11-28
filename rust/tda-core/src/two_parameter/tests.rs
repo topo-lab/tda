@@ -645,9 +645,11 @@ fn check_arrangement(
     let a = p.arrangement().unwrap();
     let stats = a.stats();
     assert!(stats.templates <= stats.faces);
+    let mut batch = Vec::new();
     for _ in 0..lines {
         let line = random_line(rng, span);
         assert_eq!(a.barcode(&line), p.slice(&line), "{line:?}");
+        batch.push(line);
     }
     // Lines through each anchor, at the angles where pushes are computed
     // exactly on an integer grid.
@@ -658,8 +660,14 @@ fn check_arrangement(
         for direction in [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 2.0], [3.0, 1.0]] {
             let line = Line::new(point, direction).unwrap();
             assert_eq!(a.barcode(&line), p.slice(&line), "{line:?}");
+            batch.push(line);
         }
     }
+    // The sweep through many lines finds the same faces as the scan.
+    let one: Vec<usize> = batch.iter().map(|l| a.locate(l)).collect();
+    assert_eq!(a.locate_many(&batch), one);
+    let each: Vec<Vec<[f64; 2]>> = batch.iter().map(|l| a.barcode(l)).collect();
+    assert_eq!(a.barcodes(&batch), each);
     stats
 }
 
@@ -793,6 +801,7 @@ fn lines_outside_the_exact_range_still_get_their_barcodes() {
     let function: Vec<f64> = (0..30).map(|_| rng.below(6) as f64).collect();
     let p = function_rips_presentation_points(&points, 2, &function, f64::INFINITY, 1).unwrap();
     let a = p.arrangement().unwrap();
+    let mut lines = Vec::new();
     for _ in 0..200 {
         // Nearly horizontal or vertical: the direction's tiny coordinate
         // takes the query out of the exact range, and the signs are then
@@ -805,7 +814,11 @@ fn lines_outside_the_exact_range_still_get_their_barcodes() {
         };
         let line = Line::new([rng.unit() * 2.0 - 0.5, rng.unit() * 2.0 - 0.5], direction).unwrap();
         assert_eq!(a.barcode(&line), p.slice(&line), "{line:?}");
+        lines.push(line);
+        lines.push(random_line(&mut rng, 1.0));
     }
+    let one: Vec<usize> = lines.iter().map(|l| a.locate(l)).collect();
+    assert_eq!(a.locate_many(&lines), one);
 }
 
 #[test]
@@ -974,6 +987,12 @@ fn arrangement_sizes() {
         let t = std::time::Instant::now();
         let want: Vec<Vec<[f64; 2]>> = lines.iter().map(|l| p.slice(l)).collect();
         let sliced = t.elapsed();
+        let t = std::time::Instant::now();
+        let cells: Vec<usize> = lines.iter().map(|l| a.locate(l)).collect();
+        let scanned = t.elapsed();
+        let t = std::time::Instant::now();
+        assert_eq!(a.locate_many(&lines), cells);
+        println!("  2000 locates: scan {scanned:?}, sweep {:?}", t.elapsed());
         assert_eq!(got, want);
         println!(
             "n {n} k {k}: {} gens {} rels, {:?}, built {built:?}, 2000 queries {queried:?}, 2000 slices {sliced:?}",

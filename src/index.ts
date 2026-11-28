@@ -101,8 +101,11 @@ export {
   bifiltrationPresentation,
   bigradedBetti,
   fiberedBarcode,
-  coarsenPresentation
+  coarsenPresentation,
+  firepPresentation
 } from './two_parameter.js';
+export { parseRivetInput, rivetPresentation } from './rivet_input.js';
+export type { RivetInput, RivetPresentationOptions } from './rivet_input.js';
 export type {
   Presentation,
   FunctionRipsPresentationOptions,
@@ -112,7 +115,10 @@ export type {
   BigradedBetti,
   SliceLine,
   FiberedBarcode,
-  CoarsenPresentationOptions
+  CoarsenPresentationOptions,
+  Firep,
+  FirepMatrix,
+  FirepPresentationOptions
 } from './two_parameter.js';
 
 export {

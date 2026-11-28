@@ -28,8 +28,8 @@ const ROOT_VALUES = [
   'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'bifiltrationPresentation', 'bigradedBetti', 'boxFiltration', 'boxFiltrationPersistence',
   'cechComplex', 'cechPersistence', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'degreeRipsPresentation', 'delaunayCechComplex',
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
-  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
-  'load', 'materialize', 'persistence', 'persistenceImage', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex',
+  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'firepPresentation', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
+  'load', 'materialize', 'persistence', 'persistenceImage', 'parseRivetInput', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex', 'rivetPresentation',
   'ripsPersistence', 'ripsVineyard', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
 ];
@@ -41,10 +41,10 @@ const ROOT_TYPES = [
   'CubicalPersistenceOptions', 'CoarsenPresentationOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FiberedBarcode', 'FlattenableComplex', 'Flattened',
-  'FunctionRipsPresentationOptions', 'Grid', 'ImageBounds', 'InsertOp',
+  'Firep', 'FirepMatrix', 'FirepPresentationOptions', 'FunctionRipsPresentationOptions', 'Grid', 'ImageBounds', 'InsertOp',
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
   'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud', 'Presentation',
-  'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
+  'RemoveOp', 'RepresentativesOptions', 'RivetInput', 'RivetPresentationOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
   'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'SliceLine', 'Vec', 'Vineyard', 'VineyardOptions', 'VineyardRepresentatives', 'VineyardRepresentativesOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
   'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence', 'ZigzagPersistenceOptions'

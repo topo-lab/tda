@@ -92,14 +92,14 @@ The cells come from a sweep over the segments with exact signs, and the template
 
 The handle reports `anchors` (their grades, `[x, y, …]`), `cells` and `templates`. On 2026-11-28 its barcodes agreed with those of RIVET 1.1.0's own augmented arrangement on all 29,600 lines of the comparison in the repository's `benchmarks/two_parameter` (function-Rips modules of integer metric spaces, uncoarsened and coarsened to 5, 12 and 30 bins, horizontal and vertical lines through grades included), and they agree with `fiberedBarcode` on random and degenerate lines in the Rust tests.
 
-The number of cells grows with the square of the number of anchors, and the work with the cells times the transpositions between them. On one Apple M2 Ultra (the Rust core natively, release build, 2026-11-28), degree-1 function-Rips modules of random points in the unit square with integer function values gave:
+The number of cells grows with the square of the number of anchors, and the work with the cells times the transpositions between them. On one Apple M2 Ultra (the Rust core natively, release build, 2026-11-28, with other work running: load average about 20), degree-1 function-Rips modules of random points in the unit square with integer function values gave:
 
-| Points, function values | Generators, relations | Anchors | Cells | Templates | Build | Peak memory |
-|---|---|---|---|---|---|---|
-| 300, 16 | 177, 282 | 2,094 | 728,949 | 4,769 | 0.50 s | 89 MB |
-| 600, 20 | 394, 611 | 5,887 | 5,929,197 | 21,445 | 6.2 s | 653 MB |
+| Points, function values | Generators, relations | Anchors | Cells | Templates | Build | Peak memory | One barcode: arrangement, reduction |
+|---|---|---|---|---|---|---|---|
+| 300, 16 | 177, 282 | 2,094 | 728,949 | 4,769 | 0.51 s | 90 MB | 7.7 µs, 18 µs |
+| 600, 20 | 394, 611 | 5,887 | 5,929,197 | 21,445 | 6.4 s | 708 MB | 22 µs, 48 µs |
 
-A built arrangement keeps about 36 bytes a cell (two edges of 12 bytes, a vertex and a template id); the peak while building is about 110. A query took 11 µs and 31 µs there, against 18 µs and 48 µs for `fiberedBarcode`'s reduction: what the arrangement saves is the reduction, which grows with the presentation, while its own query grows with the anchors. Coarsen large modules first.
+A built arrangement keeps about 48 bytes a cell (two edges of 12 bytes, a vertex with its anchors, a template id); the peak while building is about 120. Locating one line scans the anchors, with exact signs only where a double-precision estimate is too close to call. An array of lines is located by one sweep through the arrangement instead (the lines sorted by slope, each found by a binary search among the segments at its slope) when that is cheaper: 2,000 lines took 5.2 ms that way against 14 ms one by one on the first module above. Coarsen large modules first.
 
 ## Coarsening
 
@@ -111,6 +111,18 @@ const arrangement = augmentedArrangement(coarse); // far fewer anchors and cells
 ```
 
 To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET takes: the function values' `[min, max]` and `[0, largest distance]`.
+
+## RIVET's input files
+
+`parseRivetInput(text)` reads a RIVET input data file (the six kinds of RIVET 1.1's documentation: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration`, multicritical included, and `firep`) into plain data: `{ datatype, flags, points, distances, values, maxDistance, bifiltration, firep }`, the fields its kind has, in this package's types. A distance matrix is read in either documented form, a bifiltration's simplices become cells with their facets, and `--xreverse` or `--yreverse` on a bifiltration negates that coordinate of every grade so that it increases. A malformed file is refused with an error that names its line.
+
+`rivetPresentation(text or parsed, { degree })` computes the module of the file as RIVET builds it: function-Rips for a cloud or metric space with function values, degree-Rips without them or with `--bifil degree` (its first coordinate is minus the degree, as RIVET prints it), both up to `--maxdist`; the bifiltration; or the homology of the FIRep (also `firepPresentation(firep)`). `--xreverse` on function values filters by decreasing value. The function values must be in the file: RIVET's `--function` other than `user` computes them inside RIVET, and is refused. `degree` defaults to 0, as RIVET's `--homology`.
+
+```js
+const p = rivetPresentation(await (await fetch('data.txt')).text(), { degree: 1 });
+```
+
+On 2026-11-28 the Betti numbers of `rivetPresentation` equalled those RIVET 1.1.0 prints (`--betti`) on 200 of 200 random files of the kinds `metric_fn`, `metric`, `bifiltration` (one grade or several a simplex) and `firep`, in degrees 0 and 1 (`benchmarks/two_parameter/rivet_inputs.mjs` in the repository).
 
 ## How it is computed
 
@@ -128,7 +140,7 @@ What is left is reduced as above. For one cloud of 1,000 points (a noisy circle 
 ## Limits
 
 - Z/2 coefficients only (as in RIVET).
-- The augmented arrangement's cells grow with the square of the number of anchors (memory above), and a query is linear in the number of anchors.
+- The augmented arrangement's cells grow with the square of the number of anchors (memory above); a single query is linear in the number of anchors.
 - The degree-Rips bifiltration and other multicritical input go through the general reduction, with no cancellation beforehand.
 - Function-Rips input in degrees 0, 1 and 2 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
 - Grades must be finite.

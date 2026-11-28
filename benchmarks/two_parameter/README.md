@@ -103,3 +103,19 @@ function values and over [0, largest distance]; an axis with at most b
 distinct grades is left as it is, as RIVET does). With the second run's
 inputs, BINS=5, 12 and 30 each agreed on 6,400 of 6,400 lines (45,352,
 55,695 and 70,937 intervals).
+
+## RIVET input files against RIVET
+
+`rivet_inputs.mjs` writes random RIVET input files (integer data, so that every
+grade is exact in both programs) and compares the bigraded Betti numbers RIVET
+prints for each (`rivet_console <file> --betti -H <degree>`) with
+`bigradedBetti(rivetPresentation(file, { degree }))`.
+
+```sh
+npm run build
+TWO_PARAMETER_TOOLS=<folder with rivet/> node benchmarks/two_parameter/rivet_inputs.mjs 200
+```
+
+2026-11-28, RIVET console 1.1.0 (32ce9e80): 200 of 200 files gave the same
+Betti numbers (40 each of `metric_fn`, `metric`, `bifiltration` with one grade
+a simplex, `bifiltration` with up to two, and `firep`; degrees 0 and 1).

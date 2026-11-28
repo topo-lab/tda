@@ -350,6 +350,64 @@ export function barcodesOf(
   return many ? out : out[0]!;
 }
 
+/** One map of a {@link Firep}: a column per generator of its source, with that generator's grade and the indices of its non-zero rows. */
+export interface FirepMatrix {
+  /** `[x, y]` for each column. */
+  grades: Float64Array;
+  /** Column `j` has the rows `rows[offsets[j] .. offsets[j + 1]]`. */
+  offsets: Uint32Array;
+  /** Row indices into the target's generators, from 0. */
+  rows: Uint32Array;
+}
+
+/**
+ * A chain complex of free bigraded modules `C2 → C1 → C0` over Z/2, RIVET's
+ * free implicit representation (FIRep): the module it presents is the
+ * homology at `C1`. Every row of a column of `high` must have a grade at most
+ * the column's, and the two maps must compose to zero.
+ */
+export interface Firep {
+  /** `C2 → C1`: a column per generator of `C2`, rows indexing `C1`. */
+  high: FirepMatrix;
+  /** `C1 → C0`: a column per generator of `C1` (so its grades are those of `C1`), rows indexing `C0`. */
+  low: FirepMatrix;
+  /** The number of generators of `C0` (their grades are not needed). */
+  lowRank: number;
+}
+
+/** Options of {@link firepPresentation}. */
+export interface FirepPresentationOptions {
+  /** The homology degree recorded in the result (the module is the homology at `C1` whatever it is). Default 1. */
+  degree?: number;
+}
+const FIREP_KEYS: Keys<FirepPresentationOptions> = { degree: true };
+
+function firepMatrix(v: unknown, name: string): FirepMatrix {
+  const m = record<FirepMatrix>(v, name);
+  return {
+    grades: typed<Float64Array>(m.grades, 'Float64Array', `${name}.grades`),
+    offsets: typed<Uint32Array>(m.offsets, 'Uint32Array', `${name}.offsets`),
+    rows: typed<Uint32Array>(m.rows, 'Uint32Array', `${name}.rows`)
+  };
+}
+
+/**
+ * The minimal presentation of the homology of a chain complex of free
+ * bigraded modules at its middle (RIVET's FIRep input), over Z/2.
+ */
+export function firepPresentation(firep: Firep, opts?: FirepPresentationOptions): Presentation {
+  module();
+  const f = record<Firep>(firep, 'firep');
+  const high = firepMatrix(f.high, 'firep.high');
+  const low = firepMatrix(f.low, 'firep.low');
+  const lowRank = int(f.lowRank, 'firep.lowRank', 0);
+  const o = options<FirepPresentationOptions>(opts, 'firepPresentation', FIREP_KEYS);
+  const degree = o.degree === undefined ? 1 : int(o.degree, 'degree', 0, 254);
+  return call((m) =>
+    presentationOf(m.firepPresentationFlat(high.grades, high.offsets, high.rows, low.grades, low.offsets, low.rows, lowRank), degree)
+  );
+}
+
 /** Options of {@link coarsenPresentation}. */
 export interface CoarsenPresentationOptions {
   /**

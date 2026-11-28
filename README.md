@@ -41,7 +41,7 @@ module.
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5), for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v1` record ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Two-parameter persistence** | Experimental | Rust (`rust/tda-core/src/two_parameter`) | Over Z/2. `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`: the minimal presentation of the homology of a function-Rips or degree-Rips bifiltration or of any bifiltered complex, one grade a cell or several; `bigradedBetti`: the bigraded Betti numbers and the Hilbert function; `fiberedBarcode`: the barcode along lines of non-negative slope; `coarsenPresentation`: the module coarsened onto RIVET's grid of bins. `augmentedArrangement` (`@topolab/tda/experimental`): RIVET's augmented arrangement, which answers barcodes along lines from a stored template per cell; its barcodes match RIVET's on the lines of `benchmarks/two_parameter/rivet_fibered.py`. |
+| **Two-parameter persistence** | Experimental | Rust (`rust/tda-core/src/two_parameter`) | Over Z/2. `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`: the minimal presentation of the homology of a function-Rips or degree-Rips bifiltration or of any bifiltered complex, one grade a cell or several; `bigradedBetti`: the bigraded Betti numbers and the Hilbert function; `fiberedBarcode`: the barcode along lines of non-negative slope; `coarsenPresentation`: the module coarsened onto RIVET's grid of bins; `parseRivetInput`, `rivetPresentation`, `firepPresentation`: RIVET's input files (point clouds, metric spaces, bifiltrations, FIReps) and their modules. `augmentedArrangement` (`@topolab/tda/experimental`): RIVET's augmented arrangement, which answers barcodes along lines from a stored template per cell; its barcodes match RIVET's on the lines of `benchmarks/two_parameter/rivet_fibered.py`. |
 | **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. Its handle owns native memory, as does `augmentedArrangement`'s: call `dispose()` (or `unload()`). May change or go away in any release. |
 
 ## Stability
@@ -1794,6 +1794,10 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ellipsoids` | function | The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them. |
 | `fiberedBarcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
 | `FiberedBarcode` | interface | The barcode of a module along one line. |
+| `Firep` | interface | A chain complex of free bigraded modules `C2 → C1 → C0` over Z/2, RIVET's free implicit representation (FIRep): the module it presents is the homology at `C1`. |
+| `FirepMatrix` | interface | One map of a `Firep`: a column per generator of its source, with that generator's grade and the indices of its non-zero rows. |
+| `firepPresentation` | function | The minimal presentation of the homology of a chain complex of free bigraded modules at its middle (RIVET's FIRep input), over Z/2. |
+| `FirepPresentationOptions` | interface | Options of `firepPresentation`. |
 | `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
 | `FlattenableComplex` | interface | The complex of `alphaComplex` or `delaunayCechComplex`. |
 | `Flattened` | interface | What `flatTolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `maxDistance` (input units, computed in double). |
@@ -1814,6 +1818,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `LoadSource` | type | Where `load` reads a module from: a URL (or its string; in Node the string must be an absolute URL, such as a `file:` URL) or request, a fetch `Response` (or a promise of one), the bytes (an `ArrayBuffer`, or any view of one: a typed array, a Node `Buffer` or a `DataView`), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
+| `parseRivetInput` | function | Reads the text of a RIVET input data file into plain data, as `RivetInput`. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
 | `persistenceImage` | function | The persistence image of one dimension's pairs ([reference](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower` times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`, evaluated at the pixel centres (by the Rust core; each pixel's terms are added in the order of the pairs). |
 | `PersistenceImage` | interface | A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. |
@@ -1837,6 +1842,9 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ripsVineyard` | function | Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over `Z/coeff`. |
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
+| `RivetInput` | interface | One RIVET input data file as plain data. |
+| `rivetPresentation` | function | The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it. |
+| `RivetPresentationOptions` | interface | Options of `rivetPresentation`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
 | `Simplex` | interface | One simplex as an object (what `materialize` builds from a `Complex`). |
 | `SliceLine` | type | A line of non-negative slope: through `point`, along `direction` (both coordinates non-negative, not both zero) or at `angle` degrees from the first axis (0 to 90). |
@@ -2502,7 +2510,7 @@ The exact bottleneck distance (L∞ ground metric) between two persistence diagr
 
 #### Two-parameter persistence (`@topolab/tda`)
 
-Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and `bifiltrationPresentation` compute one, `bigradedBetti` and `fiberedBarcode` read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction). The augmented arrangement, for many barcodes along lines, is `augmentedArrangement` in `@topolab/tda/experimental`.
+Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and `bifiltrationPresentation` compute one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `fiberedBarcode` read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. `parseRivetInput` reads a RIVET input file and `rivetPresentation` computes its module. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction). The augmented arrangement, for many barcodes along lines, is `augmentedArrangement` in `@topolab/tda/experimental`.
 
 ##### `functionRipsPresentation(points, values, opts?)`
 
@@ -2573,6 +2581,38 @@ Options (`CoarsenPresentationOptions`):
 - `ybins?: number` — Bins on the second axis (RIVET's `--ybins`), as `xbins`.
 - `xRange?: ArrayLike<number>` — `[lo, hi]` covered by the bins of the first axis. Default: from the smallest to the largest first coordinate of the grades. `hi` must be at least the largest one.
 - `yRange?: ArrayLike<number>` — `[lo, hi]` covered by the bins of the second axis, as `xRange`.
+
+##### `firepPresentation(firep, opts?)`
+
+```typescript
+firepPresentation(firep: Firep, opts?: FirepPresentationOptions): Presentation
+```
+
+The minimal presentation of the homology of a chain complex of free bigraded modules at its middle (RIVET's FIRep input), over Z/2.
+
+Options (`FirepPresentationOptions`):
+
+- `degree?: number` — The homology degree recorded in the result (the module is the homology at `C1` whatever it is). Default 1.
+
+##### `parseRivetInput(text)`
+
+```typescript
+parseRivetInput(text: string): RivetInput
+```
+
+Reads the text of a RIVET input data file into plain data, as `RivetInput`. The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind and `points` when the flag is absent. A distance matrix is read in either of the two forms the documentation gives, and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only.
+
+##### `rivetPresentation(input, opts?)`
+
+```typescript
+rivetPresentation(input: string | RivetInput, opts?: RivetPresentationOptions): Presentation
+```
+
+The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it. As RIVET builds it: a point cloud or a metric space with function values (`points_fn`, `metric_fn`) gives the function-Rips bifiltration (`functionRipsPresentation`), and without them (`points`, `metric`) or with `--bifil degree` the degree-Rips bifiltration (`degreeRipsPresentation`, whose first coordinate is minus the degree), both up to `--maxdist`; `--xreverse` on function values filters by decreasing value (the values negated). A bifiltration gives `bifiltrationPresentation`, a FIRep `firepPresentation`. RIVET's `--function` other than `user` (values RIVET computes from the points) is refused: give the values in the file.
+
+Options (`RivetPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer (RIVET's `--homology`). Default 0, as in RIVET.
 
 ### `@topolab/tda/ladder`
 
@@ -3111,6 +3151,7 @@ tda-wasm/
 │   ├── prepared.ts                # prepareComplex, the native snapshot handle
 │   ├── two_parameter.ts           # two-parameter persistence: presentations, Betti numbers, line barcodes, coarsening
 │   ├── arrangement.ts             # augmentedArrangement, the native augmented arrangement handle
+│   ├── rivet_input.ts             # parseRivetInput, rivetPresentation: RIVET's input files
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten

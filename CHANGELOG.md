@@ -46,6 +46,9 @@ follow [Semantic Versioning](https://semver.org/).
   native memory) builds RIVET's augmented arrangement, whose
   `fiberedBarcode` answers from a stored barcode template per cell; its
   barcodes agree with RIVET's in `benchmarks/two_parameter/rivet_fibered.py`.
+  `parseRivetInput` reads RIVET's input data files, `rivetPresentation`
+  computes the module such a file describes, and `firepPresentation` the
+  module of a chain complex of free bigraded modules (RIVET's FIRep).
 - **Vineyards.** `vineyard(complex, frames)` follows persistence classes
   through a straight-line homotopy of values on a single complex, using the
   transposition update of Cohen-Steiner, Edelsbrunner, and Morozov

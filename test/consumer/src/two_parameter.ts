@@ -10,13 +10,18 @@ import {
   coarsenPresentation,
   degreeRipsPresentation,
   fiberedBarcode,
+  firepPresentation,
   functionRipsPresentation,
+  parseRivetInput,
   pointCloud,
+  rivetPresentation,
   type Bifiltration,
   type BigradedBetti,
   type CoarsenPresentationOptions,
   type FiberedBarcode,
+  type Firep,
   type Presentation,
+  type RivetInput,
   type SliceLine
 } from '@topolab/tda';
 import { augmentedArrangement, type AugmentedArrangement } from '@topolab/tda/experimental';
@@ -58,4 +63,12 @@ export function useTwoParameter(): void {
   same(bigradedBetti(filled).b1, [1, 0], 'the triangle is filled at (1, 0)');
   const degree: Presentation = degreeRipsPresentation(points, { degree: 0 });
   expect(degree.generators.length > 0, 'degree-Rips has components');
+
+  // RIVET's FIRep example: a triangle's boundary at (0, 0), filled at (1, 0) and at (0, 1).
+  const text = '--datatype firep\n2 3 3\n1 0 ; 0 1 2\n0 1 ; 0 1 2\n0 0 ; 1 2\n0 0 ; 0 2\n0 0 ; 0 1\n';
+  const input: RivetInput = parseRivetInput(text);
+  expect(input.datatype === 'firep' && input.firep !== undefined, 'a FIRep file');
+  const firep: Firep = input.firep;
+  same(bigradedBetti(firepPresentation(firep, { degree: 1 })).b1, [1, 0, 0, 1], 'the FIRep is filled at (1, 0) and (0, 1)');
+  same(bigradedBetti(rivetPresentation(text, { degree: 1 })).b2, [1, 1], 'a second syzygy at (1, 1)');
 }

@@ -27,6 +27,17 @@ const ERRBOUND: f64 = (3.0 + 16.0 * U) * U;
 /// Below this permanent the relative bound may fail by underflow.
 const TINY: f64 = 1e-200;
 
+/// `a1 b2 - a2 b1` in double precision with a bound on its error, when the
+/// bound holds (else `None`): the exact value lies within `bound` of
+/// `value`. The same filter as [`cross`].
+#[inline]
+pub(super) fn cross_estimate(a1: Diff, a2: Diff, b1: Diff, b2: Diff) -> Option<(f64, f64)> {
+    let l = (a1.0 - a1.1) * (b2.0 - b2.1);
+    let r = (a2.0 - a2.1) * (b1.0 - b1.1);
+    let perm = l.abs() + r.abs();
+    (perm > TINY && perm.is_finite()).then_some((l - r, ERRBOUND * perm))
+}
+
 /// The difference `self.0 - self.1` of two doubles.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Diff(pub f64, pub f64);
@@ -86,6 +97,45 @@ pub(super) fn cross_exact(a1: Diff, a2: Diff, b1: Diff, b2: Diff) -> i32 {
     let mut out = [0.0; 16];
     let n = sum(&p[..np], &q[..nq], &mut out);
     sign(&out[..n])
+}
+
+/// `x = m 2^e` exactly, for finite `x >= 0`.
+fn parts(x: f64) -> (u128, i32) {
+    let bits = x.to_bits();
+    let e = ((bits >> 52) & 0x7ff) as i32;
+    let m = bits & ((1u64 << 52) - 1);
+    if e == 0 {
+        (u128::from(m), -1074)
+    } else {
+        (u128::from(m | (1u64 << 52)), e - 1075)
+    }
+}
+
+/// The exact order of the products `a b` and `c d` of finite non-negative
+/// doubles (each product is a 106-bit integer times a power of two).
+pub(super) fn product_cmp(a: f64, b: f64, c: f64, d: f64) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let ((ma, ea), (mb, eb)) = (parts(a), parts(b));
+    let ((mc, ec), (md, ed)) = (parts(c), parts(d));
+    let (p, f) = (ma * mb, ea + eb);
+    let (q, g) = (mc * md, ec + ed);
+    match (p == 0, q == 0) {
+        (true, true) => return Ordering::Equal,
+        (true, false) => return Ordering::Less,
+        (false, true) => return Ordering::Greater,
+        _ => {}
+    }
+    // Compare the positions of the leading bits, then the aligned values.
+    let lp = 127 - p.leading_zeros() as i32 + f;
+    let lq = 127 - q.leading_zeros() as i32 + g;
+    if lp != lq {
+        return lp.cmp(&lq);
+    }
+    if f >= g {
+        (p << (f - g)).cmp(&q)
+    } else {
+        p.cmp(&(q << (g - f)))
+    }
 }
 
 /// The largest binary exponent and the smallest lowest set bit among the
@@ -232,6 +282,34 @@ mod tests {
             Diff(r[1], p[1]),
         );
         assert_eq!(s, exact);
+    }
+
+    #[test]
+    fn products_compare_exactly() {
+        use std::cmp::Ordering;
+        let tiny = f64::from_bits(1); // 2^-1074
+        assert_eq!(product_cmp(tiny, tiny, 0.0, 5.0), Ordering::Greater);
+        assert_eq!(product_cmp(3.0, 0.1, 0.1, 3.0), Ordering::Equal);
+        // Beyond the range of double products: 2^1000 2^1000 = 2^999 2^1001.
+        let (p999, p1000) = (2f64.powi(999), 2f64.powi(1000));
+        assert_eq!(
+            product_cmp(p1000, p1000, p999, 2.0 * p1000),
+            Ordering::Equal
+        );
+        assert_eq!(product_cmp(p1000, p1000, p999, p1000), Ordering::Greater);
+        assert_eq!(product_cmp(tiny, 3.0, tiny, 2.0), Ordering::Greater);
+        let mut rng = Rng(0x0f1e_2d3c_4b5a_6978);
+        for _ in 0..20000 {
+            let v: Vec<f64> = (0..4).map(|_| (rng.next() % 4096) as f64 / 64.0).collect();
+            // Multiples of 2^-6 below 64: products exact in double precision.
+            assert_eq!(
+                product_cmp(v[0], v[1], v[2], v[3]),
+                (v[0] * v[1]).total_cmp(&(v[2] * v[3]))
+            );
+        }
+        // Equal on paper, different in double precision: 1/3 * 3 against 1.
+        let third = 1.0 / 3.0;
+        assert_eq!(product_cmp(third, 3.0, 1.0, 1.0), Ordering::Less);
     }
 
     #[test]
