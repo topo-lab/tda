@@ -70,3 +70,29 @@ TWO_PARAMETER_TOOLS=<folder with 2pac/, rivet/, mpfree/> python benchmarks/two_p
 `--no-mpfree`, `--no-rivet` and `--no-general` leave those out (they read or
 build every triangle: at 500 points, 20,708,500 of them). Scratch files go to `work/`
 (git-ignored); the chain complex file is deleted after use.
+
+## Barcodes along lines against RIVET
+
+`rivet_fibered.py` checks the augmented arrangement (`Arrangement::barcode`)
+against RIVET's: RIVET builds its augmented arrangement of the same
+function-Rips module (no coarsening) and answers the same line queries with
+`--barcodes`. The inputs are metric spaces with integer distances and integer
+function values, so every grade is exact in both programs; a line goes to
+RIVET as its angle and offset and to us as the point RIVET measures from and
+its direction, so both barcodes are in the same parameter. RIVET prints 6
+significant digits, and endpoints are compared within 1e-4 relative. Our side
+(the example `fibered_barcodes`) also checks every barcode against the
+reduction along the line.
+
+```sh
+cargo build --release --manifest-path rust/Cargo.toml -p tda-core --example fibered_barcodes
+TWO_PARAMETER_TOOLS=<folder with rivet/> python benchmarks/two_parameter/rivet_fibered.py 20 200
+DIST=80 FUNC=40 POINTS=45 TWO_PARAMETER_TOOLS=<folder with rivet/> python benchmarks/two_parameter/rivet_fibered.py 16 400
+```
+
+2026-11-28, RIVET console 1.1.0 (32ce9e80): the first run (8 to 24 points,
+distances 1 to 9, function 0 to 5, degrees 0 and 1) agreed on 4,000 of 4,000
+lines (29,097 intervals); the second (8 to 45 points, distances 1 to 80,
+function 0 to 40; arrangements of up to 580 anchors and 48,634 cells) on
+6,400 of 6,400 lines (81,023 intervals). Every case has 5% horizontal and 5%
+vertical lines through grades.
