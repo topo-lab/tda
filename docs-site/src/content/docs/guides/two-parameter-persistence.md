@@ -5,7 +5,7 @@ description: Minimal presentations, bigraded Betti numbers, the Hilbert function
 
 ## What is computed
 
-A bifiltration is a complex whose cells each carry a grade `(x, y)`; the cells of grade at most `(a, r)` in both coordinates form a complex `K(a, r)`. The homology `H_k(K(a, r))` with the maps of the inclusions is a module over the plane, and it has no barcode: what is read off it instead is what RIVET reads off it ([Lesnick and Wright 2015](/references/#lesnick-and-wright-2015)).
+A bifiltration is a complex whose cells each carry a grade `(x, y)`; the cells of grade at most `(a, r)` in both coordinates form a complex `K(a, r)`. The homology `H_k(K(a, r))` with the maps of the inclusions is a module over the plane, and it has no barcode: what is read off it instead is what RIVET reads off it [@lesnick-and-wright-2015].
 
 | Object | Function | Meaning |
 |---|---|---|
@@ -52,7 +52,7 @@ A simplex here has several minimal grades (one per degree its points reach), so 
 
 `bifiltrationPresentation({ dims, grades, offsets, facets }, { degree })` takes cells in any order: `dims[k]` the dimension of cell `k`, `(grades[2k], grades[2k + 1])` its grade, and `facets[offsets[k] .. offsets[k + 1]]` the indices of its facets (none for a vertex). Every facet must have a grade at most its cell's in both coordinates; anything else is refused with a `RangeError` naming the cell.
 
-With `gradeOffsets` the complex is multicritical: cell `k` has the grades number `gradeOffsets[k]` to `gradeOffsets[k + 1]` of `grades` and is present from each of them on, and a facet must be present wherever its cell is. The module is computed from a chain complex of free modules with the same homology (the free implicit representation of [Lesnick and Wright 2015](/references/#lesnick-and-wright-2015), section 5.2): one generator per cell and grade, and one relation per pair of consecutive grades of a cell.
+With `gradeOffsets` the complex is multicritical: cell `k` has the grades number `gradeOffsets[k]` to `gradeOffsets[k + 1]` of `grades` and is present from each of them on, and a facet must be present wherever its cell is. The module is computed from a chain complex of free modules with the same homology (the free implicit representation [@lesnick-and-wright-2015, section 5.2]): one generator per cell and grade, and one relation per pair of consecutive grades of a cell.
 
 ## The presentation
 
@@ -82,12 +82,13 @@ import { augmentedArrangement } from '@topolab/tda/experimental';
 
 await load();
 
-// Twelve points on a circle, with function values 0, 1, 2 in turn.
-const points = pointCloud(Array.from({ length: 12 }, (_, i) => [Math.cos(i / 2), Math.sin(i / 2)]));
+// Twelve points on a ring, with function values 0, 1, 2 in turn.
+const points = pointCloud([[0, 2], [1, 1.7], [1.7, 1], [2, 0], [1.7, -1], [1, -1.7],
+  [0, -2], [-1, -1.7], [-1.7, -1], [-2, 0], [-1.7, 1], [-1, 1.7]]);
 const p = functionRipsPresentation(points, Array.from({ length: 12 }, (_, i) => i % 3), { degree: 1 });
 
 const arrangement = augmentedArrangement(p);
-const lines = [{ point: [0, 0], angle: 30 }, { point: [1, 0], angle: 90 }, { point: [0, 1], angle: 0 }];
+const lines = [{ point: [0, 0], angle: 30 }, { point: [1, 0], angle: 90 }, { point: [0, 2], angle: 0 }];
 const fromCells = arrangement.fiberedBarcode(lines).map((b) => Array.from(b.pairs));
 const reduced = fiberedBarcode(p, lines).map((b) => Array.from(b.pairs));
 console.log(JSON.stringify(fromCells) === JSON.stringify(reduced)); // true
@@ -159,7 +160,7 @@ On 2026-11-28 the Betti numbers of `rivetPresentation` equalled those RIVET 1.1.
 
 ## How it is computed
 
-The input is a chain complex of free bigraded modules `C_{k+1} → C_k → C_{k−1}`. First the local pairs of [Fugacci and Kerber 2019](/references/#fugacci-and-kerber-2019) are cancelled: a generator of `C_{k+1}` whose boundary, after the generators of its grade before it are subtracted, has a term of its own grade cancels against that term, and both leave the complex. Then a basis of the kernel of the second map and a minimal set of generators of the image of the first are found by the bigraded matrix reduction of [Lesnick and Wright 2022](/references/#lesnick-and-wright-2022), with the column queue of [Kerber and Rolle 2021](/references/#kerber-and-rolle-2021): columns are reduced again only when another column takes their pivot. When few generators of `C_k` are left, the columns are bit vectors. The generators of the image written in the basis of the kernel are a presentation, which is made minimal by cancelling every relation against a generator of its own grade. ξ₂ is a basis of the kernel of the presentation matrix, and the Hilbert function is the sum of ξ₀ − ξ₁ + ξ₂ over the grades below each point.
+The input is a chain complex of free bigraded modules `C_{k+1} → C_k → C_{k−1}`. First the local pairs [@fugacci-and-kerber-2019] are cancelled: a generator of `C_{k+1}` whose boundary, after the generators of its grade before it are subtracted, has a term of its own grade cancels against that term, and both leave the complex. Then a basis of the kernel of the second map and a minimal set of generators of the image of the first are found by the bigraded matrix reduction [@lesnick-and-wright-2022], with the column queue of Kerber and Rolle [@kerber-and-rolle-2021]: columns are reduced again only when another column takes their pivot. When few generators of `C_k` are left, the columns are bit vectors. The generators of the image written in the basis of the kernel are a presentation, which is made minimal by cancelling every relation against a generator of its own grade. ξ₂ is a basis of the kernel of the presentation matrix, and the Hilbert function is the sum of ξ₀ − ξ₁ + ξ₂ over the grades below each point.
 
 For the function-Rips bifiltration in degrees 0 and 1 most of the complex is cancelled before any matrix exists, by two cases of the local pairs that can be read off the distances:
 
