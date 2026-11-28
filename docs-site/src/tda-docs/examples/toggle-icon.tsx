@@ -42,8 +42,12 @@ export function ToggleIcon({ collapsed }: { collapsed: boolean }) {
  */
 export function AutoRunSwitch({ variant = "light" }: { variant?: AutoRunVariant }) {
   const [mode, setMode] = useState<LiveMode>("auto");
+  // True once this island has hydrated: React attaches its event listeners before effects run, so a test
+  // (or anything else) waiting for data-ready="true" knows the figure's controls now respond.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     setMode(liveMode());
+    setReady(true);
     return onLiveMode(setMode);
   }, []);
   const on = mode === "auto";
@@ -56,6 +60,7 @@ export function AutoRunSwitch({ variant = "light" }: { variant?: AutoRunVariant 
       title={autoRunTitle(on)}
       className={autoRunClass(variant)}
       data-auto-run=""
+      data-ready={ready ? "true" : undefined}
       onClick={() => setLiveMode(toggledMode(mode))}
     >
       <span className="auto-run__track" aria-hidden="true">

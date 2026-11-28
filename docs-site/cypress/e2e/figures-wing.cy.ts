@@ -31,6 +31,8 @@ describe("Wing complex figure", () => {
   it("computes in auto mode when scrolled into view and shows integration-verified results", () => {
     visitWith(PATH, "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=wing-summary]", { timeout: 30000 }).should("be.visible");
 
     // Default state: θ = 60°, ε = 0.40
@@ -80,7 +82,8 @@ describe("Wing complex figure", () => {
 
     visitWith(PATH, "manual", false);
     cy.get(FIG).scrollIntoView();
-    cy.get(`astro-island:not([ssr]) ${FIG}`).should("exist");
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=wing-summary]").should("not.exist");
     cy.get(`${FIG} .tda-wg__run button`).should("have.text", "Compute wings").and("be.enabled");
     cy.get(`${FIG}`).should("contain.text", "Diagram appears after computation.");
@@ -104,6 +107,8 @@ describe("Wing complex figure", () => {
   it("updates displayed readouts, Betti numbers and SVG geometry for every slider control", () => {
     visitWith(PATH, "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=wing-summary]", { timeout: 30000 }).should("be.visible");
 
     // Scale slider ε = 0: 24 isolated points, no edges or triangles
@@ -163,7 +168,8 @@ describe("Wing complex figure", () => {
     // Starting collapsed in auto mode: figure renders collapsed and does not compute while hidden
     visitWith(PATH, "auto", true);
     cy.get(FIG).scrollIntoView();
-    cy.get(`astro-island:not([ssr]) ${FIG}`).should("exist");
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=wing-summary]").should("not.exist");
     cy.get(`${FIG} .tda-wg__panels`).should("not.exist");
@@ -202,6 +208,8 @@ describe("Wing complex figure", () => {
     cy.viewport(390, 844);
     visitWith(PATH, "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=wing-summary]", { timeout: 30000 }).should("be.visible");
     cy.window().then((win) => {
       expect(win.document.documentElement.scrollWidth).to.be.at.most(win.innerWidth);

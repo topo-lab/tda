@@ -27,6 +27,10 @@ describe("Rips complex figure", () => {
   it("computes in auto mode when scrolled into view and matches the integration test values", () => {
     visitWith("/guides/rips-complex/", "auto");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]", { timeout: 30000 })
       .should("contain.text", "β₀ = 1")
       .and("contain.text", "β₁ = 1")
@@ -56,6 +60,10 @@ describe("Rips complex figure", () => {
     });
     visitWith("/guides/rips-complex/", "manual");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]").should("not.exist");
     cy.get("[data-testid=rips-example]").should("contain.text", "Press Compute to draw the barcode.");
     cy.wait(500).then(() => expect(wasm, "wasm fetches before Compute").to.eq(0));
@@ -70,6 +78,10 @@ describe("Rips complex figure", () => {
   it("updates on slider, Play/Pause, Cycle/Cocycle, New sample, Reset, and point drag", () => {
     visitWith("/guides/rips-complex/", "auto");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]", { timeout: 30000 }).should("contain.text", "β₁ = 1");
 
     // Slider below H1 birth (s = 0.35): β₀ = 12, β₁ = 0, 8 edges, 0 triangles, not yet created.
@@ -169,6 +181,10 @@ describe("Rips complex figure", () => {
     // Visit in auto mode with figures collapsed: the figure itself must not compute while hidden.
     visitWith("/guides/rips-complex/", "auto", true);
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=rips-example-stats]").should("not.exist");
     cy.wait(500);
@@ -201,6 +217,10 @@ describe("Rips complex figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/rips-complex/", "auto");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]", { timeout: 30000 }).should("be.visible");
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);

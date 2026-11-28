@@ -14,6 +14,7 @@ describe("Commutative ladders figure", () => {
     visitWith("/guides/commutative-ladders/", "auto");
     cy.get(FIG).scrollIntoView();
 
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=ladder-summands]", { timeout: 30000 })
       .should("contain.text", "[1,2]_2 ⊔ [2,3]_1 × 1")
       .and("contain.text", "two-row coupled interval");
@@ -47,6 +48,8 @@ describe("Commutative ladders figure", () => {
 
     visitWith("/guides/commutative-ladders/", "manual");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("contain.text", "Exact CL(4) decomposition appears after computation.");
     cy.get(FIG).should("contain.text", "Two-row Rips thinning ladder appears after computation.");
     cy.get("[data-testid=ladder-summands]").should("not.exist");
@@ -72,6 +75,8 @@ describe("Commutative ladders figure", () => {
   it("updates on every preset, H0/H1 toggle, point click/keyboard toggle, hover focus, and Hide/Show", () => {
     visitWith("/guides/commutative-ladders/", "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=ladder-summands]", { timeout: 30000 }).should(
       "contain.text",
       "[1,2]_2 ⊔ [2,3]_1 × 1",
@@ -164,6 +169,8 @@ describe("Commutative ladders figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/commutative-ladders/", "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=ladder-summands]", { timeout: 30000 }).should(
       "contain.text",
       "[1,2]_2 ⊔ [2,3]_1 × 1",

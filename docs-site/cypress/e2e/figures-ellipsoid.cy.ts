@@ -31,6 +31,8 @@ describe("Ellipsoid complexes figure", () => {
   it("computes in auto mode when scrolled into view and shows integration-verified results", () => {
     visitWith(PATH, "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=ellipsoid-summary]", { timeout: 30000 }).should("be.visible");
 
     // Default state: axes = 2.00, scale f = 1.60 (r = 0.80)
@@ -66,8 +68,8 @@ describe("Ellipsoid complexes figure", () => {
 
     visitWith(PATH, "manual", false);
     cy.get(FIG).scrollIntoView();
-    // Wait for the client:visible Astro island to finish hydrating before interacting
-    cy.get(`astro-island:not([ssr]) ${FIG}`).should("exist");
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist"); // Wait for the client:visible Astro island to finish hydrating before interacting
     cy.get("[data-testid=ellipsoid-summary]").should("not.exist");
     cy.get(`${FIG} .tda-el__run button`).should("have.text", "Compute complexes").and("be.enabled");
     cy.get(`${FIG}`).should("contain.text", "Diagrams appear after computation.");
@@ -90,6 +92,8 @@ describe("Ellipsoid complexes figure", () => {
   it("updates displayed readouts, Betti numbers and SVG geometry for every slider control", () => {
     visitWith(PATH, "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=ellipsoid-summary]", { timeout: 30000 }).should("be.visible");
 
     // Scale slider at 0: 20 isolated components, no edges or triangles
@@ -142,7 +146,8 @@ describe("Ellipsoid complexes figure", () => {
     // Starting collapsed in auto mode: figure renders collapsed and does not compute while hidden
     visitWith(PATH, "auto", true);
     cy.get(FIG).scrollIntoView();
-    cy.get(`astro-island:not([ssr]) ${FIG}`).should("exist");
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=ellipsoid-summary]").should("not.exist");
     cy.get(`${FIG} .tda-el__panels`).should("not.exist");
@@ -181,6 +186,8 @@ describe("Ellipsoid complexes figure", () => {
     cy.viewport(390, 844);
     visitWith(PATH, "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=ellipsoid-summary]", { timeout: 30000 }).should("be.visible");
     cy.window().then((win) => {
       expect(win.document.documentElement.scrollWidth).to.be.at.most(win.innerWidth);

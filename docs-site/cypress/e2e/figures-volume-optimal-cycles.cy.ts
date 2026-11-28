@@ -55,6 +55,8 @@ describe("Volume-optimal cycles figure", () => {
   it("computes automatically when scrolled into view in auto mode", () => {
     visitWith("/guides/volume-optimal-cycles/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=voc-selected-pair]", { timeout: 30000 }).should(
       "have.text",
       EXPECTED_PAIRS[0]!.pair,
@@ -81,6 +83,8 @@ describe("Volume-optimal cycles figure", () => {
     });
     visitWith("/guides/volume-optimal-cycles/", "manual", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("contain.text", "H1 pairs appear after computation.");
     cy.get("[data-testid=voc-selected-pair]").should("have.text", "—");
     cy.get("[data-testid=voc-pair-0]").should("not.exist");
@@ -97,6 +101,8 @@ describe("Volume-optimal cycles figure", () => {
   it("updates on every pair button, persistence-diagram dot clicks, and Compute again", () => {
     visitWith("/guides/volume-optimal-cycles/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=voc-selected-pair]", { timeout: 30000 }).should(
       "have.text",
       EXPECTED_PAIRS[0]!.pair,
@@ -134,6 +140,8 @@ describe("Volume-optimal cycles figure", () => {
   it("computes nothing while hidden and restores cleanly on Show", () => {
     visitWith("/guides/volume-optimal-cycles/", "auto", true);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get(`${FIG} .tda-voc__panels`).should("not.exist");
     // Switch to manual with the figure's own switch before expanding: proves it did not compute while hidden.
@@ -146,6 +154,8 @@ describe("Volume-optimal cycles figure", () => {
     // In auto mode, expanding a collapsed figure triggers computation, and Hide/Show preserves it.
     visitWith("/guides/volume-optimal-cycles/", "auto", true);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(`${FIG} button[aria-label="Show figure"]`).click();
     cy.get("[data-testid=voc-selected-pair]", { timeout: 30000 }).should(
       "have.text",
@@ -165,6 +175,8 @@ describe("Volume-optimal cycles figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/volume-optimal-cycles/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=voc-selected-pair]", { timeout: 30000 }).should(
       "have.text",
       EXPECTED_PAIRS[0]!.pair,

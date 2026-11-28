@@ -26,6 +26,10 @@ describe("Alpha complex guide figure", () => {
   it("computes in auto mode when scrolled into view and matches integration values", () => {
     visitWith("/guides/alpha-complex/", "auto");
     cy.get("[data-testid=alpha-complex-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-complex-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=alpha-complex-stats]", { timeout: 30000 })
       .should("contain.text", "At t: 14V, 22E, 8T")
       .and("contain.text", "β(t) = [1, 1]");
@@ -64,6 +68,10 @@ describe("Alpha complex guide figure", () => {
     });
     visitWith("/guides/alpha-complex/", "manual");
     cy.get("[data-testid=alpha-complex-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-complex-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("astro-island[component-export='AlphaComplexExample']").should("not.have.attr", "ssr");
     cy.get("[data-testid=alpha-complex-stats]").should("not.exist");
     cy.get("[data-testid=alpha-complex-example]").should("contain.text", "Press Compute complex");
@@ -93,6 +101,10 @@ describe("Alpha complex guide figure", () => {
   it("updates on squared-radius slider, weight slider, negative t clamping, and Play/Pause sweep", () => {
     visitWith("/guides/alpha-complex/", "auto");
     cy.get("[data-testid=alpha-complex-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-complex-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=alpha-complex-main-h1]", { timeout: 30000 }).should(
       "contain.text",
       "(0.0825, 0.5209)",
@@ -222,6 +234,10 @@ describe("Alpha complex guide figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/alpha-complex/", "auto");
     cy.get("[data-testid=alpha-complex-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-complex-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=alpha-complex-main-h1]", { timeout: 30000 }).should(
       "contain.text",
       "(0.0825, 0.5209)",

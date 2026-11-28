@@ -30,6 +30,8 @@ describe("Diagram distances figure", () => {
   it("computes in auto mode when scrolled into view and shows exact default values and data table", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=dd-bottleneck-distance]", { timeout: 30000 }).should("contain.text", "0.850");
     cy.get("[data-testid=dd-wasserstein-distance]").should("contain.text", "2.200");
 
@@ -53,6 +55,8 @@ describe("Diagram distances figure", () => {
     });
     visitWith(PATH, "manual");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=dd-bottleneck-distance]").should("contain.text", "—");
     cy.get("[data-testid=dd-wasserstein-distance]").should("contain.text", "—");
     cy.get(FIG).should("contain.text", "Matchings appear after computation.");
@@ -67,6 +71,8 @@ describe("Diagram distances figure", () => {
   it("switches Wasserstein order q across 1, 2, and 4 and updates distance and matching", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=dd-wasserstein-distance]", { timeout: 30000 }).should("contain.text", "2.200");
     cy.get("[data-testid=dd-order-1]").should("have.attr", "aria-pressed", "true");
 
@@ -83,6 +89,8 @@ describe("Diagram distances figure", () => {
   it("updates distances via selected-point dropdown, birth/death sliders, and Reset points", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=dd-bottleneck-distance]", { timeout: 30000 }).should("contain.text", "0.850");
 
     // Default selected point is D2 (index 1, value "D-1").
@@ -120,6 +128,8 @@ describe("Diagram distances figure", () => {
   it("drags a diagram point with pointer events and recomputes live", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=dd-bottleneck-distance]", { timeout: 30000 }).should("contain.text", "0.850");
 
     // Drag D2 from (0.8, 2.5) to (0.2, 2.5) on the left SVG panel using pointer events.
@@ -215,6 +225,8 @@ describe("Diagram distances figure", () => {
     cy.viewport(390, 844);
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=dd-bottleneck-distance]", { timeout: 30000 }).should("contain.text", "0.850");
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, "document scrollWidth").to.be.at.most(

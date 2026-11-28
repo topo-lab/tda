@@ -30,6 +30,8 @@ describe("Vectorizations figure", () => {
   it("computes in auto mode when scrolled into view and displays exact peaks, curves, pixels, and data table", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=vz-landscape-peak]", { timeout: 30000 }).should("contain.text", "1.700");
     cy.get("[data-testid=vz-image-peak]").should("contain.text", "3.317");
     cy.get("[data-testid=vz-betti-peak]").should("contain.text", "4");
@@ -62,6 +64,8 @@ describe("Vectorizations figure", () => {
     });
     visitWith(PATH, "manual");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=vz-landscape-peak]").should("contain.text", "—");
     cy.get("[data-testid=vz-image-peak]").should("contain.text", "—");
     cy.get("[data-testid=vz-betti-peak]").should("contain.text", "—");
@@ -78,6 +82,8 @@ describe("Vectorizations figure", () => {
   it("updates persistence image on sigma and resolution sliders and restores defaults on Reset", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=vz-image-peak]", { timeout: 30000 }).should("contain.text", "3.317");
 
     // Sigma slider to 0.10 and 0.80 -> exact closed-form peaks from integration test.
@@ -107,6 +113,8 @@ describe("Vectorizations figure", () => {
   it("updates all three vectorizations via selected-point dropdown, birth/death sliders, and Reset", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=vz-landscape-peak]", { timeout: 30000 }).should("contain.text", "1.700");
 
     // Default selected point is P1 (index 0). Move P1 birth to 1.5 -> λ₁ = 1.100, imagePeak = 2.982, max β = 4.
@@ -141,6 +149,8 @@ describe("Vectorizations figure", () => {
   it("drags a diagram point with pointer events and recomputes live", () => {
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=vz-landscape-peak]", { timeout: 30000 }).should("contain.text", "1.700");
 
     // Drag P1 from (0.3, 3.7) to (1.5, 3.7) on the diagram SVG panel.
@@ -232,6 +242,8 @@ describe("Vectorizations figure", () => {
     cy.viewport(390, 844);
     visitWith(PATH, "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=vz-landscape-peak]", { timeout: 30000 }).should("contain.text", "1.700");
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, "document scrollWidth").to.be.at.most(

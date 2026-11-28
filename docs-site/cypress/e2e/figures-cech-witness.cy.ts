@@ -26,6 +26,10 @@ describe("Čech and witness guide figure", () => {
   it("computes in auto mode when scrolled into view and matches integration values", () => {
     visitWith("/guides/cech-and-witness/", "auto");
     cy.get("[data-testid=cech-witness-example]").scrollIntoView();
+
+    cy.get('[data-testid=cech-witness-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=cech-h1-readout]", { timeout: 30000 }).should(
       "contain.text",
       "Delaunay–Čech H1: (0.128, 0.901), (0.106, 0.495)",
@@ -70,6 +74,10 @@ describe("Čech and witness guide figure", () => {
     });
     visitWith("/guides/cech-and-witness/", "manual");
     cy.get("[data-testid=cech-witness-example]").scrollIntoView();
+
+    cy.get('[data-testid=cech-witness-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("astro-island[component-export='CechWitnessExample']").should("not.have.attr", "ssr");
     cy.get("[data-testid=cech-h1-readout]").should("not.exist");
     cy.get("[data-testid=cech-witness-example]").should("contain.text", "Press Compute both complexes");
@@ -104,6 +112,10 @@ describe("Čech and witness guide figure", () => {
   it("updates on relaxation and landmark sliders across extremes while keeping Delaunay–Čech fixed", () => {
     visitWith("/guides/cech-and-witness/", "auto");
     cy.get("[data-testid=cech-witness-example]").scrollIntoView();
+
+    cy.get('[data-testid=cech-witness-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=witness-h1-readout]", { timeout: 30000 }).should(
       "contain.text",
       "Witness H1 (2): (0.000, ∞), (0.000, 0.439)",
@@ -211,6 +223,10 @@ describe("Čech and witness guide figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/cech-and-witness/", "auto");
     cy.get("[data-testid=cech-witness-example]").scrollIntoView();
+
+    cy.get('[data-testid=cech-witness-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=cech-h1-readout]", { timeout: 30000 }).should("contain.text", "(0.128, 0.901)");
     cy.window().then((win) => {
       expect(win.document.documentElement.scrollWidth).to.be.at.most(win.innerWidth);

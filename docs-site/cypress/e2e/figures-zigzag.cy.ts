@@ -25,6 +25,7 @@ describe("Zigzag persistence figure", () => {
     visitWith("/guides/zigzag-persistence/", "auto");
     cy.get(FIG).scrollIntoView();
 
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=zigzag-betti]", { timeout: 30000 }).should("contain.text", "β0 = 1, β1 = 1");
     cy.get("[data-testid=zigzag-step]").should("contain.text", "op 7 / 13");
     cy.get("[data-testid=zigzag-op]").should("contain.text", "op 7: insert edge {3, 0}");
@@ -63,6 +64,8 @@ describe("Zigzag persistence figure", () => {
 
     visitWith("/guides/zigzag-persistence/", "manual");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("contain.text", "Zigzag barcode appears after computation.");
     cy.get("[data-testid=zigzag-betti]").should("not.exist");
     cy.get("[data-testid=zigzag-table]").should("not.exist");
@@ -84,6 +87,8 @@ describe("Zigzag persistence figure", () => {
   it("updates on slider, presets, play/pause, Compute again, and Hide/Show", () => {
     visitWith("/guides/zigzag-persistence/", "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=zigzag-betti]", { timeout: 30000 }).should("contain.text", "β0 = 1, β1 = 1");
 
     // Slider extremes and intermediate operations on break-rebuild.
@@ -158,6 +163,8 @@ describe("Zigzag persistence figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/zigzag-persistence/", "auto");
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=zigzag-betti]", { timeout: 30000 }).should("contain.text", "β0 = 1, β1 = 1");
     cy.get("[data-testid=zigzag-table] summary").click();
     cy.document().then((doc) => {

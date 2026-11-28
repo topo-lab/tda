@@ -164,7 +164,8 @@ describe("the auto-run switch on every live figure", () => {
       const SW = `${FIG} [data-auto-run]`;
       visitWith(f.page, "manual");
       cy.get(FIG).scrollIntoView();
-      // The server renders the switch on; hydrated, it shows the reader's choice.
+
+      cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist"); // The server renders the switch on; hydrated, it shows the reader's choice.
       cy.get(SW)
         .should("have.attr", "aria-checked", "false")
         .and("have.class", `auto-run--${f.variant ?? "light"}`);
@@ -191,6 +192,10 @@ describe("one choice for the whole site", () => {
     const FIG_SW = "[data-testid=vineyard-example] [data-auto-run]";
     visitWith("/guides/vineyards/", "manual");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get(FIG_SW).should("have.attr", "aria-checked", "false");
     cy.get(".live-ex").should("have.length", 4);
     // One figure and four code blocks.
@@ -215,6 +220,10 @@ describe("one choice for the whole site", () => {
     cy.get(".live-ex [data-auto-run]").should("have.length.greaterThan", 0);
     cy.get(".live-ex [data-auto-run]").each(($s) => cy.wrap($s).should("have.attr", "aria-checked", "false"));
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example] [data-auto-run]").should("have.attr", "aria-checked", "false");
     cy.wait(500);
     cy.get("[data-testid=alpha-example-output]").should("not.exist");
@@ -224,6 +233,10 @@ describe("one choice for the whole site", () => {
     cy.get("[data-testid=alpha-example] [data-auto-run]").click().should("have.attr", "aria-checked", "true");
     cy.visit("/guides/vineyards/");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get(FIG_SW).should("have.attr", "aria-checked", "true");
     cy.get(".live-ex [data-auto-run]").each(($s) => cy.wrap($s).should("have.attr", "aria-checked", "true"));
   });
@@ -231,6 +244,10 @@ describe("one choice for the whole site", () => {
   it("follows a choice made in another tab", () => {
     visitWith("/guides/vineyards/", "auto");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] [data-auto-run]").should("have.attr", "aria-checked", "true");
     // Another tab writes the choice; this tab hears it as a storage event.
     cy.window().then((win) => {
@@ -253,6 +270,10 @@ describe("off loads no WebAssembly", () => {
       cy.wrap($bar).find("[data-auto-run]").should("have.attr", "aria-checked", "false");
     });
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example] [data-auto-run]").should("have.attr", "aria-checked", "false");
     cy.wait(1000);
     cy.window().then((win) => {
@@ -272,7 +293,10 @@ describe("off loads no WebAssembly", () => {
     cy.viewport(1440, 750);
     visitWith("/guides/vineyards/", "auto");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
-    // The server renders the switch on too: the figure's own run shows it has hydrated.
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    ); // The server renders the switch on too: the figure's own run shows it has hydrated.
     cy.get("[data-testid=vineyard-example] .tda-vy__legend li", { timeout: 30000 }).should("have.length", 3);
     cy.get("[data-testid=vineyard-example] [data-auto-run]")
       .should("have.attr", "aria-checked", "true")
@@ -294,6 +318,10 @@ describe("the switch's name, state and look", () => {
   it("is a button with the switch role, a name, aria-checked and a tooltip, light on figures, dark on night bars", () => {
     visitWith("/getting-started/", "manual");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example] [data-auto-run]").should("have.attr", "aria-checked", "false");
     cy.get("[data-auto-run]").each(($s) => {
       cy.wrap($s).should(($el) => {
@@ -316,6 +344,10 @@ describe("the switch's name, state and look", () => {
 
     visitWith("/guides/vineyards/", "auto");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] [data-auto-run]")
       .should("have.attr", "aria-checked", "true")
       .and("have.attr", "title", `${LABEL}: on`)
@@ -327,6 +359,10 @@ describe("the switch's name, state and look", () => {
     visitWith("/guides/vineyards/", "manual");
     const SW = "[data-testid=vineyard-example] [data-auto-run]";
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get(SW).should("have.attr", "aria-checked", "false");
     const knobSide = ($sw: JQuery<HTMLElement>) => {
       const track = $sw.find(".auto-run__track")[0]!.getBoundingClientRect();
