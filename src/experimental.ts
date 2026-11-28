@@ -3,11 +3,15 @@
  * release, outside the plain-data contract of the root entry point.
  *
  * `prepareComplex` keeps a validated complex in the module's memory for
- * repeated persistence queries. Unlike every root function, it returns a
- * handle that owns native memory: dispose it (or `unload()`). It uses the
- * module the root's `load()` loaded.
+ * repeated persistence queries, and `augmentedArrangement` the augmented
+ * arrangement of a two-parameter module for repeated barcodes along lines.
+ * Unlike every root function, they return handles that own native memory:
+ * dispose them (or `unload()`). They use the module the root's `load()`
+ * loaded.
  *
  * @packageDocumentation
  */
 export { prepareComplex } from './prepared.js';
 export type { PreparedComplex } from './prepared.js';
+export { augmentedArrangement } from './arrangement.js';
+export type { AugmentedArrangement } from './arrangement.js';

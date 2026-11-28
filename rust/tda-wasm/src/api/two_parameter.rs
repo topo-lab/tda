@@ -2,7 +2,9 @@
 //! `functionRipsPresentationFromMatrixFlat`, `degreeRipsPresentationFlat`,
 //! `degreeRipsPresentationFromMatrixFlat`, `bifiltrationPresentationFlat`,
 //! `multicriticalPresentationFlat`,
-//! `presentationInvariantsFlat` and `presentationSliceFlat`, over
+//! `presentationInvariantsFlat`, `presentationSliceFlat` and
+//! `presentationCoarsenFlat`, and the class `TwoParameterArrangement` (the
+//! augmented arrangement, which stays in the module between calls), over
 //! `rust/tda-core/src/two_parameter`.
 //!
 //! A presentation crosses the boundary as six arrays: the two axes, the
@@ -14,8 +16,8 @@
 use super::{non_negative as to_u32, payload, Failure, Out};
 use tda_core::two_parameter::{
     degree_rips_presentation_matrix, degree_rips_presentation_points,
-    function_rips_presentation_matrix, function_rips_presentation_points, Bifiltration, Line,
-    MulticriticalBifiltration, Presentation,
+    function_rips_presentation_matrix, function_rips_presentation_points, Arrangement,
+    Bifiltration, Line, MulticriticalBifiltration, Presentation,
 };
 
 /// A presentation as the six arrays.
@@ -240,22 +242,135 @@ pub fn slices(
     lines: &[f64],
 ) -> Out<(Vec<f64>, Vec<u32>)> {
     let p = presentation(xs, ys, generators, relations, offsets, rows)?;
-    if lines.len() % 4 != 0 {
-        return Err(Failure::range(
-            "lines must hold four numbers per line (point, direction)",
-        ));
-    }
+    let lines = lines_of(lines)?;
     let mut bars = Vec::new();
-    let mut starts = Vec::with_capacity(lines.len() / 4 + 1);
+    let mut starts = Vec::with_capacity(lines.len() + 1);
     starts.push(0u32);
-    for l in lines.chunks_exact(4) {
-        let line = Line::new([l[0], l[1]], [l[2], l[3]]).map_err(payload)?;
-        for bar in p.slice(&line) {
+    for line in &lines {
+        for bar in p.slice(line) {
             bars.extend_from_slice(&bar);
         }
         starts.push((bars.len() / 2) as u32);
     }
     Ok((bars, starts))
+}
+
+fn lines_of(lines: &[f64]) -> Out<Vec<Line>> {
+    if lines.len() % 4 != 0 {
+        return Err(Failure::range(
+            "lines must hold four numbers per line (point, direction)",
+        ));
+    }
+    lines
+        .chunks_exact(4)
+        .map(|l| Line::new([l[0], l[1]], [l[2], l[3]]).map_err(payload))
+        .collect()
+}
+
+/// A range `[lo, hi]` given as zero numbers (none) or two.
+fn range_of(v: &[f64], name: &str) -> Out<Option<[f64; 2]>> {
+    match v {
+        [] => Ok(None),
+        [lo, hi] => Ok(Some([*lo, *hi])),
+        _ => Err(Failure::range(format!(
+            "{name} must hold two numbers [lo, hi]"
+        ))),
+    }
+}
+
+/// `presentationCoarsenFlat`: the presentation coarsened onto RIVET's grids
+/// of `xbins` and `ybins` bins (0: that axis as it is) over `x_range` and
+/// `y_range` (empty: the range of the grades).
+#[allow(clippy::too_many_arguments)]
+pub fn coarsen(
+    xs: &[f64],
+    ys: &[f64],
+    generators: &[u32],
+    relations: &[u32],
+    offsets: &[u32],
+    rows: &[u32],
+    xbins: i32,
+    ybins: i32,
+    x_range: &[f64],
+    y_range: &[f64],
+) -> Out<Flat> {
+    let p = presentation(xs, ys, generators, relations, offsets, rows)?;
+    let xbins = to_u32(xbins, "xbins")? as usize;
+    let ybins = to_u32(ybins, "ybins")? as usize;
+    let c = p
+        .coarsen_bins(
+            xbins,
+            ybins,
+            range_of(x_range, "xRange")?,
+            range_of(y_range, "yRange")?,
+        )
+        .map_err(payload)?;
+    Ok(flat(&c))
+}
+
+/// The augmented arrangement held by the class `TwoParameterArrangement`.
+#[derive(Debug)]
+pub struct ArrangementHandle {
+    arrangement: Arrangement,
+    xs: Vec<f64>,
+    ys: Vec<f64>,
+}
+
+impl ArrangementHandle {
+    /// Builds the arrangement of a presentation given as its six arrays.
+    pub fn new(
+        xs: &[f64],
+        ys: &[f64],
+        generators: &[u32],
+        relations: &[u32],
+        offsets: &[u32],
+        rows: &[u32],
+    ) -> Out<ArrangementHandle> {
+        let p = presentation(xs, ys, generators, relations, offsets, rows)?;
+        let arrangement = p.arrangement().map_err(payload)?;
+        Ok(ArrangementHandle {
+            arrangement,
+            xs: xs.to_vec(),
+            ys: ys.to_vec(),
+        })
+    }
+
+    /// `[anchors, vertices, faces, templates, transpositions, reductions]`.
+    pub fn stats(&self) -> Vec<f64> {
+        let s = self.arrangement.stats();
+        vec![
+            s.anchors as f64,
+            s.vertices as f64,
+            s.faces as f64,
+            s.templates as f64,
+            s.transpositions as f64,
+            s.reductions as f64,
+        ]
+    }
+
+    /// The anchors as grades `[x, y, ...]`.
+    pub fn anchors(&self) -> Vec<f64> {
+        self.arrangement
+            .anchors()
+            .iter()
+            .flat_map(|&(ix, iy)| [self.xs[ix as usize], self.ys[iy as usize]])
+            .collect()
+    }
+
+    /// The barcodes along `lines`, laid out as `presentationSliceFlat`'s.
+    pub fn barcodes(&self, lines: &[f64]) -> Out<(Vec<f64>, Vec<u32>)> {
+        let lines = lines_of(lines)?;
+        let mut bars = Vec::new();
+        let mut starts = Vec::with_capacity(lines.len() + 1);
+        starts.push(0u32);
+        for line in &lines {
+            for bar in self.arrangement.barcode(line) {
+                bars.extend_from_slice(&bar);
+            }
+            starts.push((bars.len() / 2) as u32);
+        }
+        Ok((bars, starts))
+    }
 }
 
 #[cfg(test)]
@@ -306,5 +421,82 @@ mod tests {
         assert!(e.range);
         let e = function_rips_points(&points, 2, &function[..4], f64::INFINITY, 1).unwrap_err();
         assert!(e.range, "{e:?}");
+    }
+
+    #[test]
+    fn the_arrangement_answers_as_the_slices() {
+        let points = [
+            0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5, 2.0, 0.3, 1.7, 1.2,
+        ];
+        let function = [0.0, 1.0, 0.0, 2.0, 1.0, 3.0, 2.0];
+        let f = function_rips_points(&points, 2, &function, f64::INFINITY, 1).unwrap();
+        let h = ArrangementHandle::new(
+            &f.xs,
+            &f.ys,
+            &f.generators,
+            &f.relations,
+            &f.offsets,
+            &f.rows,
+        )
+        .unwrap();
+        let lines = [
+            0.0, 0.0, 1.0, 1.0, 0.5, 0.2, 0.3, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.7, 1.0, 0.0,
+        ];
+        assert_eq!(
+            h.barcodes(&lines).unwrap(),
+            slices(
+                &f.xs,
+                &f.ys,
+                &f.generators,
+                &f.relations,
+                &f.offsets,
+                &f.rows,
+                &lines
+            )
+            .unwrap()
+        );
+        assert_eq!(h.stats().len(), 6);
+        assert_eq!(h.anchors().len(), 2 * h.stats()[0] as usize);
+        assert!(h.barcodes(&lines[..3]).is_err());
+        let c = coarsen(
+            &f.xs,
+            &f.ys,
+            &f.generators,
+            &f.relations,
+            &f.offsets,
+            &f.rows,
+            2,
+            0,
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert!(c.xs.len() <= 2);
+        assert!(coarsen(
+            &f.xs,
+            &f.ys,
+            &f.generators,
+            &f.relations,
+            &f.offsets,
+            &f.rows,
+            2,
+            0,
+            &[1.0],
+            &[]
+        )
+        .is_err());
+        assert!(coarsen(
+            &f.xs,
+            &f.ys,
+            &f.generators,
+            &f.relations,
+            &f.offsets,
+            &f.rows,
+            -1,
+            0,
+            &[],
+            &[]
+        )
+        .is_err());
     }
 }

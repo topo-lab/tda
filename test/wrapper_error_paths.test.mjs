@@ -183,6 +183,8 @@ const ARGUMENT_CHECKS = {
     [() => tda.bigradedBetti({ ...PRES, offsets: Uint32Array.of(1) }), 'presentation: offsets must start at 0, not decrease and end at the number of rows']],
   fiberedBarcode: [[() => tda.fiberedBarcode(PRES, { point: 3, angle: 45 }), 'line.point must be [x, y], got number 3'],
     [() => tda.fiberedBarcode(PRES, { point: [0, 0], angle: 91 }), 'line.angle must be between 0 and 90 degrees, got 91']],
+  coarsenPresentation: [[() => tda.coarsenPresentation(PRES, { xbins: '2' }), 'xbins must be a number, got string 2'],
+    [() => tda.coarsenPresentation(PRES, { xRange: [2, 1] }), 'xRange must have lo <= hi, got [2, 1]']],
   ripsComplex: [[() => tda.ripsComplex(P2, { maxEdgeLength: '1' }), 'maxEdgeLength must be a number, got string 1'],
     [() => tda.ripsComplex(P2, { maxEdgeLength: 0 }), 'maxEdgeLength must be positive, got 0']],
   cechComplex: [[() => tda.cechComplex(P2, { maxRadius: '1' }), 'maxRadius must be a number, got string 1'],

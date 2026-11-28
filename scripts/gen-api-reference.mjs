@@ -122,15 +122,18 @@ export const ENTRY_POINTS = [
           'minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain ' +
           'object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and ' +
           '`bifiltrationPresentation` compute ' +
-          'one, and `bigradedBetti` and `fiberedBarcode` read it. The algorithms are those of ' +
+          'one, `bigradedBetti` and `fiberedBarcode` read it, and `coarsenPresentation` coarsens it ' +
+          'onto a grid as RIVET does. The algorithms are those of ' +
           'Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and ' +
-          'Rolle (the lazy bigraded reduction).',
+          'Rolle (the lazy bigraded reduction). The augmented arrangement, for many barcodes along ' +
+          'lines, is `augmentedArrangement` in `@topolab/tda/experimental`.',
         functions: [
           'functionRipsPresentation',
           'degreeRipsPresentation',
           'bifiltrationPresentation',
           'bigradedBetti',
-          'fiberedBarcode'
+          'fiberedBarcode',
+          'coarsenPresentation'
         ]
       }
     ]
@@ -169,7 +172,7 @@ export const ENTRY_POINTS = [
         blurb:
           'Experimental: may change or go away in any release. Uses the module the root\'s `load()` loaded; ' +
           'the handle owns native memory until `dispose()` or `unload()`.',
-        functions: ['prepareComplex']
+        functions: ['prepareComplex', 'augmentedArrangement']
       }
     ]
   }

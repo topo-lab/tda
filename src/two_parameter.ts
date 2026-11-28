@@ -3,8 +3,8 @@
  * numbers, the Hilbert function and the fibered barcode (the barcode along a
  * line), over Z/2.
  */
-import { allFinite, finite, int, kind, nonNegative, numbers, options, points as checkPoints, sized } from './check.js';
-import type { PointCloud } from './check.js';
+import { allFinite, f64, finite, int, isTyped, kind, nonNegative, options, points as checkPoints, sized } from './check.js';
+import type { Keys, PointCloud } from './check.js';
 import { distanceMatrix, isMatrix } from './complex.js';
 import { call, module } from './load.js';
 import type { DistanceMatrix } from './types.js';
@@ -39,6 +39,7 @@ export interface FunctionRipsPresentationOptions {
   /** Largest edge kept, non-negative. Default `Infinity` (every pair). */
   maxEdgeLength?: number;
 }
+const FUNCTION_RIPS_KEYS: Keys<FunctionRipsPresentationOptions> = { degree: true, maxEdgeLength: true };
 
 function presentationOf(raw: Omit<Presentation, 'degree'>, degree: number): Presentation {
   return {
@@ -68,10 +69,10 @@ export function functionRipsPresentation(
   opts?: FunctionRipsPresentationOptions
 ): Presentation {
   module();
-  const o = options<FunctionRipsPresentationOptions>(opts, 'opts');
+  const o = options<FunctionRipsPresentationOptions>(opts, 'functionRipsPresentation', FUNCTION_RIPS_KEYS);
   const matrix = isMatrix(points, 'points');
   const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points');
-  const fn = numbers(values, 'values');
+  const fn = f64(values, 'values');
   sized(fn.length, n, 'values', 'one function value per point');
   allFinite(fn, 'values');
   const degree = o.degree === undefined ? 1 : int(o.degree, 'degree', 0, 254);
@@ -95,6 +96,7 @@ export interface DegreeRipsPresentationOptions {
   /** Largest edge kept, non-negative; degrees are counted among the edges kept. Default `Infinity`. */
   maxEdgeLength?: number;
 }
+const DEGREE_RIPS_KEYS: Keys<DegreeRipsPresentationOptions> = { degree: true, maxEdgeLength: true };
 
 /**
  * The minimal presentation of the degree-`degree` homology of the
@@ -108,7 +110,7 @@ export interface DegreeRipsPresentationOptions {
  */
 export function degreeRipsPresentation(points: PointCloud | DistanceMatrix, opts?: DegreeRipsPresentationOptions): Presentation {
   module();
-  const o = options<DegreeRipsPresentationOptions>(opts, 'opts');
+  const o = options<DegreeRipsPresentationOptions>(opts, 'degreeRipsPresentation', DEGREE_RIPS_KEYS);
   const matrix = isMatrix(points, 'points');
   const n = matrix ? distanceMatrix(points, 'points') : checkPoints(points, 'points');
   const degree = o.degree === undefined ? 1 : int(o.degree, 'degree', 0, 254);
@@ -150,12 +152,20 @@ export interface BifiltrationPresentationOptions {
   /** Homology degree, a non-negative integer. Default 1. */
   degree?: number;
 }
+const BIFILTRATION_PRESENTATION_KEYS: Keys<BifiltrationPresentationOptions> = { degree: true };
 
-function typed<T>(v: unknown, ctor: { new (...a: never[]): T; name: string }, name: string): T {
-  if (!(v instanceof (ctor as unknown as { new (): object }))) {
-    throw new TypeError(`${name} must be a ${ctor.name}, got ${kind(v)}`);
-  }
+type ArrayKind = 'Float64Array' | 'Uint32Array' | 'Uint8Array';
+
+/** A typed array of kind `arrayKind`, from this realm or another. */
+function typed<T>(v: unknown, arrayKind: ArrayKind, name: string): T {
+  if (!isTyped(v, arrayKind)) throw new TypeError(`${name} must be a ${arrayKind}, got ${kind(v)}`);
   return v as T;
+}
+
+/** A data object (its fields are read, not listed): anything but an object is a `TypeError`. */
+function record<T extends object>(v: unknown, name: string): Partial<T> {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new TypeError(`${name} must be an object, got ${kind(v)}`);
+  return v as Partial<T>;
 }
 
 /**
@@ -164,28 +174,29 @@ function typed<T>(v: unknown, ctor: { new (...a: never[]): T; name: string }, na
  */
 export function bifiltrationPresentation(bifiltration: Bifiltration, opts?: BifiltrationPresentationOptions): Presentation {
   module();
-  const b = options<Bifiltration>(bifiltration, 'bifiltration');
-  const o = options<BifiltrationPresentationOptions>(opts, 'opts');
-  const dims = typed<Uint8Array>(b.dims, Uint8Array, 'bifiltration.dims');
-  const grades = typed<Float64Array>(b.grades, Float64Array, 'bifiltration.grades');
-  const offsets = typed<Uint32Array>(b.offsets, Uint32Array, 'bifiltration.offsets');
-  const facets = typed<Uint32Array>(b.facets, Uint32Array, 'bifiltration.facets');
+  const b = record<Bifiltration>(bifiltration, 'bifiltration');
+  const o = options<BifiltrationPresentationOptions>(opts, 'bifiltrationPresentation', BIFILTRATION_PRESENTATION_KEYS);
+  const dims = typed<Uint8Array>(b.dims, 'Uint8Array', 'bifiltration.dims');
+  const grades = typed<Float64Array>(b.grades, 'Float64Array', 'bifiltration.grades');
+  const offsets = typed<Uint32Array>(b.offsets, 'Uint32Array', 'bifiltration.offsets');
+  const facets = typed<Uint32Array>(b.facets, 'Uint32Array', 'bifiltration.facets');
   const degree = o.degree === undefined ? 1 : int(o.degree, 'degree', 0, 254);
   if (b.gradeOffsets !== undefined) {
-    const gradeOffsets = typed<Uint32Array>(b.gradeOffsets, Uint32Array, 'bifiltration.gradeOffsets');
+    const gradeOffsets = typed<Uint32Array>(b.gradeOffsets, 'Uint32Array', 'bifiltration.gradeOffsets');
     return call((m) => presentationOf(m.multicriticalPresentationFlat(dims, gradeOffsets, grades, offsets, facets, degree), degree));
   }
   return call((m) => presentationOf(m.bifiltrationPresentationFlat(dims, grades, offsets, facets, degree), degree));
 }
 
-function checked(p: Presentation, name: string): Presentation {
-  const o = options<Presentation>(p, name);
-  typed<Float64Array>(o.xs, Float64Array, `${name}.xs`);
-  typed<Float64Array>(o.ys, Float64Array, `${name}.ys`);
-  typed<Uint32Array>(o.generators, Uint32Array, `${name}.generators`);
-  typed<Uint32Array>(o.relations, Uint32Array, `${name}.relations`);
-  typed<Uint32Array>(o.offsets, Uint32Array, `${name}.offsets`);
-  typed<Uint32Array>(o.rows, Uint32Array, `${name}.rows`);
+/** A presentation's arrays, checked for their kinds (internal: also used by src/arrangement.ts). */
+export function checked(p: Presentation, name: string): Presentation {
+  const o = record<Presentation>(p, name);
+  typed<Float64Array>(o.xs, 'Float64Array', `${name}.xs`);
+  typed<Float64Array>(o.ys, 'Float64Array', `${name}.ys`);
+  typed<Uint32Array>(o.generators, 'Uint32Array', `${name}.generators`);
+  typed<Uint32Array>(o.relations, 'Uint32Array', `${name}.relations`);
+  typed<Uint32Array>(o.offsets, 'Uint32Array', `${name}.offsets`);
+  typed<Uint32Array>(o.rows, 'Uint32Array', `${name}.rows`);
   return o as Presentation;
 }
 
@@ -263,8 +274,9 @@ export interface FiberedBarcode {
   direction: [number, number];
 }
 
-function lineOf(line: SliceLine, name: string): [number, number, number, number] {
-  const l = options<{ point: ArrayLike<number>; direction: ArrayLike<number>; angle: number }>(line, name);
+/** `[px, py, dx, dy]` with a unit direction (internal: also used by src/arrangement.ts). */
+export function lineOf(line: SliceLine, name: string): [number, number, number, number] {
+  const l = record<{ point: ArrayLike<number>; direction: ArrayLike<number>; angle: number }>(line, name);
   const point = l.point;
   if (point === null || typeof point !== 'object' || point.length !== 2) {
     throw new TypeError(`${name}.point must be [x, y], got ${kind(point)}`);
@@ -308,20 +320,88 @@ export function fiberedBarcode(presentation: Presentation, lines: readonly Slice
 export function fiberedBarcode(presentation: Presentation, lines: SliceLine | readonly SliceLine[]): FiberedBarcode | FiberedBarcode[] {
   module();
   const p = checked(presentation, 'presentation');
+  const { many, flat } = linesOf(lines);
+  return call((m) => barcodesOf(m.presentationSliceFlat(p.xs, p.ys, p.generators, p.relations, p.offsets, p.rows, flat), flat, many));
+}
+
+/** One line or an array of lines as `[px, py, dx, dy, …]` (internal: also used by src/arrangement.ts). */
+export function linesOf(lines: SliceLine | readonly SliceLine[]): { many: boolean; flat: Float64Array } {
   const many = Array.isArray(lines);
   const list = (many ? lines : [lines]) as readonly SliceLine[];
   const flat = new Float64Array(4 * list.length);
   list.forEach((l, i) => flat.set(lineOf(l, many ? `lines[${i}]` : 'line'), 4 * i));
-  return call((m) => {
-    const r = m.presentationSliceFlat(p.xs, p.ys, p.generators, p.relations, p.offsets, p.rows, flat);
-    const out: FiberedBarcode[] = [];
-    for (let i = 0; i < list.length; i++) {
-      out.push({
-        pairs: r.pairs.slice(2 * r.offsets[i], 2 * r.offsets[i + 1]),
-        point: [flat[4 * i]!, flat[4 * i + 1]!],
-        direction: [flat[4 * i + 2]!, flat[4 * i + 3]!]
-      });
-    }
-    return many ? out : out[0]!;
-  });
+  return { many, flat };
+}
+
+/** The barcodes of `{ pairs, offsets }` for the lines of `flat` (internal: also used by src/arrangement.ts). */
+export function barcodesOf(
+  r: { pairs: Float64Array; offsets: Uint32Array },
+  flat: Float64Array,
+  many: boolean
+): FiberedBarcode | FiberedBarcode[] {
+  const out: FiberedBarcode[] = [];
+  for (let i = 0; i < flat.length / 4; i++) {
+    out.push({
+      pairs: r.pairs.slice(2 * r.offsets[i]!, 2 * r.offsets[i + 1]!),
+      point: [flat[4 * i]!, flat[4 * i + 1]!],
+      direction: [flat[4 * i + 2]!, flat[4 * i + 3]!]
+    });
+  }
+  return many ? out : out[0]!;
+}
+
+/** Options of {@link coarsenPresentation}. */
+export interface CoarsenPresentationOptions {
+  /**
+   * Bins on the first axis (RIVET's `--xbins`), a non-negative integer.
+   * Default 0: the axis as it is. So is an axis with at most this many
+   * distinct grades.
+   */
+  xbins?: number;
+  /** Bins on the second axis (RIVET's `--ybins`), as `xbins`. */
+  ybins?: number;
+  /**
+   * `[lo, hi]` covered by the bins of the first axis. Default: from the
+   * smallest to the largest first coordinate of the grades. `hi` must be at
+   * least the largest one.
+   */
+  xRange?: ArrayLike<number>;
+  /** `[lo, hi]` covered by the bins of the second axis, as `xRange`. */
+  yRange?: ArrayLike<number>;
+}
+const COARSEN_KEYS: Keys<CoarsenPresentationOptions> = { xbins: true, ybins: true, xRange: true, yRange: true };
+
+function rangeOf(v: unknown, name: string): Float64Array {
+  if (v === undefined) return new Float64Array(0);
+  if (v === null || typeof v !== 'object' || (v as ArrayLike<number>).length !== 2) {
+    throw new TypeError(`${name} must be [lo, hi], got ${kind(v)}`);
+  }
+  const r = v as ArrayLike<number>;
+  const lo = finite(r[0], `${name}[0]`);
+  const hi = finite(r[1], `${name}[1]`);
+  if (lo > hi) throw new RangeError(`${name} must have lo <= hi, got [${lo}, ${hi}]`);
+  return Float64Array.of(lo, hi);
+}
+
+/**
+ * The minimal presentation of the module coarsened onto a grid, as RIVET
+ * coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over
+ * `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 …
+ * xbins`), the same for `y`, and every grade rounded up to the grid. The
+ * coarsened module at a point is the module at the largest grid point below
+ * it, so fewer grades, fewer anchors and a smaller augmented arrangement,
+ * at the price of moving every interval's ends up to the grid.
+ */
+export function coarsenPresentation(presentation: Presentation, opts?: CoarsenPresentationOptions): Presentation {
+  module();
+  const p = checked(presentation, 'presentation');
+  const o = options<CoarsenPresentationOptions>(opts, 'coarsenPresentation', COARSEN_KEYS);
+  const xbins = o.xbins === undefined ? 0 : int(o.xbins, 'xbins', 0);
+  const ybins = o.ybins === undefined ? 0 : int(o.ybins, 'ybins', 0);
+  const xRange = rangeOf(o.xRange, 'xRange');
+  const yRange = rangeOf(o.yRange, 'yRange');
+  const degree = typeof p.degree === 'number' ? p.degree : 0;
+  return call((m) =>
+    presentationOf(m.presentationCoarsenFlat(p.xs, p.ys, p.generators, p.relations, p.offsets, p.rows, xbins, ybins, xRange, yRange), degree)
+  );
 }

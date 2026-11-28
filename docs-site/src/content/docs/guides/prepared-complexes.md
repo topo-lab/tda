@@ -4,7 +4,7 @@ description: prepareComplex from @topolab/tda/experimental keeps a validated com
 ---
 
 :::caution[Experimental]
-`@topolab/tda/experimental` holds the APIs that may change or go away in any release and that leave the plain-data contract of the root entry point. Today it holds only `prepareComplex`, whose handle owns memory inside WebAssembly.
+`@topolab/tda/experimental` holds the APIs that may change or go away in any release and that leave the plain-data contract of the root entry point. It holds `prepareComplex`, below, and `augmentedArrangement` of [two-parameter persistence](/guides/two-parameter-persistence/), whose handles own memory inside WebAssembly.
 :::
 
 ## What it does

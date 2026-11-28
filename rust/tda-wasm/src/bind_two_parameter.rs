@@ -2,6 +2,7 @@
 
 use crate::api::two_parameter as t;
 use crate::{copy_f64, copy_u32, object, throw};
+use core::sync::atomic::{AtomicUsize, Ordering};
 use wasm_bindgen::prelude::*;
 
 /// `{ xs, ys, generators, relations, offsets, rows }`.
@@ -150,4 +151,103 @@ pub fn presentation_slice_flat(
         ("pairs", copy_f64(&bars)?),
         ("offsets", copy_u32(&starts)?),
     ]))
+}
+
+/// The presentation coarsened onto RIVET's grids.
+#[wasm_bindgen(js_name = presentationCoarsenFlat)]
+#[allow(clippy::too_many_arguments)]
+pub fn presentation_coarsen_flat(
+    xs: &[f64],
+    ys: &[f64],
+    generators: &[u32],
+    relations: &[u32],
+    offsets: &[u32],
+    rows: &[u32],
+    xbins: i32,
+    ybins: i32,
+    x_range: &[f64],
+    y_range: &[f64],
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(54, 5);
+    t::coarsen(
+        xs, ys, generators, relations, offsets, rows, xbins, ybins, x_range, y_range,
+    )
+    .map_err(throw)
+    .and_then(presentation)
+}
+
+/// Undeleted [`TwoParameterArrangement`] objects (`liveCount`, for tests).
+static LIVE: AtomicUsize = AtomicUsize::new(0);
+
+/// The native augmented arrangement behind `augmentedArrangement`
+/// (src/arrangement.ts). `delete()` frees it, as for `PreparedComplex`;
+/// wasm-bindgen's `free()` does too.
+#[wasm_bindgen]
+pub struct TwoParameterArrangement(t::ArrangementHandle);
+
+#[wasm_bindgen]
+impl TwoParameterArrangement {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        xs: &[f64],
+        ys: &[f64],
+        generators: &[u32],
+        relations: &[u32],
+        offsets: &[u32],
+        rows: &[u32],
+    ) -> Result<TwoParameterArrangement, JsValue> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(55, 5);
+        let h = t::ArrangementHandle::new(xs, ys, generators, relations, offsets, rows)
+            .map_err(throw)?;
+        LIVE.fetch_add(1, Ordering::Relaxed);
+        Ok(TwoParameterArrangement(h))
+    }
+
+    #[wasm_bindgen(js_name = liveCount)]
+    pub fn live_count() -> usize {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(56, 15);
+        LIVE.load(Ordering::Relaxed)
+    }
+
+    /// `[anchors, vertices, faces, templates, transpositions, reductions]`.
+    pub fn stats(&self) -> Vec<f64> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(57, 15);
+        self.0.stats()
+    }
+
+    /// The anchors as grades `[x, y, ...]`.
+    pub fn anchors(&self) -> Vec<f64> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(58, 5);
+        self.0.anchors()
+    }
+
+    /// `{ pairs, offsets }`: the barcodes of the lines end to end.
+    pub fn barcodes(&self, lines: &[f64]) -> Result<JsValue, JsValue> {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(59, 5);
+        let (bars, starts) = self.0.barcodes(lines).map_err(throw)?;
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(15);
+        Ok(object(&[
+            ("pairs", copy_f64(&bars)?),
+            ("offsets", copy_u32(&starts)?),
+        ]))
+    }
+
+    /// Frees the object.
+    pub fn delete(self) {
+        #[cfg(target_arch = "wasm32")]
+        crate::oom::enter(60, 15);
+    }
+}
+
+impl Drop for TwoParameterArrangement {
+    fn drop(&mut self) {
+        LIVE.fetch_sub(1, Ordering::Relaxed);
+    }
 }

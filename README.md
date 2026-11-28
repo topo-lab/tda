@@ -41,7 +41,8 @@ module.
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5), for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v1` record ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. |
+| **Two-parameter persistence** | Experimental | Rust (`rust/tda-core/src/two_parameter`) | Over Z/2. `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`: the minimal presentation of the homology of a function-Rips or degree-Rips bifiltration or of any bifiltered complex, one grade a cell or several; `bigradedBetti`: the bigraded Betti numbers and the Hilbert function; `fiberedBarcode`: the barcode along lines of non-negative slope; `coarsenPresentation`: the module coarsened onto RIVET's grid of bins. `augmentedArrangement` (`@topolab/tda/experimental`): RIVET's augmented arrangement, which answers barcodes along lines from a stored template per cell; its barcodes match RIVET's on the lines of `benchmarks/two_parameter/rivet_fibered.py`. |
+| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. Its handle owns native memory, as does `augmentedArrangement`'s: call `dispose()` (or `unload()`). May change or go away in any release. |
 
 ## Stability
 
@@ -61,8 +62,9 @@ The Status column of the Features table gives each feature one of two labels.
 The label is attached to the feature, not to the entry point. Most
 experimental functions are exported from the root next to the stable ones.
 `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds the APIs that may change or go
-away in any release and that leave the plain-data contract of the root: today
-only `prepareComplex`, whose handle owns memory inside WebAssembly.
+away in any release and that leave the plain-data contract of the root:
+`prepareComplex` and `augmentedArrangement`, whose handles own memory inside
+WebAssembly.
 
 The version is in `package.json`. A 0.x version promises no compatibility
 under semantic versioning; every change that affects a caller is listed in
@@ -80,7 +82,7 @@ npm install @topolab/tda
 The package is ES-module only and has no runtime dependencies. It needs
 Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
 reference types (see [Requirements](#requirements)). The WebAssembly module,
-`dist/tda.wasm`, about 1.8 MB (about 0.7 MB gzipped), is part of the package;
+`dist/tda.wasm`, about 2.1 MB (about 0.8 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda`, `@topolab/tda/ladder`,
@@ -1756,6 +1758,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
 | `CechPersistenceOptions` | interface | Options of `cechPersistence`. |
+| `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
+| `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
 | `coupledAlphaComplex` | function | The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells) ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1). |
@@ -2498,7 +2502,7 @@ The exact bottleneck distance (L∞ ground metric) between two persistence diagr
 
 #### Two-parameter persistence (`@topolab/tda`)
 
-Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and `bifiltrationPresentation` compute one, and `bigradedBetti` and `fiberedBarcode` read it. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction).
+Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and `bifiltrationPresentation` compute one, `bigradedBetti` and `fiberedBarcode` read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction). The augmented arrangement, for many barcodes along lines, is `augmentedArrangement` in `@topolab/tda/experimental`.
 
 ##### `functionRipsPresentation(points, values, opts?)`
 
@@ -2554,6 +2558,21 @@ fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): Fibered
 ```
 
 The fibered barcode of a presented module: its barcode along each given line of non-negative slope. Restricted to such a line, a two-parameter module is a one-parameter module, and this is its barcode, in the line's parameter. One line gives one barcode; an array of lines an array of barcodes, in one call.
+
+##### `coarsenPresentation(presentation, opts?)`
+
+```typescript
+coarsenPresentation(presentation: Presentation, opts?: CoarsenPresentationOptions): Presentation
+```
+
+The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. The coarsened module at a point is the module at the largest grid point below it, so fewer grades, fewer anchors and a smaller augmented arrangement, at the price of moving every interval's ends up to the grid.
+
+Options (`CoarsenPresentationOptions`):
+
+- `xbins?: number` — Bins on the first axis (RIVET's `--xbins`), a non-negative integer. Default 0: the axis as it is. So is an axis with at most this many distinct grades.
+- `ybins?: number` — Bins on the second axis (RIVET's `--ybins`), as `xbins`.
+- `xRange?: ArrayLike<number>` — `[lo, hi]` covered by the bins of the first axis. Default: from the smallest to the largest first coordinate of the grades. `hi` must be at least the largest one.
+- `yRange?: ArrayLike<number>` — `[lo, hi]` covered by the bins of the second axis, as `xRange`.
 
 ### `@topolab/tda/ladder`
 
@@ -2726,6 +2745,8 @@ The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zer
 
 | Export | Kind | What it is |
 |---|---|---|
+| `augmentedArrangement` | function | **Experimental.** The augmented arrangement of a presented module (Lesnick and Wright, [reference](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)): the lines of non-negative slope cut into cells, each with a barcode template, so that the barcode along any line costs locating its cell and one push per grade. |
+| `AugmentedArrangement` | interface | The augmented arrangement of a presented module, built once by `augmentedArrangement` and held in the module's memory. |
 | `prepareComplex` | function | **Experimental.** Validate, copy and prepare `complex` once, for repeated persistence queries (other fields, other `minPersistence` cutoffs). |
 | `PreparedComplex` | interface | A complex validated, copied and prepared once by `prepareComplex` (canonical simplex order and boundary indices held in the module's memory), answering `PreparedComplex.persistence` without repeating that work. |
 
@@ -2763,6 +2784,23 @@ Ownership:
   and collected.
 
 The ordinary `persistence(complex)` stays stateless; nothing here caches a caller's object or a result.
+
+##### `augmentedArrangement(presentation)`
+
+```typescript
+augmentedArrangement(presentation: Presentation): AugmentedArrangement
+```
+
+**Experimental.** The augmented arrangement of a presented module
+(Lesnick and Wright, [reference](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)):
+the lines of non-negative slope cut into cells, each with a barcode
+template, so that the barcode along any line costs locating its cell
+and one push per grade. Building it costs about one vineyard update per
+pair of cells and grades exchanged; the number of cells grows with the
+square of the number of anchors, so a large module is first coarsened
+(`coarsenPresentation`).
+
+Ownership is that of `prepareComplex`: the arrangement is a copy, held until `dispose()` or `unload()`, tied to the module instance (one per thread) that built it; every barcode is an independent copy.
 
 <!-- END GENERATED API REFERENCE -->
 
@@ -2905,7 +2943,7 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 `dist/tda.wasm`, the module of every function except the commutative ladders,
-is about 1.8 MB (about 0.7 MB gzipped); the ladder engine,
+is about 2.1 MB (about 0.8 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
@@ -3071,7 +3109,8 @@ tda-wasm/
 │   ├── persistence.ts             # persistence, Rips, cubical, zigzag, volume-optimal cycles
 │   ├── vineyard.ts                # vineyard: classes followed through a homotopy
 │   ├── prepared.ts                # prepareComplex, the native snapshot handle
-│   ├── two_parameter.ts           # two-parameter persistence: presentations, Betti numbers, line barcodes
+│   ├── two_parameter.ts           # two-parameter persistence: presentations, Betti numbers, line barcodes, coarsening
+│   ├── arrangement.ts             # augmentedArrangement, the native augmented arrangement handle
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten

@@ -28,7 +28,7 @@ const ROOT_VALUES = [
   'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'bifiltrationPresentation', 'bigradedBetti', 'boxFiltration', 'boxFiltrationPersistence',
   'cechComplex', 'cechPersistence', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'degreeRipsPresentation', 'delaunayCechComplex',
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
-  'ellipsoidRipsPersistence', 'ellipsoids', 'fiberedBarcode', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
+  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
   'load', 'materialize', 'persistence', 'persistenceImage', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex',
   'ripsPersistence', 'ripsVineyard', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
@@ -38,7 +38,7 @@ const ROOT_TYPES = [
   'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
   'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions', 'CapacityDetails', 'CapacityError',
   'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'CoupledAlphaComplexOptions', 'CubicalComplex',
-  'CubicalPersistenceOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
+  'CubicalPersistenceOptions', 'CoarsenPresentationOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FiberedBarcode', 'FlattenableComplex', 'Flattened',
   'FunctionRipsPresentationOptions', 'Grid', 'ImageBounds', 'InsertOp',
@@ -58,8 +58,8 @@ const LADDER_TYPES = [
   'CpdRecordV1', 'FlatLadderFiltration', 'IntervalApproximation', 'LadderFiltration', 'LadderInterval', 'LadderOptions',
   'LoadSource', 'PointCloud', 'RipsThinningOptions'
 ];
-const EXPERIMENTAL_VALUES = ['prepareComplex'];
-const EXPERIMENTAL_TYPES = ['PreparedComplex'];
+const EXPERIMENTAL_VALUES = ['augmentedArrangement', 'prepareComplex'];
+const EXPERIMENTAL_TYPES = ['AugmentedArrangement', 'PreparedComplex'];
 
 /** Every name a declaration file exports (values and types), via the TypeScript checker. */
 function declared(file) {
@@ -93,7 +93,7 @@ test('./ladder exports the documented values and types', async () => {
   assert.deepEqual(declared(`${PKG}dist/ladder.d.ts`), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
 });
 
-test('./experimental exports prepareComplex and its handle type only; the root does not', async () => {
+test('./experimental exports prepareComplex and augmentedArrangement and their handle types only; the root does not', async () => {
   const experimental = await import('@topolab/tda/experimental');
   assert.deepEqual(Object.keys(experimental).sort(), sorted(EXPERIMENTAL_VALUES));
   assert.equal(typeof experimental.prepareComplex, 'function');

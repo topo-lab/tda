@@ -41,6 +41,11 @@ follow [Semantic Versioning](https://semver.org/).
   complex, one grade a cell or several; `bigradedBetti` gives the bigraded Betti numbers and
   the Hilbert function, and `fiberedBarcode` the barcode along one or
   several lines. `demos/two_parameter_demo.html` shows them.
+  `coarsenPresentation` coarsens a presentation onto RIVET's grid of bins,
+  and `augmentedArrangement` (`@topolab/tda/experimental`, a handle that owns
+  native memory) builds RIVET's augmented arrangement, whose
+  `fiberedBarcode` answers from a stored barcode template per cell; its
+  barcodes agree with RIVET's in `benchmarks/two_parameter/rivet_fibered.py`.
 - **Vineyards.** `vineyard(complex, frames)` follows persistence classes
   through a straight-line homotopy of values on a single complex, using the
   transposition update of Cohen-Steiner, Edelsbrunner, and Morozov

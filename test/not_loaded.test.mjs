@@ -53,6 +53,7 @@ const NEEDS_MODULE = {
   bifiltrationPresentation: () => tda.bifiltrationPresentation({ dims: Uint8Array.of(0), grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), facets: new Uint32Array(0) }, { degree: 0 }),
   bigradedBetti: () => tda.bigradedBetti(PRES),
   fiberedBarcode: () => tda.fiberedBarcode(PRES, { point: [0, 0], angle: 45 }),
+  coarsenPresentation: () => tda.coarsenPresentation(PRES, { xbins: 2 }),
   persistence: () => tda.persistence(C),
   ripsPersistence: () => tda.ripsPersistence(P2),
   cubicalPersistence: () => tda.cubicalPersistence(img),

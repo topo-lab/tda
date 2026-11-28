@@ -7,7 +7,8 @@
  * lines, on random complexes); these tests check the bridge: worked
  * examples, agreement between the two routes to a presentation, agreement of
  * a line's barcode with ripsPersistence where the two must coincide, and the
- * input checks.
+ * input checks. The augmented arrangement (@topolab/tda/experimental) and
+ * coarsenPresentation are checked against fiberedBarcode and by hand.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,10 +20,14 @@ import {
   bifiltrationPresentation,
   bigradedBetti,
   fiberedBarcode,
+  coarsenPresentation,
   ripsComplex,
   ripsPersistence,
-  pointCloud
+  pointCloud,
+  unload
 } from '@topolab/tda';
+import { augmentedArrangement } from '@topolab/tda/experimental';
+import { module } from '../dist/load.js';
 
 await load();
 
@@ -201,4 +206,86 @@ test('the checks', () => {
     () => bifiltrationPresentation({ dims: Uint8Array.of(0, 0, 1), grades: Float64Array.of(0, 0, 2, 0, 1, 1), offsets: Uint32Array.of(0, 0, 0, 2), facets: Uint32Array.of(0, 1) }),
     { name: 'RangeError', message: 'bifiltration: facet 1 of cell 2 has a larger grade than the cell' }
   );
+});
+
+test('the augmented arrangement answers as fiberedBarcode, through grades and anchors too', () => {
+  const u = generator(23);
+  for (const [n, degree] of [[15, 0], [25, 1], [40, 1]]) {
+    // Integer function values and a coarse grid of coordinates: grades tie.
+    const rows = Array.from({ length: n }, () => [Math.floor(8 * u()) / 2, Math.floor(8 * u()) / 2]);
+    const values = Float64Array.from({ length: n }, () => Math.floor(5 * u()));
+    const p = functionRipsPresentation(pointCloud(rows), values, { degree });
+    const a = augmentedArrangement(p);
+    try {
+      assert.equal(a.anchors.length % 2, 0);
+      assert.ok(a.templates >= 1 && a.templates <= a.cells);
+      const lines = [];
+      for (let i = 0; i < 300; i++) {
+        const point = [4 * u() - 0.5, 4 * u() - 0.5];
+        if (i % 3 === 0) lines.push({ point: point.map((v) => Math.round(2 * v) / 2), angle: [0, 45, 90, 30][i % 4] });
+        else lines.push({ point, direction: [u(), u() + 1e-3] });
+      }
+      for (let k = 0; k < a.anchors.length; k += 2) {
+        lines.push({ point: [a.anchors[k], a.anchors[k + 1]], angle: 45 });
+        lines.push({ point: [a.anchors[k], a.anchors[k + 1]], angle: 0 });
+        lines.push({ point: [a.anchors[k], a.anchors[k + 1]], angle: 90 });
+      }
+      const got = a.fiberedBarcode(lines);
+      const want = fiberedBarcode(p, lines);
+      got.forEach((g, i) => {
+        assert.deepEqual([...g.pairs], [...want[i].pairs], `line ${i}`);
+        assert.deepEqual(g.point, want[i].point);
+        assert.deepEqual(g.direction, want[i].direction);
+      });
+      assert.deepEqual([...a.fiberedBarcode(lines[0]).pairs], [...want[0].pairs]);
+    } finally {
+      a.dispose();
+    }
+  }
+});
+
+test('arrangement handles: idempotent disposal, no leak on refusal, gone after unload', async () => {
+  const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]), [0, 0, 0, 0, 1], { degree: 1 });
+  const live = () => module().TwoParameterArrangement.liveCount();
+  const before = live();
+  const a = augmentedArrangement(p);
+  assert.equal(live(), before + 1);
+  assert.equal(Object.isFrozen(a), true);
+  a.dispose();
+  a.dispose();
+  assert.equal(a.disposed, true);
+  assert.equal(live(), before);
+  assert.throws(() => a.fiberedBarcode({ point: [0, 0], angle: 45 }), { message: 'augmented arrangement has been disposed' });
+  assert.throws(() => augmentedArrangement({ ...p, offsets: Uint32Array.of(1) }), RangeError);
+  assert.throws(() => augmentedArrangement({ ...p, xs: [0, 1] }), TypeError);
+  assert.equal(live(), before);
+  const kept = augmentedArrangement(p);
+  unload();
+  assert.equal(kept.disposed, true);
+  assert.throws(() => kept.fiberedBarcode({ point: [0, 0], angle: 45 }), Error);
+  await load();
+});
+
+test('coarsenPresentation: RIVET\'s grid, every grade rounded up', () => {
+  // Three points on a line at 0, 1 and 3, all of value 0: H0 has three
+  // generators at (0, 0), killed at distances 1 and 2.
+  const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [3, 0]]), [0, 0, 0], { degree: 0 });
+  assert.deepEqual([...p.ys], [0, 1, 2]);
+  assert.deepEqual(pairsOf(fiberedBarcode(p, { point: [0, 0], angle: 90 }).pairs), [[0, 1], [0, 2], [0, Infinity]]);
+  // Two bins over [0, 2] on the distance axis: the grid 1, 2. The
+  // generators move up to distance 1, where one of them is killed at once.
+  const c = coarsenPresentation(p, { ybins: 2, yRange: [0, 2] });
+  assert.equal(c.degree, 0);
+  assert.deepEqual([...c.ys], [1, 2]);
+  assert.deepEqual(pairsOf(bigradedBetti(c).b0), [[0, 1], [0, 1]]);
+  assert.deepEqual(pairsOf(bigradedBetti(c).b1), [[0, 2]]);
+  assert.deepEqual(pairsOf(fiberedBarcode(c, { point: [0, 0], angle: 90 }).pairs), [[1, 2], [1, Infinity]]);
+  // The default range is the grades' own, here the same.
+  assert.deepEqual([...coarsenPresentation(p, { ybins: 2 }).ys], [1, 2]);
+  // An axis with at most as many grades as bins is left as it is.
+  assert.deepEqual([...coarsenPresentation(p, { ybins: 3 }).ys], [...p.ys]);
+  assert.deepEqual([...coarsenPresentation(p).ys], [...p.ys]);
+  assert.throws(() => coarsenPresentation(p, { ybins: 2, yRange: [0, 1] }), RangeError);
+  assert.throws(() => coarsenPresentation(p, { ybins: 2, yRange: [0] }), TypeError);
+  assert.throws(() => coarsenPresentation(p, { bins: 2 }), /coarsenPresentation: unknown option "bins"/);
 });

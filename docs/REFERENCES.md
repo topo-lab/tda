@@ -52,7 +52,7 @@ Used for: the homology reduction of the Rust reducer (persistence of explicit co
 
 D. Cohen-Steiner, H. Edelsbrunner and D. Morozov. *Vines and vineyards by updating persistence in linear time*. Proc. 22nd Annual Symposium on Computational Geometry (SoCG 2006), pp. 119–126. [doi:10.1145/1137856.1137877](https://doi.org/10.1145/1137856.1137877).
 
-Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`): the decomposition D = RU over Z/p kept under a transposition of two adjacent cells (Section 3, every case) and the vines of the straight-line homotopy (Section 4). One sub-case the paper's list does not name is handled (case 1 with an essential class: the pairing changes with no column addition); `rust/tda-core/src/vineyard/mod.rs` states it.
+Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`): the decomposition D = RU over Z/p kept under a transposition of two adjacent cells (Section 3, every case) and the vines of the straight-line homotopy (Section 4). The same updates, for a presentation matrix whose generators and relations are ordered separately (`rust/tda-core/src/two_parameter/vine.rs`), fill the barcode templates of `augmentedArrangement`. One sub-case the paper's list does not name is handled (case 1 with an essential class: the pairing changes with no column addition); `rust/tda-core/src/vineyard/mod.rs` states it.
 
 ### Cultrera di Montesano et al.
 
@@ -160,7 +160,7 @@ Used for: cubical persistence of 2D images with the V-construction, following th
 
 M. Lesnick and M. Wright (2015). *Interactive Visualization of 2-D Persistence Modules*. [arXiv:1512.00180](https://arxiv.org/abs/1512.00180).
 
-Used for: what two-parameter persistence reports (the Hilbert function, the bigraded Betti numbers and the fibered barcode) and the barcode along a line as the reduction of the presentation with every grade pushed onto the line.
+Used for: what two-parameter persistence reports (the Hilbert function, the bigraded Betti numbers and the fibered barcode), the barcode along a line as the reduction of the presentation with every grade pushed onto the line (the push map, §3.2), the augmented arrangement (`augmentedArrangement`: anchors §3.1, barcode templates §3.3, the query theorem §4.2, templates by vineyard updates §6) and coarsening onto a grid (`coarsenPresentation`, §8.2).
 
 ### Lesnick and Wright 2022
 

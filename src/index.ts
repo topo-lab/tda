@@ -100,7 +100,8 @@ export {
   degreeRipsPresentation,
   bifiltrationPresentation,
   bigradedBetti,
-  fiberedBarcode
+  fiberedBarcode,
+  coarsenPresentation
 } from './two_parameter.js';
 export type {
   Presentation,
@@ -110,7 +111,8 @@ export type {
   BifiltrationPresentationOptions,
   BigradedBetti,
   SliceLine,
-  FiberedBarcode
+  FiberedBarcode,
+  CoarsenPresentationOptions
 } from './two_parameter.js';
 
 export {

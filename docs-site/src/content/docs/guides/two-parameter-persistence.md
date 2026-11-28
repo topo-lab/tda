@@ -1,6 +1,6 @@
 ---
 title: Two-parameter persistence
-description: Minimal presentations, bigraded Betti numbers, the Hilbert function and the barcode along a line (the fibered barcode) of a two-parameter persistence module over Z/2, for function-Rips and degree-Rips bifiltrations and for any bifiltered complex.
+description: Minimal presentations, bigraded Betti numbers, the Hilbert function, the barcode along a line (the fibered barcode), RIVET's augmented arrangement and coarsening of a two-parameter persistence module over Z/2, for function-Rips and degree-Rips bifiltrations and for any bifiltered complex.
 ---
 
 ## What is computed
@@ -70,7 +70,47 @@ A line of non-negative slope is totally ordered, so the module restricted to it 
 
 A grade enters the line at its push: the first point of the line that is at least the grade in both coordinates. Pushes are computed in double precision, so when a line passes exactly through a point `(x of one grade, y of another)`, two pushes that are equal on paper can differ by a rounding error, which shows as a bar of that length. The angles 0, 45 and 90 are exact.
 
-The barcode of one line costs a reduction of the presentation, which is small: microseconds to a fraction of a millisecond for the examples on this page. The augmented arrangement of RIVET, which answers a query in time logarithmic in its size after a precomputation, is not implemented.
+The barcode of one line costs a reduction of the presentation, which is small: microseconds to a fraction of a millisecond for the examples on this page.
+
+## Many lines: the augmented arrangement
+
+`augmentedArrangement(presentation)`, from `@topolab/tda/experimental`, computes RIVET's augmented arrangement [@lesnick-and-wright-2015] once, and its `fiberedBarcode(line or lines)` then answers with the same arrays as `fiberedBarcode(presentation, lines)`, read off a stored template instead of a reduction:
+
+```js
+import { functionRipsPresentation } from '@topolab/tda';
+import { augmentedArrangement } from '@topolab/tda/experimental';
+
+const p = functionRipsPresentation(points, codensity, { degree: 1 });
+const arrangement = augmentedArrangement(p);
+const bar = arrangement.fiberedBarcode({ point: [0, 0], angle: 30 });
+arrangement.dispose(); // or unload()
+```
+
+Along a line, the barcode depends only on the order of the pushes of the grades. Two incomparable grades `a` and `b` are pushed together exactly when the line passes through their least upper bound, an *anchor*, and in one order or the other as it passes above or below it. The lines through an anchor form a segment in the space of lines; these segments cut it into cells, and every line inside a cell orders the generators one way and the relations one way. Each cell keeps the pairing of that reduction as pairs of grades, its *barcode template*: the barcode along a line of the cell is `[push(a), push(b))` for each pair, empty intervals left out, and `[push(a), ∞)` for an unpaired generator. A line through anchors takes the template of a cell next to it. Anchors that only reorder a generator against a relation change no template and are left out.
+
+The cells come from a sweep over the segments with exact signs, and the templates from vineyard updates of the reduction [@cohen-steiner-edelsbrunner-and-morozov-2006]: crossing a segment exchanges two blocks of generators and two blocks of relations, one adjacent transposition at a time, along a minimum spanning tree of the cells weighted by the number of transpositions. Cells with the same pairing share one stored template. A query finds the line's cell among the anchors (linear in their number) and pushes the template's grades.
+
+The handle reports `anchors` (their grades, `[x, y, …]`), `cells` and `templates`. On 2026-11-28 its barcodes agreed with those of RIVET 1.1.0's own augmented arrangement on all 29,600 lines of the comparison in the repository's `benchmarks/two_parameter` (function-Rips modules of integer metric spaces, uncoarsened and coarsened to 5, 12 and 30 bins, horizontal and vertical lines through grades included), and they agree with `fiberedBarcode` on random and degenerate lines in the Rust tests.
+
+The number of cells grows with the square of the number of anchors, and the work with the cells times the transpositions between them. On one Apple M2 Ultra (the Rust core natively, release build, 2026-11-28), degree-1 function-Rips modules of random points in the unit square with integer function values gave:
+
+| Points, function values | Generators, relations | Anchors | Cells | Templates | Build | Peak memory |
+|---|---|---|---|---|---|---|
+| 300, 16 | 177, 282 | 2,094 | 728,949 | 4,769 | 0.50 s | 89 MB |
+| 600, 20 | 394, 611 | 5,887 | 5,929,197 | 21,445 | 6.2 s | 653 MB |
+
+A built arrangement keeps about 36 bytes a cell (two edges of 12 bytes, a vertex and a template id); the peak while building is about 110. A query took 11 µs and 31 µs there, against 18 µs and 48 µs for `fiberedBarcode`'s reduction: what the arrangement saves is the reduction, which grows with the presentation, while its own query grows with the anchors. Coarsen large modules first.
+
+## Coarsening
+
+`coarsenPresentation(presentation, { xbins, ybins, xRange, yRange })` is RIVET's coarsening (`--xbins`, `--ybins`): `xbins` grid values evenly spaced over `xRange` (default: the range of the grades' first coordinates), the last at its end, the same for `y`, and every grade rounded up to the grid. The coarsened module at a point is the module at the largest grid point below it; on a bifiltration this is rounding every cell's grade up. An axis with `xbins` 0 (the default), or with at most `xbins` distinct grades, is left as it is. The result is a minimal presentation again, and every interval's ends move up to the grid:
+
+```js
+const coarse = coarsenPresentation(p, { xbins: 20, ybins: 20 });
+const arrangement = augmentedArrangement(coarse); // far fewer anchors and cells
+```
+
+To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET takes: the function values' `[min, max]` and `[0, largest distance]`.
 
 ## How it is computed
 
@@ -87,7 +127,8 @@ What is left is reduced as above. For one cloud of 1,000 points (a noisy circle 
 
 ## Limits
 
-- Z/2 coefficients only.
+- Z/2 coefficients only (as in RIVET).
+- The augmented arrangement's cells grow with the square of the number of anchors (memory above), and a query is linear in the number of anchors.
 - The degree-Rips bifiltration and other multicritical input go through the general reduction, with no cancellation beforehand.
 - Function-Rips input in degrees 0, 1 and 2 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
 - Grades must be finite.

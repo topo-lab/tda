@@ -290,7 +290,27 @@ impl Arrangement {
         }
         let mut gap: Vec<u32> = (0..=k as u32).collect();
         let mut faces = k + 1;
-        let mut edges: Vec<Vec<(u32, u32, u32)>> = vec![Vec::new(); k];
+        // Each segment has one edge per vertex on it, plus its last: the
+        // edges are laid out by segment at once (CSR), in order of t.
+        let mut edge_offsets = vec![0u32; k + 1];
+        for &u in &vertex_items {
+            edge_offsets[u as usize + 1] += 1;
+        }
+        for u in 0..k {
+            edge_offsets[u + 1] += edge_offsets[u] + 1;
+        }
+        let total = edge_offsets[k] as usize;
+        let mut cursor: Vec<u32> = edge_offsets[..k].to_vec();
+        let mut edge_end = vec![NONE; total];
+        let mut edge_below = vec![0u32; total];
+        let mut edge_above = vec![0u32; total];
+        let mut push_edge = |u: u32, end: u32, below: u32, above: u32| {
+            let e = cursor[u as usize] as usize;
+            cursor[u as usize] += 1;
+            edge_end[e] = end;
+            edge_below[e] = below;
+            edge_above[e] = above;
+        };
         for v in 0..nv {
             let members = &vertex_items[vertex_offsets[v] as usize..vertex_offsets[v + 1] as usize];
             let mut lo = u32::MAX;
@@ -307,7 +327,7 @@ impl Arrangement {
             }
             let (lo, hi) = (lo as usize, hi as usize);
             for q in lo..=hi {
-                edges[order[q] as usize].push((v as u32, gap[q], gap[q + 1]));
+                push_edge(order[q], v as u32, gap[q], gap[q + 1]);
             }
             order[lo..=hi].reverse();
             for q in lo..=hi {
@@ -325,23 +345,12 @@ impl Arrangement {
             }
         }
         for q in 0..k {
-            edges[order[q] as usize].push((NONE, gap[q], gap[q + 1]));
+            push_edge(order[q], NONE, gap[q], gap[q + 1]);
         }
-        let mut edge_offsets = Vec::with_capacity(k + 1);
-        edge_offsets.push(0u32);
-        let total: usize = edges.iter().map(Vec::len).sum();
-        let mut edge_end = Vec::with_capacity(total);
-        let mut edge_below = Vec::with_capacity(total);
-        let mut edge_above = Vec::with_capacity(total);
-        let mut edge_line = Vec::with_capacity(total);
-        for (u, list) in edges.into_iter().enumerate() {
-            for (end, below, above) in list {
-                edge_end.push(end);
-                edge_below.push(below);
-                edge_above.push(above);
-                edge_line.push(u as u32);
-            }
-            edge_offsets.push(edge_end.len() as u32);
+        drop(vertex_items);
+        let mut edge_line = vec![0u32; total];
+        for u in 0..k {
+            edge_line[edge_offsets[u] as usize..edge_offsets[u + 1] as usize].fill(u as u32);
         }
 
         let mut arrangement = Arrangement {

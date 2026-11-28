@@ -45,7 +45,7 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 | `@topolab/tda/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
 | `@topolab/tda/package.json` | The package metadata |
 
-No other file of the package's `dist/` is exported. `tda.wasm` is about 1.8 MB (about 0.7 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
+No other file of the package's `dist/` is exported. `tda.wasm` is about 2.1 MB (about 0.8 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
 ## Platforms
 
@@ -68,7 +68,7 @@ Each feature carries one of two labels, shown in the table above.
 - **Stable**: the function is documented in the [API reference](/api/js/), tested against the independent references named in [Numerical contracts](/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
 - **Experimental**: the function works and is tested, but it promises less. Its options, defaults or result shape can change in any release, it can be removed, and its numerical contract says how far its values are checked (several are not claimed to match a reference bit for bit).
 
-The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds only `prepareComplex`, whose handle owns memory inside WebAssembly.
+The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds `prepareComplex` and `augmentedArrangement`, whose handles own memory inside WebAssembly.
 
 The version is 0.3.0. A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog. The fields of a `TOO_LARGE` error marked as diagnostics in its type (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of the stable API.
 
