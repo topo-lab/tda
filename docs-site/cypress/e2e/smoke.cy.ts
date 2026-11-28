@@ -87,6 +87,10 @@ describe("the live example", () => {
   it("loads the WebAssembly module and draws the alpha barcode", () => {
     visitWith("/getting-started/", "manual");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.contains("button", "Run example").should("be.enabled").click();
     cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
     cy.get("[data-testid=alpha-example-pairs]").should(
@@ -111,6 +115,10 @@ describe("live examples", () => {
   it("run by themselves when they scroll into view, and print what the comments say", () => {
     visitWith("/getting-started/", "auto");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example-pairs]", { timeout: 30000 }).should(
       "contain.text",
       "0.7883927373008658",
@@ -122,6 +130,10 @@ describe("live examples", () => {
       .should("contain.text", "[0, 0] [0, 3, 6]")
       .and("contain.text", "1 1 2");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] .tda-vy__legend li", { timeout: 30000 }).should("have.length", 3);
   });
 
@@ -131,9 +143,14 @@ describe("live examples", () => {
       wasm++;
     });
     visitWith("/guides/vineyards/", "manual");
-    cy.get("[data-live-switch]").first().should("have.attr", "aria-pressed", "false");
+    cy.get(".live-ex [data-auto-run]").first().should("have.attr", "aria-checked", "false");
     cy.get(".live-ex").first().scrollIntoView();
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
+    cy.get("[data-testid=vineyard-example] [data-auto-run]").should("have.attr", "aria-checked", "false");
     cy.wait(1000).then(() => expect(wasm).to.eq(0));
     cy.get(".live-ex__out").first().should("not.be.visible");
     cy.get(".live-ex__run").first().click();
@@ -269,6 +286,10 @@ describe("Rips complex guide", () => {
   it("computes the Rips complex, barcode, Betti numbers and H1 representative in auto mode", () => {
     visitWith("/guides/rips-complex/", "auto");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]", { timeout: 30000 })
       .should("contain.text", "β₀ = 1")
       .and("contain.text", "β₁ = 1")
@@ -282,6 +303,10 @@ describe("Rips complex guide", () => {
   it("updates Betti numbers, simplex counts, representative kind and samples interactively", () => {
     visitWith("/guides/rips-complex/", "auto");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]", { timeout: 30000 }).should("contain.text", "β₁ = 1");
 
     // Moving the edge-length slider below H1 birth drops β₁ to 0 and increases β₀.
@@ -310,6 +335,10 @@ describe("Rips complex guide", () => {
   it("hides and restores the figure cleanly", () => {
     visitWith("/guides/rips-complex/", "auto");
     cy.get("[data-testid=rips-example]").scrollIntoView();
+
+    cy.get('[data-testid=rips-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=rips-example-stats]", { timeout: 30000 }).should("be.visible");
     cy.get("[data-testid=rips-example] .tda-rp__toggle").should("have.attr", "aria-expanded", "true").click();
     cy.get("[data-testid=rips-example]").should("have.attr", "data-collapsed", "true");
@@ -326,6 +355,10 @@ describe("Alpha complex guide figure", () => {
   it("computes in auto mode, updates when weight changes, and hides cleanly", () => {
     visitWith("/guides/alpha-complex/", "auto");
     cy.get("[data-testid=alpha-complex-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-complex-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=alpha-complex-main-h1]", { timeout: 30000 }).should(
       "contain.text",
       "(0.0825, 0.5209)",
@@ -348,6 +381,10 @@ describe("Čech and witness guide figure", () => {
   it("computes in auto mode, updates on relaxation and landmark changes, and hides cleanly", () => {
     visitWith("/guides/cech-and-witness/", "auto");
     cy.get("[data-testid=cech-witness-example]").scrollIntoView();
+
+    cy.get('[data-testid=cech-witness-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=cech-h1-readout]", { timeout: 30000 })
       .should("contain.text", "(0.128, 0.901)")
       .and("contain.text", "(0.106, 0.495)");
@@ -376,6 +413,10 @@ describe("cubical complexes and box filtration figures", () => {
   it("computes the cubical diagram in auto mode, switches T to V, paints, and hides", () => {
     visitWith("/guides/cubical-complexes/", "auto");
     cy.get("[data-testid=cubical-example]").scrollIntoView();
+
+    cy.get('[data-testid=cubical-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=cubical-betti]", { timeout: 30000 }).should("contain.text", "[2, 2, 0]");
     cy.get("[data-testid=cubical-example] [role=status]").should("contain.text", "2 H0, 2 H1");
 
@@ -401,6 +442,10 @@ describe("cubical complexes and box filtration figures", () => {
   it("computes the box filtration in auto mode, updates with step and growth, and hides", () => {
     visitWith("/guides/box-filtration/", "auto");
     cy.get("[data-testid=box-filtration-example]").scrollIntoView();
+
+    cy.get('[data-testid=box-filtration-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=box-betti]", { timeout: 30000 }).should(
       "contain.text",
       "At scale 0.9: β0 = 1, β1 = 1",
@@ -429,6 +474,10 @@ describe("zigzag persistence figure", () => {
   it("computes the zigzag barcode in auto mode, updates on interaction, and hides", () => {
     visitWith("/guides/zigzag-persistence/", "auto");
     cy.get("[data-testid=zigzag-example]").scrollIntoView();
+
+    cy.get('[data-testid=zigzag-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=zigzag-betti]", { timeout: 30000 }).should("contain.text", "β0 = 1, β1 = 1");
     cy.get("[data-testid=zigzag-op]").should("contain.text", "op 7: insert edge {3, 0}");
     cy.get("[data-testid=zigzag-table] summary").click();
@@ -464,6 +513,10 @@ describe("commutative ladders figure", () => {
   it("computes the CL(4) decomposition in auto mode, updates on interaction, and hides", () => {
     visitWith("/guides/commutative-ladders/", "auto");
     cy.get("[data-testid=ladder-example]").scrollIntoView();
+
+    cy.get('[data-testid=ladder-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=ladder-summands]", { timeout: 30000 }).should(
       "contain.text",
       "[1,2]_2 ⊔ [2,3]_1 × 1",
@@ -496,6 +549,10 @@ describe("Diagram distances and Vectorizations figures", () => {
   it("computes bottleneck and Wasserstein distances, switches order, and collapses on Hide", () => {
     visitWith("/guides/diagram-distances/", "auto");
     cy.get("[data-testid=diagram-distances-example]").scrollIntoView();
+
+    cy.get('[data-testid=diagram-distances-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=dd-bottleneck-distance]", { timeout: 30000 }).should("contain.text", "0.850");
     cy.get("[data-testid=dd-wasserstein-distance]").should("contain.text", "2.200");
 
@@ -520,6 +577,10 @@ describe("Diagram distances and Vectorizations figures", () => {
   it("computes landscape, image, and Betti curve, updates on sliders, and collapses on Hide", () => {
     visitWith("/guides/vectorizations/", "auto");
     cy.get("[data-testid=vectorizations-example]").scrollIntoView();
+
+    cy.get('[data-testid=vectorizations-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=vz-landscape-peak]", { timeout: 30000 }).should("contain.text", "1.700");
     cy.get("[data-testid=vz-image-peak]").should("contain.text", "3.317");
     cy.get("[data-testid=vz-betti-peak]").should("contain.text", "4");
@@ -545,6 +606,10 @@ describe("Ellipsoid complexes figure", () => {
   it("computes in auto mode, responds to sliders, and hides on toggle", () => {
     visitWith("/guides/ellipsoid-complexes/", "auto");
     cy.get("[data-testid=ellipsoid-example]").scrollIntoView();
+
+    cy.get('[data-testid=ellipsoid-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=ellipsoid-summary]", { timeout: 30000 }).should("be.visible");
     cy.get("[data-testid=ellipsoid-rips-h1]").should("contain.text", "[0.619, 1.499)");
     cy.get("[data-testid=ellipsoid-aniso-h1]").should("contain.text", "[0.620, 2.800)");
@@ -572,6 +637,10 @@ describe("Wing complex figure", () => {
   it("computes in auto mode, responds to sliders, and hides on toggle", () => {
     visitWith("/guides/wing-complex/", "auto");
     cy.get("[data-testid=wing-example]").scrollIntoView();
+
+    cy.get('[data-testid=wing-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=wing-summary]", { timeout: 30000 }).should("be.visible");
     cy.get("[data-testid=wing-h1]").should("contain.text", "[0.279, 1.190)");
     cy.get("[data-testid=wing-betti]").should("contain.text", "β0 = 1, β1 = 1");
@@ -598,6 +667,10 @@ describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => 
   it("k-fold cover computes in auto mode, updates when k changes, and hides", () => {
     visitWith("/guides/k-fold-cover/", "auto");
     cy.get("[data-testid=kfold-cover-example]").scrollIntoView();
+
+    cy.get('[data-testid=kfold-cover-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should("contain.text", "(0.033, 0.319)");
     cy.get("[data-testid=kfold-cover-stats]").should("contain.text", "[1, 0, 0, 0]");
     cy.get("[data-testid=kfold-cover-example] .tda-kf__kbtn").contains("2").click();
@@ -611,6 +684,10 @@ describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => 
   it("coupled alpha computes in auto mode, updates when a point colour is toggled, and hides", () => {
     visitWith("/guides/coupled-alpha/", "auto");
     cy.get("[data-testid=coupled-alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=coupled-alpha-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 2, 0]");
     cy.get("[data-testid=coupled-alpha-betti-upper]").should("have.text", "[1, 1, 0]");
     cy.get("[data-testid=coupled-alpha-pt-5]").click();
@@ -624,6 +701,10 @@ describe("k-fold cover, coupled alpha and volume-optimal cycles figures", () => 
   it("volume-optimal cycles computes in auto mode, updates when another H1 pair is selected, and hides", () => {
     visitWith("/guides/volume-optimal-cycles/", "auto");
     cy.get("[data-testid=voc-example]").scrollIntoView();
+
+    cy.get('[data-testid=voc-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=voc-selected-pair]", { timeout: 30000 }).should("contain.text", "(0.050, 0.459)");
     cy.get("[data-testid=voc-selected-volume]").should("have.text", "8 triangles");
     cy.get("[data-testid=voc-example] .tda-voc__vol-tri").should("have.length", 8);

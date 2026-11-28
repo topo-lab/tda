@@ -90,15 +90,16 @@ import { load, ripsVineyard } from '@topolab/tda';
 
 await load();
 
-// A unit square stretched to a 2 × 1 rectangle.
-const square = { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 };
-const wide = { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 };
-const V = ripsVineyard([square, wide]);
+// A trapezoid stretched: its right corners move right by 1, its bottom side from 1 to 2, its top from 1.1 to 2.1.
+// (A square would tie four sides and two diagonals, and a tie can be broken either way.)
+const narrow = { coords: Float64Array.of(0, 0, 1, 0, 0.9, 1, -0.2, 1), d: 2 };
+const wide = { coords: Float64Array.of(0, 0, 2, 0, 1.9, 1, -0.2, 1), d: 2 };
+const V = ripsVineyard([narrow, wide]);
 
-// The loop: created at the longest side, destroyed at the diagonal.
+// The loop: created at the longest side, the top, and destroyed at the shorter diagonal.
 const [a, b] = [V.offsets[4], V.offsets[5]];
-console.log(Array.from(V.births.subarray(a, b))); // [1, 2]
-console.log(Array.from(V.deaths.subarray(a, b))); // [1.4142135623730951, 2.23606797749979]
+console.log(Array.from(V.births.subarray(a, b))); // [1.1, 2.1]
+console.log(Array.from(V.deaths.subarray(a, b))); // [1.3453624047073711, 2.1470910553583886]
 ```
 
 The returned object is a vineyard plus `complex`, the shared complex with its values from `clouds[0]` (scale `'edgeLength'`), in the documented order of a complex: `birthSimplices` and `deathSimplices` index into `complex`, and its vertices are point indices.
@@ -140,16 +141,17 @@ import { load, ripsVineyard } from '@topolab/tda';
 
 await load();
 
-const square = { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 };
-const wide = { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 };
-const V = ripsVineyard([square, wide], { representatives: { times: [0, 1], dims: [1] } });
+// The trapezoid of the example above.
+const narrow = { coords: Float64Array.of(0, 0, 1, 0, 0.9, 1, -0.2, 1), d: 2 };
+const wide = { coords: Float64Array.of(0, 0, 2, 0, 1.9, 1, -0.2, 1), d: 2 };
+const V = ripsVineyard([narrow, wide], { representatives: { times: [0, 1], dims: [1] } });
 const R = V.representatives;
 
 console.log(Array.from(R.times), Array.from(R.vines), Array.from(R.dims)); // [0, 1], [4, 4], [1, 1]
 const edges = Array.from(R.cells.subarray(R.offsets[0], R.offsets[1]), (i) =>
   Array.from(V.complex.vertices.subarray(V.complex.offsets[i], V.complex.offsets[i + 1]))
 );
-console.log(edges);                                                       // [[0, 1], [0, 3], [1, 2], [2, 3]]
+console.log(edges);                                                       // [[0, 1], [1, 2], [0, 3], [2, 3]]
 console.log(Array.from(R.coefficients.subarray(R.offsets[0], R.offsets[1]))); // [1, 1, 1, 1]
 ```
 

@@ -200,6 +200,10 @@
   align-items: center;
   gap: 0.75rem;
 }
+/* The switch's 40 px hit area reaches into the bar's padding, so the bar keeps the Hide/Show button's height. */
+.tda-ex__right .auto-run {
+  margin-block: -0.25rem;
+}
 .tda-ex__toggle {
   min-height: 2rem;
   padding: 0 0.5rem;

@@ -27,6 +27,10 @@ describe("Box filtration figure", () => {
   it("computes automatically on scroll into view and renders exact default pairs and nerve counts", () => {
     visitWith("/guides/box-filtration/", "auto");
     cy.get("[data-testid=box-filtration-example]").scrollIntoView();
+
+    cy.get('[data-testid=box-filtration-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=box-betti]", { timeout: 30000 }).should(
       "contain.text",
       "At scale 0.9: β0 = 1, β1 = 1",
@@ -64,6 +68,10 @@ describe("Box filtration figure", () => {
     });
     visitWith("/guides/box-filtration/", "manual");
     cy.get("[data-testid=box-filtration-example]").scrollIntoView();
+
+    cy.get('[data-testid=box-filtration-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=box-diagram]").should(
       "contain.text",
       "Press Compute filtration to compute the boxes, nerve, and diagram.",
@@ -84,6 +92,10 @@ describe("Box filtration figure", () => {
   it("updates on step slider, play/pause, growth slider, pointer drag, keyboard move, and reset", () => {
     visitWith("/guides/box-filtration/", "auto");
     cy.get("[data-testid=box-filtration-example]").scrollIntoView();
+
+    cy.get('[data-testid=box-filtration-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=box-betti]", { timeout: 30000 }).should(
       "contain.text",
       "At scale 0.9: β0 = 1, β1 = 1",
@@ -197,14 +209,17 @@ describe("Box filtration figure", () => {
   });
 
   it("computes nothing when hidden and restores cleanly when shown", () => {
-    // 1. In auto mode with figure initially collapsed, switching to manual before Show proves it never computed.
+    // 1. In auto mode with figure initially collapsed, switching to manual (the figure's own switch) before Show
+    //    proves it never computed.
     visitWith("/guides/box-filtration/", "auto", true);
     cy.get("[data-testid=box-filtration-example]")
       .scrollIntoView()
       .should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=box-plane]").should("not.exist");
     cy.wait(500);
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    cy.get("[data-testid=box-filtration-example] [data-auto-run]")
+      .click()
+      .should("have.attr", "aria-checked", "false");
     cy.get("[data-testid=box-filtration-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=box-filtration-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=box-diagram]").should(
@@ -238,6 +253,10 @@ describe("Box filtration figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/box-filtration/", "auto");
     cy.get("[data-testid=box-filtration-example]").scrollIntoView();
+
+    cy.get('[data-testid=box-filtration-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
     cy.get("[data-testid=box-betti]", { timeout: 30000 }).should(
       "contain.text",
       "At scale 0.9: β0 = 1, β1 = 1",

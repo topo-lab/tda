@@ -14,7 +14,7 @@ import {
 } from "./vineyard-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./vineyard-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * The figure of the Vineyards guide. The signal needs no computation and is drawn at once; the vines are
@@ -292,6 +292,7 @@ export function VineyardExample() {
         <span>
           live: <span className="tda-vy__id">cubicalVineyard</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-vy__toggle"

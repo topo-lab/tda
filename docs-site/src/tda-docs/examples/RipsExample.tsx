@@ -21,7 +21,7 @@ import {
   type RipsTriangle,
 } from "./rips-example";
 import "./rips-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the Rips complex figure, grouped for editing. */
 const STRINGS = {
@@ -753,6 +753,7 @@ export function RipsExample() {
         <span>
           {STRINGS.livePrefix} <span className="tda-rp__id">{STRINGS.liveId}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-rp__toggle"

@@ -16,7 +16,7 @@ import {
 } from "./alpha-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./alpha-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 export {
   EXAMPLE_ROWS,
@@ -241,6 +241,7 @@ export function AlphaExample() {
         </span>
         <span className="tda-ex__right">
           <span className="tda-ex__id">{result ? `@topolab/tda ${result.version}` : "@topolab/tda"}</span>
+          <AutoRunSwitch variant="dark" />
           <button
             type="button"
             className="tda-ex__toggle"

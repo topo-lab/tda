@@ -14,7 +14,7 @@ import {
 } from "./volume-optimal-cycles-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./volume-optimal-cycles-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the Volume-optimal cycles figure. */
 const STRINGS = {
@@ -308,6 +308,7 @@ export function VolumeOptimalCyclesExample() {
           {STRINGS.headerPrefix}
           <span className="tda-voc__id">{STRINGS.functionName}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-voc__toggle"

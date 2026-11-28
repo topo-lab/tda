@@ -28,6 +28,8 @@ describe("Coupled alpha (2D) figure", () => {
   it("computes automatically when scrolled into view in auto mode", () => {
     visitWith("/guides/coupled-alpha/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 2, 0]");
     cy.get("[data-testid=coupled-alpha-betti-upper]").should("have.text", "[1, 1, 0]");
     cy.get("[data-testid=coupled-alpha-stats]").should(
@@ -55,6 +57,8 @@ describe("Coupled alpha (2D) figure", () => {
     });
     visitWith("/guides/coupled-alpha/", "manual", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("contain.text", "Barcodes appear after computation.");
     cy.get("[data-testid=coupled-alpha-betti-lower]").should("have.text", "—");
     // Toggling point 5 before computing updates colour UI without fetching WASM.
@@ -75,6 +79,8 @@ describe("Coupled alpha (2D) figure", () => {
   it("updates on point buttons, SVG point clicks, Reset, slider positions and Compute again", () => {
     visitWith("/guides/coupled-alpha/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 2, 0]");
 
     // Toggle point 5 via button: all points become survivors.
@@ -124,10 +130,12 @@ describe("Coupled alpha (2D) figure", () => {
   it("computes nothing while hidden and restores cleanly on Show", () => {
     visitWith("/guides/coupled-alpha/", "auto", true);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get(`${FIG} .tda-ca__panels`).should("not.exist");
-    // Switch to manual before expanding: proves the figure did not compute while hidden.
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    // Switch to manual with the figure's own switch before expanding: proves it did not compute while hidden.
+    cy.get(`${FIG} [data-auto-run]`).click().should("have.attr", "aria-checked", "false");
     cy.get(`${FIG} button[aria-label="Show figure"]`).should("have.attr", "aria-expanded", "false").click();
     cy.get(FIG).should("have.attr", "data-collapsed", "false");
     cy.get(FIG).should("contain.text", "Barcodes appear after computation.");
@@ -136,6 +144,8 @@ describe("Coupled alpha (2D) figure", () => {
     // In auto mode, expanding a collapsed figure triggers computation, and Hide/Show preserves it.
     visitWith("/guides/coupled-alpha/", "auto", true);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(`${FIG} button[aria-label="Show figure"]`).click();
     cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 2, 0]");
 
@@ -152,6 +162,8 @@ describe("Coupled alpha (2D) figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/coupled-alpha/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=coupled-alpha-betti-lower]", { timeout: 30000 }).should("have.text", "[1, 2, 0]");
     cy.get(`${FIG} details.tda-ca__data summary`).click();
     cy.document().then((doc) => {

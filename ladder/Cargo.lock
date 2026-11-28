@@ -61,14 +61,14 @@ dependencies = [
 
 [[package]]
 name = "tda-ladder"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "memory-phase",
 ]
 
 [[package]]
 name = "tda-ladder-wasm"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "memory-phase",
  "tda-ladder",

@@ -28,6 +28,8 @@ describe("k-fold cover figure", () => {
   it("computes automatically when scrolled into view in auto mode", () => {
     visitWith("/guides/k-fold-cover/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should(
       "have.text",
       "(0.033, 0.319), persistence 0.286",
@@ -56,6 +58,8 @@ describe("k-fold cover figure", () => {
     });
     visitWith("/guides/k-fold-cover/", "manual", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("contain.text", "Diagram appears after computation.");
     cy.get("[data-testid=kfold-cover-lead-h1]").should("have.text", "—");
     // Changing k before computing updates the cover slice without loading WASM.
@@ -77,6 +81,8 @@ describe("k-fold cover figure", () => {
   it("updates displayed results for every k selector button and slider position", () => {
     visitWith("/guides/k-fold-cover/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should("contain.text", "(0.033, 0.319)");
 
     // Slider at k = 1: t = 0 -> 19 isolated vertices and no contour; t = 0.200 -> H1 alive; t = 1.050 -> contractible.
@@ -137,10 +143,13 @@ describe("k-fold cover figure", () => {
     // Visit in auto mode with figures collapsed: the figure itself must not compute while hidden.
     visitWith("/guides/k-fold-cover/", "auto", true);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(FIG).should("have.attr", "data-collapsed", "true");
     cy.get(`${FIG} .tda-kf__panels`).should("not.exist");
-    // Switch to manual before expanding: if the figure had computed while hidden, results would already be present.
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    // Switch to manual with the figure's own switch before expanding: if the figure had computed while hidden,
+    // results would already be present.
+    cy.get(`${FIG} [data-auto-run]`).click().should("have.attr", "aria-checked", "false");
     cy.get(`${FIG} button[aria-label="Show figure"]`).should("have.attr", "aria-expanded", "false").click();
     cy.get(FIG).should("have.attr", "data-collapsed", "false");
     cy.get(FIG).should("contain.text", "Diagram appears after computation.");
@@ -149,6 +158,8 @@ describe("k-fold cover figure", () => {
     // In auto mode, expanding a collapsed figure triggers computation, and Hide/Show preserves it.
     visitWith("/guides/k-fold-cover/", "auto", true);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get(`${FIG} button[aria-label="Show figure"]`).click();
     cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should("contain.text", "(0.033, 0.319)");
 
@@ -165,6 +176,8 @@ describe("k-fold cover figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/k-fold-cover/", "auto", false);
     cy.get(FIG).scrollIntoView();
+
+    cy.get(`${FIG} [data-auto-run][data-ready="true"]`, { timeout: 30000 }).should("exist");
     cy.get("[data-testid=kfold-cover-lead-h1]", { timeout: 30000 }).should("contain.text", "(0.033, 0.319)");
     cy.get(`${FIG} details.tda-kf__data summary`).click();
     cy.document().then((doc) => {

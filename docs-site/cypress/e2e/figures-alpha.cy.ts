@@ -27,6 +27,10 @@ describe("Getting started alpha figure", () => {
   it("computes in auto mode when scrolled into view and matches the integration test values", () => {
     visitWith("/getting-started/", "auto");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
     cy.get("[data-testid=alpha-example-pairs]")
       .should("contain.text", "H0: 11 finite pairs created at 0, 1 essential")
@@ -73,6 +77,10 @@ describe("Getting started alpha figure", () => {
     });
     visitWith("/getting-started/", "manual");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example-output]").should("not.exist");
     cy.wait(500).then(() => expect(wasm, "wasm fetches before Run example").to.eq(0));
 
@@ -92,6 +100,10 @@ describe("Getting started alpha figure", () => {
   it("updates Betti numbers, radius readout, and ball radii across the slider range", () => {
     visitWith("/getting-started/", "auto");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
 
     // Slider at 0: 12 isolated components, ball radius 0.
@@ -130,6 +142,10 @@ describe("Getting started alpha figure", () => {
   it("computes nothing while hidden and restores cleanly on Show", () => {
     visitWith("/getting-started/", "auto", true);
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example] .tda-ex__body").should("not.be.visible");
     cy.get("[data-testid=alpha-example-output]").should("not.exist");
     cy.wait(500);
@@ -157,6 +173,10 @@ describe("Getting started alpha figure", () => {
     cy.viewport(390, 844);
     visitWith("/getting-started/", "auto");
     cy.get("[data-testid=alpha-example]").scrollIntoView();
+
+    cy.get('[data-testid=alpha-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=alpha-example-output]", { timeout: 30000 }).should("be.visible");
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);

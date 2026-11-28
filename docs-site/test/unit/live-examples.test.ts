@@ -19,11 +19,11 @@ describe("blockId", () => {
   });
 
   test("left-pads hashes below 0x10000000 to eight hex digits", () => {
-    // Verified on a real docs block whose FNV-1a hash has two leading zeros.
-    const vineyards = fs.readFileSync(path.join(DOCS_ROOT, "guides/vineyards.mdx"), "utf8");
-    const blocks = runnableBlocks(vineyards);
+    // Verified on a real docs block whose FNV-1a hash has a leading zero.
+    const coupled = fs.readFileSync(path.join(DOCS_ROOT, "guides/coupled-alpha.mdx"), "utf8");
+    const blocks = runnableBlocks(coupled);
     const ids = blocks.map((b) => blockId(b.code));
-    assert.ok(ids.includes("005f97d6"), `expected leading-zero id 005f97d6 in ${JSON.stringify(ids)}`);
+    assert.ok(ids.includes("0a65813d"), `expected leading-zero id 0a65813d in ${JSON.stringify(ids)}`);
     for (const id of ids) assert.match(id, /^[0-9a-f]{8}$/);
   });
 
@@ -32,7 +32,7 @@ describe("blockId", () => {
     const blocks = runnableBlocks(vineyards);
     assert.deepEqual(
       blocks.map((b) => blockId(b.code)),
-      ["abbf24ce", "d0393679", "005f97d6", "2c981e0e"],
+      ["abbf24ce", "d0393679", "bf771d5a", "3a333ea6"],
     );
     assert.notEqual(blockId(blocks[0]!.code), blockId(`${blocks[0]!.code}\n`));
     assert.notEqual(blockId(blocks[0]!.code), blockId(blocks[0]!.code.replace("load()", "load ()")));

@@ -19,7 +19,7 @@ import {
 } from "./k-fold-cover-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./k-fold-cover-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the k-fold cover figure. */
 const STRINGS = {
@@ -294,6 +294,7 @@ export function KFoldCoverExample() {
           {STRINGS.headerPrefix}
           <span className="tda-kf__id">{STRINGS.functionName}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-kf__toggle"

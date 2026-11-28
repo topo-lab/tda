@@ -243,9 +243,12 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   gap: 0.75rem;
   padding: 0 0.5rem;
   min-height: 2.75rem;
+  --auto-run-size: 2.75rem;
   color: var(--night-muted);
 }
+/* Never squeezed to two lines on a phone: the status beside it wraps instead. */
 .live-ex__run {
+  flex: none;
   min-height: 2rem;
   padding: 0 0.75rem;
   border: 0.5px solid var(--night-line);
@@ -312,8 +315,8 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
 .starlight-aside__content {
   font-size: var(--sl-text-sm);
 }
+/* The auto-run switch before it (src/tda-docs/examples/auto-run-switch.css) takes the free space: both end the bar. */
 .live-ex__toggle {
-  margin-inline-start: auto;
   min-height: 2rem;
   padding: 0 0.5rem;
   border: 0;
@@ -324,6 +327,11 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
 }
 .live-ex__toggle:hover {
   color: var(--night-text);
+}
+/* Hidden until the block has printed, but in its place, so the switch before it does not move when it shows. */
+.live-ex__toggle[hidden] {
+  display: inline-block;
+  visibility: hidden;
 }
 .live-ex__toggle:focus-visible {
   outline: 2px solid var(--ring);

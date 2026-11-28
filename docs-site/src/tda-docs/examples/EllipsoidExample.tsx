@@ -33,7 +33,7 @@ import {
 } from "./ellipsoid-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./ellipsoid-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /**
  * Interactive figure for the Ellipsoid complexes guide: compares isotropic Rips (balls) against the
@@ -487,6 +487,7 @@ export function EllipsoidExample() {
           {STRINGS.headerPrefix}
           <span className="tda-el__id">{STRINGS.headerFn}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-el__toggle"

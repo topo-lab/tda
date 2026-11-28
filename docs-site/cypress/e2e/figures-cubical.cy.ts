@@ -27,6 +27,10 @@ describe("Cubical complexes figure", () => {
   it("computes automatically on scroll into view and renders exact T-construction pairs", () => {
     visitWith("/guides/cubical-complexes/", "auto");
     cy.get("[data-testid=cubical-example]").scrollIntoView();
+
+    cy.get('[data-testid=cubical-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=cubical-betti]", { timeout: 30000 }).should(
       "contain.text",
       "bettiNumbers(diagram, 3) = [2, 2, 0]",
@@ -57,6 +61,10 @@ describe("Cubical complexes figure", () => {
     });
     visitWith("/guides/cubical-complexes/", "manual");
     cy.get("[data-testid=cubical-example]").scrollIntoView();
+
+    cy.get('[data-testid=cubical-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=cubical-diagram]").should(
       "contain.text",
       "Press Compute diagram to compute H0 and H1.",
@@ -75,6 +83,10 @@ describe("Cubical complexes figure", () => {
   it("updates on construction toggle, threshold slider, brush paint/drag, keyboard painting, and reset", () => {
     visitWith("/guides/cubical-complexes/", "auto");
     cy.get("[data-testid=cubical-example]").scrollIntoView();
+
+    cy.get('[data-testid=cubical-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=cubical-betti]", { timeout: 30000 }).should("contain.text", "[2, 2, 0]");
 
     // 1. Construction toggle T -> V shows 9 H0, 1 H1 and the ×7 multiplicity badge.
@@ -186,12 +198,14 @@ describe("Cubical complexes figure", () => {
 
   it("computes nothing when hidden and restores cleanly when shown", () => {
     // 1. In auto mode with the figure initially hidden, scrolling it into view computes nothing for the figure:
-    //    switching to manual before pressing Show proves it stayed idle while collapsed.
+    //    switching to manual with its own switch before pressing Show proves it stayed idle while collapsed.
     visitWith("/guides/cubical-complexes/", "auto", true);
     cy.get("[data-testid=cubical-example]").scrollIntoView().should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=cubical-grid]").should("not.exist");
     cy.wait(500);
-    cy.get("[data-live-switch]").first().click().should("have.attr", "aria-pressed", "false");
+    cy.get("[data-testid=cubical-example] [data-auto-run]")
+      .click()
+      .should("have.attr", "aria-checked", "false");
     cy.get("[data-testid=cubical-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=cubical-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=cubical-diagram]").should(
@@ -220,6 +234,10 @@ describe("Cubical complexes figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/cubical-complexes/", "auto");
     cy.get("[data-testid=cubical-example]").scrollIntoView();
+
+    cy.get('[data-testid=cubical-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=cubical-betti]", { timeout: 30000 }).should("contain.text", "[2, 2, 0]");
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);

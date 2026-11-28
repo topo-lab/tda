@@ -19,7 +19,7 @@ import {
 } from "./coupled-alpha-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./coupled-alpha-example.css";
-import { TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
+import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
 
 /** All user-visible copy for the Coupled alpha (2D) figure. */
 const STRINGS = {
@@ -417,6 +417,7 @@ export function CoupledAlphaExample() {
           {STRINGS.headerPrefix}
           <span className="tda-ca__id">{STRINGS.functionName}</span>
         </span>
+        <AutoRunSwitch />
         <button
           type="button"
           className="tda-ca__toggle"

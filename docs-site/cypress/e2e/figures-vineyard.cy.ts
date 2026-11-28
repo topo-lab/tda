@@ -27,6 +27,10 @@ describe("Vineyards figure", () => {
   it("computes in auto mode when scrolled into view and matches the integration test values", () => {
     visitWith("/guides/vineyards/", "auto");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] .tda-vy__legend li", { timeout: 30000 }).should("have.length", 3);
 
     // Status matches the vineyard's exact transposition and switch counts.
@@ -54,6 +58,10 @@ describe("Vineyards figure", () => {
     });
     visitWith("/guides/vineyards/", "manual");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] .tda-vy__legend li").should("have.length", 0);
     cy.get("[data-testid=vineyard-example]").should(
       "contain.text",
@@ -77,6 +85,10 @@ describe("Vineyards figure", () => {
   it("updates on time slider, Play/Pause, pointer focus, and Compute again", () => {
     visitWith("/guides/vineyards/", "auto");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] .tda-vy__legend li", { timeout: 30000 }).should("have.length", 3);
 
     // Move slider to t = 14 (near the pairing switch).
@@ -132,6 +144,10 @@ describe("Vineyards figure", () => {
   it("computes nothing while hidden and restores cleanly on Show", () => {
     visitWith("/guides/vineyards/", "auto", true);
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example]").should("have.attr", "data-collapsed", "true");
     cy.get("[data-testid=vineyard-example] .tda-vy__legend").should("not.exist");
     cy.wait(500);
@@ -166,6 +182,10 @@ describe("Vineyards figure", () => {
     cy.viewport(390, 844);
     visitWith("/guides/vineyards/", "auto");
     cy.get("[data-testid=vineyard-example]").scrollIntoView();
+
+    cy.get('[data-testid=vineyard-example] [data-auto-run][data-ready="true"]', { timeout: 30000 }).should(
+      "exist",
+    );
     cy.get("[data-testid=vineyard-example] .tda-vy__legend li", { timeout: 30000 }).should("have.length", 3);
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);
