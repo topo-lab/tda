@@ -33,18 +33,18 @@ import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistenc
 
 await load();
 
-const colors = [0, 0, 0, 0, 1];
-const points = pointCloud([[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]]);
+const colors = [0, 0, 0, 1];
+const points = pointCloud([[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]);
 const upper = coupledAlphaComplex(points, { colors, maxSimplexDim: 2 });
 const lower = materialize(upper).filter((s) => s.vertices.every((v) => colors[v] === 0));
-console.log(upper.filtrations.length, lower.length);  // 25, 14
+console.log(upper.filtrations.length, lower.length);  // 14, 7
 
-// Over Z/2 the survivors' H1 is [0.5, 1); the whole complex has no H1.
-console.log(Array.from(persistence(flatten(lower, 'squaredRadius')).pairs[1])); // [0.5, 1]
+// Over Z/2 the survivors' H1 is [1, 169/144); the whole complex has no H1.
+console.log(Array.from(persistence(flatten(lower, 'squaredRadius')).pairs[1])); // [1, 1.1736111111111112]
 console.log(Array.from(persistence(upper).pairs[1]));  // []
 ```
 
-The four survivors form a square whose loop is created at squared radius 0.5 and filled at 1; the deleted centre point fills it in the whole complex.
+The three survivors form an acute triangle whose loop is created at squared radius 1, with its longest side, and filled at 169/144 ≈ 1.174, its squared circumradius; the deleted point inside it fills the loop in the whole complex. (Four survivors on one circle, such as the corners of a square, would make the survivors' complex degenerate: both diagonals and all four triangles enter at the same value, and the smallest move of a point removes some of them.)
 
 ## Both rows of a commutative ladder from one call
 
@@ -57,11 +57,11 @@ import { load, decomposeCL4 } from '@topolab/tda/ladder';
 await loadTda();
 await load();
 
-const colors = [0, 0, 0, 0, 1];
-const points = pointCloud([[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]]);
+const colors = [0, 0, 0, 1];
+const points = pointCloud([[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]);
 const upper = coupledAlphaComplex(points, { colors, maxSimplexDim: 2 });
 
-const columns = [0.25, 0.5, 0.75, 1]; // t_1 < … < t_4, squared radii
+const columns = [0.5, 1.05, 1.15, 1.5]; // t_1 < … < t_4, squared radii, none at a value of the complex
 const n = upper.filtrations.length;
 const up = new Uint32Array(n), low = new Uint32Array(n);
 for (let i = 0; i < n; i++) {

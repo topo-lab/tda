@@ -161,17 +161,15 @@ describe('README examples, run as written', () => {
 });
 
 describe('README claims next to the examples', () => {
-  test('the octagon loop: the representative pair is the diagram pair, born with the sides and filled with the chords over three sides, 2 sin(π/8) and 2 sin(3π/8)', async () => {
+  test('the Rips octagon: the loop is born with the sides and filled with the chords over three sides, 2 sin(π/8) and 2 sin(3π/8)', async () => {
     const tda = await import('@topolab/tda');
     await tda.load();
-    // The README's octagon: coordinates 0, ±1 and ±√½ (Math.SQRT1_2, √½ correctly rounded).
+    // The octagon of "Rips complex and persistence": coordinates 0, ±1 and ±√½ (Math.SQRT1_2, √½ correctly rounded).
     const s = Math.SQRT1_2;
     const rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]];
-    const points = tda.pointCloud(rows);
-    const result = tda.ripsPersistence(points, { representatives: { dims: [1] } });
-    const [loop] = tda.materialize(result.representatives);
-    assert.equal(result.pairs[1][2 * loop.pairIndex], loop.birth);
-    assert.equal(result.pairs[1][2 * loop.pairIndex + 1], loop.death);
+    const D = tda.ripsPersistence(tda.pointCloud(rows));
+    assert.equal(D.pairs[1].length, 2);
+    const [birth, death] = D.pairs[1];
     // Exactly, for this input: an edge is valued sqrt(dx² + dy²) in double precision, the squares summed in
     // coordinate order (rust/tda-core/src/rips/graph.rs). The literal octagon is exactly symmetric, so its eight
     // sides have one length and its eight chords over three sides another, and the loop is born with the first
@@ -182,13 +180,40 @@ describe('README claims next to the examples', () => {
       return Math.sqrt(dx * dx + dy * dy);
     };
     for (let i = 0; i < 8; i++) {
-      assert.equal(length(i, (i + 1) % 8), loop.birth, `side ${i}, ${(i + 1) % 8}`);
-      assert.equal(length(i, (i + 3) % 8), loop.death, `chord ${i}, ${(i + 3) % 8}`);
+      assert.equal(length(i, (i + 1) % 8), birth, `side ${i}, ${(i + 1) % 8}`);
+      assert.equal(length(i, (i + 3) % 8), death, `chord ${i}, ${(i + 3) % 8}`);
     }
     // And the regular octagon's values: each coordinate is within half an ulp of the exact one, so the lengths are
     // within a few ulps (1e-15 is about 9 ulps at these values) of 2 sin(π/8) and 2 sin(3π/8).
-    assert.ok(Math.abs(loop.birth - 2 * Math.sin(Math.PI / 8)) < 1e-15);
-    assert.ok(Math.abs(loop.death - 2 * Math.sin((3 * Math.PI) / 8)) < 1e-15);
+    assert.ok(Math.abs(birth - 2 * Math.sin(Math.PI / 8)) < 1e-15);
+    assert.ok(Math.abs(death - 2 * Math.sin((3 * Math.PI) / 8)) < 1e-15);
+  });
+
+  test('the representatives: the pair is the diagram pair, born with the longest side [5, 6] and filled with the chord [0, 5]; the cycle is the eight sides in filtration order, the cocycle the birth edge and two chords', async () => {
+    const tda = await import('@topolab/tda');
+    await tda.load();
+    // The octagon of "Representatives of Rips bars": literal coordinates near the unit circle, no two edges of one length.
+    const rows = [[1, 0], [0.65, 0.82], [0.05, 1.02], [-0.6, 0.74], [-1.02, 0.11], [-0.73, -0.63], [0.12, -1.04], [0.74, -0.73]];
+    const points = tda.pointCloud(rows);
+    const result = tda.ripsPersistence(points, { representatives: { dims: [1] } });
+    const [loop] = tda.materialize(result.representatives);
+    assert.equal(result.pairs[1][2 * loop.pairIndex], loop.birth);
+    assert.equal(result.pairs[1][2 * loop.pairIndex + 1], loop.death);
+    // Exactly, for this input, with the edge values of rust/tda-core/src/rips/graph.rs (above): the loop is born with
+    // the longest side and filled with the chord [0, 5], three sides apart.
+    const length = ([i, j]) => {
+      const dx = rows[i][0] - rows[j][0];
+      const dy = rows[i][1] - rows[j][1];
+      return Math.sqrt(dx * dx + dy * dy);
+    };
+    const sides = Array.from({ length: 8 }, (_, i) => [i, (i + 1) % 8].sort((a, b) => a - b));
+    assert.equal(length([5, 6]), loop.birth);
+    for (const side of sides) if (side.join() !== '5,6') assert.ok(length(side) < loop.birth, `side ${side}`);
+    assert.equal(length([0, 5]), loop.death);
+    // "The eight edges are the octagon itself, in filtration order" (no two sides tie), so "every simplex of a cycle
+    // has diameter at most its birth, at least one attains it".
+    assert.deepEqual(loop.simplices, [...sides].sort((a, b) => length(a) - length(b)));
+    assert.deepEqual(loop.vertices, [0, 1, 2, 3, 4, 5, 6, 7]);
     // "returns the same pairs": the multiset of every dimension equals the plain diagram's.
     const sorted = (p) => {
       const out = [];
@@ -202,6 +227,21 @@ describe('README claims next to the examples', () => {
     const degree = new Map();
     for (const [a, b] of loop.simplices) for (const v of [a, b]) degree.set(v, (degree.get(v) ?? 0) + 1);
     for (const d of degree.values()) assert.equal(d % 2, 0);
+    // "The cocycle is the birth edge plus two of the chords: zero on the boundary of every triangle that enters
+    // before the death" (over Z/2: an even number of its edges on every such triangle).
+    const [cocycle] = tda.materialize(tda.ripsPersistence(points, { representatives: { kind: 'cocycles', dims: [1] } }).representatives);
+    assert.deepEqual(cocycle.simplices[0], [5, 6]);
+    assert.equal(cocycle.simplices.length, 3);
+    for (const edge of cocycle.simplices.slice(1)) assert.ok(!sides.some((side) => side.join() === edge.join()), `${edge} is a chord`);
+    const on = new Set(cocycle.simplices.map((e) => e.join()));
+    for (let a = 0; a < 8; a++) {
+      for (let b = a + 1; b < 8; b++) {
+        for (let c = b + 1; c < 8; c++) {
+          if (Math.max(length([a, b]), length([a, c]), length([b, c])) >= loop.death) continue;
+          assert.equal([[a, b], [a, c], [b, c]].filter((e) => on.has(e.join())).length % 2, 0, `triangle ${a}, ${b}, ${c}`);
+        }
+      }
+    }
   });
 
   test('volume-optimal cycles: the same answer from the typed arrays, the object list and bare number arrays', async () => {
@@ -218,10 +258,10 @@ describe('README claims next to the examples', () => {
   test('the ellipsoidal Čech 1-skeleton is the Rips-type one halved, bit for bit, and the nerve is a subcomplex', async () => {
     const tda = await import('@topolab/tda');
     await tda.load();
-    // The README's ellipse, rounded to five decimals as there.
+    // The README's ellipse: twelve points at the irregular angles 2π(i + delta[i]) / 12, rounded to five decimals as there.
     const round5 = (x) => Math.round(x * 1e5) / 1e5;
-    const rows = [];
-    for (let i = 0; i < 12; i++) rows.push([round5(2 * Math.cos((2 * Math.PI * i) / 12)), round5(Math.sin((2 * Math.PI * i) / 12))]);
+    const delta = [0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0, -0.06, 0.01];
+    const rows = delta.map((d, i) => [round5(2 * Math.cos((2 * Math.PI * (i + d)) / 12)), round5(Math.sin((2 * Math.PI * (i + d)) / 12))]);
     const points = tda.pointCloud(rows);
     const flag = tda.ellipsoidRipsComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
     const nerve = tda.ellipsoidCechComplex(points, { neighbors: 4, axes: 2, maxSimplexDim: 2 });
