@@ -92,7 +92,7 @@ DIST=80 FUNC=40 POINTS=45 TWO_PARAMETER_TOOLS=<folder with rivet/> python benchm
 
 2026-11-28, RIVET console 1.1.0 (32ce9e80): the first run (8 to 24 points,
 distances 1 to 9, function 0 to 5, degrees 0 and 1) agreed on 4,000 of 4,000
-lines (29,097 intervals); the second (8 to 45 points, distances 1 to 80,
+lines (28,450 intervals); the second (8 to 45 points, distances 1 to 80,
 function 0 to 40; arrangements of up to 580 anchors and 48,634 cells) on
 6,400 of 6,400 lines (81,023 intervals). Every case has 5% horizontal and 5%
 vertical lines through grades.

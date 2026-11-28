@@ -77,12 +77,21 @@ The barcode of one line costs a reduction of the presentation, which is small: m
 `augmentedArrangement(presentation)`, from `@topolab/tda/experimental`, computes RIVET's augmented arrangement [@lesnick-and-wright-2015] once, and its `fiberedBarcode(line or lines)` then answers with the same arrays as `fiberedBarcode(presentation, lines)`, read off a stored template instead of a reduction:
 
 ```js
-import { functionRipsPresentation } from '@topolab/tda';
+import { load, pointCloud, functionRipsPresentation, fiberedBarcode } from '@topolab/tda';
 import { augmentedArrangement } from '@topolab/tda/experimental';
 
-const p = functionRipsPresentation(points, codensity, { degree: 1 });
+await load();
+
+// Twelve points on a circle, with function values 0, 1, 2 in turn.
+const points = pointCloud(Array.from({ length: 12 }, (_, i) => [Math.cos(i / 2), Math.sin(i / 2)]));
+const p = functionRipsPresentation(points, Array.from({ length: 12 }, (_, i) => i % 3), { degree: 1 });
+
 const arrangement = augmentedArrangement(p);
-const bar = arrangement.fiberedBarcode({ point: [0, 0], angle: 30 });
+const lines = [{ point: [0, 0], angle: 30 }, { point: [1, 0], angle: 90 }, { point: [0, 1], angle: 0 }];
+const fromCells = arrangement.fiberedBarcode(lines).map((b) => Array.from(b.pairs));
+const reduced = fiberedBarcode(p, lines).map((b) => Array.from(b.pairs));
+console.log(JSON.stringify(fromCells) === JSON.stringify(reduced)); // true
+console.log(arrangement.cells, arrangement.templates);
 arrangement.dispose(); // or unload()
 ```
 
@@ -106,8 +115,18 @@ A built arrangement keeps about 48 bytes a cell (two edges of 12 bytes, a vertex
 `coarsenPresentation(presentation, { xbins, ybins, xRange, yRange })` is RIVET's coarsening (`--xbins`, `--ybins`): `xbins` grid values evenly spaced over `xRange` (default: the range of the grades' first coordinates), the last at its end, the same for `y`, and every grade rounded up to the grid. The coarsened module at a point is the module at the largest grid point below it; on a bifiltration this is rounding every cell's grade up. An axis with `xbins` 0 (the default), or with at most `xbins` distinct grades, is left as it is. The result is a minimal presentation again, and every interval's ends move up to the grid:
 
 ```js
-const coarse = coarsenPresentation(p, { xbins: 20, ybins: 20 });
-const arrangement = augmentedArrangement(coarse); // far fewer anchors and cells
+import { load, pointCloud, functionRipsPresentation, coarsenPresentation, fiberedBarcode } from '@topolab/tda';
+
+await load();
+
+// Three points on a line at 0, 1 and 3: H0 has three classes, two dying at distances 1 and 2.
+const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [3, 0]]), [0, 0, 0], { degree: 0 });
+console.log(Array.from(p.ys)); // [0, 1, 2]
+
+// Two bins on the distance axis: the grid 1, 2; the classes are born at 1, and one dies there.
+const coarse = coarsenPresentation(p, { ybins: 2 });
+console.log(Array.from(coarse.ys)); // [1, 2]
+console.log(Array.from(fiberedBarcode(coarse, { point: [0, 0], angle: 90 }).pairs)); // [1, 2, 1, Infinity]
 ```
 
 To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET takes: the function values' `[min, max]` and `[0, largest distance]`.
@@ -119,7 +138,21 @@ To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET 
 `rivetPresentation(text or parsed, { degree })` computes the module of the file as RIVET builds it: function-Rips for a cloud or metric space with function values, degree-Rips without them or with `--bifil degree` (its first coordinate is minus the degree, as RIVET prints it), both up to `--maxdist`; the bifiltration; or the homology of the FIRep (also `firepPresentation(firep)`). `--xreverse` on function values filters by decreasing value. The function values must be in the file: RIVET's `--function` other than `user` computes them inside RIVET, and is refused. `degree` defaults to 0, as RIVET's `--homology`.
 
 ```js
-const p = rivetPresentation(await (await fetch('data.txt')).text(), { degree: 1 });
+import { load, parseRivetInput, rivetPresentation, bigradedBetti } from '@topolab/tda';
+
+await load();
+
+// RIVET's own FIRep example: a triangle's boundary born at (0, 0), filled at (1, 0) and at (0, 1).
+const text = `--datatype firep
+2 3 3
+1 0 ; 0 1 2
+0 1 ; 0 1 2
+0 0 ; 1 2
+0 0 ; 0 2
+0 0 ; 0 1`;
+console.log(parseRivetInput(text).firep.lowRank); // 3
+const b = bigradedBetti(rivetPresentation(text, { degree: 1 }));
+console.log(Array.from(b.b0), Array.from(b.b1), Array.from(b.b2)); // [0, 0], [1, 0, 0, 1], [1, 1]
 ```
 
 On 2026-11-28 the Betti numbers of `rivetPresentation` equalled those RIVET 1.1.0 prints (`--betti`) on 200 of 200 random files of the kinds `metric_fn`, `metric`, `bifiltration` (one grade or several a simplex) and `firep`, in degrees 0 and 1 (`benchmarks/two_parameter/rivet_inputs.mjs` in the repository).
