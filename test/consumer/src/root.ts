@@ -106,6 +106,18 @@ import { expect, firstPair, same } from './expect.js';
 const round5 = (x: number): number => Math.round(x * 1e5) / 1e5;
 const circle = (n: number, rx = 1, ry = rx): number[][] =>
   Array.from({ length: n }, (_, i) => [round5(rx * Math.cos((2 * Math.PI * i) / n)), round5(ry * Math.sin((2 * Math.PI * i) / n))]);
+/** The README's ellipse: twelve points with semi-axes 2 and 1 at the irregular angles 2π(i + delta[i]) / 12. */
+const delta = [0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0, -0.06, 0.01];
+const ellipseRows: number[][] = delta.map((d, i) => [round5(2 * Math.cos((2 * Math.PI * (i + d)) / 12)), round5(Math.sin((2 * Math.PI * (i + d)) / 12))]);
+/** The README's witnesses: 40 points on the unit circle at the angles 2π(i + 0.3 u) / 40, u from Park–Miller (seed 1). */
+const witnessRows = (): number[][] => {
+  let seed = 1;
+  const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  return Array.from({ length: 40 }, (_, i) => {
+    const a = (2 * Math.PI * (i + 0.3 * random())) / 40;
+    return [round5(Math.cos(a)), round5(Math.sin(a))];
+  });
+};
 
 /** The unit square, corners in cyclic order. */
 const square: PointCloud = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]]);
@@ -189,19 +201,19 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const alphaFromPersistence: FlattenableComplex | undefined = A.complex;
   expect(alphaFromPersistence?.filtrations.length === alpha.filtrations.length, 'alphaPersistence({ complex: true })');
 
-  const colors = [0, 0, 0, 0, 1];
+  const colors = [0, 0, 0, 1];
   const coupledOpts: CoupledAlphaComplexOptions = { colors, maxSimplexDim: 2 };
-  const upper: Complex = coupledAlphaComplex(pointCloud([[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]]), coupledOpts);
+  const upper: Complex = coupledAlphaComplex(pointCloud([[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]), coupledOpts);
   const lower: Simplex[] = materialize(upper).filter((s) => s.vertices.every((x) => colors[x] === 0));
-  expect(upper.filtrations.length === 25 && lower.length === 14, 'coupled alpha: 25 and 14 simplices');
-  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [0.5, 1], 'survivors H1');
+  expect(upper.filtrations.length === 14 && lower.length === 7, 'coupled alpha: 14 and 7 simplices');
+  same(persistence(flatten(lower, 'squaredRadius')).pairs[1] ?? [], [1, 1.1736111111111112], 'survivors H1');
   same(persistence(upper).pairs[1] ?? [], [], 'the whole coupled complex has no H1');
 
   // --- witness, k-fold cover ----------------------------------------------
   const witnessOpts: WitnessComplexOptions = { landmarks: 10, maxSquaredRelaxation: 2, maxSimplexDim: 2 };
-  const witness: Complex = witnessComplex(pointCloud(circle(40)), witnessOpts);
-  expect(witness.filtrations.length === 138, `witness complex: ${witness.filtrations.length} simplices`);
-  same(persistence(witness).pairs[1] ?? [], [0, 1.9309252964000005], 'witness H1');
+  const witness: Complex = witnessComplex(pointCloud(witnessRows()), witnessOpts);
+  expect(witness.filtrations.length === 127, `witness complex: ${witness.filtrations.length} simplices`);
+  same(persistence(witness).pairs[1] ?? [], [0, 1.9171547161999998], 'witness H1');
 
   let seed = 1;
   const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -214,25 +226,25 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   same(K.pairs.map((p) => p.length / 2), [65, 98, 38, 0], 'k-fold cover pairs per dimension');
 
   // --- ellipsoids ----------------------------------------------------------
-  const ellipse: PointCloud = pointCloud(circle(12, 2, 1));
+  const ellipse: PointCloud = pointCloud(ellipseRows);
   const ellipsoidOpts: EllipsoidRipsComplexOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
   expect(ellipsoidRipsComplex(ellipse, ellipsoidOpts).filtrations.length === 298, 'ellipsoid Rips complex size');
   const ER: BuilderPersistence = ellipsoidRipsPersistence(ellipse, ellipsoidOpts);
-  same(ER.pairs[1] ?? [], [1.048847377381896, 3.6836695638263137], 'ellipsoid Rips H1');
+  same(ER.pairs[1] ?? [], [1.3574889277338271, 3.668906486762351], 'ellipsoid Rips H1');
   const fitted: EllipsoidGeometry[] = ellipsoids(ellipse, { neighbors: 4, axes: 2 });
   const first = fitted[0];
   expect(first !== undefined, 'one ellipsoid per point');
   same(first.center, [2, 0], 'first ellipsoid centre', 1e-12);
   same(first.semiAxes, [1, 0.5], 'first ellipsoid semi-axes', 1e-12);
   const nerveOpts: EllipsoidCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
-  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 241, 'ellipsoid Čech complex size');
+  expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
   const nerve: BuilderPersistence = ellipsoidCechPersistence(ellipse, nerveOpts);
-  expect((nerve.pairs[1]?.length ?? 0) / 2 === 44 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
+  expect((nerve.pairs[1]?.length ?? 0) / 2 === 50 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
 
   // --- wings ---------------------------------------------------------------
   const wingOpts: WingPersistenceOptions = { q: 1 / 3, theta: Math.PI / 2, normals: 6, maxSimplexDim: 2 };
   const W: BuilderPersistence = wingPersistence(ellipse, wingOpts);
-  same(W.pairs[1] ?? [], [0.4978347745643977, 1.7709943042268483], 'wing H1');
+  same(W.pairs[1] ?? [], [0.6453742279525182, 1.8232000035322347], 'wing H1');
   const w: WingGeometry[] = wings(ellipse, { q: 1 / 3, theta: Math.PI / 2, normals: 6 });
   const source: WingNormalSource | undefined = w[0]?.normalSource;
   expect(source === 'osculating', `first wing normal source ${String(source)}`);
@@ -302,8 +314,8 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   expect(cubicalVines.shape.join() === '3' && cubicalVines.scale === 'value', 'cubical vineyard shape');
   const ripsVineyardOptions: RipsVineyardOptions = { maxDim: 1, maxEdgeLength: Infinity };
   const ripsVines: RipsVineyard = ripsVineyard([
-    { coords: Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1), d: 2 },
-    { coords: Float64Array.of(0, 0, 2, 0, 2, 1, 0, 1), d: 2 }
+    { coords: Float64Array.of(0, 0, 1, 0, 0.9, 1, -0.2, 1), d: 2 },
+    { coords: Float64Array.of(0, 0, 2, 0, 1.9, 1, -0.2, 1), d: 2 }
   ], ripsVineyardOptions);
   same(ripsVines.dims, [0, 0, 0, 0, 1], 'rips vineyard dims');
   expect(ripsVines.complex.filtrations.length === 14 && ripsVines.complex.scale === 'edgeLength', 'rips vineyard complex');
