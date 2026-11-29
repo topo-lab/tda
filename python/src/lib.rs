@@ -29,14 +29,14 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
 /// The binding logic of `@topolab/tda`'s module, from its own file.
-#[path = "../../rust/tda-wasm/src"]
+#[path = "wasm"]
 #[allow(dead_code, unreachable_pub)]
 mod wasm {
     pub mod api;
 }
 
 /// The binding logic of `@topolab/tda/ladder`'s module, from its own file.
-#[path = "../../ladder/tda-ladder-wasm/src"]
+#[path = "ladder_wasm"]
 #[allow(dead_code, unreachable_pub)]
 mod ladder_wasm {
     pub mod api;
@@ -257,7 +257,8 @@ fn persistence<'py>(
     filtrations: PyReadonlyArray1<'py, f64>,
     coeff_field: i32,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let (vertices, offsets, filtrations) = (owned(&vertices)?, owned(&offsets)?, owned(&filtrations)?);
+    let (vertices, offsets, filtrations) =
+        (owned(&vertices)?, owned(&offsets)?, owned(&filtrations)?);
     let out = call(py, || {
         api::persistence(&vertices, &offsets, &filtrations, coeff_field)
     })?;
@@ -413,7 +414,8 @@ impl PreparedComplex {
         offsets: PyReadonlyArray1<'_, u32>,
         filtrations: PyReadonlyArray1<'_, f64>,
     ) -> PyResult<Self> {
-        let (vertices, offsets, filtrations) = (owned(&vertices)?, owned(&offsets)?, owned(&filtrations)?);
+        let (vertices, offsets, filtrations) =
+            (owned(&vertices)?, owned(&offsets)?, owned(&filtrations)?);
         let p = call(py, || api::Prepared::new(&vertices, &offsets, &filtrations))?;
         Ok(PreparedComplex(std::sync::Mutex::new(Some(p))))
     }
@@ -454,7 +456,9 @@ fn cubical_persistence<'py>(
     coeff_field: i32,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (dimensions, values) = (owned(&dimensions)?, owned(&values)?);
-    let out = call(py, || api::cubical_persistence(&dimensions, &values, coeff_field))?;
+    let out = call(py, || {
+        api::cubical_persistence(&dimensions, &values, coeff_field)
+    })?;
     Ok(vec_out(py, out))
 }
 
@@ -466,7 +470,9 @@ fn cubical_vertex_persistence<'py>(
     height: u32,
 ) -> PyResult<Bound<'py, PyAny>> {
     let values = owned(&values)?;
-    let out = call(py, || api::cubical_vertex_persistence(&values, width, height))?;
+    let out = call(py, || {
+        api::cubical_vertex_persistence(&values, width, height)
+    })?;
     Ok(vec_out(py, out))
 }
 
@@ -502,7 +508,10 @@ fn rips_persistence_from_matrix<'py>(
     Ok(vec_out(py, out))
 }
 
-fn representatives_out<'py>(py: Python<'py>, r: api::Representatives) -> PyResult<Bound<'py, PyAny>> {
+fn representatives_out<'py>(
+    py: Python<'py>,
+    r: api::Representatives,
+) -> PyResult<Bound<'py, PyAny>> {
     let d = PyDict::new(py);
     d.set_item("pairs", vec_out(py, r.pairs))?;
     d.set_item("pair_index", vec_out(py, r.pair_index))?;
@@ -597,7 +606,8 @@ fn volume_optimal_cycles<'py>(
     death: f64,
     min_persistence: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let (vertices, offsets, filtrations) = (owned(&vertices)?, owned(&offsets)?, owned(&filtrations)?);
+    let (vertices, offsets, filtrations) =
+        (owned(&vertices)?, owned(&offsets)?, owned(&filtrations)?);
     let out = call(py, || {
         api::volume_optimal_cycles(
             &vertices,
@@ -646,7 +656,9 @@ fn persistence_landscape<'py>(
     grid: PyReadonlyArray1<'py, f64>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (pairs, grid) = (owned(&pairs)?, owned(&grid)?);
-    let out = call(py, || api::persistence_landscape(&pairs, first, last, &grid))?;
+    let out = call(py, || {
+        api::persistence_landscape(&pairs, first, last, &grid)
+    })?;
     Ok(vec_out(py, out))
 }
 
@@ -806,7 +818,11 @@ fn kfold_cover_complex<'py>(
     let (s, x) = call(py, || {
         api::kfold::kfold_complex(&points, k, max_squared_radius, max_simplex_dim)
     })?;
-    Ok(PyTuple::new(py, [simplices_out(py, &s)?, kfold_extras(py, x)?.into_any()])?.into_any())
+    Ok(PyTuple::new(
+        py,
+        [simplices_out(py, &s)?, kfold_extras(py, x)?.into_any()],
+    )?
+    .into_any())
 }
 
 #[pyfunction]
@@ -965,7 +981,14 @@ fn wing_complex<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, normals_or_k) = (owned(&points)?, owned(&normals_or_k)?);
     let s = call(py, || {
-        api::wing::wing_complex(&points, q, theta, &normals_or_k, max_simplex_dimension, max_eps)
+        api::wing::wing_complex(
+            &points,
+            q,
+            theta,
+            &normals_or_k,
+            max_simplex_dimension,
+            max_eps,
+        )
     })?;
     simplices_out(py, &s)
 }
@@ -1007,7 +1030,9 @@ fn wing_geometry<'py>(
     normals_or_k: PyReadonlyArray1<'py, f64>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, normals_or_k) = (owned(&points)?, owned(&normals_or_k)?);
-    let out = call(py, || api::wing::wing_geometry(&points, q, theta, &normals_or_k))?;
+    let out = call(py, || {
+        api::wing::wing_geometry(&points, q, theta, &normals_or_k)
+    })?;
     Ok(vec_out(py, out))
 }
 
