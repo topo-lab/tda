@@ -1,6 +1,6 @@
 #[test]
 fn wasm_single_allocation_boundary_is_checked_in_wide_arithmetic() {
-    use topolab_tda::capacity::excess_bytes;
+    use memory_phase::excess_bytes;
     assert_eq!(
         excess_bytes::<[u32; 8]>(7 * 16_777_216),
         Some(3_758_096_384)

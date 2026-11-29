@@ -17,7 +17,7 @@
 //!   `choose_n_farthest_points` (MIT);
 //! * [`witness`]: the relaxed weak witness complex.
 //!
-//! [`cpp_max`] and [`cpp_min`] preserve `std::max`/`std::min` semantics:
+//! `cpp_max` and `cpp_min` preserve `std::max`/`std::min` semantics:
 //! `std::max(a, b)` is `a < b ? b : a`, which returns `a` when either is NaN,
 //! where `f64::max` returns the other operand.
 
@@ -27,6 +27,9 @@
 pub mod ball;
 pub mod cech;
 pub mod circumball;
+// Public only for examples/triangulation_order.rs, which compiles the
+// triangulation sources against it; not for callers.
+#[doc(hidden)]
 pub mod exact_int;
 pub mod kdtree;
 pub mod nerve;
@@ -37,7 +40,7 @@ pub mod witness;
 /// `std::max(a, b)` on doubles: `a < b ? b : a` (NaN in `a` is kept, NaN in
 /// `b` is dropped, and of `-0.0` and `+0.0` the first is returned).
 #[inline(always)]
-pub fn cpp_max(a: f64, b: f64) -> f64 {
+pub(crate) fn cpp_max(a: f64, b: f64) -> f64 {
     if a < b {
         b
     } else {
@@ -47,7 +50,7 @@ pub fn cpp_max(a: f64, b: f64) -> f64 {
 
 /// `std::min(a, b)` on doubles: `b < a ? b : a`.
 #[inline(always)]
-pub fn cpp_min(a: f64, b: f64) -> f64 {
+pub(crate) fn cpp_min(a: f64, b: f64) -> f64 {
     if b < a {
         b
     } else {

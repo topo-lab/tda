@@ -226,9 +226,14 @@ pub fn euclid(a: &[f64], b: &[f64]) -> f64 {
     s.sqrt()
 }
 
-/// Sorted copy for exact comparison.
+/// Sorted copy for exact comparison: by (dimension, birth, death).
 pub fn sorted(mut v: Vec<Pair>) -> Vec<Pair> {
-    topolab_tda::sort_pairs(&mut v);
+    v.sort_by(|a, b| {
+        a.dim
+            .cmp(&b.dim)
+            .then(a.birth.total_cmp(&b.birth))
+            .then(a.death.total_cmp(&b.death))
+    });
     v
 }
 
