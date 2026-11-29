@@ -41,12 +41,20 @@ test('dependabot.yml: github-actions, cargo (both workspaces) and npm, monthly',
   ]);
 });
 
-test('every crate is locked with publish = false until the crates are released', { skip: !inGit && 'not a git checkout' }, () => {
+// The crates released on crates.io; every other crate says publish = false.
+const PUBLISHED = ['rust/memory-phase/Cargo.toml', 'rust/musl-math/Cargo.toml', 'rust/tda-core/Cargo.toml'];
+
+test('only the crates released on crates.io can be published, and they ship only their sources and notices', { skip: !inGit && 'not a git checkout' }, () => {
   const manifests = tracked().filter((f) => /(^|\/)Cargo\.toml$/.test(f));
   const crates = manifests.filter((f) => /^\[package\]/m.test(read(f)));
   assert.ok(crates.length >= 8, `found ${crates.length} crates`);
-  const open = crates.filter((f) => !/^publish\s*=\s*false\s*$/m.test(read(f)));
-  assert.deepStrictEqual(open, [], 'crates without publish = false');
+  const closed = (f) => /^publish\s*=\s*false\s*$/m.test(read(f));
+  assert.deepStrictEqual(crates.filter((f) => !PUBLISHED.includes(f) && !closed(f)), [], 'crates without publish = false');
+  for (const f of PUBLISHED) {
+    assert.ok(!closed(f), `${f} can be published`);
+    assert.match(read(f), /^include = \["\/src\/\*\*\/\*\.rs", "\/Cargo\.toml", "\/README\.md", "\/LICENSE"(, "\/THIRD_PARTY_LICENSES\.md")?\]$/m, `${f} lists the files it ships`);
+    assert.doesNotMatch(read(f), /^repository/m, `${f} does not link the private repository`);
+  }
 });
 
 test('the npm publish job is disabled, manual, provenance-signed and in a protected environment', () => {
