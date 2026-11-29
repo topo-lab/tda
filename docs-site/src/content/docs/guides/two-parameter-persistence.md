@@ -120,14 +120,15 @@ import { load, pointCloud, functionRipsPresentation, coarsenPresentation, fibere
 
 await load();
 
-// Three points on a line at 0, 1 and 3: H0 has three classes, two dying at distances 1 and 2.
-const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [3, 0]]), [0, 0, 0], { degree: 0 });
-console.log(Array.from(p.ys)); // [0, 1, 2]
+// Three points on a line at 0, 1 and 3.5: H0 has three classes, two dying at distances 1 and 2.5.
+const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [3.5, 0]]), [0, 0, 0], { degree: 0 });
+console.log(Array.from(p.ys)); // [0, 1, 2.5]
 
-// Two bins on the distance axis: the grid 1, 2; the classes are born at 1, and one dies there.
+// Two bins on the distance axis: the grid 1.25, 2.5; the classes are born at 1.25, and one dies there.
 const coarse = coarsenPresentation(p, { ybins: 2 });
-console.log(Array.from(coarse.ys)); // [1, 2]
-console.log(Array.from(fiberedBarcode(coarse, { point: [0, 0], angle: 90 }).pairs)); // [1, 2, 1, Infinity]
+console.log(Array.from(coarse.ys)); // [1.25, 2.5]
+// Along the vertical line at x = 1, past every function value:
+console.log(Array.from(fiberedBarcode(coarse, { point: [1, 0], angle: 90 }).pairs)); // [1.25, 2.5, 1.25, Infinity]
 ```
 
 To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET takes: the function values' `[min, max]` and `[0, largest distance]`.
