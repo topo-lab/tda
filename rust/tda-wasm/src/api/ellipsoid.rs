@@ -14,6 +14,8 @@ fn failure(e: Error) -> Failure {
         Error::Invalid(m) => Failure::range(m),
         Error::TooLarge(m) => too_large(m),
         Error::Failed(m) => Failure::error(m),
+        // A refusal this binding does not know yet: an engine failure.
+        e => Failure::error(e.to_string()),
     }
 }
 

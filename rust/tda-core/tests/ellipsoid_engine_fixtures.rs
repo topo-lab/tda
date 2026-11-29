@@ -12,7 +12,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::ellipsoid::{self, Error};
+use topolab_tda::ellipsoid::{self, Error};
 
 const FORMAT: &str = "tda-wasm ellipsoid engine cases, format 1";
 
@@ -44,6 +44,7 @@ fn kind(e: &Error) -> &'static str {
         Error::Invalid(_) => "invalid",
         Error::Failed(_) => "failed",
         Error::TooLarge(_) => "toolarge",
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

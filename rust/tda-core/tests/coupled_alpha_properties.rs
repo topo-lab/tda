@@ -1,4 +1,4 @@
-//! Property tests of `tda_core::coupled_alpha` (recorded-output comparisons
+//! Property tests of `topolab_tda::coupled_alpha` (recorded-output comparisons
 //! are in `coupled_alpha.rs`):
 //!
 //! * analytic births (a square around its deleted centre, an equilateral
@@ -18,9 +18,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
-use tda_core::geometry::cech::cech_complex;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
+use topolab_tda::geometry::cech::cech_complex;
 
 type Cloud = Vec<[f64; 2]>;
 /// Simplex (bit mask of its vertices) to value.

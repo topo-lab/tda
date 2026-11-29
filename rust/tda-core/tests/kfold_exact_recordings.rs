@@ -4,7 +4,7 @@
 //! triangulation of the input in exact arithmetic.
 mod exact_reference;
 use std::collections::HashMap;
-use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
+use topolab_tda::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
 
 #[test]
 fn kfold_evidence() {
@@ -90,7 +90,7 @@ fn kfold_evidence() {
                             c[3 * i as usize + 2],
                         ]
                     };
-                    let o = tda_core::triangulation::predicates::orient3d(
+                    let o = topolab_tda::triangulation::predicates::orient3d(
                         &p(t[0]),
                         &p(t[1]),
                         &p(t[2]),

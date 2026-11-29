@@ -15,7 +15,7 @@
 
 mod exact_reference;
 
-use tda_core::triangulation::{
+use topolab_tda::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
 };
 

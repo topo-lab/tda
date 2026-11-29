@@ -13,7 +13,7 @@
 //!   product is that close to the largest double).
 //! * Decimal scales (the inputs round): the same mosaic and simplices.
 
-use tda_core::kfold::{kfold_cover_complex_3d, KFoldCover};
+use topolab_tda::kfold::{kfold_cover_complex_3d, KFoldCover};
 
 struct Xorshift(u64);
 impl Xorshift {

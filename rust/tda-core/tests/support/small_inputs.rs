@@ -49,7 +49,7 @@ pub fn alpha_inputs() -> Vec<Vec<f64>> {
 
 pub fn snapshot() -> String {
     use std::fmt::Write;
-    use tda_core::triangulation::{regular_triangulation_3d, Options3};
+    use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
     let mut out = String::new();
     for n in 4..=64 {
         for family in 0..5 {
@@ -70,7 +70,7 @@ pub fn snapshot() -> String {
                 )
                 .unwrap();
             }
-            let f = tda_core::alpha::weighted::weighted_alpha_filtration(&c).unwrap();
+            let f = topolab_tda::alpha::weighted::weighted_alpha_filtration(&c).unwrap();
             let bits = f
                 .values
                 .map(|v| v.into_iter().map(f64::to_bits).collect::<Vec<_>>());

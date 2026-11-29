@@ -1,5 +1,5 @@
-//! Sphere primitives (`tda_core::geometry::ball`,
-//! `tda_core::geometry::power_sphere`):
+//! Sphere primitives (`topolab_tda::geometry::ball`,
+//! `topolab_tda::geometry::power_sphere`):
 //!
 //! * the smallest
 //!   enclosing ball and the power sphere on hand-computed cases (a single
@@ -19,8 +19,8 @@ mod alpha_native_common;
 mod exact_reference;
 
 use alpha_native_common::*;
-use tda_core::geometry::ball::min_enclosing_ball;
-use tda_core::geometry::power_sphere::{power_sphere, Sphere, WeightedPoint};
+use topolab_tda::geometry::ball::min_enclosing_ball;
+use topolab_tda::geometry::power_sphere::{power_sphere, Sphere, WeightedPoint};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/recorded_alpha_native.tsv");
 

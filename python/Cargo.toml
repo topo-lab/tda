@@ -1,0 +1,35 @@
+[package]
+name = "topolab-tda-python"
+description = "The compiled module of the topolab-tda Python package: PyO3 bindings over topolab-tda, ot-diagram and tda-ladder"
+version = "0.1.0"
+edition = "2021"
+license = "MIT AND BSL-1.0"
+repository = "https://github.com/topo-lab/tda"
+authors = ["topolab <dev@topolab.ai>"]
+rust-version = "1.85"
+publish = false
+
+# Its own workspace: the repository's Cargo workspaces (rust/, ladder/), their
+# lock files and their gates stay as they are.
+[workspace]
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+tda-core = { package = "topolab-tda", path = "../rust/tda-core" }
+ot-diagram = { path = "../rust/ot-diagram" }
+memory-phase = { package = "topolab-memory-phase", path = "../rust/memory-phase" }
+tda-ladder = { path = "../ladder/tda-ladder" }
+pyo3 = { version = "=0.30.1", features = ["abi3-py310", "extension-module"] }
+numpy = "=0.30.0"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# Unwinding, so that a panic becomes a Python exception (see src/lib.rs)
+# instead of ending the interpreter.
+panic = "unwind"
+debug = false

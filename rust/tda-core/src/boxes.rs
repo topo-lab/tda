@@ -44,6 +44,7 @@ pub const EXTRA_CAPACITY: usize = 10;
 
 /// A refusal of [`box_filtration`].
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// An argument the builder refuses; a `RangeError` in JavaScript.
     Invalid(String),

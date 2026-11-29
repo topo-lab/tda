@@ -1,4 +1,4 @@
-//! Independent oracles for `tda_core::wing`.
+//! Independent oracles for `topolab_tda::wing`.
 //!
 //! The oracles are independent of the builder's 2x2 birth solver:
 //!
@@ -24,8 +24,8 @@
 
 use core::f64::consts::PI;
 
-use tda_core::complex::Complex;
-use tda_core::wing::{self, source, NormalFit, GEOMETRY_STRIDE};
+use topolab_tda::complex::Complex;
+use topolab_tda::wing::{self, source, NormalFit, GEOMETRY_STRIDE};
 
 const INF: f64 = f64::INFINITY;
 const TOL: f64 = 1e-9;

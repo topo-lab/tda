@@ -14,7 +14,7 @@
 //! * `ops-gen` writes operand records (`u8` op, two little-endian `u128`
 //!   binary128 bit patterns) for every operation the builder uses;
 //!   oracle results contain one `u128` per record; `ops-check`
-//!   recomputes each with `tda_core::coupled_alpha::binary128` and counts
+//!   recomputes each with `topolab_tda::coupled_alpha::binary128` and counts
 //!   the results that differ in any bit, per operation and operand class;
 //!   `ops-sample` keeps the first records of each class with their oracle
 //!   results as text (tests/fixtures/coupled_alpha/binary128_ops.txt).
@@ -33,8 +33,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::process::ExitCode;
 
-use tda_core::coupled_alpha::binary128::F128;
-use tda_core::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
+use topolab_tda::coupled_alpha::binary128::F128;
+use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 
 // ---- operations -------------------------------------------------------------
 
@@ -585,6 +585,7 @@ fn run_complex(corpus: &str, out_path: &str) {
                 let status: i32 = match e {
                     CoupledAlphaError::InvalidArgument(_) => 1,
                     CoupledAlphaError::Overflow(_) => 2,
+                    _ => unreachable!("an error this example does not know: {e:?}"),
                 };
                 let m = e.to_string();
                 out.extend_from_slice(&status.to_le_bytes());

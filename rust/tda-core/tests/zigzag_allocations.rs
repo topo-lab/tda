@@ -28,7 +28,7 @@ static ALLOCATOR: Counting = Counting;
 fn flat_columns_allocate_once() {
     let records: Vec<f64> = (0..2235).flat_map(|i| [0., i as f64, 0., 0., 0.]).collect();
     ACTIVE.store(true, Relaxed);
-    let ops = tda_core::zigzag::ZigzagOps::from_records(&records).unwrap();
+    let ops = topolab_tda::zigzag::ZigzagOps::from_records(&records).unwrap();
     ACTIVE.store(false, Relaxed);
     let count = ALLOCS.load(Relaxed);
     assert_eq!(ops.len(), 2235);

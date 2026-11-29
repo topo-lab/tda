@@ -32,12 +32,12 @@ mod exact_reference;
 
 use std::collections::HashMap;
 
-use tda_core::geometry::kdtree::{KdTree, Neighbor};
-use tda_core::geometry::power_sphere::{power_sphere, WeightedPoint};
-use tda_core::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
-use tda_core::geometry::witness::{witness_complex, WitnessComplex};
-use tda_core::geometry::{ball, cech};
-use tda_core::Error;
+use topolab_tda::geometry::kdtree::{KdTree, Neighbor};
+use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
+use topolab_tda::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
+use topolab_tda::geometry::witness::{witness_complex, WitnessComplex};
+use topolab_tda::geometry::{ball, cech};
+use topolab_tda::Error;
 
 /// The fixture's `# before` lines for section E.
 /// [`e_power_spheres_are_within_the_contract`] checks the power sphere's
@@ -186,6 +186,7 @@ fn compare(tag: &str, rec: &Section, got: &[String], inputs: Fnv) {
 fn err_text(e: Error) -> String {
     match e {
         Error::InvalidInput(m) | Error::TooLarge(m) => m,
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

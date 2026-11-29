@@ -1,4 +1,4 @@
-//! The wing builder (`tda_core::wing`) against the recorded API oracle,
+//! The wing builder (`topolab_tda::wing`) against the recorded API oracle,
 //! bit for bit:
 //! `test/fixtures/wing_rust/cases.txt` (format 2 of
 //! `test/fixtures/geometric_rust/common.mjs`), recorded from the shipped
@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::complex::Complex;
-use tda_core::wing;
-use tda_core::Error;
+use topolab_tda::complex::Complex;
+use topolab_tda::wing;
+use topolab_tda::Error;
 
 const FORMAT: &str = "tda-wasm geometric oracle, format 2";
 

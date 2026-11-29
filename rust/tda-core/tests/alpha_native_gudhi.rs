@@ -27,10 +27,10 @@ mod alpha_native_common;
 mod exact_reference;
 
 use alpha_native_common::*;
-use tda_core::alpha::order::filtration_order;
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::alpha::Bulk;
-use tda_core::persistence::{persistence_diagram, Diagram, FlatComplex};
+use topolab_tda::alpha::order::filtration_order;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::alpha::Bulk;
+use topolab_tda::persistence::{persistence_diagram, Diagram, FlatComplex};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/gudhi_alpha.tsv");
 

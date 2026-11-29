@@ -22,16 +22,18 @@ mod exact_reference;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use tda_core::alpha::delaunay_cech::{
+use topolab_tda::alpha::delaunay_cech::{
     delaunay_cech_filtration, validate_cutoff, DelaunayCechFiltration,
 };
-use tda_core::alpha::{delaunay_cech_bulk, Filtration};
-use tda_core::geometry::ball::{ball_of_support, min_enclosing_ball, min_enclosing_ball_generic};
-use tda_core::geometry::cech::cech_complex;
-use tda_core::geometry::power_sphere::{power_sphere, WeightedPoint};
-use tda_core::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
-use tda_core::triangulation::{regular_triangulation_3d, Options3};
-use tda_core::Error;
+use topolab_tda::alpha::{delaunay_cech_bulk, Filtration};
+use topolab_tda::geometry::ball::{
+    ball_of_support, min_enclosing_ball, min_enclosing_ball_generic,
+};
+use topolab_tda::geometry::cech::cech_complex;
+use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
+use topolab_tda::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
+use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
+use topolab_tda::Error;
 
 const FIXTURE: &str = include_str!("fixtures/cech_dcech/recorded.txt");
 
@@ -627,6 +629,7 @@ fn full_cech_complexes_are_the_cpp_bits() {
                 "err" => {
                     let msg = match &got {
                         Err(Error::InvalidInput(m)) | Err(Error::TooLarge(m)) => m.clone(),
+                        Err(e) => unreachable!("an error this test does not know: {e:?}"),
                         Ok(m) => panic!(
                             "{name}: Rust built {} simplices, the C++ refused: {}",
                             m.len(),
@@ -772,6 +775,7 @@ fn full_cech_refusals() {
     let msg = |r: Result<SimplexMap, Error>| match r {
         Err(Error::InvalidInput(m)) => format!("invalid {m}"),
         Err(Error::TooLarge(m)) => format!("large {m}"),
+        Err(e) => unreachable!("an error this test does not know: {e:?}"),
         Ok(m) => format!("ok {}", m.len()),
     };
     let pts = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -1018,8 +1022,8 @@ const DELIBERATE_DC_LINES: usize = 121 + 11;
 /// arithmetic (`exact_reference::check_regular_in`).
 #[test]
 fn delaunay_cech_cells_are_regular() {
-    use tda_core::alpha::delaunay_cech::delaunay_cells;
-    use tda_core::alpha::frame::{exact_frame, exact_frame_x_axis};
+    use topolab_tda::alpha::delaunay_cech::delaunay_cells;
+    use topolab_tda::alpha::frame::{exact_frame, exact_frame_x_axis};
     let inputs = dc_inputs();
     let mut checked = 0;
     for line in lines().filter(|l| l.starts_with("dc ")) {
@@ -1220,7 +1224,7 @@ fn delaunay_cech_is_an_empty_sphere_triangulation() {
 /// D1 lower_rank_inputs_take_the_lower_rank_paths.
 #[test]
 fn lower_rank_inputs_take_the_lower_rank_paths() {
-    use tda_core::alpha::frame::exact_affine_rank;
+    use topolab_tda::alpha::frame::exact_affine_rank;
     let inputs = dc_inputs();
     let rows4 = |p: &[f64], dim: usize| -> Vec<f64> {
         p.chunks_exact(dim)

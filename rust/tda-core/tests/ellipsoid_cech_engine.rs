@@ -1,4 +1,4 @@
-//! The ellipsoidal Čech engine (`tda_core::ellipsoid::cech`) against
+//! The ellipsoidal Čech engine (`topolab_tda::ellipsoid::cech`) against
 //! `test/fixtures/ellipsoid_rust/cech_engine.txt`:
 //!
 //! * 404 MIR families (1 to 17 members, both dimensions, the eight categories
@@ -13,8 +13,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::ellipsoid::cech::{self, CechOptions, CechSimplices};
-use tda_core::ellipsoid::{finalize_ellipsoid, AxesMode, Ellipsoid, Error, Options};
+use topolab_tda::ellipsoid::cech::{self, CechOptions, CechSimplices};
+use topolab_tda::ellipsoid::{finalize_ellipsoid, AxesMode, Ellipsoid, Error, Options};
 
 const FORMAT: &str = "tda-wasm ellipsoidal Cech engine oracle, format 1";
 
@@ -30,6 +30,7 @@ fn refusal(e: &Error) -> (u32, String) {
         Error::Invalid(m) => (1, m.clone()),
         Error::Failed(m) => (3, m.clone()),
         Error::TooLarge(m) => (2, m.clone()),
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

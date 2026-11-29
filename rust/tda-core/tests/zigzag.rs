@@ -1,6 +1,6 @@
-//! Tests of `tda_core::zigzag`: the FastZigzag conversion (Dey and Hou,
+//! Tests of `topolab_tda::zigzag`: the FastZigzag conversion (Dey and Hou,
 //! ESA 2022), flat records, value checks and bars on operation indices and
-//! values, reducing the cone filtration with `tda_core::persistence`.
+//! values, reducing the cone filtration with `topolab_tda::persistence`.
 //!
 //! `tests/fixtures/zigzag/cases.txt` holds recorded API results and, for
 //! records the API never writes, raw module results; `generate.mjs` there
@@ -60,8 +60,8 @@
 //!                                                                  fixtures_reproduced
 //!   Z14 zigzag_bars and zigzag_persistence disagree ............... bars_and_flat_agree
 
-use tda_core::zigzag::{zigzag_bars, zigzag_persistence, ZigzagBar, ZigzagOps, ZigzagOutput};
-use tda_core::Error;
+use topolab_tda::zigzag::{zigzag_bars, zigzag_persistence, ZigzagBar, ZigzagOps, ZigzagOutput};
+use topolab_tda::Error;
 
 // ---- building records --------------------------------------------------------
 

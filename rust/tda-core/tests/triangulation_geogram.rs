@@ -17,11 +17,11 @@ use std::collections::HashMap;
 #[path = "exact_reference/mod.rs"]
 mod exact_reference;
 
-use tda_core::triangulation::exact::{
+use topolab_tda::triangulation::exact::{
     circumcentre_side_sign, dot_diff_sign, in_sphere_3d_sos, side4_3d,
 };
-use tda_core::triangulation::predicates::orient3d;
-use tda_core::triangulation::{
+use topolab_tda::triangulation::predicates::orient3d;
+use topolab_tda::triangulation::{
     regular_triangulation_2d, regular_triangulation_3d, Options2, Options3,
 };
 

@@ -40,7 +40,7 @@
 //! fallback.
 //!
 //! "Unassigned" is NaN; `std::min`/`std::max` keep their NaN semantics
-//! ([`cpp_min`], [`cpp_max`]). No value is NaN: the exact path computes every
+//! (`cpp_min`, `cpp_max`). No value is NaN: the exact path computes every
 //! radius; beyond the double range it is `+-inf`.
 
 use super::faces::{faces_from_cells, Cells};

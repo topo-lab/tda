@@ -4,7 +4,7 @@
 mod common;
 
 use common::{assert_same, reduce_cells, Cell, Rng};
-use tda_core::cubical::{cubical_2d, cubical_3d, Construction};
+use topolab_tda::cubical::{cubical_2d, cubical_3d, Construction};
 
 /// Explicit cubical complex in doubled coordinates. `ext[a]` is the doubled
 /// extent along axis a (cells have coordinates `0..=ext[a]`). `value` gives
@@ -14,7 +14,7 @@ fn brute(
     value: &dyn Fn(&[usize]) -> f64,
     max_dim: u32,
     p: i64,
-) -> Vec<tda_core::Pair> {
+) -> Vec<topolab_tda::Pair> {
     let k = ext.len();
     let sizes: Vec<usize> = ext.iter().map(|e| e + 1).collect();
     let total: usize = sizes.iter().product();
@@ -55,11 +55,11 @@ fn brute(
 }
 
 /// T-construction: a cell takes the minimum over the pixels containing it.
-fn brute_t(values: &[f64], dims: &[usize]) -> Vec<tda_core::Pair> {
+fn brute_t(values: &[f64], dims: &[usize]) -> Vec<topolab_tda::Pair> {
     brute_t_mod(values, dims, 2)
 }
 
-fn brute_t_mod(values: &[f64], dims: &[usize], p: i64) -> Vec<tda_core::Pair> {
+fn brute_t_mod(values: &[f64], dims: &[usize], p: i64) -> Vec<topolab_tda::Pair> {
     let ext: Vec<usize> = dims.iter().map(|d| 2 * d).collect();
     let k = dims.len();
     let value = |c: &[usize]| {
@@ -104,7 +104,7 @@ fn brute_t_mod(values: &[f64], dims: &[usize], p: i64) -> Vec<tda_core::Pair> {
 }
 
 /// V-construction: a cell takes the maximum over its vertices.
-fn brute_v(values: &[f64], w: usize, h: usize) -> Vec<tda_core::Pair> {
+fn brute_v(values: &[f64], w: usize, h: usize) -> Vec<topolab_tda::Pair> {
     let ext = [2 * (w - 1), 2 * (h - 1)];
     let value = |c: &[usize]| {
         let xs: Vec<usize> = if c[0] % 2 == 1 {

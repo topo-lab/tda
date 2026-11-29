@@ -66,10 +66,7 @@
 #![warn(missing_docs)]
 
 #[cfg(test)]
-extern crate self as tda_core;
-
-/// Wide WebAssembly capacity arithmetic.
-pub use memory_phase as capacity;
+extern crate self as topolab_tda;
 
 pub mod alpha;
 pub mod boxes;
@@ -113,6 +110,7 @@ pub struct Pair {
 /// Errors reported by the engines. All input validation happens up front;
 /// the engines never panic on user input.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// The input violates a documented precondition.
     InvalidInput(String),
@@ -142,9 +140,10 @@ pub fn flatten_pairs(pairs: &[Pair]) -> Vec<f64> {
     out
 }
 
-/// Sorts pairs by (dimension, birth, death), the canonical order used by the
-/// tests and fixtures. Not called by the engines themselves.
-pub fn sort_pairs(pairs: &mut [Pair]) {
+/// Sorts pairs by (dimension, birth, death), the canonical order of the
+/// tests.
+#[cfg(test)]
+pub(crate) fn sort_pairs(pairs: &mut [Pair]) {
     pairs.sort_by(|a, b| {
         a.dim
             .cmp(&b.dim)
@@ -152,3 +151,8 @@ pub fn sort_pairs(pairs: &mut [Pair]) {
             .then(a.death.total_cmp(&b.death))
     });
 }
+
+/// The README's examples, run as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

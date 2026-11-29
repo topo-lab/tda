@@ -19,10 +19,10 @@
 
 use std::collections::HashMap;
 
-use tda_core::kfold::{
+use topolab_tda::kfold::{
     kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap, KFoldCover,
 };
-use tda_core::Error;
+use topolab_tda::Error;
 
 struct Fnv(u64);
 
@@ -78,6 +78,7 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
         }
         Err(Error::InvalidInput(m)) => format!("refuse\tinvalid\t{m}"),
         Err(Error::TooLarge(m)) => format!("refuse\tlength\t{m}"),
+        Err(e) => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

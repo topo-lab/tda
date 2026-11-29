@@ -40,6 +40,7 @@ use simplex::Binom;
 
 /// When to run the edge collapse before the dimensions `>= 1`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum Collapse {
     /// Collapse first when `max_dim >= 2` (where it pays off; measured).
     /// With `max_dim == 1`, reduce the uncollapsed filtration and collapse
@@ -50,7 +51,8 @@ pub enum Collapse {
     Auto,
     /// Never collapse.
     Never,
-    /// Always collapse (for testing).
+    /// Always collapse: for the crate's tests, not a supported setting.
+    #[doc(hidden)]
     Always,
 }
 

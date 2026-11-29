@@ -1,4 +1,4 @@
-//! The box filtration (`tda_core::boxes`) against
+//! The box filtration (`topolab_tda::boxes`) against
 //! `test/fixtures/box_rust/cases.txt` (see `record.mjs` there): the complex in the documented order, every value, the boxes of
 //! every step, the counts and diagnostics, bit for bit, and every refusal
 //! with its kind and message. The persistence entry point's cases are
@@ -8,7 +8,7 @@
 mod oracle_format;
 
 use oracle_format::{bits, load, Case};
-use tda_core::boxes::{self, BoxFiltration, Error};
+use topolab_tda::boxes::{self, BoxFiltration, Error};
 
 fn assert_same(got: &[f64], want: &[f64], what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: length");
@@ -116,6 +116,7 @@ fn the_box_filtration_reproduces_the_cpp_builder() {
                 // Both are a RangeError in JavaScript.
                 let kind = match e {
                     Error::Invalid(_) | Error::TooLarge(_) => "RangeError",
+                    _ => unreachable!("an error this test does not know: {e:?}"),
                 };
                 assert_eq!(
                     (kind, e.message()),

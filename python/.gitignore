@@ -1,0 +1,8 @@
+/target/
+/.venv*/
+/tests/oracle/out/
+/dist/
+__pycache__/
+*.so
+*.pyd
+.pytest_cache/

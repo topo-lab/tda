@@ -1,6 +1,6 @@
 //! Independent full boundary reduction over F2, without the production reducer.
 use std::collections::{BTreeMap, BTreeSet};
-use tda_core::zigzag::zigzag_persistence;
+use topolab_tda::zigzag::zigzag_persistence;
 
 #[derive(Clone)]
 struct Cell {

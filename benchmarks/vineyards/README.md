@@ -79,7 +79,7 @@ No transposition or warm-start code was found in PHAT, lophat, FastZigzag
 ## Running it
 
 ```sh
-cargo build --manifest-path rust/Cargo.toml -p tda-core --release --locked
+cargo build --manifest-path rust/Cargo.toml -p topolab-tda --release --locked
 rustc --edition=2021 -C opt-level=3 -C lto=fat -C panic=abort -C codegen-units=1 \
   benchmarks/vineyards/native.rs \
   --extern tda_core=rust/target/release/libtda_core.rlib \

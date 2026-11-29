@@ -1,10 +1,10 @@
-//! Persistence vineyards, `tda_core::vineyard`: the decomposition D = R U
+//! Persistence vineyards, `topolab_tda::vineyard`: the decomposition D = R U
 //! over Z/2 under transpositions of adjacent cells, and the vines of a
 //! homotopy through frames of values (Cohen-Steiner, Edelsbrunner and
 //! Morozov, SoCG 2006).
 //!
 //! ORACLES
-//!  * The crate's from-scratch reducer (`tda_core::persistence`, homology
+//!  * The crate's from-scratch reducer (`topolab_tda::persistence`, homology
 //!    and cohomology) on the complex put in the current order: the pairing
 //!    of an order is unique, so the maintained one must be that one, cell
 //!    for cell. Compared after EVERY transposition.
@@ -61,16 +61,16 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::Rng;
-use tda_core::complex::{cubical_cells, Complex};
-use tda_core::persistence::{
+use topolab_tda::complex::{cubical_cells, Complex};
+use topolab_tda::persistence::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology, CubicalView,
     FilteredCells, FlatComplex,
 };
-use tda_core::vineyard::{
+use topolab_tda::vineyard::{
     simplicial_vineyard, vineyard, vineyard_with, Decomposition, RepresentativesRequest, Role,
     Transposition, Vineyard, VineyardRepresentatives,
 };
-use tda_core::Error;
+use topolab_tda::Error;
 
 const NONE: u32 = u32::MAX;
 
@@ -1362,7 +1362,7 @@ fn cells_points(cells: &Cells) -> Vec<(u32, f64, f64)> {
 
 #[test]
 fn cubical_entry() {
-    use tda_core::vineyard::cubical_vineyard;
+    use topolab_tda::vineyard::cubical_vineyard;
     let mut rng = Rng(0xc0be_5eed);
     for case in 0..120 {
         let shape: Vec<usize> = (0..rng.range(1, 3)).map(|_| rng.range(1, 4)).collect();
@@ -1496,7 +1496,7 @@ fn rips_points(
 
 #[test]
 fn rips_entry() {
-    use tda_core::vineyard::rips_vineyard;
+    use topolab_tda::vineyard::rips_vineyard;
     let mut rng = Rng(0x0219_5e7e);
     for case in 0..80 {
         let dim = rng.range(1, 3);
@@ -1628,7 +1628,7 @@ fn rips_entry() {
 
 #[test]
 fn cubical_and_rips_errors() {
-    use tda_core::vineyard::{cubical_vineyard, rips_vineyard};
+    use topolab_tda::vineyard::{cubical_vineyard, rips_vineyard};
     let refused = |r: Result<Vineyard, Error>, needle: &str| match r {
         Err(Error::InvalidInput(m)) => assert!(m.contains(needle), "{m}"),
         other => panic!("expected a refusal with {needle:?}, got {other:?}"),
@@ -1690,7 +1690,7 @@ fn cubical_and_rips_errors() {
 /// edges come from the spatial grid of `grid_pairs`, not from every pair.
 #[test]
 fn rips_entry_grid() {
-    use tda_core::vineyard::rips_vineyard;
+    use topolab_tda::vineyard::rips_vineyard;
     let mut rng = Rng(0x0219_9a1d);
     for case in 0..6 {
         let dim = 1 + case % 3;
@@ -1899,7 +1899,7 @@ fn zp_random_cubical_transpositions() {
 
 #[test]
 fn zp_moving_rips_transpositions() {
-    use tda_core::vineyard::rips_vineyard;
+    use topolab_tda::vineyard::rips_vineyard;
     for coeff in [3, 5, 2_147_483_647] {
         let mut rng = Rng(0x0219_0000_0000 ^ (coeff as u64));
         for case in 0..8 {
@@ -2483,7 +2483,7 @@ fn near_max_values_stay_finite() {
 
 #[test]
 fn zp_bad_coeff_errors() {
-    use tda_core::vineyard::{cubical_vineyard, rips_vineyard};
+    use topolab_tda::vineyard::{cubical_vineyard, rips_vineyard};
     let cells = triangle(&["0", "1", "01"]);
     let view = cells.view();
     for bad in [-2, 0, 1, 4, 9, 15, 2_147_483_645] {
@@ -3220,7 +3220,7 @@ fn representatives_essential_and_torsion() {
 
 #[test]
 fn representatives_cubical_zp() {
-    use tda_core::vineyard::cubical_vineyard;
+    use topolab_tda::vineyard::cubical_vineyard;
     for coeff in [2, 3, 5] {
         let mut rng = Rng(0xc0b3_5e95 ^ (coeff as u64));
         for case in 0..16 {
@@ -3293,7 +3293,7 @@ fn representatives_cubical_zp() {
 
 #[test]
 fn representatives_rips_zp() {
-    use tda_core::vineyard::rips_vineyard;
+    use topolab_tda::vineyard::rips_vineyard;
     for coeff in [2, 3, 2_147_483_647] {
         let mut rng = Rng(0x2195_5e95 ^ (coeff as u64));
         for case in 0..8 {
@@ -3380,7 +3380,7 @@ fn representatives_rips_zp() {
 
 #[test]
 fn representatives_options_and_errors() {
-    use tda_core::vineyard::{cubical_vineyard, rips_vineyard};
+    use topolab_tda::vineyard::{cubical_vineyard, rips_vineyard};
 
     // Triangle with 2 frames: one H1 vine [2..3] -> [1..4] and H0 vines.
     let faces = vec![

@@ -1,8 +1,8 @@
 //! Tests that kill mutants earlier mutation passes left alive
 //!.
 
-use tda_core::ellipsoid::cech::mir;
-use tda_core::ellipsoid::{finalize_ellipsoid, Ellipsoid};
+use topolab_tda::ellipsoid::cech::mir;
+use topolab_tda::ellipsoid::{finalize_ellipsoid, Ellipsoid};
 
 fn ellipse(center: [f64; 2], angle_cos_sin: [f64; 2], semi: [f64; 2]) -> Ellipsoid {
     let [c, s] = angle_cos_sin;
@@ -63,7 +63,7 @@ fn the_mir_stopping_test_includes_equality() {
 /// tie to even instead.
 #[test]
 fn a_subnormal_binary128_product_keeps_its_sticky_bit() {
-    use tda_core::coupled_alpha::binary128::F128;
+    use topolab_tda::coupled_alpha::binary128::F128;
     let a = F128::from_bits(0x1a19cb5b5d18ab2b6eef683ca0951);
     let b = F128::from_bits(0x3feee547e71d8604b812bd7aa392dfb1);
     let expected = 0x18bd197de366020c81f565a97;
@@ -79,7 +79,7 @@ fn a_subnormal_binary128_product_keeps_its_sticky_bit() {
 /// cap hits instead of none.
 #[test]
 fn a_box_breakpoint_equal_to_its_snap_is_dropped() {
-    use tda_core::boxes::box_filtration;
+    use topolab_tda::boxes::box_filtration;
     let t = 1.000_000_000_001e-12;
     assert_eq!(1e-12 * ((1.0 + t) + 0.0), t);
     let pts = [0.0, 0.0, -t, 0.0, -t, 0.0, -t, 0.0];
@@ -95,7 +95,7 @@ fn a_box_breakpoint_equal_to_its_snap_is_dropped() {
 /// (mutant "slope guard strict") stops at 0: no growth and no edge.
 #[test]
 fn the_box_slope_guard_is_strict() {
-    use tda_core::boxes::box_filtration;
+    use topolab_tda::boxes::box_filtration;
     let alpha = 0.499_999_999_999;
     let penalty = (1.0 - alpha) * 1.0;
     assert_eq!(penalty, alpha * 1.0 + 1e-12 * (penalty + alpha * 1.0 + 1.0));
@@ -110,7 +110,7 @@ fn the_box_slope_guard_is_strict() {
 /// relative to cap only") leaves it at -0.9999999999985.
 #[test]
 fn a_box_growth_within_the_snap_of_its_cap_lands_on_the_face() {
-    use tda_core::boxes::box_filtration;
+    use topolab_tda::boxes::box_filtration;
     let t = 1.0 - 1.5e-12;
     let b = box_filtration(&[0.0, 0.0, -t, 0.0], 2, 1.0, 0.9, 0, 1, true).unwrap();
     assert_eq!(&b.box_extents[8..12], &[-1.0, 0.0, 0.0, 0.0]);
@@ -123,7 +123,7 @@ fn a_box_growth_within_the_snap_of_its_cap_lands_on_the_face() {
 /// recomputed side (mutant "no face snap when the cap binds") is the latter.
 #[test]
 fn a_box_at_its_cap_takes_the_face_itself() {
-    use tda_core::boxes::box_filtration;
+    use topolab_tda::boxes::box_filtration;
     let l = f64::powi(2.0, -53);
     let step = 1.0 + f64::powi(2.0, -52);
     assert_eq!(l - step, -1.0);

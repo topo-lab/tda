@@ -102,6 +102,7 @@ fn repeated_positions_keep_max_weight_then_smallest_index_in_both_dimensions() {
 /// and 80,000-case 2D campaign, comparing the full wrapper results directly.
 /// Run separately to keep the default unit suite short.
 #[test]
+#[cfg(tda_repository_tests)]
 #[ignore = "full historical fuzz corpus: run with --ignored --nocapture"]
 fn insertion_order_full_fuzz() {
     use super::geogram_recorded::{families, fnv1a, Rng};

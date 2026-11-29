@@ -6,13 +6,12 @@
 //!   tetrahedra and the hidden (redundant) sites.
 //! * [`regular_triangulation_2d`]: sites `[u, v, w]`, the finite triangles
 //!   and the hidden sites.
-//! * [`expansion`]: Shewchuk's exact expansion arithmetic, public for the
-//!   builders' own exact signs.
-//! * [`predicates`]: filtered exact `orient3d` and the lifted power test with
-//!   Simulation of Simplicity, in Geogram's conventions.
-//! * [`exact`]: the k-fold cover's exact signs (the unlifted in-sphere test
-//!   with and without perturbation, two sign tests of its own), in Geogram's
-//!   conventions.
+//!
+//! Inside the crate, `expansion` (Shewchuk's exact expansion arithmetic),
+//! `predicates` (filtered exact `orient3d` and the lifted power test with
+//! Simulation of Simplicity) and `exact` (the k-fold cover's exact signs)
+//! give the builders their exact signs, in Geogram's conventions; they are
+//! not part of the supported API.
 //!
 //! # What the result is
 //!
@@ -33,11 +32,11 @@
 //!    (CGAL's rule: the weighted alpha path, whose triangulation is then the
 //!    one under GUDHI's exact alpha complex, simplex for simplex);
 //! 3. scale the coordinates by a power of two (and the weights by its
-//!    square), which changes no exact sign ([`exact_range_scale`]);
+//!    square), which changes no exact sign (`exact_range_scale`);
 //! 4. insert in fixed-seed BRIO rounds of Morton order, without changing
 //!    the priorities (at most 64 sites retain Morton insertion).
 //!
-//! (In 2D the same steps; [`regular_triangulation_coplanar`] triangulates
+//! (In 2D the same steps; `regular_triangulation_coplanar` triangulates
 //! coplanar points of space in two of their coordinates with their heights
 //! in space.)
 //!
@@ -51,8 +50,12 @@
 // iterator chains.
 #![allow(clippy::needless_range_loop)]
 
+// `exact` and `predicates` are public for the crate's integration tests
+// (tests/triangulation_geogram.rs, tests/kfold_*.rs), not for callers.
+#[doc(hidden)]
 pub mod exact;
-pub mod expansion;
+pub(crate) mod expansion;
+#[doc(hidden)]
 pub mod predicates;
 
 mod delaunay2;
@@ -749,7 +752,9 @@ mod insertion_tests;
 
 // Run the entire immutable Geogram corpus through the test-instrumented
 // public wrappers too (integration tests link the non-instrumented library).
-#[cfg(test)]
+// The corpus is the repository's, outside the packaged crate: build.rs sets
+// `tda_repository_tests` only where it is present.
+#[cfg(all(test, tda_repository_tests))]
 #[path = "../../tests/triangulation_geogram.rs"]
 mod geogram_recorded;
 

@@ -13,6 +13,6 @@ publish = false
 crate-type = ["rlib"]
 
 [dependencies]
-memory-phase = { path = "../../rust/memory-phase" }
+memory-phase = { package = "topolab-memory-phase", path = "../../rust/memory-phase" }
 # Intentionally empty: the engine must compile to wasm32-unknown-unknown with
 # nothing but core + alloc + std.

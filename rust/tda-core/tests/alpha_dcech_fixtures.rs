@@ -40,12 +40,12 @@ mod exact_reference;
 
 use std::collections::HashMap;
 
-use tda_core::alpha::delaunay_cech::{delaunay_cech_filtration, validate_cutoff};
-use tda_core::alpha::frame::exact_affine_rank;
-use tda_core::alpha::order::filtration_order;
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::alpha::{Bulk, Filtration, FiltrationOrder};
-use tda_core::Error;
+use topolab_tda::alpha::delaunay_cech::{delaunay_cech_filtration, validate_cutoff};
+use topolab_tda::alpha::frame::exact_affine_rank;
+use topolab_tda::alpha::order::filtration_order;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::alpha::{Bulk, Filtration, FiltrationOrder};
+use topolab_tda::Error;
 
 /// Recorded cases whose output differs from the exact affine rank, by family.
 const RANK_FIXED: [(&str, &[usize]); 2] = [
@@ -610,6 +610,7 @@ fn outcome(r: Result<(Bulk, usize, usize), Error>, case: usize) -> String {
         }
         Err(Error::InvalidInput(m)) => format!("err 1 {m}"),
         Err(Error::TooLarge(m)) => format!("err 2 {m}"),
+        Err(e) => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 
@@ -733,10 +734,10 @@ fn cells_are_regular(
     family: &str,
     case: usize,
     coords: &[f64],
-    cells: Result<tda_core::alpha::faces::Cells, Error>,
+    cells: Result<topolab_tda::alpha::faces::Cells, Error>,
     dim: usize,
 ) -> Option<Result<(), String>> {
-    use tda_core::alpha::frame::{exact_frame, exact_frame_x_axis};
+    use topolab_tda::alpha::frame::{exact_frame, exact_frame_x_axis};
     let cells = cells.ok()?;
     let frame = if dim == 1 {
         exact_frame_x_axis(coords)
@@ -758,7 +759,7 @@ fn cells_are_regular(
 
 #[test]
 fn alpha_corpus_triangulations_are_regular() {
-    use tda_core::alpha::weighted::alpha_cells;
+    use topolab_tda::alpha::weighted::alpha_cells;
     let want = oracle();
     let mut u = Rng(0xa1fa_0f1c5);
     let (mut checked, mut irregular) = (0usize, Vec::new());
@@ -785,7 +786,7 @@ fn alpha_corpus_triangulations_are_regular() {
 
 #[test]
 fn delaunay_cech_corpus_triangulations_are_regular() {
-    use tda_core::alpha::delaunay_cech::delaunay_cells;
+    use topolab_tda::alpha::delaunay_cech::delaunay_cells;
     let want = oracle();
     let mut u = Rng(0xdcec_0f1c5);
     let (mut checked, mut irregular) = (0usize, Vec::new());

@@ -74,18 +74,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
-name = "memory-phase"
-version = "0.1.0"
-
-[[package]]
-name = "musl-math"
-version = "0.1.0"
-
-[[package]]
 name = "musl-math-oracle"
 version = "0.1.0"
 dependencies = [
- "musl-math",
+ "topolab-musl-math",
 ]
 
 [[package]]
@@ -126,9 +118,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 name = "ot-diagram"
 version = "0.1.0"
 dependencies = [
- "memory-phase",
- "musl-math",
  "serde_json",
+ "topolab-memory-phase",
+ "topolab-musl-math",
 ]
 
 [[package]]
@@ -221,26 +213,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "tda-core"
-version = "0.1.0"
-dependencies = [
- "libm",
- "memory-phase",
- "musl-math",
- "num-bigint",
- "num-integer",
- "num-traits",
-]
-
-[[package]]
 name = "tda-wasm"
 version = "0.1.0"
 dependencies = [
  "js-sys",
- "memory-phase",
  "ot-diagram",
- "tda-core",
+ "topolab-memory-phase",
+ "topolab-tda",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "topolab-memory-phase"
+version = "0.1.0"
+
+[[package]]
+name = "topolab-musl-math"
+version = "0.1.0"
+
+[[package]]
+name = "topolab-tda"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "topolab-memory-phase",
+ "topolab-musl-math",
 ]
 
 [[package]]

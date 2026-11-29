@@ -40,6 +40,7 @@ const TOLERANCE: F128 = F128::from_bits(0x3fd7_1979_9812_dea1_1197_f27f_0f6e_885
 
 /// The two kinds of refusal.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CoupledAlphaError {
     /// A malformed argument.
     InvalidArgument(String),

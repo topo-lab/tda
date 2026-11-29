@@ -32,12 +32,12 @@ mod common;
 
 use common::{assert_same, euclid, Rng};
 use std::collections::HashMap;
-use tda_core::rips::{
+use topolab_tda::rips::{
     rips_from_distance_matrix, rips_from_points, rips_representatives_from_distance_matrix,
     rips_representatives_from_points, Collapse, RepresentativeKind, RipsOptions,
     RipsRepresentatives,
 };
-use tda_core::Pair;
+use topolab_tda::Pair;
 
 /// The explicit complex: every simplex up to `max_size` vertices with a
 /// finite diameter `<= threshold`, with its diameter.

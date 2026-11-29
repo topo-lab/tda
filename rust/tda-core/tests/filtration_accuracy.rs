@@ -22,10 +22,10 @@ mod exact_reference;
 
 use exact_reference::*;
 use std::cmp::Ordering;
-use tda_core::alpha::order::filtration_order;
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::alpha::{Bulk, Filtration, FiltrationOrder};
-use tda_core::geometry::power_sphere::{power_sphere, WeightedPoint};
+use topolab_tda::alpha::order::filtration_order;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::alpha::{Bulk, Filtration, FiltrationOrder};
+use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
 
 /// splitmix64: the same doubles on every platform.
 struct Rng(u64);

@@ -48,6 +48,8 @@ fn build(
         |e| match e {
             Error::InvalidInput(m) => Failure::range(m),
             Error::TooLarge(m) => too_large(m),
+            // A refusal this binding does not know yet: an engine failure.
+            e => Failure::error(e.to_string()),
         },
     )?;
     let complex = Complex::from_flat_with(

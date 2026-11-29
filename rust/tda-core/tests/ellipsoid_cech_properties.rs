@@ -1,4 +1,4 @@
-//! Property checks of `tda_core::ellipsoid::cech` on xorshift inputs.
+//! Property checks of `topolab_tda::ellipsoid::cech` on xorshift inputs.
 //! Recorded cases are in `ellipsoid_cech_engine.rs` and
 //! `ellipsoid_fixtures.rs`. Oracles:
 //!
@@ -25,12 +25,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use tda_core::ellipsoid::cech::{self, CechOptions, CechSimplices, MirCertificate, MAX_FAMILY};
-use tda_core::ellipsoid::{
+use topolab_tda::ellipsoid::cech::{self, CechOptions, CechSimplices, MirCertificate, MAX_FAMILY};
+use topolab_tda::ellipsoid::{
     finalize_ellipsoid, fit_ellipsoids, pair_birth, rips_edges, AxesMode, Ellipsoid, Options,
 };
-use tda_core::geometry::ball::min_enclosing_ball;
-use tda_core::geometry::cech::cech_complex;
+use topolab_tda::geometry::ball::min_enclosing_ball;
+use topolab_tda::geometry::cech::cech_complex;
 
 /// Test input generator.
 struct Rng(u64);

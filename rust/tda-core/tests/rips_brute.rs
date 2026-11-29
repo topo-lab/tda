@@ -3,7 +3,7 @@
 mod common;
 
 use common::{assert_same, brute_rips, euclid, Rng};
-use tda_core::rips::{rips_from_distance_matrix, rips_from_points, Collapse, RipsOptions};
+use topolab_tda::rips::{rips_from_distance_matrix, rips_from_points, Collapse, RipsOptions};
 
 fn cloud(rng: &mut Rng, n: usize, dim: usize, quantized: bool) -> Vec<f64> {
     (0..n * dim)

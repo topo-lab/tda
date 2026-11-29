@@ -12,9 +12,9 @@
 
 use std::collections::BTreeMap;
 
-use tda_core::alpha::Filtration;
-use tda_core::alpha::FiltrationOrder;
-use tda_core::Error;
+use topolab_tda::alpha::Filtration;
+use topolab_tda::alpha::FiltrationOrder;
+use topolab_tda::Error;
 
 /// FNV-1a 64 over little-endian u64 words; a double as its bits, every NaN
 /// as `0x7ff8000000000000` (the recorders' digest).
@@ -167,6 +167,7 @@ pub fn order_digest(o: &FiltrationOrder) -> u64 {
 pub fn message(e: &Error) -> &str {
     match e {
         Error::InvalidInput(m) | Error::TooLarge(m) => m,
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

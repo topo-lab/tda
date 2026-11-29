@@ -136,6 +136,24 @@ pub struct NerveOptions {
     pub cutoff: Cutoff,
 }
 
+impl Default for NerveOptions {
+    /// The full Čech builder's settings with its defaults: simplices up to
+    /// dimension 3, the explicit complex's limit of
+    /// [`MAX_SIMPLICES`](crate::complex::MAX_SIMPLICES) simplices, witnesses
+    /// inherited from any covering facet, a candidate with a missing facet
+    /// dropped before its value is computed, and no cutoff
+    /// (`Cutoff::AtMost(f64::INFINITY)`).
+    fn default() -> Self {
+        NerveOptions {
+            max_dimension: 3,
+            max_simplices: crate::complex::MAX_SIMPLICES,
+            inherit_from: InheritFrom::Facets,
+            closure: Closure::BeforeValue,
+            cutoff: Cutoff::AtMost(f64::INFINITY),
+        }
+    }
+}
+
 /// The pairwise graph: edge `k` is `u[k] < v[k]`, with its value, upper bound
 /// and witness (`witnesses[k * len .. (k + 1) * len]`). No edge twice.
 #[derive(Clone, Copy, Debug)]

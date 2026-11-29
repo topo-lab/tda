@@ -32,7 +32,7 @@ fn main() {
         return;
     }
     use std::hint::black_box;
-    use tda_core::triangulation::{regular_triangulation_3d, Options3};
+    use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
     let opts = Options3 {
         require_non_negative_weights: true,
         deterministic_order: false,
