@@ -15,10 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
-name = "memory-phase"
-version = "0.1.0"
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -63,17 +59,21 @@ dependencies = [
 name = "tda-ladder"
 version = "0.3.1"
 dependencies = [
- "memory-phase",
+ "topolab-memory-phase",
 ]
 
 [[package]]
 name = "tda-ladder-wasm"
 version = "0.3.1"
 dependencies = [
- "memory-phase",
  "tda-ladder",
+ "topolab-memory-phase",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "topolab-memory-phase"
+version = "0.1.0"
 
 [[package]]
 name = "unicode-ident"
