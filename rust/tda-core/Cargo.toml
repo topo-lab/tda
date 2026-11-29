@@ -27,3 +27,9 @@ libm = "=0.2.16"
 num-bigint = "0.5"
 num-integer = "0.1"
 num-traits = "0.2"
+
+# `tda_repository_tests`: set by build.rs in a checkout of the repository,
+# where the recorded corpora of the tests are. The published crate leaves
+# build.rs out (it is not in `include`), so the cfg is never set there.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tda_repository_tests)"] }
