@@ -230,7 +230,7 @@ pub(crate) fn is_prime(p: u32) -> bool {
 }
 
 /// Largest coefficient modulus: `2^31 - 1`, a prime, the largest `i32` the
-/// module's coefficient argument carries; see [`Zp`] for why every operation is exact up
+/// module's coefficient argument carries; see `Zp` for why every operation is exact up
 /// to it.
 pub const MAX_MODULUS: u32 = 2_147_483_647;
 

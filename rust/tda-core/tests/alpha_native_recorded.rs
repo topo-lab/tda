@@ -28,12 +28,12 @@ mod exact_reference;
 use std::collections::{BTreeMap, BTreeSet};
 
 use alpha_native_common::*;
-use tda_core::alpha::delaunay_cech::{delaunay_cech_filtration, validate_cutoff};
-use tda_core::alpha::faces::Cells;
-use tda_core::alpha::order::filtration_order;
-use tda_core::alpha::weighted::{alpha_cells, filtration_from_cells, weighted_alpha_filtration};
-use tda_core::alpha::{alpha_bulk, Filtration};
-use tda_core::triangulation::{regular_triangulation_3d, Options3};
+use topolab_tda::alpha::delaunay_cech::{delaunay_cech_filtration, validate_cutoff};
+use topolab_tda::alpha::faces::Cells;
+use topolab_tda::alpha::order::filtration_order;
+use topolab_tda::alpha::weighted::{alpha_cells, filtration_from_cells, weighted_alpha_filtration};
+use topolab_tda::alpha::{alpha_bulk, Filtration};
+use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
 
 const FIXTURE: &str = include_str!("fixtures/alpha_native/recorded_alpha_native.tsv");
 
@@ -967,7 +967,7 @@ fn recorded_inputs_are_within_the_contract() {
         };
         // The cells: a regular triangulation of the input in exact
         // arithmetic, at the input's exact rank .
-        let frame = tda_core::alpha::frame::exact_frame(coords);
+        let frame = topolab_tda::alpha::frame::exact_frame(coords);
         let cells = alpha_cells(coords).unwrap();
         let axes: Vec<usize> = match cells.rank {
             3 => vec![0, 1, 2],

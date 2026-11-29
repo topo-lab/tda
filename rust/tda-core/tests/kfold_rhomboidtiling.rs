@@ -18,7 +18,7 @@
 
 use std::collections::BTreeMap;
 
-use tda_core::kfold::{kfold_cover_complex_3d, KFoldCover};
+use topolab_tda::kfold::{kfold_cover_complex_3d, KFoldCover};
 
 struct Cell {
     a_in: Vec<i32>,

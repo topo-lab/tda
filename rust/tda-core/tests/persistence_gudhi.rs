@@ -1,4 +1,4 @@
-//! The reducer (`tda_core::persistence`) against recorded GUDHI
+//! The reducer (`topolab_tda::persistence`) against recorded GUDHI
 //! `Persistent_cohomology` results.
 //! `fixtures/persistence_gudhi/cases.txt` holds GUDHI 3.12.0's side (written
 //! by `record.py` there, through GUDHI's Python module): the complex GUDHI's
@@ -22,8 +22,8 @@
 //! GUDHI's Z/3 diagram; a Rips-like 2-skeleton where the cohomology path is
 //! chosen and a sparse complex where it is not; vertices only; empty.
 
-use tda_core::complex::Complex;
-use tda_core::persistence::{
+use topolab_tda::complex::Complex;
+use topolab_tda::persistence::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology,
     top_outnumbers_below, Diagram, FlatComplex,
 };

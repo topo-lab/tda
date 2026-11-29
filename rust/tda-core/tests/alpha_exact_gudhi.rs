@@ -33,9 +33,9 @@
 
 mod exact_reference;
 
-use tda_core::alpha::order::filtration_order;
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::alpha::Bulk;
+use topolab_tda::alpha::order::filtration_order;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::alpha::Bulk;
 
 const FIXTURE: &str = include_str!("fixtures/alpha_exact/gudhi_exact.tsv");
 

@@ -4,8 +4,8 @@
 //! `alpha_instructions <workload> [repeats]`; prints
 //! `workload filtration_instructions triangulation_instructions simplices`.
 use std::hint::black_box;
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::triangulation::{regular_triangulation_3d, Options3};
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
 
 #[cfg(target_os = "macos")]
 fn instructions() -> u64 {

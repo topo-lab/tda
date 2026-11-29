@@ -66,7 +66,7 @@
 #![warn(missing_docs)]
 
 #[cfg(test)]
-extern crate self as tda_core;
+extern crate self as topolab_tda;
 
 /// Wide WebAssembly capacity arithmetic.
 pub use memory_phase as capacity;
@@ -152,3 +152,8 @@ pub fn sort_pairs(pairs: &mut [Pair]) {
             .then(a.death.total_cmp(&b.death))
     });
 }
+
+/// The README's examples, run as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

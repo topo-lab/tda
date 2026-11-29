@@ -277,7 +277,7 @@ pub struct Lift {
 
 /// What the filter knows about the whole input: the centre `c0` of the
 /// approximate heights it reads, and `eh`, a bound on twice the error of
-/// any of them (see [`side4h_filter`]).
+/// any of them (see `side4h_filter`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
     /// A double near the centre of the sites (the centroid rounded to a
@@ -289,7 +289,7 @@ pub struct Frame {
     /// `18 u M` times the sum of the Delta_k permanents to the bound.
     pub eh: f64,
     /// Every site's approximate height is its exact height about c0
-    /// ([`Frame::height_is_exact`]; checked up to the first that is not).
+    /// (`Frame::height_is_exact`; checked up to the first that is not).
     pub all_exact: bool,
 }
 

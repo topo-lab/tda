@@ -33,11 +33,11 @@
 //!    (CGAL's rule: the weighted alpha path, whose triangulation is then the
 //!    one under GUDHI's exact alpha complex, simplex for simplex);
 //! 3. scale the coordinates by a power of two (and the weights by its
-//!    square), which changes no exact sign ([`exact_range_scale`]);
+//!    square), which changes no exact sign (`exact_range_scale`);
 //! 4. insert in fixed-seed BRIO rounds of Morton order, without changing
 //!    the priorities (at most 64 sites retain Morton insertion).
 //!
-//! (In 2D the same steps; [`regular_triangulation_coplanar`] triangulates
+//! (In 2D the same steps; `regular_triangulation_coplanar` triangulates
 //! coplanar points of space in two of their coordinates with their heights
 //! in space.)
 //!

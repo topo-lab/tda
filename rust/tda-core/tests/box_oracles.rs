@@ -1,4 +1,4 @@
-//! Independent oracles for [`tda_core::boxes::box_filtration`]. The four
+//! Independent oracles for [`topolab_tda::boxes::box_filtration`]. The four
 //! tests of the growth solver itself
 //! (`expansion_matches_brute_force_vertex_enumeration`,
 //! `expansion_is_not_beaten_by_random_probes_3d`,
@@ -28,7 +28,7 @@
 
 use std::collections::BTreeMap;
 
-use tda_core::boxes::{box_filtration, BoxFiltration, Error};
+use topolab_tda::boxes::{box_filtration, BoxFiltration, Error};
 
 /// Deterministic 64-bit LCG.
 struct Rng(u64);

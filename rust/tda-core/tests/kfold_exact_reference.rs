@@ -63,7 +63,7 @@ mod exact_reference;
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
-use tda_core::kfold::{kfold_cover_complex_3d, KFoldCover};
+use topolab_tda::kfold::{kfold_cover_complex_3d, KFoldCover};
 
 // ---------------------------------------------------------------- integers
 
@@ -1717,7 +1717,7 @@ fn random_nonconvex_small_clusters_match_exact_mosaics() {
 /// every subset is projected in exact arithmetic and tested against all
 /// original input points. Unchanged values use the existing oracle tests.
 fn audit_restored_fixture_radii(only_regression: bool) {
-    use tda_core::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
+    use topolab_tda::kfold::{kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap};
     let mut checked = 0;
     let texts = if let Ok(path) = std::env::var("KFOLD_EXTRA_EVIDENCE") {
         vec![std::fs::read_to_string(path).unwrap()]
@@ -1828,12 +1828,12 @@ fn audit_restored_fixture_radii(only_regression: bool) {
                         let value = sphere.value().times_pow2(2 * e);
                         let wps: Vec<_> = support
                             .iter()
-                            .map(|&v| tda_core::geometry::power_sphere::WeightedPoint {
+                            .map(|&v| topolab_tda::geometry::power_sphere::WeightedPoint {
                                 p: rows[v as usize][..3].try_into().unwrap(),
                                 w: 0.,
                             })
                             .collect();
-                        let production = tda_core::geometry::power_sphere::power_sphere(&wps)
+                        let production = topolab_tda::geometry::power_sphere::power_sphere(&wps)
                             .unwrap()
                             .r2;
                         assert!(

@@ -34,7 +34,7 @@ fn small_outputs_are_unchanged() {
 /// snapshot is a regular triangulation of its input in exact arithmetic.
 #[test]
 fn triangulations_are_regular() {
-    use tda_core::triangulation::{regular_triangulation_3d, Options3};
+    use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
     for n in 4..=64 {
         for family in 0..5 {
             let c = small_inputs::input(n, family);
@@ -63,7 +63,7 @@ fn triangulations_are_regular() {
 #[test]
 fn alpha_values_are_within_the_contract() {
     for c in small_inputs::alpha_inputs() {
-        let f = tda_core::alpha::weighted::weighted_alpha_filtration(&c).unwrap();
+        let f = topolab_tda::alpha::weighted::weighted_alpha_filtration(&c).unwrap();
         let cx = exact_reference::Complex {
             top: f.dimension as usize,
             simplices: [

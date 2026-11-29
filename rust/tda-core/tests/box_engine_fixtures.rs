@@ -10,7 +10,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::boxes::{self, Error};
+use topolab_tda::boxes::{self, Error};
 
 const FORMAT: &str = "tda-wasm box engine cases, format 1";
 

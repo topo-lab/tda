@@ -1693,7 +1693,7 @@ fn wide_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> Option<bo
 
 /// Whether `q` lies in the closed circumscribed ball of the affinely
 /// independent points `support` (1 to `D + 1`), exactly: in double where
-/// that is exact, in [`Wide`] integers where they suffice, else in [`Int`].
+/// that is exact, in `Wide` integers where they suffice, else in [`Int`].
 #[inline]
 pub fn exact_contains<const D: usize>(points: &[f64], support: &[u32], q: u32) -> bool {
     exact_contains_in(points, D, support, q)

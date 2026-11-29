@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::ellipsoid::{finalize_ellipsoid, pair_birth, Ellipsoid};
+use topolab_tda::ellipsoid::{finalize_ellipsoid, pair_birth, Ellipsoid};
 
 const FORMAT: &str = "tda-wasm ellipsoid pair oracle, format 1";
 

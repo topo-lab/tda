@@ -1,18 +1,22 @@
 [package]
-name = "tda-core"
-description = "Vietoris-Rips and cubical persistent homology and filtered complexes as flat arrays (pure Rust; two dependencies: musl-math, this workspace's port of musl's exp, log, pow and hypot, and libm, for the sin, cos and hypot of the ellipsoid and wing builders)"
-version.workspace = true
+name = "topolab-tda"
+description = "Persistent homology in pure Rust: Vietoris-Rips, cubical, alpha, Delaunay-Cech, Cech, witness, k-fold cover, zigzag and vineyards, persistence over Z/p, representatives, and persistence landscapes, images and Betti curves"
+version = "0.1.0"
 edition.workspace = true
 license.workspace = true
-repository.workspace = true
 authors.workspace = true
 rust-version.workspace = true
-publish = false
+readme = "README.md"
+homepage = "https://topolab.ai/tda/"
+documentation = "https://docs.rs/topolab-tda"
+keywords = ["persistent-homology", "tda", "topology", "vietoris-rips", "alpha-complex"]
+categories = ["mathematics", "science", "algorithms"]
+include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/THIRD_PARTY_LICENSES.md"]
 
 [dependencies]
-memory-phase = { path = "../memory-phase" }
+memory-phase = { package = "topolab-memory-phase", path = "../memory-phase", version = "0.1.0" }
 # exp, pow and hypot with musl's bits on every target.
-musl-math = { path = "../musl-math" }
+musl-math = { package = "topolab-musl-math", path = "../musl-math", version = "0.1.0" }
 # hypot, sin and cos of the ellipsoid and wing builders: a port of musl's,
 # with the same bits natively and in wasm. MIT OR Apache-2.0, no_std.
 libm = "=0.2.16"

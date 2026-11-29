@@ -12,7 +12,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::ellipsoid::{self, Error};
+use topolab_tda::ellipsoid::{self, Error};
 
 const FORMAT: &str = "tda-wasm ellipsoid engine cases, format 1";
 

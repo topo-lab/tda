@@ -15,7 +15,7 @@
 //! per dimension; the triangulations of cocircular cells may differ, the
 //! values do not), within 1e-13 relatively.
 
-use tda_core::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
 
 fn check(name: &str, pts: &[[f64; 3]], gudhi: &[&[f64]]) {
     let coords: Vec<f64> = pts.iter().flat_map(|p| [p[0], p[1], p[2], 0.0]).collect();

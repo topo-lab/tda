@@ -11,9 +11,9 @@ mod exact_reference;
 
 use exact_reference::*;
 use std::collections::HashMap;
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::geometry::power_sphere::{power_sphere, WeightedPoint};
-use tda_core::kfold::kfold_cover_complex_3d;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
+use topolab_tda::kfold::kfold_cover_complex_3d;
 
 /// splitmix64.
 struct Rng(u64);
@@ -169,7 +169,7 @@ fn subnormal_clouds() -> Vec<(String, Vec<f64>)> {
     out
 }
 
-fn complex_of(f: &tda_core::alpha::Filtration) -> Complex<'_> {
+fn complex_of(f: &topolab_tda::alpha::Filtration) -> Complex<'_> {
     Complex {
         top: f.dimension as usize,
         simplices: [

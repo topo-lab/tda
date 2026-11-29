@@ -20,8 +20,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::wing;
-use tda_core::Error;
+use topolab_tda::wing;
+use topolab_tda::Error;
 
 const FORMAT: &str = "tda-wasm wing differential, format 1";
 

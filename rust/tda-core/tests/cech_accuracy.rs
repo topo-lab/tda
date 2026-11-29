@@ -20,9 +20,9 @@ use exact_ball::*;
 use exact_reference::ulps;
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use tda_core::alpha::delaunay_cech::delaunay_cech_filtration;
-use tda_core::geometry::cech::cech_complex;
-use tda_core::persistence::{persistence_diagram, FilteredCells};
+use topolab_tda::alpha::delaunay_cech::delaunay_cech_filtration;
+use topolab_tda::geometry::cech::cech_complex;
+use topolab_tda::persistence::{persistence_diagram, FilteredCells};
 
 /// splitmix64: the same doubles on every platform.
 struct Rng(u64);
@@ -854,7 +854,7 @@ fn survey() {
 
 /// Classes of a few ulps (at most 8, more than 0) in a Delaunay–Čech
 /// diagram, by dimension, birth and death.
-fn ulp_classes(b: &tda_core::alpha::Bulk, value: &dyn Fn(usize, usize) -> f64) -> usize {
+fn ulp_classes(b: &topolab_tda::alpha::Bulk, value: &dyn Fn(usize, usize) -> f64) -> usize {
     let dg = b.persistence(2).unwrap();
     dg.pairs()
         .iter()
@@ -878,8 +878,8 @@ fn ulp_classes(b: &tda_core::alpha::Bulk, value: &dyn Fn(usize, usize) -> f64) -
 /// ulp above its facet and made an H2 class of that length.
 #[test]
 fn delaunay_cech_has_no_ulp_classes_the_exact_values_lack() {
-    use tda_core::alpha::order::filtration_order;
-    use tda_core::alpha::{delaunay_cech_bulk, Bulk};
+    use topolab_tda::alpha::order::filtration_order;
+    use topolab_tda::alpha::{delaunay_cech_bulk, Bulk};
     let gr = (1.0 + 5f64.sqrt()) / 2.0;
     let mut ico: Vec<f64> = [
         [0.0, 1.0, gr],

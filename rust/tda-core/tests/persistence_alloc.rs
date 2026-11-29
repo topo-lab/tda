@@ -1,5 +1,5 @@
 //! P19 of tests/persistence.rs: no allocation per cell (or per column) in
-//! the reduction loops of `tda_core::persistence`. The reducers keep their
+//! the reduction loops of `topolab_tda::persistence`. The reducers keep their
 //! work arrays and the column store of one dimension in vectors that grow by
 //! doubling, so the number of allocations of a reduction grows like the
 //! logarithm of the complex's size; an allocation per cell or per stored
@@ -11,12 +11,12 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-use tda_core::complex::{cubical_cells, Complex};
-use tda_core::persistence::{
+use topolab_tda::complex::{cubical_cells, Complex};
+use topolab_tda::persistence::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology, CubicalView,
     Diagram, FilteredCells, FlatComplex,
 };
-use tda_core::Error;
+use topolab_tda::Error;
 
 thread_local! {
     static ALLOCATIONS: Cell<u64> = const { Cell::new(0) };

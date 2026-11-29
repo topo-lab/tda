@@ -5,9 +5,9 @@
 
 mod exact_reference;
 
-use tda_core::alpha::flatten::project;
-use tda_core::alpha::{alpha_bulk, alpha_bulk_flat, delaunay_cech_bulk, delaunay_cech_bulk_flat};
-use tda_core::Error;
+use topolab_tda::alpha::flatten::project;
+use topolab_tda::alpha::{alpha_bulk, alpha_bulk_flat, delaunay_cech_bulk, delaunay_cech_bulk_flat};
+use topolab_tda::Error;
 
 struct Rng(u64);
 impl Rng {
@@ -50,7 +50,7 @@ fn dyadic_plane(n: usize) -> Vec<f64> {
     v
 }
 
-fn top(b: &tda_core::alpha::Bulk) -> usize {
+fn top(b: &topolab_tda::alpha::Bulk) -> usize {
     b.filtration.dimension as usize
 }
 
@@ -73,7 +73,7 @@ fn off_by_default_and_on_with_a_tolerance() {
     let rows = p.rows(&c);
     assert!(rows.chunks(4).all(|r| r[2] == 0.0));
     assert_eq!(flat, alpha_bulk(&rows, 0.0).unwrap());
-    let cells = tda_core::alpha::weighted::alpha_cells(&rows).unwrap();
+    let cells = topolab_tda::alpha::weighted::alpha_cells(&rows).unwrap();
     assert_eq!(cells.rank, 2);
     exact_reference::check_regular_in(&rows, &[0, 1], &cells.cells, &cells.hidden).unwrap();
 

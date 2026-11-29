@@ -1,4 +1,4 @@
-//! Property checks of `tda_core::ellipsoid` on xorshift inputs.
+//! Property checks of `topolab_tda::ellipsoid` on xorshift inputs.
 //! Recorded cases are in `ellipsoid_fixtures.rs`,
 //! `ellipsoid_engine_fixtures.rs` and `ellipsoid_pair_recorded.rs`.
 //!
@@ -24,7 +24,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-use tda_core::ellipsoid::{
+use topolab_tda::ellipsoid::{
     fit_ellipsoids, pair_birth, rips_edges, AxesMode, Ellipsoid, Options, RipsEdges,
 };
 

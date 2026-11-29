@@ -3,7 +3,7 @@
 //!
 //! * Welzl's recursion over the points in their given order; a ball is
 //!   computed from its support (at most `dim + 1` points) by
-//!   [`circumsphere`]: the sphere through the support with its center in
+//!   `circumsphere`: the sphere through the support with its center in
 //!   their affine hull, from the `k x k` Gram system of `v_i = p_i - p_0`
 //!   solved by Gaussian elimination with partial pivoting.
 //! * When a pivot falls to `1e-12` of its column's scale or below, the point

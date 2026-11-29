@@ -1,13 +1,13 @@
 //! Native full-wrapper Morton/BRIO benchmark; no benchmark-only public API.
-//! Run with `cargo run -p tda-core --release --example triangulation_order`.
+//! Run with `cargo run -p topolab-tda --release --example triangulation_order`.
 //! `--check-only` compares outputs without collecting timings.
 use std::hint::black_box;
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime};
-use tda_core::Error;
+use topolab_tda::Error;
 // The module below reads `crate::geometry::exact_int` (its integer fallback).
 #[allow(unused_imports)]
-use tda_core::geometry;
+use topolab_tda::geometry;
 
 #[allow(dead_code, unused_imports)]
 #[path = "../src/triangulation/mod.rs"]

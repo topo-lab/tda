@@ -3,7 +3,7 @@
 
 mod exact_reference;
 
-use tda_core::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
 
 fn p2(k: i32) -> f64 {
     f64::powi(2.0, k)
@@ -97,7 +97,7 @@ const JACOBI_POINTS: [[u64; 3]; 7] = [
 
 #[test]
 fn a_rounded_isotropic_covariance_takes_a_fifth_jacobi_sweep() {
-    use tda_core::ellipsoid::{fit_ellipsoids, Options};
+    use topolab_tda::ellipsoid::{fit_ellipsoids, Options};
     let pts: Vec<f64> = JACOBI_POINTS
         .iter()
         .flatten()
@@ -129,9 +129,9 @@ fn ellipse(
     center: [f64; 2],
     angle_cos_sin: [f64; 2],
     semi: [f64; 2],
-) -> tda_core::ellipsoid::Ellipsoid {
+) -> topolab_tda::ellipsoid::Ellipsoid {
     let [c, s] = angle_cos_sin;
-    let mut e = tda_core::ellipsoid::Ellipsoid {
+    let mut e = topolab_tda::ellipsoid::Ellipsoid {
         dim: 2,
         center: center.to_vec(),
         frame: vec![c, s, -s, c],
@@ -141,7 +141,7 @@ fn ellipse(
         shape_cholesky: Vec::new(),
         is_ball: false,
     };
-    tda_core::ellipsoid::finalize_ellipsoid(&mut e).unwrap();
+    topolab_tda::ellipsoid::finalize_ellipsoid(&mut e).unwrap();
     e
 }
 
@@ -167,7 +167,7 @@ fn ellipse(
 /// the lower bound is 1.67705076987566.
 #[test]
 fn a_singular_newton_matrix_takes_the_third_ridge() {
-    use tda_core::ellipsoid::cech::mir;
+    use topolab_tda::ellipsoid::cech::mir;
     let family = [
         ellipse([0.0, 0.0], [0.6, 0.8], [1.0, 1e-5]),
         ellipse([0.899994, 1.2000045], [0.6, 0.8], [1.0, 1e-5]),
@@ -213,7 +213,7 @@ fn a_singular_newton_matrix_takes_the_third_ridge() {
 /// halvings it gives up after 15, one ulp apart.
 #[test]
 fn the_frank_wolfe_fallback_tries_sixty_halvings() {
-    use tda_core::ellipsoid::cech::mir;
+    use topolab_tda::ellipsoid::cech::mir;
     let family = [
         ellipse([-0.75, 0.5], [0.0, 1.0], [1.0, f64::powi(2.0, -17)]),
         ellipse([-1.75, 0.25], [0.0, 1.0], [1.0, f64::powi(2.0, -7)]),

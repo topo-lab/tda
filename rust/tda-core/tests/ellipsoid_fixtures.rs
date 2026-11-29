@@ -1,4 +1,4 @@
-//! Ellipsoid builders (`tda_core::ellipsoid`) against
+//! Ellipsoid builders (`topolab_tda::ellipsoid`) against
 //! `test/fixtures/ellipsoid_rust/rips.txt` (see `record.mjs` there): every fitted centre, frame and semi-axis, the
 //! Rips-type complex in the documented order with every value, bit for bit,
 //! and every refusal with its kind and message. The module's `hypot` is
@@ -10,8 +10,8 @@
 mod oracle_format;
 
 use oracle_format::{bits, load, Case};
-use tda_core::complex::Complex;
-use tda_core::ellipsoid::{self, Error};
+use topolab_tda::complex::Complex;
+use topolab_tda::ellipsoid::{self, Error};
 
 fn assert_same(got: &[f64], want: &[f64], what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: length");

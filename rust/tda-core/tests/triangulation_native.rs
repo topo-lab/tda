@@ -1,5 +1,5 @@
 //! Properties of the 3D regular triangulation
-//! (`tda_core::triangulation::regular_triangulation_3d`, weighted alpha
+//! (`topolab_tda::triangulation::regular_triangulation_3d`, weighted alpha
 //! options: non-negative weights, input index as priority): one tetrahedron,
 //! the cube's volume, heavy corners hiding the centre (and not without weights), fewer than four points, the
 //! empty power sphere of every tetrahedron against the power sphere
@@ -11,8 +11,8 @@ mod alpha_native_common;
 use std::collections::BTreeSet;
 
 use alpha_native_common::Xorshift;
-use tda_core::geometry::power_sphere::{power_sphere, WeightedPoint};
-use tda_core::triangulation::{regular_triangulation_3d, Options3, RegularTriangulation3};
+use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
+use topolab_tda::triangulation::{regular_triangulation_3d, Options3, RegularTriangulation3};
 
 fn rt(coords: &[f64]) -> RegularTriangulation3 {
     regular_triangulation_3d(

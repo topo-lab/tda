@@ -1,4 +1,4 @@
-//! Landscape and image (`tda_core::representations`) checks against
+//! Landscape and image (`topolab_tda::representations`) checks against
 //! `fixtures/representations_recorded/cases.txt`. The input kinds: pairs plain, on a tie grid, signed zeros,
 //! +-1e300, +-1e-300, +-1e3, essential and of length zero; grids sorted or
 //! not, on the pairs' own ends; levels 1 to 69; images of 1x1 to 65x65 pixels
@@ -12,8 +12,8 @@
 //! the number of NaN values and the digest of every value's bits (NaN folded
 //! to one pattern, since wasm leaves a NaN's sign to the host).
 
-use tda_core::representations::image::{image, Bounds};
-use tda_core::representations::landscape::landscape;
+use topolab_tda::representations::image::{image, Bounds};
+use topolab_tda::representations::landscape::landscape;
 
 const FIXTURE: &str = include_str!("fixtures/representations_recorded/cases.txt");
 

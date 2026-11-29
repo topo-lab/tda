@@ -33,7 +33,7 @@
 //! in.
 //!
 //! Inside, vertices are numbered by ordinals in DECREASING id order, and each
-//! dimension is a [`Block`] of rows of decreasing ordinals in colex order
+//! dimension is a `Block` of rows of decreasing ordinals in colex order
 //! (the order of the combinatorial number system, which the clique
 //! enumeration produces and the facet lookup searches). A row of decreasing
 //! ordinals is the vertex list in increasing id order, and colex order on

@@ -1,4 +1,4 @@
-//! The planar coupled alpha complex `tda_core::coupled_alpha`, computed
+//! The planar coupled alpha complex `topolab_tda::coupled_alpha`, computed
 //! in software binary128 (`coupled_alpha::binary128`).
 //!
 //! ORACLES
@@ -39,9 +39,9 @@
 use std::fs;
 use std::path::Path;
 
-use tda_core::complex::{Complex, Monotonicity};
-use tda_core::coupled_alpha::binary128::F128;
-use tda_core::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
+use topolab_tda::complex::{Complex, Monotonicity};
+use topolab_tda::coupled_alpha::binary128::F128;
+use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 
 struct Case {
     name: String,

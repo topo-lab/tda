@@ -24,14 +24,14 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use tda_core::alpha::weighted::weighted_alpha_filtration;
-use tda_core::kfold::{
+use topolab_tda::alpha::weighted::weighted_alpha_filtration;
+use topolab_tda::kfold::{
     kfold_cover_complex_3d, kfold_cover_complex_3d_brute_force, kfold_cover_complex_3d_with_cap,
     KFoldCover,
 };
-use tda_core::triangulation::exact::{circumcentre_side_sign, dot_diff_sign};
-use tda_core::triangulation::{regular_triangulation_3d, Options3};
-use tda_core::Error;
+use topolab_tda::triangulation::exact::{circumcentre_side_sign, dot_diff_sign};
+use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
+use topolab_tda::Error;
 
 struct Fnv(u64);
 

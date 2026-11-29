@@ -13,8 +13,8 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-memory-phase = { path = "../memory-phase" }
-tda-core = { path = "../tda-core" }
+memory-phase = { package = "topolab-memory-phase", path = "../memory-phase" }
+tda-core = { package = "topolab-tda", path = "../tda-core" }
 ot-diagram = { path = "../ot-diagram" }
 wasm-bindgen = "=0.2.129"
 js-sys = "=0.3.106"

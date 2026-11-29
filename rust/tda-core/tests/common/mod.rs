@@ -3,7 +3,7 @@
 //! Index loops mirror the matrix notation on purpose.
 #![allow(dead_code, clippy::needless_range_loop)]
 
-use tda_core::Pair;
+use topolab_tda::Pair;
 
 /// splitmix64.
 pub struct Rng(pub u64);
@@ -228,7 +228,7 @@ pub fn euclid(a: &[f64], b: &[f64]) -> f64 {
 
 /// Sorted copy for exact comparison.
 pub fn sorted(mut v: Vec<Pair>) -> Vec<Pair> {
-    tda_core::sort_pairs(&mut v);
+    topolab_tda::sort_pairs(&mut v);
     v
 }
 

@@ -1,4 +1,4 @@
-//! The generic persistence reducer `tda_core::persistence`:
+//! The generic persistence reducer `topolab_tda::persistence`:
 //! `persistence_diagram` (homology with the twist),
 //! `persistence_diagram_cohomology` (coboundary columns with clearing) and
 //! `persistence_diagram_auto`, over simplicial complexes and general cell
@@ -114,13 +114,13 @@ mod common;
 use std::sync::OnceLock;
 
 use common::{assert_same, reduce_cells, Cell, Rng};
-use tda_core::complex::{cubical_cells, Complex, CubicalCells};
-use tda_core::persistence::{
+use topolab_tda::complex::{cubical_cells, Complex, CubicalCells};
+use topolab_tda::persistence::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology,
     top_outnumbers_below, validate_coefficient_field, CubicalView, Diagram, DiagramPair,
     FilteredCells, FlatComplex,
 };
-use tda_core::{Error, Pair, MAX_MODULUS};
+use topolab_tda::{Error, Pair, MAX_MODULUS};
 
 const INF: f64 = f64::INFINITY;
 

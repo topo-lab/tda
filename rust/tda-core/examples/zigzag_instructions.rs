@@ -39,14 +39,14 @@ fn main() {
     }
     for values in [false, true] {
         for _ in 0..100 {
-            std::hint::black_box(tda_core::zigzag::zigzag_persistence(&records, values).unwrap());
+            std::hint::black_box(topolab_tda::zigzag::zigzag_persistence(&records, values).unwrap());
         }
         let mut samples = Vec::new();
         for _ in 0..7 {
             let before = instructions();
             for _ in 0..2000 {
                 std::hint::black_box(
-                    tda_core::zigzag::zigzag_persistence(&records, values).unwrap(),
+                    topolab_tda::zigzag::zigzag_persistence(&records, values).unwrap(),
                 );
             }
             samples.push((instructions() - before) as f64 / 2000.);

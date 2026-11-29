@@ -22,9 +22,9 @@
 
 #![allow(clippy::needless_range_loop)]
 
-use tda_core::geometry::kdtree::{KdTree, Neighbor};
-use tda_core::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
-use tda_core::geometry::witness::{witness_complex, WitnessComplex};
+use topolab_tda::geometry::kdtree::{KdTree, Neighbor};
+use topolab_tda::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};
+use topolab_tda::geometry::witness::{witness_complex, WitnessComplex};
 
 /// xorshift64: `next()` uniform-ish in [-1, 1].
 struct Rng(u64);

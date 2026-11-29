@@ -22,7 +22,7 @@ fn instructions() -> u64 {
     panic!("this probe requires Darwin rusage_info_v4");
 }
 
-use tda_core::complex::Complex;
+use topolab_tda::complex::Complex;
 
 struct Input {
     name: String,

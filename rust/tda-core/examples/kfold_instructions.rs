@@ -1,7 +1,7 @@
 //! Native retired-instruction probe; input generation and output hashing
 //! are outside the measured span. Usage: kfold_instructions N K [REPEATS].
 use std::hint::black_box;
-use tda_core::kfold::kfold_cover_complex_3d;
+use topolab_tda::kfold::kfold_cover_complex_3d;
 #[cfg(target_os = "macos")]
 fn instructions() -> u64 {
     unsafe extern "C" {
