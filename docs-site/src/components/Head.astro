@@ -13,11 +13,14 @@ import Default from "@astrojs/starlight/components/Head.astro";
 import grotesk from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
 import plexMono from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
 import popoverPolyfill from "@oddbird/popover-polyfill?url";
+import { applyShareHead } from "../lib/share-head";
 // The auto-run switch's styles: the code blocks' run bars (src/scripts/live-examples.ts) can be on any page.
 import "../tda-docs/examples/auto-run-switch.css";
 
 const { id, entry } = Astro.locals.starlightRoute;
 const title = entry.data.title;
+// The share card: a full title and the product image (src/lib/share-head.ts).
+applyShareHead(Astro.locals.starlightRoute.head, id, title);
 const search = id.startsWith("api/")
   ? { field: "symbol", value: title.toLowerCase() }
   : { field: "concept", value: title.replace(/\s*\([^)]*\)$/, "") };
