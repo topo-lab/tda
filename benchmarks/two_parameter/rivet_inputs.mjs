@@ -10,7 +10,14 @@
  * Random files of the kinds `metric_fn` (function-Rips), `metric` (degree-Rips),
  * `bifiltration` (one grade or several a simplex) and `firep` (the boundary
  * maps of a random bifiltered complex), with integer data so that every grade
- * is exact in both programs; degrees 0 and 1. RIVET prints the grades as
+ * is exact in both programs, and `function`: a point cloud or a metric space,
+ * with or without values in the file, with one of RIVET's built-in functions
+ * (`--function balldensity[r]`, `gaussian[σ]`, `eccentricity[p]`, empty
+ * brackets or not, `--xreverse` or not) or `--bifil function` alone; degrees
+ * 0 and 1. The built-in functions filter by decreasing value, as RIVET's
+ * documentation says; RIVET truncates the eccentricity exponent to an
+ * integer, so the exponents here are integers. RIVET computes the built-in functions partly in single precision,
+ * so grades are compared to 7 significant digits. RIVET prints the grades as
  * indices into its x- and y-grades (for degree-Rips, minus the degree, as
  * this package writes it). Needs `npm run build` and TWO_PARAMETER_TOOLS, the folder that
  * holds rivet/build/rivet_console; scratch files go to `work/` beside this
@@ -40,8 +47,14 @@ const below = (n) => {
 /** RIVET's Betti numbers: [[x, y, multiplicity] ...] for ξ₀, ξ₁, ξ₂. */
 function theirs(text, degree) {
   const file = join(work, 'input.txt');
-  writeFileSync(file, text);
-  const out = execFileSync(rivet, [file, '--betti', '-H', String(degree)], { encoding: 'utf8' }).split('\n');
+  // RIVET 1.1 ignores --function written in a points or metric file (it builds the
+  // degree-Rips bifiltration), though its documentation lets flags sit in the file;
+  // on the command line it follows the documentation, so it is passed there.
+  const lines = text.split('\n');
+  const moved = /^--datatype (points|metric)$/.test(lines[0]) ? lines.filter((l) => l.startsWith('--function ')) : [];
+  writeFileSync(file, lines.filter((l) => !moved.includes(l)).join('\n'));
+  const args = moved.flatMap((l) => ['--function', l.slice('--function '.length)]);
+  const out = execFileSync(rivet, [file, '--betti', '-H', String(degree), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
   const grades = (tag) => {
     const from = out.indexOf(tag) + 1;
     const v = [];
@@ -60,21 +73,41 @@ function theirs(text, degree) {
       const [a, b, m] = out[i].slice(1, -1).split(',').map(Number);
       v.push([xs[a], ys[b], m]);
     }
-    return v.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    return merged(v);
   };
   return [xi('xi_0:'), xi('xi_1:'), xi('xi_2:')];
+}
+
+/** Two numbers equal to a relative 1e-6 (RIVET reads coordinates to limited precision). */
+const near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+
+/** Sorted grades, with grades equal to 1e-6 merged. */
+function merged(v) {
+  v.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const out = [];
+  for (const [x, y, m] of v) {
+    const same = out.find((g) => near(g[0], x) && near(g[1], y));
+    if (same) same[2] += m;
+    else out.push([x, y, m]);
+  }
+  return out;
+}
+
+/** The Betti numbers of both programs equal, grade by grade to 1e-6. */
+function equal(a, b) {
+  return a.every((xi, k) => xi.length === b[k].length && xi.every((g, i) => {
+    const h = b[k].find((h) => near(g[0], h[0]) && near(g[1], h[1]));
+    return h !== undefined && h[2] === g[2];
+  }));
 }
 
 /** Ours, in the same form. */
 function ours(text, degree) {
   const b = bigradedBetti(rivetPresentation(text, { degree }));
   return [b.b0, b.b1, b.b2].map((g) => {
-    const count = new Map();
-    for (let i = 0; i < g.length; i += 2) {
-      const key = `${g[i]},${g[i + 1]}`;
-      count.set(key, (count.get(key) ?? 0) + 1);
-    }
-    return [...count].map(([k, m]) => [...k.split(',').map(Number), m]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const v = [];
+    for (let i = 0; i < g.length; i += 2) v.push([g[i], g[i + 1], 1]);
+    return merged(v);
   });
 }
 
@@ -104,14 +137,36 @@ function complex(multi) {
   return { list, grade };
 }
 
-const kinds = ['metric_fn', 'metric', 'bifiltration', 'multicritical', 'firep'];
+const kinds = ['metric_fn', 'metric', 'bifiltration', 'multicritical', 'firep', 'function'];
 let agree = 0;
 const failures = [];
+const crashed = [];
 for (let c = 0; c < cases; c++) {
   const kind = kinds[c % kinds.length];
   const degree = Math.floor(c / kinds.length) % 2;
   let text;
-  if (kind === 'metric_fn' || kind === 'metric') {
+  if (kind === 'function') {
+    const datatype = ['points', 'points_fn', 'metric', 'metric_fn'][below(4)];
+    const n = 4 + below(9);
+    const fns = ['balldensity[]', 'balldensity[2.5]', 'gaussian[]', 'gaussian[1.5]', 'eccentricity[]', 'eccentricity[2]', 'eccentricity[3]'];
+    const flags = [`--datatype ${datatype}`];
+    if (datatype.startsWith('points') || datatype.startsWith('metric')) {
+      if (below(6) === 0 && !datatype.endsWith('_fn')) flags.push('--bifil function');
+      else flags.push(`--function ${fns[below(fns.length)]}`);
+    }
+    // RIVET 1.1 filters gaussian by increasing value on a file with values unless
+    // --xreverse is given (its documentation: decreasing, as for the others).
+    if (below(2) || (datatype.endsWith('_fn') && flags.some((f) => f.startsWith('--function gaussian')))) flags.push('--xreverse');
+    const values = datatype.endsWith('_fn') ? [Array.from({ length: n }, () => below(5)).join(' ')] : [];
+    let rows;
+    if (datatype.startsWith('points')) {
+      rows = Array.from({ length: n }, () => `${below(7)},${below(7)}`);
+    } else {
+      // The upper-triangular form: row i lists the distances to points i + 1 .. n − 1.
+      rows = Array.from({ length: n - 1 }, (_, i) => Array.from({ length: n - 1 - i }, () => 1 + below(9)).join(' '));
+    }
+    text = [...flags, ...values, ...rows].join('\n') + '\n';
+  } else if (kind === 'metric_fn' || kind === 'metric') {
     const n = 5 + below(10);
     const d = Array.from({ length: n }, () => new Array(n).fill(0));
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) d[i][j] = d[j][i] = 1 + below(9);
@@ -138,13 +193,15 @@ for (let c = 0; c < cases; c++) {
   try {
     a = theirs(text, degree);
   } catch (e) {
-    failures.push(`case ${c} (${kind}): RIVET failed: ${String(e.message).split('\n')[0]}`);
+    // RIVET 1.1 stops on some inputs (gaussian[] with a default deviation of 0).
+    crashed.push(`case ${c} (${kind}): RIVET failed: ${String(e.message).split('\n')[0]}`);
     continue;
   }
   b = ours(text, degree);
-  if (JSON.stringify(a) === JSON.stringify(b)) agree++;
+  if (equal(a, b)) agree++;
   else failures.push(`case ${c} (${kind}, H${degree}):\n  RIVET ${JSON.stringify(a)}\n  ours  ${JSON.stringify(b)}\n${text}`);
 }
-for (const f of failures.slice(0, 5)) console.log(f);
-console.log(`${agree}/${cases} files: the same Betti numbers`);
-process.exit(agree === cases ? 0 : 1);
+for (const f of failures.slice(0, Number(process.env.SHOW ?? 5))) console.log(f);
+const compared = cases - crashed.length;
+console.log(`${agree}/${compared} files: the same Betti numbers` + (crashed.length ? `; RIVET stopped on ${crashed.length} more` : ''));
+process.exit(agree === compared ? 0 : 1);

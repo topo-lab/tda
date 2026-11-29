@@ -67,7 +67,7 @@ test('every array-taking main wasm binding refuses an oversized input copy and r
  const result=await WebAssembly.instantiate(smallMemory(bytes),factory.imports());
  factory.finalize(result.instance,result.module);
  const count=exerciseInputCopies(assert,factory.exports,()=>assert.equal(factory.exports.cubicalPersistenceFlat(Uint32Array.of(1,1),Float64Array.of(0),2).length,3));
- assert.equal(count,54);
+ assert.equal(count,55);
 });
 
 test('every ladder input boundary refuses oversized copies and recovers',async()=>{

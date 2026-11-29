@@ -23,6 +23,9 @@ follow [Semantic Versioning](https://semver.org/).
   `parseRivetInput` reads RIVET's input data files, `rivetPresentation`
   computes the module such a file describes, and `firepPresentation` the
   module of a chain complex of free bigraded modules (RIVET's FIRep).
+  `rivetPresentation` computes RIVET's built-in functions
+  (`--function balldensity[r]`, `gaussian[σ]`, `eccentricity[p]`, with
+  RIVET's defaults for empty brackets) from the points or the metric space.
 
 ## [0.3.1]
 

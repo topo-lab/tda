@@ -45,6 +45,7 @@ mod arrangement;
 mod bit_tree;
 mod coarsen;
 mod cross;
+mod functions;
 mod grid;
 mod multicritical;
 mod presentation;
@@ -56,6 +57,7 @@ mod vine;
 
 pub use arrangement::{Arrangement, ArrangementStats};
 pub use coarsen::uniform_grid;
+pub use functions::{point_function_matrix, point_function_points, PointFunction};
 pub use multicritical::{
     degree_rips, degree_rips_presentation_matrix, degree_rips_presentation_points,
     MulticriticalBifiltration,

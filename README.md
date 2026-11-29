@@ -1843,7 +1843,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
 | `RivetInput` | interface | One RIVET input data file as plain data. |
-| `rivetPresentation` | function | The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it. |
+| `rivetPresentation` | function | The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it, built as RIVET 1.1 builds it: |
 | `RivetPresentationOptions` | interface | Options of `rivetPresentation`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
 | `Simplex` | interface | One simplex as an object (what `materialize` builds from a `Complex`). |
@@ -2608,7 +2608,35 @@ Reads the text of a RIVET input data file into plain data, as `RivetInput`. The 
 rivetPresentation(input: string | RivetInput, opts?: RivetPresentationOptions): Presentation
 ```
 
-The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it. As RIVET builds it: a point cloud or a metric space with function values (`points_fn`, `metric_fn`) gives the function-Rips bifiltration (`functionRipsPresentation`), and without them (`points`, `metric`) or with `--bifil degree` the degree-Rips bifiltration (`degreeRipsPresentation`, whose first coordinate is minus the degree), both up to `--maxdist`; `--xreverse` on function values filters by decreasing value (the values negated). A bifiltration gives `bifiltrationPresentation`, a FIRep `firepPresentation`. RIVET's `--function` other than `user` (values RIVET computes from the points) is refused: give the values in the file.
+The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it, built as RIVET 1.1 builds it:
+
+- A point cloud or a metric space with function values (`points_fn`,
+  `metric_fn`) gives the function-Rips bifiltration
+  (`functionRipsPresentation`); `--xreverse` filters by decreasing value
+  (the values negated), and `--bifil degree` gives the degree-Rips
+  bifiltration instead.
+- Without function values (`points`, `metric`) it is the degree-Rips
+  bifiltration (`degreeRipsPresentation`, whose first coordinate is minus
+  the degree); `--bifil function` gives the function-Rips bifiltration of
+  `balldensity[]`, by decreasing value.
+- `--function balldensity[r]`, `gaussian[σ]` or `eccentricity[p]`
+  computes the function on the points or the metric space (values in the
+  file are not used) and gives its function-Rips bifiltration, whatever
+  `--bifil` says: the ball density `C·#{y : d(x, y) <= r}`, the Gaussian
+  density `C·Σ_y exp(−d(x, y)²/(2σ²))` (`C` makes the values sum to 1) and
+  the eccentricity `(Σ_y d(x, y)^p / n)^(1/p)`. Empty brackets take
+  RIVET's defaults: `r` and `σ` RIVET 1.1's 20th percentile of the
+  distances (entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in
+  increasing order, coincident points' zeros counted; 0 when `M < 5`, and
+  then a point's density counts the points that coincide with it), and
+  `p = 1`. `p` may be any real number at least 1, as RIVET's documentation
+  defines it (RIVET 1.1 truncates it to an integer). The filtration is by
+  decreasing value, with or without `--xreverse`, as RIVET's documentation
+  sets it.
+- A bifiltration gives `bifiltrationPresentation`, a FIRep
+  `firepPresentation`.
+
+Rips bifiltrations go up to `--maxdist`. `--function user` on a file without function values, and `--yreverse` on a Rips bifiltration, are refused with a `RangeError`.
 
 Options (`RivetPresentationOptions`):
 

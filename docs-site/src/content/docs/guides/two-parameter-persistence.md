@@ -136,7 +136,9 @@ To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET 
 
 `parseRivetInput(text)` reads a RIVET input data file (the six kinds of RIVET 1.1's documentation: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration`, multicritical included, and `firep`) into plain data: `{ datatype, flags, points, distances, values, maxDistance, bifiltration, firep }`, the fields its kind has, in this package's types. A distance matrix is read in either documented form, a bifiltration's simplices become cells with their facets, and `--xreverse` or `--yreverse` on a bifiltration negates that coordinate of every grade so that it increases. A malformed file is refused with an error that names its line.
 
-`rivetPresentation(text or parsed, { degree })` computes the module of the file as RIVET builds it: function-Rips for a cloud or metric space with function values, degree-Rips without them or with `--bifil degree` (its first coordinate is minus the degree, as RIVET prints it), both up to `--maxdist`; the bifiltration; or the homology of the FIRep (also `firepPresentation(firep)`). `--xreverse` on function values filters by decreasing value. The function values must be in the file: RIVET's `--function` other than `user` computes them inside RIVET, and is refused. `degree` defaults to 0, as RIVET's `--homology`.
+`rivetPresentation(text or parsed, { degree })` computes the module of the file as RIVET builds it: function-Rips for a cloud or metric space with function values, degree-Rips without them or with `--bifil degree` (its first coordinate is minus the degree, as RIVET prints it), both up to `--maxdist`; the bifiltration; or the homology of the FIRep (also `firepPresentation(firep)`). `--xreverse` on function values filters by decreasing value. `degree` defaults to 0, as RIVET's `--homology`.
+
+RIVET's built-in functions are computed as RIVET computes them, from the points or the metric space, and give the function-Rips bifiltration by decreasing value: `--function balldensity[r]` is the number of points within `r` of a point (itself included), `gaussian[σ]` the sum of `exp(−d²/(2σ²))` over the points, both scaled to sum to 1, and `eccentricity[p]` the `p`-mean of a point's distances, `(Σ d^p / n)^(1/p)`. Empty brackets take RIVET's defaults: `r` and `σ` are entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in increasing order (RIVET's 20th percentile), `p` is 1. On a `points` or `metric` file `--bifil function` alone means `balldensity[]`, as in RIVET. `--function user` on a file without values is refused.
 
 ```js
 import { load, parseRivetInput, rivetPresentation, bigradedBetti } from '@topolab/tda';
@@ -156,7 +158,9 @@ const b = bigradedBetti(rivetPresentation(text, { degree: 1 }));
 console.log(Array.from(b.b0), Array.from(b.b1), Array.from(b.b2)); // [0, 0], [1, 0, 0, 1], [1, 1]
 ```
 
-On 2026-11-28 the Betti numbers of `rivetPresentation` equalled those RIVET 1.1.0 prints (`--betti`) on 200 of 200 random files of the kinds `metric_fn`, `metric`, `bifiltration` (one grade or several a simplex) and `firep`, in degrees 0 and 1 (`benchmarks/two_parameter/rivet_inputs.mjs` in the repository).
+On 2026-11-30 the Betti numbers of `rivetPresentation` equalled those RIVET 1.1.0 prints (`--betti`) on 1,199 of 1,199 random files of the kinds `metric_fn`, `metric`, `bifiltration` (one grade or several a simplex), `firep`, and point clouds and metric spaces with each built-in function, in degrees 0 and 1 (`benchmarks/two_parameter/rivet_inputs.mjs` in the repository); RIVET stopped with an error on one more, a `gaussian[]` whose default deviation is 0.
+
+Where RIVET 1.1.0 departs from its documentation, this package follows the documentation: RIVET ignores `--function` written inside a `points` or `metric` file (it honours it on the command line), filters `gaussian` by increasing value on a file with values unless `--xreverse` is given, and truncates the eccentricity exponent to an integer.
 
 ## How it is computed
 
@@ -178,3 +182,4 @@ What is left is reduced as above. For one cloud of 1,000 points (a noisy circle 
 - The degree-Rips bifiltration and other multicritical input go through the general reduction, with no cancellation beforehand.
 - Function-Rips input in degrees 0, 1 and 2 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
 - Grades must be finite.
+- RIVET's module invariants files (`.rivet`, the input of its viewer) are not read or written.

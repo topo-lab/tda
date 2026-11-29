@@ -18,8 +18,9 @@
  * unknown `--datatype`), and every message names the 1-based line the
  * error is on.
  */
-import { int, kind, options } from './check.js';
-import { module } from './load.js';
+import { int, kind, options, points as checkPoints } from './check.js';
+import { distanceMatrix as checkMatrix, isMatrix } from './complex.js';
+import { call, module } from './load.js';
 import type { Keys, PointCloud } from './check.js';
 import type { DistanceMatrix } from './types.js';
 import {
@@ -423,19 +424,72 @@ export interface RivetPresentationOptions {
 }
 const RIVET_PRESENTATION_KEYS: Keys<RivetPresentationOptions> = { degree: true };
 
+/** RIVET's built-in functions, `--function name[parameter]`, and their code in the module. */
+const BUILT_IN: Record<string, number> = { balldensity: 0, gaussian: 1, eccentricity: 2 };
+const FUNCTION_FORMS = '"user", "balldensity[r]", "gaussian[σ]" or "eccentricity[p]" (the brackets may be empty)';
+
+/** `--function` read: `undefined` when absent, `'user'`, or a built-in function with its parameter (`NaN`: RIVET's default). */
+function functionFlag(value: string | true | undefined): undefined | 'user' | { code: number; parameter: number } {
+  if (value === undefined) return undefined;
+  if (value === 'user') return 'user';
+  const m = value === true ? null : /^([a-z]+)\[\s*([^\]]*?)\s*\]$/.exec(value);
+  if (m === null || BUILT_IN[m[1]!] === undefined || (m[2] !== '' && !DECIMAL.test(m[2]!))) {
+    throw new RangeError(`rivetPresentation: --function must be ${FUNCTION_FORMS}, got ${value === true ? 'no value' : `"${value}"`}`);
+  }
+  return { code: BUILT_IN[m[1]!]!, parameter: m[2] === '' ? NaN : Number(m[2]) };
+}
+
+/** The values of a built-in function on the points or the metric space. */
+function builtInValues(space: PointCloud | DistanceMatrix, f: { code: number; parameter: number }): Float64Array {
+  if (isMatrix(space, 'points')) {
+    checkMatrix(space, 'points');
+    const { distances } = space as DistanceMatrix;
+    return call('rivetPresentation', (m) => m.pointFunctionFlat(distances, 0, f.code, f.parameter)) as Float64Array;
+  }
+  checkPoints(space, 'points');
+  const { coords, d } = space as PointCloud;
+  return call('rivetPresentation', (m) => m.pointFunctionFlat(coords, d, f.code, f.parameter)) as Float64Array;
+}
+
+/** The values negated, so that the filtration is by decreasing value (no `-0`). */
+function negated(values: Float64Array): Float64Array {
+  return values.map((v) => (v === 0 ? 0 : -v));
+}
+
 /**
  * The minimal presentation of the module a RIVET input file describes, in
  * degree `degree`, the file given as its text or as {@link parseRivetInput}
- * read it. As RIVET builds it: a point cloud or a metric space with
- * function values (`points_fn`, `metric_fn`) gives the function-Rips
- * bifiltration (`functionRipsPresentation`), and without them (`points`,
- * `metric`) or with `--bifil degree` the degree-Rips bifiltration
- * (`degreeRipsPresentation`, whose first coordinate is minus the degree),
- * both up to `--maxdist`; `--xreverse` on function values filters by
- * decreasing value (the values negated). A bifiltration gives
- * `bifiltrationPresentation`, a FIRep `firepPresentation`. RIVET's
- * `--function` other than `user` (values RIVET computes from the points) is
- * refused: give the values in the file.
+ * read it, built as RIVET 1.1 builds it:
+ *
+ * - A point cloud or a metric space with function values (`points_fn`,
+ *   `metric_fn`) gives the function-Rips bifiltration
+ *   (`functionRipsPresentation`); `--xreverse` filters by decreasing value
+ *   (the values negated), and `--bifil degree` gives the degree-Rips
+ *   bifiltration instead.
+ * - Without function values (`points`, `metric`) it is the degree-Rips
+ *   bifiltration (`degreeRipsPresentation`, whose first coordinate is minus
+ *   the degree); `--bifil function` gives the function-Rips bifiltration of
+ *   `balldensity[]`, by decreasing value.
+ * - `--function balldensity[r]`, `gaussian[σ]` or `eccentricity[p]`
+ *   computes the function on the points or the metric space (values in the
+ *   file are not used) and gives its function-Rips bifiltration, whatever
+ *   `--bifil` says: the ball density `C·#{y : d(x, y) <= r}`, the Gaussian
+ *   density `C·Σ_y exp(−d(x, y)²/(2σ²))` (`C` makes the values sum to 1) and
+ *   the eccentricity `(Σ_y d(x, y)^p / n)^(1/p)`. Empty brackets take
+ *   RIVET's defaults: `r` and `σ` RIVET 1.1's 20th percentile of the
+ *   distances (entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in
+ *   increasing order, coincident points' zeros counted; 0 when `M < 5`, and
+ *   then a point's density counts the points that coincide with it), and
+ *   `p = 1`. `p` may be any real number at least 1, as RIVET's documentation
+ *   defines it (RIVET 1.1 truncates it to an integer). The filtration is by
+ *   decreasing value, with or without `--xreverse`, as RIVET's documentation
+ *   sets it.
+ * - A bifiltration gives `bifiltrationPresentation`, a FIRep
+ *   `firepPresentation`.
+ *
+ * Rips bifiltrations go up to `--maxdist`. `--function user` on a file
+ * without function values, and `--yreverse` on a Rips bifiltration, are
+ * refused with a `RangeError`.
  */
 export function rivetPresentation(input: RivetInput | string, opts?: RivetPresentationOptions): Presentation {
   module();
@@ -446,29 +500,32 @@ export function rivetPresentation(input: RivetInput | string, opts?: RivetPresen
   const o = options<RivetPresentationOptions>(opts, 'rivetPresentation', RIVET_PRESENTATION_KEYS);
   const degree = o.degree === undefined ? 0 : int(o.degree, 'degree', 0, 254);
   const flags = r.flags ?? {};
-  const fn = flags['function'];
-  if (fn !== undefined && fn !== 'user') {
-    throw new RangeError(
-      `rivetPresentation: --function ${fn === true ? '' : fn} computes the function values inside RIVET; give them in the file (--datatype points_fn or metric_fn with --function user)`
-    );
-  }
+  const fn = r.datatype === 'bifiltration' || r.datatype === 'firep' ? undefined : functionFlag(flags['function']);
   if (flags['yreverse'] !== undefined && r.datatype !== 'bifiltration' && r.datatype !== 'firep') {
     throw new RangeError('rivetPresentation: --yreverse would reverse the distances of a Rips bifiltration');
   }
   const maxEdgeLength = r.maxDistance ?? Infinity;
-  const space = r.points ?? r.distances;
+  const space = (r.points ?? r.distances)!;
   switch (r.datatype) {
     case 'points':
-    case 'metric':
-      if (flags['bifil'] === 'function') {
-        throw new RangeError(`rivetPresentation: --bifil function needs function values (--datatype ${r.datatype}_fn)`);
+    case 'metric': {
+      if (fn === 'user') {
+        throw new RangeError(
+          `rivetPresentation: --function user needs function values in the file (--datatype ${r.datatype}_fn)`
+        );
       }
-      return degreeRipsPresentation(space!, { degree, maxEdgeLength });
+      const f = fn ?? (flags['bifil'] === 'function' ? { code: BUILT_IN['balldensity']!, parameter: NaN } : undefined);
+      if (f === undefined) return degreeRipsPresentation(space, { degree, maxEdgeLength });
+      return functionRipsPresentation(space, negated(builtInValues(space, f)), { degree, maxEdgeLength });
+    }
     case 'points_fn':
     case 'metric_fn': {
-      if (flags['bifil'] === 'degree') return degreeRipsPresentation(space!, { degree, maxEdgeLength });
-      const values = flags['xreverse'] !== undefined ? r.values!.map((v) => (v === 0 ? 0 : -v)) : r.values!;
-      return functionRipsPresentation(space!, values, { degree, maxEdgeLength });
+      if (fn !== undefined && fn !== 'user') {
+        return functionRipsPresentation(space, negated(builtInValues(space, fn)), { degree, maxEdgeLength });
+      }
+      if (flags['bifil'] === 'degree') return degreeRipsPresentation(space, { degree, maxEdgeLength });
+      const values = flags['xreverse'] !== undefined ? negated(r.values!) : r.values!;
+      return functionRipsPresentation(space, values, { degree, maxEdgeLength });
     }
     case 'bifiltration':
       return bifiltrationPresentation(r.bifiltration!, { degree });

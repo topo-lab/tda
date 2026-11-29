@@ -278,3 +278,17 @@ pub fn firep_presentation_flat(
     .map_err(throw)
     .and_then(presentation)
 }
+
+#[wasm_bindgen(js_name = pointFunctionFlat)]
+pub fn point_function_flat(
+    data: &[f64],
+    dimension: i32,
+    function: i32,
+    parameter: f64,
+) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(62, 5);
+    t::point_function(data, dimension, function, parameter)
+        .map_err(throw)
+        .and_then(|v| copy_f64(&v))
+}

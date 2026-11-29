@@ -106,16 +106,22 @@ inputs, BINS=5, 12 and 30 each agreed on 6,400 of 6,400 lines (45,352,
 
 ## RIVET input files against RIVET
 
-`rivet_inputs.mjs` writes random RIVET input files (integer data, so that every
-grade is exact in both programs) and compares the bigraded Betti numbers RIVET
-prints for each (`rivet_console <file> --betti -H <degree>`) with
-`bigradedBetti(rivetPresentation(file, { degree }))`.
+`rivet_inputs.mjs` writes random RIVET input files and compares the bigraded
+Betti numbers RIVET prints for each (`rivet_console <file> --betti -H <degree>`)
+with `bigradedBetti(rivetPresentation(file, { degree }))`, grade by grade to a
+relative 1e-6. Every sixth file is a point cloud or a metric space with one of
+RIVET's built-in functions (`--function balldensity[r]`, `gaussian[σ]`,
+`eccentricity[p]`, given or default parameters) or `--bifil function` alone; the
+others have integer data. RIVET ignores `--function` inside a `points` or
+`metric` file, so for those it is passed on the command line.
 
 ```sh
 npm run build
 TWO_PARAMETER_TOOLS=<folder with rivet/> node benchmarks/two_parameter/rivet_inputs.mjs 200
 ```
 
-2026-11-28, RIVET console 1.1.0 (32ce9e80): 200 of 200 files gave the same
-Betti numbers (40 each of `metric_fn`, `metric`, `bifiltration` with one grade
-a simplex, `bifiltration` with up to two, and `firep`; degrees 0 and 1).
+2026-11-30, RIVET console 1.1.0 (32ce9e80), `rivet_inputs.mjs 1200`: 1,199 of
+1,199 files gave the same Betti numbers (200 each of `metric_fn`, `metric`,
+`bifiltration` with one grade a simplex, `bifiltration` with up to two,
+`firep`, and built-in functions; degrees 0 and 1). RIVET stopped with an error
+on one more file, a `gaussian[]` whose default deviation is 0.

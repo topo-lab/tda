@@ -3,7 +3,7 @@
 //! `degreeRipsPresentationFromMatrixFlat`, `bifiltrationPresentationFlat`,
 //! `multicriticalPresentationFlat`,
 //! `presentationInvariantsFlat`, `presentationSliceFlat`,
-//! `presentationCoarsenFlat` and `firepPresentationFlat`, and the class `TwoParameterArrangement` (the
+//! `presentationCoarsenFlat`, `firepPresentationFlat` and `pointFunctionFlat`, and the class `TwoParameterArrangement` (the
 //! augmented arrangement, which stays in the module between calls), over
 //! `rust/tda-core/src/two_parameter`.
 //!
@@ -17,7 +17,8 @@ use super::{non_negative as to_u32, payload, Failure, Out};
 use tda_core::two_parameter::{
     degree_rips_presentation_matrix, degree_rips_presentation_points,
     function_rips_presentation_matrix, function_rips_presentation_points, minimal_presentation,
-    Arrangement, Bifiltration, Firep, GradedMatrix, Line, MulticriticalBifiltration, Presentation,
+    point_function_matrix, point_function_points, Arrangement, Bifiltration, Firep, GradedMatrix,
+    Line, MulticriticalBifiltration, PointFunction, Presentation,
 };
 
 /// A presentation as the six arrays.
@@ -340,6 +341,46 @@ pub fn firep(
         low_rank: to_u32(low_rank, "lowRank")? as usize,
     };
     minimal_presentation(&f).map(|p| flat(&p)).map_err(payload)
+}
+
+/// `pointFunctionFlat`: RIVET's built-in function `function` (0 ball
+/// density, 1 Gaussian density, 2 eccentricity) on a point cloud
+/// (`dimension > 0`, `data` row-major) or on an `n x n` distance matrix
+/// (`dimension == 0`, `n` from `data`'s length); `parameter` NaN for RIVET's
+/// default.
+pub fn point_function(
+    data: &[f64],
+    dimension: i32,
+    function: i32,
+    parameter: f64,
+) -> Out<Vec<f64>> {
+    let f = match function {
+        0 => PointFunction::BallDensity,
+        1 => PointFunction::Gaussian,
+        2 => PointFunction::Eccentricity,
+        _ => {
+            return Err(Failure::range(format!(
+                "function must be 0, 1 or 2, got {function}"
+            )))
+        }
+    };
+    let parameter = if parameter.is_nan() {
+        None
+    } else {
+        Some(parameter)
+    };
+    let dim = to_u32(dimension, "dimension")? as usize;
+    if dim > 0 {
+        return point_function_points(data, dim, f, parameter).map_err(payload);
+    }
+    let n = (data.len() as f64).sqrt().round() as usize;
+    if n * n != data.len() {
+        return Err(Failure::range(format!(
+            "a distance matrix must hold n x n entries, got {}",
+            data.len()
+        )));
+    }
+    point_function_matrix(data, n, f, parameter).map_err(payload)
 }
 
 /// The augmented arrangement held by the class `TwoParameterArrangement`.
