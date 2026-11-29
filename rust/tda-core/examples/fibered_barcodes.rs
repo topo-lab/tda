@@ -16,7 +16,7 @@
 //! is.
 
 use std::io::Read;
-use tda_core::two_parameter::{function_rips_presentation_matrix, uniform_grid, Line};
+use topolab_tda::two_parameter::{function_rips_presentation_matrix, uniform_grid, Line};
 
 fn main() {
     let mut text = String::new();

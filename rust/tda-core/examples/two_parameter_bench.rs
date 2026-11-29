@@ -4,7 +4,7 @@
 //! function the distance to the 5th nearest neighbour (a codensity).
 
 use std::time::Instant;
-use tda_core::two_parameter::{function_rips_points, function_rips_presentation_points, Line};
+use topolab_tda::two_parameter::{function_rips_points, function_rips_presentation_points, Line};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -72,18 +72,18 @@ fn main() {
     // DEGREE_RIPS=1: the degree-Rips bifiltration instead (no function).
     if std::env::var("DEGREE_RIPS").is_ok() {
         let t = Instant::now();
-        let mut complex = tda_core::complex::Complex::flag_from_points(
+        let mut complex = topolab_tda::complex::Complex::flag_from_points(
             &points,
             dim,
             threshold,
             degree as usize + 1,
         )
         .unwrap();
-        let b = tda_core::two_parameter::degree_rips(&mut complex).unwrap();
+        let b = topolab_tda::two_parameter::degree_rips(&mut complex).unwrap();
         let build = t.elapsed();
         let f = b.firep(degree);
         let t = Instant::now();
-        let p = tda_core::two_parameter::minimal_presentation(&f).unwrap();
+        let p = topolab_tda::two_parameter::minimal_presentation(&f).unwrap();
         println!(
             "degree-Rips n={n} degree={degree} cells={} high={} mid={} build={build:.3?} \
              presentation={:.3?} gens={} rels={}",

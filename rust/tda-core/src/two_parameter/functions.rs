@@ -189,7 +189,11 @@ fn values(
             let inv = 1.0 / t;
             for x in &mut out {
                 let mean = *x / n as f64;
-                *x = if t == 1.0 { mean } else { musl_math::pow(mean, inv) };
+                *x = if t == 1.0 {
+                    mean
+                } else {
+                    musl_math::pow(mean, inv)
+                };
             }
             return Ok(out);
         }
