@@ -433,7 +433,7 @@ function functionFlag(value: string | true | undefined): undefined | 'user' | { 
   if (value === undefined) return undefined;
   if (value === 'user') return 'user';
   const m = value === true ? null : /^([a-z]+)\[\s*([^\]]*?)\s*\]$/.exec(value);
-  if (m === null || BUILT_IN[m[1]!] === undefined || (m[2] !== '' && !DECIMAL.test(m[2]!))) {
+  if (m === null || !Object.hasOwn(BUILT_IN, m[1]!) || (m[2] !== '' && !DECIMAL.test(m[2]!))) {
     throw new RangeError(`rivetPresentation: --function must be ${FUNCTION_FORMS}, got ${value === true ? 'no value' : `"${value}"`}`);
   }
   return { code: BUILT_IN[m[1]!]!, parameter: m[2] === '' ? NaN : Number(m[2]) };

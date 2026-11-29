@@ -94,6 +94,7 @@ test('F6: refusals', () => {
     assert.throws(() => rivetPresentation(text), (e) => e instanceof RangeError && re.test(e.message), flag);
   refuses('--function balldensity', /--function must be "user", "balldensity\[r\]".*got "balldensity"/);
   refuses('--function density[1]', /--function must be .*got "density\[1\]"/);
+  refuses('--function constructor[]', /--function must be .*got "constructor\[\]"/);
   refuses('--function gaussian[x]', /--function must be .*got "gaussian\[x\]"/);
   refuses('--function', /--function must be .*got no value/);
   refuses('--function balldensity[0]', /balldensity radius must be a finite positive number, got 0/);
