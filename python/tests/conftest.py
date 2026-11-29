@@ -17,7 +17,7 @@ REPO = TESTS.parent.parent
 
 
 def _dist() -> Path:
-    return Path(os.environ.get("TOPOLAB_TDA_DIST", REPO / "dist")).resolve()
+    return Path(os.environ.get("TDA_DIST", REPO / "dist")).resolve()
 
 
 _RECORD: dict | None = None

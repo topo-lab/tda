@@ -1,4 +1,4 @@
-"""Runs in the reference interpreter (TOPOLAB_REFERENCE_PYTHON, with GUDHI,
+"""Runs in the reference interpreter (TDA_REFERENCE_PYTHON, with GUDHI,
 ripser and POT): reads jobs as JSON on stdin and writes their results as
 JSON on stdout. Doubles are written with repr, so they round-trip; an
 infinite death is null."""

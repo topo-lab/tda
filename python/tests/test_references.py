@@ -1,5 +1,5 @@
 """The Python package against independent references: GUDHI, ripser and
-POT, run in the interpreter TOPOLAB_REFERENCE_PYTHON names (skipped when it
+POT, run in the interpreter TDA_REFERENCE_PYTHON names (skipped when it
 is unset). The comparisons and tolerances mirror the npm package's
 test/python_oracles.test.mjs: diagrams as multisets with a relative
 tolerance of 1e-8 (1e-6 against ripser.py, which computes distances in
@@ -19,8 +19,8 @@ import pytest
 
 import topolab_tda as t
 
-REFERENCE = os.environ.get("TOPOLAB_REFERENCE_PYTHON")
-pytestmark = pytest.mark.skipif(not REFERENCE, reason="TOPOLAB_REFERENCE_PYTHON is not set")
+REFERENCE = os.environ.get("TDA_REFERENCE_PYTHON")
+pytestmark = pytest.mark.skipif(not REFERENCE, reason="TDA_REFERENCE_PYTHON is not set")
 WORKER = Path(__file__).resolve().parent / "reference" / "worker.py"
 
 

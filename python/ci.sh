@@ -5,7 +5,7 @@
 # and 3.14, a smoke test of each, and the full pytest suite (the oracle
 # against the npm package in ../dist, the refusals, the GIL) against the
 # installed wheel. The comparisons with GUDHI, ripser and POT are not part of
-# it (tests/test_references.py, with TOPOLAB_REFERENCE_PYTHON set).
+# it (tests/test_references.py, with TDA_REFERENCE_PYTHON set).
 #
 #   python/ci.sh <work directory>
 #
@@ -18,7 +18,7 @@ mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
 OUT=$WORK/dist
 rm -rf "$OUT" "$WORK"/venv-*
-unset CONDA_PREFIX VIRTUAL_ENV TOPOLAB_REFERENCE_PYTHON
+unset CONDA_PREFIX VIRTUAL_ENV TDA_REFERENCE_PYTHON
 
 MATURIN=maturin@1.16.0
 PYTEST=pytest==9.2.0
@@ -26,8 +26,8 @@ PYTEST=pytest==9.2.0
 # on the newest.
 numpy_for() { case $1 in 3.10) echo numpy==1.23.5 ;; 3.14) echo numpy==2.5.5 ;; esac; }
 
-export TOPOLAB_TDA_DIST=${TOPOLAB_TDA_DIST:-$HERE/../dist}
-[ -f "$TOPOLAB_TDA_DIST/index.js" ] || { echo "python/ci.sh: build the npm package first ($TOPOLAB_TDA_DIST/index.js)" >&2; exit 2; }
+export TDA_DIST=${TDA_DIST:-$HERE/../dist}
+[ -f "$TDA_DIST/index.js" ] || { echo "python/ci.sh: build the npm package first ($TDA_DIST/index.js)" >&2; exit 2; }
 
 echo "== cargo fmt and clippy"
 (cd "$HERE" && cargo fmt -- --check && cargo clippy --release --locked -- -D warnings)
