@@ -6,7 +6,9 @@
 mod exact_reference;
 
 use topolab_tda::alpha::flatten::project;
-use topolab_tda::alpha::{alpha_bulk, alpha_bulk_flat, delaunay_cech_bulk, delaunay_cech_bulk_flat};
+use topolab_tda::alpha::{
+    alpha_bulk, alpha_bulk_flat, delaunay_cech_bulk, delaunay_cech_bulk_flat,
+};
 use topolab_tda::Error;
 
 struct Rng(u64);

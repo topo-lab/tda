@@ -26,7 +26,9 @@ use topolab_tda::alpha::delaunay_cech::{
     delaunay_cech_filtration, validate_cutoff, DelaunayCechFiltration,
 };
 use topolab_tda::alpha::{delaunay_cech_bulk, Filtration};
-use topolab_tda::geometry::ball::{ball_of_support, min_enclosing_ball, min_enclosing_ball_generic};
+use topolab_tda::geometry::ball::{
+    ball_of_support, min_enclosing_ball, min_enclosing_ball_generic,
+};
 use topolab_tda::geometry::cech::cech_complex;
 use topolab_tda::geometry::power_sphere::{power_sphere, WeightedPoint};
 use topolab_tda::geometry::sampling::{choose_n_farthest_points, nearest_landmark_table};

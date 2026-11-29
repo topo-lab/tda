@@ -39,7 +39,9 @@ fn main() {
     }
     for values in [false, true] {
         for _ in 0..100 {
-            std::hint::black_box(topolab_tda::zigzag::zigzag_persistence(&records, values).unwrap());
+            std::hint::black_box(
+                topolab_tda::zigzag::zigzag_persistence(&records, values).unwrap(),
+            );
         }
         let mut samples = Vec::new();
         for _ in 0..7 {
