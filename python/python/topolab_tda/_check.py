@@ -91,7 +91,7 @@ def snake(message: str) -> str:
 
     def one(m: re.Match[str]) -> str:
         head, tail = m.group(1), m.group(2)
-        parts = re.findall(r"[A-Z][a-z0-9]*", tail)
+        parts = re.findall(r"[A-Z]+[0-9]*(?![a-z])|[A-Z][a-z0-9]*", tail)
         return "_".join([head, *(p.lower() for p in parts)])
 
     return _CAMEL.sub(one, message)
