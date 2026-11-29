@@ -21,6 +21,8 @@
 #     and bundler tests (npm run test:browser); Playwright's WebKit when
 #     installed (npx playwright install webkit), else that browser is skipped
 #     and the run says so.
+#   - uv, for the Python package's step (python/ci.sh), which fetches Python
+#     3.10 and 3.14 and the pinned maturin, pytest and NumPy through it.
 #   - Node 24 and 22: CI_LOCAL_NODE24 and CI_LOCAL_NODE22 name their bin
 #     directories; otherwise the newest v24.* and v22.* under $NVM_DIR
 #     (default ~/.nvm) are used.
@@ -139,6 +141,11 @@ step npm_ci on24 npm ci --no-audit --no-fund
 step build_wasm on24 npm run build:wasm
 step build_ladder on24 npm run build:ladder
 step build_ts on24 npm run build:ts
+# The Python package (python/), on the dist/ just built: its crate's fmt and
+# clippy, the wheel and the sdist (uvx maturin), clean installs on Python 3.10
+# and 3.14, and its pytest suite with the oracle against dist/ (python/ci.sh;
+# needs uv).
+step python_package on24 bash python/ci.sh "$LOGS/python"
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
 # The docs site, on its vendored package: unit tests of the figures' helpers, the figures' integration
