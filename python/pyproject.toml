@@ -1,0 +1,40 @@
+[build-system]
+requires = ["maturin==1.16.0"]
+build-backend = "maturin"
+
+[project]
+name = "topolab-tda"
+version = "0.1.0"
+description = "Topological data analysis in Rust: persistent homology of Rips, alpha, Čech, Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, zigzag persistence, vineyards, exact diagram distances and persistence representations."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
+authors = [{ name = "topolab", email = "dev@topolab.ai" }]
+keywords = ["topological-data-analysis", "tda", "persistent-homology", "persistence-diagrams", "vietoris-rips", "alpha-complex", "cubical-complex", "zigzag-persistence"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.23"]
+
+[project.urls]
+Homepage = "https://topolab.ai/tda/"
+Documentation = "https://topolab.ai/tda/docs/"
+Source = "https://github.com/topo-lab/tda"
+
+[tool.maturin]
+python-source = "python"
+module-name = "topolab_tda._native"
+# The extension, the Python package, README.md and the licence files; the
+# tests, the oracle and the build output stay out of the wheel and the sdist.
+exclude = [
+    { path = "tests/**/*", format = ["sdist", "wheel"] },
+    { path = ".venv*/**/*", format = ["sdist", "wheel"] },
+    { path = "target/**/*", format = ["sdist", "wheel"] },
+]
