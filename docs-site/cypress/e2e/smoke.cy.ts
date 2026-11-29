@@ -1,5 +1,6 @@
 /// <reference types="cypress" />
 import nav from "../../src/tda-docs/nav.json";
+import provenance from "../../vendor/tda/PROVENANCE.json";
 
 type Entry = { label: string; slug: string } | { label: string; items: { label: string; slug: string }[] };
 const SLUGS = (nav as Entry[]).flatMap((e) => ("items" in e ? e.items : [e])).map((e) => e.slug);
@@ -97,7 +98,7 @@ describe("the live example", () => {
       "contain.text",
       "H1: [0.08786725000000002, 0.7883927373008658)",
     );
-    cy.get("[data-testid=alpha-example]").should("contain.text", "@topolab/tda 0.3.0");
+    cy.get("[data-testid=alpha-example]").should("contain.text", `@topolab/tda ${provenance.version}`);
     cy.contains("bettiNumbers(diagram, 0.3)").parent().should("contain.text", "[1, 1, 0, 0]");
     // Identifiers keep their case under the uppercase kicker; the barcode's ticks are round values.
     cy.get("[data-testid=alpha-example] .tda-ex__id")
