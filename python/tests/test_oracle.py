@@ -6,7 +6,10 @@ double bit for bit and every typed array with its dtype; refusals by class
 (``RangeError`` → ``ValueError``, ``RangeError`` with ``code: 'TOO_LARGE'``
 → ``MemoryError``, ``Error`` → ``RuntimeError``, ``TypeError`` →
 ``TypeError``) and, for every class but ``TypeError``, by message, the npm
-names in snake_case.
+names in snake_case. The one exception is the barcodes along lines given by
+an angle other than 0, 45 and 90 degrees (``APPROXIMATE``): their directions
+go through cos and sin, which ECMAScript leaves to each engine, and are
+compared within a few ulps.
 """
 
 from __future__ import annotations
@@ -133,8 +136,65 @@ def representatives_input(v: dict[str, Any]) -> Any:
     return complex_(v)
 
 
+def snake_keys(v: Any) -> Any:
+    """An npm data object (a decoded dict) with its keys in snake_case, as
+    the Python functions read a mapping."""
+    if isinstance(v, dict):
+        return {snake(k): snake_keys(x) for k, x in v.items()}
+    return v
+
+
+def rivet_input(v: Any) -> Any:
+    """``parseRivetInput``'s result as a ``RivetInput``."""
+    fields = snake_keys(v)
+    if fields.get("points") is not None:
+        fields["points"] = t.PointCloud(**fields["points"])
+    if fields.get("distances") is not None:
+        fields["distances"] = t.DistanceMatrix(**fields["distances"])
+    return t.RivetInput(**fields)
+
+
+def arrangement_case(p: Any, lines: Any, full: bool) -> Any:
+    """record.mjs's arrangementCase."""
+    a = experimental.augmented_arrangement(snake_keys(p))
+    out: dict[str, Any] = {"anchors": a.anchors, "cells": a.cells, "templates": a.templates, "barcodes": a.fibered_barcode(lines)}
+    if not full:
+        a.dispose()
+        return out
+    out["one"] = a.fibered_barcode(lines[3])
+    out["direct"] = t.fibered_barcode(snake_keys(p), lines)
+    out["refused"] = outcome_of(lambda: a.fibered_barcode({"point": [0, 0], "direction": [0, 0]}))
+    out["disposedBefore"] = a.disposed
+    a.dispose()
+    a.dispose()
+    return {**out, "disposed": a.disposed, "after": outcome_of(lambda: a.fibered_barcode(lines[0]))}
+
+
 def call(fn: str, args: list[Any]) -> Any:
     a = args
+    if fn == "functionRipsPresentation":
+        return t.function_rips_presentation(points(a[0]), a[1], **kwargs(a[2] if len(a) > 2 else None))
+    if fn == "degreeRipsPresentation":
+        return t.degree_rips_presentation(points(a[0]), **kwargs(a[1] if len(a) > 1 else None))
+    if fn == "bifiltrationPresentation":
+        return t.bifiltration_presentation(snake_keys(a[0]), **kwargs(a[1] if len(a) > 1 else None))
+    if fn == "firepPresentation":
+        return t.firep_presentation(snake_keys(a[0]), **kwargs(a[1] if len(a) > 1 else None))
+    if fn == "bigradedBetti":
+        return t.bigraded_betti(a[0])
+    if fn == "fiberedBarcode":
+        return t.fibered_barcode(a[0], a[1])
+    if fn == "fiberedBarcodeAngles":
+        return [t.fibered_barcode(a[0], {"point": [-0.25, 0.1], "angle": angle}) for angle in a[1]]
+    if fn == "coarsenPresentation":
+        return t.coarsen_presentation(a[0], **kwargs(a[1] if len(a) > 1 else None))
+    if fn == "parseRivetInput":
+        return t.parse_rivet_input(a[0])
+    if fn == "rivetPresentation":
+        source = rivet_input(a[0]) if isinstance(a[0], dict) else a[0]
+        return t.rivet_presentation(source, **kwargs(a[1] if len(a) > 1 else None))
+    if fn == "augmentedArrangement":
+        return arrangement_case(*a)
     if fn == "pointCloud":
         return t.point_cloud(a[0])
     if fn in ("ripsPersistence", "ripsComplex"):
@@ -202,9 +262,15 @@ def call(fn: str, args: list[Any]) -> Any:
 # ---------------------------------------------------------------------------
 
 #: Fields whose 2-D arrays the npm package returns flat.
-FLAT = {"pairs", "index_pairs", "matching", "values", "volume_vertices", "boundary_vertices"}
+FLAT = {
+    "pairs", "index_pairs", "matching", "values", "volume_vertices", "boundary_vertices", "generators", "relations",
+    "b0", "b1", "b2", "hilbert", "anchors", "grades", "distances",
+}
 #: Optional fields the npm package leaves out when absent.
-OPTIONAL = {"complex", "flattened", "representatives", "boxes", "pairs"}
+OPTIONAL = {
+    "complex", "flattened", "representatives", "boxes", "pairs", "grade_offsets", "points", "distances", "values",
+    "bifiltration", "firep",
+}
 
 
 def camel(name: str) -> str:
@@ -281,6 +347,36 @@ def same(npm: Any, py: Any, where: str) -> None:
     raise AssertionError(f"{where}: cannot compare {npm!r}")
 
 
+#: Composite cases whose doubles are compared within ``ULPS`` ulps (see the
+#: module's docstring).
+APPROXIMATE = {"fiberedBarcodeAngles"}
+ULPS = 4
+
+
+def close(npm: Any, py: Any, where: str) -> None:
+    """``same``, with every double within ``ULPS`` ulps of the npm one."""
+    if isinstance(npm, np.ndarray) and npm.dtype == np.float64:
+        assert isinstance(py, np.ndarray) and py.dtype == npm.dtype and py.shape == npm.shape, f"{where}: {py!r}, npm {npm!r}"
+        with np.errstate(invalid="ignore"):
+            ok = (npm == py) | (np.abs(npm - py) <= ULPS * np.spacing(np.abs(npm)))
+        assert ok.all(), f"{where}: {py!r}, npm {npm!r}"
+        return
+    if isinstance(npm, float):
+        close(np.array([npm]), np.array([float(py)]), where)
+        return
+    if isinstance(npm, list):
+        assert isinstance(py, (list, tuple)) and len(py) == len(npm), f"{where}: {py!r}, npm {npm!r}"
+        for i, (a, b) in enumerate(zip(npm, py)):
+            close(a, b, f"{where}[{i}]")
+        return
+    if isinstance(npm, dict):
+        assert isinstance(py, dict) and set(py) == set(npm), f"{where}: keys {sorted(py)}, npm {sorted(npm)}"
+        for k in npm:
+            close(npm[k], py[k], f"{where}.{k}")
+        return
+    same(npm, py, where)
+
+
 ERRORS = {"RangeError": ValueError, "Error": RuntimeError, "TypeError": TypeError}
 
 
@@ -297,7 +393,11 @@ def expected_message(npm: str) -> str:
     return snake(npm)
 
 
-def check(npm: dict[str, Any], py: dict[str, Any], where: str) -> None:
+#: The keys of a composite case that hold nested outcomes.
+NESTED = ("diagrams", "after", "refused")
+
+
+def check(npm: dict[str, Any], py: dict[str, Any], where: str, approximate: bool = False) -> None:
     """``npm``: a decoded outcome, ``{"ok": value}`` or ``{"error": {name,
     message, code}}``."""
     if "error" in npm:
@@ -312,15 +412,17 @@ def check(npm: dict[str, Any], py: dict[str, Any], where: str) -> None:
     if "error" in py:
         raise AssertionError(f"{where}: Python refused ({type(py['error']).__name__}: {py['error']}), npm returned a result")
     ok, got = npm["ok"], py["ok"]
-    if isinstance(ok, dict) and "diagrams" in ok and "after" in ok:
-        # prepareComplex: nested outcomes.
-        rest = ("diagrams", "after")
-        same({k: v for k, v in ok.items() if k not in rest}, {k: v for k, v in got.items() if k not in rest}, where)
-        for i, (a, b) in enumerate(zip(ok["diagrams"], got["diagrams"], strict=True)):
+    if isinstance(ok, dict) and "after" in ok:
+        # prepareComplex and augmentedArrangement: nested outcomes.
+        same({k: v for k, v in ok.items() if k not in NESTED}, {k: v for k, v in got.items() if k not in NESTED}, where)
+        assert {k for k in NESTED if k in ok} == {k for k in NESTED if k in got}, f"{where}: nested outcomes"
+        for i, (a, b) in enumerate(zip(ok.get("diagrams", []), got.get("diagrams", []), strict=True)):
             check(a, b, f"{where}.diagrams[{i}]")
-        check(ok["after"], got["after"], f"{where}.after")
+        for k in ("after", "refused"):
+            if k in ok:
+                check(ok[k], got[k], f"{where}.{k}")
         return
-    same(ok, got, where)
+    (close if approximate else same)(ok, got, where)
 
 
 def test_case(case: dict[str, Any]) -> None:
@@ -330,7 +432,7 @@ def test_case(case: dict[str, Any]) -> None:
         py["ok"] = {**py["ok"], "scale": camel(py["ok"]["scale"])}
     o = case["outcome"]
     npm = {"ok": decode(o["ok"])} if "ok" in o else {"error": o["error"]}
-    check(npm, py, case["id"])
+    check(npm, py, case["id"], approximate=case["fn"] in APPROXIMATE)
 
 
 def test_record_has_every_function() -> None:
@@ -353,8 +455,32 @@ def test_record_has_every_function() -> None:
         "diagramBottleneck", "diagramWasserstein", "vineyard", "cubicalVineyard", "ripsVineyard", "materialize",
         "flatten", "prepareComplex", "ripsThinningLadder", "flattenLadderFiltration", "intervalName",
         "intervalApproximation", "decomposeCL4", "courseRank", "cl4Catalogue", "clnCatalogue",
-        "connectedPersistenceDiagram",
+        "connectedPersistenceDiagram", "functionRipsPresentation", "degreeRipsPresentation", "bifiltrationPresentation",
+        "bigradedBetti", "fiberedBarcode", "coarsenPresentation", "firepPresentation", "parseRivetInput",
+        "rivetPresentation", "augmentedArrangement",
     }
     assert expected <= covered, sorted(expected - covered)
     assert re.match(r"^\d+\.\d+\.\d+", oracle()["version"])
     assert not math.isnan(1.0)
+
+
+def test_the_arrangement_answers_as_fibered_barcode() -> None:
+    """The augmented arrangement's barcodes are ``fibered_barcode``'s, bit
+    for bit, on lines of every kind (generic angles included: both read the
+    same direction)."""
+    rng = np.random.default_rng(7)
+    clouds = [rng.random((12, 2)), rng.random((10, 3)), np.c_[np.cos(np.arange(14) / 14 * 2 * np.pi), np.sin(np.arange(14) / 14 * 2 * np.pi)]]
+    presentations = [t.function_rips_presentation(c, np.floor(rng.random(len(c)) * 6) / 3) for c in clouds]
+    presentations.append(t.degree_rips_presentation(clouds[0]))
+    presentations.append(t.coarsen_presentation(presentations[0], xbins=3, ybins=4))
+    lines: list[Any] = [t.SliceLine(point=(float(x), float(y)), angle=float(a)) for x, y, a in rng.random((30, 3)) * [2, 2, 90] - [1, 1, 0]]
+    lines += [{"point": (float(x), float(y)), "direction": (float(u), float(v))} for x, y, u, v in rng.random((30, 4)) * [2, 2, 1, 1] - [1, 1, 0, 0]]
+    lines += [{"point": (0.0, 0.0), "angle": a} for a in (0, 45, 90)]
+    for p in presentations:
+        direct = t.fibered_barcode(p, lines)
+        with experimental.augmented_arrangement(p) as a:
+            assert a.anchors.shape == (a.anchors.shape[0], 2)
+            assert a.cells >= 1 and a.templates >= 1
+            for i, (x, y) in enumerate(zip(direct, a.fibered_barcode(lines), strict=True)):
+                assert x.point == y.point and x.direction == y.direction
+                same(x.pairs, y.pairs, f"line {i}")
