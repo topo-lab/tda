@@ -81,4 +81,4 @@ Please report security issues privately, not in a public issue, by email to secu
 
 ## Licence
 
-MIT, "Copyright (c) 2026 topolab". The full text is the `LICENSE` file in the package. The notices of the third-party code the compiled module contains are in `THIRD_PARTY_LICENSES.md` in the package and at [topolab.ai/licenses/](https://topolab.ai/licenses/).
+`MIT AND BSL-1.0`. topolab's code is MIT, "Copyright (c) 2026 topolab", and the full text is the `LICENSE` file in the package. The network simplex behind `diagram_wasserstein` and `diagram_bottleneck` is derived from LEMON, under the Boost Software License 1.0. The notices of the third-party code the compiled module contains are in `THIRD_PARTY_LICENSES.md` in the package and at [topolab.ai/licenses/](https://topolab.ai/licenses/).

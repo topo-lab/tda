@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Topological data analysis in Rust: persistent homology of Rips, alpha, Čech, Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, zigzag persistence, vineyards, exact diagram distances and persistence representations."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+license = "MIT AND BSL-1.0"
 license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
 authors = [{ name = "topolab", email = "dev@topolab.ai" }]
 keywords = ["topological-data-analysis", "tda", "persistent-homology", "persistence-diagrams", "vietoris-rips", "alpha-complex", "cubical-complex", "zigzag-persistence"]
