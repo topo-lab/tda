@@ -37,8 +37,7 @@ module-name = "topolab_tda._native"
 # into the sdist with the crates' sources. The binding logic the module
 # compiles (rust/tda-wasm/src/api*, ladder/tda-ladder-wasm/src/api.rs) is
 # reached through the symbolic links (one per file) in src/wasm and
-# src/ladder_wasm, so the
-# sdist carries copies of those files.
+# src/ladder_wasm, so the sdist carries copies of those files.
 exclude = [
     { path = "**/ot-diagram/tests/**/*", format = "sdist" },
     { path = "**/tda-ladder/examples/**/*", format = "sdist" },
