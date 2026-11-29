@@ -629,6 +629,7 @@ fn full_cech_complexes_are_the_cpp_bits() {
                 "err" => {
                     let msg = match &got {
                         Err(Error::InvalidInput(m)) | Err(Error::TooLarge(m)) => m.clone(),
+                        Err(e) => unreachable!("an error this test does not know: {e:?}"),
                         Ok(m) => panic!(
                             "{name}: Rust built {} simplices, the C++ refused: {}",
                             m.len(),
@@ -774,6 +775,7 @@ fn full_cech_refusals() {
     let msg = |r: Result<SimplexMap, Error>| match r {
         Err(Error::InvalidInput(m)) => format!("invalid {m}"),
         Err(Error::TooLarge(m)) => format!("large {m}"),
+        Err(e) => unreachable!("an error this test does not know: {e:?}"),
         Ok(m) => format!("ok {}", m.len()),
     };
     let pts = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0];

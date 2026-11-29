@@ -57,6 +57,8 @@ fn build(
     .map_err(|e| match e {
         Error::Invalid(_) => Failure::range(e.message()),
         Error::TooLarge(_) => too_large(e.message()),
+        // A refusal this binding does not know yet: an engine failure.
+        _ => Failure::error(e.message()),
     })?;
     // tda-core-c appends the numbers to the extents' own buffer; a failed
     // reservation there is the core's out-of-memory refusal.

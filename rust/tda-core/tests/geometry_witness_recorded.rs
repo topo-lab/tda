@@ -186,6 +186,7 @@ fn compare(tag: &str, rec: &Section, got: &[String], inputs: Fnv) {
 fn err_text(e: Error) -> String {
     match e {
         Error::InvalidInput(m) | Error::TooLarge(m) => m,
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

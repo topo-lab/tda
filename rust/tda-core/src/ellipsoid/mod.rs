@@ -27,6 +27,7 @@ use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, 
 
 /// A refusal of the ellipsoid builders.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// An argument the builder refuses; a `RangeError` in JavaScript.
     Invalid(String),

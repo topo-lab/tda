@@ -54,6 +54,7 @@ fn assert_refusal(e: &Error, case: &Case) {
     let kind = match e {
         Error::Invalid(_) | Error::TooLarge(_) => "RangeError",
         Error::Failed(_) => "Error",
+        _ => unreachable!("an error this test does not know: {e:?}"),
     };
     assert_eq!(
         (kind, e.message()),

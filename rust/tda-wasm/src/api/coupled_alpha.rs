@@ -18,6 +18,8 @@ pub fn coupled_alpha_complex(
         .map_err(|e| match e {
             CoupledAlphaError::InvalidArgument(_) => Failure::range(e.to_string()),
             CoupledAlphaError::Overflow(_) => Failure::error(e.to_string()),
+            // A refusal this binding does not know yet: an engine failure.
+            _ => Failure::error(e.to_string()),
         })?;
     let c = Complex::from_flat_with(&s.vertices, &s.offsets, &s.values, Monotonicity::Keep)
         .map_err(status)?;

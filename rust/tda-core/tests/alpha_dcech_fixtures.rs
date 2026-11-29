@@ -610,6 +610,7 @@ fn outcome(r: Result<(Bulk, usize, usize), Error>, case: usize) -> String {
         }
         Err(Error::InvalidInput(m)) => format!("err 1 {m}"),
         Err(Error::TooLarge(m)) => format!("err 2 {m}"),
+        Err(e) => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

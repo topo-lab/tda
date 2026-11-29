@@ -30,6 +30,7 @@ fn refusal(e: &Error) -> (u32, String) {
         Error::Invalid(m) => (1, m.clone()),
         Error::Failed(m) => (3, m.clone()),
         Error::TooLarge(m) => (2, m.clone()),
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

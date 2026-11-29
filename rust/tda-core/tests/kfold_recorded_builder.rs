@@ -78,6 +78,7 @@ fn outcome(r: Result<KFoldCover, Error>) -> String {
         }
         Err(Error::InvalidInput(m)) => format!("refuse\tinvalid\t{m}"),
         Err(Error::TooLarge(m)) => format!("refuse\tlength\t{m}"),
+        Err(e) => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

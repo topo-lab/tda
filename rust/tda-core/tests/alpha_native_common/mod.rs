@@ -167,6 +167,7 @@ pub fn order_digest(o: &FiltrationOrder) -> u64 {
 pub fn message(e: &Error) -> &str {
     match e {
         Error::InvalidInput(m) | Error::TooLarge(m) => m,
+        _ => unreachable!("an error this test does not know: {e:?}"),
     }
 }
 

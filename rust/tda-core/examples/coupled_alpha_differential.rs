@@ -585,6 +585,7 @@ fn run_complex(corpus: &str, out_path: &str) {
                 let status: i32 = match e {
                     CoupledAlphaError::InvalidArgument(_) => 1,
                     CoupledAlphaError::Overflow(_) => 2,
+                    _ => unreachable!("an error this example does not know: {e:?}"),
                 };
                 let m = e.to_string();
                 out.extend_from_slice(&status.to_le_bytes());

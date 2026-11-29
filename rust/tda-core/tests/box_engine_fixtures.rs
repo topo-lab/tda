@@ -70,6 +70,7 @@ fn the_box_filtration_reproduces_the_recorded_differential_cases() {
                     let got = match e {
                         Error::Invalid(_) => "invalid",
                         Error::TooLarge(_) => "toolarge",
+                        _ => unreachable!("an error this test does not know: {e:?}"),
                     };
                     assert_eq!((got, e.message()), (kind, message), "{name}");
                     refusals += 1;

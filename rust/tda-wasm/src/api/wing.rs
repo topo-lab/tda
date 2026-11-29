@@ -13,6 +13,8 @@ fn failure(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
         e @ Error::TooLarge(_) => status(e),
+        // A refusal this binding does not know yet: an engine failure.
+        e => Failure::error(e.to_string()),
     }
 }
 
