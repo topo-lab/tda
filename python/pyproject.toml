@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Topological data analysis in Rust: persistent homology of Rips, alpha, Čech, Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, zigzag persistence, vineyards, exact diagram distances and persistence representations."
 readme = "README.md"
 requires-python = ">=3.10"
+# The SPDX expression is the licence metadata (PEP 639): no License classifiers beside it.
 license = "MIT AND BSL-1.0"
 license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md"]
 authors = [{ name = "topolab", email = "dev@topolab.ai" }]
@@ -15,8 +16,6 @@ keywords = ["topological-data-analysis", "tda", "persistent-homology", "persiste
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
-    "License :: OSI Approved :: Boost Software License 1.0 (BSL-1.0)",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
