@@ -2,19 +2,23 @@
 release.
 
 ``prepare_complex`` keeps a validated complex in native memory for
-repeated persistence queries.
+repeated persistence queries, and ``augmented_arrangement`` the augmented
+arrangement of a two-parameter module for repeated barcodes along lines.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Union, overload
+
+import numpy as np
 
 from . import _native
 from ._args import complex_args, diagram_of
 from ._check import coeff as check_coeff, engine, min_persistence as check_min_persistence
-from ._types import Diagram, Scale
+from ._two_parameter import Lines, barcodes_of, lines_of, presentation_args
+from ._types import Diagram, FiberedBarcode, Scale, SliceLine
 
-__all__ = ["PreparedComplex", "prepare_complex"]
+__all__ = ["AugmentedArrangement", "PreparedComplex", "augmented_arrangement", "prepare_complex"]
 
 
 class PreparedComplex:
@@ -112,3 +116,121 @@ def prepare_complex(complex: Any) -> PreparedComplex:
     with engine("prepare_complex"):
         native = _native.PreparedComplex(c.vertices, c.offsets, c.filtrations)
     return PreparedComplex(native, int(c.filtrations.size), c.scale, c.top)  # type: ignore[arg-type]
+
+
+class AugmentedArrangement:
+    """The augmented arrangement of a presented module, built once by
+    ``augmented_arrangement`` and held in native memory, answering
+    ``fibered_barcode`` from the barcode template of each line's cell. Use it
+    as a context manager, or call ``dispose`` when done; the arrangement is
+    also freed when the object is collected."""
+
+    __slots__ = ("_anchors", "_cells", "_native", "_templates")
+
+    def __init__(self, native: Any, anchors: np.ndarray, cells: int, templates: int) -> None:
+        self._native = native
+        self._anchors = anchors
+        self._cells = cells
+        self._templates = templates
+
+    @property
+    def anchors(self) -> np.ndarray:
+        """The anchors kept, an ``(k, 2)`` array of grades: the least upper
+        bounds of two incomparable grades whose order along a line decides
+        the barcode. Each is a segment of the arrangement in the space of
+        lines."""
+        return self._anchors
+
+    @property
+    def cells(self) -> int:
+        """The number of cells (faces of the arrangement)."""
+        return self._cells
+
+    @property
+    def templates(self) -> int:
+        """The number of distinct barcode templates among the cells."""
+        return self._templates
+
+    @property
+    def disposed(self) -> bool:
+        """``True`` once ``dispose`` has released the native arrangement."""
+        return bool(self._native.disposed)
+
+    @overload
+    def fibered_barcode(self, lines: Union[SliceLine, dict[str, Any]]) -> FiberedBarcode: ...
+    @overload
+    def fibered_barcode(self, lines: Union[list[Any], tuple[Any, ...]]) -> list[FiberedBarcode]: ...
+    def fibered_barcode(self, lines: Lines) -> Union[FiberedBarcode, list[FiberedBarcode]]:
+        """The barcode along a line, or along each line of a list or tuple:
+        the same arrays as ``fibered_barcode(presentation, lines)``, read off
+        the template of the line's cell. The lines are read as there. Every
+        barcode is an independent copy.
+
+        Raises
+        ------
+        RuntimeError
+            The arrangement is disposed.
+        TypeError, ValueError
+            A line as ``fibered_barcode`` refuses it.
+        """
+        if self.disposed:
+            raise RuntimeError("augmented arrangement has been disposed")
+        many, flat = lines_of(lines)
+        with engine("augmented_arrangement"):
+            pairs, offsets = self._native.barcodes(flat)
+        return barcodes_of(pairs, offsets, flat, many)
+
+    def dispose(self) -> None:
+        """Release the native arrangement. Idempotent."""
+        self._native.dispose()
+
+    def __enter__(self) -> AugmentedArrangement:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.dispose()
+
+    def __repr__(self) -> str:
+        state = "disposed" if self.disposed else f"{self._cells} cells, {self._templates} templates"
+        return f"<AugmentedArrangement {state}, {self._anchors.shape[0]} anchors>"
+
+
+def augmented_arrangement(presentation: Any) -> AugmentedArrangement:
+    """**Experimental.** The augmented arrangement of a presented module [1]:
+    the lines of non-negative slope cut into cells, each with a barcode
+    template, so that the barcode along any line costs locating its cell and
+    one push per grade. Building it costs about one vineyard update per pair
+    of cells and grades exchanged; the number of cells grows with the square
+    of the number of anchors, so a large module is first coarsened
+    (``coarsen_presentation``).
+
+    The arrangement is a copy, held in native memory until ``dispose`` (or
+    until the handle is collected); every barcode is an independent copy and
+    stays valid after disposal.
+
+    Parameters
+    ----------
+    presentation
+        A ``Presentation``, or a mapping with its fields.
+
+    Returns
+    -------
+    AugmentedArrangement
+
+    Raises
+    ------
+    TypeError, ValueError
+        A presentation as ``bigraded_betti`` refuses it; also a
+        ``ValueError`` (``input too large:``) for an arrangement past the
+        engine's limits (coarsen the presentation).
+
+    References
+    ----------
+    [1] Lesnick and Wright 2015: https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015
+    """
+    p = presentation_args(presentation, "presentation")
+    with engine("augmented_arrangement"):
+        native = _native.TwoParameterArrangement(*p)
+        stats = native.stats()
+        anchors = native.anchors()
+    return AugmentedArrangement(native, anchors.reshape(-1, 2), int(stats[2]), int(stats[3]))

@@ -68,9 +68,11 @@ print(diagram.pairs[1].tolist()) # [[1.0, 1.4142135623730951]]
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagram_bottleneck`, `diagram_wasserstein` | Stable |
 | Betti numbers and curves, persistence landscapes, persistence images | `betti_numbers`, `betti_curve`, `persistence_landscape`, `persistence_image` | Experimental |
 | Volume-optimal cycles ((n−1)-homology in Rⁿ) | `volume_optimal_cycles` | Experimental |
+| Two-parameter persistence over Z/2: minimal presentations of function-Rips, degree-Rips and any bifiltration (one grade a cell or several) or FIRep, bigraded Betti numbers and the Hilbert function, barcodes along lines, coarsening onto RIVET's grid, RIVET's input files | `function_rips_presentation`, `degree_rips_presentation`, `bifiltration_presentation`, `firep_presentation`, `bigraded_betti`, `fibered_barcode`, `coarsen_presentation`, `parse_rivet_input`, `rivet_presentation` | Experimental |
 | Prepared complexes | `prepare_complex` (`topolab_tda.experimental`) | Experimental |
+| Augmented arrangement (barcodes along many lines of a two-parameter module) | `augmented_arrangement` (`topolab_tda.experimental`) | Experimental |
 
-Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag persistence is over Z/2. The labels are the npm package's: a stable function is tested against the independent references named in [Numerical contracts](https://topolab.ai/tda/docs/concepts/numerical-contracts/) and kept; an experimental one can change its options, defaults or result shape in any release. A 0.x version promises no compatibility under semantic versioning.
+Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag and two-parameter persistence are over Z/2. The labels are the npm package's: a stable function is tested against the independent references named in [Numerical contracts](https://topolab.ai/tda/docs/concepts/numerical-contracts/) and kept; an experimental one can change its options, defaults or result shape in any release. A 0.x version promises no compatibility under semantic versioning.
 
 ## Documentation
 
