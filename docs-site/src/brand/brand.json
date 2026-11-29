@@ -73,6 +73,6 @@
     { "file": "topolab-stacked-reversed.svg", "ground": "dark", "viewBox": "0 0 505.328 511.226" },
     { "file": "topolab-wordmark.svg", "ground": "light", "viewBox": "0 0 465.328 136.516" },
     { "file": "topolab-wordmark-reversed.svg", "ground": "dark", "viewBox": "0 0 465.328 136.516" },
-    { "file": "topolab-symbol.svg", "ground": "any", "viewBox": "0 0 440 307.945" }
+    { "file": "topolab-symbol.svg", "ground": "any", "viewBox": "0 0 440 300.71" }
   ]
 }
