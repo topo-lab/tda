@@ -3,7 +3,11 @@
  * so the overview shared as "Overview", and it names no image, so the card had none. Every page shares as
  * "<page> | topolab TDA" (the overview as "topolab TDA documentation"), with the product page's social image.
  */
-export type HeadEntry = { tag: string; attrs?: Record<string, string | boolean | undefined>; content?: string };
+export type HeadEntry = {
+  tag: string;
+  attrs?: Record<string, string | boolean | undefined>;
+  content?: string;
+};
 
 export const SHARE = {
   site: "topolab TDA",

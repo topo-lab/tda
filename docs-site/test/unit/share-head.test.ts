@@ -18,7 +18,14 @@ test("og:title is replaced, not duplicated, and the image tags are added once", 
     { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
   ];
   applyShareHead(head, "", "Overview");
-  for (const key of ["og:title", "og:image", "og:image:alt", "twitter:card", "twitter:image", "twitter:title"]) {
+  for (const key of [
+    "og:title",
+    "og:image",
+    "og:image:alt",
+    "twitter:card",
+    "twitter:image",
+    "twitter:title",
+  ]) {
     assert.equal(meta(head, key).length, 1, key);
   }
   assert.equal(meta(head, "og:title")[0].attrs?.content, SHARE.overview);
