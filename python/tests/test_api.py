@@ -41,7 +41,9 @@ def npm_functions(path: Path) -> list[str]:
 
 @pytest.mark.parametrize("entry,module", ENTRIES, ids=[e for e, _ in ENTRIES])
 def test_every_npm_function_has_a_python_twin(entry: str, module: object) -> None:
-    names = npm_functions(REPO / entry)
+    from conftest import repository_file
+
+    names = npm_functions(repository_file(entry))
     assert names
     for name in names:
         if name in SKIPPED:

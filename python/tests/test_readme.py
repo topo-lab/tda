@@ -8,6 +8,8 @@ import io
 import re
 from pathlib import Path
 
+from conftest import repository_file
+
 HERE = Path(__file__).resolve().parent
 PYTHON = HERE.parent
 REPO = PYTHON.parent
@@ -31,7 +33,7 @@ def test_the_first_computation_prints_its_comments() -> None:
 
 
 def test_it_is_the_npm_quickstart() -> None:
-    npm = _block((REPO / "README.npm.md").read_text(), "js", "## First computation")
+    npm = _block(repository_file("README.npm.md").read_text(), "js", "## First computation")
     py = _block((PYTHON / "README.md").read_text(), "python", "## First computation")
     assert "pointCloud([[0, 0], [1, 0], [1, 1], [0, 1]])" in npm and "[[0, 0], [1, 0], [1, 1], [0, 1]]" in py
     assert "ripsPersistence(points, { maxDim: 1 })" in npm and "rips_persistence(points, max_dim=1)" in py
@@ -40,7 +42,7 @@ def test_it_is_the_npm_quickstart() -> None:
 
 
 def test_the_licence_is_the_repository_licence() -> None:
-    assert (PYTHON / "LICENSE").read_bytes() == (REPO / "LICENSE").read_bytes()
+    assert (PYTHON / "LICENSE").read_bytes() == repository_file("LICENSE").read_bytes()
 
 
 def _sections(text: str) -> dict[str, str]:
@@ -55,7 +57,7 @@ def test_the_notices_carry_the_repository_texts() -> None:
     """The sections of python/THIRD_PARTY_LICENSES.md copied from the
     repository's file are still the same text."""
     ours = _sections((PYTHON / "THIRD_PARTY_LICENSES.md").read_text())
-    theirs = _sections((REPO / "THIRD_PARTY_LICENSES.md").read_text())
+    theirs = _sections(repository_file("THIRD_PARTY_LICENSES.md").read_text())
     for title in ("## GUDHI", "## Geogram", "## LEMON", "## Ported code in this package's crates", "### Unicode License v3",
                   "### libm 0.2.16 — `LICENSE.txt`", "### Apache License 2.0", "### LLVM Exception to the Apache License 2.0"):
         assert ours[title] == theirs[title], title

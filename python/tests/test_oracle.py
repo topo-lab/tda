@@ -337,8 +337,10 @@ def test_record_has_every_function() -> None:
     """Every function of the npm package's API that the Python package covers
     has at least one case with a result and, where it can refuse a value,
     one with a refusal."""
-    from conftest import oracle
+    from conftest import _dist, _required, oracle
 
+    if not (_dist() / "index.js").is_file() and not _required():
+        pytest.skip(f"the npm package is not built at {_dist()} (the oracle runs it; set TDA_DIST)")
     cases = oracle()["cases"]
     covered = {c["fn"] for c in cases if "ok" in c["outcome"]}
     expected = {

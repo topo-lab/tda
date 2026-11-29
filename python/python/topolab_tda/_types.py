@@ -70,10 +70,15 @@ class PointCloud:
 
 @_frozen
 class DistanceMatrix:
-    """A dense ``n × n`` distance matrix, an ``(n, n)`` array or its ``n²``
-    entries row-major. Only the strict lower triangle (row ``i``, column
-    ``j < i``) is read; no entry may be NaN or negative (``inf`` is an
-    absent edge)."""
+    """A dense ``n × n`` distance matrix: ``distances`` holds an ``(n, n)``
+    array or its ``n²`` entries row-major. Only the strict lower triangle
+    (row ``i``, column ``j < i``) is read; no entry may be NaN or negative
+    (``inf`` is an absent edge).
+
+    Only a ``DistanceMatrix`` is read as a matrix: a bare ``(n, n)`` array
+    passed to ``rips_persistence`` or ``rips_complex`` is a point cloud of
+    ``n`` points in ``n`` dimensions. Wrap it:
+    ``rips_persistence(DistanceMatrix(distances=d))``."""
 
     distances: F64
 

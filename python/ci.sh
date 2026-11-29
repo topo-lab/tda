@@ -27,6 +27,9 @@ PYTEST=pytest==9.2.0
 numpy_for() { case $1 in 3.10) echo numpy==1.23.5 ;; 3.14) echo numpy==2.5.5 ;; esac; }
 
 export TDA_DIST=${TDA_DIST:-$HERE/../dist}
+# The tests that read the repository (the npm sources, README.npm.md, the
+# root LICENSE and notices, dist/) fail here instead of skipping.
+export TDA_REQUIRE_REPOSITORY=1
 [ -f "$TDA_DIST/index.js" ] || { echo "python/ci.sh: build the npm package first ($TDA_DIST/index.js)" >&2; exit 2; }
 
 echo "== cargo fmt and clippy"

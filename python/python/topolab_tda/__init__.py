@@ -10,10 +10,15 @@ frozen dataclasses of NumPy arrays.
 Point clouds are ``(n, d)`` arrays (or ``PointCloud``), images and volumes
 arrays in NumPy's order, complexes ``Complex`` (three arrays, CSR) and
 diagrams ``Diagram`` (``pairs[k]`` an ``(n, 2)`` array per homology
-dimension). A wrong type is a ``TypeError``, a value out of range or an
-input over a size limit a ``ValueError`` whose message names the parameter,
-and a failure inside an engine a ``RuntimeError``. The engines run with the
-GIL released.
+dimension). A wrong type is a ``TypeError``. A value out of range, NaN
+where none is accepted, or an input over a documented size limit (a message
+starting ``input too large:``) is a ``ValueError`` whose message names the
+parameter. A request too large to allocate that the package detects first
+(a capacity overflow, or zigzag operation objects past the 1 GiB conversion
+budget; the npm package's ``TOO_LARGE``) is a ``MemoryError``, and a failure
+inside an engine a ``RuntimeError``. Only an allocation the operating system
+refuses in the middle of a computation ends the process. The engines run
+with the GIL released.
 
 Documentation: https://topolab.ai/tda/docs/
 """

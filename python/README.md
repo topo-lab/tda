@@ -38,7 +38,12 @@ print(diagram.pairs[1].tolist()) # [[1.0, 1.4142135623730951]]
 - A point cloud is an `(n, d)` array, or anything `numpy.asarray` reads as one, or a `PointCloud`; a distance matrix is a `DistanceMatrix`. An image or a volume is an array in NumPy's order. Input is converted to float64 once.
 - Options are keyword-only arguments with the npm package's defaults: `rips_persistence(points, max_dim=2, coeff=3)`.
 - Results are frozen dataclasses of NumPy arrays, numbers and strings, with the npm package's fields in snake_case. A complex is `Complex` (`vertices`, `offsets`, `filtrations`, `scale`), a diagram `Diagram` (`pairs`, `scale`, `coeff`).
-- A wrong type is a `TypeError`; a value out of range, NaN where none is accepted, or an input over a size limit is a `ValueError` whose message names the parameter (a size limit's message starts with `input too large:`); a failure inside an engine is a `RuntimeError`. If memory runs out while an engine is computing, the Python process ends: native Rust code cannot turn that into a `MemoryError`.
+- Errors:
+  - a wrong type is a `TypeError`;
+  - a value out of range, NaN where none is accepted, or an input over one of the documented size limits is a `ValueError` whose message names the parameter (a size limit's message starts with `input too large:`);
+  - a request the package can tell is too large before it allocates is a `MemoryError`: a size that overflows a buffer's capacity, and a list of zigzag operation objects whose packed copy would pass the 1 GiB conversion budget (pass a `PackedZigzag` instead); these are the npm package's `TOO_LARGE` refusals;
+  - a failure inside an engine is a `RuntimeError`;
+  - only an allocation that the operating system refuses in the middle of a computation ends the Python process: native Rust code cannot turn that into an exception.
 - The engines release the GIL: calls in several threads run at once.
 
 ## What it computes
