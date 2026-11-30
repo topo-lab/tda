@@ -45,7 +45,7 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 | `@topolab/tda/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
 | `@topolab/tda/package.json` | The package metadata |
 
-No other file of the package's `dist/` is exported. `tda.wasm` is about 2.1 MB (about 0.8 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
+No other file of the package's `dist/` is exported. `tda.wasm` is about 2.2 MB (about 0.8 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
 ## Platforms
 

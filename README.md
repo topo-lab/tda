@@ -82,7 +82,7 @@ npm install @topolab/tda
 The package is ES-module only and has no runtime dependencies. It needs
 Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
 reference types (see [Requirements](#requirements)). The WebAssembly module,
-`dist/tda.wasm`, about 2.1 MB (about 0.8 MB gzipped), is part of the package;
+`dist/tda.wasm`, about 2.2 MB (about 0.8 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda`, `@topolab/tda/ladder`,
@@ -3011,7 +3011,7 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 `dist/tda.wasm`, the module of every function except the commutative ladders,
-is about 2.1 MB (about 0.8 MB gzipped); the ladder engine,
+is about 2.2 MB (about 0.8 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
