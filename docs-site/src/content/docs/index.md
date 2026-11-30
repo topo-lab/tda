@@ -25,7 +25,7 @@ The complexes, persistence engines, diagram distances and representations are Ru
 | Persistent homology of any explicit complex | `persistence` | Stable | [Filtrations and scales](/concepts/filtrations-and-scales/) |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable | [Zigzag persistence](/guides/zigzag-persistence/) |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Stable | [Vineyards](/guides/vineyards/) |
-| Two-parameter persistence: minimal presentations, bigraded Betti numbers, Hilbert function, barcodes along lines | `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`, `bigradedBetti`, `fiberedBarcode` | Experimental | [Two-parameter persistence](/guides/two-parameter-persistence/) |
+| Two-parameter persistence: minimal presentations, bigraded Betti numbers, Hilbert function, barcodes along lines, the augmented arrangement, coarsening, RIVET's input files | `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`, `firepPresentation`, `bigradedBetti`, `fiberedBarcode`, `coarsenPresentation`, `parseRivetInput`, `rivetPresentation`, `augmentedArrangement` (`@topolab/tda/experimental`) | Experimental | [Two-parameter persistence](/guides/two-parameter-persistence/) |
 | Commutative ladders CL(n): decomposition for n ≤ 4, interval approximation for any n | `@topolab/tda/ladder` | Experimental | [Commutative ladders](/guides/commutative-ladders/) |
 | Bottleneck and Wasserstein distances, exact, with the matching | `diagramBottleneck`, `diagramWasserstein` | Stable | [Diagram distances](/guides/diagram-distances/) |
 | Betti numbers and curves, persistence landscapes, persistence images | `bettiNumbers`, `bettiCurve`, `persistenceLandscape`, `persistenceImage` | Experimental | [Vectorizations](/guides/vectorizations/) |
@@ -38,9 +38,9 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 
 | Import | What it holds |
 |---|---|
-| `@topolab/tda` | Loading (`load`, `unload`, `isLoaded`, `version`), every complex builder, persistence, zigzag, vineyards, volume-optimal cycles, diagram functions, `pointCloud`, `materialize`, `flatten` |
+| `@topolab/tda` | Loading (`load`, `unload`, `isLoaded`, `version`), every complex builder, persistence, zigzag, vineyards, two-parameter persistence, volume-optimal cycles, diagram functions, `pointCloud`, `materialize`, `flatten` |
 | `@topolab/tda/ladder` | Commutative ladders, a WebAssembly module of its own with its own `load`, `unload`, `isLoaded` and `version`; experimental as a whole |
-| `@topolab/tda/experimental` | APIs that may change or go away in any release and that leave the plain-data contract of the root: today only `prepareComplex` |
+| `@topolab/tda/experimental` | APIs that may change or go away in any release and that leave the plain-data contract of the root: `prepareComplex` and `augmentedArrangement` |
 | `@topolab/tda/tda.wasm` | The main WebAssembly binary, for `load(source)` |
 | `@topolab/tda/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
 | `@topolab/tda/package.json` | The package metadata |
