@@ -281,15 +281,28 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
         .map(|k| vertices[src[k] as usize])
         .collect();
     ids.sort_unstable();
-    let index = |v: i32| ids.binary_search(&v).unwrap_or(0);
+    // The index of every vertex of every cell, refused when a cell has a
+    // vertex that is not a cell of the complex.
+    let mut slots = Vec::new();
+    for k in 0..n {
+        for &v in &vertices[src[k] as usize..src[k + 1] as usize] {
+            let Ok(i) = ids.binary_search(&v) else {
+                return Err(Error::InvalidInput(format!(
+                    "degree-Rips: cell {k} has the vertex {v}, which is not a cell of the complex"
+                )));
+            };
+            slots.push(i);
+        }
+    }
+    let index = |k: usize| &slots[src[k] as usize..src[k + 1] as usize];
     // Sorted lengths of the edges at each vertex: lengths[v][j] is the scale
     // at which v has degree j + 1.
     let mut lengths: Vec<Vec<f64>> = vec![Vec::new(); ids.len()];
     for k in 0..n {
         if dims[k] == 1 {
-            let vs = &vertices[src[k] as usize..src[k + 1] as usize];
-            lengths[index(vs[0])].push(values[k]);
-            lengths[index(vs[1])].push(values[k]);
+            let vs = index(k);
+            lengths[vs[0]].push(values[k]);
+            lengths[vs[1]].push(values[k]);
         }
     }
     for l in &mut lengths {
@@ -302,17 +315,13 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
     grade_offsets.push(0u32);
     offsets.push(0u32);
     for k in 0..n {
-        let vs = &vertices[src[k] as usize..src[k + 1] as usize];
-        let reach = vs
-            .iter()
-            .map(|&v| lengths[index(v)].len())
-            .min()
-            .unwrap_or(0);
+        let vs = index(k);
+        let reach = vs.iter().map(|&v| lengths[v].len()).min().unwrap_or(0);
         grades.push([0.0, values[k]]);
         for degree in 1..=reach {
             let scale = vs
                 .iter()
-                .map(|&v| lengths[index(v)][degree - 1])
+                .map(|&v| lengths[v][degree - 1])
                 .fold(values[k], f64::max);
             grades.push([-(degree as f64), scale]);
         }

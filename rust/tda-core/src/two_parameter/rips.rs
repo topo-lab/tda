@@ -705,7 +705,11 @@ fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
     let mut stack: Vec<Triangle> = Vec::new();
     let mut scratch: Vec<u32> = Vec::new();
     let mut sum: Vec<u32> = Vec::new();
-    // The three triangles a cancelled triangle is the sum of.
+    // The three triangles a cancelled triangle is the sum of: with the
+    // first earlier neighbour `w` of its apex in the lens of its edge, the
+    // other triangles of the tetrahedron it cancels against. A triangle is
+    // cancelled exactly when its apex has one (`near_apex` above), so `w`
+    // exists for every triangle not kept.
     let parts = |t: Triangle| -> [Triangle; 3] {
         let e = g.edges[t.0 as usize];
         let (p, q, a) = (e.0 as usize, e.1 as usize, t.1 as usize);
@@ -713,7 +717,7 @@ fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
             .find(|&w| {
                 g.rank[p * n + w] < t.0 && g.rank[q * n + w] < t.0 && g.rank[a * n + w] < t.0
             })
-            .unwrap_or(0);
+            .expect("a triangle not kept has an earlier neighbour of its apex in the lens");
         [(t.0, w as u32), triangle(g, p, a, w), triangle(g, q, a, w)]
     };
     for (grade, faces) in &tetrahedra {
