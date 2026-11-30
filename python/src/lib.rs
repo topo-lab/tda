@@ -24,7 +24,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use numpy::{PyArray1, PyReadonlyArray1};
-use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyValueError};
+use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
@@ -1431,22 +1431,98 @@ fn firep_presentation<'py>(
     presentation_out(py, f)
 }
 
-/// RIVET's built-in function `function` (0 ball density, 1 Gaussian
-/// density, 2 eccentricity) on a point cloud (`dimension > 0`) or a
-/// distance matrix (`dimension == 0`); `parameter` NaN for RIVET's default.
+/// A RIVET refusal: a `TypeError` for a value of the wrong kind (the npm
+/// package's `TypeError`), else as every engine call.
+fn rivet_failure(f: two::RivetFailure) -> PyErr {
+    match f {
+        two::RivetFailure::Type(m) => PyTypeError::new_err(m),
+        two::RivetFailure::Other(f) => failure(f),
+    }
+}
+
+/// A RIVET input file read (`text` its UTF-8 bytes), as a dict: `datatype`,
+/// `flags` (a list of `(name, value or None)` in the order of their first
+/// lines), `max_distance`, and the data of its kind as flat arrays: `coords`
+/// and `d` (`points`, `points_fn`), `distances` and `n` (`metric`,
+/// `metric_fn`, the full matrix), `values` (`_fn`), `dims`, `grades`,
+/// `offsets`, `facets` and, when a simplex has several grades,
+/// `grade_offsets` (`bifiltration`), `high_grades`, `high_offsets`,
+/// `high_rows`, `low_grades`, `low_offsets`, `low_rows` and `low_rank`
+/// (`firep`).
 #[pyfunction]
-fn point_function<'py>(
+fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>> {
+    use tda_core::two_parameter::RivetData;
+    let text = text.to_vec();
+    let r = run(py, rivet_failure, || two::rivet_input(&text))?;
+    let d = PyDict::new(py);
+    d.set_item("datatype", r.datatype().name())?;
+    let flags: Vec<(String, Option<String>)> = r
+        .flags()
+        .iter()
+        .map(|f| (f.name.clone(), f.value.clone()))
+        .collect();
+    d.set_item("flags", flags)?;
+    d.set_item("max_distance", r.max_distance())?;
+    match r.data() {
+        RivetData::Points { coords, dim } => {
+            d.set_item("coords", slice_out(py, coords))?;
+            d.set_item("d", dim)?;
+        }
+        RivetData::PointsFn {
+            values,
+            coords,
+            dim,
+        } => {
+            d.set_item("coords", slice_out(py, coords))?;
+            d.set_item("d", dim)?;
+            d.set_item("values", slice_out(py, values))?;
+        }
+        RivetData::Metric { distances, n } => {
+            d.set_item("distances", slice_out(py, distances))?;
+            d.set_item("n", n)?;
+        }
+        RivetData::MetricFn {
+            values,
+            distances,
+            n,
+        } => {
+            d.set_item("distances", slice_out(py, distances))?;
+            d.set_item("n", n)?;
+            d.set_item("values", slice_out(py, values))?;
+        }
+        RivetData::Bifiltration(b) => {
+            d.set_item("dims", slice_out(py, &b.dims))?;
+            d.set_item("grades", slice_out(py, b.grades.as_flattened()))?;
+            d.set_item("offsets", slice_out(py, &b.offsets))?;
+            d.set_item("facets", slice_out(py, &b.facets))?;
+            if let Some(g) = &b.grade_offsets {
+                d.set_item("grade_offsets", slice_out(py, g))?;
+            }
+        }
+        RivetData::Firep(f) => {
+            d.set_item("high_grades", slice_out(py, f.high.grades.as_flattened()))?;
+            d.set_item("high_offsets", slice_out(py, &f.high.offsets))?;
+            d.set_item("high_rows", slice_out(py, &f.high.rows))?;
+            d.set_item("low_grades", slice_out(py, f.low.grades.as_flattened()))?;
+            d.set_item("low_offsets", slice_out(py, &f.low.offsets))?;
+            d.set_item("low_rows", slice_out(py, &f.low.rows))?;
+            d.set_item("low_rank", f.low_rank)?;
+        }
+    }
+    Ok(d.into_any())
+}
+
+/// The minimal presentation of the module a RIVET input file describes
+/// (`text` its UTF-8 bytes), in degree `degree`.
+#[pyfunction]
+fn rivet_presentation<'py>(
     py: Python<'py>,
-    data: PyReadonlyArray1<'py, f64>,
-    dimension: i32,
-    function: i32,
-    parameter: f64,
+    text: &[u8],
+    degree: i32,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let data = owned(&data)?;
-    let out = call(py, || {
-        two::point_function(&data, dimension, function, parameter)
-    })?;
-    Ok(vec_out(py, out))
+    let text = text.to_vec();
+    let f = run(py, rivet_failure, || two::rivet(&text, degree))?;
+    presentation_out(py, f)
 }
 
 /// The native augmented arrangement behind
@@ -1714,7 +1790,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(presentation_slices, m)?)?;
     m.add_function(wrap_pyfunction!(presentation_coarsen, m)?)?;
     m.add_function(wrap_pyfunction!(firep_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(point_function, m)?)?;
+    m.add_function(wrap_pyfunction!(rivet_input, m)?)?;
+    m.add_function(wrap_pyfunction!(rivet_presentation, m)?)?;
     m.add_function(wrap_pyfunction!(ladder_interval_approximation, m)?)?;
     m.add_function(wrap_pyfunction!(ladder_decompose_cl4, m)?)?;
     m.add_function(wrap_pyfunction!(ladder_course_rank, m)?)?;

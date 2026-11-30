@@ -1,24 +1,25 @@
 //! Two-parameter persistence: the bindings `functionRipsPresentationFlat`,
 //! `functionRipsPresentationFromMatrixFlat`, `degreeRipsPresentationFlat`,
 //! `degreeRipsPresentationFromMatrixFlat`, `bifiltrationPresentationFlat`,
-//! `multicriticalPresentationFlat`,
-//! `presentationInvariantsFlat`, `presentationSliceFlat`,
-//! `presentationCoarsenFlat`, `firepPresentationFlat` and `pointFunctionFlat`, and the class `TwoParameterArrangement` (the
-//! augmented arrangement, which stays in the module between calls), over
-//! `rust/tda-core/src/two_parameter`.
+//! `multicriticalPresentationFlat`, `presentationInvariantsFlat`,
+//! `presentationSliceFlat`, `presentationCoarsenFlat`,
+//! `firepPresentationFlat`, `rivetInputFlat` and `rivetPresentationFlat`, and
+//! the class `TwoParameterArrangement` (the augmented arrangement, which
+//! stays in the module between calls), over `rust/tda-core/src/two_parameter`.
 //!
 //! A presentation crosses the boundary as six arrays: the two axes, the
 //! grades of the generators and of the relations as pairs of indices into
 //! the axes, and the relations' generators in CSR form. The functions that
 //! read a presentation take the same arrays back, so no state stays in the
-//! module between calls.
+//! module between calls. The text of a RIVET input file crosses as its
+//! UTF-8 bytes.
 
 use super::{non_negative as to_u32, payload, Failure, Out};
 use tda_core::two_parameter::{
     degree_rips_presentation_matrix, degree_rips_presentation_points,
     function_rips_presentation_matrix, function_rips_presentation_points, minimal_presentation,
-    point_function_matrix, point_function_points, Arrangement, Bifiltration, Firep, GradedMatrix,
-    Line, MulticriticalBifiltration, PointFunction, Presentation,
+    parse_rivet_input, rivet_presentation, Arrangement, Bifiltration, Firep, GradedMatrix, Line,
+    MulticriticalBifiltration, Presentation, RivetError, RivetInput,
 };
 
 /// A presentation as the six arrays.
@@ -389,44 +390,37 @@ pub fn firep(
     minimal_presentation(&f).map(|p| flat(&p)).map_err(payload)
 }
 
-/// `pointFunctionFlat`: RIVET's built-in function `function` (0 ball
-/// density, 1 Gaussian density, 2 eccentricity) on a point cloud
-/// (`dimension > 0`, `data` row-major) or on an `n x n` distance matrix
-/// (`dimension == 0`, `n` from `data`'s length); `parameter` NaN for RIVET's
-/// default.
-pub fn point_function(
-    data: &[f64],
-    dimension: i32,
-    function: i32,
-    parameter: f64,
-) -> Out<Vec<f64>> {
-    let f = match function {
-        0 => PointFunction::BallDensity,
-        1 => PointFunction::Gaussian,
-        2 => PointFunction::Eccentricity,
-        _ => {
-            return Err(Failure::range(format!(
-                "function must be 0, 1 or 2, got {function}"
-            )))
-        }
-    };
-    let parameter = if parameter.is_nan() {
-        None
-    } else {
-        Some(parameter)
-    };
-    let dim = to_u32(dimension, "dimension")? as usize;
-    if dim > 0 {
-        return point_function_points(data, dim, f, parameter).map_err(payload);
+/// A refusal of a RIVET input file: a value of the wrong kind (thrown as a
+/// `TypeError`, raised as a Python `TypeError`) or any other [`Failure`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RivetFailure {
+    /// [`RivetError::WrongKind`]: its message.
+    Type(String),
+    /// [`RivetError::Invalid`], as every binding reports a [`tda_core::Error`].
+    Other(Failure),
+}
+
+fn rivet_failure(e: RivetError) -> RivetFailure {
+    match e {
+        RivetError::WrongKind(m) => RivetFailure::Type(m),
+        RivetError::Invalid(e) => RivetFailure::Other(payload(e)),
     }
-    let n = (data.len() as f64).sqrt().round() as usize;
-    if n * n != data.len() {
-        return Err(Failure::range(format!(
-            "a distance matrix must hold n x n entries, got {}",
-            data.len()
-        )));
-    }
-    point_function_matrix(data, n, f, parameter).map_err(payload)
+}
+
+/// `rivetInputFlat`: the file of `text`, its UTF-8 bytes (a sequence that
+/// is not UTF-8 is read as U+FFFD), as [`parse_rivet_input`] reads it.
+pub fn rivet_input(text: &[u8]) -> Result<RivetInput, RivetFailure> {
+    parse_rivet_input(&String::from_utf8_lossy(text)).map_err(rivet_failure)
+}
+
+/// `rivetPresentationFlat`: the minimal presentation of the module the file
+/// of `text` describes, in degree `degree` ([`rivet_presentation`]).
+pub fn rivet(text: &[u8], degree: i32) -> Result<Flat, RivetFailure> {
+    let degree = to_u32(degree, "degree").map_err(RivetFailure::Other)?;
+    let input = rivet_input(text)?;
+    rivet_presentation(&input, degree)
+        .map(|p| flat(&p))
+        .map_err(rivet_failure)
 }
 
 /// The augmented arrangement held by the class `TwoParameterArrangement`.
@@ -574,6 +568,44 @@ mod tests {
         assert!(slice(&[0.0, 0.0, 91.0, 0.0], &[1]).unwrap_err().range);
         let e = function_rips_points(&points, 2, &function[..4], f64::INFINITY, 1).unwrap_err();
         assert!(e.range, "{e:?}");
+    }
+
+    #[test]
+    fn a_rivet_file_is_read_and_refused_with_the_npm_classes() {
+        let text = b"--datatype points_fn\n0 0 0 0 1\n0 0\n1 0\n1 1\n0 1\n0.5 0.5\n";
+        let points = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5];
+        let function = [0.0, 0.0, 0.0, 0.0, 1.0];
+        assert_eq!(
+            rivet(text, 1).unwrap(),
+            function_rips_points(&points, 2, &function, f64::INFINITY, 1).unwrap()
+        );
+        assert_eq!(rivet_input(text).unwrap().datatype().name(), "points_fn");
+        // A token of the wrong kind is a TypeError, a wrong count a
+        // RangeError, the dispatch's refusals too.
+        assert_eq!(
+            rivet_input(b"0 0\nx 0\n").unwrap_err(),
+            RivetFailure::Type("line 2: coordinate must be a decimal number, got \"x\"".into())
+        );
+        assert_eq!(
+            rivet(b"0 0\n1 2 3\n", 0).unwrap_err(),
+            RivetFailure::Other(Failure::range(
+                "line 2: point must have 2 coordinates, got 3"
+            ))
+        );
+        assert_eq!(
+            rivet(b"--yreverse\n0 0\n", 0).unwrap_err(),
+            RivetFailure::Other(Failure::range(
+                "rivet_presentation: --yreverse would reverse the distances of a Rips bifiltration"
+            ))
+        );
+        assert!(matches!(rivet(text, -1), Err(RivetFailure::Other(f)) if f.range));
+        // Bytes that are not UTF-8 are read as U+FFFD.
+        assert_eq!(
+            rivet_input(b"0 \xff\n").unwrap_err(),
+            RivetFailure::Type(
+                "line 1: coordinate must be a decimal number, got \"\u{fffd}\"".into()
+            )
+        );
     }
 
     #[test]

@@ -41,7 +41,8 @@ export interface FunctionRipsPresentationOptions {
 }
 const FUNCTION_RIPS_KEYS: Keys<FunctionRipsPresentationOptions> = { degree: true, maxEdgeLength: true };
 
-function presentationOf(raw: Omit<Presentation, 'degree'>, degree: number): Presentation {
+/** The module's six arrays with the degree (internal: also used by src/rivet_input.ts). */
+export function presentationOf(raw: Omit<Presentation, 'degree'>, degree: number): Presentation {
   return {
     xs: raw.xs,
     ys: raw.ys,

@@ -100,7 +100,8 @@ def test_unknown_and_missing_options_are_type_errors() -> None:
         lambda: t.parse_rivet_input("--datatype bifiltration\n0 1 2\n"),
         lambda: t.rivet_presentation(3),
         lambda: t.rivet_presentation(["0 0"]),
-        lambda: t.rivet_presentation({"datatype": "points", "flags": "--maxdist 1", "points": None}),
+        lambda: t.rivet_presentation(b"0 0\n"),
+        lambda: t.rivet_presentation(t.parse_rivet_input("0 0\n")),
         lambda: t.rivet_presentation({"datatype": "points", "flags": {}, "points": {"coords": [0, 0], "d": 2}}),
         lambda: experimental.augmented_arrangement(None),
     ],
@@ -269,17 +270,31 @@ def test_rivet_presentation_refusals() -> None:
     text = "0 0\n1 0\n0 1\n"
     with pytest.raises(ValueError, match="^rivet_presentation: --function user needs function values in the file"):
         t.rivet_presentation("--function user\n" + text)
-    # Only the three built-in names: the npm package reads "constructor"
-    # through the prototype chain of its lookup object and accepts it.
+    # Only the three built-in names ("constructor" is not one).
     with pytest.raises(ValueError, match="^rivet_presentation: --function must be"):
         t.rivet_presentation("--function constructor[]\n" + text)
     with pytest.raises(ValueError, match="^rivet_presentation: --yreverse would reverse"):
         t.rivet_presentation("--yreverse\n" + text)
-    with pytest.raises(ValueError, match="^rivet_presentation: unknown datatype str 'cloud'$"):
-        t.rivet_presentation({"datatype": "cloud", "flags": {}, "max_distance": math.inf})
-    r = t.parse_rivet_input("--datatype points_fn\n--function balldensity[]\n1 2 3\n" + text)
-    assert t.rivet_presentation(r, degree=0).degree == 0
-    assert t.rivet_presentation(dataclasses.asdict(r) | {"points": r.points}).generators.shape[1] == 2
+    with pytest.raises(ValueError, match="^line 1: --maxdist must be non-negative, got -1$"):
+        t.rivet_presentation("--maxdist -1\n" + text)
+    with pytest.raises(ValueError, match="^line 3: distance must be non-negative, got -2$"):
+        t.rivet_presentation("--datatype metric\n1 2\n-2\n")
+    with pytest.raises(TypeError, match='^line 2: coordinate must be a decimal number, got "x"$'):
+        t.rivet_presentation("0 0\nx 1\n")
+    with pytest.raises(TypeError, match="^text must be a str, got an object of type RivetInput$"):
+        t.rivet_presentation(t.parse_rivet_input(text))  # type: ignore[arg-type]
+    p = t.rivet_presentation("--datatype points_fn\n--function balldensity[]\n1 2 3\n" + text)
+    assert p.degree == 0 and p.generators.shape == (3, 2)
+    assert t.rivet_presentation(text, degree=1).degree == 1
+
+
+def test_rivet_text_is_read_as_javascript_encodes_it() -> None:
+    """A lone surrogate is U+FFFD, as the npm package's TextEncoder writes
+    it; two halves of a pair are the character they make."""
+    with pytest.raises(TypeError, match='^line 1: coordinate must be a decimal number, got "1\ufffd"$'):
+        t.parse_rivet_input("1\ud800 0\n")
+    with pytest.raises(TypeError, match='^line 1: coordinate must be a decimal number, got "1\U0001f600"$'):
+        t.parse_rivet_input("1\ud83d\ude00 0\n")
 
 
 def test_messages_use_snake_case_names() -> None:

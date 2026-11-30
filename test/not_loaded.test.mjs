@@ -55,6 +55,7 @@ const NEEDS_MODULE = {
   fiberedBarcode: () => tda.fiberedBarcode(PRES, { point: [0, 0], angle: 45 }),
   coarsenPresentation: () => tda.coarsenPresentation(PRES, { xbins: 2 }),
   firepPresentation: () => tda.firepPresentation({ high: { grades: new Float64Array(0), offsets: Uint32Array.of(0), rows: new Uint32Array(0) }, low: { grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), rows: new Uint32Array(0) }, lowRank: 0 }),
+  parseRivetInput: () => tda.parseRivetInput('--datatype metric\n0 1\n1 0\n'),
   rivetPresentation: () => tda.rivetPresentation('--datatype metric\n0 1\n1 0\n'),
   persistence: () => tda.persistence(C),
   ripsPersistence: () => tda.ripsPersistence(P2),
@@ -88,8 +89,6 @@ const PURE = {
   },
   insertOp: () => assert.deepEqual(tda.insertOp(2, [0, 1], 1, 0.5), { type: 'insert', cell: 2, boundary: [0, 1], dim: 1, value: 0.5 }),
   removeOp: () => assert.deepEqual(tda.removeOp(2), { type: 'remove', cell: 2 }),
-  // Reading a RIVET file is plain parsing.
-  parseRivetInput: () => assert.deepEqual(tda.parseRivetInput('--datatype metric\n0 1\n1 0\n').distances, { distances: Float64Array.of(0, 1, 1, 0) }),
 };
 
 /** The load state itself. */

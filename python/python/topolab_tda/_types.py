@@ -639,8 +639,8 @@ class RivetInput:
     ``firep`` for those kinds. ``flags`` holds every flag of the file,
     ``--name value`` as ``name`` → ``'value'`` and a flag without a value as
     ``True``; ``max_distance`` is ``--maxdist`` as a number, ``inf`` when the
-    flag is absent. ``rivet_presentation`` also takes a mapping with these
-    fields."""
+    flag is absent. It is data to read: ``rivet_presentation`` takes the text
+    of the file."""
 
     datatype: RivetDatatype
     flags: dict[str, Union[str, bool]]

@@ -33,7 +33,8 @@ const names={
  functionRipsPresentationFlat:'functionRipsPresentation',functionRipsPresentationFromMatrixFlat:'functionRipsPresentation',
  bifiltrationPresentationFlat:'bifiltrationPresentation',multicriticalPresentationFlat:'bifiltrationPresentation',
  degreeRipsPresentationFlat:'degreeRipsPresentation',degreeRipsPresentationFromMatrixFlat:'degreeRipsPresentation',presentationInvariantsFlat:'bigradedBetti',presentationSliceFlat:'fiberedBarcode',
- presentationCoarsenFlat:'coarsenPresentation',firepPresentationFlat:'firepPresentation',pointFunctionFlat:'rivetPresentation',
+ presentationCoarsenFlat:'coarsenPresentation',firepPresentationFlat:'firepPresentation',
+ rivetInputFlat:'parseRivetInput',rivetPresentationFlat:'rivetPresentation',
  computeEllipsoidGeometry:'ellipsoids',computeWingGeometry:'wings',
  // Class members, keyed by class: the public call that made the handle or that the method serves.
  'PreparedComplex.constructor':'prepareComplex',

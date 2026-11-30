@@ -1,7 +1,7 @@
 //! Adapters for [`crate::api::two_parameter`].
 
 use crate::api::two_parameter as t;
-use crate::{copy_f64, copy_u32, object, throw};
+use crate::{copy_f64, copy_u32, copy_u8, object, throw};
 use core::sync::atomic::{AtomicUsize, Ordering};
 use wasm_bindgen::prelude::*;
 
@@ -286,16 +286,95 @@ pub fn firep_presentation_flat(
     .and_then(presentation)
 }
 
-#[wasm_bindgen(js_name = pointFunctionFlat)]
-pub fn point_function_flat(
-    data: &[f64],
-    dimension: i32,
-    function: i32,
-    parameter: f64,
-) -> Result<JsValue, JsValue> {
+/// A RIVET refusal: a `TypeError` for a value of the wrong kind, else as
+/// every binding throws.
+fn throw_rivet(f: t::RivetFailure) -> JsValue {
+    match f {
+        t::RivetFailure::Type(m) => js_sys::TypeError::new(&m).into(),
+        t::RivetFailure::Other(f) => throw(f),
+    }
+}
+
+/// A RIVET input file read (`text` its UTF-8 bytes): `{ datatype, flags,
+/// maxDistance, ... }`, `flags` as `[[name, value], ...]` in the order of
+/// their first lines (`value` `true` for a flag without one), and the data
+/// of its kind as flat arrays: `coords` and `d` (`points`, `points_fn`),
+/// `distances` (`metric`, `metric_fn`, the full matrix), `values` (`_fn`),
+/// `dims`, `grades`, `offsets`, `facets` and, when a simplex has several
+/// grades, `gradeOffsets` (`bifiltration`), `highGrades`, `highOffsets`,
+/// `highRows`, `lowGrades`, `lowOffsets`, `lowRows` and `lowRank`
+/// (`firep`). src/rivet_input.ts shapes it into a `RivetInput`.
+#[wasm_bindgen(js_name = rivetInputFlat)]
+pub fn rivet_input_flat(text: &[u8]) -> Result<JsValue, JsValue> {
+    use tda_core::two_parameter::RivetData;
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(62, 5);
-    t::point_function(data, dimension, function, parameter)
-        .map_err(throw)
-        .and_then(|v| copy_f64(&v))
+    let r = t::rivet_input(text).map_err(throw_rivet)?;
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    let flags = js_sys::Array::new();
+    for f in r.flags() {
+        let value = match &f.value {
+            Some(v) => JsValue::from_str(v),
+            None => JsValue::TRUE,
+        };
+        flags.push(&js_sys::Array::of2(&JsValue::from_str(&f.name), &value));
+    }
+    let mut entries = vec![
+        ("datatype", JsValue::from_str(r.datatype().name())),
+        ("flags", flags.into()),
+        ("maxDistance", JsValue::from_f64(r.max_distance())),
+    ];
+    match r.data() {
+        RivetData::Points { coords, dim } => {
+            entries.push(("coords", copy_f64(coords)?));
+            entries.push(("d", JsValue::from_f64(*dim as f64)));
+        }
+        RivetData::PointsFn {
+            values,
+            coords,
+            dim,
+        } => {
+            entries.push(("coords", copy_f64(coords)?));
+            entries.push(("d", JsValue::from_f64(*dim as f64)));
+            entries.push(("values", copy_f64(values)?));
+        }
+        RivetData::Metric { distances, .. } => entries.push(("distances", copy_f64(distances)?)),
+        RivetData::MetricFn {
+            values, distances, ..
+        } => {
+            entries.push(("distances", copy_f64(distances)?));
+            entries.push(("values", copy_f64(values)?));
+        }
+        RivetData::Bifiltration(b) => {
+            entries.push(("dims", copy_u8(&b.dims)?));
+            entries.push(("grades", copy_f64(b.grades.as_flattened())?));
+            entries.push(("offsets", copy_u32(&b.offsets)?));
+            entries.push(("facets", copy_u32(&b.facets)?));
+            if let Some(g) = &b.grade_offsets {
+                entries.push(("gradeOffsets", copy_u32(g)?));
+            }
+        }
+        RivetData::Firep(f) => {
+            entries.push(("highGrades", copy_f64(f.high.grades.as_flattened())?));
+            entries.push(("highOffsets", copy_u32(&f.high.offsets)?));
+            entries.push(("highRows", copy_u32(&f.high.rows)?));
+            entries.push(("lowGrades", copy_f64(f.low.grades.as_flattened())?));
+            entries.push(("lowOffsets", copy_u32(&f.low.offsets)?));
+            entries.push(("lowRows", copy_u32(&f.low.rows)?));
+            entries.push(("lowRank", JsValue::from_f64(f.low_rank as f64)));
+        }
+    }
+    Ok(object(&entries))
+}
+
+/// The minimal presentation of the module a RIVET input file describes (`text`
+/// its UTF-8 bytes), in degree `degree`.
+#[wasm_bindgen(js_name = rivetPresentationFlat)]
+pub fn rivet_presentation_flat(text: &[u8], degree: i32) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    crate::oom::enter(63, 5);
+    t::rivet(text, degree)
+        .map_err(throw_rivet)
+        .and_then(presentation)
 }

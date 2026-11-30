@@ -757,9 +757,8 @@ for (const text of Object.values(rivetFiles)) {
   add('rivetPresentation', text);
   add('rivetPresentation', text, { degree: 1 });
 }
-for (const text of [rivetFiles.points, rivetFiles.metricUpper, rivetFiles.bifiltrationMulti, rivetFiles.firep, rivetFiles.metricFn]) {
-  add('rivetPresentation', tda.parseRivetInput(text), { degree: 1 });
-}
+// rivetPresentation takes the text of a file only: parseRivetInput's result is refused.
+add('rivetPresentation', tda.parseRivetInput(rivetFiles.points), { degree: 1 });
 for (const fn of ['balldensity[]', 'balldensity[0.6]', 'gaussian[1.5]', 'gaussian[ ]', 'eccentricity[2]', 'eccentricity[]', 'eccentricity[1.5]']) {
   add('rivetPresentation', `--function ${fn}\n${coordsText(c2)}\n`, { degree: 1 });
   add('rivetPresentation', `--datatype metric\n--function ${fn}\n${upperText(m1)}\n`);

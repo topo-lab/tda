@@ -26,7 +26,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { load } from '../dist/index.js';
 import { parseRivetInput } from '../dist/rivet_input.js';
+
+// The Rust crate reads the files (rust/tda-core/src/two_parameter/rivet.rs).
+await load();
 
 /** Element-wise equality of a typed array with the expected numbers. */
 function eq(actual, expected, what) {
