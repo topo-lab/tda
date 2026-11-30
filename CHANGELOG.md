@@ -14,7 +14,8 @@ follow [Semantic Versioning](https://semver.org/).
   of a function-Rips or degree-Rips bifiltration or of any bifiltered
   complex, one grade a cell or several; `bigradedBetti` gives the bigraded Betti numbers and
   the Hilbert function, and `fiberedBarcode` the barcode along one or
-  several lines. `demos/two_parameter_demo.html` shows them.
+  several lines. The live example of the Two-parameter persistence guide
+  shows them.
   `coarsenPresentation` coarsens a presentation onto RIVET's grid of bins,
   and `augmentedArrangement` (`@topolab/tda/experimental`, a handle that owns
   native memory) builds RIVET's augmented arrangement, whose
