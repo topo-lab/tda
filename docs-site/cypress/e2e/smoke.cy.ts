@@ -74,6 +74,7 @@ describe("search", () => {
     cy.get("site-search button[data-open-modal]").click();
     firstResult("rips complex", "/guides/rips-complex/");
     firstResult("zigzag persistence", "/guides/zigzag-persistence/");
+    firstResult("two-parameter persistence", "/guides/two-parameter-persistence/");
     firstResult("cubical complex", "/guides/cubical-complexes/");
     firstResult("alphaPersistence", "/api/js/core/functions/alphapersistence/");
     firstResult("ripsPersistence", "/api/js/core/functions/ripspersistence/");
@@ -661,6 +662,36 @@ describe("Wing complex figure", () => {
       .click();
     cy.get("[data-testid=wing-example]").should("have.attr", "data-collapsed", "false");
     cy.get("[data-testid=wing-summary]").should("be.visible");
+  });
+});
+
+describe("Two-parameter persistence figure", () => {
+  it("computes in auto mode, follows the line and the degree, and hides on toggle", () => {
+    visitWith("/guides/two-parameter-persistence/", "auto");
+    cy.get("[data-testid=two-parameter-example]").scrollIntoView();
+
+    cy.get('[data-testid=two-parameter-example] [data-auto-run][data-ready="true"]', {
+      timeout: 30000,
+    }).should("exist");
+    cy.get("[data-testid=tp-summary]", { timeout: 30000 }).should("be.visible");
+    cy.get("[data-testid=tp-presentation]").should("contain.text", "20 generators, 27 relations");
+    cy.get("[data-testid=tp-bars]").should("have.text", "1 bar");
+    cy.get("[data-testid=tp-dimension]").should("contain.text", "dimension 1: 1 bar contains t = 0");
+
+    cy.get("[data-testid=tp-plane]").focus().trigger("keydown", { key: "ArrowRight" });
+    cy.get("[data-testid=tp-complex]").should("have.text", "122 points, 2,485 edges");
+
+    cy.get("[data-testid=tp-degree-0]").click();
+    cy.get("[data-testid=tp-presentation]").should("contain.text", "130 generators, 187 relations");
+
+    cy.get("[data-testid=two-parameter-example] .tda-tp__toggle").click();
+    cy.get("[data-testid=two-parameter-example]").should("have.attr", "data-collapsed", "true");
+    cy.get("[data-testid=tp-summary]").should("not.exist");
+    cy.get("[data-testid=two-parameter-example] .tda-tp__toggle")
+      .should("have.attr", "aria-label", "Show figure")
+      .click();
+    cy.get("[data-testid=two-parameter-example]").should("have.attr", "data-collapsed", "false");
+    cy.get("[data-testid=tp-summary]").should("be.visible");
   });
 });
 

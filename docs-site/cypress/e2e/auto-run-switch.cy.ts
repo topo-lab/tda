@@ -79,6 +79,12 @@ const FIGURES: { page: string; fig: string; done: string; text?: string; variant
     text: "37 edges · 17 triangles",
   },
   {
+    page: "/guides/two-parameter-persistence/",
+    fig: "two-parameter-example",
+    done: "[data-testid=tp-bars]",
+    text: "1 bar",
+  },
+  {
     page: "/guides/vectorizations/",
     fig: "vectorizations-example",
     done: "[data-testid=vz-landscape-peak]",
