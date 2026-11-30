@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { useRoot } from './root.js';
 import { useExperimental } from './experimental.js';
+import { useTwoParameter } from './two_parameter.js';
 import { useLadder } from './ladder.js';
 import { useTooLarge } from './too_large.js';
 
@@ -14,6 +15,7 @@ const manifest = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@top
 
 await useRoot(manifest.version);
 useExperimental();
+useTwoParameter();
 // The ladder engine loads by default, and from the bytes of its exported binary.
 await useLadder(manifest.version);
 await useLadder(manifest.version, readFileSync(fileURLToPath(import.meta.resolve('@topolab/tda/ladder.wasm'))));

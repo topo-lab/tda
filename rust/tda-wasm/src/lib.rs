@@ -18,6 +18,7 @@ mod oom;
 pub mod api;
 mod bind_builders;
 mod bind_geometry;
+mod bind_two_parameter;
 
 use api::Failure;
 use core::cell::RefCell;

@@ -17,7 +17,8 @@ include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/THIRD_PART
 memory-phase = { package = "topolab-memory-phase", path = "../memory-phase", version = "0.1.0" }
 # exp, pow and hypot with musl's bits on every target.
 musl-math = { package = "topolab-musl-math", path = "../musl-math", version = "0.1.0" }
-# hypot, sin and cos of the ellipsoid and wing builders: a port of musl's,
+# hypot, sin and cos of the ellipsoid and wing builders, sin and cos of a
+# two-parameter line given by its angle (Line::from_angle): a port of musl's,
 # with the same bits natively and in wasm. MIT OR Apache-2.0, no_std.
 libm = "=0.2.16"
 

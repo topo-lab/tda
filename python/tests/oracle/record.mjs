@@ -577,5 +577,262 @@ addComposite('connectedPersistenceDiagram', [ladders[0], { dim: 0 }, { title: 'x
 addComposite('connectedPersistenceDiagram', [ladders[1], { dim: 0 }, { title: 'x', provenance: 'y' }], () =>
   ladder.connectedPersistenceDiagram(ladder.intervalApproximation(ladders[1], { dim: 0 }), { title: 'x', provenance: 'y' }));
 
+// two-parameter persistence
+const fnValues = (seed, n) => {
+  const r = rng(seed);
+  return Float64Array.from({ length: n }, () => Math.floor(r() * 8) / 4);
+};
+const squareCentre = cloud([0, 0, 1, 0, 1, 1, 0, 1, 0.5, 0.5], 2);
+const presentations = [
+  tda.functionRipsPresentation(squareCentre, [0, 0, 0, 0, 1]),
+  tda.functionRipsPresentation(circle(200, 14), fnValues(201, 14)),
+  tda.functionRipsPresentation(uniform(202, 12, 2), fnValues(203, 12), { degree: 0 }),
+  tda.degreeRipsPresentation(circle(204, 10, 0.2)),
+  tda.functionRipsPresentation(lattice(3, 2), fnValues(205, 9)),
+];
+add('functionRipsPresentation', squareCentre, [0, 0, 0, 0, 1]);
+add('functionRipsPresentation', circle(200, 14), fnValues(201, 14));
+add('functionRipsPresentation', uniform(202, 12, 2), fnValues(203, 12), { degree: 0 });
+add('functionRipsPresentation', uniform(206, 9, 3), fnValues(207, 9), { degree: 2, maxEdgeLength: 0.9 });
+add('functionRipsPresentation', uniform(208, 7, 3), fnValues(209, 7), { degree: 3 });
+add('functionRipsPresentation', matrixOf(circle(210, 10)), Array.from(fnValues(211, 10)), { degree: 1 });
+add('functionRipsPresentation', duplicates, [1, 0, 0.5, 0.5, 0]);
+add('functionRipsPresentation', lattice(3, 2), fnValues(205, 9), { maxEdgeLength: 1.2 });
+add('functionRipsPresentation', square, [0, 0, 0]);
+add('functionRipsPresentation', square, [0, NaN, 0, 0]);
+add('functionRipsPresentation', square, [0, 0, 0, 0], { degree: 255 });
+add('functionRipsPresentation', square, [0, 0, 0, 0], { degree: 1.5 });
+add('functionRipsPresentation', square, [0, 0, 0, 0], { maxEdgeLength: -1 });
+add('functionRipsPresentation', cloud([0, 0, NaN, 1], 2), [0, 0]);
+add('functionRipsPresentation', { distances: Float64Array.from([0, -1, -1, 0]) }, [0, 0]);
+add('functionRipsPresentation', { distances: Float64Array.from([0, 1, 1]) }, [0]);
+add('functionRipsPresentation', square, 'values');
+add('degreeRipsPresentation', circle(204, 10, 0.2));
+add('degreeRipsPresentation', uniform(212, 9, 2), { degree: 0 });
+add('degreeRipsPresentation', uniform(213, 8, 2), { maxEdgeLength: 0.5 });
+add('degreeRipsPresentation', matrixOf(uniform(214, 8, 2)), { degree: 1 });
+add('degreeRipsPresentation', uniform(215, 6, 3), { degree: 2 });
+add('degreeRipsPresentation', single);
+add('degreeRipsPresentation', square, { degree: -1 });
+add('degreeRipsPresentation', square, { maxEdgeLength: NaN });
+add('degreeRipsPresentation', cloud([0, Infinity], 2));
+{
+  // The boundary of a triangle, filled later: vertices at (0, 0), edges at
+  // (1, 0), (0, 1) and (1, 1), the triangle at (2, 2).
+  const triangle = {
+    dims: Uint8Array.from([0, 0, 0, 1, 1, 1, 2]),
+    grades: Float64Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 2, 2]),
+    offsets: Uint32Array.from([0, 0, 0, 0, 2, 4, 6, 9]),
+    facets: Uint32Array.from([0, 1, 1, 2, 0, 2, 3, 4, 5]),
+  };
+  add('bifiltrationPresentation', triangle);
+  add('bifiltrationPresentation', triangle, { degree: 0 });
+  add('bifiltrationPresentation', triangle, { degree: 2 });
+  // Multicritical: the third edge at (1, 1) or (2, 0).
+  const multi = { ...triangle, grades: Float64Array.from([0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 2, 0, 2, 2]), gradeOffsets: Uint32Array.from([0, 1, 2, 3, 4, 5, 7, 8]) };
+  add('bifiltrationPresentation', multi);
+  add('bifiltrationPresentation', multi, { degree: 0 });
+  add('bifiltrationPresentation', { ...triangle, grades: Float64Array.from([0, 0, 0, 0, 3, 0, 1, 0, 0, 1, 1, 1, 2, 2]) });
+  add('bifiltrationPresentation', { ...triangle, grades: Float64Array.from([0, 0, 0, 0]) });
+  add('bifiltrationPresentation', { ...triangle, facets: Uint32Array.from([0, 1, 1, 2, 0, 9, 3, 4, 5]) });
+  add('bifiltrationPresentation', { ...triangle, grades: Float64Array.from([0, 0, 0, 0, 0, NaN, 1, 0, 0, 1, 1, 1, 2, 2]) });
+  add('bifiltrationPresentation', { ...multi, gradeOffsets: Uint32Array.from([0, 1, 2, 3, 4, 5, 7]) });
+  add('bifiltrationPresentation', triangle, { degree: 255 });
+}
+for (const p of presentations) add('bigradedBetti', p);
+add('bigradedBetti', tda.degreeRipsPresentation(square));
+add('bigradedBetti', { ...presentations[0], xs: Float64Array.from([1, 0]) });
+add('bigradedBetti', { ...presentations[0], generators: Uint32Array.from([0]) });
+add('bigradedBetti', { ...presentations[0], rows: Uint32Array.from([0, 5]) });
+const lines = [
+  { point: [0, 0], direction: [0, 1] },
+  { point: [0, 0], direction: [1, 1] },
+  { point: [-0.5, 0.25], direction: [1, 2] },
+  { point: [0.3, -1], direction: [3, 0.5] },
+  { point: [0, 0.7], angle: 0 },
+  { point: [0.25, 0], angle: 90 },
+  { point: [-1, -1], angle: 45 },
+  { point: [0, 0], direction: [1e-300, 1] },
+];
+for (const p of presentations) {
+  add('fiberedBarcode', p, lines);
+  add('fiberedBarcode', p, lines[2]);
+}
+add('fiberedBarcode', presentations[1], []);
+add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [0, 0] });
+add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [-1, 1] });
+add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [Infinity, 1] });
+add('fiberedBarcode', presentations[0], { point: [NaN, 0], direction: [1, 1] });
+add('fiberedBarcode', presentations[0], [lines[0], { point: [0, 0], angle: -5 }]);
+add('fiberedBarcode', presentations[0], { point: [0, 0], angle: 90.5 });
+add('fiberedBarcode', presentations[0], { point: [0], direction: [1, 1] });
+add('fiberedBarcode', presentations[0], { point: [0, 0] });
+add('fiberedBarcode', { ...presentations[0], ys: Float64Array.from([2, 1]) }, lines[0]);
+// Angles other than 0, 45 and 90: the Rust crate takes the cosine and sine
+// for both packages, so they agree bit for bit as every other case does.
+addComposite('fiberedBarcodeAngles', [presentations[1], [10, 30, 33.3, 60, 89]], () =>
+  [10, 30, 33.3, 60, 89].map((angle) => tda.fiberedBarcode(presentations[1], { point: [-0.25, 0.1], angle })));
+for (const p of presentations.slice(1, 4)) {
+  add('coarsenPresentation', p, { xbins: 3 });
+  add('coarsenPresentation', p, { ybins: 2 });
+  add('coarsenPresentation', p, { xbins: 4, ybins: 4, xRange: [p.xs[0] - 1, p.xs[p.xs.length - 1] + 1], yRange: [0, 3] });
+}
+add('coarsenPresentation', presentations[1]);
+add('coarsenPresentation', { ...presentations[1], degree: 'one' }, { xbins: 2 });
+add('coarsenPresentation', presentations[1], { xRange: [1, 0] });
+add('coarsenPresentation', presentations[1], { xbins: 2, xRange: [0, 0.1] });
+add('coarsenPresentation', presentations[1], { xbins: -1 });
+add('coarsenPresentation', presentations[1], { yRange: [0, Infinity] });
+add('coarsenPresentation', presentations[1], { xRange: [0] });
+{
+  // C2 → C1 → C0: a filled triangle's boundary map, edges with grades.
+  const firep = {
+    high: { grades: Float64Array.from([2, 2]), offsets: Uint32Array.from([0, 3]), rows: Uint32Array.from([0, 1, 2]) },
+    low: { grades: Float64Array.from([1, 0, 0, 1, 1, 1]), offsets: Uint32Array.from([0, 2, 4, 6]), rows: Uint32Array.from([0, 1, 1, 2, 0, 2]) },
+    lowRank: 3,
+  };
+  add('firepPresentation', firep);
+  add('firepPresentation', firep, { degree: 0 });
+  add('firepPresentation', { ...firep, lowRank: -1 });
+  add('firepPresentation', { ...firep, high: { ...firep.high, rows: Uint32Array.from([0, 1]) } });
+  add('firepPresentation', { ...firep, high: { ...firep.high, grades: Float64Array.from([0, 0]) } });
+  add('firepPresentation', { ...firep, low: { ...firep.low, rows: Uint32Array.from([0, 1, 1, 2, 0, 7]) } });
+  add('firepPresentation', firep, { degree: 300 });
+  add('firepPresentation', { ...firep, low: 3 });
+}
+
+// RIVET input files
+const coordsText = (p, sep = ' ') => {
+  const out = [];
+  for (let i = 0; i < p.coords.length / p.d; i++) out.push(Array.from(p.coords.slice(i * p.d, (i + 1) * p.d)).map(String).join(sep));
+  return out.join('\n');
+};
+const upperText = (m) => {
+  const n = Math.round(Math.sqrt(m.distances.length));
+  const out = [];
+  for (let i = 0; i < n - 1; i++) out.push(Array.from(m.distances.slice(i * n + i + 1, (i + 1) * n)).map(String).join(' '));
+  return out.join('\n');
+};
+const fullText = (m) => {
+  const n = Math.round(Math.sqrt(m.distances.length));
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(Array.from(m.distances.slice(i * n, (i + 1) * n)).map(String).join(', '));
+  return out.join('\n');
+};
+const c1 = circle(220, 12, 0.1);
+const c2 = uniform(221, 10, 2);
+const c3 = uniform(222, 8, 3);
+const v1 = Array.from(fnValues(223, 12)).join(', ');
+const v2 = Array.from(fnValues(224, 10)).join(' ');
+const m1 = matrixOf(circle(225, 9, 0.2));
+const m2 = matrixOf(uniform(226, 8, 2));
+const bifiltrationText = [
+  '# a triangle whose boundary is filled later',
+  '--datatype bifiltration',
+  '0 ; 0 0', '1 ; 0 0', '2 ; 0 0',
+  '0 1 ; 1 0', '1 2 ; 0 1', '0 2 ; 1 1',
+  '0 1 2 ; 2 2',
+].join('\n');
+const rivetFiles = {
+  points: `# points, no --datatype\n${coordsText(c1)}\n`,
+  pointsComma: `--datatype points\r\n--maxdist 1.1\r\n\r\n${coordsText(c2, ', ').replace(/\n/g, '\r\n')}\r\n`,
+  points3: `--datatype points\n--maxdist 0.8\n# a 3-D cloud\n${coordsText(c3, ',')}`,
+  pointsFn: `--datatype points_fn\n${v1}\n${coordsText(c1)}\n`,
+  pointsFnReverse: `--datatype points_fn\n--xreverse\n--maxdist 1.5\n${v2}\n${coordsText(c2)}\n`,
+  pointsFnDegree: `--datatype points_fn\n--bifil degree\n${v2}\n${coordsText(c2)}\n`,
+  metricUpper: `--datatype metric\n${upperText(m1)}\n`,
+  metricFull: `--datatype metric\n--maxdist 1\n${fullText(m2)}\n`,
+  metricFn: `--datatype metric_fn\n${Array.from(fnValues(227, 9)).join(',')}\n${upperText(m1)}\n`,
+  metricFnFull: `--datatype metric_fn\n--xreverse\n${Array.from(fnValues(228, 8)).join(' ')}\n${fullText(m2)}\n`,
+  metricFnTwo: `--datatype metric_fn\n1 2\n0.5\n`,
+  metricOne: `--datatype metric\n0\n`,
+  bifiltration: bifiltrationText,
+  bifiltrationReverse: `${bifiltrationText}\n--xreverse\n--yreverse`,
+  bifiltrationMulti: '--datatype bifiltration\n0 ; 0 0\n1 ; 0 0 1 -1\n2 ; 0 0\n0 1 ; 1 0 0 1\n1 2 ; 1 1\n0 2 ; 2 0\n',
+  firep: '--datatype firep\n# t s r\n1 3 3\n2 2 ; 0 1 2\n1 0 ; 0 1\n0 1 ; 1 2\n1 1 ; 0 2\n',
+  firepEmpty: '--datatype firep\n0 0 0\n',
+};
+for (const text of Object.values(rivetFiles)) {
+  add('parseRivetInput', text);
+  add('rivetPresentation', text);
+  add('rivetPresentation', text, { degree: 1 });
+}
+// rivetPresentation takes the text of a file only: parseRivetInput's result is refused.
+add('rivetPresentation', tda.parseRivetInput(rivetFiles.points), { degree: 1 });
+for (const fn of ['balldensity[]', 'balldensity[0.6]', 'gaussian[1.5]', 'gaussian[ ]', 'eccentricity[2]', 'eccentricity[]', 'eccentricity[1.5]']) {
+  add('rivetPresentation', `--function ${fn}\n${coordsText(c2)}\n`, { degree: 1 });
+  add('rivetPresentation', `--datatype metric\n--function ${fn}\n${upperText(m1)}\n`);
+  add('rivetPresentation', `--datatype points_fn\n--function ${fn}\n--maxdist 1.2\n${v1}\n${coordsText(c1)}\n`);
+  add('rivetPresentation', `--datatype metric_fn\n--function ${fn}\n${Array.from(fnValues(227, 9)).join(',')}\n${upperText(m1)}\n`, { degree: 0 });
+}
+add('rivetPresentation', `--bifil function\n${coordsText(c2)}\n`, { degree: 1 });
+add('rivetPresentation', `--datatype metric\n--bifil function\n${upperText(m1)}\n`);
+add('rivetPresentation', `--datatype points_fn\n--function user\n${v1}\n${coordsText(c1)}\n`);
+add('rivetPresentation', `--function balldensity[]\n0 0\n0 0\n1 0\n`);
+add('rivetPresentation', `--function user\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--function density[]\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--function balldensity[abc]\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--function balldensity\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--function\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--function gaussian[-1]\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--function eccentricity[0.5]\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--yreverse\n${coordsText(c2)}\n`);
+add('rivetPresentation', `--maxdist -1\n${coordsText(c2)}\n`);
+add('rivetPresentation', rivetFiles.points, { degree: 255 });
+add('rivetPresentation', 42);
+add('rivetPresentation', '--datatype bifiltration\n0 1 ; 0 0\n');
+// Refusals of the parser, one per message.
+for (const text of [
+  '', '# only a comment\n', '--\n0 0\n', '--datatype\n0 0\n', '--datatype cloud\n0 0\n', '--maxdist\n0 0\n', '--maxdist far\n0 0\n',
+  '0 0\n0 x\n', '0 0\n1e999 0\n', '0 0\n1 2 3\n', ',\n', '--datatype points_fn\n', '--datatype points_fn\n1 2\n0 0\n',
+  '--datatype metric\n', '--datatype metric\n1 2\n3\n', '--datatype metric\n0 1 2\n0 1 2\n0 1\n', '--datatype metric\n1 2 3\n4 5\n6 7\n',
+  '--datatype metric_fn\n', '--datatype metric_fn\n1 2\n', '--datatype metric_fn\n1 2 3\n0.5\n', '--datatype bifiltration\n',
+  '--datatype bifiltration\n0 0\n', '--datatype bifiltration\n0 ; 0 0 ; 1\n', '--datatype bifiltration\n ; 0 0\n',
+  '--datatype bifiltration\n0 0 ; 0 0\n', '--datatype bifiltration\n0 ; 0\n', '--datatype bifiltration\n0 ; \n',
+  '--datatype bifiltration\n0 ; 0 0\n0 ; 1 1\n', '--datatype bifiltration\n0 1 ; 0 0\n', '--datatype bifiltration\n-1 ; 0 0\n',
+  '--datatype bifiltration\n0.5 ; 0 0\n', '--datatype bifiltration\na ; 0 0\n', '--datatype bifiltration\n0 ; 0 y\n',
+  `--datatype bifiltration\n${Array.from({ length: 257 }, (_, i) => i).join(' ')} ; 0 0\n`,
+  '--datatype firep\n', '--datatype firep\n1 2\n', '--datatype firep\n1 1 1\n0 0 ; 0\n', '--datatype firep\n0 1 1\n0 0 ; 0\n1 1 ; 0\n',
+  '--datatype firep\n0 1 1\n0 0 0\n', '--datatype firep\n0 1 1\n0 ; 0\n', '--datatype firep\n0 1 1\n0 0 ; 1\n',
+  '--datatype firep\n0 1 1\n0 0 ; -1\n', '--datatype firep\n1.5 0 0\n', '--datatype firep\n9007199254740991 9007199254740991 0\n',
+]) {
+  add('parseRivetInput', text);
+}
+add('parseRivetInput', 7);
+
+// augmentedArrangement (experimental), its barcodes beside fiberedBarcode's:
+// [presentation, lines, full] (full: lines[3] alone, a refused line, dispose).
+for (const [i, p] of presentations.entries()) {
+  const arrangementCase = (q) => {
+    const a = experimental.augmentedArrangement(q);
+    const out = {
+      anchors: a.anchors,
+      cells: a.cells,
+      templates: a.templates,
+      barcodes: a.fiberedBarcode(lines),
+      one: a.fiberedBarcode(lines[3]),
+      direct: tda.fiberedBarcode(q, lines),
+      refused: rawOutcome(() => a.fiberedBarcode({ point: [0, 0], direction: [0, 0] })),
+      disposedBefore: a.disposed,
+    };
+    a.dispose();
+    a.dispose();
+    return { ...out, disposed: a.disposed, after: rawOutcome(() => a.fiberedBarcode(lines[0])) };
+  };
+  addComposite('augmentedArrangement', [p, lines, true], () => arrangementCase(p));
+  if (i === 1) {
+    const coarse = tda.coarsenPresentation(p, { xbins: 3, ybins: 3 });
+    addComposite('augmentedArrangement', [coarse, lines, true], () => arrangementCase(coarse));
+  }
+}
+addComposite('augmentedArrangement', [tda.degreeRipsPresentation(square), lines, false], () => {
+  const a = experimental.augmentedArrangement(tda.degreeRipsPresentation(square));
+  const out = { anchors: a.anchors, cells: a.cells, templates: a.templates, barcodes: a.fiberedBarcode(lines) };
+  a.dispose();
+  return out;
+});
+addComposite('augmentedArrangement', [{ ...presentations[0], xs: Float64Array.from([1, 0]) }, lines, false], () =>
+  experimental.augmentedArrangement({ ...presentations[0], xs: Float64Array.from([1, 0]) }));
+
 writeFileSync(outArg, JSON.stringify({ package: '@topolab/tda', version: tda.version(), cases }));
 console.log(`record.mjs: ${cases.length} cases written to ${outArg}`);

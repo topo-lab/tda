@@ -321,7 +321,8 @@ The generated JavaScript glue (`dist/pkg/tda_wasm.js`,
     ```
 
 - **`libm` 0.2.16** (crates.io; licence **MIT**): `hypot`, `sin` and `cos`
-  of the ellipsoid and wing builders. Its `LICENSE.txt`, with the component
+  of the ellipsoid and wing builders, and `sin` and `cos` of a two-parameter
+  line given by its angle. Its `LICENSE.txt`, with the component
   notices it carries (musl, CORE-MATH, Sun Microsystems, FreeBSD, Arm), is in
   "Notice texts" below.
 

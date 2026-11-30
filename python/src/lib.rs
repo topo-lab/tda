@@ -24,7 +24,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use numpy::{PyArray1, PyReadonlyArray1};
-use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyValueError};
+use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
@@ -1195,6 +1195,411 @@ fn coupled_alpha_complex<'py>(
 }
 
 // ---------------------------------------------------------------------------
+// Two-parameter persistence (rust/tda-wasm/src/bind_two_parameter.rs)
+// ---------------------------------------------------------------------------
+
+use api::two_parameter as two;
+
+/// A presentation as `(xs, ys, generators, relations, offsets, rows)`.
+fn presentation_out(py: Python<'_>, f: two::Flat) -> PyResult<Bound<'_, PyAny>> {
+    Ok(PyTuple::new(
+        py,
+        [
+            vec_out(py, f.xs),
+            vec_out(py, f.ys),
+            vec_out(py, f.generators),
+            vec_out(py, f.relations),
+            vec_out(py, f.offsets),
+            vec_out(py, f.rows),
+        ],
+    )?
+    .into_any())
+}
+
+/// Barcodes along lines as `(pairs, offsets, lines)`, `offsets` in pairs,
+/// `lines` the lines as the engine built them (`[px, py, dx, dy]` each).
+fn barcodes_out(py: Python<'_>, b: two::Barcodes) -> PyResult<Bound<'_, PyAny>> {
+    Ok(PyTuple::new(
+        py,
+        [
+            vec_out(py, b.pairs),
+            vec_out(py, b.offsets),
+            vec_out(py, b.lines),
+        ],
+    )?
+    .into_any())
+}
+
+/// The six arrays of a presentation, copied.
+type Arrays = (Vec<f64>, Vec<f64>, Vec<u32>, Vec<u32>, Vec<u32>, Vec<u32>);
+
+fn presentation_in(
+    xs: &PyReadonlyArray1<'_, f64>,
+    ys: &PyReadonlyArray1<'_, f64>,
+    generators: &PyReadonlyArray1<'_, u32>,
+    relations: &PyReadonlyArray1<'_, u32>,
+    offsets: &PyReadonlyArray1<'_, u32>,
+    rows: &PyReadonlyArray1<'_, u32>,
+) -> PyResult<Arrays> {
+    Ok((
+        owned(xs)?,
+        owned(ys)?,
+        owned(generators)?,
+        owned(relations)?,
+        owned(offsets)?,
+        owned(rows)?,
+    ))
+}
+
+#[pyfunction]
+fn function_rips_presentation<'py>(
+    py: Python<'py>,
+    points: PyReadonlyArray1<'py, f64>,
+    dimension: i32,
+    values: PyReadonlyArray1<'py, f64>,
+    threshold: f64,
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (points, values) = (owned(&points)?, owned(&values)?);
+    let f = call(py, || {
+        two::function_rips_points(&points, dimension, &values, threshold, degree)
+    })?;
+    presentation_out(py, f)
+}
+
+#[pyfunction]
+fn function_rips_presentation_from_matrix<'py>(
+    py: Python<'py>,
+    matrix: PyReadonlyArray1<'py, f64>,
+    num_points: i32,
+    values: PyReadonlyArray1<'py, f64>,
+    threshold: f64,
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (matrix, values) = (owned(&matrix)?, owned(&values)?);
+    let f = call(py, || {
+        two::function_rips_matrix(&matrix, num_points, &values, threshold, degree)
+    })?;
+    presentation_out(py, f)
+}
+
+#[pyfunction]
+fn degree_rips_presentation<'py>(
+    py: Python<'py>,
+    points: PyReadonlyArray1<'py, f64>,
+    dimension: i32,
+    threshold: f64,
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let points = owned(&points)?;
+    let f = call(py, || {
+        two::degree_rips_points(&points, dimension, threshold, degree)
+    })?;
+    presentation_out(py, f)
+}
+
+#[pyfunction]
+fn degree_rips_presentation_from_matrix<'py>(
+    py: Python<'py>,
+    matrix: PyReadonlyArray1<'py, f64>,
+    num_points: i32,
+    threshold: f64,
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let matrix = owned(&matrix)?;
+    let f = call(py, || {
+        two::degree_rips_matrix(&matrix, num_points, threshold, degree)
+    })?;
+    presentation_out(py, f)
+}
+
+#[pyfunction]
+fn bifiltration_presentation<'py>(
+    py: Python<'py>,
+    dims: PyReadonlyArray1<'py, u8>,
+    grades: PyReadonlyArray1<'py, f64>,
+    offsets: PyReadonlyArray1<'py, u32>,
+    facets: PyReadonlyArray1<'py, u32>,
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (dims, grades) = (owned(&dims)?, owned(&grades)?);
+    let (offsets, facets) = (owned(&offsets)?, owned(&facets)?);
+    let f = call(py, || {
+        two::bifiltration(&dims, &grades, &offsets, &facets, degree)
+    })?;
+    presentation_out(py, f)
+}
+
+#[pyfunction]
+fn multicritical_presentation<'py>(
+    py: Python<'py>,
+    dims: PyReadonlyArray1<'py, u8>,
+    grade_offsets: PyReadonlyArray1<'py, u32>,
+    grades: PyReadonlyArray1<'py, f64>,
+    offsets: PyReadonlyArray1<'py, u32>,
+    facets: PyReadonlyArray1<'py, u32>,
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (dims, grade_offsets, grades) = (owned(&dims)?, owned(&grade_offsets)?, owned(&grades)?);
+    let (offsets, facets) = (owned(&offsets)?, owned(&facets)?);
+    let f = call(py, || {
+        two::multicritical(&dims, &grade_offsets, &grades, &offsets, &facets, degree)
+    })?;
+    presentation_out(py, f)
+}
+
+/// `(syzygies, hilbert)`.
+#[pyfunction]
+fn presentation_invariants<'py>(
+    py: Python<'py>,
+    xs: PyReadonlyArray1<'py, f64>,
+    ys: PyReadonlyArray1<'py, f64>,
+    generators: PyReadonlyArray1<'py, u32>,
+    relations: PyReadonlyArray1<'py, u32>,
+    offsets: PyReadonlyArray1<'py, u32>,
+    rows: PyReadonlyArray1<'py, u32>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (xs, ys, g, r, o, w) = presentation_in(&xs, &ys, &generators, &relations, &offsets, &rows)?;
+    let i = call(py, || two::invariants(&xs, &ys, &g, &r, &o, &w))?;
+    Ok(PyTuple::new(py, [vec_out(py, i.syzygies), vec_out(py, i.hilbert)])?.into_any())
+}
+
+/// `(pairs, offsets, lines)`: the barcodes along the lines end to end, and
+/// the lines as the engine built them. `lines` holds `[px, py, a, b]` per
+/// line and `angles` one flag per line: 0 for the direction `(a, b)`, 1 for
+/// `a` degrees from the first axis.
+#[pyfunction]
+fn presentation_slices<'py>(
+    py: Python<'py>,
+    xs: PyReadonlyArray1<'py, f64>,
+    ys: PyReadonlyArray1<'py, f64>,
+    generators: PyReadonlyArray1<'py, u32>,
+    relations: PyReadonlyArray1<'py, u32>,
+    offsets: PyReadonlyArray1<'py, u32>,
+    rows: PyReadonlyArray1<'py, u32>,
+    lines: PyReadonlyArray1<'py, f64>,
+    angles: PyReadonlyArray1<'py, u8>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (xs, ys, g, r, o, w) = presentation_in(&xs, &ys, &generators, &relations, &offsets, &rows)?;
+    let (lines, angles) = (owned(&lines)?, owned(&angles)?);
+    let b = call(py, || {
+        two::slices(&xs, &ys, &g, &r, &o, &w, &lines, &angles)
+    })?;
+    barcodes_out(py, b)
+}
+
+#[pyfunction]
+fn presentation_coarsen<'py>(
+    py: Python<'py>,
+    xs: PyReadonlyArray1<'py, f64>,
+    ys: PyReadonlyArray1<'py, f64>,
+    generators: PyReadonlyArray1<'py, u32>,
+    relations: PyReadonlyArray1<'py, u32>,
+    offsets: PyReadonlyArray1<'py, u32>,
+    rows: PyReadonlyArray1<'py, u32>,
+    xbins: i32,
+    ybins: i32,
+    x_range: PyReadonlyArray1<'py, f64>,
+    y_range: PyReadonlyArray1<'py, f64>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (xs, ys, g, r, o, w) = presentation_in(&xs, &ys, &generators, &relations, &offsets, &rows)?;
+    let (x_range, y_range) = (owned(&x_range)?, owned(&y_range)?);
+    let f = call(py, || {
+        two::coarsen(&xs, &ys, &g, &r, &o, &w, xbins, ybins, &x_range, &y_range)
+    })?;
+    presentation_out(py, f)
+}
+
+#[pyfunction]
+fn firep_presentation<'py>(
+    py: Python<'py>,
+    high_grades: PyReadonlyArray1<'py, f64>,
+    high_offsets: PyReadonlyArray1<'py, u32>,
+    high_rows: PyReadonlyArray1<'py, u32>,
+    low_grades: PyReadonlyArray1<'py, f64>,
+    low_offsets: PyReadonlyArray1<'py, u32>,
+    low_rows: PyReadonlyArray1<'py, u32>,
+    low_rank: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let (hg, ho, hr) = (
+        owned(&high_grades)?,
+        owned(&high_offsets)?,
+        owned(&high_rows)?,
+    );
+    let (lg, lo, lr) = (owned(&low_grades)?, owned(&low_offsets)?, owned(&low_rows)?);
+    let f = call(py, || two::firep(&hg, &ho, &hr, &lg, &lo, &lr, low_rank))?;
+    presentation_out(py, f)
+}
+
+/// A RIVET refusal: a `TypeError` for a value of the wrong kind (the npm
+/// package's `TypeError`), else as every engine call.
+fn rivet_failure(f: two::RivetFailure) -> PyErr {
+    match f {
+        two::RivetFailure::Type(m) => PyTypeError::new_err(m),
+        two::RivetFailure::Other(f) => failure(f),
+    }
+}
+
+/// A RIVET input file read (`text` its UTF-8 bytes), as a dict: `datatype`,
+/// `flags` (a list of `(name, value or None)` in the order of their first
+/// lines), `max_distance`, and the data of its kind as flat arrays: `coords`
+/// and `d` (`points`, `points_fn`), `distances` and `n` (`metric`,
+/// `metric_fn`, the full matrix), `values` (`_fn`), `dims`, `grades`,
+/// `offsets`, `facets` and, when a simplex has several grades,
+/// `grade_offsets` (`bifiltration`), `high_grades`, `high_offsets`,
+/// `high_rows`, `low_grades`, `low_offsets`, `low_rows` and `low_rank`
+/// (`firep`).
+#[pyfunction]
+fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>> {
+    use tda_core::two_parameter::RivetData;
+    let text = text.to_vec();
+    let r = run(py, rivet_failure, || two::rivet_input(&text))?;
+    let d = PyDict::new(py);
+    d.set_item("datatype", r.datatype().name())?;
+    let flags: Vec<(String, Option<String>)> = r
+        .flags()
+        .iter()
+        .map(|f| (f.name.clone(), f.value.clone()))
+        .collect();
+    d.set_item("flags", flags)?;
+    d.set_item("max_distance", r.max_distance())?;
+    match r.data() {
+        RivetData::Points { coords, dim } => {
+            d.set_item("coords", slice_out(py, coords))?;
+            d.set_item("d", dim)?;
+        }
+        RivetData::PointsFn {
+            values,
+            coords,
+            dim,
+        } => {
+            d.set_item("coords", slice_out(py, coords))?;
+            d.set_item("d", dim)?;
+            d.set_item("values", slice_out(py, values))?;
+        }
+        RivetData::Metric { distances, n } => {
+            d.set_item("distances", slice_out(py, distances))?;
+            d.set_item("n", n)?;
+        }
+        RivetData::MetricFn {
+            values,
+            distances,
+            n,
+        } => {
+            d.set_item("distances", slice_out(py, distances))?;
+            d.set_item("n", n)?;
+            d.set_item("values", slice_out(py, values))?;
+        }
+        RivetData::Bifiltration(b) => {
+            d.set_item("dims", slice_out(py, &b.dims))?;
+            d.set_item("grades", slice_out(py, b.grades.as_flattened()))?;
+            d.set_item("offsets", slice_out(py, &b.offsets))?;
+            d.set_item("facets", slice_out(py, &b.facets))?;
+            if let Some(g) = &b.grade_offsets {
+                d.set_item("grade_offsets", slice_out(py, g))?;
+            }
+        }
+        RivetData::Firep(f) => {
+            d.set_item("high_grades", slice_out(py, f.high.grades.as_flattened()))?;
+            d.set_item("high_offsets", slice_out(py, &f.high.offsets))?;
+            d.set_item("high_rows", slice_out(py, &f.high.rows))?;
+            d.set_item("low_grades", slice_out(py, f.low.grades.as_flattened()))?;
+            d.set_item("low_offsets", slice_out(py, &f.low.offsets))?;
+            d.set_item("low_rows", slice_out(py, &f.low.rows))?;
+            d.set_item("low_rank", f.low_rank)?;
+        }
+    }
+    Ok(d.into_any())
+}
+
+/// The minimal presentation of the module a RIVET input file describes
+/// (`text` its UTF-8 bytes), in degree `degree`.
+#[pyfunction]
+fn rivet_presentation<'py>(
+    py: Python<'py>,
+    text: &[u8],
+    degree: i32,
+) -> PyResult<Bound<'py, PyAny>> {
+    let text = text.to_vec();
+    let f = run(py, rivet_failure, || two::rivet(&text, degree))?;
+    presentation_out(py, f)
+}
+
+/// The native augmented arrangement behind
+/// `topolab_tda.experimental.augmented_arrangement`.
+#[pyclass(module = "topolab_tda._native", frozen)]
+struct TwoParameterArrangement(std::sync::Mutex<Option<two::ArrangementHandle>>);
+
+impl TwoParameterArrangement {
+    /// `f` on the arrangement, or the `RuntimeError` of a disposed one.
+    fn with<T>(&self, f: impl FnOnce(&two::ArrangementHandle) -> api::Out<T>) -> api::Out<T> {
+        let guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        match guard.as_ref() {
+            Some(a) => f(a),
+            None => Err(Failure::error("augmented arrangement has been disposed")),
+        }
+    }
+}
+
+#[pymethods]
+impl TwoParameterArrangement {
+    #[new]
+    fn new(
+        py: Python<'_>,
+        xs: PyReadonlyArray1<'_, f64>,
+        ys: PyReadonlyArray1<'_, f64>,
+        generators: PyReadonlyArray1<'_, u32>,
+        relations: PyReadonlyArray1<'_, u32>,
+        offsets: PyReadonlyArray1<'_, u32>,
+        rows: PyReadonlyArray1<'_, u32>,
+    ) -> PyResult<Self> {
+        let (xs, ys, g, r, o, w) =
+            presentation_in(&xs, &ys, &generators, &relations, &offsets, &rows)?;
+        let a = call(py, || two::ArrangementHandle::new(&xs, &ys, &g, &r, &o, &w))?;
+        Ok(TwoParameterArrangement(std::sync::Mutex::new(Some(a))))
+    }
+
+    /// `[anchors, vertices, faces, templates, transpositions, reductions]`.
+    fn stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let out = call(py, || self.with(|a| Ok(a.stats())))?;
+        Ok(vec_out(py, out))
+    }
+
+    /// The anchors as grades `[x, y, ...]`.
+    fn anchors<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let out = call(py, || self.with(|a| Ok(a.anchors())))?;
+        Ok(vec_out(py, out))
+    }
+
+    /// `(pairs, offsets, lines)` along `lines`, as `presentation_slices`.
+    fn barcodes<'py>(
+        &self,
+        py: Python<'py>,
+        lines: PyReadonlyArray1<'py, f64>,
+        angles: PyReadonlyArray1<'py, u8>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let (lines, angles) = (owned(&lines)?, owned(&angles)?);
+        let b = call(py, || self.with(|a| a.barcodes(&lines, &angles)))?;
+        barcodes_out(py, b)
+    }
+
+    /// Frees the arrangement; idempotent.
+    fn dispose(&self, py: Python<'_>) {
+        let taken = {
+            let mut guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            guard.take()
+        };
+        py.detach(move || drop(taken));
+    }
+
+    /// Whether [`Self::dispose`] has run.
+    #[getter]
+    fn disposed(&self) -> bool {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).is_none()
+    }
+}
+
+// ---------------------------------------------------------------------------
 // The ladder (ladder/tda-ladder-wasm/src/lib.rs)
 // ---------------------------------------------------------------------------
 
@@ -1374,6 +1779,19 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(cech_pipeline, m)?)?;
     m.add_function(wrap_pyfunction!(witness_complex, m)?)?;
     m.add_function(wrap_pyfunction!(coupled_alpha_complex, m)?)?;
+    m.add_class::<TwoParameterArrangement>()?;
+    m.add_function(wrap_pyfunction!(function_rips_presentation, m)?)?;
+    m.add_function(wrap_pyfunction!(function_rips_presentation_from_matrix, m)?)?;
+    m.add_function(wrap_pyfunction!(degree_rips_presentation, m)?)?;
+    m.add_function(wrap_pyfunction!(degree_rips_presentation_from_matrix, m)?)?;
+    m.add_function(wrap_pyfunction!(bifiltration_presentation, m)?)?;
+    m.add_function(wrap_pyfunction!(multicritical_presentation, m)?)?;
+    m.add_function(wrap_pyfunction!(presentation_invariants, m)?)?;
+    m.add_function(wrap_pyfunction!(presentation_slices, m)?)?;
+    m.add_function(wrap_pyfunction!(presentation_coarsen, m)?)?;
+    m.add_function(wrap_pyfunction!(firep_presentation, m)?)?;
+    m.add_function(wrap_pyfunction!(rivet_input, m)?)?;
+    m.add_function(wrap_pyfunction!(rivet_presentation, m)?)?;
     m.add_function(wrap_pyfunction!(ladder_interval_approximation, m)?)?;
     m.add_function(wrap_pyfunction!(ladder_decompose_cl4, m)?)?;
     m.add_function(wrap_pyfunction!(ladder_course_rank, m)?)?;

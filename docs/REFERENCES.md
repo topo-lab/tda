@@ -52,7 +52,7 @@ Used for: the homology reduction of the Rust reducer (persistence of explicit co
 
 D. Cohen-Steiner, H. Edelsbrunner and D. Morozov. *Vines and vineyards by updating persistence in linear time*. Proc. 22nd Annual Symposium on Computational Geometry (SoCG 2006), pp. 119–126. [doi:10.1145/1137856.1137877](https://doi.org/10.1145/1137856.1137877).
 
-Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`): the decomposition D = RU over Z/p kept under a transposition of two adjacent cells (Section 3, every case) and the vines of the straight-line homotopy (Section 4). One sub-case the paper's list does not name is handled (case 1 with an essential class: the pairing changes with no column addition); `rust/tda-core/src/vineyard/mod.rs` states it.
+Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`): the decomposition D = RU over Z/p kept under a transposition of two adjacent cells (Section 3, every case) and the vines of the straight-line homotopy (Section 4). The same updates, for a presentation matrix whose generators and relations are ordered separately (`rust/tda-core/src/two_parameter/vine.rs`), fill the barcode templates of `augmentedArrangement`. One sub-case the paper's list does not name is handled (case 1 with an essential class: the pairing changes with no column addition); `rust/tda-core/src/vineyard/mod.rs` states it.
 
 ### Cultrera di Montesano et al.
 
@@ -108,6 +108,12 @@ E. G. Escolar and Y. Hiraoka (2016). *Persistence Modules on Commutative Ladders
 
 Used for: commutative ladders: CL(n) is representation-finite for n ≤ 4 (Thm. 3), with 76 indecomposables for CL(4) (Fig. 17, the Auslander–Reiten quiver).
 
+### Fugacci and Kerber 2019
+
+U. Fugacci and M. Kerber (2019). *Chunk Reduction for Multi-Parameter Persistent Homology*. SoCG 2019, LIPIcs 129, 37:1–37:14. [arXiv:1812.08580](https://arxiv.org/abs/1812.08580).
+
+Used for: two-parameter persistence of function-Rips bifiltrations: the local pairs (a cell cancelled against a facet of its own grade) read off the distances before the matrix reduction.
+
 ### Giunti, Hill and Ye
 
 Giunti, Hill and Ye. *Minimal intersection radius for n growing, non-homogeneous ellipsoids in R^d*. [arXiv:2606.01548](https://arxiv.org/abs/2606.01548).
@@ -132,6 +138,12 @@ T. Kaczynski, K. Mischaikow and M. Mrozek (2004). *Computational Homology*. Spri
 
 Used for: the cubical boundary with its signs, for the persistence of cubical grids of 1 axis or of 4 and more axes.
 
+### Kerber and Rolle 2021
+
+M. Kerber and A. Rolle (2021). *Fast Minimal Presentations of Bi-graded Persistence Modules*. ALENEX 2021. [arXiv:2010.15623](https://arxiv.org/abs/2010.15623).
+
+Used for: the column queue of the bigraded reduction in two-parameter persistence (a column is reduced again only when its pivot is taken).
+
 ### Kerber, Morozov and Nigmetov 2017
 
 M. Kerber, D. Morozov and A. Nigmetov (2017). *Geometry Helps to Compare Persistence Diagrams*. ACM Journal of Experimental Algorithmics 22, 1.4.
@@ -143,6 +155,18 @@ Used for: the bottleneck distance (`diagramBottleneck`): the search over candida
 T. Le Breton, K. Szustakowski and M. Piraud. *Fast Cubical Persistent Homology on 2D and 3D Images via Union-Find, Pruning, and Lookup Tables*. [arXiv:2606.04801](https://arxiv.org/abs/2606.04801).
 
 Used for: cubical persistence of 2D images with the V-construction, following the primal and planar-dual union-find of §§3.1 and 4.1; the same union-find with Alexander duality is applied to the T-construction and to 3D volumes.
+
+### Lesnick and Wright 2015
+
+M. Lesnick and M. Wright (2015). *Interactive Visualization of 2-D Persistence Modules*. [arXiv:1512.00180](https://arxiv.org/abs/1512.00180).
+
+Used for: what two-parameter persistence reports (the Hilbert function, the bigraded Betti numbers and the fibered barcode), the barcode along a line as the reduction of the presentation with every grade pushed onto the line (the push map, §3.2), the augmented arrangement (`augmentedArrangement`: anchors §3.1, barcode templates §3.3, the query theorem §4.2, templates by vineyard updates §6) and coarsening onto a grid (`coarsenPresentation`, §8.2).
+
+### Lesnick and Wright 2022
+
+M. Lesnick and M. Wright (2022). *Computing Minimal Presentations and Bigraded Betti Numbers of 2-Parameter Persistent Homology*. SIAM Journal on Applied Algebra and Geometry 6(2). [arXiv:1902.05708](https://arxiv.org/abs/1902.05708).
+
+Used for: the bigraded matrix reduction of two-parameter persistence: a basis of the kernel and a minimal generating set of the image of a map of free bigraded modules, and the minimisation of the presentation.
 
 ### Maria, Boissonnat, Glisse and Yvinec 2014
 

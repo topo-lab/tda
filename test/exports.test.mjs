@@ -25,25 +25,27 @@ const PKG = fileURLToPath(new URL('..', import.meta.url));
 const manifest = JSON.parse(readFileSync(`${PKG}package.json`, 'utf8'));
 
 const ROOT_VALUES = [
-  'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'boxFiltration', 'boxFiltrationPersistence',
-  'cechComplex', 'cechPersistence', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'delaunayCechComplex',
+  'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'bifiltrationPresentation', 'bigradedBetti', 'boxFiltration', 'boxFiltrationPersistence',
+  'cechComplex', 'cechPersistence', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'degreeRipsPresentation', 'delaunayCechComplex',
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
-  'ellipsoidRipsPersistence', 'ellipsoids', 'flatten', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
-  'load', 'materialize', 'persistence', 'persistenceImage', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex',
+  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'firepPresentation', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'kFoldCoverComplex', 'kFoldCoverPersistence',
+  'load', 'materialize', 'persistence', 'persistenceImage', 'parseRivetInput', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex', 'rivetPresentation',
   'ripsPersistence', 'ripsVineyard', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
 ];
 const ROOT_TYPES = [
-  'AlphaComplexOptions', 'AlphaPersistence', 'AlphaPersistenceOptions', 'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
+  'AlphaComplexOptions', 'AlphaPersistence', 'AlphaPersistenceOptions', 'Bifiltration', 'BifiltrationPresentationOptions', 'BigradedBetti',
+  'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
   'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions', 'CapacityDetails', 'CapacityError',
   'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'CoupledAlphaComplexOptions', 'CubicalComplex',
-  'CubicalPersistenceOptions', 'CubicalVineyard', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
+  'CubicalPersistenceOptions', 'CoarsenPresentationOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
-  'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FlattenableComplex', 'Flattened', 'Grid', 'ImageBounds', 'InsertOp',
+  'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FiberedBarcode', 'FlattenableComplex', 'Flattened',
+  'Firep', 'FirepMatrix', 'FirepPresentationOptions', 'FunctionRipsPresentationOptions', 'Grid', 'ImageBounds', 'InsertOp',
   'KFoldCoverComplex', 'KFoldCoverComplexOptions', 'KFoldCoverDiagnostics', 'KFoldCoverPersistenceOptions', 'LoadSource',
-  'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud',
-  'RemoveOp', 'RepresentativesOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
-  'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'Vec', 'Vineyard', 'VineyardOptions', 'VineyardRepresentatives', 'VineyardRepresentativesOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
+  'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud', 'Presentation',
+  'RemoveOp', 'RepresentativesOptions', 'RivetInput', 'RivetPresentationOptions', 'RipsComplexOptions', 'RipsPersistence', 'RipsPersistenceOptions',
+  'RipsRepresentative', 'RipsRepresentatives', 'RipsVineyard', 'RipsVineyardOptions', 'Scale', 'Simplex', 'SliceLine', 'Vec', 'Vineyard', 'VineyardOptions', 'VineyardRepresentatives', 'VineyardRepresentativesOptions', 'VolumeOptimalCycle', 'VolumeOptimalCycles',
   'VolumeOptimalCyclesOptions', 'WingComplexOptions', 'WingGeometry', 'WingNormalSource', 'WingOptions',
   'WingPersistenceOptions', 'WitnessComplexOptions', 'ZigzagOp', 'ZigzagPersistence', 'ZigzagPersistenceOptions'
 ];
@@ -56,8 +58,8 @@ const LADDER_TYPES = [
   'CpdRecordV1', 'FlatLadderFiltration', 'IntervalApproximation', 'LadderFiltration', 'LadderInterval', 'LadderOptions',
   'LoadSource', 'PointCloud', 'RipsThinningOptions'
 ];
-const EXPERIMENTAL_VALUES = ['prepareComplex'];
-const EXPERIMENTAL_TYPES = ['PreparedComplex'];
+const EXPERIMENTAL_VALUES = ['augmentedArrangement', 'prepareComplex'];
+const EXPERIMENTAL_TYPES = ['AugmentedArrangement', 'PreparedComplex'];
 
 /** Every name a declaration file exports (values and types), via the TypeScript checker. */
 function declared(file) {
@@ -91,7 +93,7 @@ test('./ladder exports the documented values and types', async () => {
   assert.deepEqual(declared(`${PKG}dist/ladder.d.ts`), sorted([...LADDER_VALUES, ...LADDER_TYPES]));
 });
 
-test('./experimental exports prepareComplex and its handle type only; the root does not', async () => {
+test('./experimental exports prepareComplex and augmentedArrangement and their handle types only; the root does not', async () => {
   const experimental = await import('@topolab/tda/experimental');
   assert.deepEqual(Object.keys(experimental).sort(), sorted(EXPERIMENTAL_VALUES));
   assert.equal(typeof experimental.prepareComplex, 'function');

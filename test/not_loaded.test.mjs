@@ -22,6 +22,8 @@ const C = tda.flatten([{ vertices: [0], filtration: 0 }, { vertices: [1], filtra
 const H = Float64Array.of(0, 1, 0.5, 2);
 const img = { values: Float64Array.of(0, 1, 1, 2), shape: [2, 2] };
 
+const PRES = { xs: Float64Array.of(0), ys: Float64Array.of(0), generators: Uint32Array.of(0, 0), relations: new Uint32Array(0), offsets: Uint32Array.of(0), rows: new Uint32Array(0), degree: 0 };
+
 /** Every function that needs the module, called with valid arguments. */
 const NEEDS_MODULE = {
   version: () => tda.version(),
@@ -46,6 +48,15 @@ const NEEDS_MODULE = {
   boxFiltration: () => tda.boxFiltration(P2, { stepSize: 0.25, growth: 0.5 }),
   boxFiltrationPersistence: () => tda.boxFiltrationPersistence(P2, { stepSize: 0.25, growth: 0.5 }),
   cubicalComplex: () => tda.cubicalComplex(img),
+  functionRipsPresentation: () => tda.functionRipsPresentation(P2, [0, 1, 2, 3]),
+  degreeRipsPresentation: () => tda.degreeRipsPresentation(P2),
+  bifiltrationPresentation: () => tda.bifiltrationPresentation({ dims: Uint8Array.of(0), grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), facets: new Uint32Array(0) }, { degree: 0 }),
+  bigradedBetti: () => tda.bigradedBetti(PRES),
+  fiberedBarcode: () => tda.fiberedBarcode(PRES, { point: [0, 0], angle: 45 }),
+  coarsenPresentation: () => tda.coarsenPresentation(PRES, { xbins: 2 }),
+  firepPresentation: () => tda.firepPresentation({ high: { grades: new Float64Array(0), offsets: Uint32Array.of(0), rows: new Uint32Array(0) }, low: { grades: Float64Array.of(0, 0), offsets: Uint32Array.of(0, 0), rows: new Uint32Array(0) }, lowRank: 0 }),
+  parseRivetInput: () => tda.parseRivetInput('--datatype metric\n0 1\n1 0\n'),
+  rivetPresentation: () => tda.rivetPresentation('--datatype metric\n0 1\n1 0\n'),
   persistence: () => tda.persistence(C),
   ripsPersistence: () => tda.ripsPersistence(P2),
   cubicalPersistence: () => tda.cubicalPersistence(img),

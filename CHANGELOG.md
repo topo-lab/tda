@@ -4,6 +4,38 @@ Every user-visible change to `@topolab/tda` is listed here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Two-parameter persistence** (experimental, over Z/2).
+  `functionRipsPresentation`, `degreeRipsPresentation` and
+  `bifiltrationPresentation` compute a minimal presentation of the homology
+  of a function-Rips or degree-Rips bifiltration or of any bifiltered
+  complex, one grade a cell or several; `bigradedBetti` gives the bigraded Betti numbers and
+  the Hilbert function, and `fiberedBarcode` the barcode along one or
+  several lines. `demos/two_parameter_demo.html` shows them.
+  `coarsenPresentation` coarsens a presentation onto RIVET's grid of bins,
+  and `augmentedArrangement` (`@topolab/tda/experimental`, a handle that owns
+  native memory) builds RIVET's augmented arrangement, whose
+  `fiberedBarcode` answers from a stored barcode template per cell; its
+  barcodes agree with RIVET's in `benchmarks/two_parameter/rivet_fibered.py`.
+  `parseRivetInput` reads RIVET's input data files, `rivetPresentation`
+  computes the module such a file describes, and `firepPresentation` the
+  module of a chain complex of free bigraded modules (RIVET's FIRep).
+  `rivetPresentation` computes RIVET's built-in functions
+  (`--function balldensity[r]`, `gaussian[σ]`, `eccentricity[p]`, with
+  RIVET's defaults for empty brackets) from the points or the metric space.
+  `rivetPresentation(text, { degree })` takes the text of a file, not
+  `parseRivetInput`'s result, and its degree defaults to 0, as RIVET's
+  `--homology`; both functions call the Rust crate's reader and need the
+  module. The Rust crate `topolab-tda` offers the same module
+  (`two_parameter`), RIVET files included (`parse_rivet_input`,
+  `rivet_presentation`); a line given to `fiberedBarcode` by its angle or
+  its direction is built by the crate's `Line::from_angle` or `Line::new`,
+  so the npm package, the Python package and the crate return the same
+  bits.
+
 ## [0.3.1]
 
 ### Fixed

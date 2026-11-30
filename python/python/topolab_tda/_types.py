@@ -490,3 +490,163 @@ class DiagramMatching:
 
     distance: float
     matching: I32
+
+
+# ---------------------------------------------------------------------------
+# Two-parameter persistence
+# ---------------------------------------------------------------------------
+
+
+@_frozen
+class Presentation:
+    """A minimal presentation of a two-parameter persistence module over
+    Z/2: generators and relations with grades ``(x, y)``, and each relation
+    as a sum of generators. Grades are stored as indices into the axes:
+    generator ``i`` has the grade ``(xs[generators[i, 0]],
+    ys[generators[i, 1]])``, and so has relation ``j`` with ``relations``.
+    Relation ``j`` is the sum of the generators ``rows[offsets[j]:offsets[j +
+    1]]``, increasing within a relation; relations are ordered by ``y``, then
+    ``x``. A function that takes a presentation also takes a mapping with
+    these fields, ``generators`` and ``relations`` as ``(n, 2)`` arrays or
+    flat."""
+
+    #: The distinct first coordinates of the grades, increasing.
+    xs: F64
+    #: The distinct second coordinates of the grades, increasing.
+    ys: F64
+    #: ``(x index, y index)`` for each generator, an ``(n, 2)`` array.
+    generators: U32
+    #: ``(x index, y index)`` for each relation, an ``(m, 2)`` array.
+    relations: U32
+    #: CSR offsets of the relations, ``m + 1`` entries.
+    offsets: U32
+    #: Generator indices of the relations.
+    rows: U32
+    #: The homology degree the module is of.
+    degree: int
+
+
+@_frozen
+class Bifiltration:
+    """A bifiltered cell complex: cell ``k`` has dimension ``dims[k]`` and
+    the facets ``facets[offsets[k]:offsets[k + 1]]`` (cell indices; none for
+    a vertex). Without ``grade_offsets`` each cell has one grade, row ``k``
+    of ``grades``, and every facet's grade must be at most its cell's in both
+    coordinates. With ``grade_offsets`` the bifiltration is multicritical:
+    cell ``k`` is present from each of the grades in rows
+    ``grade_offsets[k]:grade_offsets[k + 1]`` of ``grades`` on, and a facet
+    must be present wherever its cell is. A mapping with these fields is
+    read the same way."""
+
+    #: The dimension of each cell.
+    dims: U8
+    #: ``(x, y)`` for each grade, an ``(n, 2)`` array (or flat).
+    grades: F64
+    #: CSR offsets of the facets, one more than the cells.
+    offsets: U32
+    #: Facets as cell indices.
+    facets: U32
+    #: Multicritical only: offsets of the cells' grades, one more than the
+    #: cells, counted in grades.
+    grade_offsets: Optional[U32] = None
+
+
+@_frozen
+class BigradedBetti:
+    """The bigraded Betti numbers of a module and its Hilbert function.
+    ``b0``, ``b1`` and ``b2`` are ``(k, 2)`` arrays of grades, one row per
+    generator (ξ₀), relation (ξ₁) and relation among the relations (ξ₂),
+    with multiplicity. ``hilbert[iy, ix]`` is the dimension of the module at
+    ``(xs[ix], ys[iy])`` and at every point up to the next grid line on
+    either axis; the module is zero below ``xs[0]`` or ``ys[0]``."""
+
+    b0: F64
+    b1: F64
+    b2: F64
+    #: The axes the Hilbert function is given on (the presentation's).
+    xs: F64
+    ys: F64
+    #: A ``(len(ys), len(xs))`` array.
+    hilbert: U32
+
+
+@_frozen
+class SliceLine:
+    """A line of non-negative slope: through ``point`` along ``direction``
+    (both coordinates non-negative, not both zero), or, when ``direction`` is
+    ``None``, at ``angle`` degrees from the first axis (0 to 90). A dict
+    with the keys ``point`` and ``direction`` or ``angle`` is read the same
+    way."""
+
+    point: tuple[float, float]
+    direction: Optional[tuple[float, float]] = None
+    angle: Optional[float] = None
+
+
+@_frozen
+class FiberedBarcode:
+    """The barcode of a module along one line. ``pairs`` is an ``(n, 2)``
+    array of ``(birth, death)`` in the line's parameter ``t``, the point of
+    the line at ``t`` being ``point + t * direction``; ``death`` is ``inf``
+    for a class that persists along the rest of the line. Sorted by birth,
+    then death. ``direction`` is a unit vector."""
+
+    pairs: F64
+    point: tuple[float, float]
+    direction: tuple[float, float]
+
+
+@_frozen
+class FirepMatrix:
+    """One map of a ``Firep``: a column per generator of its source, with
+    that generator's grade (row ``j`` of ``grades``, an ``(n, 2)`` array or
+    flat) and its non-zero rows ``rows[offsets[j]:offsets[j + 1]]``, indices
+    into the target's generators from 0. A mapping with these fields is read
+    the same way."""
+
+    grades: F64
+    offsets: U32
+    rows: U32
+
+
+@_frozen
+class Firep:
+    """A chain complex of free bigraded modules ``C2 → C1 → C0`` over Z/2,
+    RIVET's free implicit representation (FIRep): the module it presents is
+    the homology at ``C1``. ``high`` is ``C2 → C1``, a column per generator
+    of ``C2``; ``low`` is ``C1 → C0``, a column per generator of ``C1`` (its
+    grades are those of ``C1``); ``low_rank`` is the number of generators of
+    ``C0``. Every row of a column of ``high`` must have a grade at most the
+    column's, and the two maps must compose to zero. A mapping with these
+    fields is read the same way."""
+
+    high: FirepMatrix
+    low: FirepMatrix
+    low_rank: int
+
+
+#: The six kinds of RIVET input data file.
+RivetDatatype = Literal["points", "points_fn", "metric", "metric_fn", "bifiltration", "firep"]
+
+
+@_frozen
+class RivetInput:
+    """One RIVET input data file as data (``parse_rivet_input``). The kind
+    of file decides which fields are set: ``points`` for ``'points'`` and
+    ``'points_fn'``, ``distances`` (the full ``n × n`` matrix) for
+    ``'metric'`` and ``'metric_fn'``, ``values`` (one function value per
+    point) for ``'points_fn'`` and ``'metric_fn'``, and ``bifiltration`` or
+    ``firep`` for those kinds. ``flags`` holds every flag of the file,
+    ``--name value`` as ``name`` → ``'value'`` and a flag without a value as
+    ``True``; ``max_distance`` is ``--maxdist`` as a number, ``inf`` when the
+    flag is absent. It is data to read: ``rivet_presentation`` takes the text
+    of the file."""
+
+    datatype: RivetDatatype
+    flags: dict[str, Union[str, bool]]
+    max_distance: float
+    points: Optional[PointCloud] = None
+    distances: Optional[DistanceMatrix] = None
+    values: Optional[F64] = None
+    bifiltration: Optional[Bifiltration] = None
+    firep: Optional[Firep] = None

@@ -19,6 +19,7 @@
       { "label": "k-fold cover", "slug": "guides/k-fold-cover" },
       { "label": "Coupled alpha (2D)", "slug": "guides/coupled-alpha" },
       { "label": "Zigzag persistence", "slug": "guides/zigzag-persistence" },
+      { "label": "Two-parameter persistence", "slug": "guides/two-parameter-persistence" },
       { "label": "Vineyards", "slug": "guides/vineyards" },
       { "label": "Commutative ladders", "slug": "guides/commutative-ladders" },
       { "label": "Diagram distances", "slug": "guides/diagram-distances" },

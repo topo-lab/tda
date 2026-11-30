@@ -8,7 +8,8 @@ Persistent homology in pure Rust:
 - persistence of any filtered cell complex over Z/p;
 - zigzag persistence and vineyards;
 - volume-optimal cycles;
-- persistence landscapes, persistence images, Betti numbers and Betti curves.
+- persistence landscapes, persistence images, Betti numbers and Betti curves;
+- two-parameter persistence over Z/2 (below).
 
 This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.3.0), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits. The bottleneck and Wasserstein distances between diagrams are in [`topolab-ot`](https://crates.io/crates/topolab-ot).
 
@@ -32,6 +33,39 @@ assert_eq!(pairs.iter().filter(|p| p.dim == 1).count(), 1);
 ```
 
 A diagram is a list of `Pair { dim, birth, death }` with `death > birth`. Classes that persist forever have `death = f64::INFINITY`. Invalid input returns an `Error`; the engines do not panic on it.
+
+## Two-parameter persistence
+
+The module `two_parameter` computes, over Z/2, what RIVET reads off a bifiltration:
+
+- minimal presentations of the homology of function-Rips bifiltrations (`function_rips_presentation_points`, `function_rips_presentation_matrix`), degree-Rips bifiltrations (`degree_rips_presentation_points`, `degree_rips_presentation_matrix`), any bifiltered complex with one grade a cell (`Bifiltration`) or several (`MulticriticalBifiltration`), and FIReps, chain complexes of free bigraded modules (`Firep`, `minimal_presentation`);
+- the bigraded Betti numbers and the Hilbert function (`Presentation::betti`, `Presentation::hilbert_function`);
+- the fibered barcode, the barcode along a line of non-negative slope (`Presentation::slice`, the line a `Line`);
+- the augmented arrangement (`Arrangement`), which answers the barcode along any line from a template stored per cell;
+- coarsening onto RIVET's grid of bins (`Presentation::coarsen_bins`);
+- RIVET's input files (`parse_rivet_input`, `rivet_presentation`) and its built-in functions on a point cloud or a metric space (`point_function_points`, `point_function_matrix`: ball density, Gaussian density, eccentricity).
+
+```rust
+use topolab_tda::two_parameter::{function_rips_presentation_points, Line};
+
+// Four corners of a unit square, and its centre with a larger function value.
+let points = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5];
+let values = [0.0, 0.0, 0.0, 0.0, 1.0];
+let p = function_rips_presentation_points(&points, 2, &values, f64::INFINITY, 1)?;
+
+// H1: the square's loop is created at (value 0, distance 1), and filled in at
+// (1, 1) through the centre and at (0, √2) by the diagonals.
+let betti = p.betti();
+assert_eq!(betti.b0, vec![[0.0, 1.0]]);
+assert_eq!(betti.b1, vec![[1.0, 1.0], [0.0, 2f64.sqrt()]]);
+
+// Up the line at value 0, the loop persists from distance 1 until √2.
+let line = Line::from_angle([0.0, 0.0], 90.0)?;
+assert_eq!(p.slice(&line), vec![[1.0, 2f64.sqrt()]]);
+# Ok::<(), topolab_tda::Error>(())
+```
+
+The npm and Python packages call this module: a line given there by its angle or its direction is built by `Line::from_angle` or `Line::new`, and a RIVET file is read by `parse_rivet_input`, so the three give the same bits.
 
 Documentation: <https://docs.rs/topolab-tda> and <https://topolab.ai/tda/>.
 

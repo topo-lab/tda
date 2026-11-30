@@ -30,7 +30,16 @@ const names={
  unbalanced_solve:'sinkhornUnbalanced',barycenter_detailed:'barycenter',gromov_detailed:'gromovWasserstein',
  persistence_wasserstein:'diagramWasserstein',persistence_bottleneck:'diagramBottleneck',matmul_f32:'GpuMatmul',
  weightedAlphaComplexFlat:'alphaComplex',euclideanWitnessComplexFlat:'witnessComplex',
- computeEllipsoidGeometry:'ellipsoids',computeWingGeometry:'wings',constructor:'prepareComplex'
+ functionRipsPresentationFlat:'functionRipsPresentation',functionRipsPresentationFromMatrixFlat:'functionRipsPresentation',
+ bifiltrationPresentationFlat:'bifiltrationPresentation',multicriticalPresentationFlat:'bifiltrationPresentation',
+ degreeRipsPresentationFlat:'degreeRipsPresentation',degreeRipsPresentationFromMatrixFlat:'degreeRipsPresentation',presentationInvariantsFlat:'bigradedBetti',presentationSliceFlat:'fiberedBarcode',
+ presentationCoarsenFlat:'coarsenPresentation',firepPresentationFlat:'firepPresentation',
+ rivetInputFlat:'parseRivetInput',rivetPresentationFlat:'rivetPresentation',
+ computeEllipsoidGeometry:'ellipsoids',computeWingGeometry:'wings',
+ // Class members, keyed by class: the public call that made the handle or that the method serves.
+ 'PreparedComplex.constructor':'prepareComplex',
+ 'TwoParameterArrangement.constructor':'augmentedArrangement','TwoParameterArrangement.anchors':'augmentedArrangement',
+ 'TwoParameterArrangement.stats':'augmentedArrangement','TwoParameterArrangement.barcodes':'AugmentedArrangement.fiberedBarcode'
 };
 const blocks=[];
 // Exported functions and the PreparedComplex constructor (same input ABI).
@@ -86,7 +95,9 @@ for(const m of src.matchAll(re)) {
         throw error;
     } finally { ${free} }`);
  const inherited = m[2] ? '' : '...this.__oomContext?.input,';
- const own = JSON.stringify(names[name]??name.replace(/Flat$/, ''));
+ // A method's name is looked up with its class first (the last class opened before it).
+ const cls = m[2] ? undefined : [...src.slice(0, start).matchAll(/^export class (\w+)/gm)].pop()?.[1];
+ const own = JSON.stringify((cls && names[`${cls}.${name}`])??names[name]??name.replace(/Flat$/, ''));
  // A getter copies out part of a result: it reports the call that made it.
  const fn = m[0].includes(' get ') ? `this.__oomContext?.function ?? ${own}` : own;
  const context=`const context = { function: ${fn}, input: {${inherited}${input}}, parameters: {${params}} };`;

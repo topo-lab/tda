@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two-parameter persistence: slices</title>
+  <style>
+    :root {
+      --bg: #fcfcfd; --surface: #f9f9fb; --line: #d9d9e0; --text: #111113; --muted: #60646c;
+      --accent: #107d98; --h0: #00a2c7; --h1: #6e56cf; --xi0: #30a46c; --xi1: #e5484d; --xi2: #d98a00;
+      --hilbert: 17, 17, 19;
+      --sans: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111113; --surface: #18191b; --line: #363a3f; --text: #edeef0; --muted: #b0b4ba;
+        --accent: #4ccce6; --h0: #4ccce6; --h1: #a996ff; --xi0: #3dd68c; --xi1: #ff9592; --xi2: #ffca16;
+        --hilbert: 237, 238, 240;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 8px; font-weight: 600; }
+    p { margin: 0 0 12px; max-width: 78ch; color: var(--muted); }
+    p strong { color: var(--text); font-weight: 600; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 20px 0 16px;
+      padding: 12px 0; border-top: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); }
+    label { display: grid; gap: 4px; font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+    select, input[type="range"] { font: inherit; color: var(--text); }
+    select { background: var(--surface); border: 0.5px solid var(--line); border-radius: 4px; padding: 6px 8px; font-size: 1rem; }
+    input[type="range"] { width: 160px; accent-color: var(--accent); }
+    .value { color: var(--text); }
+    label.check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
+    label.check input { accent-color: var(--accent); }
+    .layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 280px); gap: 20px; align-items: start; }
+    @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    figure { margin: 0; }
+    figcaption { font-size: 0.75rem; font-family: var(--mono); color: var(--muted); margin-bottom: 6px; }
+    canvas { display: block; width: 100%; background: var(--surface); border: 0.5px solid var(--line); border-radius: 4px; touch-action: none; }
+    #plane { cursor: grab; }
+    #plane.dragging { cursor: grabbing; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.75rem; font-family: var(--mono); color: var(--muted); margin-top: 8px; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .bar { display: inline-block; width: 16px; height: 3px; margin-right: 6px; vertical-align: middle; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 12px 0 0; font-size: 0.75rem; font-family: var(--mono); }
+    dt { color: var(--muted); } dd { margin: 0; text-align: right; }
+    .status { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); min-height: 1.2em; }
+    .error { color: var(--xi1); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Two-parameter persistence: the barcode along a line</h1>
+  <p>
+    Each point of the cloud has a <strong>function value</strong> (here the rank of its distance to the k-th nearest
+    neighbour, as a fraction of the points: small where the cloud is dense). A simplex is present at <strong>(a, r)</strong> when its points have value at most a and are pairwise
+    within distance r. The homology of this two-parameter family is a module over the plane. The middle panel shows its
+    dimension at every (a, r) in grey and the grades of its generators, relations and second syzygies as dots.
+    <strong>Drag the line</strong>, or its round handle to turn it: the bars beside it are the barcode of the module
+    restricted to that line, read off RIVET's <strong>augmented arrangement</strong> (computed once per module) or
+    computed by a reduction along the line. <strong>Bins</strong> coarsen the module onto a grid first, as RIVET does,
+    which keeps the arrangement small. The view follows RIVET (Lesnick and Wright, arXiv:1512.00180).
+  </p>
+
+  <div class="controls">
+    <label>points
+      <select id="dataset">
+        <option value="circle">circle with outliers</option>
+        <option value="two">two circles with outliers</option>
+        <option value="eight">figure eight with outliers</option>
+        <option value="blob">one blob</option>
+      </select>
+    </label>
+    <label>number of points <span class="value" id="nValue"></span>
+      <input id="n" type="range" min="50" max="1500" step="50" value="400" />
+    </label>
+    <label>k of the k-th neighbour <span class="value" id="kValue"></span>
+      <input id="k" type="range" min="1" max="30" step="1" value="8" />
+    </label>
+    <label>homology degree
+      <select id="degree"><option value="1">H1 (loops)</option><option value="0">H0 (components)</option></select>
+    </label>
+    <label>angle of the line <span class="value" id="angleValue"></span>
+      <input id="angle" type="range" min="0" max="90" step="0.5" value="40" />
+    </label>
+    <label>bins per axis
+      <select id="bins"><option value="0">none</option><option value="10">10</option><option value="20">20</option>
+        <option value="40" selected>40</option><option value="80">80</option></select>
+    </label>
+    <label>barcodes from
+      <select id="source"><option value="arrangement">the augmented arrangement</option><option value="reduction">a reduction per line</option></select>
+    </label>
+    <label class="check"><input id="showAnchors" type="checkbox" /> anchors</label>
+  </div>
+  <p class="status" id="status" role="status">Loading the WebAssembly module…</p>
+
+  <div class="layout">
+    <figure>
+      <figcaption>points, shaded by function value (strong = dense)</figcaption>
+      <canvas id="cloud" width="600" height="600" aria-label="The point cloud"></canvas>
+      <dl>
+        <dt>points</dt><dd id="statPoints">–</dd>
+        <dt>simplices of the complex</dt><dd id="statSimplices">–</dd>
+        <dt>generators / relations</dt><dd id="statPresentation">–</dd>
+        <dt>presentation, this run</dt><dd id="statTime">–</dd>
+        <dt>anchors / cells / templates</dt><dd id="statCells">–</dd>
+        <dt>arrangement, this run</dt><dd id="statArrangement">–</dd>
+        <dt>one barcode, this run</dt><dd id="statSlice">–</dd>
+      </dl>
+    </figure>
+    <figure>
+      <figcaption id="planeCaption">dimension of the module over (function value, distance)</figcaption>
+      <canvas id="plane" width="1280" height="1040" tabindex="0"
+        aria-label="The plane of the two parameters with the Hilbert function, the Betti numbers and the line"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background: var(--xi0)"></span>generators (ξ₀)</span>
+        <span><span class="dot" style="background: var(--xi1)"></span>relations (ξ₁)</span>
+        <span><span class="dot" style="background: var(--xi2)"></span>second syzygies (ξ₂)</span>
+        <span><span class="bar" id="barSwatch"></span>barcode along the line</span>
+        <span id="hover"></span>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>persistence diagram of the line (birth, death along the line)</figcaption>
+      <canvas id="diagram" width="560" height="560" aria-label="The persistence diagram of the barcode along the line"></canvas>
+      <dl>
+        <dt>bars on this line</dt><dd id="statBars">–</dd>
+        <dt>longest bar</dt><dd id="statLongest">–</dd>
+      </dl>
+    </figure>
+  </div>
+</main>
+
+<script type="module">
+  import { load, functionRipsPresentation, bigradedBetti, fiberedBarcode, coarsenPresentation } from '../dist/index.js';
+  import { augmentedArrangement } from '../dist/experimental.js';
+
+  const $ = (id) => document.getElementById(id);
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const state = { points: null, values: null, presentation: null, betti: null, view: null, layer: null,
+    arrangement: null, line: { u: 0.35, v: 0.25, angle: 40 }, bars: null, drag: null };
+
+  // --- data -----------------------------------------------------------------
+  function generator(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function makePoints(kind, n) {
+    const u = generator(7);
+    const coords = new Float64Array(2 * n);
+    const ring = (i, cx, cy, r, w) => { const a = 2 * Math.PI * u(); const q = r + w * (u() - 0.5);
+      coords[2 * i] = cx + q * Math.cos(a); coords[2 * i + 1] = cy + q * Math.sin(a); };
+    for (let i = 0; i < n; i++) {
+      const outlier = kind !== 'blob' && i % 6 === 0;
+      if (outlier) { coords[2 * i] = 3 * u() - 1.5; coords[2 * i + 1] = 3 * u() - 1.5; }
+      else if (kind === 'circle') ring(i, 0, 0, 1, 0.16);
+      else if (kind === 'two') { if (i % 3 === 0) ring(i, 0.85, 0.75, 0.45, 0.1); else ring(i, -0.35, -0.2, 0.85, 0.14); }
+      else if (kind === 'eight') { if (i % 2 === 0) ring(i, -0.62, 0, 0.6, 0.12); else ring(i, 0.62, 0, 0.6, 0.12); }
+      else { const a = 2 * Math.PI * u(); const q = 0.9 * Math.sqrt(u()); coords[2 * i] = q * Math.cos(a); coords[2 * i + 1] = q * Math.sin(a); }
+    }
+    return coords;
+  }
+  function kthNeighbourDistance(coords, k) {
+    const n = coords.length / 2;
+    const out = new Float64Array(n);
+    const row = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) row[j] = Math.hypot(coords[2 * i] - coords[2 * j], coords[2 * i + 1] - coords[2 * j + 1]);
+      row.sort();
+      out[i] = row[Math.min(k, n - 1)];
+    }
+    // The function used is the rank of that distance, as a fraction: the
+    // same order of the points, spread evenly over (0, 1].
+    const order = Array.from(out.keys()).sort((p, q) => out[p] - out[q] || p - q);
+    const rank = new Float64Array(n);
+    order.forEach((i, r) => { rank[i] = (r + 1) / n; });
+    return rank;
+  }
+
+  // --- canvases ---------------------------------------------------------------
+  function fit(canvas) {
+    const ratio = window.devicePixelRatio || 1;
+    const w = Math.round(canvas.clientWidth * ratio);
+    const h = Math.round(canvas.clientWidth * ratio * (canvas.height / canvas.width));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    return ratio;
+  }
+
+  function drawCloud() {
+    const canvas = $('cloud'); const ratio = fit(canvas); const g = canvas.getContext('2d');
+    const { points, values } = state; if (!points) return;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    let lo = Infinity, hi = -Infinity;
+    for (const v of values) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const scale = canvas.width / 3.4;
+    const rgb = css('--hilbert');
+    // The points the line's lower end admits are drawn stronger: function value <= the line's first x.
+    for (let i = 0; i < values.length; i++) {
+      const t = hi > lo ? (values[i] - lo) / (hi - lo) : 0;
+      g.fillStyle = `rgba(${rgb}, ${0.9 - 0.7 * Math.sqrt(t)})`;
+      g.beginPath();
+      g.arc(canvas.width / 2 + points[2 * i] * scale, canvas.height / 2 - points[2 * i + 1] * scale, 2.6 * ratio, 0, 2 * Math.PI);
+      g.fill();
+    }
+  }
+
+  const PAD = { left: 62, right: 16, top: 14, bottom: 44 };
+  function ticks(lo, hi, count) {
+    const step0 = (hi - lo) / count; const mag = 10 ** Math.floor(Math.log10(step0));
+    const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+    const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) out.push(Math.abs(v) < 1e-12 ? 0 : v);
+    return out;
+  }
+  const short = (v) => Number(v.toPrecision(3)).toString();
+
+  // The static layer of the plane: Hilbert function, Betti numbers, axes.
+  function renderLayer() {
+    const canvas = $('plane'); const ratio = fit(canvas);
+    const { betti } = state; if (!betti) return;
+    const { xs, ys, hilbert, b0, b1, b2 } = betti;
+    const layer = document.createElement('canvas'); layer.width = canvas.width; layer.height = canvas.height;
+    const g = layer.getContext('2d');
+    const x0 = xs.length ? xs[0] : 0, x1 = xs.length ? xs[xs.length - 1] : 1;
+    const y1 = ys.length ? ys[ys.length - 1] : 1;
+    const dx = (x1 - x0 || 1) * 0.06, dy = (y1 || 1) * 0.06;
+    const view = { x0: x0 - dx, x1: x1 + dx, y0: 0, y1: y1 + dy,
+      left: PAD.left * ratio, top: PAD.top * ratio,
+      w: canvas.width - (PAD.left + PAD.right) * ratio, h: canvas.height - (PAD.top + PAD.bottom) * ratio, ratio };
+    view.sx = (x) => view.left + (x - view.x0) / (view.x1 - view.x0) * view.w;
+    view.sy = (y) => view.top + view.h - (y - view.y0) / (view.y1 - view.y0) * view.h;
+    state.view = view;
+
+    let top = 1; for (const v of hilbert) top = Math.max(top, v);
+    const rgb = css('--hilbert');
+    // Cell edges on whole pixels, so neighbouring cells neither overlap nor leave a seam.
+    const ex = Array.from(xs, (x) => Math.round(view.sx(x))); ex.push(Math.round(view.sx(view.x1)));
+    const ey = Array.from(ys, (y) => Math.round(view.sy(y))); ey.push(Math.round(view.sy(view.y1)));
+    for (let iy = 0; iy < ys.length; iy++) {
+      if (ey[iy] === ey[iy + 1]) continue;
+      for (let ix = 0; ix < xs.length; ix++) {
+        const v = hilbert[iy * xs.length + ix]; if (!v || ex[ix] === ex[ix + 1]) continue;
+        g.fillStyle = `rgba(${rgb}, ${0.06 + 0.5 * Math.log1p(v) / Math.log1p(top)})`;
+        g.fillRect(ex[ix], ey[iy + 1], ex[ix + 1] - ex[ix], ey[iy] - ey[iy + 1]);
+      }
+    }
+    // Axes.
+    g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.lineWidth = ratio;
+    g.font = `${12 * ratio}px ${css('--mono')}`;
+    g.strokeRect(view.left, view.top, view.w, view.h);
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const t of ticks(view.x0, view.x1, 6)) { const x = view.sx(t); g.beginPath(); g.moveTo(x, view.top + view.h); g.lineTo(x, view.top + view.h + 5 * ratio); g.stroke(); g.fillText(short(t), x, view.top + view.h + 8 * ratio); }
+    g.fillText('function value a (density rank)', view.left + view.w / 2, view.top + view.h + 26 * ratio);
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const t of ticks(view.y0, view.y1, 6)) { const y = view.sy(t); g.beginPath(); g.moveTo(view.left - 5 * ratio, y); g.lineTo(view.left, y); g.stroke(); g.fillText(short(t), view.left - 8 * ratio, y); }
+    g.save(); g.translate(14 * ratio, view.top + view.h / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('distance r', 0, 0); g.restore();
+    // Betti numbers: one dot per grade, area proportional to multiplicity.
+    // Smaller and fainter when there are many, so that they do not hide the shading.
+    const crowd = (b0.length + b1.length + b2.length) / 2;
+    const base = crowd > 600 ? 1.3 : crowd > 200 ? 1.7 : 2.2;
+    const dots = (grades, color) => {
+      const count = new Map();
+      for (let i = 0; i < grades.length; i += 2) { const key = grades[i] + ',' + grades[i + 1]; count.set(key, (count.get(key) || 0) + 1); }
+      g.fillStyle = color; g.globalAlpha = crowd > 600 ? 0.6 : 0.8;
+      for (const [key, m] of count) { const [x, y] = key.split(',').map(Number);
+        g.beginPath(); g.arc(view.sx(x), view.sy(y), (base + 0.6 * base * Math.sqrt(m - 1)) * ratio, 0, 2 * Math.PI); g.fill(); }
+      g.globalAlpha = 1;
+    };
+    dots(b2, css('--xi2')); dots(b1, css('--xi1')); dots(b0, css('--xi0'));
+    // Anchors: the least upper bounds whose side of the line decides the barcode's order.
+    if ($('showAnchors').checked && state.arrangement) {
+      const a = state.arrangement.anchors; const r = 3 * ratio;
+      g.strokeStyle = css('--muted'); g.lineWidth = ratio; g.globalAlpha = a.length > 4000 ? 0.4 : 0.7;
+      for (let i = 0; i < a.length; i += 2) {
+        const x = view.sx(a[i]), y = view.sy(a[i + 1]);
+        g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x - r, y + r); g.lineTo(x + r, y - r); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    state.layer = layer;
+    $('planeCaption').textContent = `dimension of the module over (function value, distance); darkest = ${top}`;
+  }
+
+  // The line in data coordinates: through the point at (u, v) of the plot (fractions), at `angle` degrees on screen.
+  function lineInData() {
+    const { view, line } = state;
+    const a = line.angle * Math.PI / 180;
+    const point = [view.x0 + line.u * (view.x1 - view.x0), view.y0 + line.v * (view.y1 - view.y0)];
+    const direction = line.angle === 0 ? [1, 0] : line.angle === 90 ? [0, 1]
+      : [Math.cos(a) * (view.x1 - view.x0) / view.w, Math.sin(a) * (view.y1 - view.y0) / view.h];
+    return { point, direction };
+  }
+
+  function drawPlane() {
+    const canvas = $('plane'); const g = canvas.getContext('2d');
+    const { view, layer, presentation } = state; if (!layer) return;
+    const ratio = view.ratio;
+    g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(layer, 0, 0);
+    const started = performance.now();
+    const result = state.arrangement ? state.arrangement.fiberedBarcode(lineInData()) : fiberedBarcode(presentation, lineInData());
+    const elapsed = performance.now() - started;
+    state.bars = result;
+    const a = state.line.angle * Math.PI / 180;
+    const ux = Math.cos(a), uy = -Math.sin(a);          // along the line, on screen
+    const nx = -Math.sin(a), ny = -Math.cos(a);         // to its upper left
+    const at = (t) => { const p = [result.point[0] + t * result.direction[0], result.point[1] + t * result.direction[1]]; return [view.sx(p[0]), view.sy(p[1])]; };
+    g.save(); g.beginPath(); g.rect(view.left, view.top, view.w, view.h); g.clip();
+    // The line.
+    const [px, py] = at(0); const far = view.w + view.h;
+    g.strokeStyle = css('--accent'); g.lineWidth = 1.5 * ratio;
+    g.beginPath(); g.moveTo(px - far * ux, py - far * uy); g.lineTo(px + far * ux, py + far * uy); g.stroke();
+    // The bars, longest nearest the line.
+    const bars = []; for (let i = 0; i < result.pairs.length; i += 2) bars.push([result.pairs[i], result.pairs[i + 1]]);
+    bars.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]));
+    // Each bar in the lane nearest the line where it overlaps no bar already placed (longest first).
+    const lanes = []; const maxLanes = 24; let shownCount = 0;
+    g.strokeStyle = css($('degree').value === '1' ? '--h1' : '--h0'); g.lineWidth = 2.5 * ratio; g.lineCap = 'butt';
+    const pitch = bars.length > 30 ? 3.5 : 4.5;
+    for (const [b, d] of bars) {
+      const p = at(b); const q = Number.isFinite(d) ? at(d) : [p[0] + far * ux, p[1] + far * uy];
+      const from = p[0] * ux + p[1] * uy, to = q[0] * ux + q[1] * uy, gap = 3 * ratio;
+      let lane = lanes.findIndex((taken) => taken.every(([f, t]) => to + gap < f || from - gap > t));
+      if (lane < 0) { if (lanes.length >= maxLanes) continue; lane = lanes.length; lanes.push([]); }
+      lanes[lane].push([from, to]); shownCount++;
+      const off = (7 + pitch * lane) * ratio;
+      g.beginPath(); g.moveTo(p[0] + off * nx, p[1] + off * ny); g.lineTo(q[0] + off * nx, q[1] + off * ny); g.stroke();
+    }
+    g.restore();
+    // Handles: square to move, round to turn.
+    const hx = px + 90 * ratio * ux, hy = py + 90 * ratio * uy;
+    g.fillStyle = css('--bg'); g.strokeStyle = css('--accent'); g.lineWidth = 1.5 * ratio;
+    g.beginPath(); g.rect(px - 6 * ratio, py - 6 * ratio, 12 * ratio, 12 * ratio); g.fill(); g.stroke();
+    g.beginPath(); g.arc(hx, hy, 7 * ratio, 0, 2 * Math.PI); g.fill(); g.stroke();
+    state.handles = { move: [px, py], turn: [hx, hy] };
+
+    const longest = bars.length ? bars[0][1] - bars[0][0] : 0;
+    $('statBars').textContent = bars.length > shownCount ? `${bars.length} (${shownCount} drawn)` : String(bars.length);
+    $('statLongest').textContent = bars.length ? (Number.isFinite(longest) ? short(longest) : 'never dies') : '–';
+    $('statSlice').textContent = `${elapsed < 0.1 ? '< 0.1' : elapsed.toFixed(1)} ms (${state.arrangement ? 'arrangement' : 'reduction'})`;
+    $('angleValue').textContent = `${state.line.angle.toFixed(1)}°`;
+    drawDiagram(bars);
+  }
+
+  function drawDiagram(bars) {
+    const canvas = $('diagram'); const ratio = fit(canvas); const g = canvas.getContext('2d');
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    const pad = 34 * ratio, size = canvas.width - 2 * pad;
+    let lo = Infinity, hi = -Infinity;
+    for (const [b, d] of bars) { lo = Math.min(lo, b); hi = Math.max(hi, b); if (Number.isFinite(d)) hi = Math.max(hi, d); }
+    if (!(hi > lo)) { lo = 0; hi = 1; }
+    const span = (hi - lo) * 1.12; const s = (t) => pad + (t - lo) / span * size;
+    g.strokeStyle = css('--line'); g.lineWidth = ratio; g.strokeRect(pad, pad, size, size);
+    g.beginPath(); g.moveTo(pad, pad + size); g.lineTo(pad + size, pad); g.stroke();
+    g.fillStyle = css('--muted'); g.font = `${12 * ratio}px ${css('--mono')}`;
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('birth', pad + size / 2, pad + size + 8 * ratio);
+    g.save(); g.translate(12 * ratio, pad + size / 2); g.rotate(-Math.PI / 2); g.fillText('death', 0, -6 * ratio); g.restore();
+    g.textBaseline = 'bottom'; g.textAlign = 'right'; g.fillText('never dies', pad + size, pad - 4 * ratio);
+    g.textBaseline = 'top'; g.textAlign = 'left'; g.fillText(short(lo), pad, pad + size + 8 * ratio);
+    g.textAlign = 'right'; g.fillText(short(lo + span), pad + size, pad + size + 8 * ratio);
+    g.fillStyle = css($('degree').value === '1' ? '--h1' : '--h0'); g.globalAlpha = 0.75;
+    for (const [b, d] of bars) {
+      const y = Number.isFinite(d) ? pad + size - (s(d) - pad) : pad;
+      g.beginPath(); g.arc(s(b), y, 3.2 * ratio, 0, 2 * Math.PI); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  // --- compute ----------------------------------------------------------------
+  function compute() {
+    const n = Number($('n').value), k = Number($('k').value), degree = Number($('degree').value);
+    $('nValue').textContent = n; $('kValue').textContent = k;
+    state.points = makePoints($('dataset').value, n);
+    state.values = kthNeighbourDistance(state.points, k);
+    const bins = Number($('bins').value);
+    try {
+      const started = performance.now();
+      const full = functionRipsPresentation({ coords: state.points, d: 2 }, state.values, { degree });
+      state.presentation = bins ? coarsenPresentation(full, { xbins: bins, ybins: bins }) : full;
+      state.betti = bigradedBetti(state.presentation);
+      const elapsed = performance.now() - started;
+      const simplices = degree === 1 ? n + n * (n - 1) / 2 + n * (n - 1) * (n - 2) / 6 : n + n * (n - 1) / 2;
+      $('statPoints').textContent = n.toLocaleString('en');
+      $('statSimplices').textContent = simplices.toLocaleString('en');
+      $('statPresentation').textContent = `${state.betti.b0.length / 2} / ${state.betti.b1.length / 2}`;
+      $('statTime').textContent = `${elapsed < 1 ? '< 1' : elapsed.toFixed(0)} ms`;
+      $('status').textContent = ''; $('status').classList.remove('error');
+    } catch (error) {
+      $('status').textContent = String(error.message || error); $('status').classList.add('error');
+      return;
+    }
+    buildArrangement();
+    $('barSwatch').style.background = css(degree === 1 ? '--h1' : '--h0');
+    drawCloud(); renderLayer(); drawPlane();
+  }
+
+  // The augmented arrangement of the current module, when barcodes come from it.
+  function buildArrangement() {
+    if (state.arrangement) { state.arrangement.dispose(); state.arrangement = null; }
+    $('statCells').textContent = '–'; $('statArrangement').textContent = '–';
+    if ($('source').value !== 'arrangement') return;
+    try {
+      const started = performance.now();
+      state.arrangement = augmentedArrangement(state.presentation);
+      const elapsed = performance.now() - started;
+      const a = state.arrangement;
+      $('statCells').textContent = `${(a.anchors.length / 2).toLocaleString('en')} / ${a.cells.toLocaleString('en')} / ${a.templates.toLocaleString('en')}`;
+      $('statArrangement').textContent = `${elapsed < 1 ? '< 1' : elapsed.toFixed(0)} ms`;
+    } catch (error) {
+      // Too many anchors for an arrangement: barcodes by reduction, and say why.
+      $('status').textContent = `${String(error.message || error)} — barcodes by reduction instead`;
+      $('status').classList.add('error');
+    }
+  }
+
+  // --- interaction --------------------------------------------------------------
+  const plane = $('plane');
+  const where = (event) => { const r = plane.getBoundingClientRect(); const ratio = plane.width / r.width; return [(event.clientX - r.left) * ratio, (event.clientY - r.top) * ratio]; };
+  function setLineThrough(x, y) {
+    const { view } = state;
+    state.line.u = Math.min(1, Math.max(0, (x - view.left) / view.w));
+    state.line.v = Math.min(1, Math.max(0, 1 - (y - view.top) / view.h));
+  }
+  plane.addEventListener('pointerdown', (event) => {
+    if (!state.view) return;
+    const [x, y] = where(event); const { turn, move } = state.handles; const reach = 16 * state.view.ratio;
+    state.drag = Math.hypot(x - turn[0], y - turn[1]) < reach ? { kind: 'turn' } : { kind: 'move', dx: move[0] - x, dy: move[1] - y };
+    plane.setPointerCapture(event.pointerId); plane.classList.add('dragging');
+  });
+  plane.addEventListener('pointermove', (event) => {
+    if (!state.view) return;
+    const [x, y] = where(event);
+    if (state.drag) {
+      if (state.drag.kind === 'turn') {
+        const [px, py] = state.handles.move;
+        const angle = Math.atan2(py - y, x - px) * 180 / Math.PI;
+        state.line.angle = Math.min(90, Math.max(0, Math.round(angle * 2) / 2));
+        $('angle').value = state.line.angle;
+      } else setLineThrough(x + state.drag.dx, y + state.drag.dy);
+      drawPlane();
+    }
+    // Readout under the pointer.
+    const { view, betti } = state;
+    const a = view.x0 + (x - view.left) / view.w * (view.x1 - view.x0), r = view.y0 + (1 - (y - view.top) / view.h) * (view.y1 - view.y0);
+    if (x < view.left || x > view.left + view.w || y < view.top || y > view.top + view.h) { $('hover').textContent = ''; return; }
+    let ix = -1, iy = -1; while (ix + 1 < betti.xs.length && betti.xs[ix + 1] <= a) ix++; while (iy + 1 < betti.ys.length && betti.ys[iy + 1] <= r) iy++;
+    const dim = ix < 0 || iy < 0 ? 0 : betti.hilbert[iy * betti.xs.length + ix];
+    $('hover').textContent = `dimension ${dim} at (${short(a)}, ${short(r)})`;
+  });
+  const release = () => { state.drag = null; plane.classList.remove('dragging'); };
+  plane.addEventListener('pointerup', release); plane.addEventListener('pointercancel', release);
+  plane.addEventListener('pointerleave', () => { $('hover').textContent = ''; });
+  plane.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 0.05 : 0.01; const l = state.line; let used = true;
+    if (event.key === 'ArrowLeft') l.u = Math.max(0, l.u - step); else if (event.key === 'ArrowRight') l.u = Math.min(1, l.u + step);
+    else if (event.key === 'ArrowUp') l.v = Math.min(1, l.v + step); else if (event.key === 'ArrowDown') l.v = Math.max(0, l.v - step);
+    else used = false;
+    if (used) { event.preventDefault(); drawPlane(); }
+  });
+  $('angle').addEventListener('input', () => { state.line.angle = Number($('angle').value); if (state.layer) drawPlane(); });
+  for (const id of ['dataset', 'n', 'k', 'degree', 'bins']) $(id).addEventListener('change', compute);
+  $('source').addEventListener('change', () => { if (!state.presentation) return; buildArrangement(); renderLayer(); drawPlane(); });
+  $('showAnchors').addEventListener('change', () => { if (state.betti) { renderLayer(); drawPlane(); } });
+  $('n').addEventListener('input', () => { $('nValue').textContent = $('n').value; });
+  $('k').addEventListener('input', () => { $('kValue').textContent = $('k').value; });
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.betti) { drawCloud(); renderLayer(); drawPlane(); } }, 120); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.betti) { drawCloud(); renderLayer(); drawPlane(); } });
+
+  // ?dataset=two&n=600&k=8&degree=0&angle=30&bins=20&source=reduction&anchors=1 sets the controls.
+  const query = new URLSearchParams(location.search);
+  for (const id of ['dataset', 'n', 'k', 'degree', 'angle', 'bins', 'source']) {
+    const value = query.get(id);
+    if (value !== null && [...($(id).options || [{ value }])].some((o) => o.value === value)) $(id).value = value;
+  }
+  if (query.get('anchors') === '1') $('showAnchors').checked = true;
+  state.line.angle = Number($('angle').value);
+  try { await load(); compute(); }
+  catch (error) { $('status').textContent = `The module did not load: ${error.message || error}`; $('status').classList.add('error'); }
+</script>
+</body>
+</html>

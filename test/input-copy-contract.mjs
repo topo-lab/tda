@@ -12,13 +12,17 @@ export function exerciseInputCopies(assert,bindings,recover) {
    const copies=[...source.matchAll(/passArray(\w+)ToWasm0\((\w+),/g)];
    if(!signature || !copies.length) continue;
    const names=signature[1].split(',').map(x=>x.trim());
+   // A class's methods copy arrays too: probe its constructor's own arrays.
+   const isClass=source.startsWith('class');
+   if(isClass) copies.splice(0,copies.length,...copies.filter(m=>names.includes(m[2])));
+   if(!copies.length) continue;
    const kinds=new Map(copies.map(m=>[m[2],m[1]]));
    const chosen=copies.find(m=>m[2]!=='dimensions');
    assert.ok(chosen, name+' needs a non-shape array for this probe');
    const kind=chosen[1],Constructor=types[kind];
    if(!arrays.has(kind)) arrays.set(kind,new Constructor(Math.ceil(65*1024*1024/Constructor.BYTES_PER_ELEMENT)));
    const args=names.map(n=>n===chosen[2]?arrays.get(kind):n==='dimensions'?Uint32Array.of(1,1):kinds.has(n)?new types[kinds.get(n)](1):1);
-   assert.throws(()=>name==='PreparedComplex'?Reflect.construct(fn,args):fn(...args),error=>{
+   assert.throws(()=>isClass?Reflect.construct(fn,args):fn(...args),error=>{
       assert.equal(error.code,'TOO_LARGE',name+': '+error.message);
       assert.ok(error instanceof RangeError,name);
       assert.equal(error.details.phase,'input-copy',name);

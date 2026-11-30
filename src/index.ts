@@ -96,6 +96,32 @@ export type {
 } from './complex.js';
 
 export {
+  functionRipsPresentation,
+  degreeRipsPresentation,
+  bifiltrationPresentation,
+  bigradedBetti,
+  fiberedBarcode,
+  coarsenPresentation,
+  firepPresentation
+} from './two_parameter.js';
+export { parseRivetInput, rivetPresentation } from './rivet_input.js';
+export type { RivetInput, RivetPresentationOptions } from './rivet_input.js';
+export type {
+  Presentation,
+  FunctionRipsPresentationOptions,
+  DegreeRipsPresentationOptions,
+  Bifiltration,
+  BifiltrationPresentationOptions,
+  BigradedBetti,
+  SliceLine,
+  FiberedBarcode,
+  CoarsenPresentationOptions,
+  Firep,
+  FirepMatrix,
+  FirepPresentationOptions
+} from './two_parameter.js';
+
+export {
   persistence,
   ripsPersistence,
   cubicalPersistence,

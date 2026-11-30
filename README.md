@@ -41,7 +41,8 @@ module.
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5), for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
 | **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v1` record ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
-| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. The one API that returns a handle owning native memory: call `dispose()` (or `unload()`). May change or go away in any release. |
+| **Two-parameter persistence** | Experimental | Rust (`rust/tda-core/src/two_parameter`) | Over Z/2. `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`: the minimal presentation of the homology of a function-Rips or degree-Rips bifiltration or of any bifiltered complex, one grade a cell or several; `bigradedBetti`: the bigraded Betti numbers and the Hilbert function; `fiberedBarcode`: the barcode along lines of non-negative slope; `coarsenPresentation`: the module coarsened onto RIVET's grid of bins; `parseRivetInput`, `rivetPresentation`, `firepPresentation`: RIVET's input files (point clouds, metric spaces, bifiltrations, FIReps) and their modules. `augmentedArrangement` (`@topolab/tda/experimental`): RIVET's augmented arrangement, which answers barcodes along lines from a stored template per cell; its barcodes match RIVET's on the lines of `benchmarks/two_parameter/rivet_fibered.py`. |
+| **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. Its handle owns native memory, as does `augmentedArrangement`'s: call `dispose()` (or `unload()`). May change or go away in any release. |
 
 ## Stability
 
@@ -61,8 +62,9 @@ The Status column of the Features table gives each feature one of two labels.
 The label is attached to the feature, not to the entry point. Most
 experimental functions are exported from the root next to the stable ones.
 `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds the APIs that may change or go
-away in any release and that leave the plain-data contract of the root: today
-only `prepareComplex`, whose handle owns memory inside WebAssembly.
+away in any release and that leave the plain-data contract of the root:
+`prepareComplex` and `augmentedArrangement`, whose handles own memory inside
+WebAssembly.
 
 The version is in `package.json`. A 0.x version promises no compatibility
 under semantic versioning; every change that affects a caller is listed in
@@ -80,7 +82,7 @@ npm install @topolab/tda
 The package is ES-module only and has no runtime dependencies. It needs
 Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
 reference types (see [Requirements](#requirements)). The WebAssembly module,
-`dist/tda.wasm`, about 1.8 MB (about 0.7 MB gzipped), is part of the package;
+`dist/tda.wasm`, about 2.2 MB (about 0.8 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda`, `@topolab/tda/ladder`,
@@ -1736,6 +1738,11 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `bettiCurve` | function | The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. |
 | `bettiNumbers` | function | The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. |
+| `Bifiltration` | interface | A bifiltered cell complex: cell `k` has dimension `dims[k]` and facets `facets[offsets[k] .. offsets[k + 1]]` (cell indices; none for a vertex). |
+| `bifiltrationPresentation` | function | The minimal presentation of the degree-`degree` homology of any bifiltered cell complex, one grade a cell or several, over Z/2. |
+| `BifiltrationPresentationOptions` | interface | Options of `bifiltrationPresentation`. |
+| `bigradedBetti` | function | The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane. |
+| `BigradedBetti` | interface | The bigraded Betti numbers of a module and its Hilbert function. |
 | `BoxExtent` | interface | A box: its lower and its upper corner. |
 | `boxFiltration` | function | The box filtration of points in two or three dimensions, a nerve ([reference](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): every point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j · stepSize` around itself (scale `'growthRadius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 − growth`). |
 | `BoxFiltration` | interface | The box filtration: the complex (vertex `i` is the box grown from point `i`; values exactly the grid `{0, stepSize, …, numSteps · stepSize}`), the grid, the diagnostics and, on request, the grown boxes. |
@@ -1751,6 +1758,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
 | `CechPersistenceOptions` | interface | Options of `cechPersistence`. |
+| `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
+| `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
 | `coupledAlphaComplex` | function | The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells) ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1). |
@@ -1761,6 +1770,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CubicalPersistenceOptions` | interface | Options of `cubicalPersistence`. |
 | `cubicalVineyard` | function | Compute the persistence vineyard of a sequence of images or volumes of the same shape, following the classes of the sublevel-set persistence diagram (T-construction, as in `cubicalPersistence`) across frames over `Z/coeff`. |
 | `CubicalVineyard` | interface | Persistence vineyard of a sequence of images or volumes (`cubicalVineyard`), stored as typed arrays. |
+| `degreeRipsPresentation` | function | The minimal presentation of the degree-`degree` homology of the degree-Rips bifiltration of a point cloud or a distance matrix: at `(−k, r)`, the Rips complex at scale `r` on the points with at least `k` other points within `r`. |
+| `DegreeRipsPresentationOptions` | interface | Options of `degreeRipsPresentation`. |
 | `delaunayCechComplex` | function | The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). |
 | `DelaunayCechComplexOptions` | interface | Options of `delaunayCechComplex`. |
 | `Diagram` | interface | A persistence diagram. |
@@ -1781,9 +1792,17 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ellipsoidRipsPersistence` | function | The persistence of `ellipsoidRipsComplex`, built and reduced in one call: homology up to `maxSimplexDim`. |
 | `EllipsoidRipsPersistenceOptions` | interface | Options of `ellipsoidRipsPersistence`. |
 | `ellipsoids` | function | The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex), for renderers that draw them. |
+| `fiberedBarcode` | function | The fibered barcode of a presented module: its barcode along each given line of non-negative slope. |
+| `FiberedBarcode` | interface | The barcode of a module along one line. |
+| `Firep` | interface | A chain complex of free bigraded modules `C2 → C1 → C0` over Z/2, RIVET's free implicit representation (FIRep): the module it presents is the homology at `C1`. |
+| `FirepMatrix` | interface | One map of a `Firep`: a column per generator of its source, with that generator's grade and the indices of its non-zero rows. |
+| `firepPresentation` | function | The minimal presentation of the homology of a chain complex of free bigraded modules at its middle (RIVET's FIRep input), over Z/2. |
+| `FirepPresentationOptions` | interface | Options of `firepPresentation`. |
 | `flatten` | function | A `{ vertices, filtration }[]` list as a `Complex` (same order of the simplices, each simplex's vertices sorted increasing), on `scale` (default `'value'`): the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex. |
 | `FlattenableComplex` | interface | The complex of `alphaComplex` or `delaunayCechComplex`. |
 | `Flattened` | interface | What `flatTolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `maxDistance` (input units, computed in double). |
+| `functionRipsPresentation` | function | The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. |
+| `FunctionRipsPresentationOptions` | interface | Options of `functionRipsPresentation`. |
 | `Grid` | interface | An image or a volume: `values` row-major in NumPy's order, the last axis fastest. |
 | `ImageBounds` | interface | The region of the (birth, persistence) plane a persistence image covers. |
 | `insertOp` | function | Insert cell `cell` of dimension `dim` with faces `boundary`, at `value` if given. |
@@ -1799,6 +1818,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `LoadSource` | type | Where `load` reads a module from: a URL (or its string; in Node the string must be an absolute URL, such as a `file:` URL) or request, a fetch `Response` (or a promise of one), the bytes (an `ArrayBuffer`, or any view of one: a typed array, a Node `Buffer` or a `DataView`), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
+| `parseRivetInput` | function | Reads the text of a RIVET input data file into plain data, as `RivetInput`. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
 | `persistenceImage` | function | The persistence image of one dimension's pairs ([reference](https://topolab.ai/tda/docs/references/#adams-et-al-2017)): each finite pair with `death > birth` adds `persistence^weightPower` times the Gaussian `exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`, evaluated at the pixel centres (by the Rust core; each pixel's terms are added in the order of the pairs). |
 | `PersistenceImage` | interface | A persistence image: the pixel values row-major, `shape: [rows, columns]`, and the region covered. |
@@ -1808,6 +1828,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `PersistenceOptions` | interface | Options of `persistence`. |
 | `pointCloud` | function | A point cloud from one array of coordinates per point. |
 | `PointCloud` | interface | A point cloud: `n` points of `d` coordinates, row-major (`coords[i·d + c]`). |
+| `Presentation` | interface | A minimal presentation of a two-parameter persistence module: generators and relations with grades `(x, y)`, and each relation as a sum of generators. |
 | `removeOp` | function | Remove cell `cell`, at `value` if given. |
 | `RemoveOp` | interface | A removal of a cell from a zigzag (made by `removeOp`). |
 | `RepresentativesOptions` | interface | Which representatives `ripsPersistence` returns, and of which dimensions. |
@@ -1821,8 +1842,12 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `ripsVineyard` | function | Compute the persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips persistence diagram across frames over `Z/coeff`. |
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
+| `RivetInput` | interface | One RIVET input data file as plain data. |
+| `rivetPresentation` | function | The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`): |
+| `RivetPresentationOptions` | interface | Options of `rivetPresentation`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
 | `Simplex` | interface | One simplex as an object (what `materialize` builds from a `Complex`). |
+| `SliceLine` | type | A line of non-negative slope: through `point`, along `direction` (both coordinates non-negative, not both zero) or at `angle` degrees from the first axis (0 to 90). |
 | `unload` | function | Drop the module, so that its memory (which wasm never shrinks) can be reclaimed once nothing else refers to it. |
 | `Vec` | type | Weights, matrices and values: a `Float64Array`, or an array of numbers (converted). |
 | `version` | function | The package version the loaded module was built as (equal to the package's). |
@@ -2483,6 +2508,140 @@ diagramBottleneck(D: Vec, E: Vec): DiagramMatching
 
 The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching. Essential points are matched as by `diagramWasserstein`, and differing counts give `Infinity`. Distances between finite points and to the diagonal never overflow; a finite distance that a double cannot hold (matched essential points about `1e308` apart) throws a `RangeError`, as `diagramWasserstein` does.
 
+#### Two-parameter persistence (`@topolab/tda`)
+
+Persistent homology over two parameters at once, over Z/2. A module is carried by its minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and `bifiltrationPresentation` compute one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `fiberedBarcode` read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. `parseRivetInput` reads a RIVET input file and `rivetPresentation` computes its module. The algorithms are those of Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and Rolle (the lazy bigraded reduction). The augmented arrangement, for many barcodes along lines, is `augmentedArrangement` in `@topolab/tda/experimental`.
+
+##### `functionRipsPresentation(points, values, opts?)`
+
+```typescript
+functionRipsPresentation(points: PointCloud | DistanceMatrix, values: ArrayLike<number>, opts?: FunctionRipsPresentationOptions): Presentation
+```
+
+The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. `values[i]` is the function at point `i` (for instance a codensity, so that dense regions come first). Degrees 0, 1 and 2 never build the complex (degrees 0 and 1 take thousands of points, degree 2 hundreds); higher degrees build it up to dimension `degree + 1`.
+
+Options (`FunctionRipsPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer. Default 1.
+- `maxEdgeLength?: number` — Largest edge kept, non-negative. Default `Infinity` (every pair).
+
+##### `degreeRipsPresentation(points, opts?)`
+
+```typescript
+degreeRipsPresentation(points: PointCloud | DistanceMatrix, opts?: DegreeRipsPresentationOptions): Presentation
+```
+
+The minimal presentation of the degree-`degree` homology of the degree-Rips bifiltration of a point cloud or a distance matrix: at `(−k, r)`, the Rips complex at scale `r` on the points with at least `k` other points within `r`. The first coordinate is minus the degree, so that the complex grows along both axes; it needs no function on the points. Every simplex has one grade per degree its points reach, so the cost grows with the number of simplices times the number of points: for small clouds (about 60 points in degree 1 take a second).
+
+Options (`DegreeRipsPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer. Default 1.
+- `maxEdgeLength?: number` — Largest edge kept, non-negative; degrees are counted among the edges kept. Default `Infinity`.
+
+##### `bifiltrationPresentation(bifiltration, opts?)`
+
+```typescript
+bifiltrationPresentation(bifiltration: Bifiltration, opts?: BifiltrationPresentationOptions): Presentation
+```
+
+The minimal presentation of the degree-`degree` homology of any bifiltered cell complex, one grade a cell or several, over Z/2.
+
+Options (`BifiltrationPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer. Default 1.
+
+##### `bigradedBetti(presentation)`
+
+```typescript
+bigradedBetti(presentation: Presentation): BigradedBetti
+```
+
+The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane.
+
+##### `fiberedBarcode(presentation, line)`
+
+```typescript
+fiberedBarcode(presentation: Presentation, line: SliceLine): FiberedBarcode
+fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): FiberedBarcode[]
+```
+
+The fibered barcode of a presented module: its barcode along each given line of non-negative slope. Restricted to such a line, a two-parameter module is a one-parameter module, and this is its barcode, in the line's parameter. One line gives one barcode; an array of lines an array of barcodes, in one call. The Rust core builds each line, as the crate's `Line::new` (a direction, normalised) or `Line::from_angle` (an angle: 0, 45 and 90 degrees exactly, others from the cosine and sine of the `libm` crate, a port of musl's) builds it, and returns it as the barcode's `point` and `direction`: the same bits in every JavaScript engine, in the Python package and from the crate.
+
+##### `coarsenPresentation(presentation, opts?)`
+
+```typescript
+coarsenPresentation(presentation: Presentation, opts?: CoarsenPresentationOptions): Presentation
+```
+
+The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. The coarsened module at a point is the module at the largest grid point below it, so fewer grades, fewer anchors and a smaller augmented arrangement, at the price of moving every interval's ends up to the grid.
+
+Options (`CoarsenPresentationOptions`):
+
+- `xbins?: number` — Bins on the first axis (RIVET's `--xbins`), a non-negative integer. Default 0: the axis as it is. So is an axis with at most this many distinct grades.
+- `ybins?: number` — Bins on the second axis (RIVET's `--ybins`), as `xbins`.
+- `xRange?: ArrayLike<number>` — `[lo, hi]` covered by the bins of the first axis. Default: from the smallest to the largest first coordinate of the grades. `hi` must be at least the largest one.
+- `yRange?: ArrayLike<number>` — `[lo, hi]` covered by the bins of the second axis, as `xRange`.
+
+##### `firepPresentation(firep, opts?)`
+
+```typescript
+firepPresentation(firep: Firep, opts?: FirepPresentationOptions): Presentation
+```
+
+The minimal presentation of the homology of a chain complex of free bigraded modules at its middle (RIVET's FIRep input), over Z/2.
+
+Options (`FirepPresentationOptions`):
+
+- `degree?: number` — The homology degree recorded in the result (the module is the homology at `C1` whatever it is). Default 1.
+
+##### `parseRivetInput(text)`
+
+```typescript
+parseRivetInput(text: string): RivetInput
+```
+
+Reads the text of a RIVET input data file into plain data, as `RivetInput`. The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind and `points` when the flag is absent. A distance matrix is read in either of the two forms the documentation gives, and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only. The Rust crate reads the file (`parse_rivet_input`), so it needs the module.
+
+##### `rivetPresentation(text, opts?)`
+
+```typescript
+rivetPresentation(text: string, opts?: RivetPresentationOptions): Presentation
+```
+
+The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
+
+- A point cloud or a metric space with function values (`points_fn`,
+  `metric_fn`) gives the function-Rips bifiltration
+  (`functionRipsPresentation`); `--xreverse` filters by decreasing value
+  (the values negated), and `--bifil degree` gives the degree-Rips
+  bifiltration instead.
+- Without function values (`points`, `metric`) it is the degree-Rips
+  bifiltration (`degreeRipsPresentation`, whose first coordinate is minus
+  the degree); `--bifil function` gives the function-Rips bifiltration of
+  `balldensity[]`, by decreasing value.
+- `--function balldensity[r]`, `gaussian[σ]` or `eccentricity[p]`
+  computes the function on the points or the metric space (values in the
+  file are not used) and gives its function-Rips bifiltration, whatever
+  `--bifil` says: the ball density `C·#{y : d(x, y) <= r}`, the Gaussian
+  density `C·Σ_y exp(−d(x, y)²/(2σ²))` (`C` makes the values sum to 1) and
+  the eccentricity `(Σ_y d(x, y)^p / n)^(1/p)`. Empty brackets take
+  RIVET's defaults: `r` and `σ` RIVET 1.1's 20th percentile of the
+  distances (entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in
+  increasing order, coincident points' zeros counted; 0 when `M < 5`, and
+  then a point's density counts the points that coincide with it), and
+  `p = 1`. `p` may be any real number at least 1, as RIVET's documentation
+  defines it (RIVET 1.1 truncates it to an integer). The filtration is by
+  decreasing value, with or without `--xreverse`, as RIVET's documentation
+  sets it.
+- A bifiltration gives `bifiltrationPresentation`, a FIRep
+  `firepPresentation`.
+
+Rips bifiltrations go up to `--maxdist`. The file is refused as `parseRivetInput` refuses it; `--function user` on a file without function values, a `--function` of another form, `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one and a negative distance are refused with a `RangeError`, as is what the builder refuses. To read the file's data, use `parseRivetInput`.
+
+Options (`RivetPresentationOptions`):
+
+- `degree?: number` — Homology degree, a non-negative integer (RIVET's `--homology`). Default 0, as in RIVET.
+
 ### `@topolab/tda/ladder`
 
 | Export | Kind | What it is |
@@ -2654,6 +2813,8 @@ The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zer
 
 | Export | Kind | What it is |
 |---|---|---|
+| `augmentedArrangement` | function | **Experimental.** The augmented arrangement of a presented module (Lesnick and Wright, [reference](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)): the lines of non-negative slope cut into cells, each with a barcode template, so that the barcode along any line costs locating its cell and one push per grade. |
+| `AugmentedArrangement` | interface | The augmented arrangement of a presented module, built once by `augmentedArrangement` and held in the module's memory. |
 | `prepareComplex` | function | **Experimental.** Validate, copy and prepare `complex` once, for repeated persistence queries (other fields, other `minPersistence` cutoffs). |
 | `PreparedComplex` | interface | A complex validated, copied and prepared once by `prepareComplex` (canonical simplex order and boundary indices held in the module's memory), answering `PreparedComplex.persistence` without repeating that work. |
 
@@ -2691,6 +2852,23 @@ Ownership:
   and collected.
 
 The ordinary `persistence(complex)` stays stateless; nothing here caches a caller's object or a result.
+
+##### `augmentedArrangement(presentation)`
+
+```typescript
+augmentedArrangement(presentation: Presentation): AugmentedArrangement
+```
+
+**Experimental.** The augmented arrangement of a presented module
+(Lesnick and Wright, [reference](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)):
+the lines of non-negative slope cut into cells, each with a barcode
+template, so that the barcode along any line costs locating its cell
+and one push per grade. Building it costs about one vineyard update per
+pair of cells and grades exchanged; the number of cells grows with the
+square of the number of anchors, so a large module is first coarsened
+(`coarsenPresentation`).
+
+Ownership is that of `prepareComplex`: the arrangement is a copy, held until `dispose()` or `unload()`, tied to the module instance (one per thread) that built it; every barcode is an independent copy.
 
 <!-- END GENERATED API REFERENCE -->
 
@@ -2833,7 +3011,7 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 `dist/tda.wasm`, the module of every function except the commutative ladders,
-is about 1.8 MB (about 0.7 MB gzipped); the ladder engine,
+is about 2.2 MB (about 0.8 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
@@ -2999,6 +3177,9 @@ tda-wasm/
 │   ├── persistence.ts             # persistence, Rips, cubical, zigzag, volume-optimal cycles
 │   ├── vineyard.ts                # vineyard: classes followed through a homotopy
 │   ├── prepared.ts                # prepareComplex, the native snapshot handle
+│   ├── two_parameter.ts           # two-parameter persistence: presentations, Betti numbers, line barcodes, coarsening
+│   ├── arrangement.ts             # augmentedArrangement, the native augmented arrangement handle
+│   ├── rivet_input.ts             # parseRivetInput, rivetPresentation: RIVET's input files
 │   ├── diagram.ts                 # Betti numbers, landscapes, images, distances
 │   ├── diagram_of.ts              # engine pairs to per-dimension diagrams
 │   ├── flat.ts                    # pointCloud, materialize, flatten

@@ -46,7 +46,8 @@ import sys, tarfile, zipfile
 wheel = sorted(n for n in zipfile.ZipFile(sys.argv[1]).namelist())
 inner = [n for n in wheel if not n.startswith("topolab_tda-0.1.0.dist-info/")]
 allowed = {"__init__.py", "_args.py", "_check.py", "_complex.py", "_diagram.py", "_flat.py", "_persistence.py",
-           "_types.py", "_vineyard.py", "experimental.py", "ladder.py", "py.typed", "_native.pyi"}
+           "_rivet.py", "_two_parameter.py", "_types.py", "_vineyard.py", "experimental.py", "ladder.py", "py.typed",
+           "_native.pyi"}
 for n in inner:
     base = n.split("/", 1)[1]
     assert n.startswith("topolab_tda/") and (base in allowed or base.startswith("_native.")), n
