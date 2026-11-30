@@ -50,6 +50,7 @@ mod grid;
 mod multicritical;
 mod presentation;
 mod rips;
+mod rivet;
 mod slice;
 #[cfg(test)]
 mod tests;
@@ -66,6 +67,10 @@ pub use presentation::{minimal_presentation, Betti, HilbertFunction, Presentatio
 pub use rips::{
     function_rips_matrix, function_rips_points, function_rips_presentation_matrix,
     function_rips_presentation_points,
+};
+pub use rivet::{
+    parse_rivet_input, rivet_presentation, RivetBifiltration, RivetData, RivetDatatype, RivetError,
+    RivetFlag, RivetInput,
 };
 pub use slice::Line;
 
