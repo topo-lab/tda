@@ -807,6 +807,7 @@ pub fn parse_rivet_input(text: &str) -> Result<RivetInput, RivetError> {
     let lines: Vec<&str> = text.split('\n').collect();
     let eof = 1.max(lines.len() - usize::from(lines.last() == Some(&"")));
     let mut flags: Vec<RivetFlag> = Vec::new();
+    let mut flag_index: HashMap<&str, usize> = HashMap::new();
     let mut data: Vec<DataLine<'_>> = Vec::new();
     for (i, raw) in lines.iter().enumerate() {
         let t = js_trim(raw);
@@ -821,22 +822,25 @@ pub fn parse_rivet_input(text: &str) -> Result<RivetInput, RivetError> {
                 ));
             };
             let value = (!value.is_empty()).then(|| value.to_string());
-            match flags.iter_mut().find(|f| f.name == name) {
-                Some(f) => {
-                    f.value = value;
-                    f.line = i + 1;
+            match flag_index.get(name) {
+                Some(&k) => {
+                    flags[k].value = value;
+                    flags[k].line = i + 1;
                 }
-                None => flags.push(RivetFlag {
-                    name: name.to_string(),
-                    value,
-                    line: i + 1,
-                }),
+                None => {
+                    flag_index.insert(name, flags.len());
+                    flags.push(RivetFlag {
+                        name: name.to_string(),
+                        value,
+                        line: i + 1,
+                    });
+                }
             }
             continue;
         }
         data.push(DataLine { n: i + 1, text: t });
     }
-    let flag = |name: &str| flags.iter().find(|f| f.name == name);
+    let flag = |name: &str| flag_index.get(name).map(|&k| &flags[k]);
     let datatype = match flag("datatype") {
         None => RivetDatatype::Points,
         Some(RivetFlag {

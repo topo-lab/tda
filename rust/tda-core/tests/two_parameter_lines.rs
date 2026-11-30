@@ -50,7 +50,7 @@ enum Given {
 }
 
 fn lines() -> Vec<([f64; 2], Given)> {
-    let mut rng = Lcg(2026_11_30);
+    let mut rng = Lcg(20_261_130);
     let mut point = || [2.0 * rng.next() - 1.0, 2.0 * rng.next() - 1.0];
     let angles = [
         0.0,
