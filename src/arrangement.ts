@@ -80,8 +80,8 @@ export function augmentedArrangement(presentation: Presentation): AugmentedArran
   function fiberedBarcode(lines: readonly SliceLine[]): FiberedBarcode[];
   function fiberedBarcode(lines: SliceLine | readonly SliceLine[]): FiberedBarcode | FiberedBarcode[] {
     if (raw === null) throw new Error('augmented arrangement has been disposed');
-    const { many, flat } = linesOf(lines);
-    return call(() => barcodesOf(raw!.barcodes(flat), flat, many));
+    const { many, flat, angles } = linesOf(lines);
+    return call(() => barcodesOf(raw!.barcodes(flat, angles), many));
   }
   return Object.freeze({
     anchors,

@@ -126,26 +126,12 @@ def _pair(v: object) -> bool:
     return isinstance(v, Sequence) and not isinstance(v, (str, bytes)) and len(v) == 2
 
 
-def _hypot(x: float, y: float) -> float:
-    """``Math.hypot(x, y)`` as V8 computes it, for two finite non-negative
-    numbers not both zero: both divided by the larger, the squares added
-    with Kahan's compensation, the root multiplied back. Python's
-    ``math.hypot`` rounds differently in the last bit, and the unit
-    direction must be the npm package's to the bit."""
-    big = max(x, y)
-    total = 0.0
-    carry = 0.0
-    for v in (x, y):
-        n = v / big
-        term = n * n - carry
-        t = total + term
-        carry = (t - total) - term
-        total = t
-    return math.sqrt(total) * big
-
-
-def line_of(line: object, name: str) -> tuple[float, float, float, float]:
-    """``(px, py, dx, dy)`` with a unit direction."""
+def line_of(line: object, name: str) -> tuple[tuple[float, float, float, float], bool]:
+    """One line, checked, as the engine reads it: ``(px, py, a, b)`` and
+    ``False`` for the direction ``(a, b)``, or ``(px, py, degrees, 0)`` and
+    ``True``. The engine builds the line (it normalises the direction, or
+    takes the cosine and sine of the angle), as the Rust crate's
+    ``Line::new`` and ``Line::from_angle`` do."""
     if not isinstance(line, (SliceLine, Mapping)):
         raise TypeError(f"{name} must be a SliceLine or a dict with point and direction or angle, got {kind(line)}")
     point = field_of(line, "point")
@@ -161,44 +147,39 @@ def line_of(line: object, name: str) -> tuple[float, float, float, float]:
         dy = non_negative(direction[1], f"{name}.direction[1]")
         if not math.isfinite(dx) or not math.isfinite(dy) or (dx == 0 and dy == 0):
             raise ValueError(f"{name}.direction must be finite and not zero, got [{js_number(dx)}, {js_number(dy)}]")
-    else:
-        angle = finite(field_of(line, "angle"), f"{name}.angle")
-        if angle < 0 or angle > 90:
-            raise ValueError(f"{name}.angle must be between 0 and 90 degrees, got {js_number(angle)}")
-        # 0, 45 and 90 exactly: the pushes of (a, b) and (b, a) then agree.
-        if angle == 0:
-            dx, dy = 1.0, 0.0
-        elif angle == 90:
-            dx, dy = 0.0, 1.0
-        elif angle == 45:
-            dx, dy = 1.0, 1.0
-        else:
-            r = (angle * math.pi) / 180
-            dx, dy = math.cos(r), math.sin(r)
-    norm = _hypot(dx, dy)
-    return px, py, dx / norm, dy / norm
+        return (px, py, dx, dy), False
+    angle = finite(field_of(line, "angle"), f"{name}.angle")
+    if angle < 0 or angle > 90:
+        raise ValueError(f"{name}.angle must be between 0 and 90 degrees, got {js_number(angle)}")
+    return (px, py, angle, 0.0), True
 
 
-def lines_of(lines: object) -> tuple[bool, np.ndarray]:
-    """One line or a list or tuple of lines as ``[px, py, dx, dy, …]``, and
-    whether it was a list."""
+def lines_of(lines: object) -> tuple[bool, np.ndarray, np.ndarray]:
+    """One line or a list or tuple of lines as the engine reads them:
+    whether it was a list, ``[px, py, a, b, …]``, and one flag per line, 1
+    when the line is given by its angle."""
     many = isinstance(lines, (list, tuple))
     items = list(lines) if many else [lines]  # type: ignore[call-overload]
     flat = np.zeros(4 * len(items))
+    angles = np.zeros(len(items), dtype=np.uint8)
     for i, line in enumerate(items):
-        flat[4 * i : 4 * i + 4] = line_of(line, f"lines[{i}]" if many else "line")
-    return many, flat
+        numbers, angle = line_of(line, f"lines[{i}]" if many else "line")
+        flat[4 * i : 4 * i + 4] = numbers
+        angles[i] = angle
+    return many, flat, angles
 
 
-def barcodes_of(pairs: np.ndarray, offsets: np.ndarray, flat: np.ndarray, many: bool) -> Any:
+def barcodes_of(pairs: np.ndarray, offsets: np.ndarray, lines: np.ndarray, many: bool) -> Any:
+    """The barcodes, each with the line the engine built
+    (``[px, py, dx, dy, …]``)."""
     rows = pairs.reshape(-1, 2)
     out = []
-    for i in range(flat.size // 4):
+    for i in range(lines.size // 4):
         out.append(
             FiberedBarcode(
                 pairs=rows[int(offsets[i]) : int(offsets[i + 1])].copy(),
-                point=(float(flat[4 * i]), float(flat[4 * i + 1])),
-                direction=(float(flat[4 * i + 2]), float(flat[4 * i + 3])),
+                point=(float(lines[4 * i]), float(lines[4 * i + 1])),
+                direction=(float(lines[4 * i + 2]), float(lines[4 * i + 3])),
             )
         )
     return out if many else out[0]
@@ -501,11 +482,11 @@ def fibered_barcode(presentation: Any, lines: Lines) -> Union[FiberedBarcode, li
     of the line above it, as in [1]). One line gives one barcode; a list or
     tuple of lines a list of barcodes, in one call.
 
-    A line given by ``angle`` other than 0, 45 or 90 degrees takes its
-    direction from ``math.cos`` and ``math.sin``, which may differ from the
-    npm package's in the last bit (as the npm package's differ between
-    JavaScript engines); a ``direction`` gives the npm package's unit vector
-    to the bit.
+    The engine builds each line as the Rust crate's ``Line::new`` (a
+    direction, normalised) or ``Line::from_angle`` (an angle: 0, 45 and 90
+    degrees exactly, others from the cosine and sine of the ``libm`` crate,
+    a port of musl's) builds it, so the barcodes and the lines returned are
+    the npm package's and the Rust crate's, bit for bit.
 
     Parameters
     ----------
@@ -534,10 +515,10 @@ def fibered_barcode(presentation: Any, lines: Lines) -> Union[FiberedBarcode, li
     [1] Lesnick and Wright 2015: https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015
     """
     p = presentation_args(presentation, "presentation")
-    many, flat = lines_of(lines)
+    many, flat, angles = lines_of(lines)
     with engine("fibered_barcode"):
-        pairs, offsets = _native.presentation_slices(*p, flat)
-    return barcodes_of(pairs, offsets, flat, many)
+        pairs, offsets, built = _native.presentation_slices(*p, flat, angles)
+    return barcodes_of(pairs, offsets, built, many)
 
 
 def _range_of(v: object, name: str) -> np.ndarray:

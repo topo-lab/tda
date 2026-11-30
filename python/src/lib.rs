@@ -1216,9 +1216,18 @@ fn presentation_out(py: Python<'_>, f: two::Flat) -> PyResult<Bound<'_, PyAny>> 
     .into_any())
 }
 
-/// Barcodes along lines as `(pairs, offsets)`, `offsets` in pairs.
-fn barcodes_out(py: Python<'_>, b: (Vec<f64>, Vec<u32>)) -> PyResult<Bound<'_, PyAny>> {
-    Ok(PyTuple::new(py, [vec_out(py, b.0), vec_out(py, b.1)])?.into_any())
+/// Barcodes along lines as `(pairs, offsets, lines)`, `offsets` in pairs,
+/// `lines` the lines as the engine built them (`[px, py, dx, dy]` each).
+fn barcodes_out(py: Python<'_>, b: two::Barcodes) -> PyResult<Bound<'_, PyAny>> {
+    Ok(PyTuple::new(
+        py,
+        [
+            vec_out(py, b.pairs),
+            vec_out(py, b.offsets),
+            vec_out(py, b.lines),
+        ],
+    )?
+    .into_any())
 }
 
 /// The six arrays of a presentation, copied.
@@ -1355,7 +1364,10 @@ fn presentation_invariants<'py>(
     Ok(PyTuple::new(py, [vec_out(py, i.syzygies), vec_out(py, i.hilbert)])?.into_any())
 }
 
-/// `(pairs, offsets)`: the barcodes of the lines end to end.
+/// `(pairs, offsets, lines)`: the barcodes along the lines end to end, and
+/// the lines as the engine built them. `lines` holds `[px, py, a, b]` per
+/// line and `angles` one flag per line: 0 for the direction `(a, b)`, 1 for
+/// `a` degrees from the first axis.
 #[pyfunction]
 fn presentation_slices<'py>(
     py: Python<'py>,
@@ -1366,10 +1378,13 @@ fn presentation_slices<'py>(
     offsets: PyReadonlyArray1<'py, u32>,
     rows: PyReadonlyArray1<'py, u32>,
     lines: PyReadonlyArray1<'py, f64>,
+    angles: PyReadonlyArray1<'py, u8>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (xs, ys, g, r, o, w) = presentation_in(&xs, &ys, &generators, &relations, &offsets, &rows)?;
-    let lines = owned(&lines)?;
-    let b = call(py, || two::slices(&xs, &ys, &g, &r, &o, &w, &lines))?;
+    let (lines, angles) = (owned(&lines)?, owned(&angles)?);
+    let b = call(py, || {
+        two::slices(&xs, &ys, &g, &r, &o, &w, &lines, &angles)
+    })?;
     barcodes_out(py, b)
 }
 
@@ -1480,14 +1495,15 @@ impl TwoParameterArrangement {
         Ok(vec_out(py, out))
     }
 
-    /// `(pairs, offsets)` along `lines`, as `presentation_slices`.
+    /// `(pairs, offsets, lines)` along `lines`, as `presentation_slices`.
     fn barcodes<'py>(
         &self,
         py: Python<'py>,
         lines: PyReadonlyArray1<'py, f64>,
+        angles: PyReadonlyArray1<'py, u8>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let lines = owned(&lines)?;
-        let b = call(py, || self.with(|a| a.barcodes(&lines)))?;
+        let (lines, angles) = (owned(&lines)?, owned(&angles)?);
+        let b = call(py, || self.with(|a| a.barcodes(&lines, &angles)))?;
         barcodes_out(py, b)
     }
 

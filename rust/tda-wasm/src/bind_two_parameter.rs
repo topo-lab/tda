@@ -129,7 +129,21 @@ pub fn presentation_invariants_flat(
     ]))
 }
 
-/// `{ pairs, offsets }`: the barcodes of the lines end to end.
+/// `{ pairs, offsets, lines }`.
+fn barcodes(b: t::Barcodes) -> Result<JsValue, JsValue> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    Ok(object(&[
+        ("pairs", copy_f64(&b.pairs)?),
+        ("offsets", copy_u32(&b.offsets)?),
+        ("lines", copy_f64(&b.lines)?),
+    ]))
+}
+
+/// `{ pairs, offsets, lines }`: the barcodes along the lines end to end,
+/// and the lines as Rust built them. `lines` holds `[point x, point y, a,
+/// b]` per line and `angles` one flag per line: 0 for the direction `(a,
+/// b)`, 1 for `a` degrees from the first axis (see `api::two_parameter`).
 #[wasm_bindgen(js_name = presentationSliceFlat)]
 #[allow(clippy::too_many_arguments)]
 pub fn presentation_slice_flat(
@@ -140,17 +154,13 @@ pub fn presentation_slice_flat(
     offsets: &[u32],
     rows: &[u32],
     lines: &[f64],
+    angles: &[u8],
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(50, 5);
-    let (bars, starts) =
-        t::slices(xs, ys, generators, relations, offsets, rows, lines).map_err(throw)?;
-    #[cfg(target_arch = "wasm32")]
-    memory_phase::set(15);
-    Ok(object(&[
-        ("pairs", copy_f64(&bars)?),
-        ("offsets", copy_u32(&starts)?),
-    ]))
+    t::slices(xs, ys, generators, relations, offsets, rows, lines, angles)
+        .map_err(throw)
+        .and_then(barcodes)
 }
 
 /// The presentation coarsened onto RIVET's grids.
@@ -226,17 +236,14 @@ impl TwoParameterArrangement {
         self.0.anchors()
     }
 
-    /// `{ pairs, offsets }`: the barcodes of the lines end to end.
-    pub fn barcodes(&self, lines: &[f64]) -> Result<JsValue, JsValue> {
+    /// `{ pairs, offsets, lines }`, as `presentationSliceFlat`.
+    pub fn barcodes(&self, lines: &[f64], angles: &[u8]) -> Result<JsValue, JsValue> {
         #[cfg(target_arch = "wasm32")]
         crate::oom::enter(59, 5);
-        let (bars, starts) = self.0.barcodes(lines).map_err(throw)?;
-        #[cfg(target_arch = "wasm32")]
-        memory_phase::set(15);
-        Ok(object(&[
-            ("pairs", copy_f64(&bars)?),
-            ("offsets", copy_u32(&starts)?),
-        ]))
+        self.0
+            .barcodes(lines, angles)
+            .map_err(throw)
+            .and_then(barcodes)
     }
 
     /// Frees the object.

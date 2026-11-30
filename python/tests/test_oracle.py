@@ -6,15 +6,15 @@ double bit for bit and every typed array with its dtype; refusals by class
 (``RangeError`` → ``ValueError``, ``RangeError`` with ``code: 'TOO_LARGE'``
 → ``MemoryError``, ``Error`` → ``RuntimeError``, ``TypeError`` →
 ``TypeError``) and, for every class but ``TypeError``, by message, the npm
-names in snake_case. The one exception is the barcodes along lines given by
-an angle other than 0, 45 and 90 degrees (``APPROXIMATE``): their directions
-go through cos and sin, which ECMAScript leaves to each engine, and are
-compared within a few ulps.
+names in snake_case. Lines given by an angle are no exception: both packages
+leave the cosine and sine to the Rust crate, and both are checked against
+the crate's own barcodes (``test/fixtures/two_parameter_lines``).
 """
 
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 import re
 import struct
@@ -347,36 +347,6 @@ def same(npm: Any, py: Any, where: str) -> None:
     raise AssertionError(f"{where}: cannot compare {npm!r}")
 
 
-#: Composite cases whose doubles are compared within ``ULPS`` ulps (see the
-#: module's docstring).
-APPROXIMATE = {"fiberedBarcodeAngles"}
-ULPS = 4
-
-
-def close(npm: Any, py: Any, where: str) -> None:
-    """``same``, with every double within ``ULPS`` ulps of the npm one."""
-    if isinstance(npm, np.ndarray) and npm.dtype == np.float64:
-        assert isinstance(py, np.ndarray) and py.dtype == npm.dtype and py.shape == npm.shape, f"{where}: {py!r}, npm {npm!r}"
-        with np.errstate(invalid="ignore"):
-            ok = (npm == py) | (np.abs(npm - py) <= ULPS * np.spacing(np.abs(npm)))
-        assert ok.all(), f"{where}: {py!r}, npm {npm!r}"
-        return
-    if isinstance(npm, float):
-        close(np.array([npm]), np.array([float(py)]), where)
-        return
-    if isinstance(npm, list):
-        assert isinstance(py, (list, tuple)) and len(py) == len(npm), f"{where}: {py!r}, npm {npm!r}"
-        for i, (a, b) in enumerate(zip(npm, py)):
-            close(a, b, f"{where}[{i}]")
-        return
-    if isinstance(npm, dict):
-        assert isinstance(py, dict) and set(py) == set(npm), f"{where}: keys {sorted(py)}, npm {sorted(npm)}"
-        for k in npm:
-            close(npm[k], py[k], f"{where}.{k}")
-        return
-    same(npm, py, where)
-
-
 ERRORS = {"RangeError": ValueError, "Error": RuntimeError, "TypeError": TypeError}
 
 
@@ -397,7 +367,7 @@ def expected_message(npm: str) -> str:
 NESTED = ("diagrams", "after", "refused")
 
 
-def check(npm: dict[str, Any], py: dict[str, Any], where: str, approximate: bool = False) -> None:
+def check(npm: dict[str, Any], py: dict[str, Any], where: str) -> None:
     """``npm``: a decoded outcome, ``{"ok": value}`` or ``{"error": {name,
     message, code}}``."""
     if "error" in npm:
@@ -422,7 +392,7 @@ def check(npm: dict[str, Any], py: dict[str, Any], where: str, approximate: bool
             if k in ok:
                 check(ok[k], got[k], f"{where}.{k}")
         return
-    (close if approximate else same)(ok, got, where)
+    same(ok, got, where)
 
 
 def test_case(case: dict[str, Any]) -> None:
@@ -432,7 +402,7 @@ def test_case(case: dict[str, Any]) -> None:
         py["ok"] = {**py["ok"], "scale": camel(py["ok"]["scale"])}
     o = case["outcome"]
     npm = {"ok": decode(o["ok"])} if "ok" in o else {"error": o["error"]}
-    check(npm, py, case["id"], approximate=case["fn"] in APPROXIMATE)
+    check(npm, py, case["id"])
 
 
 def test_record_has_every_function() -> None:
@@ -484,3 +454,43 @@ def test_the_arrangement_answers_as_fibered_barcode() -> None:
             for i, (x, y) in enumerate(zip(direct, a.fibered_barcode(lines), strict=True)):
                 assert x.point == y.point and x.direction == y.direction
                 same(x.pairs, y.pairs, f"line {i}")
+
+
+
+def test_lines_are_the_rust_crates() -> None:
+    """``fibered_barcode`` and the augmented arrangement along lines given
+    by an angle or a direction return the barcodes and the lines of the Rust
+    crate's ``Line::from_angle`` and ``Line::new``, bit for bit
+    (``test/fixtures/two_parameter_lines/lines.json``, written by
+    ``rust/tda-core/tests/two_parameter_lines.rs``)."""
+    from conftest import repository_file
+
+    fixture = json.loads(repository_file("test/fixtures/two_parameter_lines/lines.json").read_text())
+    assert fixture["format"] == "tda-wasm two-parameter lines, format 1"
+    lines: list[Any] = []
+    for line in fixture["lines"]:
+        point = tuple(_double(h) for h in line["point"])
+        if "angle" in line:
+            lines.append(t.SliceLine(point=point, angle=_double(line["angle"])))  # type: ignore[arg-type]
+        else:
+            lines.append({"point": point, "direction": tuple(_double(h) for h in line["direction"])})
+    built = [[_double(h) for h in line] for line in fixture["built"]]
+
+    def agree(barcodes: Any, expected: list[list[str]], where: str) -> None:
+        for i, b in enumerate(barcodes):
+            assert [struct.pack(">d", v).hex() for v in b.pairs.ravel()] == expected[i], f"{where}, line {i}"
+            assert bits(b.point[0]) == bits(built[i][0]) and bits(b.point[1]) == bits(built[i][1]), f"{where}, line {i}"
+            assert [bits(v) for v in b.direction] == [bits(v) for v in built[i][2:]], f"{where}, line {i}"
+
+    for p in fixture["presentations"]:
+        presentation = {
+            "xs": np.array([_double(h) for h in p["xs"]]),
+            "ys": np.array([_double(h) for h in p["ys"]]),
+            "generators": np.array(p["generators"], dtype=np.uint32),
+            "relations": np.array(p["relations"], dtype=np.uint32),
+            "offsets": np.array(p["offsets"], dtype=np.uint32),
+            "rows": np.array(p["rows"], dtype=np.uint32),
+        }
+        agree(t.fibered_barcode(presentation, lines), p["barcodes"], p["name"])
+        with experimental.augmented_arrangement(presentation) as a:
+            agree(a.fibered_barcode(lines), p["barcodes"], f"{p['name']}, arrangement")

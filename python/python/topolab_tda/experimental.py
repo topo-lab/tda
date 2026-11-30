@@ -175,10 +175,10 @@ class AugmentedArrangement:
         """
         if self.disposed:
             raise RuntimeError("augmented arrangement has been disposed")
-        many, flat = lines_of(lines)
+        many, flat, angles = lines_of(lines)
         with engine("augmented_arrangement"):
-            pairs, offsets = self._native.barcodes(flat)
-        return barcodes_of(pairs, offsets, flat, many)
+            pairs, offsets, built = self._native.barcodes(flat, angles)
+        return barcodes_of(pairs, offsets, built, many)
 
     def dispose(self) -> None:
         """Release the native arrangement. Idempotent."""

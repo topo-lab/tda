@@ -228,10 +228,48 @@ pub fn invariants(
     })
 }
 
-/// `presentationSliceFlat`: the barcode along each line of `lines` (`[point
-/// x, point y, direction x, direction y]` per line), as `[birth, death]`
-/// pairs in the line's parameter, with the CSR offsets of the lines (in
-/// pairs).
+/// Barcodes along lines, as `presentationSliceFlat` and
+/// `TwoParameterArrangement.barcodes` return them.
+#[derive(Debug, PartialEq)]
+pub struct Barcodes {
+    /// `[birth, death]` per bar in the line's parameter, the lines'
+    /// barcodes end to end.
+    pub pairs: Vec<f64>,
+    /// CSR offsets of the lines' barcodes, in bars (one more than the lines).
+    pub offsets: Vec<u32>,
+    /// `[point x, point y, direction x, direction y]` per line: the line the
+    /// barcode is along, as [`Line`] built it (a unit direction).
+    pub lines: Vec<f64>,
+}
+
+impl Barcodes {
+    fn of(lines: &[Line], barcodes: impl Iterator<Item = Vec<[f64; 2]>>) -> Barcodes {
+        let mut pairs = Vec::new();
+        let mut offsets = Vec::with_capacity(lines.len() + 1);
+        offsets.push(0u32);
+        for barcode in barcodes {
+            for bar in barcode {
+                pairs.extend_from_slice(&bar);
+            }
+            offsets.push((pairs.len() / 2) as u32);
+        }
+        let lines = lines
+            .iter()
+            .flat_map(|l| {
+                let (p, d) = (l.point(), l.direction());
+                [p[0], p[1], d[0], d[1]]
+            })
+            .collect();
+        Barcodes {
+            pairs,
+            offsets,
+            lines,
+        }
+    }
+}
+
+/// `presentationSliceFlat`: the barcode along each line of `lines` (see
+/// [`lines_of`]).
 #[allow(clippy::too_many_arguments)]
 pub fn slices(
     xs: &[f64],
@@ -241,30 +279,38 @@ pub fn slices(
     offsets: &[u32],
     rows: &[u32],
     lines: &[f64],
-) -> Out<(Vec<f64>, Vec<u32>)> {
+    angles: &[u8],
+) -> Out<Barcodes> {
     let p = presentation(xs, ys, generators, relations, offsets, rows)?;
-    let lines = lines_of(lines)?;
-    let mut bars = Vec::new();
-    let mut starts = Vec::with_capacity(lines.len() + 1);
-    starts.push(0u32);
-    for line in &lines {
-        for bar in p.slice(line) {
-            bars.extend_from_slice(&bar);
-        }
-        starts.push((bars.len() / 2) as u32);
-    }
-    Ok((bars, starts))
+    let lines = lines_of(lines, angles)?;
+    Ok(Barcodes::of(&lines, lines.iter().map(|l| p.slice(l))))
 }
 
-fn lines_of(lines: &[f64]) -> Out<Vec<Line>> {
-    if lines.len() % 4 != 0 {
+/// The lines of a call, as the wrappers send them: four numbers per line,
+/// `[point x, point y, a, b]`, and one flag per line in `angles`. With the
+/// flag 0 the line is along the direction `(a, b)` ([`Line::new`], which
+/// normalises it); with 1 it is at `a` degrees from the first axis
+/// ([`Line::from_angle`]) and `b` is not read. The wrappers check the
+/// numbers and leave every computation on them to [`Line`], so a line is
+/// built once, as a Rust caller builds it.
+fn lines_of(lines: &[f64], angles: &[u8]) -> Out<Vec<Line>> {
+    if lines.len() % 4 != 0 || angles.len() != lines.len() / 4 {
         return Err(Failure::range(
-            "lines must hold four numbers per line (point, direction)",
+            "lines must hold four numbers per line (point, then direction or angle) and angles \
+             one flag per line",
         ));
     }
     lines
         .chunks_exact(4)
-        .map(|l| Line::new([l[0], l[1]], [l[2], l[3]]).map_err(payload))
+        .zip(angles)
+        .map(|(l, &angle)| {
+            let point = [l[0], l[1]];
+            match angle {
+                0 => Line::new(point, [l[2], l[3]]),
+                _ => Line::from_angle(point, l[2]),
+            }
+            .map_err(payload)
+        })
         .collect()
 }
 
@@ -432,19 +478,14 @@ impl ArrangementHandle {
             .collect()
     }
 
-    /// The barcodes along `lines`, laid out as `presentationSliceFlat`'s.
-    pub fn barcodes(&self, lines: &[f64]) -> Out<(Vec<f64>, Vec<u32>)> {
-        let lines = lines_of(lines)?;
-        let mut bars = Vec::new();
-        let mut starts = Vec::with_capacity(lines.len() + 1);
-        starts.push(0u32);
-        for barcode in self.arrangement.barcodes(&lines) {
-            for bar in barcode {
-                bars.extend_from_slice(&bar);
-            }
-            starts.push((bars.len() / 2) as u32);
-        }
-        Ok((bars, starts))
+    /// The barcodes along `lines` (see [`lines_of`]), laid out as
+    /// `presentationSliceFlat`'s.
+    pub fn barcodes(&self, lines: &[f64], angles: &[u8]) -> Out<Barcodes> {
+        let lines = lines_of(lines, angles)?;
+        Ok(Barcodes::of(
+            &lines,
+            self.arrangement.barcodes(&lines).into_iter(),
+        ))
     }
 }
 
@@ -469,31 +510,68 @@ mod tests {
         )
         .unwrap();
         assert_eq!(i.hilbert.len(), f.xs.len() * f.ys.len());
-        // Along the second axis at function value 0 the square is born at
-        // side length 1 and dies at its diagonal.
-        let (bars, starts) = slices(
-            &f.xs,
-            &f.ys,
-            &f.generators,
-            &f.relations,
-            &f.offsets,
-            &f.rows,
-            &[0.0, 0.0, 0.0, 1.0],
+        // Along the second axis at function value 0 the square is created
+        // at side length 1 and destroyed at its diagonal: given by its
+        // direction (not normalised by the caller) or by its angle.
+        let slice = |lines: &[f64], angles: &[u8]| {
+            slices(
+                &f.xs,
+                &f.ys,
+                &f.generators,
+                &f.relations,
+                &f.offsets,
+                &f.rows,
+                lines,
+                angles,
+            )
+        };
+        let b = slice(&[0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 90.0, 0.0], &[0, 1]).unwrap();
+        assert_eq!(b.offsets, vec![0, 1, 2]);
+        assert_eq!(b.pairs, vec![1.0, 2f64.sqrt(), 1.0, 2f64.sqrt()]);
+        assert_eq!(b.lines, vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+        // The lines are Line::new's and Line::from_angle's.
+        let b = slice(&[0.5, -1.0, 3.0, 0.5, 0.0, 0.0, 33.3, 0.0], &[0, 1]).unwrap();
+        let (l0, l1) = (
+            Line::new([0.5, -1.0], [3.0, 0.5]).unwrap(),
+            Line::from_angle([0.0, 0.0], 33.3).unwrap(),
+        );
+        let direction = |l: &Line| l.direction().map(f64::to_bits);
+        assert_eq!(
+            b.lines[2..4]
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>(),
+            direction(&l0)
+        );
+        assert_eq!(
+            b.lines[6..8]
+                .iter()
+                .map(|v| v.to_bits())
+                .collect::<Vec<_>>(),
+            direction(&l1)
+        );
+        let p = Presentation::from_parts(
+            f.xs.clone(),
+            f.ys.clone(),
+            f.generators.chunks(2).map(|c| (c[0], c[1])).collect(),
+            f.relations.chunks(2).map(|c| (c[0], c[1])).collect(),
+            f.offsets.clone(),
+            f.rows.clone(),
         )
         .unwrap();
-        assert_eq!(starts, vec![0, 1]);
-        assert_eq!(bars, vec![1.0, 2f64.sqrt()]);
-        let e = slices(
-            &f.xs,
-            &f.ys,
-            &f.generators,
-            &f.relations,
-            &f.offsets,
-            &f.rows,
-            &[0.0; 3],
-        )
-        .unwrap_err();
-        assert!(e.range);
+        let mut both = p.slice(&l0);
+        both.extend(p.slice(&l1));
+        assert_eq!(b.pairs, both.concat());
+        for (lines, angles) in [
+            (&[0.0; 3][..], &[0u8][..]),
+            (&[0.0; 4], &[]),
+            (&[0.0; 4], &[0, 0]),
+        ] {
+            assert!(slice(lines, angles).unwrap_err().range);
+        }
+        // A refusal of Line: a negative direction, an angle past 90.
+        assert!(slice(&[0.0, 0.0, -1.0, 1.0], &[0]).unwrap_err().range);
+        assert!(slice(&[0.0, 0.0, 91.0, 0.0], &[1]).unwrap_err().range);
         let e = function_rips_points(&points, 2, &function[..4], f64::INFINITY, 1).unwrap_err();
         assert!(e.range, "{e:?}");
     }
@@ -515,10 +593,12 @@ mod tests {
         )
         .unwrap();
         let lines = [
-            0.0, 0.0, 1.0, 1.0, 0.5, 0.2, 0.3, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.7, 1.0, 0.0,
+            0.0, 0.0, 1.0, 1.0, 0.5, 0.2, 0.3, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.7, 1.0, 0.0, 0.1,
+            -0.4, 27.5, 0.0,
         ];
+        let angles = [0, 0, 0, 0, 1];
         assert_eq!(
-            h.barcodes(&lines).unwrap(),
+            h.barcodes(&lines, &angles).unwrap(),
             slices(
                 &f.xs,
                 &f.ys,
@@ -526,13 +606,15 @@ mod tests {
                 &f.relations,
                 &f.offsets,
                 &f.rows,
-                &lines
+                &lines,
+                &angles
             )
             .unwrap()
         );
         assert_eq!(h.stats().len(), 6);
         assert_eq!(h.anchors().len(), 2 * h.stats()[0] as usize);
-        assert!(h.barcodes(&lines[..3]).is_err());
+        assert!(h.barcodes(&lines[..3], &angles[..1]).is_err());
+        assert!(h.barcodes(&lines, &angles[..4]).is_err());
         let c = coarsen(
             &f.xs,
             &f.ys,

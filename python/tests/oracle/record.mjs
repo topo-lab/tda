@@ -668,8 +668,8 @@ add('fiberedBarcode', presentations[0], { point: [0, 0], angle: 90.5 });
 add('fiberedBarcode', presentations[0], { point: [0], direction: [1, 1] });
 add('fiberedBarcode', presentations[0], { point: [0, 0] });
 add('fiberedBarcode', { ...presentations[0], ys: Float64Array.from([2, 1]) }, lines[0]);
-// Angles other than 0, 45 and 90: cos and sin are the JavaScript engine's,
-// compared within an ulp (test_oracle.py, APPROXIMATE).
+// Angles other than 0, 45 and 90: the Rust crate takes the cosine and sine
+// for both packages, so they agree bit for bit as every other case does.
 addComposite('fiberedBarcodeAngles', [presentations[1], [10, 30, 33.3, 60, 89]], () =>
   [10, 30, 33.3, 60, 89].map((angle) => tda.fiberedBarcode(presentations[1], { point: [-0.25, 0.1], angle })));
 for (const p of presentations.slice(1, 4)) {

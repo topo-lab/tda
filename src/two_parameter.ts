@@ -268,14 +268,20 @@ export interface FiberedBarcode {
    * that never dies. Sorted by birth, then death.
    */
   pairs: Float64Array;
-  /** The point of the line that `t = 0` is. */
+  /** The point of the line that `t = 0` is: the line's `point`. */
   point: [number, number];
-  /** The unit direction of the line. */
+  /** The unit direction of the line, as the module computed it from `direction` or `angle`. */
   direction: [number, number];
 }
 
-/** `[px, py, dx, dy]` with a unit direction (internal: also used by src/arrangement.ts). */
-export function lineOf(line: SliceLine, name: string): [number, number, number, number] {
+/**
+ * One line, checked, as the module reads it: `[px, py, a, b]` with `angle`
+ * false for the direction `(a, b)`, or `[px, py, degrees, 0]` with `angle`
+ * true. The module builds the line (it normalises the direction, or takes
+ * the cosine and sine of the angle), so that it is the line a Rust caller of
+ * `Line::new` or `Line::from_angle` gets, to the bit.
+ */
+function lineOf(line: SliceLine, name: string): { numbers: [number, number, number, number]; angle: boolean } {
   const l = record<{ point: ArrayLike<number>; direction: ArrayLike<number>; angle: number }>(line, name);
   const point = l.point;
   if (point === null || typeof point !== 'object' || point.length !== 2) {
@@ -283,29 +289,21 @@ export function lineOf(line: SliceLine, name: string): [number, number, number, 
   }
   const px = finite(point[0], `${name}.point[0]`);
   const py = finite(point[1], `${name}.point[1]`);
-  let dx: number;
-  let dy: number;
   if (l.direction !== undefined) {
     const direction = l.direction;
     if (direction === null || typeof direction !== 'object' || direction.length !== 2) {
       throw new TypeError(`${name}.direction must be [dx, dy], got ${kind(direction)}`);
     }
-    dx = nonNegative(direction[0], `${name}.direction[0]`);
-    dy = nonNegative(direction[1], `${name}.direction[1]`);
+    const dx = nonNegative(direction[0], `${name}.direction[0]`);
+    const dy = nonNegative(direction[1], `${name}.direction[1]`);
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) {
       throw new RangeError(`${name}.direction must be finite and not zero, got [${dx}, ${dy}]`);
     }
-  } else {
-    const angle = finite(l.angle, `${name}.angle`);
-    if (angle < 0 || angle > 90) throw new RangeError(`${name}.angle must be between 0 and 90 degrees, got ${angle}`);
-    // 0, 45 and 90 exactly: the pushes of (a, b) and (b, a) then agree.
-    if (angle === 0) [dx, dy] = [1, 0];
-    else if (angle === 90) [dx, dy] = [0, 1];
-    else if (angle === 45) [dx, dy] = [1, 1];
-    else [dx, dy] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    return { numbers: [px, py, dx, dy], angle: false };
   }
-  const norm = Math.hypot(dx, dy);
-  return [px, py, dx / norm, dy / norm];
+  const angle = finite(l.angle, `${name}.angle`);
+  if (angle < 0 || angle > 90) throw new RangeError(`${name}.angle must be between 0 and 90 degrees, got ${angle}`);
+  return { numbers: [px, py, angle, 0], angle: true };
 }
 
 /**
@@ -313,38 +311,53 @@ export function lineOf(line: SliceLine, name: string): [number, number, number, 
  * line of non-negative slope. Restricted to such a line, a two-parameter
  * module is a one-parameter module, and this is its barcode, in the line's
  * parameter. One line gives one barcode; an array of lines an array of
- * barcodes, in one call.
+ * barcodes, in one call. The module builds each line as the Rust crate's
+ * `Line::new` (a direction, normalised) or `Line::from_angle` (an angle:
+ * 0, 45 and 90 degrees exactly, others by the cosine and sine of musl's
+ * libm) builds it, so the barcodes and the lines returned are the same bits
+ * in every engine and in the Python package.
  */
 export function fiberedBarcode(presentation: Presentation, line: SliceLine): FiberedBarcode;
 export function fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): FiberedBarcode[];
 export function fiberedBarcode(presentation: Presentation, lines: SliceLine | readonly SliceLine[]): FiberedBarcode | FiberedBarcode[] {
   module();
   const p = checked(presentation, 'presentation');
-  const { many, flat } = linesOf(lines);
-  return call((m) => barcodesOf(m.presentationSliceFlat(p.xs, p.ys, p.generators, p.relations, p.offsets, p.rows, flat), flat, many));
+  const { many, flat, angles } = linesOf(lines);
+  return call((m) => barcodesOf(m.presentationSliceFlat(p.xs, p.ys, p.generators, p.relations, p.offsets, p.rows, flat, angles), many));
 }
 
-/** One line or an array of lines as `[px, py, dx, dy, …]` (internal: also used by src/arrangement.ts). */
-export function linesOf(lines: SliceLine | readonly SliceLine[]): { many: boolean; flat: Float64Array } {
+/**
+ * One line or an array of lines as the module reads them: `[px, py, a, b, …]`
+ * and one flag per line, 1 when the line is given by its angle (internal:
+ * also used by src/arrangement.ts).
+ */
+export function linesOf(lines: SliceLine | readonly SliceLine[]): { many: boolean; flat: Float64Array; angles: Uint8Array } {
   const many = Array.isArray(lines);
   const list = (many ? lines : [lines]) as readonly SliceLine[];
   const flat = new Float64Array(4 * list.length);
-  list.forEach((l, i) => flat.set(lineOf(l, many ? `lines[${i}]` : 'line'), 4 * i));
-  return { many, flat };
+  const angles = new Uint8Array(list.length);
+  list.forEach((l, i) => {
+    const { numbers, angle } = lineOf(l, many ? `lines[${i}]` : 'line');
+    flat.set(numbers, 4 * i);
+    angles[i] = angle ? 1 : 0;
+  });
+  return { many, flat, angles };
 }
 
-/** The barcodes of `{ pairs, offsets }` for the lines of `flat` (internal: also used by src/arrangement.ts). */
+/**
+ * The barcodes of `{ pairs, offsets, lines }`, each with the line the module
+ * built (internal: also used by src/arrangement.ts).
+ */
 export function barcodesOf(
-  r: { pairs: Float64Array; offsets: Uint32Array },
-  flat: Float64Array,
+  r: { pairs: Float64Array; offsets: Uint32Array; lines: Float64Array },
   many: boolean
 ): FiberedBarcode | FiberedBarcode[] {
   const out: FiberedBarcode[] = [];
-  for (let i = 0; i < flat.length / 4; i++) {
+  for (let i = 0; i < r.lines.length / 4; i++) {
     out.push({
       pairs: r.pairs.slice(2 * r.offsets[i]!, 2 * r.offsets[i + 1]!),
-      point: [flat[4 * i]!, flat[4 * i + 1]!],
-      direction: [flat[4 * i + 2]!, flat[4 * i + 3]!]
+      point: [r.lines[4 * i]!, r.lines[4 * i + 1]!],
+      direction: [r.lines[4 * i + 2]!, r.lines[4 * i + 3]!]
     });
   }
   return many ? out : out[0]!;
