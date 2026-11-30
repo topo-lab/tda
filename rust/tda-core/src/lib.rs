@@ -42,7 +42,9 @@
 //!   the Hilbert function and the barcode along a line (Lesnick and Wright
 //!   2015), for any one-critical bifiltration and, from the distances alone,
 //!   for function-Rips bifiltrations in degrees 0, 1 and 2; multicritical
-//!   bifiltrations and the degree-Rips bifiltration.
+//!   bifiltrations, the degree-Rips bifiltration and FIReps; the augmented
+//!   arrangement, coarsening onto a grid, and RIVET's input files and
+//!   built-in functions.
 //! * [`representations`]: what is read off a diagram: persistence
 //!   landscapes on a grid (Bubenik 2015), persistence images (Adams et al.
 //!   2017) and Betti numbers and curves.

@@ -1,5 +1,6 @@
 //! Two-parameter persistent homology over Z/2: minimal presentations,
-//! bigraded Betti numbers, the Hilbert function and the fibered barcode.
+//! bigraded Betti numbers, the Hilbert function, the fibered barcode, the
+//! augmented arrangement, coarsening, and RIVET's input files.
 //!
 //! # The module
 //!
@@ -11,15 +12,159 @@
 //! off it here is what RIVET reads off it (Lesnick and Wright, "Interactive
 //! visualization of 2-D persistence modules", arXiv:1512.00180):
 //!
-//! * a minimal presentation ([`minimal_presentation`]): generators and
-//!   relations with their grades and the matrix of the relations in the
-//!   generators, the smallest such;
+//! * a minimal presentation ([`Presentation`]): generators and relations
+//!   with their grades and the matrix of the relations in the generators,
+//!   the smallest such. It is computed from a function-Rips bifiltration
+//!   ([`function_rips_presentation_points`],
+//!   [`function_rips_presentation_matrix`]), a degree-Rips bifiltration
+//!   ([`degree_rips_presentation_points`],
+//!   [`degree_rips_presentation_matrix`]), any bifiltered complex, one grade
+//!   a cell ([`Bifiltration::minimal_presentation`]) or several
+//!   ([`MulticriticalBifiltration::minimal_presentation`]), or a chain
+//!   complex of free bigraded modules, RIVET's FIRep ([`Firep`],
+//!   [`minimal_presentation`]);
 //! * the bigraded Betti numbers ([`Presentation::betti`]): the grades of
 //!   the generators, of the relations and of the relations among relations;
 //! * the Hilbert function ([`Presentation::hilbert_function`]):
 //!   `dim M(x, y)` on the grid of the grades;
 //! * the fibered barcode ([`Presentation::slice`]): for a line of
-//!   non-negative slope, the barcode of `M` restricted to the line.
+//!   non-negative slope ([`Line`]), the barcode of `M` restricted to the
+//!   line;
+//! * the augmented arrangement ([`Arrangement`]): the lines cut into cells,
+//!   each with a barcode template, so that the barcode along any line is
+//!   read off its cell;
+//! * coarsening onto RIVET's grid of bins ([`Presentation::coarsen_bins`]);
+//! * RIVET's input files ([`parse_rivet_input`], [`rivet_presentation`]) and
+//!   its built-in functions on a point cloud or a metric space
+//!   ([`point_function_points`], [`point_function_matrix`]: ball density,
+//!   Gaussian density, eccentricity).
+//!
+//! # Examples
+//!
+//! The function-Rips bifiltration of four corners of a unit square and its
+//! centre, the centre with a larger function value: its Betti numbers and
+//! Hilbert function, and its barcode along a vertical line.
+//!
+//! ```
+//! use topolab_tda::two_parameter::{function_rips_presentation_points, Line};
+//!
+//! let points = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5];
+//! let values = [0.0, 0.0, 0.0, 0.0, 1.0];
+//! let p = function_rips_presentation_points(&points, 2, &values, f64::INFINITY, 1)?;
+//!
+//! // H1: the square's loop is created at (value 0, distance 1) and filled in
+//! // at (1, 1), through the centre, and at (0, √2), by the diagonals.
+//! let betti = p.betti();
+//! assert_eq!(betti.b0, vec![[0.0, 1.0]]);
+//! assert_eq!(betti.b1, vec![[1.0, 1.0], [0.0, 2f64.sqrt()]]);
+//! let h = p.hilbert_function();
+//! assert_eq!((h.xs, h.ys, h.values), (vec![0.0, 1.0], vec![1.0, 2f64.sqrt()], vec![1, 0, 0, 0]));
+//!
+//! // Up the line at value 0: the loop persists from distance 1 until √2.
+//! let line = Line::from_angle([0.0, 0.0], 90.0)?;
+//! assert_eq!(p.slice(&line), vec![[1.0, 2f64.sqrt()]]);
+//! # Ok::<(), topolab_tda::Error>(())
+//! ```
+//!
+//! Any bifiltered complex: a triangle whose edges are present at `(0, 0)`
+//! and whose interior is present at `(1, 2)`.
+//!
+//! ```
+//! use topolab_tda::two_parameter::Bifiltration;
+//!
+//! let mut grades = vec![[0.0, 0.0]; 6];
+//! grades.push([1.0, 2.0]);
+//! let b = Bifiltration::new(
+//!     vec![0, 0, 0, 1, 1, 1, 2],             // three vertices, three edges, the triangle
+//!     grades,
+//!     vec![0, 0, 0, 0, 2, 4, 6, 9],          // CSR offsets of the facets
+//!     vec![0, 1, 1, 2, 0, 2, 3, 4, 5],       // the facets, as cell indices
+//! )?;
+//! let p = b.minimal_presentation(1)?;
+//! assert_eq!(p.generator_grades(), vec![[0.0, 0.0]]);
+//! assert_eq!(p.relation_grades(), vec![[1.0, 2.0]]);
+//! # Ok::<(), topolab_tda::Error>(())
+//! ```
+//!
+//! A FIRep, RIVET's example: the boundary of a triangle at `(0, 0)`, filled
+//! in at `(1, 0)` and at `(0, 1)`; the two relations have a relation of
+//! their own at `(1, 1)`.
+//!
+//! ```
+//! use topolab_tda::two_parameter::{minimal_presentation, Firep, GradedMatrix};
+//!
+//! let firep = Firep {
+//!     high: GradedMatrix {
+//!         grades: vec![[1.0, 0.0], [0.0, 1.0]],
+//!         offsets: vec![0, 3, 6],
+//!         rows: vec![0, 1, 2, 0, 1, 2],
+//!     },
+//!     low: GradedMatrix {
+//!         grades: vec![[0.0, 0.0]; 3],
+//!         offsets: vec![0, 2, 4, 6],
+//!         rows: vec![1, 2, 0, 2, 0, 1],
+//!     },
+//!     low_rank: 3,
+//! };
+//! let betti = minimal_presentation(&firep)?.betti();
+//! assert_eq!(betti.b0, vec![[0.0, 0.0]]);
+//! assert_eq!(betti.b2, vec![[1.0, 1.0]]);
+//! # Ok::<(), topolab_tda::Error>(())
+//! ```
+//!
+//! Many lines: the augmented arrangement answers as [`Presentation::slice`],
+//! and coarsening first makes it smaller.
+//!
+//! ```
+//! use topolab_tda::two_parameter::{function_rips_presentation_points, Line};
+//!
+//! // Twelve points on a ring, with function values 0, 1, 2 in turn.
+//! let ring = [
+//!     [0.0, 2.0], [1.0, 1.7], [1.7, 1.0], [2.0, 0.0], [1.7, -1.0], [1.0, -1.7],
+//!     [0.0, -2.0], [-1.0, -1.7], [-1.7, -1.0], [-2.0, 0.0], [-1.7, 1.0], [-1.0, 1.7],
+//! ];
+//! let points: Vec<f64> = ring.concat();
+//! let values: Vec<f64> = (0..12).map(|i| (i % 3) as f64).collect();
+//! let p = function_rips_presentation_points(&points, 2, &values, f64::INFINITY, 1)?;
+//!
+//! let lines = [
+//!     Line::from_angle([0.0, 0.0], 30.0)?,
+//!     Line::new([1.0, 0.0], [0.0, 1.0])?,
+//!     Line::new([0.0, 2.0], [3.0, 1.0])?,
+//! ];
+//! let arrangement = p.arrangement()?;
+//! for line in &lines {
+//!     assert_eq!(arrangement.barcode(line), p.slice(line));
+//! }
+//!
+//! // RIVET's --xbins 2 --ybins 2: every grade rounded up to a 2 x 2 grid.
+//! let coarse = p.coarsen_bins(2, 2, None, None)?;
+//! assert!(coarse.xs().len() <= 2 && coarse.ys().len() <= 2);
+//! assert!(coarse.arrangement()?.stats().anchors <= arrangement.stats().anchors);
+//! # Ok::<(), topolab_tda::Error>(())
+//! ```
+//!
+//! The degree-Rips bifiltration needs no function: three points on a line,
+//! at 0, 1 and 3. Its first coordinate is minus the degree.
+//!
+//! ```
+//! use topolab_tda::two_parameter::{degree_rips_presentation_points, Line};
+//!
+//! let p = degree_rips_presentation_points(&[0.0, 1.0, 3.0], 1, f64::INFINITY, 0)?;
+//! // Up the line x = 0 (no condition on the degree), H0 is the Rips module:
+//! // three classes created at distance 0, two of them destroyed at
+//! // distances 1 and 2.
+//! let up = Line::from_angle([0.0, 0.0], 90.0)?;
+//! assert_eq!(p.slice(&up), vec![[0.0, 1.0], [0.0, 2.0], [0.0, f64::INFINITY]]);
+//! // At x = -1 a point is present once it has a neighbour: the points at 0
+//! // and 1 from distance 1, the point at 3 from distance 2, when its edge to
+//! // the point at 1 is present too. One class.
+//! let left = Line::from_angle([-1.0, 0.0], 90.0)?;
+//! assert_eq!(p.slice(&left), vec![[1.0, f64::INFINITY]]);
+//! # Ok::<(), topolab_tda::Error>(())
+//! ```
+//!
+//! A RIVET input file: see [`parse_rivet_input`] and [`rivet_presentation`].
 //!
 //! # Method
 //!

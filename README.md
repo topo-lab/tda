@@ -1843,7 +1843,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
 | `RivetInput` | interface | One RIVET input data file as plain data. |
-| `rivetPresentation` | function | The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it, built as RIVET 1.1 builds it: |
+| `rivetPresentation` | function | The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`): |
 | `RivetPresentationOptions` | interface | Options of `rivetPresentation`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
 | `Simplex` | interface | One simplex as an object (what `materialize` builds from a `Complex`). |
@@ -2565,7 +2565,7 @@ fiberedBarcode(presentation: Presentation, line: SliceLine): FiberedBarcode
 fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): FiberedBarcode[]
 ```
 
-The fibered barcode of a presented module: its barcode along each given line of non-negative slope. Restricted to such a line, a two-parameter module is a one-parameter module, and this is its barcode, in the line's parameter. One line gives one barcode; an array of lines an array of barcodes, in one call.
+The fibered barcode of a presented module: its barcode along each given line of non-negative slope. Restricted to such a line, a two-parameter module is a one-parameter module, and this is its barcode, in the line's parameter. One line gives one barcode; an array of lines an array of barcodes, in one call. The Rust core builds each line, as the crate's `Line::new` (a direction, normalised) or `Line::from_angle` (an angle: 0, 45 and 90 degrees exactly, others from the cosine and sine of the `libm` crate, a port of musl's) builds it, and returns it as the barcode's `point` and `direction`: the same bits in every JavaScript engine, in the Python package and from the crate.
 
 ##### `coarsenPresentation(presentation, opts?)`
 
@@ -2600,15 +2600,15 @@ Options (`FirepPresentationOptions`):
 parseRivetInput(text: string): RivetInput
 ```
 
-Reads the text of a RIVET input data file into plain data, as `RivetInput`. The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind and `points` when the flag is absent. A distance matrix is read in either of the two forms the documentation gives, and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only.
+Reads the text of a RIVET input data file into plain data, as `RivetInput`. The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind and `points` when the flag is absent. A distance matrix is read in either of the two forms the documentation gives, and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only. The Rust crate reads the file (`parse_rivet_input`), so it needs the module.
 
-##### `rivetPresentation(input, opts?)`
+##### `rivetPresentation(text, opts?)`
 
 ```typescript
-rivetPresentation(input: string | RivetInput, opts?: RivetPresentationOptions): Presentation
+rivetPresentation(text: string, opts?: RivetPresentationOptions): Presentation
 ```
 
-The minimal presentation of the module a RIVET input file describes, in degree `degree`, the file given as its text or as `parseRivetInput` read it, built as RIVET 1.1 builds it:
+The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
 
 - A point cloud or a metric space with function values (`points_fn`,
   `metric_fn`) gives the function-Rips bifiltration
@@ -2636,7 +2636,7 @@ The minimal presentation of the module a RIVET input file describes, in degree `
 - A bifiltration gives `bifiltrationPresentation`, a FIRep
   `firepPresentation`.
 
-Rips bifiltrations go up to `--maxdist`. `--function user` on a file without function values, and `--yreverse` on a Rips bifiltration, are refused with a `RangeError`.
+Rips bifiltrations go up to `--maxdist`. The file is refused as `parseRivetInput` refuses it; `--function user` on a file without function values, a `--function` of another form, `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one and a negative distance are refused with a `RangeError`, as is what the builder refuses. To read the file's data, use `parseRivetInput`.
 
 Options (`RivetPresentationOptions`):
 

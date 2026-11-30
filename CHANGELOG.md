@@ -26,6 +26,15 @@ follow [Semantic Versioning](https://semver.org/).
   `rivetPresentation` computes RIVET's built-in functions
   (`--function balldensity[r]`, `gaussian[σ]`, `eccentricity[p]`, with
   RIVET's defaults for empty brackets) from the points or the metric space.
+  `rivetPresentation(text, { degree })` takes the text of a file, not
+  `parseRivetInput`'s result, and its degree defaults to 0, as RIVET's
+  `--homology`; both functions call the Rust crate's reader and need the
+  module. The Rust crate `topolab-tda` offers the same module
+  (`two_parameter`), RIVET files included (`parse_rivet_input`,
+  `rivet_presentation`); a line given to `fiberedBarcode` by its angle or
+  its direction is built by the crate's `Line::from_angle` or `Line::new`,
+  so the npm package, the Python package and the crate return the same
+  bits.
 
 ## [0.3.1]
 

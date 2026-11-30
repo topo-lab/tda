@@ -1,5 +1,6 @@
-"""The README's first computation runs and prints what its comments say;
-the npm README's quickstart is its twin; the licence is the repository's."""
+"""The README's first computation and its two-parameter examples run and
+print what their comments say; the npm README's quickstart is its twin; the
+licence is the repository's."""
 
 from __future__ import annotations
 
@@ -30,6 +31,24 @@ def test_the_first_computation_prints_its_comments() -> None:
     with contextlib.redirect_stdout(out):
         exec(compile(code, "README.md", "exec"), {})
     assert out.getvalue().splitlines() == expected
+
+
+def test_the_two_parameter_examples_print_their_comments() -> None:
+    """The three examples of the README's two-parameter section, run in
+    turn in one namespace, print what the comments after their prints say."""
+    text = (PYTHON / "README.md").read_text()
+    start = text.index("## Two-parameter persistence")
+    section = text[start : text.index("\n## ", start)]
+    blocks = re.findall(r"```python\n(.*?)```", section, re.S)
+    assert len(blocks) == 3
+    namespace: dict = {}
+    for code in blocks:
+        expected = [m.group(1).strip() for line in code.splitlines() if (m := re.match(r"^\s*print\(.*\)\s*#\s*(.*)$", line))]
+        assert expected
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(compile(code, "README.md", "exec"), namespace)
+        assert out.getvalue().splitlines() == expected
 
 
 def test_it_is_the_npm_quickstart() -> None:

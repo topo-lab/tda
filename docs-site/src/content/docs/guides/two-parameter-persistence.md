@@ -9,10 +9,13 @@ A bifiltration is a complex whose cells each carry a grade `(x, y)`; the cells o
 
 | Object | Function | Meaning |
 |---|---|---|
-| Minimal presentation | `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation` | Generators and relations with their grades, and each relation as a sum of generators; the smallest such description of the module. |
+| Minimal presentation | `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`, `firepPresentation` | Generators and relations with their grades, and each relation as a sum of generators; the smallest such description of the module. From a function-Rips or degree-Rips bifiltration, any bifiltered complex, or a FIRep (a chain complex of free bigraded modules). |
 | Bigraded Betti numbers | `bigradedBetti` | The grades of the generators (ξ₀), of the relations (ξ₁) and of the relations among relations (ξ₂), with multiplicity. |
 | Hilbert function | `bigradedBetti` | The dimension of the module at every point of the plane. |
 | Fibered barcode | `fiberedBarcode` | For a line of non-negative slope, the barcode of the module restricted to the line. |
+| Augmented arrangement | `augmentedArrangement` (`@topolab/tda/experimental`) | The lines cut into cells, each with a barcode template: the barcode along any line, read off its cell. |
+| Coarsened module | `coarsenPresentation` | The module on RIVET's grid of bins (`--xbins`, `--ybins`): every grade rounded up to the grid. |
+| RIVET input files | `parseRivetInput`, `rivetPresentation` | The data of a RIVET input file, and the module it describes, built as RIVET builds it. |
 
 Coefficients are Z/2.
 
@@ -31,8 +34,8 @@ const values = [0, 0, 0, 0, 1];
 
 const p = functionRipsPresentation(points, values, { degree: 1 });
 const b = bigradedBetti(p);
-console.log(Array.from(b.b0));       // [0, 1]: the square, born at value 0 and distance 1
-console.log(Array.from(b.b1));       // [1, 1, 0, 1.414…]: it dies at (1, 1) and at (0, √2)
+console.log(Array.from(b.b0));       // [0, 1]: the square, created at value 0 and distance 1
+console.log(Array.from(b.b1));       // [1, 1, 0, 1.414…]: it is destroyed at (1, 1) and at (0, √2)
 console.log(Array.from(b.hilbert));  // [1, 0, 0, 0] on the grid xs = [0, 1], ys = [1, 1.414…]
 
 // The barcode up the line a = 0: the Rips barcode of the four corners.
@@ -66,9 +69,11 @@ Relations are ordered by `y`, then `x`. The presentation is minimal: no relation
 
 ## Barcodes along lines
 
-A line of non-negative slope is totally ordered, so the module restricted to it is a one-parameter module with a barcode. `fiberedBarcode(presentation, line)` takes `{ point, direction }` (both coordinates of the direction non-negative, not both zero) or `{ point, angle }` (degrees from the first axis, 0 to 90), and returns `{ pairs, point, direction }`: `pairs` is `[birth, death, …]` in the line's parameter `t`, the point of the line at `t` being `point + t · direction` with `direction` of unit length; `death` is `Infinity` for a class that never dies. An array of lines returns an array of barcodes from one call.
+A line of non-negative slope is totally ordered, so the module restricted to it is a one-parameter module with a barcode. `fiberedBarcode(presentation, line)` takes `{ point, direction }` (both coordinates of the direction non-negative, not both zero) or `{ point, angle }` (degrees from the first axis, 0 to 90), and returns `{ pairs, point, direction }`: `pairs` is `[birth, death, …]` in the line's parameter `t`, the point of the line at `t` being `point + t · direction` with `direction` of unit length; `death` is `Infinity` for a class that persists along the rest of the line. An array of lines returns an array of barcodes from one call.
 
-A grade enters the line at its push: the first point of the line that is at least the grade in both coordinates. Pushes are computed in double precision, so when a line passes exactly through a point `(x of one grade, y of another)`, two pushes that are equal on paper can differ by a rounding error, which shows as a bar of that length. The angles 0, 45 and 90 are exact.
+The line is built once, by the Rust core (`Line::new` and `Line::from_angle` of the crate `topolab-tda`): a direction is normalised there, and an angle becomes a direction there, 0, 45 and 90 degrees exactly and other angles from the cosine and sine of the `libm` crate (a port of musl's). The barcode's `point` and `direction` are that line. A barcode is therefore the same bits in every JavaScript engine, in the Python package and from the crate.
+
+A grade enters the line at its push: the first point of the line that is at least the grade in both coordinates. Pushes are computed in double precision, so when a line passes exactly through a point `(x of one grade, y of another)`, two pushes that are equal on paper can differ by a rounding error, which shows as a bar of that length.
 
 The barcode of one line costs a reduction of the presentation, which is small: microseconds to a fraction of a millisecond for the examples on this page.
 
@@ -120,11 +125,11 @@ import { load, pointCloud, functionRipsPresentation, coarsenPresentation, fibere
 
 await load();
 
-// Three points on a line at 0, 1 and 3.5: H0 has three classes, two dying at distances 1 and 2.5.
+// Three points on a line at 0, 1 and 3.5: H0 has three classes, two destroyed at distances 1 and 2.5.
 const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [3.5, 0]]), [0, 0, 0], { degree: 0 });
 console.log(Array.from(p.ys)); // [0, 1, 2.5]
 
-// Two bins on the distance axis: the grid 1.25, 2.5; the classes are born at 1.25, and one dies there.
+// Two bins on the distance axis: the grid 1.25, 2.5; the classes are created at 1.25, and one is destroyed there.
 const coarse = coarsenPresentation(p, { ybins: 2 });
 console.log(Array.from(coarse.ys)); // [1.25, 2.5]
 // Along the vertical line at x = 1, past every function value:
@@ -135,9 +140,9 @@ To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET 
 
 ## RIVET's input files
 
-`parseRivetInput(text)` reads a RIVET input data file (the six kinds of RIVET 1.1's documentation: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration`, multicritical included, and `firep`) into plain data: `{ datatype, flags, points, distances, values, maxDistance, bifiltration, firep }`, the fields its kind has, in this package's types. A distance matrix is read in either documented form, a bifiltration's simplices become cells with their facets, and `--xreverse` or `--yreverse` on a bifiltration negates that coordinate of every grade so that it increases. A malformed file is refused with an error that names its line.
+`parseRivetInput(text)` reads a RIVET input data file (the six kinds of RIVET 1.1's documentation: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration`, multicritical included, and `firep`) into plain data: `{ datatype, flags, points, distances, values, maxDistance, bifiltration, firep }`, the fields its kind has, in this package's types. A distance matrix is read in either documented form, a bifiltration's simplices become cells with their facets, and `--xreverse` or `--yreverse` on a bifiltration negates that coordinate of every grade so that it increases. A malformed file is refused with a `TypeError` (a value of the wrong kind, such as a token that is not a number) or a `RangeError` (a wrong count, an index out of range, an unknown `--datatype`), and the message names the line.
 
-`rivetPresentation(text or parsed, { degree })` computes the module of the file as RIVET builds it: function-Rips for a cloud or metric space with function values, degree-Rips without them or with `--bifil degree` (its first coordinate is minus the degree, as RIVET prints it), both up to `--maxdist`; the bifiltration; or the homology of the FIRep (also `firepPresentation(firep)`). `--xreverse` on function values filters by decreasing value. `degree` defaults to 0, as RIVET's `--homology`.
+`rivetPresentation(text, { degree })` takes the text of a file and computes its module as RIVET builds it: function-Rips for a cloud or metric space with function values, degree-Rips without them or with `--bifil degree` (its first coordinate is minus the degree, as RIVET prints it), both up to `--maxdist`; the bifiltration; or the homology of the FIRep (also `firepPresentation(firep)`). `--xreverse` on function values filters by decreasing value. `degree` defaults to 0, as RIVET's `--homology` does (the other presentation functions default to 1). The Rust core reads the file for both functions (`parse_rivet_input` and `rivet_presentation` of the crate `topolab-tda`, which the Python package calls too), so both need the module; `parseRivetInput` is there to read a file's data, and `rivetPresentation` does not take its result.
 
 RIVET's built-in functions are computed as RIVET computes them, from the points or the metric space, and give the function-Rips bifiltration by decreasing value: `--function balldensity[r]` is the number of points within `r` of a point (itself included), `gaussian[σ]` the sum of `exp(−d²/(2σ²))` over the points, both scaled to sum to 1, and `eccentricity[p]` the `p`-mean of a point's distances, `(Σ d^p / n)^(1/p)`. Empty brackets take RIVET's defaults: `r` and `σ` are entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in increasing order (RIVET's 20th percentile), `p` is 1. On a `points` or `metric` file `--bifil function` alone means `balldensity[]`, as in RIVET. `--function user` on a file without values is refused.
 
@@ -146,7 +151,7 @@ import { load, parseRivetInput, rivetPresentation, bigradedBetti } from '@topola
 
 await load();
 
-// RIVET's own FIRep example: a triangle's boundary born at (0, 0), filled at (1, 0) and at (0, 1).
+// RIVET's own FIRep example: a triangle's boundary present from (0, 0), filled in at (1, 0) and at (0, 1).
 const text = `--datatype firep
 2 3 3
 1 0 ; 0 1 2

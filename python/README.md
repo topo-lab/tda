@@ -74,6 +74,80 @@ print(diagram.pairs[1].tolist()) # [[1.0, 1.4142135623730951]]
 
 Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (default 2); zigzag and two-parameter persistence are over Z/2. The labels are the npm package's: a stable function is tested against the independent references named in [Numerical contracts](https://topolab.ai/tda/docs/concepts/numerical-contracts/) and kept; an experimental one can change its options, defaults or result shape in any release. A 0.x version promises no compatibility under semantic versioning.
 
+## Two-parameter persistence
+
+A two-parameter module is carried by its minimal presentation. `function_rips_presentation`, `degree_rips_presentation`, `bifiltration_presentation` and `firep_presentation` compute one (in `degree=1` by default), `bigraded_betti` and `fibered_barcode` read it:
+
+```python
+import topolab_tda as tda
+
+# Four corners of a unit square, and its centre with a larger function value.
+points = [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]
+values = [0, 0, 0, 0, 1]
+p = tda.function_rips_presentation(points, values)
+
+print(p.degree)                       # 1
+print(p.xs.tolist(), p.ys.tolist())   # [0.0, 1.0] [1.0, 1.4142135623730951]
+print(p.generators.tolist())          # [[0, 0]]
+print(p.relations.tolist())           # [[1, 0], [0, 1]]
+
+# H1: the square's loop is created at (value 0, distance 1), and filled in
+# at (1, 1) through the centre and at (0, 2^(1/2)) by the diagonals.
+b = tda.bigraded_betti(p)
+print(b.b0.tolist())                  # [[0.0, 1.0]]
+print(b.b1.tolist())                  # [[1.0, 1.0], [0.0, 1.4142135623730951]]
+print(b.hilbert.tolist())             # [[1, 0], [0, 0]]
+
+# Up the line at value 0, the loop persists from distance 1 until 2^(1/2).
+bar = tda.fibered_barcode(p, {"point": (0, 0), "angle": 90})
+print(bar.pairs.tolist())             # [[1.0, 1.4142135623730951]]
+print(bar.point, bar.direction)       # (0.0, 0.0) (0.0, 1.0)
+```
+
+- A `Presentation` holds `xs` and `ys`, the distinct coordinates of the grades, increasing; `generators` and `relations`, `(n, 2)` arrays of `(x index, y index)` into them; `offsets` and `rows` (relation `j` is the sum of the generators `rows[offsets[j]:offsets[j + 1]]`); and `degree`.
+- `bigraded_betti` gives `b0`, `b1` and `b2`, the grades of the generators, of the relations and of the relations among relations, as `(n, 2)` float64 arrays with multiplicity, and `hilbert`, a `(len(ys), len(xs))` array: `hilbert[iy, ix]` is the dimension of the module at `(xs[ix], ys[iy])`, and up to the next grid line on either axis.
+- `fibered_barcode` takes a line as a dict or a `SliceLine` with `point` and either `direction` (non-negative, not zero) or `angle` (degrees from the first axis, 0 to 90), or a list of lines, and gives a `FiberedBarcode` (a list for a list): `pairs`, an `(n, 2)` array of `(birth, death)` in the line's parameter `t`, the point of the line at `t` being `point + t * direction`; `point` and `direction`, the line the engine built, `direction` a unit vector. The Rust crate builds the line, so the barcode is the npm package's, bit for bit.
+
+`rivet_presentation` takes the text of a RIVET input file and gives the module RIVET builds from it. Its `degree` defaults to 0, as RIVET's `--homology` does, where the other presentation functions default to 1. `parse_rivet_input` gives the file's data, as a `RivetInput`; a file that does not follow RIVET's documentation is refused with a `TypeError` (a value of the wrong kind) or a `ValueError` (a wrong count, an index out of range), the message naming the line:
+
+```python
+# RIVET's FIRep example: the boundary of a triangle present from (0, 0),
+# filled in at (1, 0) and at (0, 1).
+text = """--datatype firep
+2 3 3
+1 0 ; 0 1 2
+0 1 ; 0 1 2
+0 0 ; 1 2
+0 0 ; 0 2
+0 0 ; 0 1
+"""
+r = tda.parse_rivet_input(text)
+print(r.datatype, r.firep.low_rank)   # firep 3
+
+q = tda.rivet_presentation(text, degree=1)
+print(tda.bigraded_betti(q).b1.tolist())  # [[1.0, 0.0], [0.0, 1.0]]
+print(tda.bigraded_betti(q).b2.tolist())  # [[1.0, 1.0]]
+print(tda.rivet_presentation(text).degree)  # 0
+```
+
+For barcodes along many lines, `topolab_tda.experimental.augmented_arrangement` builds RIVET's augmented arrangement once; its `fibered_barcode` gives the same arrays as `fibered_barcode(presentation, lines)`. It holds native memory until the `with` block ends (or `dispose()`); the barcodes it gives are copies:
+
+```python
+from topolab_tda import experimental
+
+# Twelve points on a ring, with function values 0, 1, 2 in turn.
+ring = [[0, 2], [1, 1.7], [1.7, 1], [2, 0], [1.7, -1], [1, -1.7],
+        [0, -2], [-1, -1.7], [-1.7, -1], [-2, 0], [-1.7, 1], [-1, 1.7]]
+p = tda.function_rips_presentation(ring, [i % 3 for i in range(12)])
+lines = [{"point": (0, 0), "angle": 30}, {"point": (1, 0), "angle": 90}, {"point": (0, 2), "angle": 0}]
+with experimental.augmented_arrangement(p) as a:
+    print(a.anchors.shape, a.cells, a.templates)  # (6, 2) 9 6
+    from_cells = [b.pairs.tolist() for b in a.fibered_barcode(lines)]
+print(from_cells == [b.pairs.tolist() for b in tda.fibered_barcode(p, lines)])  # True
+```
+
+`anchors` is a `(k, 2)` array of grades, the least upper bounds of two incomparable grades whose order along a line decides the barcode. The number of cells grows with the square of the number of anchors: coarsen a large module first (`coarsen_presentation`).
+
 ## Documentation
 
 - [Documentation](https://topolab.ai/tda/docs/)

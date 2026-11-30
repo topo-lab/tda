@@ -266,7 +266,7 @@ export interface FiberedBarcode {
   /**
    * `[birth, death, …]` in the line's parameter `t`: the point of the line
    * at `t` is `point + t · direction`. `death` is `Infinity` for a class
-   * that never dies. Sorted by birth, then death.
+   * that persists along the rest of the line. Sorted by birth, then death.
    */
   pairs: Float64Array;
   /** The point of the line that `t = 0` is: the line's `point`. */
@@ -312,11 +312,12 @@ function lineOf(line: SliceLine, name: string): { numbers: [number, number, numb
  * line of non-negative slope. Restricted to such a line, a two-parameter
  * module is a one-parameter module, and this is its barcode, in the line's
  * parameter. One line gives one barcode; an array of lines an array of
- * barcodes, in one call. The module builds each line as the Rust crate's
- * `Line::new` (a direction, normalised) or `Line::from_angle` (an angle:
- * 0, 45 and 90 degrees exactly, others by the cosine and sine of musl's
- * libm) builds it, so the barcodes and the lines returned are the same bits
- * in every engine and in the Python package.
+ * barcodes, in one call. The Rust core builds each line, as the crate's
+ * `Line::new` (a direction, normalised) or `Line::from_angle` (an angle: 0,
+ * 45 and 90 degrees exactly, others from the cosine and sine of the `libm`
+ * crate, a port of musl's) builds it, and returns it as the barcode's
+ * `point` and `direction`: the same bits in every JavaScript engine, in the
+ * Python package and from the crate.
  */
 export function fiberedBarcode(presentation: Presentation, line: SliceLine): FiberedBarcode;
 export function fiberedBarcode(presentation: Presentation, lines: readonly SliceLine[]): FiberedBarcode[];
