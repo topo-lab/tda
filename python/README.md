@@ -108,7 +108,7 @@ print(bar.point, bar.direction)       # (0.0, 0.0) (0.0, 1.0)
 - `bigraded_betti` gives `b0`, `b1` and `b2`, the grades of the generators, of the relations and of the relations among relations, as `(n, 2)` float64 arrays with multiplicity, and `hilbert`, a `(len(ys), len(xs))` array: `hilbert[iy, ix]` is the dimension of the module at `(xs[ix], ys[iy])`, and up to the next grid line on either axis.
 - `fibered_barcode` takes a line as a dict or a `SliceLine` with `point` and either `direction` (non-negative, not zero) or `angle` (degrees from the first axis, 0 to 90), or a list of lines, and gives a `FiberedBarcode` (a list for a list): `pairs`, an `(n, 2)` array of `(birth, death)` in the line's parameter `t`, the point of the line at `t` being `point + t * direction`; `point` and `direction`, the line the engine built, `direction` a unit vector. The Rust crate builds the line, so the barcode is the npm package's, bit for bit.
 
-`rivet_presentation` takes the text of a RIVET input file and gives the module RIVET builds from it. Its `degree` defaults to 0, as RIVET's `--homology` does, where the other presentation functions default to 1. `parse_rivet_input` gives the file's data, as a `RivetInput`; a file that does not follow RIVET's documentation is refused with a `TypeError` (a value of the wrong kind) or a `ValueError` (a wrong count, an index out of range), the message naming the line:
+`rivet_presentation` takes the text of a RIVET input file and gives the module RIVET builds from it. Its `degree` defaults to the file's `--homology`, and to 0 without it, as in RIVET, where the other presentation functions default to 1; a `degree` given overrides the file, as RIVET's `-H` does. `--xbins` and `--ybins` in the file coarsen the module as RIVET does. `parse_rivet_input` gives the file's data, as a `RivetInput`; a file that does not follow RIVET's documentation is refused with a `TypeError` (a value of the wrong kind) or a `ValueError` (a wrong count, an index out of range), the message naming the line:
 
 ```python
 # RIVET's FIRep example: the boundary of a triangle present from (0, 0),
@@ -128,6 +128,7 @@ q = tda.rivet_presentation(text, degree=1)
 print(tda.bigraded_betti(q).b1.tolist())  # [[1.0, 0.0], [0.0, 1.0]]
 print(tda.bigraded_betti(q).b2.tolist())  # [[1.0, 1.0]]
 print(tda.rivet_presentation(text).degree)  # 0
+print(tda.rivet_presentation("--homology 1\n" + text).degree)  # 1
 ```
 
 For barcodes along many lines, `topolab_tda.experimental.augmented_arrangement` builds RIVET's augmented arrangement once; its `fibered_barcode` gives the same arrays as `fibered_barcode(presentation, lines)`. It holds native memory until the `with` block ends (or `dispose()`); the barcodes it gives are copies:

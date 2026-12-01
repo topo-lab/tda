@@ -288,6 +288,42 @@ def test_rivet_presentation_refusals() -> None:
     assert t.rivet_presentation(text, degree=1).degree == 1
 
 
+def test_rivet_file_flags() -> None:
+    """``--homology`` is the degree without ``degree``, which overrides it;
+    ``--xbins`` and ``--ybins`` coarsen as RIVET does (Betti numbers RIVET
+    1.1.0 printed for these files); an empty bifiltration is the zero
+    module; malformed flags are refused with their line."""
+    square = "--datatype points_fn\n--homology 1\n0 0 0 0 3 5\n0 0\n1 0\n1 1\n0 1\n5 5\n9 9\n"
+    p = t.rivet_presentation(square)
+    assert p.degree == 1
+    b = t.bigraded_betti(p)
+    assert b.b0.tolist() == [[0.0, 1.0]] and b.b1.tolist() == [[0.0, math.sqrt(2)]] and b.b2.shape == (0, 2)
+    q = t.rivet_presentation(square, degree=0)
+    assert q.degree == 0 and t.bigraded_betti(q).b0.shape == (6, 2)
+    assert t.rivet_presentation(square.replace("--homology 1\n", "")).degree == 0
+    # Two bins over the bifiltration's x grades [0, 5], though the module's are all 0.
+    b = t.bigraded_betti(t.rivet_presentation(square.replace("--homology 1\n", "--homology 1\n--xbins 2\n")))
+    assert b.b0.tolist() == [[2.5, 1.0]] and b.b1.tolist() == [[2.5, math.sqrt(2)]]
+    # 0.1, 0.2, 0.3 over [0, 0.3]: 0.1 stays on the first value.
+    b = t.bigraded_betti(t.rivet_presentation("--datatype points_fn\n--xbins 3\n0 0.1 0.2 0.3\n0 0\n1 0\n3 0\n6 0\n"))
+    assert np.allclose(b.b0, [[0.1, 0.0], [0.1, 0.0], [0.2, 0.0], [0.3, 0.0]], rtol=1e-12, atol=0)
+    for text in ("--datatype bifiltration\n", "--datatype bifiltration\n--xbins 2\n", "--datatype firep\n0 0 0\n"):
+        z = t.rivet_presentation(text, degree=1)
+        assert z.generators.shape == (0, 2) and z.relations.shape == (0, 2) and z.offsets.tolist() == [0]
+    r = t.parse_rivet_input("--datatype bifiltration\n")
+    assert r.bifiltration is not None and r.bifiltration.dims.shape == (0,) and r.bifiltration.offsets.tolist() == [0]
+    with pytest.raises(TypeError, match='^line 2: --homology must be an integer from 0 to 254, got "x"$'):
+        t.rivet_presentation(square.replace("--homology 1", "--homology x"), degree=0)
+    with pytest.raises(ValueError, match='^line 2: --homology must be an integer from 0 to 254, got "255"$'):
+        t.parse_rivet_input(square.replace("--homology 1", "--homology 255"))
+    with pytest.raises(TypeError, match="^line 2: --xbins must be a non-negative integer, got no value$"):
+        t.rivet_presentation(square.replace("--homology 1", "--xbins"))
+    with pytest.raises(ValueError, match='^line 2: --ybins must be a non-negative integer, got "-1"$'):
+        t.rivet_presentation(square.replace("--homology 1", "--ybins -1"))
+    with pytest.raises(TypeError, match="^degree must be"):
+        t.rivet_presentation(square, degree="1")  # type: ignore[arg-type]
+
+
 def test_rivet_text_is_read_as_javascript_encodes_it() -> None:
     """A lone surrogate is U+FFFD, as the npm package's TextEncoder writes
     it; two halves of a pair are the character they make."""
