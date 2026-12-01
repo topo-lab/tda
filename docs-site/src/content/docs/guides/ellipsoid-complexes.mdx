@@ -4,6 +4,7 @@ description: The Rips-type ellipsoid complex, a flag complex on the edge-length 
 ---
 
 import { EllipsoidExample } from '@tda-docs/examples/EllipsoidExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## Two complexes on the same ellipsoids
 
@@ -28,6 +29,9 @@ The ellipsoidal Čech complex is a nerve: at every radius the sets are ellipsoid
 
 Values are twice the birth radius, on the Rips scale, which matches the reference implementation's own radius-to-Rips conversion. At value `f`, ellipsoid `i` has semi-axes `(f / 2) · semiAxes` along its frame.
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```js
 import { load, pointCloud, ellipsoidRipsComplex, ellipsoidRipsPersistence, ellipsoids } from '@topolab/tda';
 
@@ -50,11 +54,44 @@ const [first] = ellipsoids(points, { neighbors: 4, axes: 2 });
 console.log(first.center, first.semiAxes);      // [2, 0], [1, 0.5]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+import topolab_tda as tda
+
+# Twelve points on an ellipse with semi-axes 2 and 1, at the irregular angles 2π(i + delta[i]) / 12: evenly
+# spaced points would tie their nearest neighbours by symmetry, and the complex would hang on how ties break.
+def round5(x):  # half up, as JavaScript's Math.round: the same twelve points in every language
+    return math.floor(x * 1e5 + 0.5) / 1e5
+
+delta = [0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0, -0.06, 0.01]
+points = [[round5(2 * math.cos(2 * math.pi * (i + d) / 12)), round5(math.sin(2 * math.pi * (i + d) / 12))]
+          for i, d in enumerate(delta)]
+opts = dict(neighbors=4, axes=2, max_simplex_dim=2)
+
+print(tda.ellipsoid_rips_complex(points, **opts).filtrations.size)  # 298
+D = tda.ellipsoid_rips_persistence(points, **opts)
+print(D.pairs[1].tolist())  # [[1.3574889277338271, 3.668906486762351]]
+
+# The fitted ellipsoids, for drawing: at value f, ellipsoid i has semi-axes (f / 2) * semi_axes along frame.
+first = tda.ellipsoids(points, neighbors=4, axes=2)[0]
+print(first.center.tolist(), first.semi_axes.tolist())  # [2.0, 0.0] [1.0, 0.5]
+```
+
+</TabItem>
+</Tabs>
+
 Without `maxEdgeLength` every pair of ellipsoids eventually touches, so the proximity graph is complete and flag expansion enumerates all C(n, 3) triples, as the Rips builder does for the same reason. A cutoff both keeps the graph sparse and lets the pruning bound skip pairs before the solver runs.
 
 ## Čech (a nerve)
 
 Values are the radius, the scale of every Čech complex: half the value the Rips-type builder gives a simplex. At value `r`, ellipsoid `i` has semi-axes `r · semiAxes`.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda';
@@ -83,6 +120,39 @@ console.log(longest(nerve.pairs[1]));           // [0.6787444638669136, 2.112438
 console.log(longest(flag.pairs[1]));            // [1.3574889277338271, 3.668906486762351]
 console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 50, 1
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+import topolab_tda as tda
+
+# The twelve points of the example above.
+def round5(x):  # half up, as JavaScript's Math.round: the same twelve points in every language
+    return math.floor(x * 1e5 + 0.5) / 1e5
+
+delta = [0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0, -0.06, 0.01]
+points = [[round5(2 * math.cos(2 * math.pi * (i + d) / 12)), round5(math.sin(2 * math.pi * (i + d) / 12))]
+          for i, d in enumerate(delta)]
+opts = dict(neighbors=4, axes=2, max_simplex_dim=2, max_radius=3)
+
+print(tda.ellipsoid_cech_complex(points, **opts).filtrations.size)  # 235
+
+def longest(pairs):  # the longest bar of one dimension's pairs (the first of equal ones)
+    return pairs[(pairs[:, 1] - pairs[:, 0]).argmax()].tolist()
+
+nerve = tda.ellipsoid_cech_persistence(points, **opts)
+flag = tda.ellipsoid_rips_persistence(points, neighbors=4, axes=2, max_simplex_dim=2)
+print(longest(nerve.pairs[1]))  # [0.6787444638669136, 2.1124389665719403]
+# The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.67 (radius 1.83).
+print(longest(flag.pairs[1]))  # [1.3574889277338271, 3.668906486762351]
+print(len(nerve.pairs[1]), len(flag.pairs[1]))  # 50 1
+```
+
+</TabItem>
+</Tabs>
 
 What can be checked, and what the package's test suite checks:
 

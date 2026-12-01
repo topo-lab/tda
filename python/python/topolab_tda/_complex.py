@@ -19,6 +19,7 @@ from ._check import (
     coeff as check_coeff,
     engine,
     f64,
+    fill_doc,
     finite,
     flat_tolerance as check_flat_tolerance,
     int_,
@@ -64,7 +65,7 @@ _PERSISTENCE_PARAMETERS = """
 
 def _doc(f: Callable[..., Any]) -> Callable[..., Any]:
     if f.__doc__:
-        f.__doc__ = f.__doc__.replace("    {persistence_parameters}", _PERSISTENCE_PARAMETERS.strip("\n"))
+        f.__doc__ = fill_doc(f.__doc__, "persistence_parameters", _PERSISTENCE_PARAMETERS)
     return f
 
 

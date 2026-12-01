@@ -20,7 +20,10 @@ import { liveExamples } from "./src/integrations/live-examples.mjs";
 const BASE = process.env.SITE_BASE ?? (process.env.VERCEL_ENV === "production" ? "/tda/docs/" : "/");
 const PKG = "./node_modules/@topolab/tda/src";
 
-/** The sidebar: nav.json of the shared content, with the API reference group starlight-typedoc generates. */
+/**
+ * The sidebar: nav.json of the shared content, with the API reference group starlight-typedoc generates; an
+ * entry with a `link` (the Rust reference on docs.rs) is an external link.
+ */
 const nav = JSON.parse(fs.readFileSync(path.resolve("src/tda-docs/nav.json"), "utf8"));
 /** @param {any} entry */
 const toSidebar = (entry) =>
@@ -28,7 +31,9 @@ const toSidebar = (entry) =>
     ? typeDocSidebarGroup
     : entry.items
       ? { label: entry.label, items: entry.items.map(toSidebar) }
-      : { label: entry.label, slug: entry.slug };
+      : entry.link
+        ? { label: entry.label, link: entry.link }
+        : { label: entry.label, slug: entry.slug };
 
 export default defineConfig({
   site: "https://topolab.ai",
@@ -46,7 +51,7 @@ export default defineConfig({
     starlight({
       title: "topolab TDA",
       description:
-        "Documentation of topolab TDA: filtered complexes, persistent homology, zigzag persistence and exact diagram distances, in Rust compiled to WebAssembly.",
+        "Documentation of topolab TDA: filtered complexes, persistent homology, zigzag persistence and exact diagram distances, in Rust, for JavaScript (WebAssembly), Python and Rust.",
       favicon: "/favicon.svg",
       /**
        * Search ranks a title match through the concept and symbol fields Head.astro writes, not through
@@ -91,7 +96,7 @@ export default defineConfig({
         starlightTypeDoc({
           entryPoints: [`${PKG}/index.ts`, `${PKG}/ladder.ts`, `${PKG}/experimental.ts`],
           tsconfig: "./typedoc.tsconfig.json",
-          // Per language: api/js/ now; api/python/ and api/rust/ beside it when those bindings ship.
+          // The JavaScript reference; the Python one is python/api.md, the Rust one on docs.rs.
           output: "api/js",
           sidebar: { label: "API reference", collapsed: true },
           typeDoc: {

@@ -4,6 +4,7 @@ description: Persistence of a sequence of cell insertions and removals over Z/2,
 ---
 
 import { ZigzagExample } from '@tda-docs/examples/ZigzagExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -37,6 +38,9 @@ Ids may be reused after a removal. The order of a boundary list is not significa
 
 ## Example
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```js
 import { load, insertOp, removeOp, zigzagPersistence } from '@topolab/tda';
 
@@ -56,6 +60,29 @@ console.log(Array.from(z.pairs[0]));            // [0.1, 0.2, 0, Infinity, 0.5, 
 console.log(z.scale, z.coeff);                  // 'value', 2
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+ops = [
+    tda.insert_op(0, [], 0, 0.0),      # vertex 0 at 0.0
+    tda.insert_op(1, [], 0, 0.1),      # vertex 1 at 0.1
+    tda.insert_op(2, [0, 1], 1, 0.2),  # the edge {0, 1} at 0.2
+    tda.remove_op(2, 0.5),             # the edge goes at 0.5
+]
+
+z = tda.zigzag_persistence(ops)
+# Vertex 1's component is destroyed when the edge joins it (operation 2) and is created again when the edge goes (operation 3).
+print(z.index_pairs[0].tolist())  # [[1.0, 2.0], [0.0, inf], [3.0, inf]]
+print(z.pairs[0].tolist())  # [[0.1, 0.2], [0.0, inf], [0.5, inf]]
+print(z.scale, z.coeff)  # value 2
+```
+
+</TabItem>
+</Tabs>
+
 ## How bars are reported
 
 The result is `{ indexPairs, pairs?, scale: 'value', coeff: 2 }`.
@@ -68,6 +95,9 @@ A class can be created by an insertion or by a removal (removing a p-cell create
 ## Packed input
 
 For long sequences, `PackedZigzag` avoids one JavaScript object per operation: `{ records: Float64Array, withValues?: boolean }`, each record `[kind, cell, dim, value, boundaryLength, ...boundary]`, `kind` 0 for an insertion and 1 for a removal (removals use `dim = 0` and no boundary). Set `withValues` when the value column supplies the monotone operation values. The engine validates the same cell-complex and value rules as object input.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, zigzagPersistence } from '@topolab/tda';
@@ -85,6 +115,28 @@ const z = zigzagPersistence({ records, withValues: true });
 console.log(Array.from(z.indexPairs[0]));       // [1, 2, 0, Infinity, 3, Infinity]
 console.log(Array.from(z.pairs[0]));            // [0.1, 0.2, 0, Infinity, 0.5, Infinity]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+
+# The zigzag above as packed records: kind 0 inserts, 1 removes.
+records = np.array([
+    0, 0, 0, 0.0, 0,
+    0, 1, 0, 0.1, 0,
+    0, 2, 1, 0.2, 2, 0, 1,
+    1, 2, 0, 0.5, 0,
+])
+z = tda.zigzag_persistence(tda.PackedZigzag(records=records, with_values=True))
+print(z.index_pairs[0].tolist())  # [[1.0, 2.0], [0.0, inf], [3.0, inf]]
+print(z.pairs[0].tolist())  # [[0.1, 0.2], [0.0, inf], [0.5, inf]]
+```
+
+</TabItem>
+</Tabs>
 
 Object input is limited by a 1 GiB conversion budget (five doubles per operation, at least): above it the call throws a `RangeError` with `code: 'TOO_LARGE'` (phase `'input-conversion'`) and asks for packed records. See [Limits, errors and memory](/concepts/limits-errors-memory/).
 

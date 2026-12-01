@@ -4,6 +4,7 @@ description: The exact bottleneck and Wasserstein distances between two persiste
 ---
 
 import { DiagramDistancesExample } from '@tda-docs/examples/DiagramDistancesExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -17,6 +18,9 @@ Both run the code of `@topolab/ot`'s diagram distances, copied verbatim, with it
 <DiagramDistancesExample client:visible />
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, diagramBottleneck, diagramWasserstein } from '@topolab/tda';
@@ -36,6 +40,29 @@ const w = diagramWasserstein(D, E, { order: 2 });
 console.log(w.distance);                        // 1.118033988749895
 console.log(Array.from(w.matching));            // [0, 0, 1, -1]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+D = [[0, 2], [1, 3]]
+E = [[0, 2.5]]
+
+b = tda.diagram_bottleneck(D, E)
+print(b.distance)  # 1.0
+# D's (0, 2) goes to the diagonal, D's (1, 3) to E's (0, 2.5).
+print(b.matching.tolist())  # [[0, -1], [1, 0]]
+
+# W2 with the L∞ ground metric: (0, 2) to (0, 2.5) costs 0.5, (1, 3) to the diagonal 1, so √(0.5² + 1²).
+w = tda.diagram_wasserstein(D, E, order=2)
+print(w.distance)  # 1.118033988749895
+print(w.matching.tolist())  # [[0, 0], [1, -1]]
+```
+
+</TabItem>
+</Tabs>
 
 To compare two point clouds, compare their diagrams one dimension at a time, `diagramBottleneck(A.pairs[1], B.pairs[1])`.
 

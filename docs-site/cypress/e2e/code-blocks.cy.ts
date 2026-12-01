@@ -1,7 +1,8 @@
 /// <reference types="cypress" />
 import nav from "../../src/tda-docs/nav.json";
 
-type NavEntry = { label: string; slug: string } | { label: string; items: { label: string; slug: string }[] };
+type NavItem = { label: string; slug: string } | { label: string; link: string };
+type NavEntry = NavItem | { label: string; items: NavItem[] };
 
 interface BlockSpec {
   id: string;
@@ -20,7 +21,10 @@ interface LiveExamplesInventory {
   pages: PageSpec[];
 }
 
-const SLUGS = (nav as NavEntry[]).flatMap((e) => ("items" in e ? e.items : [e])).map((e) => e.slug);
+// Pages of this site: an entry with a `link` (the Rust reference on docs.rs) is not one.
+const SLUGS = (nav as NavEntry[])
+  .flatMap((e) => ("items" in e ? e.items : [e]))
+  .flatMap((e) => ("slug" in e ? [e.slug] : []));
 const href = (slug: string) => (slug === "api" ? "/api/js/" : slug === "index" ? "/" : `/${slug}/`);
 
 /** FNV-1a 32-bit hash as eight lowercase hex digits; matches live-examples.mjs and live-examples.ts. */

@@ -4,6 +4,7 @@ description: Multicover persistence at a fixed k, exactly, from the order-k Dela
 ---
 
 import { KFoldCoverExample } from '@tda-docs/examples/KFoldCoverExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -20,6 +21,9 @@ Vertex ids in the result index into `mosaicVertices`, not into the points. A ver
 :::
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, kFoldCoverComplex, kFoldCoverPersistence } from '@topolab/tda';
@@ -41,6 +45,35 @@ console.log(cover.diagnostics.intervalAnomalies); // 0
 const D = kFoldCoverPersistence(points, { k: 2, coeff: 3 });
 console.log(D.pairs.map((p) => p.length / 2));    // [65, 98, 38, 0]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# 30 points in the unit cube from a fixed generator (Park–Miller), so the output is reproducible.
+seed = 1
+def random():
+    global seed
+    seed = seed * 48271 % 2147483647
+    return seed / 2147483647
+
+points = [[random(), random(), random()] for _ in range(30)]
+
+cover = tda.k_fold_cover_complex(points, k=2)
+print(len(cover.mosaic_vertices))  # 158
+# Vertex 0 stands for input points 0 and 3.
+print(cover.mosaic_vertices[0])  # (0, 3)
+print(cover.filtrations.size)  # 3439
+print(cover.diagnostics.interval_anomalies)  # 0
+
+D = tda.k_fold_cover_persistence(points, k=2, coeff=3)
+print([len(p) for p in D.pairs])  # [65, 98, 38, 0]
+```
+
+</TabItem>
+</Tabs>
 
 ## Input
 

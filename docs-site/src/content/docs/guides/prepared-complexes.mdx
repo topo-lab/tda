@@ -3,6 +3,8 @@ title: Prepared complexes
 description: prepareComplex from @topolab/tda/experimental keeps a validated complex in the module's memory for repeated persistence queries over other fields or cutoffs.
 ---
 
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
 :::caution[Experimental]
 `@topolab/tda/experimental` holds the APIs that may change or go away in any release and that leave the plain-data contract of the root entry point. It holds `prepareComplex`, below, and `augmentedArrangement` of [two-parameter persistence](/guides/two-parameter-persistence/), whose handles own memory inside WebAssembly.
 :::
@@ -14,6 +16,9 @@ description: prepareComplex from @topolab/tda/experimental keeps a validated com
 It uses the module the root's `load()` loaded. The root entry point is unchanged and keeps no state: `persistence(complex)` caches neither a caller's object nor a result.
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, flatten } from '@topolab/tda';
@@ -37,6 +42,26 @@ try {
 }
 console.log(prepared.disposed);                             // true
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+from topolab_tda import experimental
+
+# A hollow triangle: three vertices at 0, edges at 1, 2 and 3.
+complex = tda.flatten([([0], 0), ([1], 0), ([2], 0), ([0, 1], 1), ([1, 2], 2), ([0, 2], 3)])
+with experimental.prepare_complex(complex) as prepared:
+    print(prepared.size, prepared.scale)  # 6 value
+    print(prepared.persistence().pairs[1].tolist())  # [[3.0, inf]]
+    print(prepared.persistence(coeff=3).coeff)  # 3
+    print(prepared.persistence(min_persistence=1.5).pairs[0].tolist())  # [[0.0, 2.0], [0.0, inf]]
+print(prepared.disposed)  # True
+```
+
+</TabItem>
+</Tabs>
 
 A typed array in a comment is written as an array.
 

@@ -4,6 +4,7 @@ description: The weighted or unweighted alpha complex of points in three dimensi
 ---
 
 import { AlphaComplexExample } from '@tda-docs/examples/AlphaComplexExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -16,6 +17,9 @@ Both functions take a point cloud with `d = 3`; any other `d` is a `RangeError` 
 <AlphaComplexExample client:visible />
 
 ## Unweighted
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda';
@@ -44,7 +48,36 @@ console.log(Array.from(bettiNumbers(diagram, 2.8))); // [1, 0, 1, 0]
 console.log(Array.from(alphaPersistence(points).pairs[2])); // [2.6666666666666665, 3]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# The four vertices of a regular tetrahedron with edges of length 2 sqrt(2).
+points = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]
+
+complex = tda.alpha_complex(points)       # Complex(vertices, offsets, filtrations, scale)
+print(complex.filtrations.size)           # 15
+print(complex.scale)                      # squared_radius
+
+diagram = tda.persistence(complex)        # Diagram(pairs, scale, coeff)
+print([len(p) for p in diagram.pairs])    # [4, 3, 1, 0]
+# H2: the four triangles close a cavity at squared radius 8/3, the solid fills it at 3.
+print(diagram.pairs[2].tolist())          # [[2.6666666666666665, 3.0]]
+print(tda.betti_numbers(diagram, 2.8).tolist())  # [1, 0, 1, 0]
+
+# The same diagram in one call; the complex stays in Rust.
+print(tda.alpha_persistence(points).pairs[2].tolist())  # [[2.6666666666666665, 3.0]]
+```
+
+</TabItem>
+</Tabs>
+
 A planar cloud, given with `z = 0`. The four corners of the unit square: the sides enter at squared radius 0.25 (half the side, squared), and the loop they close is filled at 0.5, the squared circumradius. An unweighted vertex enters at minus its weight 0, which is `-0`.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, alphaPersistence } from '@topolab/tda';
@@ -56,9 +89,26 @@ console.log(alphaPersistence(square).pairs.map((p) => Array.from(p)));
 // [[-0, 0.25, -0, 0.25, -0, 0.25, -0, Infinity], [0.25, 0.5], [], []]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+square = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
+print([p.tolist() for p in tda.alpha_persistence(square).pairs])
+# [[[-0.0, 0.25], [-0.0, 0.25], [-0.0, 0.25], [-0.0, inf]], [[0.25, 0.5]], [], []]
+```
+
+</TabItem>
+</Tabs>
+
 ## Weighted
 
 `weights` gives one weight per point: a squared radius, finite and non-negative, the regular triangulation's weight and not a coordinate. A vertex enters at **minus its weight**, so values can be negative. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, alphaComplex, alphaPersistence, bettiNumbers } from '@topolab/tda';
@@ -77,6 +127,28 @@ const D = alphaPersistence(points, { weights });
 console.log(Array.from(bettiNumbers(D, -1.5))); // [1, 3, 0, 0]
 console.log(Array.from(D.pairs[2]));            // [-1.3333333333333333, -1]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+points = [[1, -1, -1], [-1, 1, -1], [-1, -1, 1], [1, 1, 1], [2, 2, 2]]
+weights = [4, 4, 4, 4, 1]
+
+complex = tda.alpha_complex(points, weights=weights)
+print(complex.filtrations.size)           # 29
+print(complex.filtrations[0])             # -4.0
+
+D = tda.alpha_persistence(points, weights=weights)
+# Between the six edges (at -2) and the triangles (at -4/3): one component, three loops.
+print(tda.betti_numbers(D, -1.5).tolist())  # [1, 3, 0, 0]
+print(D.pairs[2].tolist())                # [[-1.3333333333333333, -1.0]]
+```
+
+</TabItem>
+</Tabs>
 
 ## Cutoff
 

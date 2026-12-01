@@ -4,6 +4,7 @@ description: Vietoris–Rips complexes and diagrams of point clouds and distance
 ---
 
 import { RipsExample } from '@tda-docs/examples/RipsExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -14,6 +15,9 @@ import { RipsExample } from '@tda-docs/examples/RipsExample';
 <RipsExample client:visible />
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@topolab/tda';
@@ -40,6 +44,36 @@ console.log(Array.from(E.pairs[1]));           // [0.7653668647301797, 1.8477590
 console.log(E.pairs[1].length / 2);            // 1
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+import topolab_tda as tda
+
+# Eight points on the unit circle.
+s = math.sqrt(0.5)  # cos(π/4), the same constant as Math.SQRT1_2
+points = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]]
+
+# The diagram alone: H0 and H1 (max_dim defaults to 1); no complex is built.
+D = tda.rips_persistence(points)
+print([len(p) for p in D.pairs])  # [8, 1]
+# The loop is created with the sides, of length 2 sin(π/8), and destroyed with the chords, 2 sin(3π/8);
+# the values are the edge lengths the engine computes from the coordinates.
+print(D.pairs[1].tolist())  # [[0.7653668647301797, 1.8477590650225735]]
+
+# The complex itself, up to triangles, and its persistence.
+complex = tda.rips_complex(points, max_edge_length=math.inf, max_simplex_dim=2)
+print(complex.filtrations.size)  # 92
+E = tda.persistence(complex)
+print(E.pairs[1].tolist())  # [[0.7653668647301797, 1.8477590650225735]]
+print(len(E.pairs[1]))  # 1
+```
+
+</TabItem>
+</Tabs>
+
 The classes a truncated complex reports in dimension `maxDim + 1` are not reported by `ripsPersistence`. Within a dimension its pairs come in the engine's order.
 
 ## Point clouds and distance matrices
@@ -47,6 +81,9 @@ The classes a truncated complex reports in dimension `maxDim + 1` are not report
 Both functions take a point cloud `{ coords: Float64Array, d }` or a distance matrix `{ distances: Float64Array }`, not both (an object with both is a `TypeError`). Of the `n × n` row-major matrix only the strict lower triangle is read, as GUDHI reads it. `Infinity` is an absent edge; no entry, read or not, may be negative or NaN. Distances between points are computed from squared coordinate differences in double precision, so a cloud with two points whose squared distance overflows (points about 1.3e154 apart) is refused with a `RangeError` that names them and says to rescale the cloud.
 
 `ripsPersistence` keys a simplex of dimension `maxDim + 1` by the rank of its longest edge and the 32-bit colex index of its other vertices, so C(n, `maxDim`) must be below 2^32 for n points: at most 2,954 points at `maxDim` 3, 568 at 4 and 52 at 9 (the [limits page](/concepts/limits-errors-memory/#fixed-limits) has every `maxDim`). A larger input is refused with a `RangeError` whose message starts with `input too large:` and names fewer points or a smaller `maxDim`.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, ripsPersistence } from '@topolab/tda';
@@ -75,9 +112,39 @@ const copy = structuredClone(ripsPersistence(a));
 console.log(copy.pairs[1] instanceof Float64Array, copy.scale, copy.coeff); // true, 'edgeLength', 2
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import pickle
+
+import numpy as np
+import topolab_tda as tda
+
+rows = [[0, 0], [1, 0], [0, 1], [1, 1]]
+a = np.array(rows, dtype=float)                   # an (n, d) array
+b = tda.point_cloud(rows)                         # PointCloud(coords=array of 8, d=2)
+diff = a[:, None, :] - a[None, :, :]
+distances = tda.DistanceMatrix(distances=np.sqrt((diff**2).sum(axis=-1)))
+
+print(tda.rips_persistence(a).pairs[1].tolist())          # [[1.0, 1.4142135623730951]]
+print(tda.rips_persistence(b).pairs[1].tolist())          # [[1.0, 1.4142135623730951]]
+print(tda.rips_persistence(distances).pairs[1].tolist())  # [[1.0, 1.4142135623730951]]
+
+# Every result is a frozen dataclass of arrays, numbers and strings: it pickles whole.
+copy = pickle.loads(pickle.dumps(tda.rips_persistence(a)))
+print(type(copy.pairs[1]).__name__, copy.scale, copy.coeff)  # ndarray edge_length 2
+```
+
+</TabItem>
+</Tabs>
+
 ## Bars one ulp long
 
 On symmetric input, lengths equal in exact geometry come out one or two ulps apart, and the diagram holds bars about `1e-16` long. `minPersistence` leaves out the finite pairs with `death − birth <= minPersistence`; essential pairs are always kept.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, ripsPersistence } from '@topolab/tda';
@@ -93,6 +160,25 @@ console.log(Array.from(ripsPersistence(lattice).pairs[1])); // [0.99999999999999
 console.log(ripsPersistence(lattice, { minPersistence: 1e-12 }).pairs[1].length); // 0
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+import topolab_tda as tda
+
+# A triangular lattice: every edge between neighbours has length 1 in exact geometry.
+lattice = [[i + j / 2, j * math.sqrt(3) / 2] for i in range(4) for j in range(4)]
+
+print(tda.rips_persistence(lattice).pairs[1].tolist())
+# [[0.9999999999999999, 1.0], [0.9999999999999999, 1.0], [0.9999999999999999, 1.0]]
+print(len(tda.rips_persistence(lattice, min_persistence=1e-12).pairs[1]))  # 0
+```
+
+</TabItem>
+</Tabs>
+
 ## Representatives
 
 `ripsPersistence(points, { representatives })` returns the same pairs (the same multiset, every value bit; the order within a dimension may differ) plus a representative for every pair of the dimensions asked for, as `result.representatives`.
@@ -100,6 +186,9 @@ console.log(ripsPersistence(lattice, { minPersistence: 1e-12 }).pairs[1].length)
 - `{ kind: 'cycles' }`, the default (also `representatives: true`): for every **finite** pair a cycle, a chain with zero boundary present at the birth (for H1 the edges of a loop), the thing to draw.
 - `{ kind: 'cocycles' }`: for every pair, essential ones included, the reduction column of the cohomology pass, what ripser.py's `do_cocycles` returns.
 - `dims`: the homology dimensions, default every dimension up to `maxDim`; each entry an integer from 0 to `maxDim`; `[]` returns none.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda';
@@ -123,6 +212,32 @@ console.log(loop.vertices);                     // [0, 1, 2, 3, 4, 5, 6, 7]
 const cocycles = ripsPersistence(points, { representatives: { kind: 'cocycles', dims: [1] } });
 console.log(materialize(cocycles.representatives)[0].simplices); // [[5, 6], [5, 7], [4, 6]]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# Eight points near the unit circle, irregular: on a regular octagon the eight sides have one length, and which of
+# them comes last (the birth edge, so the order of the cycle and the cocycle) would be the choice of a tie.
+points = [[1, 0], [0.65, 0.82], [0.05, 1.02], [-0.6, 0.74], [-1.02, 0.11], [-0.73, -0.63], [0.12, -1.04], [0.74, -0.73]]
+
+result = tda.rips_persistence(points, representatives={"dims": [1]})
+# The representatives are arrays; materialize() builds the objects.
+[loop] = tda.materialize(result.representatives)
+print(loop.dim, loop.pair_index)  # 1 0
+# The longest side, [5, 6], and the chord [0, 5] that fills the loop: the pair result.pairs[1][0].
+print(loop.birth, loop.death)  # 0.9437160589923221 1.841140950606444
+print(loop.simplices)  # ((1, 2), (6, 7), (2, 3), (3, 4), (0, 7), (4, 5), (0, 1), (5, 6))
+print(loop.vertices)  # (0, 1, 2, 3, 4, 5, 6, 7)
+
+cocycles = tda.rips_persistence(points, representatives={"kind": "cocycles", "dims": [1]})
+print(tda.materialize(cocycles.representatives)[0].simplices)  # ((5, 6), (5, 7), (4, 6))
+```
+
+</TabItem>
+</Tabs>
 
 The eight edges are the octagon itself, in filtration order. Every simplex of a cycle has diameter at most its `birth`, at least one attains it, and the chain is a cycle over `Z/coeff` that becomes a boundary at `death`. The cocycle is the birth edge plus two of the chords: zero on the boundary of every triangle that enters before the death. A cocycle is a function on simplices, not a subset of the cloud: an H1 cocycle sits on the edges that cut a loop. Representatives are neither unique nor the shortest.
 
