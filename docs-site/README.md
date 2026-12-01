@@ -51,6 +51,9 @@ The generator also writes `src/tda-docs/reference/redirects.json`: the earlier U
 
 The live example (`AlphaExample`) is a React island (`@astrojs/react`, `client:visible`).
 
+`vercel.json` lists the hash of every inline script in its Content Security Policy; after changing one, build and
+run `node scripts/csp-hashes.mjs` (`test/integration/csp.test.ts` fails until then).
+
 ## Build and gate
 
 `npm run build` (Astro, Pagefind, starlight-links-validator). The base is `SITE_BASE` if set, else `/tda/docs/` for a
