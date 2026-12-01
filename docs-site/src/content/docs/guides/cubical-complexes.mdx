@@ -4,6 +4,7 @@ description: Sublevel-set persistence of images and volumes in NumPy order, with
 ---
 
 import { CubicalExample } from '@tda-docs/examples/CubicalExample';
+import { CubicalCellsExample } from '@tda-docs/examples/CubicalCellsExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
@@ -165,6 +166,8 @@ print(tda.cubical_persistence(shell).pairs[2].tolist())  # [[0.0, 7.0]]
 - `dims[i]` is its dimension, the number of its odd coordinates.
 - `filtrations[i]` is its value, the smallest value of the pixels containing it (-0 when those pixels carry both -0 and +0, the minimum in the IEEE total order).
 - Cells are listed in the order (value, cell dimension, bitmap position).
+
+<CubicalCellsExample client:visible />
 
 ## The V-construction (2D)
 

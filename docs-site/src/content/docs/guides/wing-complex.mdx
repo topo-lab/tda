@@ -4,6 +4,7 @@ description: The curvature-adaptive wing complex of a planar point cloud, a flag
 ---
 
 import { WingExample } from '@tda-docs/examples/WingExample';
+import { WingNormalsExample } from '@tda-docs/examples/WingNormalsExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
@@ -100,6 +101,8 @@ The k nearest neighbours of a point are the k smallest (squared distance, index)
 :::caution[Estimated normals]
 The paper uses exact second-derivative normals and does not address the failure modes of estimated ones. At an inflection the osculating centre jumps sides and the normal flips, noise can reverse a wing outright, and `k` has to sit between the noise scale and the feature scale. A wing drawn from an estimated normal is exactly as trustworthy as the birth that normal produced.
 :::
+
+<WingNormalsExample client:visible />
 
 ## Drawing the wings
 
