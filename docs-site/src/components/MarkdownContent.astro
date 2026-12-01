@@ -4,20 +4,33 @@
  * every builder, complex and diagram many times, and would otherwise outrank the guide a concept query is
  * after. A function's name still finds its page through the "symbol" field (Head.astro). The pages of entries
  * (all but the reference's overview) stack their parameter and field tables on a phone (language.css).
+ *
+ * Every language tab (`<Tabs syncKey="language">`) and every language label under All gets the language's icon
+ * before its name (icons.ts), as the language switch shows it. The icon has no text, so a tab's name, which the
+ * synced tabs and src/scripts/language.ts match on, is unchanged.
  */
 import Default from "@astrojs/starlight/components/MarkdownContent.astro";
+import { iconSvg } from "./icons";
 const { id } = Astro.locals.starlightRoute;
 const reference = id === "api" || id.startsWith("api/");
+
+const ICON = { JavaScript: "javascript", Python: "python", Rust: "rust" } as const;
+const html = await Astro.slots.render("default");
+const withIcons = html.replace(
+  /(<a role="tab"[^>]*>|<p class="lang-label"[^>]*>)(JavaScript|Python|Rust)(<\/a>|<\/p>)/g,
+  (_, open: string, label: keyof typeof ICON, close: string) =>
+    `${open}${iconSvg(ICON[label], "lang-icon")}${label}${close}`,
+);
 ---
 
 {reference ? (
   <div data-pagefind-weight="0.5" class:list={[{ "api-entries": id !== "api" }]}>
     <Default>
-      <slot />
+      <Fragment set:html={withIcons} />
     </Default>
   </div>
 ) : (
   <Default>
-    <slot />
+    <Fragment set:html={withIcons} />
   </Default>
 )}
