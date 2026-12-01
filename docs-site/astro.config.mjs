@@ -85,7 +85,9 @@ export default defineConfig({
         Sidebar: "./src/components/Sidebar.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
         ThemeProvider: "./src/components/ThemeProvider.astro",
-        ThemeSelect: "./src/components/ThemeSelect.astro",
+        // The header's right side: the language and theme switches (in the mobile menu on a phone).
+        ThemeSelect: "./src/components/HeaderControls.astro",
+        MobileMenuFooter: "./src/components/MobileMenuFooter.astro",
         Footer: "./src/components/Footer.astro",
         TwoColumnContent: "./src/components/TwoColumnContent.astro",
         PageTitle: "./src/components/PageTitle.astro",

@@ -1,6 +1,7 @@
 /*
  * Starlight on the topolab theme: Tailwind 4 in Starlight's cascade layers (@astrojs/starlight-tailwind),
- * then web-ui's topolab.css (byte-identical copy), then Starlight's variables mapped onto its theme variables.
+ * then web-ui's topolab.css (byte-identical copy of v0.4.5, which also holds the fonts' metric-matched fallbacks),
+ * then Starlight's variables mapped onto its theme variables.
  */
 @layer base, starlight, theme, components, utilities;
 @import "@astrojs/starlight-tailwind";
@@ -9,42 +10,22 @@
 @import "./topolab.css";
 @import "./language.css";
 
-/*
- * Metric-matched local fallbacks, measured from the shipped woff2 files against Arial and
- * Courier New (hhea ascent/descent, OS/2 xAvgCharWidth). size-adjust matches x-width; the
- * overrides then put the fallback's line box on the web font's em square.
- * Space Grotesk: 559/1000 vs Arial 904/2048. IBM Plex Mono: 600/1000 vs Courier New 1229/2048.
- */
-@font-face {
-  font-family: "Space Grotesk Fallback";
-  src: local("Arial");
-  size-adjust: 126.64%;
-  ascent-override: 77.7%;
-  descent-override: 23.06%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "IBM Plex Mono Fallback";
-  src: local("Courier New");
-  size-adjust: 99.98%;
-  ascent-override: 102.52%;
-  descent-override: 27.5%;
-  line-gap-override: 0%;
-}
-
 :root,
 ::backdrop,
 :root[data-theme="light"],
 [data-theme="light"] ::backdrop {
-  /* The site is light only. A dark theme is a design decision, not declared here. */
-  color-scheme: light;
+  /*
+   * Both themes. The light and the dark one differ in topolab.css's variables alone: its `.dark` (on <html>,
+   * ThemeProvider.astro) takes the Radix dark scales and the slate-12 ink on the night ground, and every
+   * variable below follows. Starlight's `data-theme` is kept beside the class for its own styles.
+   */
   --font-sans: "Space Grotesk Variable", "Space Grotesk Fallback", sans-serif;
   --font-display: "Space Grotesk Variable", "Space Grotesk Fallback", sans-serif;
   --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, monospace;
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
 
-  --sl-color-white: var(--night);
+  --sl-color-white: var(--foreground);
   --sl-color-gray-1: var(--slate-12);
   --sl-color-gray-2: var(--slate-12);
   --sl-color-gray-3: var(--slate-11);
@@ -58,7 +39,7 @@
   --sl-color-accent: var(--cyan-11);
   --sl-color-accent-high: var(--cyan-12);
 
-  --sl-color-text: var(--night);
+  --sl-color-text: var(--foreground);
   --sl-color-text-accent: var(--cyan-11);
   --sl-color-bg: var(--slate-1);
   --sl-color-bg-nav: color-mix(in oklab, var(--slate-1) 80%, transparent);
@@ -106,7 +87,7 @@ header.header {
   backdrop-filter: blur(8px);
   border-bottom: 0.5px solid var(--border);
 }
-/* No social links and no theme picker: drop the divider Starlight draws before them. */
+/* No social links: drop the divider Starlight draws after them, before the language and theme switches. */
 header .social-icons::after {
   display: none;
 }
@@ -186,7 +167,7 @@ h1,
   display: none;
 }
 
-/* Code surfaces are already night-coloured. Their UA widgets follow that, not the light page. */
+/* Code surfaces are night-coloured in both themes. Their UA widgets follow that, not a light page. */
 .expressive-code {
   color-scheme: dark;
 }
@@ -216,9 +197,15 @@ h1,
 .sl-menu-button:not(:has(~ :is(:popover-open, .\:popover-open))) .close-menu {
   display: none;
 }
-[data-theme="light"] .sl-menu-button:has(~ :is(:popover-open, .\:popover-open)) {
-  background-color: var(--sl-color-gray-5);
+/* The menu button: the page's ink on its ground in both themes, as the header's other controls. */
+.sl-menu-button {
+  border: 0.5px solid var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
   box-shadow: none;
+}
+.sl-menu-button:has(~ :is(:popover-open, .\:popover-open)) {
+  background-color: var(--muted);
 }
 body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   overflow: hidden;

@@ -2,8 +2,8 @@
 
 The documentation of topolab TDA (`@topolab/tda`) on Astro + Starlight, served at topolab.ai/tda/docs/ and themed to the
 topolab brand: web-ui's `topolab.css` (byte-identical copy, through `@astrojs/starlight-tailwind` and Tailwind 4),
-Space Grotesk and IBM Plex Mono from `@fontsource`, the outlined logo SVGs of web-ui in `src/brand/`, light theme
-only. It lives in the library repository (records decision 0013), so a change to the API and its documentation
+Space Grotesk and IBM Plex Mono from `@fontsource`, the outlined logo SVGs of web-ui in `src/brand/`, in a light and
+a dark theme. It lives in the library repository (records decision 0013), so a change to the API and its documentation
 land together.
 
 ## Content
@@ -15,8 +15,8 @@ land together.
 - `src/tda-docs/nav.json`: the sidebar, in order, read by `astro.config.mjs`. An entry with a `link` (the Rust
   crate on docs.rs) is an external link.
 - `src/tda-docs/examples/`: the React components a page mounts (the live example), imported as `@tda-docs/examples`.
-- The language: a picker beside every page title (JavaScript, Python, Rust, All) sets it for the whole site,
-  remembered across pages and visits; `?lang=python` (or `javascript`, `rust`, `all`) opens a page in that
+- The language: the language switch in the header (JavaScript, Python, Rust, All; in the mobile menu on a phone)
+  sets it for the whole site, remembered across pages and visits (localStorage `topolab-docs:language`); `?lang=python` (or `javascript`, `rust`, `all`) opens a page in that
   language. A language tab (`<Tabs syncKey="language">`) sets it too. `src/components/Head.astro` applies it before
   the first paint, `src/styles/language.css` shows what belongs to it, `src/scripts/language.ts` changes it, and
   `src/plugins/remark-language-blocks.mjs` labels each tab's panel (shown stacked under All) and adds, after tabs
@@ -53,6 +53,27 @@ The live example (`AlphaExample`) is a React island (`@astrojs/react`, `client:v
 
 `vercel.json` lists the hash of every inline script in its Content Security Policy; after changing one, build and
 run `node scripts/csp-hashes.mjs` (`test/integration/csp.test.ts` fails until then).
+
+### The header and the theme
+
+The right of the header, after search, holds the language switch, then the theme switch
+(`src/components/HeaderControls.astro`, in Starlight's ThemeSelect slot); on a phone both are in the mobile menu,
+labelled (`src/components/MobileMenuFooter.astro`). `LanguageSwitch.astro` is a menu button (src/scripts/language.ts
+opens it and makes the choice); `ThemeToggle.astro` is web-ui's ThemeToggle (v0.4.5): one icon button, Moon in the
+light theme and Sun in the dark, named for what pressing it does. The theme is the reader's choice in localStorage
+`topolab-theme` (the key every topolab site uses; absent = the system setting), put on `<html>` as topolab.css's
+`dark` class (and Starlight's `data-theme`) before the first paint by `ThemeProvider.astro`, and kept current, with
+the system setting and other tabs, by `src/scripts/theme.ts`. The dark theme is topolab.css's `.dark`: the Radix dark
+scales on the night ground (#111113); the figures read the theme's variables, so they follow it.
+
+The icons are inlined from `src/components/icons.ts` (`Icon.astro`), drawn in `currentColor`, decorative
+(`aria-hidden`), with no request: JavaScript, Python and Rust from Simple Icons 16.37.0 (CC0-1.0, npm `simple-icons`,
+`icons/<name>.svg`); All (layers), copy, check, chevron, moon and sun from Lucide 1.46.0 (ISC); the Markdown icon drawn
+on Lucide's grid and stroke. `MarkdownContent.astro` puts the language's icon before each language tab's name and
+each language label under All.
+
+The OT docs (ot repository, `docs-site/`) have the same components under the same file names; a change to one is
+copied to the other.
 
 ## Build and gate
 

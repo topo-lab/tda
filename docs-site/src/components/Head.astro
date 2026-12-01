@@ -40,8 +40,9 @@ const search =
 
 <link rel="preload" href={grotesk} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={plexMono} as="font" type="font/woff2" crossorigin />
-<meta name="color-scheme" content="light" />
+<meta name="color-scheme" content="light dark" />
 <meta name="text-scale" content="scale" />
+<!-- The ground of the theme; ThemeProvider.astro and src/scripts/theme.ts set the dark one. -->
 <meta name="theme-color" content="#fcfcfd" />
 <meta data-pagefind-meta={`${search.field}[content]`} content={search.value} />
 <script is:inline>
@@ -82,4 +83,5 @@ const search =
   import "../scripts/page-a11y.ts";
   import "../scripts/live-examples.ts";
   import "../scripts/language.ts";
+  import "../scripts/theme.ts";
 </script>

@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 /**
- * The reader's language (src/scripts/language.ts, src/styles/language.css): the picker, the language tabs, All,
+ * The reader's language (src/scripts/language.ts, src/styles/language.css): the switch in the header, the language tabs, All,
  * `?lang=`, the choice kept from page to page, the notes of blocks without the language, the API reference in
  * each language, and the earlier URLs.
  */
@@ -15,7 +15,18 @@ function visiblePanels(block = 0) {
     .then(($p) => [...$p].map((p) => p.querySelector(".lang-label")!.getAttribute("data-lang")));
 }
 
-const picker = () => cy.get("select[data-lang-picker]");
+/** The header's language switch (the viewport is 1440 wide: the switch is in the header). */
+const switchButton = () => cy.get("header .lang-switch__button");
+/** Chooses a language with the header's switch. */
+const choose = (label: string) => {
+  switchButton().click();
+  cy.get('header [role="menu"]').contains('[role="menuitemradio"]', label).click();
+};
+/** The language the switch shows: its button's text and its menu's checked item. */
+const shows = (lang: string, label: string) => {
+  switchButton().invoke("prop", "innerText").should("contain", label);
+  cy.get(`header [data-lang-option="${lang}"]`).should("have.attr", "aria-checked", "true");
+};
 
 /** The text of an API reference entry as shown: its siblings up to the next heading, visible ones only. */
 const entry = (id: string) =>
@@ -27,18 +38,25 @@ const entry = (id: string) =>
     .then(($els) => [...$els].map((el) => (el as HTMLElement).innerText).join("\n"));
 
 describe("the language", () => {
-  it("is JavaScript at first, with the picker labelled for assistive technology", () => {
+  it("is JavaScript at first, with the switch named for assistive technology", () => {
     cy.visit("/getting-started/");
     cy.get("html").should("have.attr", "data-lang", "javascript");
-    picker().should("have.value", "javascript");
-    picker().closest("label").should("contain.text", "Language");
+    shows("javascript", "JavaScript");
+    switchButton().should(($b) => {
+      // The accessible name: the hidden prefix and the shown language's name; the icons are aria-hidden.
+      const shown = [...$b[0]!.querySelectorAll(".sr-only, .lang-switch__current")].filter(
+        (el) => getComputedStyle(el).display !== "none",
+      );
+      expect(shown.map((el) => el.textContent!.trim()).join(" ")).to.eq("Language: JavaScript");
+      for (const svg of $b[0]!.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).to.eq("true");
+    });
     visiblePanels().should("deep.equal", ["javascript"]);
     cy.get(".lang-label").filter(":visible").should("have.length", 0);
   });
 
-  it("changes every block with the picker, and is kept on the next page and the next visit", () => {
+  it("changes every block with the switch, and is kept on the next page and the next visit", () => {
     cy.visit("/getting-started/");
-    picker().select("Python");
+    choose("Python");
     cy.get("html").should("have.attr", "data-lang", "python");
     visiblePanels(0).should("deep.equal", ["python"]);
     visiblePanels(1).should("deep.equal", ["python"]);
@@ -50,7 +68,7 @@ describe("the language", () => {
     cy.get("nav.sidebar").contains("a", "Vineyards").click();
     cy.location("pathname").should("eq", "/guides/vineyards/");
     cy.get("html").should("have.attr", "data-lang", "python");
-    picker().should("have.value", "python");
+    shows("python", "Python");
     visiblePanels().should("deep.equal", ["python"]);
     cy.reload();
     visiblePanels().should("deep.equal", ["python"]);
@@ -60,7 +78,7 @@ describe("the language", () => {
     cy.visit("/guides/rips-complex/");
     cy.get(".lang-block").first().contains('[role="tab"]', "Python").click();
     cy.get("html").should("have.attr", "data-lang", "python");
-    picker().should("have.value", "python");
+    shows("python", "Python");
     visiblePanels(1).should("deep.equal", ["python"]);
     // The arrow keys move between the tabs, and the language with them.
     cy.get(".lang-block")
@@ -77,7 +95,7 @@ describe("the language", () => {
     cy.visit("/guides/alpha-complex/?lang=py");
     cy.get("html").should("have.attr", "data-lang", "python");
     cy.visit("/getting-started/");
-    picker().should("have.value", "python");
+    shows("python", "Python");
     cy.visit("/getting-started/?lang=javascript");
     visiblePanels().should("deep.equal", ["javascript"]);
   });
@@ -122,7 +140,7 @@ describe("the language", () => {
     // The table of contents lists the headings of every language.
     cy.get('starlight-toc a[href="#loading-the-module"]').should("be.visible");
     cy.get('starlight-toc a[href="#names-and-options"]').should("be.visible");
-    picker().select("JavaScript");
+    choose("JavaScript");
     cy.get('starlight-toc a[href="#names-and-options"]').should("not.be.visible");
     cy.get('starlight-toc a[href="#loading-the-module"]').should("be.visible");
   });
@@ -134,8 +152,9 @@ describe("the language", () => {
     cy.get("#conventions").should(($h) => expect($h[0]!.getBoundingClientRect().top).to.be.below(200));
     cy.get("#conventions").then(($h) => {
       const before = $h[0]!.getBoundingClientRect().top;
-      // As a keyboard user would, without scrolling the picker into view first.
-      picker().select("All", { force: true, scrollBehavior: false });
+      // The switch is in the fixed header: choosing scrolls nothing into view.
+      switchButton().click({ scrollBehavior: false });
+      cy.get('header [data-lang-option="all"]').click({ scrollBehavior: false });
       cy.get("#conventions").should(($g) =>
         expect($g[0]!.getBoundingClientRect().top, `top, ${before} before`).to.be.closeTo(before, 2),
       );
@@ -165,7 +184,7 @@ describe("the API reference in each language", () => {
       .invoke("prop", "innerText")
       .should("contain", "max_edge_length")
       .and("not.contain", "maxEdgeLength");
-    picker().select("JavaScript");
+    choose("JavaScript");
     cy.get("#ripsPersistence").invoke("prop", "innerText").should("eq", "ripsPersistence");
     cy.get("#ripsPersistence")
       .parent()
@@ -175,9 +194,9 @@ describe("the API reference in each language", () => {
       .should("contain", "opts.maxEdgeLength")
       .and("contain", "Infinity");
     entry("persistence").should("contain", "RangeError").and("not.contain", "ValueError");
-    picker().select("Python");
+    choose("Python");
     entry("persistence").should("contain", "ValueError").and("not.contain", "RangeError");
-    picker().select("Rust");
+    choose("Rust");
     cy.get("#persistence")
       .parent()
       .nextAll(".lang-panels")

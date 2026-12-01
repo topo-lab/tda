@@ -13,6 +13,7 @@
  */
 import Default from "@astrojs/starlight/components/TwoColumnContent.astro";
 import horizontal from "../brand/topolab-horizontal.svg";
+import horizontalReversed from "../brand/topolab-horizontal-reversed.svg";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 type Link = { href: string; label: string; external?: boolean };
 const columns: { label: string; links: Link[] }[] = [
@@ -80,7 +81,14 @@ const columns: { label: string; links: Link[] }[] = [
 <footer class="site-footer not-content" data-pagefind-ignore>
   <div class="inner">
     <div class="brand">
-      <img src={horizontal.src} width="765.328" height="206.674" alt="topolab" class="mark" />
+      <img src={horizontal.src} width="765.328" height="206.674" alt="topolab" class="mark paper" />
+      <img
+        src={horizontalReversed.src}
+        width="765.328"
+        height="206.674"
+        alt="topolab"
+        class="mark reversed"
+      />
       <p class="tagline">Topological data analysis in Rust, for JavaScript, Python and Rust.</p>
       <p class="copy">© {new Date().getFullYear()} topolab</p>
     </div>
@@ -127,6 +135,11 @@ const columns: { label: string; links: Link[] }[] = [
   .mark {
     height: 1.75rem;
     width: auto;
+  }
+  /* The paper mark on the light ground, the reversed one on the dark (ThemeProvider.astro). */
+  :global(.dark) .paper,
+  :global(:root:not(.dark)) .reversed {
+    display: none;
   }
   .tagline {
     margin-top: 0.75rem;

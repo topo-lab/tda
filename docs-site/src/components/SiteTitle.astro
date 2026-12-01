@@ -1,9 +1,10 @@
 ---
 /**
  * The product mark "TDA by topolab": "TDA" typeset in the display face, then "by" and the outlined topolab
- * wordmark (web-ui's brand SVG, never typeset).
+ * wordmark (web-ui's brand SVG, never typeset): the paper file on the light ground, the reversed one on the dark.
  */
 import wordmark from "../brand/topolab-wordmark.svg";
+import wordmarkReversed from "../brand/topolab-wordmark-reversed.svg";
 const { siteTitleHref } = Astro.locals.starlightRoute;
 ---
 
@@ -13,7 +14,8 @@ const { siteTitleHref } = Astro.locals.starlightRoute;
   </span>
   <span class="by">
     <span>by</span>
-    <img src={wordmark.src} width="465.328" height="136.516" alt="topolab" />
+    <img class="paper" src={wordmark.src} width="465.328" height="136.516" alt="topolab" />
+    <img class="reversed" src={wordmarkReversed.src} width="465.328" height="136.516" alt="topolab" />
   </span>
 </a>
 
@@ -42,6 +44,10 @@ const { siteTitleHref } = Astro.locals.starlightRoute;
   .by img {
     height: 1.125rem;
     width: auto;
+  }
+  :global(.dark) .paper,
+  :global(:root:not(.dark)) .reversed {
+    display: none;
   }
   @media (min-width: 40rem) {
     .by {
