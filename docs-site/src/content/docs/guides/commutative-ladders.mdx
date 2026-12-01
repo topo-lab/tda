@@ -4,6 +4,8 @@ description: Persistence modules over the commutative ladder CL(n) from a ladder
 ---
 
 import { LadderExample } from '@tda-docs/examples/LadderExample';
+import { LadderApproximationExample } from '@tda-docs/examples/LadderApproximationExample';
+import { LadderCatalogueExample } from '@tda-docs/examples/LadderCatalogueExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 :::caution[Experimental as a whole]
@@ -135,6 +137,8 @@ print(record["schema"], len(record["couplings"]))  # topolab.cpd.v1 1
 
 `pointCloud` comes from the root entry point; it needs no module. The [coupled alpha complex](/guides/coupled-alpha/) gives a ladder filtration from alpha complexes in one call; `ripsThinningLadder` uses Rips because the alpha complex of a subset is not a subcomplex of the alpha complex of the whole cloud.
 
+<LadderApproximationExample client:visible />
+
 ## Functions
 
 | Function | Returns |
@@ -150,6 +154,8 @@ print(record["schema"], len(record["couplings"]))  # topolab.cpd.v1 1
 | `clnCatalogue(n)` | The indecomposables of CL(n), `n ≤ 4`, in the order of their extensions by zero in `cl4Catalogue`: 3, 11, 29 and 76 of them for n = 1…4. |
 
 A `LadderInterval` is `{ upper: [birth, last] | null, lower: [birth, last] | null }` with **inclusive** ends, and a two-row interval satisfies `upper.birth ≤ lower.birth ≤ upper.last ≤ lower.last` (4.2). For n < 4, non-intervals are named `N[upper row/lower row]` by their CL(n) dimension vector: CL(3) has two, `N[121/011]` and `N[110/121]` (Remark 6.1); CL(1) and CL(2) have none.
+
+<LadderCatalogueExample client:visible />
 
 ## Options
 
