@@ -235,7 +235,8 @@
   border-color: var(--h1);
   border-style: dashed;
   border-width: 1.25px;
-  color: var(--h1);
+  /* The text in the H1 hue's text step: violet-9 is under 4.5:1 on the dark ground. */
+  color: var(--violet-11);
   background: color-mix(in oklab, var(--h1) 8%, transparent);
 }
 .tda-ca__reset {

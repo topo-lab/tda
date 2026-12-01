@@ -94,7 +94,8 @@
 .tda-cl__btn[aria-pressed="true"] {
   border-color: var(--kicker);
   background: color-mix(in oklab, var(--kicker) 10%, transparent);
-  color: var(--kicker);
+  /* The kicker on this tint is under 4.5:1; the accent text keeps it, in both themes. */
+  color: var(--accent-foreground);
 }
 .tda-cl__btn:focus-visible,
 .tda-cl__run button:focus-visible {

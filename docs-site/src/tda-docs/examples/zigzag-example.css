@@ -87,7 +87,8 @@
 .tda-zz__preset[aria-pressed="true"] {
   border-color: var(--kicker);
   background: color-mix(in oklab, var(--kicker) 10%, transparent);
-  color: var(--kicker);
+  /* The kicker on this tint is under 4.5:1; the accent text keeps it, in both themes. */
+  color: var(--accent-foreground);
 }
 .tda-zz__preset:focus-visible,
 .tda-zz__play:focus-visible,
