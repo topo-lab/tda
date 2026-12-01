@@ -1,0 +1,38 @@
+/* The wing complex figure on normals (WingNormalsExample.tsx), on live-figure.css. Theme variables only. */
+.tda-wn__wing {
+  fill-opacity: 0.035;
+  stroke-opacity: 0.35;
+}
+.tda-wn__tri {
+  fill-opacity: 0.08;
+}
+.tda-wn__edge {
+  stroke-width: 0.9;
+  stroke-opacity: 0.85;
+}
+.tda-wn__normal {
+  stroke: var(--muted-foreground);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.tda-wn__normal--in {
+  stroke: var(--h2);
+  stroke-width: 1.6;
+}
+.tda-wn__point--in {
+  fill: var(--h2);
+  stroke: var(--background);
+  stroke-width: 1.25;
+}
+.tda-wn__columns {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+@media (max-width: 640px) {
+  .tda-wn__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-wn__controls {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
