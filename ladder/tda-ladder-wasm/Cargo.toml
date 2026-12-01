@@ -15,4 +15,4 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 memory-phase = { package = "topolab-memory-phase", path = "../../rust/memory-phase" }
 tda-ladder = { path = "../tda-ladder" }
-wasm-bindgen = "=0.2.129"
+wasm-bindgen = "=0.2.130"
