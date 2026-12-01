@@ -133,7 +133,7 @@ echo "rustc $(rustc --version | cut -d' ' -f2), $(wasm-bindgen --version), wasm-
 # Job "build" (Node 24).
 step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
 step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --locked -- -D warnings'
-step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
+step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p tda-ladder-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
 step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
 # The ```rust blocks of the docs site, each built and run against rust/tda-core with the workspace's
 # Cargo.lock, offline, and its printed lines compared with its comments.

@@ -9,9 +9,11 @@ Persistent homology in pure Rust:
 - zigzag persistence and vineyards;
 - volume-optimal cycles;
 - persistence landscapes, persistence images, Betti numbers and Betti curves;
-- two-parameter persistence over Z/2 (below).
+- two-parameter persistence over Z/2 (below);
+- persistence modules over commutative ladders: the interval approximation and connected persistence diagram, and the exact decomposition on CL(n), n ≤ 4;
+- the bottleneck and Wasserstein distances between persistence diagrams, with an optimal matching (the code of [`topolab-ot`](https://crates.io/crates/topolab-ot)'s).
 
-This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.4.0), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits. The bottleneck and Wasserstein distances between diagrams are in [`topolab-ot`](https://crates.io/crates/topolab-ot).
+This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.4.0), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits.
 
 ```rust
 use topolab_tda::rips::{rips_from_points, RipsOptions};
@@ -77,4 +79,4 @@ Documentation:
 
 ## Licence
 
-MIT (LICENSE). THIRD_PARTY_LICENSES.md lists the files ported from, or following, GUDHI, Geogram, musl and LLVM compiler-rt, with their notices.
+MIT AND BSL-1.0: MIT (LICENSE), and BSL-1.0 for the parts of the network simplex of `distances` translated from LEMON. THIRD_PARTY_LICENSES.md lists the files ported from, or following, GUDHI, Geogram, LEMON, musl and LLVM compiler-rt, with their notices.

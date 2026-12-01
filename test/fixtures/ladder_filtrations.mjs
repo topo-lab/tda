@@ -2,7 +2,7 @@
  * Ladder filtrations for test/ladder.test.mjs and the ladder benchmark.
  *
  * - realizeModule: a CL(n) filtration whose H_1 is a given representation
- *   with {0,1} matrices (JS port of tda_ladder::models::realize_module). Each
+ *   with {0,1} matrices (JS port of topolab_tda::ladder::models::realize_module). Each
  *   basis vector of each M_v is a triangle-boundary loop through a common base
  *   vertex, born at v; for each arrow u → v and basis vector e of M_u a disc,
  *   born at v, is attached along the closed walk that runs once around

@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 
-# One Rust toolchain for both Rust workspaces (rust/ and ladder/): the
+# One Rust toolchain for the Rust workspace (rust/): the
 # maintainer's, so clippy's lint set does not drift under -D warnings.
 # Third-party actions are pinned by full commit SHA; the comment names the
 # version (or branch) the SHA was taken from.
@@ -39,9 +39,9 @@ jobs:
           node-version: 24
           cache: npm
 
-      # The Rust workspace (rust/: the engines and rust/tda-wasm, the module's
-      # wasm-bindgen crate) and the ladder engine (ladder/), both built for
-      # wasm32-unknown-unknown.
+      # The Rust workspace (rust/: the engines, rust/tda-wasm, the module's
+      # wasm-bindgen crate, and rust/tda-ladder-wasm, the ladder module's),
+      # built for wasm32-unknown-unknown.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-09
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -52,14 +52,13 @@ jobs:
         with:
           workspaces: |
             rust
-            ladder
 
       - name: Rust core - fmt, clippy, tests (native)
         working-directory: rust
         run: |
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo clippy -p tda-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings
+          cargo clippy -p tda-wasm -p tda-ladder-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings
           cargo test --workspace --release --locked
 
       # musl-math against the recorded results of Emscripten's musl, on the
@@ -68,7 +67,7 @@ jobs:
         run: npm run test:musl-math
 
       # wasm-bindgen-cli must equal the wasm-bindgen crate pinned in
-      # rust/Cargo.lock and ladder/Cargo.lock (0.2.129). apt's binaryen is too old for the
+      # rust/Cargo.lock (0.2.129). apt's binaryen is too old for the
       # externref table wasm-bindgen emits, so wasm-opt comes from the binaryen
       # release (the maintainer toolchain is version 132), checked against
       # BINARYEN_SHA256 before it is unpacked.
@@ -94,7 +93,7 @@ jobs:
       - name: Build WASM from source
         run: npm run build:wasm
 
-      # The commutative-ladder engine (ladder/, Rust) ships in dist/ladder.
+      # The commutative-ladder module (rust/tda-ladder-wasm) ships in dist/ladder.
       - name: Build the ladder engine
         run: npm run build:ladder
 
@@ -180,9 +179,9 @@ jobs:
       - name: Compare live references through the built WASM
         run: python scripts/check_python_oracles.py --extended --rhomboid "$RUNNER_TEMP/rhomboid-oracle/oracle"
 
-  # The Rust ladder engine on its own: formatting, lints as errors, the unit
-  # and oracle tests, and the check that the embedded CL(4) data still matches
-  # ladder/fixtures/cl4_courses.json.
+  # The check that the CL(4) data embedded in topolab_tda::ladder still
+  # matches rust/tda-core/tests/fixtures/ladder/cl4_courses.json (the ladder's
+  # Rust tests run with the workspace's in the build job).
   ladder-rust:
     runs-on: ubuntu-24.04
     steps:
@@ -194,7 +193,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: cargo fmt --check, clippy -D warnings, cargo test, record check
+      - name: CL(4) record check
         run: npm run test:ladder:rust
 
   # Only the existing tag-release path needs write permission. Builds and PR
