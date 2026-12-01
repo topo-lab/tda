@@ -32,12 +32,12 @@ test('every workflow job runs on ubuntu-24.04, never ubuntu-latest', () => {
   }
 });
 
-test('dependabot.yml: github-actions, cargo (both workspaces) and npm, monthly', () => {
+test('dependabot.yml: github-actions, cargo and npm, monthly', () => {
   const text = read('.github/dependabot.yml');
   const entries = [...text.matchAll(/- package-ecosystem: (\S+)\n\s+directory: (\S+)\n\s+schedule:\n\s+interval: (\S+)/g)]
     .map((m) => `${m[1]} ${m[2]} ${m[3]}`);
   assert.deepStrictEqual(entries.sort(), [
-    'cargo /ladder monthly', 'cargo /rust monthly', 'github-actions / monthly', 'npm / monthly',
+    'cargo /rust monthly', 'github-actions / monthly', 'npm / monthly',
   ]);
 });
 
@@ -47,7 +47,7 @@ const PUBLISHED = ['rust/memory-phase/Cargo.toml', 'rust/musl-math/Cargo.toml', 
 test('only the crates released on crates.io can be published, and they ship only their sources and notices', { skip: !inGit && 'not a git checkout' }, () => {
   const manifests = tracked().filter((f) => /(^|\/)Cargo\.toml$/.test(f));
   const crates = manifests.filter((f) => /^\[package\]/m.test(read(f)));
-  assert.ok(crates.length >= 8, `found ${crates.length} crates`);
+  assert.ok(crates.length >= 7, `found ${crates.length} crates`);
   const closed = (f) => /^publish\s*=\s*false\s*$/m.test(read(f));
   assert.deepStrictEqual(crates.filter((f) => !PUBLISHED.includes(f) && !closed(f)), [], 'crates without publish = false');
   for (const f of PUBLISHED) {

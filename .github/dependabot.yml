@@ -14,12 +14,6 @@ updates:
       interval: monthly
     commit-message:
       prefix: "deps"
-  - package-ecosystem: cargo
-    directory: /ladder
-    schedule:
-      interval: monthly
-    commit-message:
-      prefix: "deps"
   - package-ecosystem: npm
     directory: /
     schedule:
