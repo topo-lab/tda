@@ -66,6 +66,14 @@ export function setLanguage(lang: Lang, { keep }: { keep?: Element } = {}) {
   }
   for (const select of document.querySelectorAll<HTMLSelectElement>("[data-lang-picker]"))
     select.value = lang;
+  // The table of contents' API names (TwoColumnContent.astro), and the mobile one's current entry.
+  const shown = document.querySelector("mobile-starlight-toc .display-current");
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-toc-js]")) {
+    const text = lang === "python" ? a.dataset.tocPy! : a.dataset.tocJs!;
+    const span = a.querySelector("span") ?? a;
+    if (shown && shown.textContent === span.textContent) shown.textContent = text;
+    span.textContent = text;
+  }
   syncTabs(lang);
   if (before)
     window.scrollBy({ top: before.el.getBoundingClientRect().top - before.top, behavior: "instant" });

@@ -95,6 +95,17 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
   .lang-picker__label {
     color: var(--sl-color-gray-3);
   }
+  /* On a phone the label is read, not shown, so the picker and the two actions fit one line. */
+  @media (max-width: 40rem) {
+    .lang-picker__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
   .lang-picker select {
     border: 0;
     padding: 0 0.2rem;

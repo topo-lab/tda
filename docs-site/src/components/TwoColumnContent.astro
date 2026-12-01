@@ -7,8 +7,9 @@
  *
  * The inline script runs once the page and its tables of contents are parsed, before the first paint: an
  * entry for a heading inside one language's panel or text gets that language (src/styles/language.css shows
- * it for that language only), and an entry for an API reference heading takes the heading's names in both
- * languages.
+ * it for that language only), and an entry for an API reference heading keeps the heading's two names and
+ * shows the one of the reader's language (src/scripts/language.ts changes it), so Starlight's mobile table of
+ * contents, which shows the current entry's text, shows one name.
  */
 import Default from "@astrojs/starlight/components/TwoColumnContent.astro";
 import horizontal from "../brand/topolab-horizontal.svg";
@@ -62,11 +63,16 @@ const columns: { label: string; links: Link[] }[] = [
           for (const l of ["python", "rust"])
             if (!block.dataset.langs.split(" ").includes(l)) langs += ` ${l}`;
       }
-      const named = h.querySelector(".lang-js, .lang-py");
+      const js = h.querySelector(".lang-js")?.textContent;
+      const py = h.querySelector(".lang-py")?.textContent;
       for (const a of links) {
         if (langs) a.closest("li").dataset.tocLangs = langs;
-        if (named)
-          (a.querySelector("span") ?? a).replaceChildren(...[...h.childNodes].map((n) => n.cloneNode(true)));
+        if (js && py) {
+          a.dataset.tocJs = js;
+          a.dataset.tocPy = py;
+          (a.querySelector("span") ?? a).textContent =
+            document.documentElement.dataset.lang === "python" ? py : js;
+        }
       }
     }
   })();

@@ -2,22 +2,22 @@
 /**
  * Starlight's page content. On the API reference pages it weighs half in search: a reference page names
  * every builder, complex and diagram many times, and would otherwise outrank the guide a concept query is
- * after. A function's name still finds its page through the "symbol" field (Head.astro).
+ * after. A function's name still finds its page through the "symbol" field (Head.astro). The pages of entries
+ * (all but the reference's overview) stack their parameter and field tables on a phone (language.css).
  */
 import Default from "@astrojs/starlight/components/MarkdownContent.astro";
-const reference = Astro.locals.starlightRoute.id.startsWith("api/") || Astro.locals.starlightRoute.id === "api";
+const { id } = Astro.locals.starlightRoute;
+const reference = id === "api" || id.startsWith("api/");
 ---
 
-{
-  reference ? (
-    <div data-pagefind-weight="0.5">
-      <Default>
-        <slot />
-      </Default>
-    </div>
-  ) : (
+{reference ? (
+  <div data-pagefind-weight="0.5" class:list={[{ "api-entries": id !== "api" }]}>
     <Default>
       <slot />
     </Default>
-  )
-}
+  </div>
+) : (
+  <Default>
+    <slot />
+  </Default>
+)}

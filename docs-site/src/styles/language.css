@@ -121,3 +121,33 @@ starlight-tabs[data-sync-key="language"] > [role="tabpanel"] {
   font-size: var(--text-label);
   color: var(--sl-color-gray-3);
 }
+
+/* On a phone, an entry's parameter or field table is a list: each row its name, its meaning, its default. */
+@media (max-width: 40rem) {
+  .api-entries .sl-markdown-content :is(table, tbody, tr, td) {
+    display: block;
+  }
+  .api-entries .sl-markdown-content table {
+    overflow: visible;
+  }
+  .api-entries .sl-markdown-content thead {
+    display: none;
+  }
+  .api-entries .sl-markdown-content tr {
+    padding: 0.6rem 0;
+    border-bottom: 0.5px solid var(--sl-color-hairline-light);
+  }
+  .api-entries .sl-markdown-content td {
+    margin: 0;
+    border: 0;
+    padding: 0.15rem 0;
+  }
+  .api-entries .sl-markdown-content td:nth-child(3)::before {
+    content: "Default ";
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--sl-color-gray-3);
+  }
+}
