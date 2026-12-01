@@ -76,7 +76,7 @@ export function EllipsoidCechExample() {
     >
       <div className="tda-lf__columns">
         <div className="tda-lf__panel">
-          <p className="tda-lf__title">Ellipses at r = {fmt(radius, 2)}</p>
+          <p className="tda-lf__title tda-lf__title--fn">Ellipses at r = {fmt(radius, 2)}</p>
           <p className="tda-lf__sub num" data-testid="ellipsoid-cech-shown">
             {res
               ? `nerve: ${edgeTriangleText(res.nerve)}; ${res.flagOnly.length} more triangles in the flag complex`

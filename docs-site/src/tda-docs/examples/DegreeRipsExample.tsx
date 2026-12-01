@@ -84,7 +84,7 @@ export function DegreeRipsExample() {
     >
       <div className="tda-lf__columns">
         <div className="tda-lf__panel">
-          <p className="tda-lf__title">The complex at (−k, r)</p>
+          <p className="tda-lf__title tda-lf__title--fn">The complex at (−k, r)</p>
           <p className="tda-lf__sub num" data-testid="degree-rips-complex">
             {kept} of {DR_POINTS.length} points, {at.edges.length} edges
           </p>

@@ -61,7 +61,9 @@ export function useLiveModule<M>(load: () => Promise<M>): LiveModule<M> {
     const arm = (mode: string) => {
       cancel();
       cancel =
-        mode === "auto" && figureRef.current && !figuresCollapsed() ? whenVisible(figureRef.current, start) : () => {};
+        mode === "auto" && figureRef.current && !figuresCollapsed()
+          ? whenVisible(figureRef.current, start)
+          : () => {};
     };
     arm(liveMode());
     const off = onLiveMode((mode) => {
@@ -91,7 +93,11 @@ export type Computed<T> = { ok: true; value: T; ms: number } | { ok: false; erro
  * Runs `compute(mod)` whenever `mod` or a dependency changes (on the main thread: every figure's default input
  * computes in well under 50 ms), timing it and catching what it throws.
  */
-export function useComputed<M, T>(mod: M | null, compute: (mod: M) => T, deps: readonly unknown[]): Computed<T> | null {
+export function useComputed<M, T>(
+  mod: M | null,
+  compute: (mod: M) => T,
+  deps: readonly unknown[],
+): Computed<T> | null {
   const [out, setOut] = useState<Computed<T> | null>(null);
   useEffect(() => {
     if (!mod) return;
@@ -237,7 +243,7 @@ export function Choice<T extends string | number>({
 }) {
   return (
     <div className="tda-lf__group" role="group" aria-label={label} data-testid={testId}>
-      <span className="tda-lf__group-label">{label}</span>
+      <span className={`tda-lf__group-label${isIdentifier(label) ? " tda-lf__title--fn" : ""}`}>{label}</span>
       <div className="tda-lf__btn-row">
         {options.map((o) => (
           <button
@@ -253,6 +259,11 @@ export function Choice<T extends string | number>({
       </div>
     </div>
   );
+}
+
+/** An API name (an option or a function, one word in camelCase or lower case) keeps its case in a label. */
+export function isIdentifier(label: string): boolean {
+  return /^[a-z][A-Za-z0-9]*$/.test(label);
 }
 
 const DW = 300;
@@ -309,12 +320,23 @@ export function DiagramPlot({
         </g>
       ))}
       <line x1={PAD.l} x2={DW - PAD.r} y1={y(inf)} y2={y(inf)} className="tda-lf__grid" />
-      <text x={PAD.l - 6} y={y(inf)} className="tda-lf__tick tda-lf__inf" textAnchor="end" dominantBaseline="middle">
+      <text
+        x={PAD.l - 6}
+        y={y(inf)}
+        className="tda-lf__tick tda-lf__inf"
+        textAnchor="end"
+        dominantBaseline="middle"
+      >
         ∞
       </text>
       <line x1={x(0)} y1={y(0)} x2={x(max)} y2={y(max)} className="tda-lf__diag" />
       {pairs === null && pending ? (
-        <text x={(PAD.l + DW - PAD.r) / 2} y={(PAD.t + DH - PAD.b) / 2} className="tda-lf__label" textAnchor="middle">
+        <text
+          x={(PAD.l + DW - PAD.r) / 2}
+          y={(PAD.t + DH - PAD.b) / 2}
+          className="tda-lf__label"
+          textAnchor="middle"
+        >
           {pending}
         </text>
       ) : null}
