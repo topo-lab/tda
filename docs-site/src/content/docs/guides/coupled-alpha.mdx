@@ -153,4 +153,4 @@ The result is a complex `{ vertices, offsets, filtrations, scale: 'squaredRadius
 
 The Rust tests check all 131 subsets of dimension at most 3 in four small clouds against a separate disk/halfspace arrangement feasibility oracle, compare 180 homology image ranks against the Čech builder (vertical survivor maps, horizontal maps and their diagonal composites), and compare a generic one-colour cloud with the weighted alpha builder. On six random clouds of 10 to 24 points the builder was checked against an independent oracle: every subset of size at most 3 (6,001) against a linear-programming feasibility test and an SLSQP minimization (SciPy), largest relative difference 6e-14; the survivor subcomplexes equal Python GUDHI 3.12's alpha complexes of the survivors, and the H0/H1 diagrams of the whole complexes equal GUDHI's alpha diagrams of the whole clouds. These finite corpora are evidence, not a proof. See [Numerical contracts](/concepts/numerical-contracts/).
 
-API: [`coupledAlphaComplex`](/api/js/).
+API: [`coupledAlphaComplex`](/api/complexes/#coupledAlphaComplex).

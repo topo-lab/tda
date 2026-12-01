@@ -9,11 +9,11 @@ topolab TDA is topological data analysis in Rust. It builds a filtered complex f
 
 | Package | Install | For | Start |
 |---|---|---|---|
-| npm `@topolab/tda` 0.4.0 | `npm install @topolab/tda` | the browser and Node.js 22 or later: the engine compiled to WebAssembly, no runtime dependency, nothing native to install | [Getting started](/getting-started/), [API reference](/api/js/) |
-| PyPI `topolab-tda` 0.1.0 | `pip install topolab-tda` | CPython 3.10 or later, with NumPy arrays in and out | [Getting started (Python)](/python/getting-started/), [API reference (Python)](/python/api/) |
-| crates.io `topolab-tda` 0.1.0 | `cargo add topolab-tda` | Rust 1.85 or later | [Getting started (Rust)](/rust/getting-started/), [API reference on docs.rs](https://docs.rs/topolab-tda) |
+| npm `@topolab/tda` 0.4.0 | `npm install @topolab/tda` | the browser and Node.js 22 or later: the engine compiled to WebAssembly, no runtime dependency, nothing native to install | [Getting started](/getting-started/?lang=javascript), [API reference](/api/?lang=javascript) |
+| PyPI `topolab-tda` 0.1.0 | `pip install topolab-tda` | CPython 3.10 or later, with NumPy arrays in and out | [Getting started](/getting-started/?lang=python), [API reference](/api/?lang=python) |
+| crates.io `topolab-tda` 0.1.0 | `cargo add topolab-tda` | Rust 1.85 or later | [Getting started](/getting-started/?lang=rust), [API reference](/api/?lang=rust), [the crate on docs.rs](https://docs.rs/topolab-tda) |
 
-The npm and Python packages have the same functions, options and results (in Python, the names in snake_case); the Rust crate is the engine both call, with the functions listed in [Getting started (Rust)](/rust/getting-started/#npm-python-and-rust). Everything runs on the caller's machine. The table below names the npm functions.
+The npm and Python packages have the same functions, options and results (in Python, the names in snake_case); the Rust crate is the engine both call, with the functions listed in the [API reference](/api/#npm-python-and-rust). The language chosen at the top of each page (JavaScript, Python, Rust or All) shows the examples and the reference in that language. Everything runs on the caller's machine. The table below names the npm functions.
 
 | Feature | Functions | Status | Guide |
 |---|---|---|---|
@@ -55,7 +55,7 @@ No other file of the package's `dist/` is exported. `tda.wasm` is about 2.2 MB (
 
 ## Platforms
 
-The npm package's; the Python package's wheels and tested versions are on [Getting started (Python)](/python/getting-started/#install).
+The npm package's; the Python package's wheels and tested versions are on [Getting started](/getting-started/?lang=python#install).
 
 | | Needs | Tested |
 |---|---|---|
@@ -73,7 +73,7 @@ The module's glue (wasm-bindgen) contains no `eval` and no `Function(` construct
 
 Each feature carries one of two labels, shown in the table above.
 
-- **Stable**: the function is documented in the [API reference](/api/js/), tested against the independent references named in [Numerical contracts](/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
+- **Stable**: the function is documented in the [API reference](/api/), tested against the independent references named in [Numerical contracts](/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
 - **Experimental**: the function works and is tested, but it promises less. Its options, defaults or result shape can change in any release, it can be removed, and its numerical contract says how far its values are checked (several are not claimed to match a reference bit for bit).
 
 The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds `prepareComplex` and `augmentedArrangement`, whose handles own memory inside WebAssembly.

@@ -70,7 +70,8 @@ The npm and Python packages call this module: a line given there by its angle or
 Documentation:
 
 - [API reference](https://docs.rs/topolab-tda) on docs.rs;
-- [Getting started (Rust)](https://topolab.ai/tda/docs/rust/getting-started/): a first computation, the errors, and the Rust function behind each npm function;
+- [Getting started](https://topolab.ai/tda/docs/getting-started/?lang=rust), in Rust: a first computation and the errors;
+- [the API reference](https://topolab.ai/tda/docs/api/?lang=rust), in Rust: the Rust items behind each npm function;
 - [the guides](https://topolab.ai/tda/docs/guides/alpha-complex/): what each computation is, its options and its limits;
 - [topolab TDA](https://topolab.ai/tda/).
 

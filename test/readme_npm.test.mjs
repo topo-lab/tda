@@ -58,18 +58,13 @@ test('every link of README.npm.md is absolute', () => {
 
 test('the documentation links of README.npm.md lead to pages the site has', () => {
   const pages = links(short).filter((t) => t.startsWith(DOCS));
-  for (const wanted of ['', 'getting-started/', 'api/js/', 'benchmarks/', 'references/']) {
+  for (const wanted of ['', 'getting-started/', 'api/', 'benchmarks/', 'references/']) {
     assert.ok(pages.includes(DOCS + wanted), `no link to ${DOCS}${wanted}`);
   }
   for (const page of pages) {
     const path = page.slice(DOCS.length);
     assert.match(path, /^([a-z0-9-]+\/)*$/, `${page}: a page path ends in / and has no anchor`);
-    // The API reference is generated at build time into api/js/ (docs-site/astro.config.mjs).
-    if (path === 'api/js/') {
-      assert.match(read('docs-site/astro.config.mjs'), /output: "api\/js"/);
-      continue;
-    }
-    const slug = path === '' ? 'index' : path.slice(0, -1);
+    const slug = path === '' ? 'index' : path === 'api/' ? 'api/index' : path.slice(0, -1);
     const base = join(root, 'docs-site/src/content/docs', slug);
     assert.ok(existsSync(`${base}.md`) || existsSync(`${base}.mdx`), `${page}: no docs-site/src/content/docs/${slug}.md(x)`);
   }

@@ -1,8 +1,43 @@
 # Changelog
 
-Every user-visible change to `@topolab/tda` is listed here. The format
-follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
-follow [Semantic Versioning](https://semver.org/).
+Every user-visible change to `@topolab/tda`, the npm package, is listed here,
+and to the Python package `topolab-tda` and the Rust crate `topolab-tda`, each
+under its own name. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] — Python package `topolab-tda`, first release
+
+### Added
+
+- **The Python package** `topolab-tda`, imported as `topolab_tda`: every
+  function of `@topolab/tda` 0.4.0 but `load`, `unload` and `isLoaded`, under
+  its snake_case name, with the same options as keyword-only arguments and
+  the same defaults; `topolab_tda.ladder` and `topolab_tda.experimental` as
+  the entry points `@topolab/tda/ladder` and `@topolab/tda/experimental`.
+  NumPy arrays in and out (a diagram's `pairs[k]` is an `(n, 2)` array), the
+  results as frozen dataclasses, the refusals as `TypeError`, `ValueError`,
+  `MemoryError` and `RuntimeError` with the npm package's messages. It calls
+  the same Rust engine through PyO3, and every engine call releases the GIL.
+  Wheels (abi3) for CPython 3.10 and later on macOS arm64 and x86-64, Linux
+  x86-64 and aarch64 (manylinux_2_28) and Windows x86-64; the source
+  distribution builds with Rust 1.85 or later. NumPy 1.23 or later is its
+  only dependency.
+
+## [0.1.0] — Rust crate `topolab-tda`, first release
+
+### Added
+
+- **The Rust crate** `topolab-tda`, the engine the npm and Python packages
+  call, compiled natively: Vietoris–Rips persistence with representatives,
+  cubical persistence of images and volumes, the alpha, Delaunay–Čech, Čech,
+  witness, k-fold cover, ellipsoid, wing and box complexes, persistence of
+  any filtered complex over Z/p, zigzag persistence, vineyards,
+  volume-optimal cycles, Betti curves, persistence landscapes and images, and
+  two-parameter persistence over Z/2 with RIVET's input files. Pure Rust
+  (`#![forbid(unsafe_code)]`), Rust 1.85 or later; invalid input returns
+  `Err(topolab_tda::Error)`. The diagram distances are in the crate
+  `topolab-ot`.
 
 ## [0.4.0]
 

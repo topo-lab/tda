@@ -8,6 +8,9 @@
  * `fn main() -> Result<(), Box<dyn std::error::Error>>`. A `println!(…); // value` line (or a `// value`
  * line right after it) is the line that println writes; every println of a block has one.
  *
+ * And every Rust item the API reference links (docs-site/src/tda-docs/reference/rust-mapping.json) is a page,
+ * or an anchor of a page, of the crate's rustdoc (`cargo doc`), the path docs.rs serves it at.
+ *
  *   node scripts/check_docs_rust.mjs
  *
  * Needs cargo (RUSTUP_TOOLCHAIN as scripts/ci-local.sh selects it) and the crates of rust/Cargo.lock in
@@ -98,8 +101,31 @@ try {
       console.error(`FAIL ${name}:\n  printed  ${JSON.stringify(got)}\n  comments ${JSON.stringify(expected)}`);
     } else console.log(`ok ${name}`);
   });
+  // The rustdoc pages the API reference links.
+  const mapping = JSON.parse(readFileSync(join(ROOT, 'docs-site/src/tda-docs/reference/rust-mapping.json'), 'utf8'));
+  execFileSync('cargo', ['doc', '--offline', '--locked', '--no-deps', '-p', 'topolab-tda', '--quiet'], {
+    cwd: join(ROOT, 'rust'),
+    stdio: 'inherit',
+    env: { ...process.env, CARGO_TARGET_DIR: join(work, 'doc-target') },
+  });
+  const doc = join(work, 'doc-target/doc/topolab_tda');
+  const items = [...new Set([...JSON.stringify(mapping).matchAll(/\[\[([\w:]+)\]\]/g)].map((m) => m[1]))];
+  let linked = 0;
+  for (const item of items) {
+    const target = mapping.docs[item];
+    const [file, anchor] = (target ?? '').split('#');
+    let html = null;
+    try {
+      html = target ? readFileSync(join(doc, file), 'utf8') : null;
+    } catch {}
+    if (!html || (anchor && !html.includes(`id="${anchor}"`))) {
+      failed++;
+      console.error(`FAIL rust-mapping.json: ${item} -> ${target ?? '(no path)'} is not in the crate's rustdoc`);
+    } else linked++;
+  }
+  console.log(`check_docs_rust: ${linked} of ${items.length} Rust items of the API reference are in the rustdoc`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
-console.log(`check_docs_rust: ${blocks.length - failed} of ${blocks.length} blocks ran and printed their comments`);
+console.log(`check_docs_rust: ${blocks.length} blocks ran; ${failed} failure(s)`);
 process.exit(failed ? 1 : 0);

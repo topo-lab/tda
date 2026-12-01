@@ -1,0 +1,153 @@
+/*
+ * The reader's language: JavaScript, Python, Rust or All, on <html data-lang>, set in the head before the first
+ * paint (src/components/Head.astro) and changed by the picker or by a language tab (src/scripts/language.ts).
+ * Everything that depends on it is shown or hidden here, so a page never changes height after it paints.
+ *
+ * - `.lang-js` / `.lang-py`: an inline name or text in JavaScript (also shown for Rust and All) or in Python.
+ * - `.lang-text[data-lang~=…]`: a block of text for the languages listed.
+ * - `.lang-panels > .lang-panel[data-lang]`: one block per language (the API reference's signatures); All shows
+ *   every panel, each under its `.lang-label`.
+ * - `.lang-block[data-langs]` around `<Tabs syncKey="language">` (src/plugins/remark-language-blocks.mjs): the
+ *   panel of the language; a block without it shows its JavaScript panel and the `.lang-note` for the language.
+ */
+
+.lang-py,
+.lang-text,
+.lang-panel,
+.lang-label,
+.lang-note {
+  display: none;
+}
+
+:root[data-lang="python"] .lang-js {
+  display: none;
+}
+:root[data-lang="python"] .lang-py {
+  display: inline;
+}
+
+:root:not([data-lang="python"]) .lang-text[data-lang~="javascript"],
+:root[data-lang="python"] .lang-text[data-lang~="python"],
+:root[data-lang="rust"] .lang-text[data-lang~="rust"] {
+  display: block;
+}
+:root[data-lang="rust"] .lang-text[data-lang~="javascript"]:not([data-lang~="rust"]) {
+  display: none;
+}
+
+:root[data-lang="javascript"] .lang-panel[data-lang="javascript"],
+:root[data-lang="python"] .lang-panel[data-lang="python"],
+:root[data-lang="rust"] .lang-panel[data-lang="rust"],
+:root[data-lang="all"] .lang-panel {
+  display: block;
+}
+
+/* Starlight's synced tabs: the panel of the language, whatever their own `hidden` says. */
+starlight-tabs[data-sync-key="language"] > [role="tabpanel"] {
+  display: none !important;
+}
+:root[data-lang="javascript"]
+  starlight-tabs[data-sync-key="language"]
+  > [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
+:root[data-lang="python"]
+  starlight-tabs[data-sync-key="language"]
+  > [role="tabpanel"]:has(> .lang-label[data-lang="python"]),
+:root[data-lang="rust"]
+  starlight-tabs[data-sync-key="language"]
+  > [role="tabpanel"]:has(> .lang-label[data-lang="rust"]),
+:root[data-lang="python"]
+  .lang-block:not([data-langs~="python"])
+  [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
+:root[data-lang="rust"]
+  .lang-block:not([data-langs~="rust"])
+  [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
+:root[data-lang="all"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"] {
+  display: block !important;
+}
+:root[data-lang="all"] starlight-tabs[data-sync-key="language"] > .tablist-wrapper {
+  display: none;
+}
+:root[data-lang="python"] .lang-note[data-lang="python"],
+:root[data-lang="rust"] .lang-note[data-lang="rust"] {
+  display: block;
+}
+
+/* Under All, every panel is labelled with its language. */
+:root[data-lang="all"] .lang-label {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kicker);
+}
+:root[data-lang="all"] .lang-panel + .lang-panel,
+:root[data-lang="all"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"] + [role="tabpanel"] {
+  margin-top: 1.5rem;
+}
+:root[data-lang="all"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"] {
+  margin-top: 0;
+}
+
+/* The table of contents lists the headings of the language shown (the inline script of TwoColumnContent.astro). */
+:root[data-lang="javascript"] [data-toc-langs]:not([data-toc-langs~="javascript"]),
+:root[data-lang="python"] [data-toc-langs]:not([data-toc-langs~="python"]),
+:root[data-lang="rust"] [data-toc-langs]:not([data-toc-langs~="rust"]) {
+  display: none;
+}
+
+.lang-note {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 2px solid var(--kicker);
+  background: var(--slate-2);
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+}
+.lang-note p {
+  margin: 0;
+}
+
+/* The API reference. */
+.sl-markdown-content .lang-panels {
+  margin-top: 1rem;
+}
+.sl-markdown-content .lang-panel > :not(.lang-label) {
+  margin-top: 0;
+}
+.sl-markdown-content .ref-packages {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--sl-color-gray-3);
+}
+
+/* On a phone, an entry's parameter or field table is a list: each row its name, its meaning, its default. */
+@media (max-width: 40rem) {
+  .api-entries .sl-markdown-content :is(table, tbody, tr, td) {
+    display: block;
+  }
+  .api-entries .sl-markdown-content table {
+    overflow: visible;
+  }
+  .api-entries .sl-markdown-content thead {
+    display: none;
+  }
+  .api-entries .sl-markdown-content tr {
+    padding: 0.6rem 0;
+    border-bottom: 0.5px solid var(--sl-color-hairline-light);
+  }
+  .api-entries .sl-markdown-content td {
+    margin: 0;
+    border: 0;
+    padding: 0.15rem 0;
+  }
+  .api-entries .sl-markdown-content td:nth-child(3)::before {
+    content: "Default ";
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--sl-color-gray-3);
+  }
+}

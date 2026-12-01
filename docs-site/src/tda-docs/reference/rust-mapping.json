@@ -1,0 +1,337 @@
+{
+  "load": {
+    "kind": "none",
+    "text": "Nothing to load: the crate is linked into the program."
+  },
+  "unload": {
+    "kind": "none",
+    "text": "Nothing to unload."
+  },
+  "isLoaded": {
+    "kind": "none",
+    "text": "Nothing to load."
+  },
+  "version": {
+    "kind": "none",
+    "text": "The crate's version is Cargo's (`CARGO_PKG_VERSION` of the dependency)."
+  },
+  "pointCloud": {
+    "kind": "none",
+    "text": "A data conversion of the npm and Python packages: the crate takes the coordinates as a flat row-major slice `&[f64]` with the dimension beside it."
+  },
+  "materialize": {
+    "kind": "none",
+    "text": "A data conversion of the npm and Python packages."
+  },
+  "flatten": {
+    "kind": "none",
+    "text": "A data conversion of the npm and Python packages: the crate validates the three arrays with [[complex::Complex::from_flat]]."
+  },
+  "ripsComplex": {
+    "kind": "items",
+    "text": "[[complex::Complex::flag_from_points]], [[complex::Complex::flag_from_matrix]]"
+  },
+  "cechComplex": {
+    "kind": "items",
+    "text": "[[geometry::cech::cech_complex_checked]]"
+  },
+  "delaunayCechComplex": {
+    "kind": "items",
+    "text": "[[alpha::delaunay_cech_bulk]], [[alpha::delaunay_cech_bulk_flat]] (with `flatTolerance`), then [[alpha::Bulk::flat]]"
+  },
+  "alphaComplex": {
+    "kind": "items",
+    "text": "[[alpha::alpha_bulk]], [[alpha::alpha_bulk_flat]] (with `flatTolerance`), then [[alpha::Bulk::flat]]"
+  },
+  "coupledAlphaComplex": {
+    "kind": "items",
+    "text": "[[coupled_alpha::coupled_alpha_complex_2d]]"
+  },
+  "witnessComplex": {
+    "kind": "items",
+    "text": "[[geometry::witness::witness_complex_checked]]"
+  },
+  "kFoldCoverComplex": {
+    "kind": "items",
+    "text": "[[kfold::kfold_cover]]"
+  },
+  "ellipsoidRipsComplex": {
+    "kind": "items",
+    "text": "[[ellipsoid::rips_complex]]"
+  },
+  "ellipsoidCechComplex": {
+    "kind": "items",
+    "text": "[[ellipsoid::cech::complex]]"
+  },
+  "wingComplex": {
+    "kind": "items",
+    "text": "[[wing::complex]]"
+  },
+  "boxFiltration": {
+    "kind": "items",
+    "text": "[[boxes::box_filtration]]"
+  },
+  "cubicalComplex": {
+    "kind": "items",
+    "text": "[[complex::cubical_cells]]"
+  },
+  "ellipsoids": {
+    "kind": "items",
+    "text": "[[ellipsoid::geometry]]"
+  },
+  "wings": {
+    "kind": "items",
+    "text": "[[wing::geometry]]"
+  },
+  "persistence": {
+    "kind": "steps",
+    "text": "[[complex::Complex::from_flat]], [[persistence::FlatComplex::from_complex]], [[persistence::persistence_diagram_auto]]"
+  },
+  "ripsPersistence": {
+    "kind": "items",
+    "text": "[[rips::rips_from_points]], [[rips::rips_from_distance_matrix]]; with representatives [[rips::rips_representatives_from_points]], [[rips::rips_representatives_from_distance_matrix]]"
+  },
+  "cechPersistence": {
+    "kind": "steps",
+    "text": "in dimensions 1 to 3 [[alpha::delaunay_cech_bulk]] and [[alpha::Bulk::persistence]]; otherwise [[geometry::cech::cech_complex_checked]], then as `persistence`"
+  },
+  "alphaPersistence": {
+    "kind": "steps",
+    "text": "[[alpha::alpha_bulk]] (or [[alpha::alpha_bulk_flat]]), [[alpha::Bulk::persistence]]"
+  },
+  "kFoldCoverPersistence": {
+    "kind": "steps",
+    "text": "[[kfold::kfold_cover]], then as `persistence`"
+  },
+  "ellipsoidRipsPersistence": {
+    "kind": "steps",
+    "text": "[[ellipsoid::rips_complex]], then as `persistence`"
+  },
+  "ellipsoidCechPersistence": {
+    "kind": "steps",
+    "text": "[[ellipsoid::cech::complex]], then as `persistence`"
+  },
+  "wingPersistence": {
+    "kind": "steps",
+    "text": "[[wing::complex]], then as `persistence`"
+  },
+  "boxFiltrationPersistence": {
+    "kind": "steps",
+    "text": "[[boxes::box_filtration]], then as `persistence`"
+  },
+  "cubicalPersistence": {
+    "kind": "items",
+    "text": "[[cubical::cubical_2d]], [[cubical::cubical_3d]]; other numbers of axes in steps: [[complex::cubical_cells]], [[persistence::CubicalView]], [[persistence::persistence_diagram_auto]]"
+  },
+  "zigzagPersistence": {
+    "kind": "items",
+    "text": "[[zigzag::zigzag_persistence]]"
+  },
+  "insertOp": {
+    "kind": "none",
+    "text": "A record of [[zigzag::zigzag_persistence]]'s input, built by the npm and Python packages."
+  },
+  "removeOp": {
+    "kind": "none",
+    "text": "A record of [[zigzag::zigzag_persistence]]'s input, built by the npm and Python packages."
+  },
+  "vineyard": {
+    "kind": "items",
+    "text": "[[vineyard::simplicial_vineyard]]"
+  },
+  "cubicalVineyard": {
+    "kind": "items",
+    "text": "[[vineyard::cubical_vineyard]]"
+  },
+  "ripsVineyard": {
+    "kind": "items",
+    "text": "[[vineyard::rips_vineyard]]"
+  },
+  "volumeOptimalCycles": {
+    "kind": "items",
+    "text": "[[voc::volume_optimal_cycles]], [[voc::volume_optimal_cycle]] (one pair), on [[voc::Simplices]]"
+  },
+  "bettiNumbers": {
+    "kind": "items",
+    "text": "[[representations::betti::betti_curves]]"
+  },
+  "bettiCurve": {
+    "kind": "items",
+    "text": "[[representations::betti::betti_curves]]"
+  },
+  "persistenceLandscape": {
+    "kind": "items",
+    "text": "[[representations::landscape::landscape]]"
+  },
+  "persistenceImage": {
+    "kind": "items",
+    "text": "[[representations::image::image]], [[representations::image::auto_bounds]]"
+  },
+  "diagramWasserstein": {
+    "kind": "none",
+    "text": "In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)."
+  },
+  "diagramBottleneck": {
+    "kind": "none",
+    "text": "In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)."
+  },
+  "functionRipsPresentation": {
+    "kind": "items",
+    "text": "[[two_parameter::function_rips_presentation_points]], [[two_parameter::function_rips_presentation_matrix]]"
+  },
+  "degreeRipsPresentation": {
+    "kind": "items",
+    "text": "[[two_parameter::degree_rips_presentation_points]], [[two_parameter::degree_rips_presentation_matrix]]"
+  },
+  "bifiltrationPresentation": {
+    "kind": "items",
+    "text": "[[two_parameter::Bifiltration]], [[two_parameter::MulticriticalBifiltration]], each with `minimal_presentation`"
+  },
+  "bigradedBetti": {
+    "kind": "items",
+    "text": "[[two_parameter::Presentation::betti]], [[two_parameter::Presentation::hilbert_function]]"
+  },
+  "fiberedBarcode": {
+    "kind": "items",
+    "text": "[[two_parameter::Presentation::slice]], on a [[two_parameter::Line]] ([[two_parameter::Line::new]], [[two_parameter::Line::from_angle]])"
+  },
+  "coarsenPresentation": {
+    "kind": "items",
+    "text": "[[two_parameter::Presentation::coarsen_bins]]"
+  },
+  "firepPresentation": {
+    "kind": "items",
+    "text": "[[two_parameter::minimal_presentation]], on a [[two_parameter::Firep]]"
+  },
+  "parseRivetInput": {
+    "kind": "items",
+    "text": "[[two_parameter::parse_rivet_input]]"
+  },
+  "rivetPresentation": {
+    "kind": "items",
+    "text": "[[two_parameter::rivet_presentation]]"
+  },
+  "prepareComplex": {
+    "kind": "steps",
+    "text": "[[complex::Complex::from_flat]], then per query as `persistence`"
+  },
+  "augmentedArrangement": {
+    "kind": "items",
+    "text": "[[two_parameter::Arrangement]] ([[two_parameter::Presentation::arrangement]]), [[two_parameter::Arrangement::barcodes]]"
+  },
+  "ladder": {
+    "kind": "none",
+    "text": "The commutative ladders are in the npm and Python packages only."
+  },
+  "rustOnly": [
+    {
+      "text": "RIVET's built-in functions on a point cloud or a metric space",
+      "items": "[[two_parameter::point_function_points]], [[two_parameter::point_function_matrix]]"
+    },
+    {
+      "text": "the function-Rips and degree-Rips bifiltrations themselves",
+      "items": "[[two_parameter::function_rips_points]], [[two_parameter::function_rips_matrix]], [[two_parameter::degree_rips]]"
+    },
+    {
+      "text": "RIVET's grid of bins",
+      "items": "[[two_parameter::uniform_grid]]"
+    },
+    {
+      "text": "the regular triangulations",
+      "items": "[[triangulation::regular_triangulation_2d]], [[triangulation::regular_triangulation_3d]]"
+    },
+    {
+      "text": "zigzag bars with their operation indices",
+      "items": "[[zigzag::zigzag_bars]]"
+    },
+    {
+      "text": "the reductions by homology and by cohomology apart",
+      "items": "[[persistence::persistence_diagram]], [[persistence::persistence_diagram_cohomology]]"
+    }
+  ],
+  "types": {
+    "Complex": "[[complex::Complex]]",
+    "Diagram": "[[persistence::Diagram]]",
+    "Presentation": "[[two_parameter::Presentation]]",
+    "Firep": "[[two_parameter::Firep]]",
+    "Bifiltration": "[[two_parameter::Bifiltration]]",
+    "SliceLine": "[[two_parameter::Line]]",
+    "AugmentedArrangement": "[[two_parameter::Arrangement]]"
+  },
+  "docs": {
+    "alpha::Bulk::flat": "alpha/struct.Bulk.html#method.flat",
+    "alpha::Bulk::persistence": "alpha/struct.Bulk.html#method.persistence",
+    "alpha::alpha_bulk": "alpha/fn.alpha_bulk.html",
+    "alpha::alpha_bulk_flat": "alpha/fn.alpha_bulk_flat.html",
+    "alpha::delaunay_cech_bulk": "alpha/fn.delaunay_cech_bulk.html",
+    "alpha::delaunay_cech_bulk_flat": "alpha/fn.delaunay_cech_bulk_flat.html",
+    "boxes::box_filtration": "boxes/fn.box_filtration.html",
+    "complex::Complex": "complex/struct.Complex.html",
+    "complex::Complex::flag_from_matrix": "complex/struct.Complex.html#method.flag_from_matrix",
+    "complex::Complex::flag_from_points": "complex/struct.Complex.html#method.flag_from_points",
+    "complex::Complex::from_flat": "complex/struct.Complex.html#method.from_flat",
+    "complex::cubical_cells": "complex/fn.cubical_cells.html",
+    "coupled_alpha::coupled_alpha_complex_2d": "coupled_alpha/fn.coupled_alpha_complex_2d.html",
+    "cubical::cubical_2d": "cubical/fn.cubical_2d.html",
+    "cubical::cubical_3d": "cubical/fn.cubical_3d.html",
+    "ellipsoid::cech::complex": "ellipsoid/cech/fn.complex.html",
+    "ellipsoid::geometry": "ellipsoid/fn.geometry.html",
+    "ellipsoid::rips_complex": "ellipsoid/fn.rips_complex.html",
+    "geometry::cech::cech_complex_checked": "geometry/cech/fn.cech_complex_checked.html",
+    "geometry::witness::witness_complex_checked": "geometry/witness/fn.witness_complex_checked.html",
+    "kfold::kfold_cover": "kfold/fn.kfold_cover.html",
+    "persistence::CubicalView": "persistence/struct.CubicalView.html",
+    "persistence::Diagram": "persistence/struct.Diagram.html",
+    "persistence::FlatComplex::from_complex": "persistence/struct.FlatComplex.html#method.from_complex",
+    "persistence::persistence_diagram": "persistence/fn.persistence_diagram.html",
+    "persistence::persistence_diagram_auto": "persistence/fn.persistence_diagram_auto.html",
+    "persistence::persistence_diagram_cohomology": "persistence/fn.persistence_diagram_cohomology.html",
+    "representations::betti::betti_curves": "representations/betti/fn.betti_curves.html",
+    "representations::image::auto_bounds": "representations/image/fn.auto_bounds.html",
+    "representations::image::image": "representations/image/fn.image.html",
+    "representations::landscape::landscape": "representations/landscape/fn.landscape.html",
+    "rips::rips_from_distance_matrix": "rips/fn.rips_from_distance_matrix.html",
+    "rips::rips_from_points": "rips/fn.rips_from_points.html",
+    "rips::rips_representatives_from_distance_matrix": "rips/fn.rips_representatives_from_distance_matrix.html",
+    "rips::rips_representatives_from_points": "rips/fn.rips_representatives_from_points.html",
+    "triangulation::regular_triangulation_2d": "triangulation/fn.regular_triangulation_2d.html",
+    "triangulation::regular_triangulation_3d": "triangulation/fn.regular_triangulation_3d.html",
+    "two_parameter::Arrangement": "two_parameter/struct.Arrangement.html",
+    "two_parameter::Arrangement::barcodes": "two_parameter/struct.Arrangement.html#method.barcodes",
+    "two_parameter::Bifiltration": "two_parameter/struct.Bifiltration.html",
+    "two_parameter::Firep": "two_parameter/struct.Firep.html",
+    "two_parameter::Line": "two_parameter/struct.Line.html",
+    "two_parameter::Line::from_angle": "two_parameter/struct.Line.html#method.from_angle",
+    "two_parameter::Line::new": "two_parameter/struct.Line.html#method.new",
+    "two_parameter::MulticriticalBifiltration": "two_parameter/struct.MulticriticalBifiltration.html",
+    "two_parameter::Presentation": "two_parameter/struct.Presentation.html",
+    "two_parameter::Presentation::arrangement": "two_parameter/struct.Presentation.html#method.arrangement",
+    "two_parameter::Presentation::betti": "two_parameter/Presentation/struct.betti.html",
+    "two_parameter::Presentation::coarsen_bins": "two_parameter/struct.Presentation.html#method.coarsen_bins",
+    "two_parameter::Presentation::hilbert_function": "two_parameter/struct.Presentation.html#method.hilbert_function",
+    "two_parameter::Presentation::slice": "two_parameter/struct.Presentation.html#method.slice",
+    "two_parameter::degree_rips": "two_parameter/fn.degree_rips.html",
+    "two_parameter::degree_rips_presentation_matrix": "two_parameter/fn.degree_rips_presentation_matrix.html",
+    "two_parameter::degree_rips_presentation_points": "two_parameter/fn.degree_rips_presentation_points.html",
+    "two_parameter::function_rips_matrix": "two_parameter/fn.function_rips_matrix.html",
+    "two_parameter::function_rips_points": "two_parameter/fn.function_rips_points.html",
+    "two_parameter::function_rips_presentation_matrix": "two_parameter/fn.function_rips_presentation_matrix.html",
+    "two_parameter::function_rips_presentation_points": "two_parameter/fn.function_rips_presentation_points.html",
+    "two_parameter::minimal_presentation": "two_parameter/fn.minimal_presentation.html",
+    "two_parameter::parse_rivet_input": "two_parameter/fn.parse_rivet_input.html",
+    "two_parameter::point_function_matrix": "two_parameter/fn.point_function_matrix.html",
+    "two_parameter::point_function_points": "two_parameter/fn.point_function_points.html",
+    "two_parameter::rivet_presentation": "two_parameter/fn.rivet_presentation.html",
+    "two_parameter::uniform_grid": "two_parameter/fn.uniform_grid.html",
+    "vineyard::cubical_vineyard": "vineyard/fn.cubical_vineyard.html",
+    "vineyard::rips_vineyard": "vineyard/fn.rips_vineyard.html",
+    "vineyard::simplicial_vineyard": "vineyard/fn.simplicial_vineyard.html",
+    "voc::Simplices": "voc/struct.Simplices.html",
+    "voc::volume_optimal_cycle": "voc/fn.volume_optimal_cycle.html",
+    "voc::volume_optimal_cycles": "voc/fn.volume_optimal_cycles.html",
+    "wing::complex": "wing/fn.complex.html",
+    "wing::geometry": "wing/fn.geometry.html",
+    "zigzag::zigzag_bars": "zigzag/fn.zigzag_bars.html",
+    "zigzag::zigzag_persistence": "zigzag/fn.zigzag_persistence.html"
+  }
+}

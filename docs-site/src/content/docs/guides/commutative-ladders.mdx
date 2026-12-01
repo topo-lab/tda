@@ -202,4 +202,4 @@ The CL(n) columns are the interval approximation. GF(3) cost 7–20 % more than 
 
 `intervalApproximation` returns one entry per interval of CL(n), n(n + 1) one-row and C(n + 3, 4) two-row intervals, and fills them from `n(n+1)/2` zigzags whose walks grow with n: its memory grows as n⁴ and its work faster, roughly as n⁶ on a filtration that grows with n. Its interval count is checked before anything is allocated, so a ladder too long for the module's memory (n = 100,000, say) is refused with `TOO_LARGE` rather than a trap; well below that size, the work is what limits a long ladder. `decomposeCL4` takes CL(1) to CL(4), `dim` is at most 61, and a simplex has at most 64 vertices.
 
-API: [`@topolab/tda/ladder`](/api/js/).
+API: [`@topolab/tda/ladder`](/api/ladder/).

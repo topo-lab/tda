@@ -25,7 +25,7 @@ interface LiveExamplesInventory {
 const SLUGS = (nav as NavEntry[])
   .flatMap((e) => ("items" in e ? e.items : [e]))
   .flatMap((e) => ("slug" in e ? [e.slug] : []));
-const href = (slug: string) => (slug === "api" ? "/api/js/" : slug === "index" ? "/" : `/${slug}/`);
+const href = (slug: string) => (slug === "index" ? "/" : `/${slug}/`);
 
 /** FNV-1a 32-bit hash as eight lowercase hex digits; matches live-examples.mjs and live-examples.ts. */
 function blockId(code: string): string {

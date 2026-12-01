@@ -1,0 +1,5186 @@
+{
+ "modules": [
+  {
+   "module": "topolab_tda",
+   "entries": [
+    {
+     "name": "AlphaPersistence",
+     "kind": "class",
+     "doc": {
+      "text": "The result of `alpha_persistence`; `flattened` is set only when `flat_tolerance` flattened the input.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class AlphaPersistence(BuilderPersistence):\n    pairs: tuple[F64, ...]\n    scale: Scale\n    coeff: int\n    complex: Optional[Complex] = None\n    flattened: Optional[Flattened] = None",
+     "fields": [
+      {
+       "name": "pairs",
+       "type": "tuple[F64, ...]"
+      },
+      {
+       "name": "scale",
+       "type": "Scale"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "complex",
+       "type": "Optional[Complex]",
+       "default": "None"
+      },
+      {
+       "name": "flattened",
+       "type": "Optional[Flattened]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Bifiltration",
+     "kind": "class",
+     "doc": {
+      "text": "A bifiltered cell complex: cell `k` has dimension `dims[k]` and the facets `facets[offsets[k]:offsets[k + 1]]` (cell indices; none for a vertex). Without `grade_offsets` each cell has one grade, row `k` of `grades`, and every facet's grade must be at most its cell's in both coordinates. With `grade_offsets` the bifiltration is multicritical: cell `k` is present from each of the grades in rows `grade_offsets[k]:grade_offsets[k + 1]` of `grades` on, and a facet must be present wherever its cell is. A mapping with these fields is read the same way.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Bifiltration:\n    dims: U8\n    grades: F64\n    offsets: U32\n    facets: U32\n    grade_offsets: Optional[U32] = None",
+     "fields": [
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "grades",
+       "type": "F64"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "facets",
+       "type": "U32"
+      },
+      {
+       "name": "grade_offsets",
+       "type": "Optional[U32]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "BigradedBetti",
+     "kind": "class",
+     "doc": {
+      "text": "The bigraded Betti numbers of a module and its Hilbert function. `b0`, `b1` and `b2` are `(k, 2)` arrays of grades, one row per generator (ξ₀), relation (ξ₁) and relation among the relations (ξ₂), with multiplicity. `hilbert[iy, ix]` is the dimension of the module at `(xs[ix], ys[iy])` and at every point up to the next grid line on either axis; the module is zero below `xs[0]` or `ys[0]`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class BigradedBetti:\n    b0: F64\n    b1: F64\n    b2: F64\n    xs: F64\n    ys: F64\n    hilbert: U32",
+     "fields": [
+      {
+       "name": "b0",
+       "type": "F64"
+      },
+      {
+       "name": "b1",
+       "type": "F64"
+      },
+      {
+       "name": "b2",
+       "type": "F64"
+      },
+      {
+       "name": "xs",
+       "type": "F64"
+      },
+      {
+       "name": "ys",
+       "type": "F64"
+      },
+      {
+       "name": "hilbert",
+       "type": "U32"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "BoxExtent",
+     "kind": "class",
+     "doc": {
+      "text": "A box: its lower and its upper corner.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class BoxExtent:\n    lower: F64\n    upper: F64",
+     "fields": [
+      {
+       "name": "lower",
+       "type": "F64"
+      },
+      {
+       "name": "upper",
+       "type": "F64"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "BoxFiltration",
+     "kind": "class",
+     "doc": {
+      "text": "The box filtration: the complex, the grid of values `{0, step_size, …, num_steps * step_size}`, the diagnostics and, with `boxes=True`, `boxes[step][i]`, box `i` at value `step * step_size`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class BoxFiltration(Complex):\n    vertices: I32\n    offsets: U32\n    filtrations: F64\n    scale: Scale = 'value'\n    num_steps: int\n    step_size: float\n    growth: float\n    max_birth_step: int\n    num_edges: int\n    diagnostics: BoxFiltrationDiagnostics\n    boxes: Optional[tuple[tuple[BoxExtent, ...], ...]] = None",
+     "fields": [
+      {
+       "name": "vertices",
+       "type": "I32"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "filtrations",
+       "type": "F64"
+      },
+      {
+       "name": "scale",
+       "type": "Scale",
+       "default": "'value'"
+      },
+      {
+       "name": "num_steps",
+       "type": "int"
+      },
+      {
+       "name": "step_size",
+       "type": "float"
+      },
+      {
+       "name": "growth",
+       "type": "float"
+      },
+      {
+       "name": "max_birth_step",
+       "type": "int"
+      },
+      {
+       "name": "num_edges",
+       "type": "int"
+      },
+      {
+       "name": "diagnostics",
+       "type": "BoxFiltrationDiagnostics"
+      },
+      {
+       "name": "boxes",
+       "type": "Optional[tuple[tuple[BoxExtent, ...], ...]]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "BoxFiltrationDiagnostics",
+     "kind": "class",
+     "doc": {
+      "text": "Numerical diagnostics of the box filtration's growth engine. `iteration_cap_hits` must be 0.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class BoxFiltrationDiagnostics:\n    expansions: int\n    descent_steps: int\n    iteration_cap_hits: int",
+     "fields": [
+      {
+       "name": "expansions",
+       "type": "int"
+      },
+      {
+       "name": "descent_steps",
+       "type": "int"
+      },
+      {
+       "name": "iteration_cap_hits",
+       "type": "int"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "BuilderPersistence",
+     "kind": "class",
+     "doc": {
+      "text": "The diagram of a builder's `…_persistence` function, and with `complex=True` the complex it was computed from.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class BuilderPersistence(Diagram):\n    pairs: tuple[F64, ...]\n    scale: Scale\n    coeff: int\n    complex: Optional[Complex] = None",
+     "fields": [
+      {
+       "name": "pairs",
+       "type": "tuple[F64, ...]"
+      },
+      {
+       "name": "scale",
+       "type": "Scale"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "complex",
+       "type": "Optional[Complex]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Complex",
+     "kind": "class",
+     "doc": {
+      "text": "A filtered simplicial complex as three arrays (CSR): simplex `i` is `vertices[offsets[i]:offsets[i + 1]]`, its vertex ids increasing, entered at `filtrations[i]`.\n\nEvery builder lists its simplices by value (`-0` equal to `+0`), then by dimension, then lexicographically on the increasing vertex lists. Values never decrease, and every face comes before its cofaces. A function that takes a complex accepts each simplex's vertices in any order and any object with these three fields (a mapping included).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Complex:\n    vertices: I32\n    offsets: U32\n    filtrations: F64\n    scale: Scale = 'value'",
+     "fields": [
+      {
+       "name": "vertices",
+       "type": "I32"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "filtrations",
+       "type": "F64"
+      },
+      {
+       "name": "scale",
+       "type": "Scale",
+       "default": "'value'"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "CubicalComplex",
+     "kind": "class",
+     "doc": {
+      "text": "Every cell of a T-construction cubical complex, in the order (value, cell dimension, bitmap position). `cells[i]` is a position in the bitmap, the grid of `2 * shape[a] + 1` positions along axis `a`, numbered row-major: a cell's coordinate is odd along the axes it spans, and the pixel `(p0, p1, …)` is the cell `(2 p0 + 1, 2 p1 + 1, …)`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class CubicalComplex:\n    shape: tuple[int, ...]\n    cells: U32\n    dims: U8\n    filtrations: F64\n    scale: Literal['value'] = 'value'",
+     "fields": [
+      {
+       "name": "shape",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "cells",
+       "type": "U32"
+      },
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "filtrations",
+       "type": "F64"
+      },
+      {
+       "name": "scale",
+       "type": "Literal['value']",
+       "default": "'value'"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "CubicalVineyard",
+     "kind": "class",
+     "doc": {
+      "text": "The vineyard of a sequence of images: the fields of `Vineyard` with bitmap positions (`birth_cells`, `death_cells`) in place of simplex indices, and the images' common `shape`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class CubicalVineyard:\n    dims: U8\n    offsets: U32\n    times: F64\n    births: F64\n    deaths: F64\n    birth_cells: U32\n    death_cells: I32\n    transpositions: int\n    switches: int\n    shape: tuple[int, ...]\n    coeff: int\n    scale: Literal['value'] = 'value'\n    representatives: Optional[VineyardRepresentatives] = None",
+     "fields": [
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "times",
+       "type": "F64"
+      },
+      {
+       "name": "births",
+       "type": "F64"
+      },
+      {
+       "name": "deaths",
+       "type": "F64"
+      },
+      {
+       "name": "birth_cells",
+       "type": "U32"
+      },
+      {
+       "name": "death_cells",
+       "type": "I32"
+      },
+      {
+       "name": "transpositions",
+       "type": "int"
+      },
+      {
+       "name": "switches",
+       "type": "int"
+      },
+      {
+       "name": "shape",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "scale",
+       "type": "Literal['value']",
+       "default": "'value'"
+      },
+      {
+       "name": "representatives",
+       "type": "Optional[VineyardRepresentatives]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Diagram",
+     "kind": "class",
+     "doc": {
+      "text": "A persistence diagram: `pairs[k]` is an `(n, 2)` array of the `(birth, death)` pairs of Hₖ, `death = inf` for a class that persists at the end of the filtration, one array per homology dimension from 0 to the highest the call computes (empty ones included). Pairs of length zero are left out, and with `min_persistence` every finite pair with `death - birth <= min_persistence`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Diagram:\n    pairs: tuple[F64, ...]\n    scale: Scale\n    coeff: int",
+     "fields": [
+      {
+       "name": "pairs",
+       "type": "tuple[F64, ...]"
+      },
+      {
+       "name": "scale",
+       "type": "Scale"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "DiagramMatching",
+     "kind": "class",
+     "doc": {
+      "text": "A distance between two diagrams and an optimal matching: row `(i, j)` of `matching` matches point `i` of `D` with point `j` of `E`, `-1` for the diagonal. `distance` is `inf` (and `matching` empty) when the essential parts cannot be matched.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class DiagramMatching:\n    distance: float\n    matching: I32",
+     "fields": [
+      {
+       "name": "distance",
+       "type": "float"
+      },
+      {
+       "name": "matching",
+       "type": "I32"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "DistanceMatrix",
+     "kind": "class",
+     "doc": {
+      "text": "A dense `n × n` distance matrix: `distances` holds an `(n, n)` array or its `n²` entries row-major. Only the strict lower triangle (row `i`, column `j < i`) is read; no entry may be NaN or negative (`inf` is an absent edge).\n\nOnly a `DistanceMatrix` is read as a matrix: a bare `(n, n)` array passed to `rips_persistence` or `rips_complex` is a point cloud of `n` points in `n` dimensions. Wrap it: `rips_persistence(DistanceMatrix(distances=d))`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class DistanceMatrix:\n    distances: F64",
+     "fields": [
+      {
+       "name": "distances",
+       "type": "F64"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "EllipsoidGeometry",
+     "kind": "class",
+     "doc": {
+      "text": "The ellipsoid fitted at one point: at value `f` of `ellipsoid_rips_complex` its semi-axes are `(f / 2) * semi_axes` along the rows of `frame`, at value `r` of `ellipsoid_cech_complex` `r * semi_axes`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class EllipsoidGeometry:\n    center: F64\n    frame: F64\n    semi_axes: F64",
+     "fields": [
+      {
+       "name": "center",
+       "type": "F64"
+      },
+      {
+       "name": "frame",
+       "type": "F64"
+      },
+      {
+       "name": "semi_axes",
+       "type": "F64"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "FiberedBarcode",
+     "kind": "class",
+     "doc": {
+      "text": "The barcode of a module along one line. `pairs` is an `(n, 2)` array of `(birth, death)` in the line's parameter `t`, the point of the line at `t` being `point + t * direction`; `death` is `inf` for a class that persists along the rest of the line. Sorted by birth, then death. `direction` is a unit vector.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class FiberedBarcode:\n    pairs: F64\n    point: tuple[float, float]\n    direction: tuple[float, float]",
+     "fields": [
+      {
+       "name": "pairs",
+       "type": "F64"
+      },
+      {
+       "name": "point",
+       "type": "tuple[float, float]"
+      },
+      {
+       "name": "direction",
+       "type": "tuple[float, float]"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Firep",
+     "kind": "class",
+     "doc": {
+      "text": "A chain complex of free bigraded modules `C2 → C1 → C0` over Z/2, RIVET's free implicit representation (FIRep): the module it presents is the homology at `C1`. `high` is `C2 → C1`, a column per generator of `C2`; `low` is `C1 → C0`, a column per generator of `C1` (its grades are those of `C1`); `low_rank` is the number of generators of `C0`. Every row of a column of `high` must have a grade at most the column's, and the two maps must compose to zero. A mapping with these fields is read the same way.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Firep:\n    high: FirepMatrix\n    low: FirepMatrix\n    low_rank: int",
+     "fields": [
+      {
+       "name": "high",
+       "type": "FirepMatrix"
+      },
+      {
+       "name": "low",
+       "type": "FirepMatrix"
+      },
+      {
+       "name": "low_rank",
+       "type": "int"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "FirepMatrix",
+     "kind": "class",
+     "doc": {
+      "text": "One map of a `Firep`: a column per generator of its source, with that generator's grade (row `j` of `grades`, an `(n, 2)` array or flat) and its non-zero rows `rows[offsets[j]:offsets[j + 1]]`, indices into the target's generators from 0. A mapping with these fields is read the same way.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class FirepMatrix:\n    grades: F64\n    offsets: U32\n    rows: U32",
+     "fields": [
+      {
+       "name": "grades",
+       "type": "F64"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "rows",
+       "type": "U32"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "FlattenableComplex",
+     "kind": "class",
+     "doc": {
+      "text": "The complex of `alpha_complex` or `delaunay_cech_complex`; `flattened` is set only when `flat_tolerance` flattened the input.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class FlattenableComplex(Complex):\n    vertices: I32\n    offsets: U32\n    filtrations: F64\n    scale: Scale = 'value'\n    flattened: Optional[Flattened] = None",
+     "fields": [
+      {
+       "name": "vertices",
+       "type": "I32"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "filtrations",
+       "type": "F64"
+      },
+      {
+       "name": "scale",
+       "type": "Scale",
+       "default": "'value'"
+      },
+      {
+       "name": "flattened",
+       "type": "Optional[Flattened]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Flattened",
+     "kind": "class",
+     "doc": {
+      "text": "What `flat_tolerance` did to a cloud: it was projected onto its least-squares line (`rank` 1) or plane (`rank` 2), and no point moved farther than `max_distance`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Flattened:\n    rank: int\n    max_distance: float",
+     "fields": [
+      {
+       "name": "rank",
+       "type": "int"
+      },
+      {
+       "name": "max_distance",
+       "type": "float"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "ImageBounds",
+     "kind": "class",
+     "doc": {
+      "text": "The region of the (birth, persistence) plane a persistence image covers.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class ImageBounds:\n    birth_min: float\n    birth_max: float\n    pers_min: float\n    pers_max: float",
+     "fields": [
+      {
+       "name": "birth_min",
+       "type": "float"
+      },
+      {
+       "name": "birth_max",
+       "type": "float"
+      },
+      {
+       "name": "pers_min",
+       "type": "float"
+      },
+      {
+       "name": "pers_max",
+       "type": "float"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "InsertOp",
+     "kind": "class",
+     "doc": {
+      "text": "An insertion of a cell into a zigzag (`insert_op`).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class InsertOp:\n    cell: int\n    boundary: tuple[int, ...]\n    dim: int\n    value: Optional[float] = None",
+     "fields": [
+      {
+       "name": "cell",
+       "type": "int"
+      },
+      {
+       "name": "boundary",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "dim",
+       "type": "int"
+      },
+      {
+       "name": "value",
+       "type": "Optional[float]",
+       "default": "None"
+      }
+     ],
+     "members": [
+      {
+       "name": "type",
+       "kind": "property",
+       "signature": "type",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "name": "KFoldCoverComplex",
+     "kind": "class",
+     "doc": {
+      "text": "The k-fold cover complex; vertex `i` stands for the sorted k-subset `mosaic_vertices[i]` of the input points.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class KFoldCoverComplex(Complex):\n    vertices: I32\n    offsets: U32\n    filtrations: F64\n    scale: Scale = 'value'\n    mosaic_vertices: tuple[tuple[int, ...], ...]\n    diagnostics: KFoldCoverDiagnostics",
+     "fields": [
+      {
+       "name": "vertices",
+       "type": "I32"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "filtrations",
+       "type": "F64"
+      },
+      {
+       "name": "scale",
+       "type": "Scale",
+       "default": "'value'"
+      },
+      {
+       "name": "mosaic_vertices",
+       "type": "tuple[tuple[int, ...], ...]"
+      },
+      {
+       "name": "diagnostics",
+       "type": "KFoldCoverDiagnostics"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "KFoldCoverDiagnostics",
+     "kind": "class",
+     "doc": {
+      "text": "Numerical diagnostics of the k-fold cover builder. `interval_anomalies` must be 0.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class KFoldCoverDiagnostics:\n    mosaic_cells: int\n    octahedra: int\n    top_rhomboids: int\n    clamped_cells: int\n    exact_sign_fallbacks: int\n    interval_anomalies: int\n    used_exact_fallback: bool\n    squared_radius_bound: float",
+     "fields": [
+      {
+       "name": "mosaic_cells",
+       "type": "int"
+      },
+      {
+       "name": "octahedra",
+       "type": "int"
+      },
+      {
+       "name": "top_rhomboids",
+       "type": "int"
+      },
+      {
+       "name": "clamped_cells",
+       "type": "int"
+      },
+      {
+       "name": "exact_sign_fallbacks",
+       "type": "int"
+      },
+      {
+       "name": "interval_anomalies",
+       "type": "int"
+      },
+      {
+       "name": "used_exact_fallback",
+       "type": "bool"
+      },
+      {
+       "name": "squared_radius_bound",
+       "type": "float"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "PackedZigzag",
+     "kind": "class",
+     "doc": {
+      "text": "Zigzag operations without one object per operation: each record is `[kind, cell, dim, value, boundary_length, *boundary]`, `kind` 0 for an insertion and 1 for a removal (removals have dim 0 and no boundary). `with_values`: the value column holds the operations' values.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class PackedZigzag:\n    records: F64\n    with_values: bool = False",
+     "fields": [
+      {
+       "name": "records",
+       "type": "F64"
+      },
+      {
+       "name": "with_values",
+       "type": "bool",
+       "default": "False"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "PersistenceImage",
+     "kind": "class",
+     "doc": {
+      "text": "A persistence image: `values[r, c]`, row `r` at persistence `pers_min + (r + 1/2) (pers_max - pers_min) / rows` (row 0 the lowest), column `c` at birth `birth_min + (c + 1/2) (birth_max - birth_min) / columns`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class PersistenceImage:\n    values: F64\n    shape: tuple[int, int]\n    bounds: ImageBounds",
+     "fields": [
+      {
+       "name": "values",
+       "type": "F64"
+      },
+      {
+       "name": "shape",
+       "type": "tuple[int, int]"
+      },
+      {
+       "name": "bounds",
+       "type": "ImageBounds"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "PointCloud",
+     "kind": "class",
+     "doc": {
+      "text": "`n` points of `d` coordinates, row-major: `coords[i * d + c]`.\n\nEvery function that takes a point cloud also takes an `(n, d)` array, read as `PointCloud(coords=array.reshape(-1), d=array.shape[1])`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class PointCloud:\n    coords: F64\n    d: int",
+     "fields": [
+      {
+       "name": "coords",
+       "type": "F64"
+      },
+      {
+       "name": "d",
+       "type": "int"
+      }
+     ],
+     "members": [
+      {
+       "name": "array",
+       "kind": "property",
+       "signature": "array",
+       "text": "The points as an `(n, d)` array (a view of `coords`)."
+      }
+     ]
+    },
+    {
+     "name": "Presentation",
+     "kind": "class",
+     "doc": {
+      "text": "A minimal presentation of a two-parameter persistence module over Z/2: generators and relations with grades `(x, y)`, and each relation as a sum of generators. Grades are stored as indices into the axes: generator `i` has the grade `(xs[generators[i, 0]], ys[generators[i, 1]])`, and so has relation `j` with `relations`. Relation `j` is the sum of the generators `rows[offsets[j]:offsets[j + 1]]`, increasing within a relation; relations are ordered by `y`, then `x`. A function that takes a presentation also takes a mapping with these fields, `generators` and `relations` as `(n, 2)` arrays or flat.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Presentation:\n    xs: F64\n    ys: F64\n    generators: U32\n    relations: U32\n    offsets: U32\n    rows: U32\n    degree: int",
+     "fields": [
+      {
+       "name": "xs",
+       "type": "F64"
+      },
+      {
+       "name": "ys",
+       "type": "F64"
+      },
+      {
+       "name": "generators",
+       "type": "U32"
+      },
+      {
+       "name": "relations",
+       "type": "U32"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "rows",
+       "type": "U32"
+      },
+      {
+       "name": "degree",
+       "type": "int"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "RemoveOp",
+     "kind": "class",
+     "doc": {
+      "text": "A removal of a cell from a zigzag (`remove_op`).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class RemoveOp:\n    cell: int\n    value: Optional[float] = None",
+     "fields": [
+      {
+       "name": "cell",
+       "type": "int"
+      },
+      {
+       "name": "value",
+       "type": "Optional[float]",
+       "default": "None"
+      }
+     ],
+     "members": [
+      {
+       "name": "type",
+       "kind": "property",
+       "signature": "type",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "name": "RipsPersistence",
+     "kind": "class",
+     "doc": {
+      "text": "A Rips diagram, with the representatives when asked for.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class RipsPersistence(Diagram):\n    pairs: tuple[F64, ...]\n    scale: Scale\n    coeff: int\n    representatives: Optional[RipsRepresentatives] = None",
+     "fields": [
+      {
+       "name": "pairs",
+       "type": "tuple[F64, ...]"
+      },
+      {
+       "name": "scale",
+       "type": "Scale"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "representatives",
+       "type": "Optional[RipsRepresentatives]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "RipsRepresentative",
+     "kind": "class",
+     "doc": {
+      "text": "One representative as an object (`materialize`).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class RipsRepresentative:\n    dim: int\n    pair_index: int\n    birth: float\n    death: float\n    simplices: tuple[tuple[int, ...], ...]\n    coefficients: tuple[int, ...]\n    vertices: tuple[int, ...]",
+     "fields": [
+      {
+       "name": "dim",
+       "type": "int"
+      },
+      {
+       "name": "pair_index",
+       "type": "int"
+      },
+      {
+       "name": "birth",
+       "type": "float"
+      },
+      {
+       "name": "death",
+       "type": "float"
+      },
+      {
+       "name": "simplices",
+       "type": "tuple[tuple[int, ...], ...]"
+      },
+      {
+       "name": "coefficients",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "vertices",
+       "type": "tuple[int, ...]"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "RipsRepresentatives",
+     "kind": "class",
+     "doc": {
+      "text": "The representatives of the pairs of a Rips diagram. Representative `i` stands for pair `pair_index[i]` of dimension `dims[i]`; its simplices are `simplex_offsets[i]:simplex_offsets[i + 1]`, their coefficients at the same positions of `coefficients` and their vertex ids, `dims[i] + 1` per simplex, ascending, in `vertices[vertex_offsets[i]:vertex_offsets[i + 1]]`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class RipsRepresentatives:\n    kind: Literal['cycles', 'cocycles']\n    dims: U8\n    pair_index: U32\n    births: F64\n    deaths: F64\n    simplex_offsets: U32\n    vertex_offsets: U32\n    vertices: I32\n    coefficients: I32",
+     "fields": [
+      {
+       "name": "kind",
+       "type": "Literal['cycles', 'cocycles']"
+      },
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "pair_index",
+       "type": "U32"
+      },
+      {
+       "name": "births",
+       "type": "F64"
+      },
+      {
+       "name": "deaths",
+       "type": "F64"
+      },
+      {
+       "name": "simplex_offsets",
+       "type": "U32"
+      },
+      {
+       "name": "vertex_offsets",
+       "type": "U32"
+      },
+      {
+       "name": "vertices",
+       "type": "I32"
+      },
+      {
+       "name": "coefficients",
+       "type": "I32"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "RipsVineyard",
+     "kind": "class",
+     "doc": {
+      "text": "The vineyard of a moving point cloud and its shared complex, valued as in `clouds[0]`, which `birth_simplices` and `death_simplices` index.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class RipsVineyard(Vineyard):\n    dims: U8\n    offsets: U32\n    times: F64\n    births: F64\n    deaths: F64\n    birth_simplices: U32\n    death_simplices: I32\n    transpositions: int\n    switches: int\n    scale: Scale\n    coeff: int\n    representatives: Optional[VineyardRepresentatives] = None\n    complex: Complex",
+     "fields": [
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "times",
+       "type": "F64"
+      },
+      {
+       "name": "births",
+       "type": "F64"
+      },
+      {
+       "name": "deaths",
+       "type": "F64"
+      },
+      {
+       "name": "birth_simplices",
+       "type": "U32"
+      },
+      {
+       "name": "death_simplices",
+       "type": "I32"
+      },
+      {
+       "name": "transpositions",
+       "type": "int"
+      },
+      {
+       "name": "switches",
+       "type": "int"
+      },
+      {
+       "name": "scale",
+       "type": "Scale"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "representatives",
+       "type": "Optional[VineyardRepresentatives]",
+       "default": "None"
+      },
+      {
+       "name": "complex",
+       "type": "Complex"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "RivetInput",
+     "kind": "class",
+     "doc": {
+      "text": "One RIVET input data file as data (`parse_rivet_input`). The kind of file decides which fields are set: `points` for `'points'` and `'points_fn'`, `distances` (the full `n × n` matrix) for `'metric'` and `'metric_fn'`, `values` (one function value per point) for `'points_fn'` and `'metric_fn'`, and `bifiltration` or `firep` for those kinds. `flags` holds every flag of the file, `--name value` as `name` → `'value'` and a flag without a value as `True`; `max_distance` is `--maxdist` as a number, `inf` when the flag is absent. It is data to read: `rivet_presentation` takes the text of the file.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class RivetInput:\n    datatype: RivetDatatype\n    flags: dict[str, Union[str, bool]]\n    max_distance: float\n    points: Optional[PointCloud] = None\n    distances: Optional[DistanceMatrix] = None\n    values: Optional[F64] = None\n    bifiltration: Optional[Bifiltration] = None\n    firep: Optional[Firep] = None",
+     "fields": [
+      {
+       "name": "datatype",
+       "type": "RivetDatatype"
+      },
+      {
+       "name": "flags",
+       "type": "dict[str, Union[str, bool]]"
+      },
+      {
+       "name": "max_distance",
+       "type": "float"
+      },
+      {
+       "name": "points",
+       "type": "Optional[PointCloud]",
+       "default": "None"
+      },
+      {
+       "name": "distances",
+       "type": "Optional[DistanceMatrix]",
+       "default": "None"
+      },
+      {
+       "name": "values",
+       "type": "Optional[F64]",
+       "default": "None"
+      },
+      {
+       "name": "bifiltration",
+       "type": "Optional[Bifiltration]",
+       "default": "None"
+      },
+      {
+       "name": "firep",
+       "type": "Optional[Firep]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Scale",
+     "kind": "alias",
+     "signature": "Scale = Literal[\"edge_length\", \"radius\", \"squared_radius\", \"squared_relaxation\", \"epsilon\", \"growth_radius\", \"value\"]",
+     "doc": {
+      "text": "The quantity a filtration's values measure, carried by every complex and diagram: `'edge_length'` (an edge length, twice a ball radius: Rips, ellipsoid Rips), `'radius'` (Čech, Delaunay–Čech, ellipsoid Čech), `'squared_radius'` (alpha, coupled alpha, k-fold cover; negative at weighted vertices), `'squared_relaxation'` (witness), `'epsilon'` (wing), `'growth_radius'` (box filtration), `'value'` (the caller's own values: cubical complexes, a complex the caller builds, zigzags)."
+     }
+    },
+    {
+     "name": "Simplex",
+     "kind": "class",
+     "doc": {
+      "text": "One simplex: what `materialize` builds from a complex.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Simplex:\n    vertices: tuple[int, ...]\n    filtration: float",
+     "fields": [
+      {
+       "name": "vertices",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "filtration",
+       "type": "float"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "SliceLine",
+     "kind": "class",
+     "doc": {
+      "text": "A line of non-negative slope: through `point` along `direction` (both coordinates non-negative, not both zero), or, when `direction` is `None`, at `angle` degrees from the first axis (0 to 90). A dict with the keys `point` and `direction` or `angle` is read the same way.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class SliceLine:\n    point: tuple[float, float]\n    direction: Optional[tuple[float, float]] = None\n    angle: Optional[float] = None",
+     "fields": [
+      {
+       "name": "point",
+       "type": "tuple[float, float]"
+      },
+      {
+       "name": "direction",
+       "type": "Optional[tuple[float, float]]",
+       "default": "None"
+      },
+      {
+       "name": "angle",
+       "type": "Optional[float]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "Vineyard",
+     "kind": "class",
+     "doc": {
+      "text": "The vines of a homotopy: vine `v` owns the knots `offsets[v]:offsets[v + 1]` of `times`, `births`, `deaths`, `birth_simplices` and `death_simplices` (`-1` for an essential class), in time order.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Vineyard:\n    dims: U8\n    offsets: U32\n    times: F64\n    births: F64\n    deaths: F64\n    birth_simplices: U32\n    death_simplices: I32\n    transpositions: int\n    switches: int\n    scale: Scale\n    coeff: int\n    representatives: Optional[VineyardRepresentatives] = None",
+     "fields": [
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "times",
+       "type": "F64"
+      },
+      {
+       "name": "births",
+       "type": "F64"
+      },
+      {
+       "name": "deaths",
+       "type": "F64"
+      },
+      {
+       "name": "birth_simplices",
+       "type": "U32"
+      },
+      {
+       "name": "death_simplices",
+       "type": "I32"
+      },
+      {
+       "name": "transpositions",
+       "type": "int"
+      },
+      {
+       "name": "switches",
+       "type": "int"
+      },
+      {
+       "name": "scale",
+       "type": "Scale"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "representatives",
+       "type": "Optional[VineyardRepresentatives]",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "VineyardRepresentatives",
+     "kind": "class",
+     "doc": {
+      "text": "Representative cycles of a vineyard at requested times: `r` stands for vine `vines[r]` at time `times[r]`; its cycle is `cells[offsets[r]:offsets[r + 1]]` with the coefficients at the same positions, in `(-coeff/2, coeff/2]`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class VineyardRepresentatives:\n    times: F64\n    vines: U32\n    dims: U8\n    births: F64\n    deaths: F64\n    offsets: U32\n    cells: U32\n    coefficients: I32",
+     "fields": [
+      {
+       "name": "times",
+       "type": "F64"
+      },
+      {
+       "name": "vines",
+       "type": "U32"
+      },
+      {
+       "name": "dims",
+       "type": "U8"
+      },
+      {
+       "name": "births",
+       "type": "F64"
+      },
+      {
+       "name": "deaths",
+       "type": "F64"
+      },
+      {
+       "name": "offsets",
+       "type": "U32"
+      },
+      {
+       "name": "cells",
+       "type": "U32"
+      },
+      {
+       "name": "coefficients",
+       "type": "I32"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "VolumeOptimalCycle",
+     "kind": "class",
+     "doc": {
+      "text": "One volume-optimal cycle as an object (`materialize`).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class VolumeOptimalCycle:\n    dim: int\n    birth: float\n    death: float\n    cycle_vertices: tuple[int, ...]\n    cycle_simplices: tuple[tuple[int, ...], ...]\n    volume_simplices: tuple[tuple[int, ...], ...]\n    found: bool",
+     "fields": [
+      {
+       "name": "dim",
+       "type": "int"
+      },
+      {
+       "name": "birth",
+       "type": "float"
+      },
+      {
+       "name": "death",
+       "type": "float"
+      },
+      {
+       "name": "cycle_vertices",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "cycle_simplices",
+       "type": "tuple[tuple[int, ...], ...]"
+      },
+      {
+       "name": "volume_simplices",
+       "type": "tuple[tuple[int, ...], ...]"
+      },
+      {
+       "name": "found",
+       "type": "bool"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "VolumeOptimalCycles",
+     "kind": "class",
+     "doc": {
+      "text": "Volume-optimal cycles. Result `r` is the pair `(births[r], deaths[r])` in dimension `dim`; its volume is the `(dim + 1)`- simplices in rows `volume_offsets[r]:volume_offsets[r + 1]` of `volume_vertices` (an `(rows, dim + 2)` array), its boundary the `dim`-simplices in rows `boundary_offsets[r]:boundary_offsets[r + 1]` of `boundary_vertices` (`(rows, dim + 1)`), and the cycle's distinct vertices `cycle_vertices[cycle_vertex_offsets[r]: cycle_vertex_offsets[r + 1]]`. `found[r]` is 0 when the merge tree has no answer for the pair.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class VolumeOptimalCycles:\n    dim: int\n    births: F64\n    deaths: F64\n    found: U8\n    volume_offsets: U32\n    volume_vertices: I32\n    boundary_offsets: U32\n    boundary_vertices: I32\n    cycle_vertex_offsets: U32\n    cycle_vertices: I32",
+     "fields": [
+      {
+       "name": "dim",
+       "type": "int"
+      },
+      {
+       "name": "births",
+       "type": "F64"
+      },
+      {
+       "name": "deaths",
+       "type": "F64"
+      },
+      {
+       "name": "found",
+       "type": "U8"
+      },
+      {
+       "name": "volume_offsets",
+       "type": "U32"
+      },
+      {
+       "name": "volume_vertices",
+       "type": "I32"
+      },
+      {
+       "name": "boundary_offsets",
+       "type": "U32"
+      },
+      {
+       "name": "boundary_vertices",
+       "type": "I32"
+      },
+      {
+       "name": "cycle_vertex_offsets",
+       "type": "U32"
+      },
+      {
+       "name": "cycle_vertices",
+       "type": "I32"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "WingGeometry",
+     "kind": "class",
+     "doc": {
+      "text": "One wing of the wing complex. `outline` holds the six offsets from `point` (A, B, C, D, C′, B′) at unit scale: at scale ε vertex `v` is `point + ε * outline[v]`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class WingGeometry:\n    point: F64\n    normal: F64\n    normal_source: WingNormalSource\n    curvature_radius: float\n    neighborhood_scale: float\n    outline: F64",
+     "fields": [
+      {
+       "name": "point",
+       "type": "F64"
+      },
+      {
+       "name": "normal",
+       "type": "F64"
+      },
+      {
+       "name": "normal_source",
+       "type": "WingNormalSource"
+      },
+      {
+       "name": "curvature_radius",
+       "type": "float"
+      },
+      {
+       "name": "neighborhood_scale",
+       "type": "float"
+      },
+      {
+       "name": "outline",
+       "type": "F64"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "WingNormalSource",
+     "kind": "alias",
+     "signature": "WingNormalSource = Literal[\"supplied\", \"osculating\", \"tangent\", \"isolated\"]",
+     "doc": {
+      "text": "Where the normal of a wing (`WingGeometry.normal_source`) comes from."
+     }
+    },
+    {
+     "name": "ZigzagOp",
+     "kind": "alias",
+     "signature": "ZigzagOp = Union[InsertOp, RemoveOp]",
+     "doc": {
+      "text": "One operation of a zigzag, as `insert_op` and `remove_op` make them."
+     }
+    },
+    {
+     "name": "ZigzagPersistence",
+     "kind": "class",
+     "doc": {
+      "text": "The diagram of a zigzag. `index_pairs[k]`: the bars of Hₖ on operation indices, `(birth, death)`: the class exists after operation `birth` and no longer after operation `death`, `inf` when it persists after the last operation. `pairs[k]`, set when every operation has a value: the bars on those values.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class ZigzagPersistence:\n    index_pairs: tuple[F64, ...]\n    pairs: Optional[tuple[F64, ...]] = None\n    scale: Literal['value'] = 'value'\n    coeff: Literal[2] = 2",
+     "fields": [
+      {
+       "name": "index_pairs",
+       "type": "tuple[F64, ...]"
+      },
+      {
+       "name": "pairs",
+       "type": "Optional[tuple[F64, ...]]",
+       "default": "None"
+      },
+      {
+       "name": "scale",
+       "type": "Literal['value']",
+       "default": "'value'"
+      },
+      {
+       "name": "coeff",
+       "type": "Literal[2]",
+       "default": "2"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "alpha_complex",
+     "kind": "function",
+     "signature": "def alpha_complex(\n    points: Any,\n    *,\n    weights: Optional[Any] = None,\n    max_squared_radius: float = inf,\n    flat_tolerance: Optional[float] = None,\n) -> FlattenableComplex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "weights",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[Any]"
+      },
+      {
+       "name": "max_squared_radius",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "flat_tolerance",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      }
+     ],
+     "doc": {
+      "text": "The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation.\n\nValues are squared radii (scale `'squared_radius'`), a vertex at minus its weight. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.",
+      "parameters": {
+       "points": "A point cloud in three dimensions.",
+       "weights": "The weight of each point, a squared radius (finite, non-negative): the regular triangulation's weight. Default all 0, the unweighted alpha complex.",
+       "max_squared_radius": "Drop the simplices valued above this squared radius, positive (`inf` keeps all).",
+       "flat_tolerance": "Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flat_tolerance` times its extent is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed."
+      },
+      "returns": [
+       {
+        "type": "FlattenableComplex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in three dimensions, non-finite coordinates, a weight that is negative or not finite, or an option out of range."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "alpha_persistence",
+     "kind": "function",
+     "signature": "def alpha_persistence(\n    points: Any,\n    *,\n    weights: Optional[Any] = None,\n    max_squared_radius: float = inf,\n    flat_tolerance: Optional[float] = None,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> AlphaPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "weights",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[Any]"
+      },
+      {
+       "name": "max_squared_radius",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "flat_tolerance",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of `alpha_complex`, built and reduced in one call: homology up to dimension 3.",
+      "parameters": {
+       "points": "As `alpha_complex`.",
+       "weights": "As `alpha_complex`.",
+       "max_squared_radius": "As `alpha_complex`.",
+       "flat_tolerance": "As `alpha_complex`.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "AlphaPersistence",
+        "text": "On the `'squared_radius'` scale; `flattened` when `flat_tolerance` flattened the input."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `alpha_complex`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "betti_curve",
+     "kind": "function",
+     "signature": "def betti_curve(diagram: Any, grid: Any) -> np.ndarray",
+     "params": [
+      {
+       "name": "diagram",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "grid",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "The Betti curves on `grid` (any order, no NaN): `curves[k, i]` is `betti_numbers(diagram, grid[i])[k]`, by the Rust core.",
+      "parameters": {
+       "diagram": "As `betti_numbers`.",
+       "grid": "The points at which to evaluate, no NaN."
+      },
+      "returns": [
+       {
+        "type": "numpy.ndarray",
+        "text": "uint32 of shape `(dimensions, len(grid))`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `betti_numbers`, or a NaN in `grid`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "betti_numbers",
+     "kind": "function",
+     "signature": "def betti_numbers(diagram: Any, t: float) -> np.ndarray",
+     "params": [
+      {
+       "name": "diagram",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "t",
+       "kind": "positional",
+       "default": null,
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The Betti numbers at `t`, read off the diagram.\n\nEntry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `inf`) counted at every `t >= birth`, `t = inf` included: the rank of Hₖ of the complex of the simplices valued `<= t`. One entry per dimension of the diagram. Computed by the Rust core, by binary search in each dimension's sorted births and finite deaths.",
+      "parameters": {
+       "diagram": "A `Diagram` (or any object with `pairs`, one `(n, 2)` or flat array per dimension).",
+       "t": "The value, not NaN."
+      },
+      "returns": [
+       {
+        "type": "numpy.ndarray",
+        "text": "uint32, one entry per dimension."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A pair with `birth > death` or NaN, or `t` NaN."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "bifiltration_presentation",
+     "kind": "function",
+     "signature": "def bifiltration_presentation(bifiltration: Any, *, degree: int = 1) -> Presentation",
+     "params": [
+      {
+       "name": "bifiltration",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "degree",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The minimal presentation of the degree-`degree` homology of any bifiltered cell complex, one grade a cell or several, over Z/2.\n\nWithout `grade_offsets` every cell has one grade and every facet's grade must be at most its cell's in both coordinates; with it the bifiltration is multicritical, and a facet must be present wherever its cell is (see `Bifiltration`).",
+      "parameters": {
+       "bifiltration": "A `Bifiltration`, or a mapping with its fields: `dims` (integers from 0 to 255), `grades`, `offsets`, `facets` and optionally `grade_offsets`.",
+       "degree": "The homology degree, an integer from 0 to 254."
+      },
+      "returns": [
+       {
+        "type": "Presentation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A bifiltration that is not a `Bifiltration` or a mapping, or a field that is not an array of numbers."
+       },
+       {
+        "type": "ValueError",
+        "text": "An index out of range, a grade that is not finite, offsets that do not frame the facets or the grades, a facet of the wrong dimension or present at fewer grades than its cell, a degree out of range, or an input over a size limit; the message names the cell."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2022"
+      ]
+     }
+    },
+    {
+     "name": "bigraded_betti",
+     "kind": "function",
+     "signature": "def bigraded_betti(presentation: Any) -> BigradedBetti",
+     "params": [
+      {
+       "name": "presentation",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades of the generators, the relations and the relations among relations, with multiplicity) and its Hilbert function, the dimension of the module at every point of the plane, over Z/2.",
+      "parameters": {
+       "presentation": "A `Presentation`, or a mapping with its fields."
+      },
+      "returns": [
+       {
+        "type": "BigradedBetti",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A presentation that is not one or a mapping, or a field that is not an array of numbers."
+       },
+       {
+        "type": "ValueError",
+        "text": "A presentation the engine refuses: axes that are not finite and strictly increasing, a grade outside the axes, relations out of order, or a relation with a generator that does not exist, is listed out of order or has a larger grade."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2022"
+      ]
+     }
+    },
+    {
+     "name": "box_filtration",
+     "kind": "function",
+     "signature": "def box_filtration(\n    points: Any,\n    *,\n    step_size: float,\n    growth: float,\n    max_steps: Optional[int] = None,\n    max_simplex_dim: int = 3,\n    boxes: bool = False,\n) -> BoxFiltration",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "step_size",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "growth",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_steps",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[int]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      },
+      {
+       "name": "boxes",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      }
+     ],
+     "doc": {
+      "text": "The box filtration of points in two or three dimensions, a nerve [@alvarado-gupta-and-krishnamoorthy].\n\nEvery point starts as a degenerate box and grows, a step at a time, inside the ℓ∞ ball of radius `j * step_size` around itself (scale `'growth_radius'`), following the paper's rule: growth is worth taking when it covers other points (each worth `growth`) for less than it costs in added width (each unit worth `1 - growth`). Simplices enter when their boxes first intersect; boxes have the Helly property, so the flag complex of the intersection graph is the nerve.\n\nEvery value is a multiple of `step_size`: compare diagrams only at equal `step_size`. Deterministic, bit for bit: the steps are integer and the intersection tests exact. Duplicate, collinear and coincident points are accepted. The build holds every box at every step, whether or not `boxes` returns them: `(num_steps + 1) * n * 2d` box coordinates of 2^28 or more are refused (a larger `step_size` or a smaller `max_steps` takes fewer steps).",
+      "parameters": {
+       "points": "A point cloud in two or three dimensions.",
+       "step_size": "π > 0, finite: the growth increment and the grid of values.",
+       "growth": "The growth aggressiveness, in [0, 1]: 0 never grows (the discrete complex); 1 grows every box to its whole neighbourhood (the ℓ∞ Rips filtration on the grid). The paper's experiments use about 0.5.",
+       "max_steps": "Stop after this many steps, a positive integer. Default: the paper's m, the first step whose neighbourhood covers the whole cloud.",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer.",
+       "boxes": "Also return every box at every step."
+      },
+      "returns": [
+       {
+        "type": "BoxFiltration",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in 2 or 3 dimensions, non-finite coordinates, an option out of range, or too many box coordinates (`input too large:`)."
+       }
+      ],
+      "references": [
+       "alvarado-gupta-and-krishnamoorthy"
+      ]
+     }
+    },
+    {
+     "name": "box_filtration_persistence",
+     "kind": "function",
+     "signature": "def box_filtration_persistence(\n    points: Any,\n    *,\n    step_size: float,\n    growth: float,\n    max_steps: Optional[int] = None,\n    max_simplex_dim: int = 3,\n    boxes: bool = False,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> BuilderPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "step_size",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "growth",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_steps",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[int]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      },
+      {
+       "name": "boxes",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of `box_filtration`, built and reduced in one call: homology up to `max_simplex_dim`. The step limit of `box_filtration` applies, with `boxes` true or false.",
+      "parameters": {
+       "points": "As `box_filtration`.",
+       "step_size": "As `box_filtration`.",
+       "growth": "As `box_filtration`.",
+       "max_steps": "As `box_filtration`.",
+       "max_simplex_dim": "As `box_filtration`.",
+       "boxes": "As `box_filtration`.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "BuilderPersistence",
+        "text": "On the `'growth_radius'` scale; `complex` is a `BoxFiltration`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `box_filtration`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "cech_complex",
+     "kind": "function",
+     "signature": "def cech_complex(points: Any, *, max_radius: float, max_simplex_dim: int = 3) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_radius",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The Čech complex of a point cloud of at least 2 points.\n\nEvery vertex set whose smallest enclosing ball has radius `<= max_radius`, up to `max_simplex_dim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cech_persistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. Where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered), so the result is a filtration `persistence` accepts. Complexes above 2^25 simplices are refused while they are built.",
+      "parameters": {
+       "points": "A point cloud of at least 2 points.",
+       "max_radius": "The largest radius of a smallest enclosing ball, positive (`inf` allowed).",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": "On the `'radius'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Fewer than 2 points, non-finite coordinates, an option out of range, or a complex above the size limit (`input too large:`)."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "cech_persistence",
+     "kind": "function",
+     "signature": "def cech_persistence(\n    points: Any,\n    *,\n    max_radius: float,\n    max_simplex_dim: int = 3,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> BuilderPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_radius",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of the Čech complex of a point cloud (`cech_complex`), built and reduced in one call.\n\nFor points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech complex's [@bauer-and-edelsbrunner-2017], and `complex=True` returns that complex; above dimension 3 on the full Čech complex. Homology up to `max_simplex_dim`; in that top dimension a truncated full Čech complex has classes only the truncation creates, the Delaunay–Čech complex none once `max_simplex_dim` reaches the point dimension.",
+      "parameters": {
+       "points": "A point cloud of at least 2 points.",
+       "max_radius": "The largest radius of a smallest enclosing ball, positive.",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "BuilderPersistence",
+        "text": "On the `'radius'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `cech_complex`."
+       }
+      ],
+      "references": [
+       "bauer-and-edelsbrunner-2017"
+      ]
+     }
+    },
+    {
+     "name": "coarsen_presentation",
+     "kind": "function",
+     "signature": "def coarsen_presentation(\n    presentation: Any,\n    *,\n    xbins: int = 0,\n    ybins: int = 0,\n    x_range: Union[tuple[float, float], Sequence[float], None] = None,\n    y_range: Union[tuple[float, float], Sequence[float], None] = None,\n) -> Presentation",
+     "params": [
+      {
+       "name": "presentation",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "xbins",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "int"
+      },
+      {
+       "name": "ybins",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "int"
+      },
+      {
+       "name": "x_range",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Union[tuple[float, float], Sequence[float], None]"
+      },
+      {
+       "name": "y_range",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Union[tuple[float, float], Sequence[float], None]"
+      }
+     ],
+     "doc": {
+      "text": "The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`, over Z/2: `xbins` values evenly spaced over `x_range`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. The coarsened module at a point is the module at the largest grid point below it, so fewer grades, fewer anchors and a smaller augmented arrangement, at the price of moving every interval's ends up to the grid.",
+      "parameters": {
+       "presentation": "A `Presentation`, or a mapping with its fields. Its `degree` is carried over (0 when it is not a number).",
+       "xbins": "Bins on the first axis, a non-negative integer. 0 keeps the axis as it is, and so does an axis with at most this many distinct grades.",
+       "ybins": "Bins on the second axis, as `xbins`.",
+       "x_range": "`(lo, hi)` covered by the bins of the first axis, finite with `lo <= hi`; `hi` must be at least the largest first coordinate of the grades. Default: from the smallest to the largest one.",
+       "y_range": "`(lo, hi)` covered by the bins of the second axis, as `x_range`."
+      },
+      "returns": [
+       {
+        "type": "Presentation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A presentation of the wrong type, or a range that is not two numbers."
+       },
+       {
+        "type": "ValueError",
+        "text": "A presentation the engine refuses (see `bigraded_betti`), a range that is not finite, has `lo > hi` or ends below the largest grade, or a bin count out of range."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2015"
+      ]
+     }
+    },
+    {
+     "name": "coupled_alpha_complex",
+     "kind": "function",
+     "signature": "def coupled_alpha_complex(\n    points: Any,\n    *,\n    colors: Any,\n    max_squared_radius: float = inf,\n    max_simplex_dim: int = 3,\n) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "colors",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_squared_radius",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The coupled alpha complex of a planar two-colour point cloud [@reani-and-bobrowski-2021], Def. 3.1: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells).\n\nA simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squared_radius'`). The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding, and the whole complex has, at every radius, the homotopy type of the union of all the balls, so the two rows of a commutative ladder come from one call. Vertex ids are input indices, coincident points included. No flag completion and no perturbation.\n\nBounded by design: at most 24 points and simplices up to dimension 3, each birth found by enumerating every candidate minimizer of a planar convex problem in IEEE binary128 (in software). Cell membership uses a relative tolerance of 1e-12 after the input is translated and scaled to unit size.",
+      "parameters": {
+       "points": "A point cloud in two dimensions, at most 24 points.",
+       "colors": "One colour per point: 0 for a survivor, 1 for a deleted point.",
+       "max_squared_radius": "Inclusive cutoff on the squared radius, non-negative (0 keeps the vertices and the simplices of coincident points).",
+       "max_simplex_dim": "The largest simplex dimension, an integer from 0 to 3."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in two dimensions, more than 24 points, a colour that is not 0 or 1, or an option out of range."
+       }
+      ],
+      "references": [
+       "reani-and-bobrowski-2021"
+      ]
+     }
+    },
+    {
+     "name": "cubical_complex",
+     "kind": "function",
+     "signature": "def cubical_complex(image: Any) -> CubicalComplex",
+     "params": [
+      {
+       "name": "image",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "Every cell of the cubical complex of an image or a volume, T-construction: each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it. By the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`.",
+      "parameters": {
+       "image": "The values, an array of 1 to 16 axes in NumPy's order, all finite."
+      },
+      "returns": [
+       {
+        "type": "CubicalComplex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A value that is not finite or more than 16 axes."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "cubical_persistence",
+     "kind": "function",
+     "signature": "def cubical_persistence(\n    image: Any,\n    *,\n    construction: Literal['T', 'V'] = 'T',\n    coeff: int = 2,\n    min_persistence: float = 0,\n) -> Diagram",
+     "params": [
+      {
+       "name": "image",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "construction",
+       "kind": "keyword",
+       "default": "'T'",
+       "annotation": "Literal['T', 'V']"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The sublevel-set persistence diagram of an image or a volume, homology up to the number of axes.\n\n2-D and 3-D grids run the Rust core's union-find with Alexander duality (H₁ of volumes by a cohomology reduction over Z/`coeff`); other grids, up to 16 axes, run the reducer over their cells. The T diagram is GUDHI's bitmap complex's in every case, up to the sign of a zero on input holding both -0 and +0; within a dimension the pairs come in the engine's order. In 2-D the field does not change the diagram.",
+      "parameters": {
+       "image": "The values, an array of 1 to 16 axes in NumPy's order (a `height × width` image is `shape (height, width)`), all finite.",
+       "construction": "`'T'`: each value sits on a top-dimensional cell (pixel, voxel) and every lower cell enters at the smallest value among the top cells containing it. `'V'` (2-D only): each value sits on a vertex and every cell enters at the largest value among its vertices. The names of [@garin-et-al-2020].",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence`."
+      },
+      "returns": [
+       {
+        "type": "Diagram",
+        "text": "On the `'value'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A value that is not finite, more than 16 axes, `'V'` on a grid that is not 2-D, or an option out of range."
+       }
+      ],
+      "references": [
+       "garin-et-al-2020"
+      ]
+     }
+    },
+    {
+     "name": "cubical_vineyard",
+     "kind": "function",
+     "signature": "def cubical_vineyard(\n    images: Sequence[Any],\n    *,\n    coeff: int = 2,\n    min_persistence: float = 0,\n    representatives: Optional[Mapping[str, Any]] = None,\n) -> CubicalVineyard",
+     "params": [
+      {
+       "name": "images",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Sequence[Any]"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      },
+      {
+       "name": "representatives",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[Mapping[str, Any]]"
+      }
+     ],
+     "doc": {
+      "text": "The persistence vineyard of a sequence of images or volumes of one shape, following the classes of the sublevel-set diagram (T-construction, as `cubical_persistence`) across frames over Z/`coeff`.\n\nEach image assigns values to the cells of one shared cubical complex: each top-dimensional cell takes its own value, each lower cell the minimum among the top cells containing it. Between consecutive images each cell's value moves linearly, and the vines follow that homotopy by the transposition updates of `vineyard`. At image `m` the vine points with `death > birth` are the pairs of `cubical_persistence(images[m], coeff=coeff)`. Cell values are interpolated rather than pixel values: a lower cell takes the linear interpolation of its two cell values, which can lie below the T-construction value of the interpolated image.",
+      "parameters": {
+       "images": "The images, arrays of one shape with finite values (a 3-D array is a sequence of 2-D images).",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "min_persistence": "As `vineyard`.",
+       "representatives": "A dict: `times`, the times at which to extract representative cycles, each a finite number in `[0, number of frames - 1]`, in the order returned; `dims`, the homology dimensions (default every dimension present; `[]` returns none). One representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential). Every transposition with crossing time `<= t` is applied before the snapshot at `t` is taken."
+      },
+      "returns": [
+       {
+        "type": "CubicalVineyard",
+        "text": "Cells are bitmap positions, numbered as in `CubicalComplex`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "No image, images of different shapes, a value that is not finite, or an option out of range."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "degree_rips_presentation",
+     "kind": "function",
+     "signature": "def degree_rips_presentation(\n    points: Any,\n    *,\n    degree: int = 1,\n    max_edge_length: float = inf,\n) -> Presentation",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "degree",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The minimal presentation of the degree-`degree` homology of the degree-Rips bifiltration of a point cloud or a distance matrix, over Z/2: at `(−k, r)`, the Rips complex at scale `r` on the points with at least `k` other points within `r`.\n\nThe first coordinate is minus the degree, so that the complex grows along both axes; it needs no function on the points. Every simplex has one grade per degree its points reach, so the cost grows with the number of simplices times the number of points: for small clouds (about 60 points in degree 1 take a second).",
+      "parameters": {
+       "points": "A point cloud (an `(n, d)` array or a `PointCloud`) or a `DistanceMatrix`.",
+       "degree": "The homology degree, an integer from 0 to 254.",
+       "max_edge_length": "The largest edge kept, non-negative; degrees are counted among the edges kept. `inf` keeps every pair."
+      },
+      "returns": [
+       {
+        "type": "Presentation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "An input that is neither a point cloud nor a distance matrix."
+       },
+       {
+        "type": "ValueError",
+        "text": "Non-finite coordinates, a negative or NaN distance, an option out of range, or an input over a size limit (the message starts with `input too large:`)."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2022"
+      ]
+     }
+    },
+    {
+     "name": "delaunay_cech_complex",
+     "kind": "function",
+     "signature": "def delaunay_cech_complex(\n    points: Any,\n    *,\n    max_radius: float,\n    max_simplex_dim: int = 3,\n    flat_tolerance: Optional[float] = None,\n) -> FlattenableComplex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_radius",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      },
+      {
+       "name": "flat_tolerance",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      }
+     ],
+     "doc": {
+      "text": "The Delaunay–Čech complex of points in dimension 1, 2 or 3.\n\nEvery face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cech_complex` gives it, bit for bit; scale `'radius'`). Its diagram is the Čech complex's, from a far smaller complex. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.",
+      "parameters": {
+       "points": "A point cloud in dimension 1, 2 or 3.",
+       "max_radius": "The largest enclosing-ball radius kept, positive (`inf` keeps the whole triangulation).",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer.",
+       "flat_tolerance": "Opt-in flattening, a finite number `>= 0`; default off. A cloud in 2 or 3 dimensions of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flat_tolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact Delaunay–Čech complex of the projected points, with `flattened`. Exactly flat input is never changed."
+      },
+      "returns": [
+       {
+        "type": "FlattenableComplex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in dimension 1 to 3, non-finite coordinates, or an option out of range."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "diagram_bottleneck",
+     "kind": "function",
+     "signature": "def diagram_bottleneck(D: Any, E: Any) -> DiagramMatching",
+     "params": [
+      {
+       "name": "D",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "E",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "The exact bottleneck distance (L∞ ground metric) between two persistence diagrams of one homology dimension, with an optimal matching.\n\nEssential points are matched as by `diagram_wasserstein`, and differing counts give `inf`. Distances between finite points and to the diagonal never overflow; a finite distance that a double cannot hold (matched essential points about 1e308 apart) is refused, as by `diagram_wasserstein`.",
+      "parameters": {
+       "D": "The diagrams, `(n, 2)` arrays of `(birth, death)` (or flat).",
+       "E": "The diagrams, `(n, 2)` arrays of `(birth, death)` (or flat)."
+      },
+      "returns": [
+       {
+        "type": "DiagramMatching",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "An odd length, a NaN, a point that is not a pair, or a distance a double cannot hold."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "diagram_wasserstein",
+     "kind": "function",
+     "signature": "def diagram_wasserstein(D: Any, E: Any, *, order: float, internal_p: float = inf) -> DiagramMatching",
+     "params": [
+      {
+       "name": "D",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "E",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "order",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "internal_p",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The exact Wasserstein distance of order `order` between two persistence diagrams of one homology dimension, with an optimal matching.\n\nEssential points (`death = inf`, `birth = -inf`, or both) are matched among their own kind by their finite coordinate; differing counts of a kind give `inf` (as GUDHI and Hera [@kerber-morozov-and-nigmetov-2017]). Distances between points and to the diagonal are computed without overflow or underflow wherever they are representable. The distance is returned only when the powers it is summed from are: a distance to the power `order` that overflows, or a sum of powers below 2⁻⁹⁴⁰ while the diagrams differ, is refused. As `W_q(kD, kE) = k W_q(D, E)`, scaling the diagrams (down for an overflow, up for an underflow) or a lower `order` brings the powers into range. Dense finite-point costs are limited to 16,777,216 entries (128 MiB, about 4,096 finite points per side); a larger request is refused before allocation (use fewer points, or `diagram_bottleneck`, which builds no matrix).",
+      "parameters": {
+       "D": "The diagrams, `(n, 2)` arrays of `(birth, death)` (or flat).",
+       "E": "The diagrams, `(n, 2)` arrays of `(birth, death)` (or flat).",
+       "order": "The Wasserstein order q, finite and `>= 1`. Required: GUDHI defaults to 1, Dionysus and giotto-tda to 2.",
+       "internal_p": "The ground metric `L_p` between points, `>= 1` or `inf` (GUDHI's default)."
+      },
+      "returns": [
+       {
+        "type": "DiagramMatching",
+        "text": "`distance`, and `matching` as `(m, 2)` int32 rows `(i, j)`, `-1` for the diagonal; empty when `distance` is `inf`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "An odd length, a NaN, a point that is not a pair, `order` or `internal_p` out of range, a power out of range, or too many finite points (the message starts with `input too large:`)."
+       }
+      ],
+      "references": [
+       "kerber-morozov-and-nigmetov-2017"
+      ]
+     }
+    },
+    {
+     "name": "ellipsoid_cech_complex",
+     "kind": "function",
+     "signature": "def ellipsoid_cech_complex(\n    points: Any,\n    *,\n    neighbors: int,\n    axes: Union[float, Literal['pca']],\n    max_radius: Optional[float] = None,\n    max_simplex_dim: int = 2,\n) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "neighbors",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "axes",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Union[float, Literal['pca']]"
+      },
+      {
+       "name": "max_radius",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The ellipsoidal Čech complex, a nerve [@giunti-hill-and-ye].\n\nThe ellipsoids of `ellipsoid_rips_complex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoid_rips_complex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes=1` reproduces `cech_complex`, simplex for simplex, with values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in 3D). Complexes above 2^25 simplices are refused while they are built.",
+      "parameters": {
+       "points": "As `ellipsoids`.",
+       "neighbors": "As `ellipsoids`.",
+       "axes": "As `ellipsoids`.",
+       "max_radius": "Drop the simplices valued above this radius, positive (`inf` keeps all). Default none: every triple reaches the solver, so pass one.",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `ellipsoids`, or a complex above the size limit (`input too large:`)."
+       }
+      ],
+      "references": [
+       "giunti-hill-and-ye"
+      ]
+     }
+    },
+    {
+     "name": "ellipsoid_cech_persistence",
+     "kind": "function",
+     "signature": "def ellipsoid_cech_persistence(\n    points: Any,\n    *,\n    neighbors: int,\n    axes: Union[float, Literal['pca']],\n    max_radius: Optional[float] = None,\n    max_simplex_dim: int = 2,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> BuilderPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "neighbors",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "axes",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Union[float, Literal['pca']]"
+      },
+      {
+       "name": "max_radius",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of `ellipsoid_cech_complex`, built and reduced in one call: homology up to `max_simplex_dim`.",
+      "parameters": {
+       "points": "As `ellipsoid_cech_complex`.",
+       "neighbors": "As `ellipsoid_cech_complex`.",
+       "axes": "As `ellipsoid_cech_complex`.",
+       "max_radius": "As `ellipsoid_cech_complex`.",
+       "max_simplex_dim": "As `ellipsoid_cech_complex`.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "BuilderPersistence",
+        "text": "On the `'radius'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `ellipsoid_cech_complex`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "ellipsoid_rips_complex",
+     "kind": "function",
+     "signature": "def ellipsoid_rips_complex(\n    points: Any,\n    *,\n    neighbors: int,\n    axes: Union[float, Literal['pca']],\n    max_edge_length: Optional[float] = None,\n    max_simplex_dim: int = 2,\n) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "neighbors",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "axes",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Union[float, Literal['pca']]"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The Rips-type ellipsoid complex of points in two or three dimensions [@canova-et-al].\n\nEach point gets an ellipsoid from a local PCA frame, an edge appears when two ellipsoids first touch, and higher simplices come from flag expansion: a flag complex, as the paper builds it (Definition 2.2), not a nerve. Values are twice the birth radius, on the Rips scale (`'edge_length'`), so `axes=1` (balls) reproduces `rips_complex`. Complexes above 2^25 simplices are refused. Without `max_edge_length`, or with one at which the centroid of the points lies in every ellipsoid, the count of every set of at most `max_simplex_dim + 1` points is checked before any pair is solved.",
+      "parameters": {
+       "points": "As `ellipsoids`.",
+       "neighbors": "As `ellipsoids`.",
+       "axes": "As `ellipsoids`.",
+       "max_edge_length": "Drop the simplices valued above this edge length, positive (`inf` keeps all). Default none: no cutoff.",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `ellipsoids`, or a complex above the size limit (`input too large:`)."
+       }
+      ],
+      "references": [
+       "canova-et-al"
+      ]
+     }
+    },
+    {
+     "name": "ellipsoid_rips_persistence",
+     "kind": "function",
+     "signature": "def ellipsoid_rips_persistence(\n    points: Any,\n    *,\n    neighbors: int,\n    axes: Union[float, Literal['pca']],\n    max_edge_length: Optional[float] = None,\n    max_simplex_dim: int = 2,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> BuilderPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "neighbors",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "axes",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Union[float, Literal['pca']]"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[float]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of `ellipsoid_rips_complex`, built and reduced in one call: homology up to `max_simplex_dim`.",
+      "parameters": {
+       "points": "As `ellipsoid_rips_complex`.",
+       "neighbors": "As `ellipsoid_rips_complex`.",
+       "axes": "As `ellipsoid_rips_complex`.",
+       "max_edge_length": "As `ellipsoid_rips_complex`.",
+       "max_simplex_dim": "As `ellipsoid_rips_complex`.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "BuilderPersistence",
+        "text": "On the `'edge_length'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `ellipsoid_rips_complex`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "ellipsoids",
+     "kind": "function",
+     "signature": "def ellipsoids(\n    points: Any,\n    *,\n    neighbors: int,\n    axes: Union[float, Literal['pca']],\n) -> list[EllipsoidGeometry]",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "neighbors",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "axes",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Union[float, Literal['pca']]"
+      }
+     ],
+     "doc": {
+      "text": "The ellipsoids the two ellipsoid complexes fit at every point (the same fitting, so a drawing matches the complex).",
+      "parameters": {
+       "points": "A point cloud in two or three dimensions, at least 2 points.",
+       "neighbors": "The local PCA neighbourhood size, an integer `>= 2` (it counts the point itself and is clamped to the number of points).",
+       "axes": "The semi-axes [@canova-et-al], §2.1: a tangent-to-normal ratio `q >= 1` (the `d - 1` tangent semi-axes have length 1, the normal one `1/q`), or `'pca'`, the semi-axes from the normalized local singular values with a 1e-4 floor (the paper's Appendix 8.1)."
+      },
+      "returns": [
+       {
+        "type": "list of EllipsoidGeometry",
+        "text": "One per point: `center` (the point itself), `frame` (`(d, d)`, one row per principal axis in descending order of local variance) and `semi_axes` (descending, `semi_axes[0] == 1`)."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in 2 or 3 dimensions, fewer than 2 points, or an option out of range."
+       }
+      ],
+      "references": [
+       "canova-et-al"
+      ]
+     }
+    },
+    {
+     "name": "fibered_barcode",
+     "kind": "function",
+     "signature": "def fibered_barcode(presentation: Any, lines: Lines) -> Union[FiberedBarcode, list[FiberedBarcode]]",
+     "params": [
+      {
+       "name": "presentation",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "lines",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Lines"
+      }
+     ],
+     "doc": {
+      "text": "The fibered barcode of a presented module: its barcode along each given line of non-negative slope, over Z/2. Restricted to such a line, a two-parameter module is a one-parameter module, and this is its barcode, in the line's parameter (each grade pushed to the first point of the line above it, as in [@lesnick-and-wright-2015]). One line gives one barcode; a list or tuple of lines a list of barcodes, in one call.\n\nThe engine builds each line as the Rust crate's `Line::new` (a direction, normalised) or `Line::from_angle` (an angle: 0, 45 and 90 degrees exactly, others from the cosine and sine of the `libm` crate, a port of musl's) builds it, so the barcodes and the lines returned are the npm package's and the Rust crate's, bit for bit.",
+      "parameters": {
+       "presentation": "A `Presentation`, or a mapping with its fields.",
+       "lines": "A `SliceLine` or a dict with `point` and `direction` or `angle`, or a list or tuple of them."
+      },
+      "returns": [
+       {
+        "type": "FiberedBarcode or list of FiberedBarcode",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A presentation or a line of the wrong type, or a point or a direction that is not two numbers."
+       },
+       {
+        "type": "ValueError",
+        "text": "A presentation the engine refuses (see `bigraded_betti`), a point that is not finite, a direction that is negative, not finite or zero, or an angle outside 0 to 90 degrees."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2015"
+      ]
+     }
+    },
+    {
+     "name": "firep_presentation",
+     "kind": "function",
+     "signature": "def firep_presentation(firep: Any, *, degree: int = 1) -> Presentation",
+     "params": [
+      {
+       "name": "firep",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "degree",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The minimal presentation of the homology of a chain complex of free bigraded modules `C2 → C1 → C0` at its middle (RIVET's FIRep input), over Z/2.",
+      "parameters": {
+       "firep": "A `Firep`, or a mapping with its fields `high`, `low` (each a `FirepMatrix` or a mapping) and `low_rank`.",
+       "degree": "The homology degree recorded in the result, an integer from 0 to 254 (the module is the homology at `C1` whatever it is)."
+      },
+      "returns": [
+       {
+        "type": "Presentation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A FIRep or a map that is not one or a mapping, or a field that is not an array of numbers or a number."
+       },
+       {
+        "type": "ValueError",
+        "text": "A row out of range or listed twice, a grade that is not finite, a row of `high` whose grade is above its column's, maps that do not compose to zero, offsets that do not frame the rows, or an option out of range."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2022"
+      ]
+     }
+    },
+    {
+     "name": "flatten",
+     "kind": "function",
+     "signature": "def flatten(simplices: Sequence[Any], scale: Scale = 'value') -> Complex",
+     "params": [
+      {
+       "name": "simplices",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Sequence[Any]"
+      },
+      {
+       "name": "scale",
+       "kind": "positional",
+       "default": "'value'",
+       "annotation": "Scale"
+      }
+     ],
+     "doc": {
+      "text": "A list of simplices as a `Complex`: the inverse of `materialize` on a complex, for handing object lists to the functions that take a complex.\n\nThe order of the simplices is kept and each simplex's vertices are sorted. Vertex ids must be integers that fit 32 bits, distinct within a simplex, and values numbers; anything else is refused rather than truncated.",
+      "parameters": {
+       "simplices": "`Simplex` objects, or `(vertices, filtration)` pairs.",
+       "scale": "The scale of the result."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A simplex without vertices or a filtration, or an entry that is not a number."
+       },
+       {
+        "type": "ValueError",
+        "text": "A vertex id that is not a 32-bit integer, or a vertex listed twice in one simplex."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "function_rips_presentation",
+     "kind": "function",
+     "signature": "def function_rips_presentation(\n    points: Any,\n    values: Any,\n    *,\n    degree: int = 1,\n    max_edge_length: float = inf,\n) -> Presentation",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "values",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "degree",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The minimal presentation of the degree-`degree` homology of the function-Rips bifiltration of a point cloud or a distance matrix, over Z/2: the simplex on a set of points is present at `(a, r)` when every point has function value `<= a` and every pair is at distance `<= r`. `values[i]` is the function at point `i` (for instance a codensity, so that dense regions come first).\n\nDegrees 0, 1 and 2 never build the complex (degrees 0 and 1 take thousands of points, degree 2 hundreds); higher degrees build it up to dimension `degree + 1`. The presentation is computed by the bigraded reduction of [@lesnick-and-wright-2022] with the column queue of [@kerber-and-rolle-2021].",
+      "parameters": {
+       "points": "A point cloud (an `(n, d)` array or a `PointCloud`) or a `DistanceMatrix`.",
+       "values": "One finite function value per point.",
+       "degree": "The homology degree, an integer from 0 to 254.",
+       "max_edge_length": "The largest edge kept, non-negative; `inf` keeps every pair."
+      },
+      "returns": [
+       {
+        "type": "Presentation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "An input that is neither a point cloud nor a distance matrix, or values that are not numbers."
+       },
+       {
+        "type": "ValueError",
+        "text": "Non-finite coordinates or values, a negative or NaN distance, not one value per point, an option out of range, or an input over a size limit (the message starts with `input too large:`)."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2022",
+       "kerber-and-rolle-2021"
+      ]
+     }
+    },
+    {
+     "name": "insert_op",
+     "kind": "function",
+     "signature": "def insert_op(\n    cell: int,\n    boundary: Sequence[int],\n    dim: int,\n    value: Optional[float] = None,\n) -> InsertOp",
+     "params": [
+      {
+       "name": "cell",
+       "kind": "positional",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "boundary",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Sequence[int]"
+      },
+      {
+       "name": "dim",
+       "kind": "positional",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "value",
+       "kind": "positional",
+       "default": "None",
+       "annotation": "Optional[float]"
+      }
+     ],
+     "doc": {
+      "text": "Insert cell `cell` of dimension `dim` with faces `boundary` (the ids of its faces one dimension down, empty for a vertex), at `value` if given.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     }
+    },
+    {
+     "name": "k_fold_cover_complex",
+     "kind": "function",
+     "signature": "def k_fold_cover_complex(\n    points: Any,\n    *,\n    k: int,\n    max_squared_radius: float = inf,\n    max_simplex_dim: int = 3,\n) -> KFoldCoverComplex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "k",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "max_squared_radius",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The k-fold cover complex of unweighted points in three dimensions.\n\nThe order-k Delaunay mosaic filtered by the squared radius function (scale `'squared_radius'`), the exact nerve of the k-fold cover, so its persistence is the k-fold cover's [@edelsbrunner-and-osang-2018]. `k = 1` is the alpha complex. The input must be genuinely three-dimensional and must not repeat a point; exactly cospherical input that makes two order-k sites coincide (an integer grid from `k = 2`) is refused: perturb it. The mosaic is a pure function of the input. Vertex ids index `mosaic_vertices`, not the input points.",
+      "parameters": {
+       "points": "A point cloud in three dimensions, at least `k + 3` points.",
+       "k": "The cover multiplicity, a positive integer.",
+       "max_squared_radius": "Drop the simplices valued above this squared radius, positive (`inf` keeps all).",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "KFoldCoverComplex",
+        "text": "The complex, the k-subset of the input each vertex stands for, and the diagnostics."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in three dimensions, too few points, a repeated point, degenerate or cospherical input, or an option out of range."
+       }
+      ],
+      "references": [
+       "edelsbrunner-and-osang-2018"
+      ]
+     }
+    },
+    {
+     "name": "k_fold_cover_persistence",
+     "kind": "function",
+     "signature": "def k_fold_cover_persistence(\n    points: Any,\n    *,\n    k: int,\n    max_squared_radius: float = inf,\n    max_simplex_dim: int = 3,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> BuilderPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "k",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "max_squared_radius",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of `k_fold_cover_complex`, built and reduced in one call: homology up to `max_simplex_dim`.",
+      "parameters": {
+       "points": "As `k_fold_cover_complex`.",
+       "k": "As `k_fold_cover_complex`.",
+       "max_squared_radius": "As `k_fold_cover_complex`.",
+       "max_simplex_dim": "As `k_fold_cover_complex`.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "BuilderPersistence",
+        "text": "On the `'squared_radius'` scale; `complex` is a `KFoldCoverComplex`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `k_fold_cover_complex`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "materialize",
+     "kind": "function",
+     "signature": "def materialize(\n    input: Any,\n) -> Union[list[Simplex], list[VolumeOptimalCycle], list[RipsRepresentative]]",
+     "params": [
+      {
+       "name": "input",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "Objects from array results, for drawing small results.\n\nA complex becomes a list of `Simplex` (same order, same vertex order); `VolumeOptimalCycles` a list of `VolumeOptimalCycle`; `RipsRepresentatives` a list of `RipsRepresentative`.",
+      "parameters": {
+       "input": "A complex (checked as `persistence` checks it: offsets must frame the vertices; closure and monotonicity are not checked), volume- optimal cycles or Rips representatives."
+      },
+      "returns": [
+       {
+        "type": "list",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "Anything else."
+       },
+       {
+        "type": "ValueError",
+        "text": "Offsets that do not frame the vertices, or an empty simplex."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "parse_rivet_input",
+     "kind": "function",
+     "signature": "def parse_rivet_input(text: str) -> RivetInput",
+     "params": [
+      {
+       "name": "text",
+       "kind": "positional",
+       "default": null,
+       "annotation": "str"
+      }
+     ],
+     "doc": {
+      "text": "Read the text of a RIVET input data file into data, as `RivetInput`.\n\nThe six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind, `points` when the flag is absent. A line that starts with `#` is a comment and a blank line is ignored. A line that starts with `--` is a flag, `--name value`, the value the rest of the line (`True` when there is none); a repeated flag keeps its last line. Where the documentation allows commas, numbers are separated by spaces or commas; the bifiltration and firep formats separate them by spaces only.\n\nA distance matrix is read in either of the two forms the documentation gives (the full matrix, or the entries above the diagonal, line `i` holding the distances from point `i` to the points after it), and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated (a negated zero stays zero), so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only.\n\nThe Rust crate reads the file (`parse_rivet_input`), as for the npm package's `parseRivetInput`: the rules and the messages are the same; whitespace is JavaScript's.",
+      "parameters": {
+       "text": "The text of the file."
+      },
+      "returns": [
+       {
+        "type": "RivetInput",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "`text` not a str, or a file with a value of the wrong kind (a token that is not a number, a line without its semicolon, a flag without a name, `--datatype` or `--maxdist` without a value)."
+       },
+       {
+        "type": "ValueError",
+        "text": "A wrong count, an index out of range, a number that is not finite, a repeated simplex, a missing facet or an unknown `--datatype`. Every message names the 1-based line the error is on."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "persistence",
+     "kind": "function",
+     "signature": "def persistence(complex: Any, *, coeff: int = 2, min_persistence: float = 0) -> Diagram",
+     "params": [
+      {
+       "name": "complex",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence diagram of a filtered simplicial complex.\n\nThe complex is one a builder returned, or one the caller builds: any object or mapping with `vertices`, `offsets` and `filtrations` (`scale` is read when present, `'value'` otherwise). It must be closed (every face of every simplex listed, its vertices included) and monotone (no face valued above a coface); no simplex may be listed twice or list a vertex twice, and no value may be NaN (`inf`, `-inf` and `-0.0` are fine). Vertex ids are any 32-bit integers; vertex order within a simplex and simplex order do not matter.\n\nThe Rust core puts the simplices in the documented order and its reducer computes the pairs over Z/`coeff` in every dimension up to the complex's top one (an empty complex has an empty diagram). Within a dimension the finite pairs come in the order of their death simplex, then the essential classes in the order of their birth simplex.",
+      "parameters": {
+       "complex": "The complex: `vertices` (32-bit integer ids), `offsets` (CSR, `count + 1` entries) and `filtrations` (one value per simplex).",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence`; essential pairs are always kept. A finite number `>= 0`."
+      },
+      "returns": [
+       {
+        "type": "Diagram",
+        "text": "`pairs[k]` for every dimension up to the complex's top one, on the complex's `scale`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A complex without the three arrays, or entries that are not numbers."
+       },
+       {
+        "type": "ValueError",
+        "text": "A complex that is not closed or not monotone, a duplicate simplex or vertex, a NaN value, an offset that does not frame the vertices, or an option out of range; the message names the simplex or option."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "persistence_image",
+     "kind": "function",
+     "signature": "def persistence_image(\n    pairs: Any,\n    *,\n    resolution: Union[int, tuple[int, int]],\n    bounds: Union[Literal['auto'], ImageBounds, Mapping[str, float]] = 'auto',\n    sigma: float = 0.1,\n    weight_power: float = 1,\n) -> PersistenceImage",
+     "params": [
+      {
+       "name": "pairs",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "resolution",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Union[int, tuple[int, int]]"
+      },
+      {
+       "name": "bounds",
+       "kind": "keyword",
+       "default": "'auto'",
+       "annotation": "Union[Literal['auto'], ImageBounds, Mapping[str, float]]"
+      },
+      {
+       "name": "sigma",
+       "kind": "keyword",
+       "default": "0.1",
+       "annotation": "float"
+      },
+      {
+       "name": "weight_power",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence image of one dimension's pairs [@adams-et-al-2017].\n\nEach finite pair with `death > birth` adds `persistence ** weight_power` times the Gaussian `exp(-((x - birth)² + (y - persistence)²) / (2 sigma²))`, evaluated at the pixel centres by the Rust core (each pixel's terms added in the order of the pairs). The Gaussian is not normalised: [@adams-et-al-2017] and GUDHI's `PersistenceImage` divide it by `2π sigma²`, so their values are these times `1 / (2π sigma²)`. The result's `values` can be fed to `cubical_persistence`.",
+      "parameters": {
+       "pairs": "One dimension's pairs, as `persistence_landscape` reads them.",
+       "resolution": "Pixels: `n` for `n × n`, or `(rows, columns)` (rows along persistence, columns along birth); at most 2^27 pixels.",
+       "bounds": "The region covered, an `ImageBounds` (or a mapping with its fields), or `'auto'`: the finite pairs' births and persistences padded by 10 %, persistence from 0.",
+       "sigma": "The standard deviation of the Gaussian at each pair, positive and finite.",
+       "weight_power": "A pair weighs `persistence ** weight_power`, finite."
+      },
+      "returns": [
+       {
+        "type": "PersistenceImage",
+        "text": "`values` of shape `(rows, columns)`, and the bounds used."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A pair this function does not read, `'auto'` bounds without a finite pair, bounds that are empty or not finite, or an option out of range."
+       }
+      ],
+      "references": [
+       "adams-et-al-2017"
+      ]
+     }
+    },
+    {
+     "name": "persistence_landscape",
+     "kind": "function",
+     "signature": "def persistence_landscape(pairs: Any, *, grid: Any, layers: int = 1) -> np.ndarray",
+     "params": [
+      {
+       "name": "pairs",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "grid",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "layers",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The persistence landscape of one dimension's pairs.\n\n`λ_k(t)` is the k-th largest of `max(0, min(t - birth, death - t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). Essential pairs carry no tent. Each value is one tent evaluated as `min(t - birth, death - t)` by the Rust core, so the result does not depend on how the work is ordered.",
+      "parameters": {
+       "pairs": "One dimension's pairs, an `(n, 2)` array (or flat): finite births, deaths at least the birth or `inf`.",
+       "grid": "The points at which to evaluate, finite, any order.",
+       "layers": "How many landscape functions, a positive integer (`layers * len(grid)` at most 2^27)."
+      },
+      "returns": [
+       {
+        "type": "numpy.ndarray",
+        "text": "float64 of shape `(layers, len(grid))`: `landscape[k - 1, i] = λ_k(grid[i])`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A pair this function does not read, a grid point that is not finite, or too many values."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "point_cloud",
+     "kind": "function",
+     "signature": "def point_cloud(rows: Any) -> PointCloud",
+     "params": [
+      {
+       "name": "rows",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "A point cloud from one sequence of coordinates per point.\n\nEvery row must have the same positive length `d` and every coordinate must be a number. An `(n, d)` array is read row by row.",
+      "parameters": {
+       "rows": "The points, one row of `d` coordinates each."
+      },
+      "returns": [
+       {
+        "type": "PointCloud",
+        "text": "`coords` (float64, `n * d` values, row-major) and `d`."
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A row that is not a sequence, or a coordinate that is not a number."
+       },
+       {
+        "type": "ValueError",
+        "text": "No row, an empty first row, or rows of different lengths."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "remove_op",
+     "kind": "function",
+     "signature": "def remove_op(cell: int, value: Optional[float] = None) -> RemoveOp",
+     "params": [
+      {
+       "name": "cell",
+       "kind": "positional",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "value",
+       "kind": "positional",
+       "default": "None",
+       "annotation": "Optional[float]"
+      }
+     ],
+     "doc": {
+      "text": "Remove cell `cell`, at `value` if given.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     }
+    },
+    {
+     "name": "rips_complex",
+     "kind": "function",
+     "signature": "def rips_complex(points: Any, *, max_edge_length: float, max_simplex_dim: int = 3) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The Vietoris–Rips complex of a point cloud or of a distance matrix.\n\nEvery point is a vertex at 0, every pair at distance `<= max_edge_length` an edge at that distance, every clique of up to `max_simplex_dim + 1` points a simplex at its longest edge. Built by the Rust core (clique enumeration over a sorted neighbour graph); distances in double precision in GUDHI's order, so the values are GUDHI's `Rips_complex`'s, bit for bit. A distance matrix is read in its strict lower triangle; none of its entries may be NaN or negative (`inf` is an absent edge). Complexes above 2^25 simplices are refused.",
+      "parameters": {
+       "points": "A point cloud (an `(n, d)` array or a `PointCloud`) or a `DistanceMatrix`.",
+       "max_edge_length": "The largest edge kept, positive (`inf` keeps every pair).",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": "On the `'edge_length'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "An input that is neither a point cloud nor a distance matrix."
+       },
+       {
+        "type": "ValueError",
+        "text": "Non-finite coordinates, two points whose squared distance overflows double precision (rescale them), a negative or NaN distance, an option out of range, or a complex above the size limit (the message starts with `input too large:`)."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "rips_persistence",
+     "kind": "function",
+     "signature": "def rips_persistence(\n    points: Any,\n    *,\n    max_dim: int = 1,\n    max_edge_length: float = inf,\n    coeff: int = 2,\n    representatives: Union[bool, dict[str, Any]] = False,\n    min_persistence: float = 0,\n) -> RipsPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_dim",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "representatives",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "Union[bool, dict[str, Any]]"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The Vietoris–Rips persistence diagram of a point cloud or a distance matrix, H₀ up to dimension `max_dim`.\n\nComputed by the Rust core without building the complex: persistent cohomology with clearing, implicit coboundaries and apparent pairs, after Ripser [@bauer-2021], with an edge collapse before H₂ and up. Distances are computed in double precision in GUDHI's order, so the diagram is GUDHI's, value for value, on dimensions 0 to `max_dim`. A distance matrix is read in its strict lower triangle; `inf` entries are absent edges and no entry may be NaN or negative. Within a dimension the pairs come in the engine's order. The Rips key holds the colex index of a simplex's vertices off its longest edge in 32 bits, so C(n, `max_dim`) must be below 2^32 for n points (at most 2,954 points at `max_dim` 3, 52 at 9); a larger input is refused.\n\nWith `representatives`, the pairs (the same multiset; the order within a dimension may differ) come with a representative cycle or cocycle each, computed on the uncollapsed filtration; past a working column of 256 MiB, cocycles are refused and cycles are computed on the collapsed filtration instead.",
+      "parameters": {
+       "points": "A point cloud (an `(n, d)` array or a `PointCloud`) or a `DistanceMatrix`.",
+       "max_dim": "The highest homology dimension, an integer from 0 to 9.",
+       "max_edge_length": "Keep the simplices of diameter `<= max_edge_length`, non-negative. The default `inf` cuts the filtration at the enclosing radius, past which every Rips complex is a cone, so no pair is lost.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "representatives": "`True` for a representative cycle of every finite pair, or a dict with `kind` (`'cycles'`, default, or `'cocycles'`: for every pair, essential ones included, the reduction column of the cohomology pass, as ripser.py's `do_cocycles`) and `dims` (the homology dimensions to return representatives for; default every dimension up to `max_dim`). The representatives of the pairs `min_persistence` leaves out are left out too.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence`; essential pairs are always kept. A finite number `>= 0`."
+      },
+      "returns": [
+       {
+        "type": "RipsPersistence",
+        "text": "The diagram on the `'edge_length'` scale, with `representatives` when asked for."
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "An input that is neither a point cloud nor a distance matrix."
+       },
+       {
+        "type": "ValueError",
+        "text": "Non-finite coordinates, two points whose squared distance overflows (rescale them), a negative or NaN distance, an option out of range, or an input over a size limit (the message starts with `input too large:`)."
+       }
+      ],
+      "references": [
+       "bauer-2021"
+      ]
+     }
+    },
+    {
+     "name": "rips_vineyard",
+     "kind": "function",
+     "signature": "def rips_vineyard(\n    clouds: Sequence[Any],\n    *,\n    max_dim: int = 1,\n    max_edge_length: float = inf,\n    coeff: int = 2,\n    min_persistence: float = 0,\n    representatives: Optional[Mapping[str, Any]] = None,\n) -> RipsVineyard",
+     "params": [
+      {
+       "name": "clouds",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Sequence[Any]"
+      },
+      {
+       "name": "max_dim",
+       "kind": "keyword",
+       "default": "1",
+       "annotation": "int"
+      },
+      {
+       "name": "max_edge_length",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      },
+      {
+       "name": "representatives",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[Mapping[str, Any]]"
+      }
+     ],
+     "doc": {
+      "text": "The persistence vineyard of a moving point cloud, following the classes of the Vietoris–Rips diagram across frames over Z/`coeff`.\n\n`clouds[m]` holds the same points in the same order at time `m`. One shared complex serves all clouds: every simplex up to dimension `max_dim + 1` whose edges each have length at most `max_edge_length` in at least one cloud. Cloud `m` assigns each simplex the length of its longest edge there, as `rips_complex` does, and between consecutive clouds each simplex's value moves linearly; the vines follow that homotopy by the transposition updates of `vineyard`. At cloud `m` the vine points with `death > birth` are the pairs of `rips_persistence(clouds[m], max_dim=max_dim, coeff=coeff)`. With a finite `max_edge_length` every vine is exact while `death` is below `max_edge_length`; a death at or above it says only that the class persists until at least `max_edge_length`.",
+      "parameters": {
+       "clouds": "The point clouds, each with the `n` points of `d` coordinates of `clouds[0]`, finite (a 3-D array is a sequence of `(n, d)` clouds).",
+       "max_dim": "The highest homology dimension, an integer from 0 to 9.",
+       "max_edge_length": "Keep only the simplices whose edges each have length at most this in at least one cloud, non-negative. Default `inf`: every simplex up to dimension `max_dim + 1`, so every vine is exact.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "min_persistence": "As `vineyard`.",
+       "representatives": "A dict: `times`, the times at which to extract representative cycles, each a finite number in `[0, number of frames - 1]`, in the order returned; `dims`, the homology dimensions (default every dimension present; `[]` returns none). One representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential). Every transposition with crossing time `<= t` is applied before the snapshot at `t` is taken."
+      },
+      "returns": [
+       {
+        "type": "RipsVineyard",
+        "text": "The vines and the shared complex they index."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "No cloud, clouds of different sizes, non-finite coordinates, two points whose squared distance overflows, or an option out of range."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "rivet_presentation",
+     "kind": "function",
+     "signature": "def rivet_presentation(text: str, *, degree: int = 0) -> Presentation",
+     "params": [
+      {
+       "name": "text",
+       "kind": "positional",
+       "default": null,
+       "annotation": "str"
+      },
+      {
+       "name": "degree",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, over Z/2, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):\n\n- A point cloud or a metric space with function values (`points_fn`, `metric_fn`) gives the function-Rips bifiltration (`function_rips_presentation`); `--xreverse` filters by decreasing value (the values negated), and `--bifil degree` gives the degree-Rips bifiltration instead.\n\n- Without function values (`points`, `metric`) it is the degree-Rips bifiltration (`degree_rips_presentation`, whose first coordinate is minus the degree); `--bifil function` gives the function-Rips bifiltration of `balldensity[]`, by decreasing value.\n\n- `--function balldensity[r]`, `gaussian[σ]` or `eccentricity[p]` computes the function on the points or the metric space (values in the file are not used) and gives its function-Rips bifiltration, whatever `--bifil` says: the ball density `C·#{y : d(x, y) <= r}`, the Gaussian density `C·Σ_y exp(−d(x, y)²/(2σ²))` (`C` makes the values sum to 1) and the eccentricity `(Σ_y d(x, y)^p / n)^(1/p)`. Empty brackets take RIVET's defaults: `r` and `σ` RIVET 1.1's 20th percentile of the distances (entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in increasing order, coincident points' zeros counted; 0 when `M < 5`, and then a point's density counts the points that coincide with it), and `p = 1`. `p` may be any real number at least 1, as RIVET's documentation defines it (RIVET 1.1 truncates it to an integer). The filtration is by decreasing value, with or without `--xreverse`, as RIVET's documentation sets it.\n\n- A bifiltration gives `bifiltration_presentation`, a FIRep `firep_presentation`.\n\nRips bifiltrations go up to `--maxdist`. The degree defaults to 0, as RIVET's `--homology` does, where the other presentation functions default to 1. To read the file's data, use `parse_rivet_input`.",
+      "parameters": {
+       "text": "The text of a RIVET input file.",
+       "degree": "The homology degree (RIVET's `--homology`), an integer from 0 to 254. Default 0, as in RIVET."
+      },
+      "returns": [
+       {
+        "type": "Presentation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "`text` not a str, or as `parse_rivet_input`."
+       },
+       {
+        "type": "ValueError",
+        "text": "As `parse_rivet_input` and the builder the file selects; `--function user` on a file without function values, a `--function` of another form, `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one, a negative distance, or a degree out of range."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2015"
+      ]
+     }
+    },
+    {
+     "name": "version",
+     "kind": "function",
+     "signature": "def version() -> str",
+     "params": [],
+     "doc": {
+      "text": "The version of the package and of its compiled module.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     }
+    },
+    {
+     "name": "vineyard",
+     "kind": "function",
+     "signature": "def vineyard(\n    complex: Any,\n    frames: Sequence[Any],\n    *,\n    coeff: int = 2,\n    min_persistence: float = 0,\n    representatives: Optional[Mapping[str, Any]] = None,\n) -> Vineyard",
+     "params": [
+      {
+       "name": "complex",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "frames",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Sequence[Any]"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      },
+      {
+       "name": "representatives",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[Mapping[str, Any]]"
+      }
+     ],
+     "doc": {
+      "text": "The persistence vineyard of a filtered simplicial complex whose values change, by the transposition updates of [@cohen-steiner-edelsbrunner-and-morozov-2006].\n\n`complex.filtrations` are the values at time 0, and `frames[m]` (one value per simplex, in the complex's order) those at time `m + 1`. Between two frames every value moves on a straight line, and the result follows every class of the persistence diagram through that homotopy over Z/`coeff`. The matrix decomposition behind `persistence` is computed once, at time 0, and repaired in time linear in the number of simplices each time two simplices adjacent in the filtration order exchange their places.\n\nThe complex must be closed, and monotone at time 0 and at every frame; every value must be finite. Simplices of equal value keep their order, which at time 0 is the documented order of a `Complex`: at a frame the vines' points with `death > birth` are the pairs of `persistence` of the complex with that frame's values. Memory bounds a vineyard before its size limits do: the decomposition keeps U and every column addition of the reduction at time 0, and transpositions fill it in further.",
+      "parameters": {
+       "complex": "The complex at time 0, as `persistence` takes it.",
+       "frames": "The values at times 1, 2, …: a sequence of arrays, one value per simplex each (a 2-D array is a sequence of its rows).",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "min_persistence": "Leave out the vines whose `death - birth` is at most `min_persistence` at every knot; essential vines are always kept.",
+       "representatives": "A dict: `times`, the times at which to extract representative cycles, each a finite number in `[0, number of frames - 1]`, in the order returned; `dims`, the homology dimensions (default every dimension present; `[]` returns none). One representative cycle per kept vine persisting at each requested time (`death > birth` at that time, or essential). Every transposition with crossing time `<= t` is applied before the snapshot at `t` is taken."
+      },
+      "returns": [
+       {
+        "type": "Vineyard",
+        "text": "The vines by dimension, and within a dimension in the order of `persistence(complex)` at time 0."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A complex that is not closed or not monotone at some frame, a value that is not finite, a frame of the wrong length, or an option out of range; the message names the simplex or option."
+       }
+      ],
+      "references": [
+       "cohen-steiner-edelsbrunner-and-morozov-2006"
+      ]
+     }
+    },
+    {
+     "name": "volume_optimal_cycles",
+     "kind": "function",
+     "signature": "def volume_optimal_cycles(\n    complex: Any,\n    *,\n    dim: int,\n    pair: Optional[tuple[float, float]] = None,\n    min_persistence: float = 0,\n) -> VolumeOptimalCycles",
+     "params": [
+      {
+       "name": "complex",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "dim",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "pair",
+       "kind": "keyword",
+       "default": "None",
+       "annotation": "Optional[tuple[float, float]]"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "Experimental: volume-optimal cycles in dimension `dim`, by the merge-tree / Alexander-duality method of [@obayashi-2018], §5.\n\nMeaningful for triangulations of convex domains in R^(dim + 1), such as alpha complexes. With `pair`, the cycle of that one finite pair (or the pair echoed with `found[0] == 0`); without, every finite pair's (longer than `min_persistence`), sorted by birth then death. The engine orders and checks the complex itself (closed, values non-decreasing from face to coface; a simplex's vertices in any order, none listed twice). The general L1 problem and stable volumes are not implemented.",
+      "parameters": {
+       "complex": "The complex, as `persistence` takes it.",
+       "dim": "The homology dimension `n - 1` of a triangulation of a convex domain in Rⁿ, a non-negative integer.",
+       "pair": "One finite pair `(birth, death)`: find its cycle only.",
+       "min_persistence": "Without `pair`, leave out the pairs with `death - birth <= min_persistence` and their cycles."
+      },
+      "returns": [
+       {
+        "type": "VolumeOptimalCycles",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "A complex the engine refuses, an empty complex with `pair`, or an option out of range."
+       }
+      ],
+      "references": [
+       "obayashi-2018"
+      ]
+     }
+    },
+    {
+     "name": "wing_complex",
+     "kind": "function",
+     "signature": "def wing_complex(\n    points: Any,\n    *,\n    q: float,\n    theta: float,\n    normals: Any,\n    max_epsilon: float = inf,\n    max_simplex_dim: int = 3,\n) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "q",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "theta",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "normals",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_epsilon",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The curvature-adaptive wing complex of a planar point cloud, a flag complex (not a nerve) [@weng-and-zhao-2026].\n\nPair births are analytic; the 1-skeleton is expanded to a flag complex by the Rust core. Values on the wing scale ε (`'epsilon'`).",
+      "parameters": {
+       "points": "As `wings`.",
+       "q": "As `wings`.",
+       "theta": "As `wings`.",
+       "normals": "As `wings`.",
+       "max_epsilon": "Drop the edges that enter above this ε, positive.",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `wings`."
+       }
+      ],
+      "references": [
+       "weng-and-zhao-2026"
+      ]
+     }
+    },
+    {
+     "name": "wing_persistence",
+     "kind": "function",
+     "signature": "def wing_persistence(\n    points: Any,\n    *,\n    q: float,\n    theta: float,\n    normals: Any,\n    max_epsilon: float = inf,\n    max_simplex_dim: int = 3,\n    coeff: int = 2,\n    complex: bool = False,\n    min_persistence: float = 0,\n) -> BuilderPersistence",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "q",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "theta",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "normals",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "max_epsilon",
+       "kind": "keyword",
+       "default": "inf",
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      },
+      {
+       "name": "complex",
+       "kind": "keyword",
+       "default": "False",
+       "annotation": "bool"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "The persistence of `wing_complex`, built and reduced in one call: homology up to `max_simplex_dim`.",
+      "parameters": {
+       "points": "As `wing_complex`.",
+       "q": "As `wing_complex`.",
+       "theta": "As `wing_complex`.",
+       "normals": "As `wing_complex`.",
+       "max_epsilon": "As `wing_complex`.",
+       "max_simplex_dim": "As `wing_complex`.",
+       "coeff": "The prime `p` of the coefficient field Z/p, from 2 to 2^31 − 1.",
+       "complex": "Also return the complex, as the builder returns it.",
+       "min_persistence": "Leave out the finite pairs with `death - birth <= min_persistence` (GUDHI's `min_persistence`); essential pairs are always kept. A finite number `>= 0`; `1e-12` removes the bars one ulp long that rounding leaves on symmetric input such as a lattice."
+      },
+      "returns": [
+       {
+        "type": "BuilderPersistence",
+        "text": "On the `'epsilon'` scale."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "As `wing_complex`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "wings",
+     "kind": "function",
+     "signature": "def wings(points: Any, *, q: float, theta: float, normals: Any) -> list[WingGeometry]",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "q",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "theta",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "normals",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "The wings `wing_complex` builds, for drawing them; the same normals the complex uses, so a drawing matches the diagram.\n\nEstimated normals carry the failure modes the source paper [@weng-and-zhao-2026] does not address (it works with exact normals): at an inflection the wing can point the wrong way, noise can reverse a wing, and k has to sit between the noise and the feature scale.",
+      "parameters": {
+       "points": "A point cloud in two dimensions, at least 2 points.",
+       "q": "The spine ratio (spine half-length over wing length), in [0, 1].",
+       "theta": "The wing angle θ, in (0, π/2].",
+       "normals": "The unit normal at every point (an `(n, 2)` array or `[x0, y0, x1, y1, …]`), or the number of nearest neighbours (an integer `>= 2`) from which to estimate them by an osculating-circle fit ([@weng-and-zhao-2026], Eq. 3.1)."
+      },
+      "returns": [
+       {
+        "type": "list of WingGeometry",
+        "text": "`normal_source` is `'supplied'` (the caller's, normalised), `'osculating'` (the fit), `'tangent'` (the fit was singular or its radius exceeded 1e6 times the local scale, so the 90° rotation of the PCA tangent pointing away from the neighbourhood centroid) or `'isolated'` (no neighbours: `+e_x`, a placeholder)."
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Points not in two dimensions, fewer than 2 points, or an option out of range."
+       }
+      ],
+      "references": [
+       "weng-and-zhao-2026"
+      ]
+     }
+    },
+    {
+     "name": "witness_complex",
+     "kind": "function",
+     "signature": "def witness_complex(\n    points: Any,\n    *,\n    landmarks: int,\n    max_squared_relaxation: float,\n    max_simplex_dim: int = 3,\n) -> Complex",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "landmarks",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "max_squared_relaxation",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "float"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "3",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The Euclidean (relaxed weak) witness complex of a point cloud [@de-silva-and-carlsson-2004], relaxed as in [@boissonnat-guibas-and-oudot-2009], on squared distances.\n\nA set of landmarks is a simplex at the smallest `a <= max_squared_relaxation` at which it and its faces are a-witnessed, a witness w a-witnessing it when its squared distance to the farthest of them is at most `a` more than its squared distance to the nearest other landmark (scale `'squared_relaxation'`). Landmarks are chosen by deterministic farthest-point sampling; vertex ids index the landmarks in selection order, not the input points. The strong witness complex is not implemented.",
+      "parameters": {
+       "points": "A point cloud.",
+       "landmarks": "The number of landmarks, a positive integer.",
+       "max_squared_relaxation": "The largest relaxation `a` (a squared length), non-negative.",
+       "max_simplex_dim": "The largest simplex dimension, a non-negative integer."
+      },
+      "returns": [
+       {
+        "type": "Complex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "Non-finite coordinates, two points whose squared distance overflows (rescale them), or an option out of range."
+       }
+      ],
+      "references": [
+       "de-silva-and-carlsson-2004",
+       "boissonnat-guibas-and-oudot-2009"
+      ]
+     }
+    },
+    {
+     "name": "zigzag_persistence",
+     "kind": "function",
+     "signature": "def zigzag_persistence(\n    ops: Union[Sequence[ZigzagOp], PackedZigzag],\n    *,\n    min_persistence: float = 0,\n) -> ZigzagPersistence",
+     "params": [
+      {
+       "name": "ops",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Union[Sequence[ZigzagOp], PackedZigzag]"
+      },
+      {
+       "name": "min_persistence",
+       "kind": "keyword",
+       "default": "0",
+       "annotation": "float"
+      }
+     ],
+     "doc": {
+      "text": "Zigzag persistence of a sequence of insertions and removals of cells, by the FastZigzag conversion [@dey-and-hou-2022].\n\nThe zigzag becomes one ordinary filtration of the cone over a non-repetitive copy of it, reduced over Z/2 and read back as zigzag intervals. Homology up to the highest cell dimension; Z/2 only; no representatives.\n\nThe operations must describe a zigzag of cell complexes: every face of an inserted cell is in the complex at that moment and has one dimension less; a vertex has no face, an edge two; the faces of a cell of dimension 2 or more form a cycle; a cell is not inserted while it is in the complex, nor removed while it is not or while a coface of it is. When the operations have values, the values must be monotone (all non-decreasing or all non-increasing) and not NaN; either every operation has a value or none has.",
+      "parameters": {
+       "ops": "A sequence of `insert_op` and `remove_op` operations, or a `PackedZigzag`.",
+       "min_persistence": "Leave out the finite bars with `death - birth <= min_persistence`, in the units the bars are reported in: on the values when every operation has one (`index_pairs` then keeps every bar), otherwise in operations (a bar is at least one operation long, so 1 leaves out the bars that last one operation). A finite number `>= 0`."
+      },
+      "returns": [
+       {
+        "type": "ZigzagPersistence",
+        "text": "`index_pairs`, and `pairs` when every operation has a value: on non-increasing values the two endpoints are swapped so that birth <= death, and a bar between two operations of one value is left out."
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "An entry that is not an operation."
+       },
+       {
+        "type": "ValueError",
+        "text": "Operations that do not describe a zigzag of cell complexes (the message names the operation), values that are not monotone, or a value missing from some operations only."
+       },
+       {
+        "type": "MemoryError",
+        "text": "Over 26,843,545 operation objects: their packed copy would pass the 1 GiB conversion budget; pass a `PackedZigzag`."
+       }
+      ],
+      "references": [
+       "dey-and-hou-2022"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "module": "topolab_tda.ladder",
+   "entries": [
+    {
+     "name": "CL4Course",
+     "kind": "class",
+     "doc": {
+      "text": "One of the 76 alternating zigzag courses of the CL(4) course list: labels as `(column, row)`, alternating forward/backward from the first arrow.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class CL4Course:\n    id: str\n    remark: str\n    labels: tuple[tuple[int, int], ...]",
+     "fields": [
+      {
+       "name": "id",
+       "type": "str"
+      },
+      {
+       "name": "remark",
+       "type": "str"
+      },
+      {
+       "name": "labels",
+       "type": "tuple[tuple[int, int], ...]"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "CL4Decomposition",
+     "kind": "class",
+     "doc": {
+      "text": "The decomposition of the homology in degree `dim` of a ladder filtration on CL(n), `n <= 4`: the 76 course ranks and the 76 multiplicities on CL(4) (of the extension by zero when n < 4), and the summands with non-zero multiplicity placed on CL(n).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class CL4Decomposition:\n    n: int\n    dim: int\n    coeff: int\n    course_ranks: np.ndarray\n    multiplicities: np.ndarray\n    summands: tuple[Summand, ...]\n    is_interval_decomposable: bool",
+     "fields": [
+      {
+       "name": "n",
+       "type": "int"
+      },
+      {
+       "name": "dim",
+       "type": "int"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "course_ranks",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "multiplicities",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "summands",
+       "type": "tuple[Summand, ...]"
+      },
+      {
+       "name": "is_interval_decomposable",
+       "type": "bool"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "CL4Indecomposable",
+     "kind": "class",
+     "doc": {
+      "text": "One of the 76 indecomposables of CL(4): its `name` (`[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`, or `N1` … `N21`, [@hiraoka-nakashima-obayashi-and-xu-2023] Fig. 15), its `interval` (`None` for a non-interval) and its dimensions at the 8 vertices, index `(row − 1)·4 + column − 1`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class CL4Indecomposable:\n    name: str\n    interval: Optional[LadderInterval]\n    dimension_vector: tuple[int, ...]",
+     "fields": [
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "interval",
+       "type": "Optional[LadderInterval]"
+      },
+      {
+       "name": "dimension_vector",
+       "type": "tuple[int, ...]"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "CLnIndecomposable",
+     "kind": "class",
+     "doc": {
+      "text": "An indecomposable of CL(n), `n <= 4`, through its extension by zero into CL(4): its `name` on CL(n) (`N[upper row/lower row]` by its CL(n) dimension vector for a non-interval when n < 4), its `interval` in CL(n) coordinates, its `dimension_vector` on CL(n) (index `(row − 1)·n + column − 1`), and `cl4_index` and `cl4_name` of its extension by zero.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class CLnIndecomposable:\n    name: str\n    interval: Optional[LadderInterval]\n    dimension_vector: tuple[int, ...]\n    cl4_index: int\n    cl4_name: str",
+     "fields": [
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "interval",
+       "type": "Optional[LadderInterval]"
+      },
+      {
+       "name": "dimension_vector",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "cl4_index",
+       "type": "int"
+      },
+      {
+       "name": "cl4_name",
+       "type": "str"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "FlatLadderFiltration",
+     "kind": "class",
+     "doc": {
+      "text": "A ladder filtration in the flat form the engine takes and returns.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class FlatLadderFiltration:\n    n: int\n    offsets: np.ndarray\n    vertices: np.ndarray\n    lower: np.ndarray\n    upper: np.ndarray",
+     "fields": [
+      {
+       "name": "n",
+       "type": "int"
+      },
+      {
+       "name": "offsets",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "vertices",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "lower",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "upper",
+       "type": "np.ndarray"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "IntervalApproximation",
+     "kind": "class",
+     "doc": {
+      "text": "The source-sink interval approximation of the homology in degree `dim` (arrays in interval order): `intervals` (every interval of CL(n): `[b,d]_1`, `[b,d]_2`, then two-row, each lexicographic), `compressed` (the ξss-compressed multiplicity, [@hiraoka-nakashima-obayashi-and-xu-2023] Definition 3.16), `delta` (δ, Definition 3.25; may be negative), `delta_tilde` (δ̃, Definition 4.5) and `has_negative` (by Proposition 6.2 the module then has a non-interval summand).",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class IntervalApproximation:\n    n: int\n    dim: int\n    coeff: int\n    intervals: tuple[LadderInterval, ...]\n    compressed: np.ndarray\n    delta: np.ndarray\n    delta_tilde: np.ndarray\n    has_negative: bool",
+     "fields": [
+      {
+       "name": "n",
+       "type": "int"
+      },
+      {
+       "name": "dim",
+       "type": "int"
+      },
+      {
+       "name": "coeff",
+       "type": "int"
+      },
+      {
+       "name": "intervals",
+       "type": "tuple[LadderInterval, ...]"
+      },
+      {
+       "name": "compressed",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "delta",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "delta_tilde",
+       "type": "np.ndarray"
+      },
+      {
+       "name": "has_negative",
+       "type": "bool"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "LadderFiltration",
+     "kind": "class",
+     "doc": {
+      "text": "A ladder filtration on CL(n). The simplices are given either as vertex lists (`simplices`) or flat (`offsets` of length count + 1 starting at 0, and the concatenated `vertices`), each simplex's vertices in any order (the engine sorts them). `lower[i]` / `upper[i]` is the column (1..n) at which simplex `i` enters the lower / upper row, 0 for never.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class LadderFiltration:\n    n: int\n    lower: Any\n    upper: Any\n    simplices: Optional[Sequence[Sequence[int]]] = None\n    offsets: Any = None\n    vertices: Any = None",
+     "fields": [
+      {
+       "name": "n",
+       "type": "int"
+      },
+      {
+       "name": "lower",
+       "type": "Any"
+      },
+      {
+       "name": "upper",
+       "type": "Any"
+      },
+      {
+       "name": "simplices",
+       "type": "Optional[Sequence[Sequence[int]]]",
+       "default": "None"
+      },
+      {
+       "name": "offsets",
+       "type": "Any",
+       "default": "None"
+      },
+      {
+       "name": "vertices",
+       "type": "Any",
+       "default": "None"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "LadderInterval",
+     "kind": "class",
+     "doc": {
+      "text": "An interval of CL(n), [@hiraoka-nakashima-obayashi-and-xu-2023] (4.2): a run `(birth, last)` in the upper row, the lower row, or both with `upper.birth <= lower.birth <= upper.last <= lower.last`. Ends are inclusive.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class LadderInterval:\n    upper: Optional[tuple[int, int]]\n    lower: Optional[tuple[int, int]]",
+     "fields": [
+      {
+       "name": "upper",
+       "type": "Optional[tuple[int, int]]"
+      },
+      {
+       "name": "lower",
+       "type": "Optional[tuple[int, int]]"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "PointCloud",
+     "kind": "class",
+     "doc": {
+      "text": "`n` points of `d` coordinates, row-major: `coords[i * d + c]`.\n\nEvery function that takes a point cloud also takes an `(n, d)` array, read as `PointCloud(coords=array.reshape(-1), d=array.shape[1])`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class PointCloud:\n    coords: F64\n    d: int",
+     "fields": [
+      {
+       "name": "coords",
+       "type": "F64"
+      },
+      {
+       "name": "d",
+       "type": "int"
+      }
+     ],
+     "members": [
+      {
+       "name": "array",
+       "kind": "property",
+       "signature": "array",
+       "text": "The points as an `(n, d)` array (a view of `coords`)."
+      }
+     ]
+    },
+    {
+     "name": "Summand",
+     "kind": "class",
+     "doc": {
+      "text": "A summand of a decomposition: an indecomposable and its multiplicity.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class Summand(CLnIndecomposable):\n    name: str\n    interval: Optional[LadderInterval]\n    dimension_vector: tuple[int, ...]\n    cl4_index: int\n    cl4_name: str\n    multiplicity: int",
+     "fields": [
+      {
+       "name": "name",
+       "type": "str"
+      },
+      {
+       "name": "interval",
+       "type": "Optional[LadderInterval]"
+      },
+      {
+       "name": "dimension_vector",
+       "type": "tuple[int, ...]"
+      },
+      {
+       "name": "cl4_index",
+       "type": "int"
+      },
+      {
+       "name": "cl4_name",
+       "type": "str"
+      },
+      {
+       "name": "multiplicity",
+       "type": "int"
+      }
+     ],
+     "members": []
+    },
+    {
+     "name": "cl4_catalogue",
+     "kind": "function",
+     "signature": "def cl4_catalogue() -> CL4Catalogue",
+     "params": [],
+     "doc": {
+      "text": "The 76 indecomposables of CL(4) (decomposition order) and the 76 courses of the course list.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     }
+    },
+    {
+     "name": "cln_catalogue",
+     "kind": "function",
+     "signature": "def cln_catalogue(n: int) -> tuple[CLnIndecomposable, ...]",
+     "params": [
+      {
+       "name": "n",
+       "kind": "positional",
+       "default": null,
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The indecomposables of CL(n), `n <= 4`, in the order of their extensions by zero in `cl4_catalogue`: 3, 11, 29 and 76 of them for n = 1…4.",
+      "parameters": {},
+      "returns": [],
+      "raises": [
+       {
+        "type": "ValueError",
+        "text": "`n` not an integer from 1 to 4."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "connected_persistence_diagram",
+     "kind": "function",
+     "signature": "def connected_persistence_diagram(\n    a: IntervalApproximation,\n    *,\n    meta: Mapping[str, Any],\n) -> dict[str, Any]",
+     "params": [
+      {
+       "name": "a",
+       "kind": "positional",
+       "default": null,
+       "annotation": "IntervalApproximation"
+      },
+      {
+       "name": "meta",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Mapping[str, Any]"
+      }
+     ],
+     "doc": {
+      "text": "The connected persistence diagram ([@hiraoka-nakashima-obayashi-and-xu-2023], Definition 4.7) as a `topolab.cpd.v1` record: a dict with the record's own keys, ready for `json.dumps`.\n\nPoints carry exclusive deaths: the interval `[b, d]` of a row is the point `(b, d + 1)`, and a two-row interval `[b2,d2]_2 ⊔ [b1,d1]_1` is the coupling from `(b2, d2 + 1)` to `(b1, d1 + 1)`. Zero multiplicities are omitted; couplings may be negative.",
+      "parameters": {
+       "a": "What `interval_approximation` returns, on a ladder of length at least 2 (CL(1) has no diagram).",
+       "meta": "What the record says about its data: `title` and `provenance` (non-empty strings, required), `rows` (a mapping with keys `'1'` and `'2'`, each a non-empty string; a row left out keeps its default), `generator` (default: this function and the package version) and `synthetic` (`True` when the multiplicities were invented rather than computed from data; default `False`)."
+      },
+      "returns": [
+       {
+        "type": "dict",
+        "text": "The `topolab.cpd.v1` record."
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "An approximation or a meta field the checks refuse, an unknown meta key included."
+       }
+      ],
+      "references": [
+       "hiraoka-nakashima-obayashi-and-xu-2023"
+      ]
+     }
+    },
+    {
+     "name": "course_rank",
+     "kind": "function",
+     "signature": "def course_rank(f: Any, labels: Sequence[Sequence[int]], *, dim: int, coeff: int = 2) -> int",
+     "params": [
+      {
+       "name": "f",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "labels",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Sequence[Sequence[int]]"
+      },
+      {
+       "name": "dim",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The course function ([@hiraoka-nakashima-obayashi-and-xu-2023], (4.1)) of the degree-`dim` homology: the multiplicity of the longest interval in the tour along an alternating zigzag course, labels as `(column, row)` (`F(1) → F(2) ← F(3) → …`). One zigzag computation.",
+      "parameters": {},
+      "returns": [],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "A filtration, label or option the checks or the engine refuse."
+       }
+      ],
+      "references": [
+       "hiraoka-nakashima-obayashi-and-xu-2023"
+      ]
+     }
+    },
+    {
+     "name": "decompose_cl4",
+     "kind": "function",
+     "signature": "def decompose_cl4(f: Any, *, dim: int, coeff: int = 2) -> CL4Decomposition",
+     "params": [
+      {
+       "name": "f",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "dim",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The exact indecomposable decomposition of the degree-`dim` homology over GF(p) of a ladder filtration on CL(n), `n <= 4` ([@hiraoka-nakashima-obayashi-and-xu-2023], §4.1).\n\n76 zigzag persistence computations (one per course), then `d = A⁻¹ r` solved exactly. For `n < 4` the filtration is extended by zero into CL(4), every entry column shifted by `4 - n`, and the summands are mapped back to CL(n) by dropping those columns; extension by zero is fully faithful, so it preserves indecomposability and multiplicities. The engine refuses rather than return a non-integral or negative multiplicity.",
+      "parameters": {
+       "f": "A ladder filtration with `n <= 4`.",
+       "dim": "The homology dimension q, an integer from 0 to 61.",
+       "coeff": "The prime p of the coefficient field GF(p), from 2 to 2^31 − 1."
+      },
+      "returns": [
+       {
+        "type": "CL4Decomposition",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "A filtration or option the checks or the engine refuse, `n > 4` included."
+       },
+       {
+        "type": "RuntimeError",
+        "text": "An engine failure."
+       }
+      ],
+      "references": [
+       "hiraoka-nakashima-obayashi-and-xu-2023"
+      ]
+     }
+    },
+    {
+     "name": "flatten_ladder_filtration",
+     "kind": "function",
+     "signature": "def flatten_ladder_filtration(f: Any) -> FlatLadderFiltration",
+     "params": [
+      {
+       "name": "f",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "The flat form of a filtration (a `LadderFiltration`, a `FlatLadderFiltration` or a mapping with the same keys).",
+      "parameters": {},
+      "returns": [],
+      "raises": [
+       {
+        "type": "TypeError",
+        "text": "A filtration without its simplices, or an entry that is not a number."
+       },
+       {
+        "type": "ValueError",
+        "text": "An entry that is not an integer from 0 to 2^32 − 1, or `n` below 1."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "interval_approximation",
+     "kind": "function",
+     "signature": "def interval_approximation(f: Any, *, dim: int, coeff: int = 2) -> IntervalApproximation",
+     "params": [
+      {
+       "name": "f",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "dim",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "int"
+      },
+      {
+       "name": "coeff",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The source-sink interval approximation of the homology in degree `dim` of a ladder filtration, from `n(n+1)/2` zigzag persistence computations ([@hiraoka-nakashima-obayashi-and-xu-2023], Definition 3.25).",
+      "parameters": {
+       "f": "A ladder filtration.",
+       "dim": "The homology dimension q, an integer from 0 to 61.",
+       "coeff": "The prime p of the coefficient field GF(p), from 2 to 2^31 − 1."
+      },
+      "returns": [
+       {
+        "type": "IntervalApproximation",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "A filtration or option the checks or the engine refuse."
+       }
+      ],
+      "references": [
+       "hiraoka-nakashima-obayashi-and-xu-2023"
+      ]
+     }
+    },
+    {
+     "name": "interval_name",
+     "kind": "function",
+     "signature": "def interval_name(iv: Any) -> str",
+     "params": [
+      {
+       "name": "iv",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "`[b,d]_1`, `[b,d]_2` or `[b2,d2]_2 ⊔ [b1,d1]_1`.",
+      "parameters": {},
+      "returns": [],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "A value that is not a `LadderInterval`."
+       }
+      ],
+      "references": []
+     }
+    },
+    {
+     "name": "rips_thinning_ladder",
+     "kind": "function",
+     "signature": "def rips_thinning_ladder(\n    points: Any,\n    *,\n    keep: Sequence[Any],\n    edge_lengths: Sequence[float],\n    max_simplex_dim: int = 2,\n) -> FlatLadderFiltration",
+     "params": [
+      {
+       "name": "points",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      },
+      {
+       "name": "keep",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Sequence[Any]"
+      },
+      {
+       "name": "edge_lengths",
+       "kind": "keyword",
+       "default": null,
+       "annotation": "Sequence[float]"
+      },
+      {
+       "name": "max_simplex_dim",
+       "kind": "keyword",
+       "default": "2",
+       "annotation": "int"
+      }
+     ],
+     "doc": {
+      "text": "The thinning model ([@hiraoka-nakashima-obayashi-and-xu-2023], §5.2) with Vietoris–Rips complexes.\n\nThe upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. Rips of a subset is the full subcomplex of Rips of the whole cloud, so the rows nest.",
+      "parameters": {
+       "points": "A point cloud.",
+       "keep": "Whether each point survives the thinning (is in the lower row's cloud), one entry per point: `True` or `1` to keep it, `False` or `0`.",
+       "edge_lengths": "The edge lengths `ℓ_1 < … < ℓ_n`, finite, non-negative and strictly increasing: a simplex enters at the first `ℓ_i` at least its diameter.",
+       "max_simplex_dim": "The largest simplex dimension built (degree q needs q + 1), an integer from 0 to 8."
+      },
+      "returns": [
+       {
+        "type": "FlatLadderFiltration",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "Input the checks refuse."
+       }
+      ],
+      "references": [
+       "hiraoka-nakashima-obayashi-and-xu-2023"
+      ]
+     }
+    },
+    {
+     "name": "version",
+     "kind": "function",
+     "signature": "def version() -> str",
+     "params": [],
+     "doc": {
+      "text": "The version of the package and of its compiled module.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     }
+    }
+   ]
+  },
+  {
+   "module": "topolab_tda.experimental",
+   "entries": [
+    {
+     "name": "AugmentedArrangement",
+     "kind": "class",
+     "doc": {
+      "text": "The augmented arrangement of a presented module, built once by `augmented_arrangement` and held in native memory, answering `fibered_barcode` from the barcode template of each line's cell. Use it as a context manager, or call `dispose` when done; the arrangement is also freed when the object is collected.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class AugmentedArrangement:",
+     "fields": [],
+     "members": [
+      {
+       "name": "anchors",
+       "kind": "property",
+       "signature": "anchors",
+       "text": "The anchors kept, an `(k, 2)` array of grades: the least upper bounds of two incomparable grades whose order along a line decides the barcode. Each is a segment of the arrangement in the space of lines."
+      },
+      {
+       "name": "cells",
+       "kind": "property",
+       "signature": "cells",
+       "text": "The number of cells (faces of the arrangement)."
+      },
+      {
+       "name": "templates",
+       "kind": "property",
+       "signature": "templates",
+       "text": "The number of distinct barcode templates among the cells."
+      },
+      {
+       "name": "disposed",
+       "kind": "property",
+       "signature": "disposed",
+       "text": "`True` once `dispose` has released the native arrangement."
+      },
+      {
+       "name": "fibered_barcode",
+       "kind": "method",
+       "signature": "fibered_barcode(lines: Lines) -> Union[FiberedBarcode, list[FiberedBarcode]]",
+       "params": [
+        {
+         "name": "lines",
+         "kind": "positional",
+         "default": null,
+         "annotation": "Lines"
+        }
+       ],
+       "doc": {
+        "text": "The barcode along a line, or along each line of a list or tuple: the same arrays as `fibered_barcode(presentation, lines)`, read off the template of the line's cell. The lines are read as there. Every barcode is an independent copy.",
+        "parameters": {},
+        "returns": [],
+        "raises": [
+         {
+          "type": "RuntimeError",
+          "text": "The arrangement is disposed."
+         },
+         {
+          "type": "TypeError, ValueError",
+          "text": "A line as `fibered_barcode` refuses it."
+         }
+        ],
+        "references": []
+       }
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "dispose() -> None",
+       "params": [],
+       "doc": {
+        "text": "Release the native arrangement. Idempotent.",
+        "parameters": {},
+        "returns": [],
+        "raises": [],
+        "references": []
+       }
+      },
+      {
+       "name": "with",
+       "kind": "with",
+       "signature": "with",
+       "text": "The handle is disposed when the block ends."
+      }
+     ]
+    },
+    {
+     "name": "PreparedComplex",
+     "kind": "class",
+     "doc": {
+      "text": "A complex validated, copied and prepared once by `prepare_complex` (canonical simplex order and boundary indices held in native memory), answering `persistence` without repeating that work. Use it as a context manager, or call `dispose` when done; the snapshot is also freed when the object is collected.",
+      "parameters": {},
+      "returns": [],
+      "raises": [],
+      "references": []
+     },
+     "signature": "class PreparedComplex:",
+     "fields": [],
+     "members": [
+      {
+       "name": "size",
+       "kind": "property",
+       "signature": "size",
+       "text": "The number of simplices of the snapshot."
+      },
+      {
+       "name": "scale",
+       "kind": "property",
+       "signature": "scale",
+       "text": "The scale of the snapshot's values, copied from the input (`'value'` when it had none)."
+      },
+      {
+       "name": "disposed",
+       "kind": "property",
+       "signature": "disposed",
+       "text": "`True` once `dispose` has released the native snapshot."
+      },
+      {
+       "name": "persistence",
+       "kind": "method",
+       "signature": "persistence(*, coeff: int = 2, min_persistence: float = 0) -> Diagram",
+       "params": [
+        {
+         "name": "coeff",
+         "kind": "keyword",
+         "default": "2",
+         "annotation": "int"
+        },
+        {
+         "name": "min_persistence",
+         "kind": "keyword",
+         "default": "0",
+         "annotation": "float"
+        }
+       ],
+       "doc": {
+        "text": "The persistence diagram of the snapshot: the same arrays, in the same order, as `persistence(complex, coeff=…, min_persistence=…)` of the complex as it was when it was prepared. Every call runs the reduction; no diagram is cached.",
+        "parameters": {},
+        "returns": [],
+        "raises": [
+         {
+          "type": "RuntimeError",
+          "text": "The handle is disposed."
+         },
+         {
+          "type": "ValueError",
+          "text": "An option out of range."
+         }
+        ],
+        "references": []
+       }
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "dispose() -> None",
+       "params": [],
+       "doc": {
+        "text": "Release the native snapshot. Idempotent.",
+        "parameters": {},
+        "returns": [],
+        "raises": [],
+        "references": []
+       }
+      },
+      {
+       "name": "with",
+       "kind": "with",
+       "signature": "with",
+       "text": "The handle is disposed when the block ends."
+      }
+     ]
+    },
+    {
+     "name": "augmented_arrangement",
+     "kind": "function",
+     "signature": "def augmented_arrangement(presentation: Any) -> AugmentedArrangement",
+     "params": [
+      {
+       "name": "presentation",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "**Experimental.** The augmented arrangement of a presented module [@lesnick-and-wright-2015]: the lines of non-negative slope cut into cells, each with a barcode template, so that the barcode along any line costs locating its cell and one push per grade. Building it costs about one vineyard update per pair of cells and grades exchanged; the number of cells grows with the square of the number of anchors, so a large module is first coarsened (`coarsen_presentation`).\n\nThe arrangement is a copy, held in native memory until `dispose` (or until the handle is collected); every barcode is an independent copy and stays valid after disposal.",
+      "parameters": {
+       "presentation": "A `Presentation`, or a mapping with its fields."
+      },
+      "returns": [
+       {
+        "type": "AugmentedArrangement",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "A presentation as `bigraded_betti` refuses it; also a `ValueError` (`input too large:`) for an arrangement past the engine's limits (coarsen the presentation)."
+       }
+      ],
+      "references": [
+       "lesnick-and-wright-2015"
+      ]
+     }
+    },
+    {
+     "name": "prepare_complex",
+     "kind": "function",
+     "signature": "def prepare_complex(complex: Any) -> PreparedComplex",
+     "params": [
+      {
+       "name": "complex",
+       "kind": "positional",
+       "default": null,
+       "annotation": "Any"
+      }
+     ],
+     "doc": {
+      "text": "**Experimental.** Validate, copy and prepare `complex` once, for repeated persistence queries (other fields, other `min_persistence` cutoffs).\n\nThe checks are those of `persistence`: a complex that `persistence` refuses, `prepare_complex` refuses with the same error. The snapshot is a copy: changing the input arrays afterwards does not change it. Every diagram is an independent copy and stays valid after disposal.",
+      "parameters": {
+       "complex": "The complex, as `persistence` takes it."
+      },
+      "returns": [
+       {
+        "type": "PreparedComplex",
+        "text": ""
+       }
+      ],
+      "raises": [
+       {
+        "type": "TypeError, ValueError",
+        "text": "As `persistence`."
+       }
+      ],
+      "references": []
+     }
+    }
+   ]
+  }
+ ]
+}

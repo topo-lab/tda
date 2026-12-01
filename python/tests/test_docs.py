@@ -1,9 +1,10 @@
 """The docs site's Python pages: every ```python block of
 docs-site/src/content/docs runs against the installed package and prints
-what its comments say, and the Python API reference
-(docs-site/src/content/docs/python/api.md) is what
-scripts/gen_python_api_reference.py makes from the installed package's
-docstrings.
+what its comments say, and the Python half of the API reference
+(docs-site/src/tda-docs/reference/python.json, which
+docs-site/scripts/gen-reference.mjs reads) is what
+scripts/python_api_model.py makes from the installed package's signatures
+and docstrings.
 
 A comment after a ``print(…)`` on its line (``print(x)  # value``), or on
 the line after it (``# value``), is the line that print writes. Every print
@@ -98,15 +99,16 @@ def test_the_guides_have_python_twins() -> None:
         assert py >= js, f"{page.name}: {js} JavaScript blocks, {py} Python blocks"
 
 
-def test_the_api_reference_page_is_current() -> None:
-    script = repository_file("scripts/gen_python_api_reference.py")
-    page = repository_file("docs-site/src/content/docs/python/api.md")
-    spec = importlib.util.spec_from_file_location("gen_python_api_reference", script)
+def test_the_api_model_is_current() -> None:
+    script = repository_file("scripts/python_api_model.py")
+    model = repository_file("docs-site/src/tda-docs/reference/python.json")
+    spec = importlib.util.spec_from_file_location("python_api_model", script)
     assert spec and spec.loader
     gen = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gen)
-    assert page.read_text(encoding="utf-8") == gen.render(), (
-        "docs-site/src/content/docs/python/api.md is stale: run python scripts/gen_python_api_reference.py"
+    assert model.read_text(encoding="utf-8") == gen.render(), (
+        "docs-site/src/tda-docs/reference/python.json is stale: run python scripts/python_api_model.py, "
+        "then npm run reference in docs-site/"
     )
 
 

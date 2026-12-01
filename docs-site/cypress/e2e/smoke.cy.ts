@@ -8,8 +8,7 @@ type Entry = Item | { label: string; items: Item[] };
 const SLUGS = (nav as Entry[])
   .flatMap((e) => ("items" in e ? e.items : [e]))
   .flatMap((e) => ("slug" in e ? [e.slug] : []));
-// nav.json's "api" entry stands for the generated JavaScript reference, at /api/js/.
-const href = (slug: string) => (slug === "api" ? "/api/js/" : slug === "index" ? "/" : `/${slug}/`);
+const href = (slug: string) => (slug === "index" ? "/" : `/${slug}/`);
 
 describe("every page renders", () => {
   it("the entry page is the Overview, with the sidebar", () => {
@@ -33,7 +32,7 @@ describe("every page renders", () => {
       const paths = [...(body as string).matchAll(/<loc>https:\/\/topolab\.ai(\/[^<]*)<\/loc>/g)].map(
         (m) => m[1]!,
       );
-      expect(paths.length).to.be.greaterThan(160);
+      expect(paths.length).to.be.at.least(SLUGS.length);
       for (const p of paths)
         cy.request(p)
           .its("body")
@@ -80,8 +79,8 @@ describe("search", () => {
     firstResult("zigzag persistence", "/guides/zigzag-persistence/");
     firstResult("two-parameter persistence", "/guides/two-parameter-persistence/");
     firstResult("cubical complex", "/guides/cubical-complexes/");
-    firstResult("alphaPersistence", "/api/js/core/functions/alphapersistence/");
-    firstResult("ripsPersistence", "/api/js/core/functions/ripspersistence/");
+    firstResult("alphaPersistence", "/api/persistence/");
+    firstResult("ripsPersistence", "/api/persistence/");
   });
 });
 
@@ -165,9 +164,9 @@ describe("live examples", () => {
 });
 
 describe("the sidebar", () => {
-  it("scrolls to the current page on a deep link into the API reference", () => {
+  it("scrolls to the current page on a deep link", () => {
     cy.viewport(1440, 600);
-    cy.visit("/api/js/core/interfaces/zigzagpersistence/");
+    cy.visit("/changelog/");
     cy.get("#starlight__sidebar").then(($pane) => {
       const box = $pane[0]!.getBoundingClientRect();
       const link = $pane[0]!.querySelector('[aria-current="page"]')!.getBoundingClientRect();
@@ -178,68 +177,32 @@ describe("the sidebar", () => {
 
   it("keeps its scroll position when a sidebar link is followed", () => {
     cy.viewport(1440, 600);
-    cy.visit("/api/js/core/functions/ripspersistence/");
+    cy.visit("/guides/vineyards/");
     cy.get("#starlight__sidebar")
       .invoke("scrollTop")
       .then((before) => {
         // The link is in view below the current one. Cypress would otherwise scroll the pane itself before the
         // click, and the test would compare against a position the page never chose.
-        cy.get('#starlight__sidebar a[href$="/api/js/core/functions/zigzagpersistence/"]').click({
+        cy.get('#starlight__sidebar a[href$="/guides/commutative-ladders/"]').click({
           scrollBehavior: false,
         });
-        cy.location("pathname").should("eq", "/api/js/core/functions/zigzagpersistence/");
+        cy.location("pathname").should("eq", "/guides/commutative-ladders/");
         cy.get("#starlight__sidebar").invoke("scrollTop").should("eq", before);
       });
   });
 });
 
-/** Indices of the characters of `el`'s text that start a new line box. */
-function lineStarts(el: HTMLElement): number[] {
-  const starts: number[] = [];
-  const range = document.createRange();
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  let index = 0;
-  let lastTop: number | null = null;
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    for (let i = 0; i < (node as Text).length; i++, index++) {
-      range.setStart(node, i);
-      range.setEnd(node, i + 1);
-      const rect = range.getClientRects()[0];
-      if (!rect) continue;
-      if (lastTop !== null && rect.top > lastTop + 2) starts.push(index);
-      lastTop = rect.top;
-    }
-  }
-  return starts;
-}
-
 describe("the API reference", () => {
-  for (const width of [1440, 320]) {
-    it(`breaks long names in the sidebar only between their words at ${width}px`, () => {
-      cy.viewport(width, 800);
-      cy.visit("/api/js/core/interfaces/coupledalphacomplexoptions/");
-      if (width < 800) cy.get("button.sl-menu-button").click();
-      cy.get('#starlight__sidebar a[href$="/coupledalphacomplexoptions/"] > span').should(
-        "have.html",
-        "Coupled<wbr>Alpha<wbr>Complex<wbr>Options",
-      );
-      cy.get('#starlight__sidebar a[href*="/api/"] > span').each(($span) => {
-        const span = $span[0]!;
-        const text = span.textContent ?? "";
-        for (const i of lineStarts(span))
-          expect(/[a-z0-9]/.test(text[i - 1]!) && /[A-Z]/.test(text[i]!), `${text} wraps at ${i}`).to.eq(
-            true,
-          );
-      });
-    });
-  }
-
-  it("writes a union in a table cell without a bar before its first member", () => {
-    cy.visit("/api/js/core/functions/ripscomplex/");
-    cy.contains(".sl-markdown-content td", "PointCloud")
-      .invoke("text")
+  it("writes a union in a table cell with a bar between its members", () => {
+    cy.visit("/api/complexes/?lang=javascript");
+    cy.get("#ripsComplex")
+      .parent()
+      .nextAll("table")
+      .first()
+      .find("td")
+      .eq(1)
+      .invoke("prop", "innerText")
       .should("match", /^PointCloud \| DistanceMatrix$/);
-    cy.get(".sl-markdown-content td").each(($td) => expect($td.text().trim()).not.to.match(/^\|/));
   });
 });
 
@@ -247,13 +210,13 @@ describe("phones (390 px)", () => {
   beforeEach(() => cy.viewport(390, 844));
   for (const slug of [
     "",
-    ...SLUGS.filter((s) => s !== "api"),
-    "api",
-    "api/js/core/functions/alphapersistence",
-    "api/js/ladder",
+    ...SLUGS,
+    "getting-started/?lang=all",
+    "api/persistence/?lang=all",
+    "api/types/?lang=python",
   ]) {
     it(`no horizontal overflow on /${slug}`, () => {
-      cy.visit(slug === "" ? "/" : href(slug));
+      cy.visit(slug === "" ? "/" : slug.includes("?") ? `/${slug}` : href(slug));
       cy.document().then((doc) => {
         expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);
       });
@@ -266,7 +229,9 @@ describe("phones (390 px)", () => {
       expect($table[0]!.scrollWidth, "table scrollWidth").to.be.at.most($table[0]!.clientWidth);
       expect($table.find("th")).to.have.length(2);
     });
-    cy.contains("p", "For the Čech diagram, cechPersistence is the one call.").should("exist");
+    cy.contains("p", "For the Čech diagram,")
+      .invoke("prop", "innerText")
+      .should("contain", "For the Čech diagram, cechPersistence is the one call.");
   });
 
   it("the menu opens on a phone", () => {
