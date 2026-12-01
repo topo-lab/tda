@@ -10,7 +10,7 @@
  * the anchor of another language's name (or to an entry the language does not have) lands on the entry's heading in
  * the language shown, or on its section, which says why the language lacks it.
  */
-import { onEveryPage } from "./page-load";
+import { onEveryPage } from "./page-load.ts";
 
 const LANGS = ["typescript", "python", "rust"] as const;
 type Lang = (typeof LANGS)[number];

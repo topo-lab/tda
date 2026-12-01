@@ -3,7 +3,7 @@
  * when the menu or search closes, the search button's name matching its visible shortcut, and
  * keyboard access to scrollable tables and code blocks.
  */
-import { onEveryPage } from "./page-load";
+import { onEveryPage } from "./page-load.ts";
 
 /** The skip target, and focus back on the menu or search button when the menu or search closes. */
 function setUpPage() {

@@ -10,7 +10,7 @@
 import registry from "virtual:live-examples";
 import { autoRunSwitchMarkup, autoRunTitle, knobIconMarkup } from "../tda-docs/examples/auto-run-switch";
 import { liveMode, onLiveMode, setLiveMode, whenVisible } from "../tda-docs/examples/live-setting";
-import { beforeLeaving, onEveryPage } from "./page-load";
+import { beforeLeaving, onEveryPage } from "./page-load.ts";
 
 function blockId(code: string): string {
   let h = 0x811c9dc5;
