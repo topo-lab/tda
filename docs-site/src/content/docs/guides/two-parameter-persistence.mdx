@@ -4,6 +4,8 @@ description: Minimal presentations, bigraded Betti numbers, the Hilbert function
 ---
 
 import { TwoParameterExample } from '@tda-docs/examples/TwoParameterExample';
+import { DegreeRipsExample } from '@tda-docs/examples/DegreeRipsExample';
+import { BifiltrationFirepExample } from '@tda-docs/examples/BifiltrationFirepExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
@@ -93,11 +95,15 @@ Degrees 0, 1 and 2 are computed from the distances without building the complex 
 
 A simplex here has several minimal grades (one per degree its points reach), so the bifiltration is multicritical, and the cost grows with the number of simplices times the number of points. There is no fast path for it yet: about 60 points in degree 1 take a second, 100 points over ten.
 
+<DegreeRipsExample client:visible />
+
 ## Any bifiltered complex
 
 `bifiltrationPresentation({ dims, grades, offsets, facets }, { degree })` takes cells in any order: `dims[k]` the dimension of cell `k`, `(grades[2k], grades[2k + 1])` its grade, and `facets[offsets[k] .. offsets[k + 1]]` the indices of its facets (none for a vertex). Every facet must have a grade at most its cell's in both coordinates; anything else is refused with a `RangeError` naming the cell.
 
 With `gradeOffsets` the complex is multicritical: cell `k` has the grades number `gradeOffsets[k]` to `gradeOffsets[k + 1]` of `grades` and is present from each of them on, and a facet must be present wherever its cell is. The module is computed from a chain complex of free modules with the same homology (the free implicit representation [@lesnick-and-wright-2015, section 5.2]): one generator per cell and grade, and one relation per pair of consecutive grades of a cell.
+
+<BifiltrationFirepExample client:visible />
 
 ## The presentation
 
