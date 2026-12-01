@@ -102,7 +102,7 @@ const STRINGS = {
   /** Compute button label after a successful computation. */
   runAgain: "Compute again",
   /** Status message before the first computation. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.8 MB gzipped). The browser keeps it across pages.",
   /** Status message after a successful computation. */
   statusDone: (ms: number, numSteps: number, numEdges: number, capHits: number) =>
     `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${numSteps} steps, ${numEdges} edges, ${capHits} cap hits.`,

@@ -382,7 +382,7 @@ export function VineyardExample() {
           {run.status === "running" ? "Computing…" : run.status === "done" ? "Compute again" : "Compute the vines"}
         </button>
         <span role="status">
-          {run.text ?? "The first run loads the WebAssembly module (about 0.7 MB gzipped); the browser keeps it for every page."}
+          {run.text ?? "The first run loads the WebAssembly module (about 0.8 MB gzipped); the browser keeps it for every page."}
         </span>
       </div>
       </>

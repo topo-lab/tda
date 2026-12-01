@@ -95,7 +95,7 @@ const STRINGS = {
   // Run button label after a run.
   runAgain: "Compute again",
   // Default status message before WASM loads.
-  statusIdle: "First run loads the WebAssembly module (about 0.6 MB gzipped). The browser caches it across pages.",
+  statusIdle: "First run loads the WebAssembly module (about 0.8 MB gzipped). The browser caches it across pages.",
   // Status message format after computing.
   statusDone: (ms: number, ops: number, barCount: number) =>
     `Computed in the browser in ${ms.toFixed(2)} ms (${ops} operations, ${barCount} bars, Z/2).`,

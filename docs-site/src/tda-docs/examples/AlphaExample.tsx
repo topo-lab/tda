@@ -271,7 +271,7 @@ export function AlphaExample() {
                 ? `Computed in ${result.ms.toFixed(1)} ms (after load). Scale: ${result.scale}.`
                 : status === "error"
                   ? "The example could not run."
-                  : "Loads the module (about 0.7 MB gzipped) on the first run."}
+                  : "Loads the module (about 0.8 MB gzipped) on the first run."}
           </p>
         </div>
         {status === "error" ? (
