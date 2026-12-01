@@ -4,6 +4,7 @@ description: Multicover persistence at a fixed k, exactly, from the order-k Dela
 ---
 
 import { KFoldCoverExample } from '@tda-docs/examples/KFoldCoverExample';
+import { KFoldMosaicExample } from '@tda-docs/examples/KFoldMosaicExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
@@ -19,6 +20,8 @@ The model is the order-k Delaunay mosaic, built level by level from a single ord
 :::note[Vertex ids index mosaicVertices]
 Vertex ids in the result index into `mosaicVertices`, not into the points. A vertex of the order-k mosaic stands for a k-subset of the input, the k points nearest to its order-k Voronoi domain; `mosaicVertices[i]` is that sorted k-subset of input indices.
 :::
+
+<KFoldMosaicExample client:visible />
 
 ## Example
 
