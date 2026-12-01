@@ -13,8 +13,6 @@ Each returns a diagram: `pairs[k]`, the pairs of Hₖ, with its `scale` and `coe
 
 ### persistence {#persistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -41,7 +39,7 @@ def persistence(complex: Any, *, coeff: int = 2, min_persistence: float = 0) -> 
 
 <p class="lang-label">Rust</p>
 
-In steps: [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat), [`persistence::FlatComplex::from_complex`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/struct.FlatComplex.html#method.from_complex), [`persistence::persistence_diagram_auto`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.persistence_diagram_auto.html).
+[`persistence::complex_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.complex_persistence.html); for a complex built in Rust, [`complex::Complex::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.persistence).
 
 </div>
 
@@ -211,8 +209,6 @@ With `representatives`, the pairs (the same multiset; the order within a dimensi
 
 ### <span class="lang-js">cechPersistence</span><span class="lang-py">cech_persistence</span> {#cechPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -247,7 +243,7 @@ def cech_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: in dimensions 1 to 3 [`alpha::delaunay_cech_bulk`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.delaunay_cech_bulk.html) and [`alpha::Bulk::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/struct.Bulk.html#method.persistence); otherwise [`geometry::cech::cech_complex_checked`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.cech_complex_checked.html), then as `persistence`.
+[`geometry::cech::cech_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.cech_persistence.html) (in steps: [`geometry::cech::persistence_complex`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.persistence_complex.html), then [`geometry::cech::PersistenceComplex::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/enum.PersistenceComplex.html#method.persistence)).
 
 </div>
 
@@ -303,8 +299,6 @@ For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, w
 
 ### <span class="lang-js">alphaPersistence</span><span class="lang-py">alpha_persistence</span> {#alphaPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -340,7 +334,7 @@ def alpha_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: [`alpha::alpha_bulk`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.alpha_bulk.html) (or [`alpha::alpha_bulk_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.alpha_bulk_flat.html)), [`alpha::Bulk::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/struct.Bulk.html#method.persistence).
+[`alpha::alpha_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.alpha_persistence.html).
 
 </div>
 
@@ -385,8 +379,6 @@ The persistence of `alpha_complex`, built and reduced in one call: homology up t
 
 ### <span class="lang-js">kFoldCoverPersistence</span><span class="lang-py">k_fold_cover_persistence</span> {#kFoldCoverPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -422,7 +414,7 @@ def k_fold_cover_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: [`kfold::kfold_cover`](https://docs.rs/topolab-tda/latest/topolab_tda/kfold/fn.kfold_cover.html), then as `persistence`.
+[`kfold::kfold_cover_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/kfold/fn.kfold_cover_persistence.html).
 
 </div>
 
@@ -467,8 +459,6 @@ The persistence of `k_fold_cover_complex`, built and reduced in one call: homolo
 
 ### <span class="lang-js">ellipsoidRipsPersistence</span><span class="lang-py">ellipsoid_rips_persistence</span> {#ellipsoidRipsPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -505,7 +495,7 @@ def ellipsoid_rips_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: [`ellipsoid::rips_complex`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/fn.rips_complex.html), then as `persistence`.
+[`ellipsoid::rips_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/fn.rips_persistence.html).
 
 </div>
 
@@ -551,8 +541,6 @@ The persistence of `ellipsoid_rips_complex`, built and reduced in one call: homo
 
 ### <span class="lang-js">ellipsoidCechPersistence</span><span class="lang-py">ellipsoid_cech_persistence</span> {#ellipsoidCechPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -589,7 +577,7 @@ def ellipsoid_cech_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: [`ellipsoid::cech::complex`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/cech/fn.complex.html), then as `persistence`.
+[`ellipsoid::cech::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/cech/fn.persistence.html).
 
 </div>
 
@@ -635,8 +623,6 @@ The persistence of `ellipsoid_cech_complex`, built and reduced in one call: homo
 
 ### <span class="lang-js">wingPersistence</span><span class="lang-py">wing_persistence</span> {#wingPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -674,7 +660,7 @@ def wing_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: [`wing::complex`](https://docs.rs/topolab-tda/latest/topolab_tda/wing/fn.complex.html), then as `persistence`.
+[`wing::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/wing/fn.persistence.html).
 
 </div>
 
@@ -721,8 +707,6 @@ The persistence of `wing_complex`, built and reduced in one call: homology up to
 
 ### <span class="lang-js">boxFiltrationPersistence</span><span class="lang-py">box_filtration_persistence</span> {#boxFiltrationPersistence}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -760,7 +744,7 @@ def box_filtration_persistence(
 
 <p class="lang-label">Rust</p>
 
-In steps: [`boxes::box_filtration`](https://docs.rs/topolab-tda/latest/topolab_tda/boxes/fn.box_filtration.html), then as `persistence`.
+[`boxes::box_filtration_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/boxes/fn.box_filtration_persistence.html).
 
 </div>
 
@@ -841,7 +825,7 @@ def cubical_persistence(
 
 <p class="lang-label">Rust</p>
 
-[`cubical::cubical_2d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_2d.html), [`cubical::cubical_3d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_3d.html); other numbers of axes in steps: [`complex::cubical_cells`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/fn.cubical_cells.html), [`persistence::CubicalView`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/struct.CubicalView.html), [`persistence::persistence_diagram_auto`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.persistence_diagram_auto.html).
+[`cubical::cubical_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_persistence.html), any number of axes (it calls [`cubical::cubical_2d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_2d.html), [`cubical::cubical_3d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_3d.html) or [`cubical::cubical_nd`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_nd.html)).
 
 </div>
 

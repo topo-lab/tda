@@ -13,8 +13,6 @@ Experimental: may change or go away in any release. Each handle holds native mem
 
 ### <span class="lang-js">prepareComplex</span><span class="lang-py">prepare_complex</span> {#prepareComplex}
 
-<p class="ref-packages">In Rust in steps: no single function.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -41,7 +39,7 @@ def prepare_complex(complex: Any) -> PreparedComplex
 
 <p class="lang-label">Rust</p>
 
-In steps: [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat), then per query as `persistence`.
+a [`complex::Complex`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html): [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat) and [`complex::Complex::prepare`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.prepare) once, then [`complex::Complex::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.persistence) per query.
 
 </div>
 

@@ -319,8 +319,6 @@ The distances between two diagrams of one dimension, exact, with the matching.
 
 ### <span class="lang-js">diagramWasserstein</span><span class="lang-py">diagram_wasserstein</span> {#diagramWasserstein}
 
-<p class="ref-packages">In npm and Python only.</p>
-
 <div class="lang-panels">
 
 <div class="lang-panel" data-lang="javascript">
@@ -347,7 +345,7 @@ def diagram_wasserstein(D: Any, E: Any, *, order: float, internal_p: float = inf
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot).
+[`distances::wasserstein`](https://docs.rs/topolab-tda/latest/topolab_tda/distances/fn.wasserstein.html), the code of the crate [`topolab-ot`](https://crates.io/crates/topolab-ot).
 
 </div>
 
@@ -400,11 +398,15 @@ Essential points (`death = inf`, `birth = -inf`, or both) are matched among thei
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 **References** [@kerber-morozov-and-nigmetov-2017]
 
 ### <span class="lang-js">diagramBottleneck</span><span class="lang-py">diagram_bottleneck</span> {#diagramBottleneck}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -432,7 +434,7 @@ def diagram_bottleneck(D: Any, E: Any) -> DiagramMatching
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot).
+[`distances::bottleneck`](https://docs.rs/topolab-tda/latest/topolab_tda/distances/fn.bottleneck.html), the code of the crate [`topolab-ot`](https://crates.io/crates/topolab-ot).
 
 </div>
 
@@ -469,5 +471,11 @@ Essential points are matched as by `diagram_wasserstein`, and differing counts g
 **Errors**
 
 - <span class="lang-js">`RangeError`</span><span class="lang-py">`ValueError`</span>: An odd length, a NaN, a point that is not a pair, or a distance a double cannot hold.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
 
 </div>

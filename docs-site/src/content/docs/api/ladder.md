@@ -13,7 +13,7 @@ In JavaScript, a WebAssembly module of its own (`@topolab/tda/ladder.wasm`), loa
 
 ### <span class="lang-js">load</span><span class="lang-py">—</span> {#load}
 
-<p class="ref-packages">In npm only.</p>
+<p class="ref-packages">In npm and Rust only.</p>
 
 <div class="lang-panels">
 
@@ -39,7 +39,7 @@ Not in the Python package.
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -71,9 +71,15 @@ not kept, so a later call can retry with a corrected source;
 
 **Returns** <span class="lang-js">`Promise``<void>`</span><span class="lang-py">—</span>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 ### <span class="lang-js">unload</span><span class="lang-py">—</span> {#unload}
 
-<p class="ref-packages">In npm only.</p>
+<p class="ref-packages">In npm and Rust only.</p>
 
 <div class="lang-panels">
 
@@ -99,7 +105,7 @@ Not in the Python package.
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -115,9 +121,15 @@ until [`load`](/api/ladder/#load) is called again; a load in progress rejects.
 
 **Returns** <span class="lang-js">`void`</span><span class="lang-py">—</span>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 ### <span class="lang-js">isLoaded</span><span class="lang-py">—</span> {#isLoaded}
 
-<p class="ref-packages">In npm only.</p>
+<p class="ref-packages">In npm and Rust only.</p>
 
 <div class="lang-panels">
 
@@ -143,7 +155,7 @@ Not in the Python package.
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -157,9 +169,13 @@ Whether the engine is loaded (a [`load`](/api/ladder/#load) has resolved and no 
 
 **Returns** <span class="lang-js">`boolean`</span><span class="lang-py">—</span>
 
-### version {#version}
+<div class="lang-text" data-lang="rust">
 
-<p class="ref-packages">In npm and Python only.</p>
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
+### version {#version}
 
 <div class="lang-panels">
 
@@ -187,7 +203,7 @@ def version() -> str
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -206,11 +222,15 @@ The version of the package and of its compiled module.
 
 **Returns** <span class="lang-js">`string`</span><span class="lang-py">—</span>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 ## Ladder filtrations
 
 ### <span class="lang-js">ripsThinningLadder</span><span class="lang-py">rips_thinning_ladder</span> {#ripsThinningLadder}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -244,7 +264,7 @@ def rips_thinning_ladder(
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -284,11 +304,15 @@ The upper row is the Rips filtration of the cloud, the lower row the Rips filtra
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 **References** [@hiraoka-nakashima-obayashi-and-xu-2023]
 
 ### <span class="lang-js">flattenLadderFiltration</span><span class="lang-py">flatten_ladder_filtration</span> {#flattenLadderFiltration}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -316,7 +340,7 @@ def flatten_ladder_filtration(f: Any) -> FlatLadderFiltration
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -348,9 +372,13 @@ The flat form of a filtration (a `LadderFiltration`, a `FlatLadderFiltration` or
 
 </div>
 
-### <span class="lang-js">intervalApproximation</span><span class="lang-py">interval_approximation</span> {#intervalApproximation}
+<div class="lang-text" data-lang="rust">
 
-<p class="ref-packages">In npm and Python only.</p>
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
+### <span class="lang-js">intervalApproximation</span><span class="lang-py">interval_approximation</span> {#intervalApproximation}
 
 <div class="lang-panels">
 
@@ -378,7 +406,7 @@ def interval_approximation(f: Any, *, dim: int, coeff: int = 2) -> IntervalAppro
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -412,11 +440,15 @@ The source-sink interval approximation of the homology in degree `dim` of a ladd
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 **References** [@hiraoka-nakashima-obayashi-and-xu-2023]
 
 ### <span class="lang-js">connectedPersistenceDiagram</span><span class="lang-py">connected_persistence_diagram</span> {#connectedPersistenceDiagram}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -448,7 +480,7 @@ def connected_persistence_diagram(
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -488,11 +520,15 @@ Points carry exclusive deaths: the interval `[b, d]` of a row is the point `(b, 
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 **References** [@hiraoka-nakashima-obayashi-and-xu-2023]
 
 ### <span class="lang-js">intervalName</span><span class="lang-py">interval_name</span> {#intervalName}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -520,7 +556,7 @@ def interval_name(iv: Any) -> str
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -551,9 +587,13 @@ Not in the crate. The commutative ladders are in the npm and Python packages onl
 
 </div>
 
-### <span class="lang-js">decomposeCL4</span><span class="lang-py">decompose_cl4</span> {#decomposeCL4}
+<div class="lang-text" data-lang="rust">
 
-<p class="ref-packages">In npm and Python only.</p>
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
+### <span class="lang-js">decomposeCL4</span><span class="lang-py">decompose_cl4</span> {#decomposeCL4}
 
 <div class="lang-panels">
 
@@ -581,7 +621,7 @@ def decompose_cl4(f: Any, *, dim: int, coeff: int = 2) -> CL4Decomposition
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -626,11 +666,15 @@ The exact indecomposable decomposition of the degree-`dim` homology over GF(p) o
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 **References** [@hiraoka-nakashima-obayashi-and-xu-2023]
 
 ### <span class="lang-js">courseRank</span><span class="lang-py">course_rank</span> {#courseRank}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -658,7 +702,7 @@ def course_rank(f: Any, labels: Sequence[Sequence[int]], *, dim: int, coeff: int
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -694,11 +738,15 @@ The course function ([@hiraoka-nakashima-obayashi-and-xu-2023], (4.1)) of the de
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
 **References** [@hiraoka-nakashima-obayashi-and-xu-2023]
 
 ### <span class="lang-js">cl4Catalogue</span><span class="lang-py">cl4_catalogue</span> {#cl4Catalogue}
-
-<p class="ref-packages">In npm and Python only.</p>
 
 <div class="lang-panels">
 
@@ -726,7 +774,7 @@ def cl4_catalogue() -> CL4Catalogue
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -745,9 +793,13 @@ The 76 indecomposables of CL(4) (decomposition order) and the 76 courses of the 
 
 **Returns** <span class="lang-js">`{ readonly indecomposables: readonly` [`CL4Indecomposable`](/api/ladder/#CL4Indecomposable)`[]; readonly courses: readonly` [`CL4Course`](/api/ladder/#CL4Course)`[]; }`</span><span class="lang-py">—</span>
 
-### <span class="lang-js">clnCatalogue</span><span class="lang-py">cln_catalogue</span> {#clnCatalogue}
+<div class="lang-text" data-lang="rust">
 
-<p class="ref-packages">In npm and Python only.</p>
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
+
+</div>
+
+### <span class="lang-js">clnCatalogue</span><span class="lang-py">cln_catalogue</span> {#clnCatalogue}
 
 <div class="lang-panels">
 
@@ -775,7 +827,7 @@ def cln_catalogue(n: int) -> tuple[CLnIndecomposable, ...]
 
 <p class="lang-label">Rust</p>
 
-Not in the crate. The commutative ladders are in the npm and Python packages only.
+the module [`ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/index.html): [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html), [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html), [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html), [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html), [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) and [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html), on a [`ladder::LadderFiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html).
 
 </div>
 
@@ -804,6 +856,12 @@ The indecomposables of CL(n), `n <= 4`, in the order of their extensions by zero
 **Errors**
 
 - <span class="lang-js">`RangeError`</span><span class="lang-py">`ValueError`</span>: `n` not an integer from 1 to 4.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+**Errors** The Rust items return a `Result`: [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html) or the builder's own error type, as each item's page says.
 
 </div>
 

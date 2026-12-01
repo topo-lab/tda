@@ -84,44 +84,44 @@
     "text": "[[wing::geometry]]"
   },
   "persistence": {
-    "kind": "steps",
-    "text": "[[complex::Complex::from_flat]], [[persistence::FlatComplex::from_complex]], [[persistence::persistence_diagram_auto]]"
+    "kind": "items",
+    "text": "[[persistence::complex_persistence]]; for a complex built in Rust, [[complex::Complex::persistence]]"
   },
   "ripsPersistence": {
     "kind": "items",
     "text": "[[rips::rips_from_points]], [[rips::rips_from_distance_matrix]]; with representatives [[rips::rips_representatives_from_points]], [[rips::rips_representatives_from_distance_matrix]]"
   },
   "cechPersistence": {
-    "kind": "steps",
-    "text": "in dimensions 1 to 3 [[alpha::delaunay_cech_bulk]] and [[alpha::Bulk::persistence]]; otherwise [[geometry::cech::cech_complex_checked]], then as `persistence`"
+    "kind": "items",
+    "text": "[[geometry::cech::cech_persistence]] (in steps: [[geometry::cech::persistence_complex]], then [[geometry::cech::PersistenceComplex::persistence]])"
   },
   "alphaPersistence": {
-    "kind": "steps",
-    "text": "[[alpha::alpha_bulk]] (or [[alpha::alpha_bulk_flat]]), [[alpha::Bulk::persistence]]"
+    "kind": "items",
+    "text": "[[alpha::alpha_persistence]]"
   },
   "kFoldCoverPersistence": {
-    "kind": "steps",
-    "text": "[[kfold::kfold_cover]], then as `persistence`"
+    "kind": "items",
+    "text": "[[kfold::kfold_cover_persistence]]"
   },
   "ellipsoidRipsPersistence": {
-    "kind": "steps",
-    "text": "[[ellipsoid::rips_complex]], then as `persistence`"
+    "kind": "items",
+    "text": "[[ellipsoid::rips_persistence]]"
   },
   "ellipsoidCechPersistence": {
-    "kind": "steps",
-    "text": "[[ellipsoid::cech::complex]], then as `persistence`"
+    "kind": "items",
+    "text": "[[ellipsoid::cech::persistence]]"
   },
   "wingPersistence": {
-    "kind": "steps",
-    "text": "[[wing::complex]], then as `persistence`"
+    "kind": "items",
+    "text": "[[wing::persistence]]"
   },
   "boxFiltrationPersistence": {
-    "kind": "steps",
-    "text": "[[boxes::box_filtration]], then as `persistence`"
+    "kind": "items",
+    "text": "[[boxes::box_filtration_persistence]]"
   },
   "cubicalPersistence": {
     "kind": "items",
-    "text": "[[cubical::cubical_2d]], [[cubical::cubical_3d]]; other numbers of axes in steps: [[complex::cubical_cells]], [[persistence::CubicalView]], [[persistence::persistence_diagram_auto]]"
+    "text": "[[cubical::cubical_persistence]], any number of axes (it calls [[cubical::cubical_2d]], [[cubical::cubical_3d]] or [[cubical::cubical_nd]])"
   },
   "zigzagPersistence": {
     "kind": "items",
@@ -168,12 +168,12 @@
     "text": "[[representations::image::image]], [[representations::image::auto_bounds]]"
   },
   "diagramWasserstein": {
-    "kind": "none",
-    "text": "In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)."
+    "kind": "items",
+    "text": "[[distances::wasserstein]], the code of the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)"
   },
   "diagramBottleneck": {
-    "kind": "none",
-    "text": "In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)."
+    "kind": "items",
+    "text": "[[distances::bottleneck]], the code of the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)"
   },
   "functionRipsPresentation": {
     "kind": "items",
@@ -212,16 +212,16 @@
     "text": "[[two_parameter::rivet_presentation]]"
   },
   "prepareComplex": {
-    "kind": "steps",
-    "text": "[[complex::Complex::from_flat]], then per query as `persistence`"
+    "kind": "items",
+    "text": "a [[complex::Complex]]: [[complex::Complex::from_flat]] and [[complex::Complex::prepare]] once, then [[complex::Complex::persistence]] per query"
   },
   "augmentedArrangement": {
     "kind": "items",
     "text": "[[two_parameter::Arrangement]] ([[two_parameter::Presentation::arrangement]]), [[two_parameter::Arrangement::barcodes]]"
   },
   "ladder": {
-    "kind": "none",
-    "text": "The commutative ladders are in the npm and Python packages only."
+    "kind": "items",
+    "text": "the module [[ladder]]: [[ladder::interval_approximation]], [[ladder::decompose_cl4]], [[ladder::course_rank]], [[ladder::cl4_catalogue]], [[ladder::cln_catalogue]] and [[ladder::rips_thinning_ladder]], on a [[ladder::LadderFiltration]]"
   },
   "rustOnly": [
     {
@@ -263,26 +263,49 @@
     "alpha::Bulk::persistence": "alpha/struct.Bulk.html#method.persistence",
     "alpha::alpha_bulk": "alpha/fn.alpha_bulk.html",
     "alpha::alpha_bulk_flat": "alpha/fn.alpha_bulk_flat.html",
+    "alpha::alpha_persistence": "alpha/fn.alpha_persistence.html",
     "alpha::delaunay_cech_bulk": "alpha/fn.delaunay_cech_bulk.html",
     "alpha::delaunay_cech_bulk_flat": "alpha/fn.delaunay_cech_bulk_flat.html",
     "boxes::box_filtration": "boxes/fn.box_filtration.html",
+    "boxes::box_filtration_persistence": "boxes/fn.box_filtration_persistence.html",
     "complex::Complex": "complex/struct.Complex.html",
     "complex::Complex::flag_from_matrix": "complex/struct.Complex.html#method.flag_from_matrix",
     "complex::Complex::flag_from_points": "complex/struct.Complex.html#method.flag_from_points",
     "complex::Complex::from_flat": "complex/struct.Complex.html#method.from_flat",
+    "complex::Complex::persistence": "complex/struct.Complex.html#method.persistence",
+    "complex::Complex::prepare": "complex/struct.Complex.html#method.prepare",
     "complex::cubical_cells": "complex/fn.cubical_cells.html",
     "coupled_alpha::coupled_alpha_complex_2d": "coupled_alpha/fn.coupled_alpha_complex_2d.html",
     "cubical::cubical_2d": "cubical/fn.cubical_2d.html",
     "cubical::cubical_3d": "cubical/fn.cubical_3d.html",
+    "cubical::cubical_nd": "cubical/fn.cubical_nd.html",
+    "cubical::cubical_persistence": "cubical/fn.cubical_persistence.html",
+    "distances::bottleneck": "distances/fn.bottleneck.html",
+    "distances::wasserstein": "distances/fn.wasserstein.html",
     "ellipsoid::cech::complex": "ellipsoid/cech/fn.complex.html",
+    "ellipsoid::cech::persistence": "ellipsoid/cech/fn.persistence.html",
     "ellipsoid::geometry": "ellipsoid/fn.geometry.html",
     "ellipsoid::rips_complex": "ellipsoid/fn.rips_complex.html",
+    "ellipsoid::rips_persistence": "ellipsoid/fn.rips_persistence.html",
+    "geometry::cech::PersistenceComplex::persistence": "geometry/cech/enum.PersistenceComplex.html#method.persistence",
     "geometry::cech::cech_complex_checked": "geometry/cech/fn.cech_complex_checked.html",
+    "geometry::cech::cech_persistence": "geometry/cech/fn.cech_persistence.html",
+    "geometry::cech::persistence_complex": "geometry/cech/fn.persistence_complex.html",
     "geometry::witness::witness_complex_checked": "geometry/witness/fn.witness_complex_checked.html",
     "kfold::kfold_cover": "kfold/fn.kfold_cover.html",
+    "kfold::kfold_cover_persistence": "kfold/fn.kfold_cover_persistence.html",
+    "ladder": "ladder/index.html",
+    "ladder::LadderFiltration": "ladder/struct.LadderFiltration.html",
+    "ladder::cl4_catalogue": "ladder/fn.cl4_catalogue.html",
+    "ladder::cln_catalogue": "ladder/fn.cln_catalogue.html",
+    "ladder::course_rank": "ladder/fn.course_rank.html",
+    "ladder::decompose_cl4": "ladder/fn.decompose_cl4.html",
+    "ladder::interval_approximation": "ladder/fn.interval_approximation.html",
+    "ladder::rips_thinning_ladder": "ladder/fn.rips_thinning_ladder.html",
     "persistence::CubicalView": "persistence/struct.CubicalView.html",
     "persistence::Diagram": "persistence/struct.Diagram.html",
     "persistence::FlatComplex::from_complex": "persistence/struct.FlatComplex.html#method.from_complex",
+    "persistence::complex_persistence": "persistence/fn.complex_persistence.html",
     "persistence::persistence_diagram": "persistence/fn.persistence_diagram.html",
     "persistence::persistence_diagram_auto": "persistence/fn.persistence_diagram_auto.html",
     "persistence::persistence_diagram_cohomology": "persistence/fn.persistence_diagram_cohomology.html",
@@ -331,6 +354,7 @@
     "voc::volume_optimal_cycles": "voc/fn.volume_optimal_cycles.html",
     "wing::complex": "wing/fn.complex.html",
     "wing::geometry": "wing/fn.geometry.html",
+    "wing::persistence": "wing/fn.persistence.html",
     "zigzag::zigzag_bars": "zigzag/fn.zigzag_bars.html",
     "zigzag::zigzag_persistence": "zigzag/fn.zigzag_persistence.html"
   }
