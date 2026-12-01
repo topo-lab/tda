@@ -19,7 +19,7 @@ The algorithm is the linear-time transposition update [@cohen-steiner-edelsbrunn
 ## Example
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, vineyard } from '@topolab/tda';
@@ -93,7 +93,7 @@ At a frame, the vines' points with `death > birth` are the pairs of `persistence
 `cubicalVineyard(images)` computes the vineyard of a sequence of images or volumes of the same shape, each passed as `{ values, shape }` in the format accepted by `cubicalPersistence`. Every image assigns values to the cells of a single complex, the T-construction cubical complex of the grid: each top-dimensional cell (pixel or voxel) takes its own value, and every lower-dimensional cell takes the minimum value among the top-dimensional cells containing it. At image `m`, the vine points with `death > birth` are the pairs of `cubicalPersistence(images[m])`. Between consecutive images, each cell's value moves linearly; because cell values are interpolated rather than pixel values, a lower-dimensional cell can have a value below the T-construction value it would have in the interpolated image.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, cubicalVineyard } from '@topolab/tda';
@@ -136,7 +136,7 @@ The returned object has the fields of a vineyard with cells in place of simplice
 <VineyardMovingExample client:visible />
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, ripsVineyard } from '@topolab/tda';
@@ -211,7 +211,7 @@ The result carries `representatives` (omitted when not requested), ordered by `t
 | `coefficients` | `Int32Array` | Coefficient of each cell in `(−coeff/2, coeff/2]`; all 1 over `Z/2`. |
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, ripsVineyard } from '@topolab/tda';

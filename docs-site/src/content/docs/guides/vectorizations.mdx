@@ -24,7 +24,7 @@ Four functions turn a diagram into numbers for plots or models. All run in the R
 Entry `k` counts the pairs of `H_k` with `birth <= t < death`, an essential class (death `Infinity`) at every `t >= birth`, `t = Infinity` included: the rank of `H_k` of the complex of the simplices valued `<= t`. `bettiCurve(diagram, grid)` gives `curves[k][i] = bettiNumbers(diagram, grid[i])[k]`; the grid may be in any order and must not hold NaN. Both work by binary search in each dimension's sorted births and finite deaths.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, ripsPersistence, bettiNumbers, bettiCurve } from '@topolab/tda';
@@ -69,7 +69,7 @@ print(curves[1].tolist())  # [0, 0, 1, 1, 0]
 `persistenceLandscape(pairs, { grid, layers })` returns `layers` arrays, `landscape[k − 1][i] = λ_k(grid[i])`. λ_k(t) is the k-th largest of `max(0, min(t − birth, death − t))` over the finite pairs, counted with multiplicity (0 when fewer than k pairs hold `t` strictly inside). Essential pairs carry no tent. Each value is one tent evaluated as `min(t − birth, death − t)`, so the result does not depend on how the work is ordered.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, persistenceLandscape } from '@topolab/tda';
@@ -109,7 +109,7 @@ print(second.tolist())  # [0.0, 0.0, 1.0, 0.0, 0.0]
 The Gaussian is not normalised: each term is `persistence^weightPower · exp(−((x − birth)² + (y − persistence)²) / (2 sigma²))`. [@adams-et-al-2017] and GUDHI's `PersistenceImage` divide the Gaussian by `2π sigma²`, so their pixel values are these times `1 / (2π sigma²)`; the images differ only by that constant factor.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, persistenceImage } from '@topolab/tda';

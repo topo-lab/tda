@@ -29,7 +29,7 @@ Coefficients are Z/2.
 ## Example
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, functionRipsPresentation, bigradedBetti, fiberedBarcode } from '@topolab/tda';
@@ -130,7 +130,7 @@ The barcode of one line costs a reduction of the presentation, which is small: m
 `augmentedArrangement(presentation)`, from `@topolab/tda/experimental`, computes RIVET's augmented arrangement [@lesnick-and-wright-2015] once, and its `fiberedBarcode(line or lines)` then answers with the same arrays as `fiberedBarcode(presentation, lines)`, read off a stored template instead of a reduction:
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, functionRipsPresentation, fiberedBarcode } from '@topolab/tda';
@@ -195,7 +195,7 @@ A built arrangement keeps about 48 bytes a cell (two edges of 12 bytes, a vertex
 `coarsenPresentation(presentation, { xbins, ybins, xRange, yRange })` is RIVET's coarsening (`--xbins`, `--ybins`): `xbins` grid values evenly spaced over `xRange` (default: the range of the grades' first coordinates), the last at its end, the same for `y`, and every grade rounded up to the grid. The coarsened module at a point is the module at the largest grid point below it; on a bifiltration this is rounding every cell's grade up. An axis with `xbins` 0 (the default), or with at most `xbins` distinct grades, is left as it is. The result is a minimal presentation again, and every interval's ends move up to the grid:
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, functionRipsPresentation, coarsenPresentation, fiberedBarcode } from '@topolab/tda';
@@ -244,7 +244,7 @@ To coarsen as RIVET does on a function-Rips bifiltration, give the ranges RIVET 
 RIVET's built-in functions are computed as RIVET computes them, from the points or the metric space, and give the function-Rips bifiltration by decreasing value: `--function balldensity[r]` is the number of points within `r` of a point (itself included), `gaussian[σ]` the sum of `exp(−d²/(2σ²))` over the points, both scaled to sum to 1, and `eccentricity[p]` the `p`-mean of a point's distances, `(Σ d^p / n)^(1/p)`. Empty brackets take RIVET's defaults: `r` and `σ` are entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in increasing order (RIVET's 20th percentile), `p` is 1. On a `points` or `metric` file `--bifil function` alone means `balldensity[]`, as in RIVET. `--function user` on a file without values is refused.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, parseRivetInput, rivetPresentation, bigradedBetti } from '@topolab/tda';

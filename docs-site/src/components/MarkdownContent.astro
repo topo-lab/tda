@@ -5,9 +5,9 @@
  * after. A function's name still finds its page through the "symbol" field (Head.astro). The pages of entries
  * (all but the reference's overview) stack their parameter and field tables on a phone (language.css).
  *
- * Every language tab (`<Tabs syncKey="language">`) and every language label under All gets the language's icon
- * before its name (icons.ts), as the language switch shows it. The icon has no text, so a tab's name, which the
- * synced tabs and src/scripts/language.ts match on, is unchanged.
+ * Every language tab (`<Tabs syncKey="language">`) gets the language's icon before its name (icons.ts), as the
+ * language switch shows it. The icon has no text, so a tab's name, which the synced tabs and
+ * src/scripts/language.ts match on, is unchanged.
  */
 import Default from "@astrojs/starlight/components/MarkdownContent.astro";
 import { withLanguageIcons } from "./icons";

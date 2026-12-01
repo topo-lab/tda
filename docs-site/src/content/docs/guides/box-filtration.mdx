@@ -20,7 +20,7 @@ Each point starts as a degenerate box and grows, one step of `stepSize` (π in t
 ## Example
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topolab/tda';
@@ -69,7 +69,7 @@ print(D.pairs[1].tolist())  # [[0.9, 1.4000000000000001]]
 The fused call has the pairs `persistence(boxFiltration(…))` has, and with `complex: true` it also returns the box filtration, extras included:
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence } from '@topolab/tda';
