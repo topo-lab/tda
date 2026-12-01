@@ -10,9 +10,7 @@
 
 use tda_core::complex::{Complex, Monotonicity};
 use tda_core::distances::{DiagramMatching, DistanceError as OtError};
-use tda_core::persistence::{
-    persistence_diagram_auto, validate_coefficient_field, CubicalView, Diagram, FlatComplex,
-};
+use tda_core::persistence::{validate_coefficient_field, Diagram};
 use tda_core::{Error, Pair};
 
 /// The weighted alpha and Delaunay–Čech complexes (`rust/tda-core/src/alpha`).
@@ -307,12 +305,13 @@ pub(crate) fn diagram_values(dg: &Diagram) -> Vec<f64> {
     out
 }
 
-/// `tda_complex_persistence(c, field, 0)`: the reducer on the complex's own
-/// view (computing its order and facets if needed).
+/// [`Complex::persistence`] packed: the reducer's refusals without a prefix
+/// (the lowering's, the order's and the facets' are size limits, whose
+/// prefix both mappings keep).
 pub(crate) fn complex_persistence(c: &mut Complex, coeff_field: i32) -> Out<Vec<f64>> {
-    let view = FlatComplex::from_complex(c).map_err(status)?;
-    let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
-    Ok(diagram_values(&dg))
+    Ok(diagram_values(
+        &c.persistence(coeff_field).map_err(payload)?,
+    ))
 }
 
 /// `flatabi::simplicesOf(rustcore::Complex&)`: prepared with vertex lists.
@@ -394,7 +393,9 @@ pub fn cubical_complex(dimensions: &[u32], values: &[f64]) -> Out<Cells> {
     })
 }
 
-/// `persistenceFlat`: the diagram of a caller's complex over Z/`coeff_field`.
+/// `persistenceFlat`: the diagram of a caller's complex over Z/`coeff_field`
+/// (`tda_core::persistence::complex_persistence` step by step, each step's
+/// refusal with its own prefix).
 pub fn persistence(
     vertices: &[i32],
     offsets: &[u32],
@@ -408,6 +409,7 @@ pub fn persistence(
             "Cannot compute persistence from empty complex",
         ));
     }
+    c.prepare(false, true).map_err(status)?;
     complex_persistence(&mut c, coeff_field)
 }
 
@@ -685,7 +687,9 @@ impl Prepared {
 }
 
 /// `cubicalPersistenceAnyDimension` of the glue (grids that are neither 2D
-/// nor 3D): its checks and messages, then the reducer over the cells.
+/// nor 3D): its checks and messages (the size product in 32 bits, as the
+/// glue's `std::size_t`), the field, then `tda_core::cubical::cubical_nd`
+/// with the core's prefix on its refusals.
 fn cubical_any_dimension(dims: &[u32], values: &[f64], coeff_field: i32) -> Out<Vec<f64>> {
     if dims.is_empty() {
         return Err(Failure::range("Dimensions vector cannot be empty"));
@@ -716,9 +720,7 @@ fn cubical_any_dimension(dims: &[u32], values: &[f64], coeff_field: i32) -> Out<
     }
     field(coeff_field)?;
     let shape: Vec<usize> = dims.iter().map(|&s| s as usize).collect();
-    let cells = tda_core::complex::cubical_cells(&shape, values).map_err(status)?;
-    let view = CubicalView::new(&shape, &cells).map_err(status)?;
-    let dg = persistence_diagram_auto(&view, coeff_field).map_err(payload)?;
+    let dg = tda_core::cubical::cubical_nd(&shape, values, coeff_field).map_err(status)?;
     Ok(diagram_values(&dg))
 }
 
@@ -1357,6 +1359,59 @@ mod tests {
         let e = diagram_wasserstein(&[0.0, 1.0], &[0.0, 1.0], -1.0, 2.0).unwrap_err();
         assert!(e.range);
         assert!(e.message.contains("-1"), "{}", e.message);
+    }
+
+    /// The crate's one-call functions give the bindings' pairs.
+    #[test]
+    fn the_crate_s_one_calls_are_the_bindings() {
+        let pts = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.4, 0.6];
+        let s = rips_complex(&pts, 2, 1.5, 2).unwrap();
+        let one = tda_core::persistence::complex_persistence(
+            s.vertices(),
+            s.offsets(),
+            s.filtrations(),
+            3,
+        )
+        .unwrap();
+        assert_eq!(
+            persistence(s.vertices(), s.offsets(), s.filtrations(), 3).unwrap(),
+            tda_core::flatten_pairs(&one)
+        );
+        let mut p = Prepared::new(s.vertices(), s.offsets(), s.filtrations()).unwrap();
+        assert_eq!(p.persistence(3).unwrap(), tda_core::flatten_pairs(&one));
+        let pixels: Vec<f64> = (0..60).map(|i| ((i * 37) % 23) as f64).collect();
+        for shape in [
+            &[60][..],
+            &[6, 10],
+            &[3, 4, 5],
+            &[3, 2, 5, 2],
+            &[2, 3, 1, 2, 5],
+        ] {
+            let dims: Vec<u32> = shape.iter().map(|&s| s as u32).collect();
+            let one = tda_core::cubical::cubical_persistence(
+                shape,
+                &pixels,
+                tda_core::cubical::Construction::T,
+                5,
+            )
+            .unwrap();
+            assert_eq!(
+                cubical_persistence(&dims, &pixels, 5).unwrap(),
+                tda_core::flatten_pairs(&one),
+                "{shape:?}"
+            );
+        }
+        let one = tda_core::cubical::cubical_persistence(
+            &[6, 10],
+            &pixels,
+            tda_core::cubical::Construction::V,
+            2,
+        )
+        .unwrap();
+        assert_eq!(
+            cubical_vertex_persistence(&pixels, 6, 10).unwrap(),
+            tda_core::flatten_pairs(&one)
+        );
     }
 
     #[test]

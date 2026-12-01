@@ -48,10 +48,13 @@
 //! the increasing list (for an edge `[a, b]`, the positions of `[b]` and
 //! `[a]`), the boundary `sum_j (-1)^j [v_0 .. v_j-hat .. v_d]`.
 
+mod close;
 mod cubical;
 mod explicit;
 mod flag;
 
+pub(crate) use close::check_list_offsets;
+pub use close::{close_simplices, SimplexList};
 pub use cubical::{cubical_cells, CubicalCells};
 
 use crate::sort::f64_key;

@@ -130,6 +130,7 @@ mod cubical;
 mod diagram;
 mod flat;
 mod reduce;
+mod simplicial;
 
 pub use cubical::CubicalView;
 pub use diagram::{Diagram, DiagramPair};
@@ -138,6 +139,7 @@ pub use reduce::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology,
     top_outnumbers_below, validate_coefficient_field,
 };
+pub use simplicial::{complex_persistence, persistent_pairs, SimplexPairs};
 
 /// A filtered cell complex as the reducers read it: cells `0..num_cells()` in filtration order.
 pub trait FilteredCells {

@@ -949,5 +949,44 @@ pub fn complex(
     )?)
 }
 
+/// The persistence of the ellipsoidal Čech complex in one call, as the npm
+/// package's `ellipsoidCechPersistence(points, { neighbors, axes, maxRadius,
+/// maxSimplexDim, coeff })`: [`complex`], then [`Complex::persistence`] over
+/// Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an
+/// empty diagram (the field is still checked).
+///
+/// The npm options: `neighbors` is `neighborhood_size` (required); `axes`
+/// is `axes_ratio` (a ratio `>= 1`, or a non-positive value for npm's
+/// `'pca'`; required); `maxRadius` is `max_radius` (npm's default
+/// `Infinity`: a non-positive value keeps every simplex here; without a
+/// cutoff every triple reaches the solver); `maxSimplexDim` is
+/// `max_simplex_dim` (default 2); `coeff` is `coeff_field` (default 2);
+/// `minPersistence` (default 0) is [`crate::min_persistence::is_long`]
+/// applied to the pairs; `complex: true` is the two steps called apart.
+///
+/// # Errors
+///
+/// Those of [`complex`], then those of [`Complex::persistence`] through
+/// `From<crate::Error>` (with the core's prefix).
+pub fn persistence(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dim: i32,
+    max_radius: f64,
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error> {
+    let mut c = complex(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dim,
+        max_radius,
+    )?;
+    Ok(c.persistence(coeff_field)?.to_pairs())
+}
+
 #[cfg(test)]
 mod tests;
