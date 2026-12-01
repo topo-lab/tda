@@ -111,7 +111,7 @@ const STRINGS = {
   computeRunning: "Computing…",
   computeDone: "Compute again",
   /** Status messages. */
-  statusIdle: "First run loads the WebAssembly module (about 0.6 MB gzipped). The browser caches it across pages.",
+  statusIdle: "First run loads the WebAssembly module (about 0.8 MB gzipped). The browser caches it across pages.",
   statusRunning: "Loading module and computing…",
   statusDone: (ms: number) => `Computed in the browser in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms.`,
   /** Explanatory caption below the figure. */

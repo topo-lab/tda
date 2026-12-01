@@ -115,7 +115,7 @@ const STRINGS = {
   /** Run button label after a successful computation. */
   runAgain: "Compute again",
   /** Status line before any computation has run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.8 MB gzipped). The browser keeps it across pages.",
   /** Status line after computation completes. */
   statusDone: (ms: number, total: number, hidden: number, scale: string) =>
     `Computed in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms: ${total} simplices${hidden > 0 ? `, ${hidden} hidden` : ""}. Scale: ${scale}.`,

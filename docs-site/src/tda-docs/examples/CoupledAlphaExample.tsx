@@ -85,7 +85,7 @@ const STRINGS = {
   runRunning: "Computing…",
   runDone: "Compute again",
   /** Status message before the first run. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser reuses it across pages.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.8 MB gzipped). The browser reuses it across pages.",
   /** Status message after a run completes. */
   statusDone: (ms: number, lowerTotal: number, upperTotal: number) =>
     `Computed in the browser: ${ms.toFixed(1)} ms (${lowerTotal} colour-0 simplices of ${upperTotal} total).`,

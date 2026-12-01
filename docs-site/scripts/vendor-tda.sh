@@ -15,7 +15,7 @@
 #   PROVENANCE.json           package, version, commit, tarball sha256,
 #                             dist/build_info.json, and the sha256 of every file in the tarball
 # then refreshes package-lock.json and node_modules with `npm install`.
-# Refuses anything other than @topolab/tda 0.3.x (the app calls the 0.3 API).
+# Refuses anything other than @topolab/tda 0.4.x (the app calls the 0.4 API).
 set -eu
 
 usage() { sed -n '4,9p' "$0" >&2; exit 2; }
@@ -70,8 +70,8 @@ node - "$PKG" "$SOURCE" "$COMMIT" "$ACTUAL" "$DEST.next/PROVENANCE.json" <<'NODE
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const [pkgDir, , commit, tarballSha256, out] = process.argv.slice(2);
 const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
-if (pkg.name !== '@topolab/tda' || !/^0\.3\./.test(pkg.version)) {
-  console.error(`${pkg.name}@${pkg.version} is not @topolab/tda 0.3.x; refusing to vendor it`);
+if (pkg.name !== '@topolab/tda' || !/^0\.4\./.test(pkg.version)) {
+  console.error(`${pkg.name}@${pkg.version} is not @topolab/tda 0.4.x; refusing to vendor it`);
   process.exit(1);
 }
 const files = {};

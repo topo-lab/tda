@@ -34,5 +34,5 @@ The live example (`AlphaExample`) is a React island (`@astrojs/react`, `client:v
 Vercel production build and `/` everywhere else. `npm run gate`: format check, `astro check`, build, Cypress
 against `npm run preview` (port 58912).
 
-`vendor/tda/` is the npm tarball of `@topolab/tda` 0.3.0 the site installs, as any user would, with its
+`vendor/tda/` is the npm tarball of `@topolab/tda` 0.4.0 the site installs, as any user would, with its
 PROVENANCE.json. `scripts/vendor-tda.sh --commit <sha>` rebuilds it from this repository at that commit.
