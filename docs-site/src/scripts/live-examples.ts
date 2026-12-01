@@ -10,6 +10,7 @@
 import registry from "virtual:live-examples";
 import { autoRunSwitchMarkup, autoRunTitle, knobIconMarkup } from "../tda-docs/examples/auto-run-switch";
 import { liveMode, onLiveMode, setLiveMode, whenVisible } from "../tda-docs/examples/live-setting";
+import { beforeLeaving, onEveryPage } from "./page-load";
 
 function blockId(code: string): string {
   let h = 0x811c9dc5;
@@ -105,16 +106,25 @@ function setUp(
 
   button.addEventListener("click", run);
   let cancel = liveMode() === "auto" ? whenVisible(figure, run) : () => {};
-  onLiveMode((mode) => {
+  const stop = onLiveMode((mode) => {
     showAutoRun(mode === "auto");
     cancel();
     cancel = mode === "auto" && out.hidden ? whenVisible(figure, run) : () => {};
   });
+  // The page is replaced: its blocks no longer listen or wait to run.
+  beforeLeaving(() => {
+    stop();
+    cancel();
+  });
 }
 
-for (const copy of document.querySelectorAll<HTMLButtonElement>(".expressive-code .copy button[data-code]")) {
-  const code = copy.dataset.code!.replace(/\u007f/g, "\n");
-  const load = (registry as Record<string, () => Promise<never>>)[blockId(code)];
-  const figure = copy.closest<HTMLElement>(".expressive-code");
-  if (load && figure && !figure.closest(".not-runnable")) setUp(figure, load);
-}
+onEveryPage("live-examples", () => {
+  for (const copy of document.querySelectorAll<HTMLButtonElement>(
+    ".expressive-code .copy button[data-code]",
+  )) {
+    const code = copy.dataset.code!.replace(/\u007f/g, "\n");
+    const load = (registry as Record<string, () => Promise<never>>)[blockId(code)];
+    const figure = copy.closest<HTMLElement>(".expressive-code");
+    if (load && figure && !figure.closest(".not-runnable")) setUp(figure, load);
+  }
+});

@@ -10,6 +10,8 @@
  * the anchor of another language's name (or to an entry the language does not have) lands on the entry's heading in
  * the language shown, or on its section, which says why the language lacks it.
  */
+import { onEveryPage } from "./page-load";
+
 const LANGS = ["typescript", "python", "rust"] as const;
 type Lang = (typeof LANGS)[number];
 const KEY = "topolab-docs:language";
@@ -123,15 +125,38 @@ window.addEventListener("storage", (event) => {
     setLanguage(event.newValue as Lang);
 });
 
-// A `?lang=` of an earlier or another name (javascript, js, py, all) is written as the language's name.
-{
+/** The names `?lang=` takes, as Head.astro's first script reads them. */
+const NAMES: Record<string, Lang> = {
+  typescript: "typescript",
+  ts: "typescript",
+  javascript: "typescript",
+  js: "typescript",
+  all: "typescript",
+  python: "python",
+  py: "python",
+  rust: "rust",
+  rs: "rust",
+};
+
+// A page change puts the new page's <html> attributes on the document: the language goes back on before it
+// paints, the new address's `?lang=` first, as on a first visit.
+document.addEventListener("astro:after-swap", () => {
+  let lang = NAMES[(new URLSearchParams(location.search).get("lang") ?? "").toLowerCase()];
+  try {
+    if (lang) localStorage.setItem(KEY, lang);
+    else lang = NAMES[localStorage.getItem(KEY) ?? ""];
+  } catch {}
+  document.documentElement.dataset.lang = lang ?? "typescript";
+});
+
+onEveryPage("language", () => {
+  // A `?lang=` of an earlier or another name (javascript, js, py, all) is written as the language's name.
   const url = new URL(location.href);
   if (url.searchParams.has("lang") && url.searchParams.get("lang") !== current()) {
     url.searchParams.set("lang", current());
     history.replaceState(history.state, "", url);
   }
-}
-
-syncTabs(current());
+  syncTabs(current());
+  reveal();
+});
 window.addEventListener("hashchange", reveal);
-reveal();

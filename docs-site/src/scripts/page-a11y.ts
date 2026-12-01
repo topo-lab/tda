@@ -3,37 +3,40 @@
  * when the menu or search closes, the search button's name matching its visible shortcut, and
  * keyboard access to scrollable tables and code blocks.
  */
+import { onEveryPage } from "./page-load";
 
-const main = document.querySelector("main");
-if (main instanceof HTMLElement) {
-  if (!main.id) main.id = "main-content";
-  if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+/** The skip target, and focus back on the menu or search button when the menu or search closes. */
+function setUpPage() {
+  const main = document.querySelector("main");
+  if (main instanceof HTMLElement) {
+    if (!main.id) main.id = "main-content";
+    if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+  }
+
+  const menuButton = document.querySelector("button.sl-menu-button");
+  document.getElementById("starlight__sidebar")?.addEventListener("toggle", (event) => {
+    if (!("newState" in event) || !("oldState" in event)) return;
+    if (event.newState !== "closed" || event.oldState !== "open") return;
+    if (!(menuButton instanceof HTMLElement)) return;
+    if (getComputedStyle(menuButton).display === "none") return;
+    menuButton.focus();
+  });
+
+  const searchButton = document.querySelector("button[data-open-modal]");
+  document.querySelector("site-search dialog")?.addEventListener("close", () => {
+    if (searchButton instanceof HTMLElement) searchButton.focus();
+  });
 }
-
-const menuButton = document.querySelector("button.sl-menu-button");
-document.getElementById("starlight__sidebar")?.addEventListener("toggle", (event) => {
-  if (!("newState" in event) || !("oldState" in event)) return;
-  if (event.newState !== "closed" || event.oldState !== "open") return;
-  if (!(menuButton instanceof HTMLElement)) return;
-  if (getComputedStyle(menuButton).display === "none") return;
-  menuButton.focus();
-});
-
-const searchButton = document.querySelector("button[data-open-modal]");
-document.querySelector("site-search dialog")?.addEventListener("close", () => {
-  if (searchButton instanceof HTMLElement) searchButton.focus();
-});
 
 /** The visible shortcut (⌘ K / Ctrl K) has to be part of the button's accessible name. */
 function syncSearchName() {
+  const searchButton = document.querySelector("button[data-open-modal]");
   if (!(searchButton instanceof HTMLElement)) return;
   const kbd = searchButton.querySelector("kbd");
   if (!(kbd instanceof HTMLElement) || getComputedStyle(kbd).display === "none") return;
   const shortcut = kbd.innerText.replace(/\s+/g, " ").trim();
   if (shortcut) searchButton.setAttribute("aria-label", `Search ${shortcut}`);
 }
-syncSearchName();
-requestAnimationFrame(syncSearchName);
 
 function headingBefore(table: HTMLElement): string {
   let node: Element | null = table;
@@ -95,9 +98,14 @@ function markScrollableRegions() {
   nameCodeRegions();
 }
 
-markScrollableRegions();
+onEveryPage("a11y", () => {
+  setUpPage();
+  syncSearchName();
+  requestAnimationFrame(syncSearchName);
+  markScrollableRegions();
+  window.setTimeout(markScrollableRegions, 600);
+});
 window.addEventListener("resize", () => requestAnimationFrame(markScrollableRegions));
-window.setTimeout(markScrollableRegions, 600);
 document.addEventListener("toggle", (event) => {
   if (event.target instanceof HTMLDetailsElement) markScrollableRegions();
 });
