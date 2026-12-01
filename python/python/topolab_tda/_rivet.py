@@ -94,11 +94,14 @@ def parse_rivet_input(text: str) -> RivetInput:
     holding the distances from point ``i`` to the points after it), and the
     upper-triangular one is expanded to the full symmetric matrix. A
     bifiltration keeps the file's simplex order, and every facet must itself
-    be listed as a simplex, on any line of the file; with ``--xreverse``
+    be listed as a simplex, on any line of the file (a file with no simplex
+    is the empty bifiltration, as in RIVET); with ``--xreverse``
     (``--yreverse``) the x (y) coordinate of every grade is negated (a
     negated zero stays zero), so that the result is an increasing
     bifiltration. The grades of a firep are as the file gives them; a
-    firep's reverse flags are kept in ``flags`` only.
+    firep's reverse flags are kept in ``flags`` only. ``--maxdist`` must be
+    a decimal number, ``--homology`` an integer from 0 to 254, ``--xbins``
+    and ``--ybins`` non-negative integers.
 
     The Rust crate reads the file (``parse_rivet_input``), as for the npm
     package's ``parseRivetInput``: the rules and the messages are the same;
@@ -118,11 +121,13 @@ def parse_rivet_input(text: str) -> RivetInput:
     TypeError
         ``text`` not a str, or a file with a value of the wrong kind (a token
         that is not a number, a line without its semicolon, a flag without a
-        name, ``--datatype`` or ``--maxdist`` without a value).
+        name, ``--datatype`` without a value, ``--maxdist``, ``--homology``,
+        ``--xbins`` or ``--ybins`` without a number).
     ValueError
         A wrong count, an index out of range, a number that is not finite,
-        a repeated simplex, a missing facet or an unknown ``--datatype``.
-        Every message names the 1-based line the error is on.
+        a repeated simplex, a missing facet, an unknown ``--datatype``, or a
+        ``--homology``, ``--xbins`` or ``--ybins`` out of range. Every
+        message names the 1-based line the error is on.
     """
     data = _utf8(text)
     with engine("parse_rivet_input"):
@@ -130,10 +135,11 @@ def parse_rivet_input(text: str) -> RivetInput:
     return _input_of(raw)
 
 
-def rivet_presentation(text: str, *, degree: int = 0) -> Presentation:
+def rivet_presentation(text: str, *, degree: int | None = None) -> Presentation:
     """The minimal presentation of the module the RIVET input file ``text``
-    describes, in degree ``degree``, over Z/2, built as RIVET 1.1 builds it
-    (by the Rust crate's ``rivet_presentation``):
+    describes, over Z/2, in degree ``degree`` or the file's ``--homology``,
+    built as RIVET 1.1 builds it (by the Rust crate's
+    ``rivet_presentation``):
 
     - A point cloud or a metric space with function values (``points_fn``,
       ``metric_fn``) gives the function-Rips bifiltration
@@ -158,20 +164,34 @@ def rivet_presentation(text: str, *, degree: int = 0) -> Presentation:
       1, as RIVET's documentation defines it (RIVET 1.1 truncates it to an
       integer). The filtration is by decreasing value, with or without
       ``--xreverse``, as RIVET's documentation sets it.
-    - A bifiltration gives ``bifiltration_presentation``, a FIRep
-      ``firep_presentation``.
+    - A bifiltration gives ``bifiltration_presentation`` (no simplices, the
+      zero module), a FIRep ``firep_presentation``.
 
-    Rips bifiltrations go up to ``--maxdist``. The degree defaults to 0, as
-    RIVET's ``--homology`` does, where the other presentation functions
-    default to 1. To read the file's data, use ``parse_rivet_input``.
+    Rips bifiltrations go up to ``--maxdist``. Without ``degree`` the degree
+    is the file's ``--homology``, and 0 without it, as in RIVET, where the
+    other presentation functions default to 1; ``degree`` overrides the
+    file, as ``-H`` on RIVET's command line does.
+
+    ``--xbins`` and ``--ybins`` coarsen the module as RIVET does: on an axis
+    with ``b`` bins whose bifiltration has more than ``b`` distinct grades
+    (every cell's), the grid is the ``b`` values ``lo + k (hi − lo) / b``,
+    ``k = 1 … b``, from the least grade ``lo`` to the greatest ``hi`` of the
+    bifiltration on that axis, and every grade is rounded up to it
+    (``coarsen_presentation``'s rounding). An axis with 0 bins or at most
+    ``b`` distinct grades is left as it is. The grades of a Rips
+    bifiltration are the function values, or minus the degrees from the
+    largest degree to 0, and 0 and the length of every edge up to
+    ``--maxdist``; those of a bifiltration every grade of every cell, of a
+    FIRep the grades of its generators. To read the file's data, use
+    ``parse_rivet_input``.
 
     Parameters
     ----------
     text
         The text of a RIVET input file.
     degree
-        The homology degree (RIVET's ``--homology``), an integer from 0 to
-        254. Default 0, as in RIVET.
+        The homology degree (RIVET's ``-H``), an integer from 0 to 254.
+        Default: the file's ``--homology``, else 0, as in RIVET.
 
     Returns
     -------
@@ -180,7 +200,8 @@ def rivet_presentation(text: str, *, degree: int = 0) -> Presentation:
     Raises
     ------
     TypeError
-        ``text`` not a str, or as ``parse_rivet_input``.
+        ``text`` not a str, ``degree`` not an int, or as
+        ``parse_rivet_input``.
     ValueError
         As ``parse_rivet_input`` and the builder the file selects;
         ``--function user`` on a file without function values, a
@@ -193,7 +214,7 @@ def rivet_presentation(text: str, *, degree: int = 0) -> Presentation:
     [1] Lesnick and Wright 2015: https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015
     """
     data = _utf8(text)
-    d = int_(degree, "degree", 0, 254)
+    d = None if degree is None else int_(degree, "degree", 0, 254)
     with engine("rivet_presentation"):
-        raw = _native.rivet_presentation(data, d)
-    return presentation_of(raw, d)
+        raw, used = _native.rivet_presentation(data, d)
+    return presentation_of(raw, used)

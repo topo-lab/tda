@@ -1843,7 +1843,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `RipsVineyard` | interface | Result of `ripsVineyard`: the vineyard and its shared complex. |
 | `RipsVineyardOptions` | interface | Options for `ripsVineyard`. |
 | `RivetInput` | interface | One RIVET input data file as plain data. |
-| `rivetPresentation` | function | The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`): |
+| `rivetPresentation` | function | The minimal presentation of the module the RIVET input file `text` describes, in degree `degree` or the file's `--homology`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`): |
 | `RivetPresentationOptions` | interface | Options of `rivetPresentation`. |
 | `Scale` | type | The quantity a filtration's values measure, carried by every complex and diagram. |
 | `Simplex` | interface | One simplex as an object (what `materialize` builds from a `Complex`). |
@@ -2600,7 +2600,7 @@ Options (`FirepPresentationOptions`):
 parseRivetInput(text: string): RivetInput
 ```
 
-Reads the text of a RIVET input data file into plain data, as `RivetInput`. The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind and `points` when the flag is absent. A distance matrix is read in either of the two forms the documentation gives, and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only. The Rust crate reads the file (`parse_rivet_input`), so it needs the module.
+Reads the text of a RIVET input data file into plain data, as `RivetInput`. The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind and `points` when the flag is absent. A distance matrix is read in either of the two forms the documentation gives, and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file (a file with no simplex is the empty bifiltration, as in RIVET); with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only. `--maxdist` must be a decimal number, `--homology` an integer from 0 to 254, `--xbins` and `--ybins` non-negative integers. The Rust crate reads the file (`parse_rivet_input`), so it needs the module.
 
 ##### `rivetPresentation(text, opts?)`
 
@@ -2608,7 +2608,7 @@ Reads the text of a RIVET input data file into plain data, as `RivetInput`. The 
 rivetPresentation(text: string, opts?: RivetPresentationOptions): Presentation
 ```
 
-The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
+The minimal presentation of the module the RIVET input file `text` describes, in degree `degree` or the file's `--homology`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
 
 - A point cloud or a metric space with function values (`points_fn`,
   `metric_fn`) gives the function-Rips bifiltration
@@ -2633,14 +2633,18 @@ The minimal presentation of the module the RIVET input file `text` describes, in
   defines it (RIVET 1.1 truncates it to an integer). The filtration is by
   decreasing value, with or without `--xreverse`, as RIVET's documentation
   sets it.
-- A bifiltration gives `bifiltrationPresentation`, a FIRep
-  `firepPresentation`.
+- A bifiltration gives `bifiltrationPresentation` (no simplices, the zero
+  module), a FIRep `firepPresentation`.
 
-Rips bifiltrations go up to `--maxdist`. The file is refused as `parseRivetInput` refuses it; `--function user` on a file without function values, a `--function` of another form, `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one and a negative distance are refused with a `RangeError`, as is what the builder refuses. To read the file's data, use `parseRivetInput`.
+Rips bifiltrations go up to `--maxdist`. Without `degree` the degree is the file's `--homology`, and 0 without it, as in RIVET (the other presentation functions default to 1); `degree` overrides the file, as `-H` on RIVET's command line does. The result's `degree` is the degree used.
+
+`--xbins` and `--ybins` coarsen the module as RIVET does: on an axis with `b` bins whose bifiltration has more than `b` distinct grades (every cell's), the grid is the `b` values `lo + k (hi − lo) / b`, `k = 1 … b`, from the least grade `lo` to the greatest `hi` of the bifiltration on that axis, and every grade is rounded up to it (`coarsenPresentation`'s rounding). An axis with 0 bins or at most `b` distinct grades is left as it is. The grades of a Rips bifiltration are the function values, or minus the degrees from the largest degree to 0, and 0 and the length of every edge up to `--maxdist`; those of a bifiltration every grade of every cell, of a FIRep the grades of its generators.
+
+The file is refused as `parseRivetInput` refuses it; `--function user` on a file without function values, a `--function` of another form, `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one and a negative distance are refused with a `RangeError`, as is what the builder refuses. To read the file's data, use `parseRivetInput`.
 
 Options (`RivetPresentationOptions`):
 
-- `degree?: number` — Homology degree, a non-negative integer (RIVET's `--homology`). Default 0, as in RIVET.
+- `degree?: number` — Homology degree, an integer from 0 to 254 (RIVET's `-H`). Default: the file's `--homology`, else 0, as in RIVET.
 
 ### `@topolab/tda/ladder`
 

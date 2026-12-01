@@ -112,16 +112,56 @@ with `bigradedBetti(rivetPresentation(file, { degree }))`, grade by grade to a
 relative 1e-6. Every sixth file is a point cloud or a metric space with one of
 RIVET's built-in functions (`--function balldensity[r]`, `gaussian[σ]`,
 `eccentricity[p]`, given or default parameters) or `--bifil function` alone; the
-others have integer data. RIVET ignores `--function` inside a `points` or
-`metric` file, so for those it is passed on the command line.
+others have integer data, a third of the `metric_fn` files tenths instead. Half
+of the files with exact data set `--xbins` or `--ybins` or both (1 to 6 bins),
+and a third of all files set `--homology` to the degree, with which both
+programs are run without a degree. RIVET ignores `--function` inside a `points`
+or `metric` file, so for those it is passed on the command line.
 
 ```sh
 npm run build
 TWO_PARAMETER_TOOLS=<folder with rivet/> node benchmarks/two_parameter/rivet_inputs.mjs 200
 ```
 
-2026-11-30, RIVET console 1.1.0 (32ce9e80), `rivet_inputs.mjs 1200`: 1,199 of
-1,199 files gave the same Betti numbers (200 each of `metric_fn`, `metric`,
+2026-12-01, RIVET console 1.1.0 (32ce9e80), `rivet_inputs.mjs 1200`: 1,200 of
+1,200 files gave the same Betti numbers (200 each of `metric_fn`, `metric`,
 `bifiltration` with one grade a simplex, `bifiltration` with up to two,
-`firep`, and built-in functions; degrees 0 and 1). RIVET stopped with an error
-on one more file, a `gaussian[]` whose default deviation is 0.
+`firep`, and built-in functions; degrees 0 and 1).
+
+## RIVET's sample files against RIVET
+
+`rivet_samples.mjs` runs both programs on the input files RIVET ships in its
+repository (every file under `src/data` and `src/test/output_test/test_data`
+but pictures, a script and two citation lists), read at run time from
+`TWO_PARAMETER_TOOLS/rivet/src`; none of them is copied here (RIVET is GPL,
+and some are third-party data sets). Each file is run in degrees 0 and 1, and
+with no degree when it sets `--homology`, and the bigraded Betti numbers are
+compared grade by grade to a relative 2e-6. Each run of this package is a
+child process of its own; RIVET writes its output to a file in `work/`.
+Every run is classified:
+
+| Class | Meaning |
+|---|---|
+| agree | the same Betti numbers |
+| agree, 7 digits | a point cloud whose Betti numbers differ, the same when both programs read its metric space with every distance rounded to 7 significant digits (RIVET computes them to 7 digits) |
+| RIVET failed | RIVET stopped without a result; for a bifiltration with one grade a simplex, RIVET is run on the FIRep of the same chain complex and compared with ours |
+| we refuse | this package refuses the file and RIVET does not (it gives a result, runs into the time or memory limit, or crashes); a `metric` file is also read as `metric_fn` by both |
+| both refuse | both refuse the file (RIVET stops with an error message) |
+| too large | refused as too large for WebAssembly memory; RIVET is not run |
+| differ | anything else (exit status 1) |
+
+```sh
+npm run build
+TWO_PARAMETER_TOOLS=<folder with rivet/> node benchmarks/two_parameter/rivet_samples.mjs
+TWO_PARAMETER_TOOLS=<folder with rivet/> node benchmarks/two_parameter/rivet_samples.mjs Test_Bifiltrations
+```
+
+The argument keeps the files whose path contains it. `RIVET_TIMEOUT` sets
+RIVET's time limit per run in seconds (default 1800), and `RIVET_MEMORY` its
+memory limit in GiB of resident size (default 40), past which RIVET is
+stopped: RIVET 1.1.0 needs 30 GiB and 10 minutes for
+`circle_data_600pts_codensity.txt` in degree 1, and in degree 1 reaches 40 GiB
+within a minute on `Avian_Recomb_500_Codensity_20th_Percentile.txt`, a
+`metric_fn` file labelled `metric` that it reads as a 501-point metric space.
+
+rivet_samples: 108 runs of 53 files: 95 agree, 3 agree with the distances rounded to 7 significant digits, 2 RIVET failed (2 agree through a FIRep), 2 refused by us and not by RIVET (2 agree read as metric_fn), 2 refused by both, 4 too large for WebAssembly; 0 differ

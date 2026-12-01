@@ -9,15 +9,20 @@
  *
  * Random files of the kinds `metric_fn` (function-Rips), `metric` (degree-Rips),
  * `bifiltration` (one grade or several a simplex) and `firep` (the boundary
- * maps of a random bifiltered complex), with integer data so that every grade
- * is exact in both programs, and `function`: a point cloud or a metric space,
+ * maps of a random bifiltered complex), with integer data (a third of the
+ * `metric_fn` files with one decimal place instead) so that every grade is
+ * exact in both programs, and `function`: a point cloud or a metric space,
  * with or without values in the file, with one of RIVET's built-in functions
  * (`--function balldensity[r]`, `gaussian[σ]`, `eccentricity[p]`, empty
  * brackets or not, `--xreverse` or not) or `--bifil function` alone; degrees
  * 0 and 1. The built-in functions filter by decreasing value, as RIVET's
  * documentation says; RIVET truncates the eccentricity exponent to an
  * integer, so the exponents here are integers. RIVET computes the built-in functions partly in single precision,
- * so grades are compared to 7 significant digits. RIVET prints the grades as
+ * so grades are compared to 7 significant digits. Half the files of the first
+ * five kinds also set `--xbins` or `--ybins` or both (1 to 6 bins, RIVET's
+ * coarsening), and a third of all files set `--homology` to the degree, with
+ * which both programs are then run without a degree (no `-H`, no `degree`).
+ * RIVET prints the grades as
  * indices into its x- and y-grades (for degree-Rips, minus the degree, as
  * this package writes it). Needs `npm run build` and TWO_PARAMETER_TOOLS, the folder that
  * holds rivet/build/rivet_console; scratch files go to `work/` beside this
@@ -54,7 +59,8 @@ function theirs(text, degree) {
   const moved = /^--datatype (points|metric)$/.test(lines[0]) ? lines.filter((l) => l.startsWith('--function ')) : [];
   writeFileSync(file, lines.filter((l) => !moved.includes(l)).join('\n'));
   const args = moved.flatMap((l) => ['--function', l.slice('--function '.length)]);
-  const out = execFileSync(rivet, [file, '--betti', '-H', String(degree), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
+  const h = degree === null ? [] : ['-H', String(degree)];
+  const out = execFileSync(rivet, [file, '--betti', ...h, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\n');
   const grades = (tag) => {
     const from = out.indexOf(tag) + 1;
     const v = [];
@@ -101,9 +107,9 @@ function equal(a, b) {
   }));
 }
 
-/** Ours, in the same form. */
+/** Ours, in the same form (`degree` null: the file's). */
 function ours(text, degree) {
-  const b = bigradedBetti(rivetPresentation(text, { degree }));
+  const b = bigradedBetti(rivetPresentation(text, degree === null ? undefined : { degree }));
   return [b.b0, b.b1, b.b2].map((g) => {
     const v = [];
     for (let i = 0; i < g.length; i += 2) v.push([g[i], g[i + 1], 1]);
@@ -168,9 +174,12 @@ for (let c = 0; c < cases; c++) {
     text = [...flags, ...values, ...rows].join('\n') + '\n';
   } else if (kind === 'metric_fn' || kind === 'metric') {
     const n = 5 + below(10);
-    const d = Array.from({ length: n }, () => new Array(n).fill(0));
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) d[i][j] = d[j][i] = 1 + below(9);
-    text = `--datatype ${kind}\n` + (kind === 'metric_fn' ? Array.from({ length: n }, () => below(5)).join(' ') + '\n' : '') + d.map((r) => r.join(' ')).join('\n') + '\n';
+    // A third of the metric_fn files in tenths: grades equal to a grid value in decimal.
+    const tenths = kind === 'metric_fn' && below(3) === 0;
+    const unit = (k) => (tenths ? String(k / 10) : String(k));
+    const d = Array.from({ length: n }, () => new Array(n).fill('0'));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) d[i][j] = d[j][i] = unit(1 + below(9));
+    text = `--datatype ${kind}\n` + (kind === 'metric_fn' ? Array.from({ length: n }, () => unit(below(5))).join(' ') + '\n' : '') + d.map((r) => r.join(' ')).join('\n') + '\n';
   } else if (kind === 'bifiltration' || kind === 'multicritical') {
     const { list, grade } = complex(kind === 'multicritical');
     text = '--datatype bifiltration\n' + list.map((s) => `${s.join(' ')} ; ${grade.get(s.join(' ')).flat().join(' ')}`).join('\n') + '\n';
@@ -188,16 +197,27 @@ for (let c = 0; c < cases; c++) {
       hi.map((s) => `${grade.get(s.join(' '))[0].join(' ')} ; ${facets(s, midIndex).join(' ')}`).join('\n') + (hi.length ? '\n' : '') +
       mid.map((s) => `${grade.get(s.join(' '))[0].join(' ')} ; ${k === 0 ? '' : facets(s, loIndex).join(' ')}`).join('\n') + '\n';
   }
+  // Bins on the kinds with exact grades (RIVET computes the built-in functions in single
+  // precision, so a value near a grid value can round either way); --homology on any kind.
+  const flags = [];
+  if (kind !== 'function' && below(2)) {
+    const axes = below(3);
+    if (axes !== 1) flags.push(`--xbins ${1 + below(6)}`);
+    if (axes !== 0) flags.push(`--ybins ${1 + below(6)}`);
+  }
+  const fileDegree = below(3) === 0;
+  if (fileDegree) flags.push(`--homology ${degree}`);
+  if (flags.length) text = text.replace('\n', `\n${flags.join('\n')}\n`);
   // A firep's module is H at its middle whatever -H says; RIVET reads -H only to build complexes.
   let a, b;
   try {
-    a = theirs(text, degree);
+    a = theirs(text, fileDegree ? null : degree);
   } catch (e) {
     // RIVET 1.1 stops on some inputs (gaussian[] with a default deviation of 0).
     crashed.push(`case ${c} (${kind}): RIVET failed: ${String(e.message).split('\n')[0]}`);
     continue;
   }
-  b = ours(text, degree);
+  b = ours(text, fileDegree ? null : degree);
   if (equal(a, b)) agree++;
   else failures.push(`case ${c} (${kind}, H${degree}):\n  RIVET ${JSON.stringify(a)}\n  ours  ${JSON.stringify(b)}\n${text}`);
 }

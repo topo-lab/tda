@@ -28,7 +28,7 @@
 //! 1-based line the error is on.
 
 use core::fmt;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{
     degree_rips_presentation_matrix, degree_rips_presentation_points,
@@ -36,6 +36,7 @@ use super::{
     point_function_matrix, point_function_points, Bifiltration, Firep, GradedMatrix,
     MulticriticalBifiltration, PointFunction, Presentation,
 };
+use crate::rips::graph::{euclidean, point};
 use crate::Error;
 
 /// Why a RIVET input file was refused.
@@ -43,7 +44,8 @@ use crate::Error;
 pub enum RivetError {
     /// A value of the wrong kind: a token that is not a number, a line
     /// without its semicolon, a flag without a name, `--datatype` without a
-    /// value, `--maxdist` without a number. The npm and Python packages
+    /// value, `--maxdist`, `--homology`, `--xbins` or `--ybins` without a
+    /// number. The npm and Python packages
     /// throw it as a `TypeError`. The message names the line.
     WrongKind(String),
     /// Any other refusal: a count that does not match, an index or a number
@@ -214,6 +216,8 @@ pub enum RivetData {
 pub struct RivetInput {
     flags: Vec<RivetFlag>,
     max_distance: f64,
+    homology: Option<u32>,
+    bins: [usize; 2],
     data: RivetData,
     /// A metric space's matrix rows: the 1-based line of each, and whether
     /// the file gave only the entries above the diagonal (for messages).
@@ -248,6 +252,19 @@ impl RivetInput {
     /// `--maxdist` as a number; `+inf` when the flag is absent.
     pub fn max_distance(&self) -> f64 {
         self.max_distance
+    }
+
+    /// `--homology`, the homology degree, an integer from 0 to 254; `None`
+    /// when the flag is absent.
+    pub fn homology(&self) -> Option<u32> {
+        self.homology
+    }
+
+    /// `[--xbins, --ybins]`, the numbers of bins RIVET coarsens onto; 0 when
+    /// a flag is absent (no coarsening on that axis). A number past
+    /// `usize::MAX` is `usize::MAX`.
+    pub fn bins(&self) -> [usize; 2] {
+        self.bins
     }
 
     /// The data.
@@ -518,18 +535,13 @@ fn key(vertices: &[u64]) -> String {
 /// The bifiltration of the simplex lines, `vertices ; bigrades`, one
 /// simplex per line with as many bigrades as it has grades. The cells keep
 /// the file's order and their facets are cell indices; every facet must
-/// itself be listed as a simplex, on any line of the file.
+/// itself be listed as a simplex, on any line of the file. No lines is the
+/// empty bifiltration, as in RIVET.
 fn bifiltration_of(
     data: &[DataLine<'_>],
-    eof: usize,
     xreverse: bool,
     yreverse: bool,
 ) -> Result<RivetBifiltration, RivetError> {
-    if data.is_empty() {
-        return invalid(format!(
-            "line {eof}: bifiltration must list at least one simplex, got none"
-        ));
-    }
     let mut simplices: Vec<SimplexLine> = Vec::with_capacity(data.len());
     let mut index_of: HashMap<Vec<u64>, u32> = HashMap::with_capacity(data.len());
     for &line in data {
@@ -776,10 +788,13 @@ fn firep_of(data: &[DataLine<'_>], eof: usize) -> Result<Firep, RivetError> {
 /// documentation gives, and the upper-triangular one is expanded to the
 /// full symmetric matrix. A bifiltration keeps the file's simplex order,
 /// and every facet must itself be listed as a simplex, on any line of the
-/// file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every
-/// grade is negated, so that the result is an increasing bifiltration. The
-/// grades of a firep are as the file gives them; a firep's reverse flags
-/// are kept in the flags only. `--maxdist` must be a decimal number.
+/// file (a file with no simplex is the empty bifiltration, as in RIVET);
+/// with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is
+/// negated, so that the result is an increasing bifiltration. The grades of
+/// a firep are as the file gives them; a firep's reverse flags are kept in
+/// the flags only. `--maxdist` must be a decimal number, `--homology` an
+/// integer from 0 to 254 and `--xbins` and `--ybins` non-negative integers
+/// ([`RivetInput::homology`], [`RivetInput::bins`]).
 ///
 /// The rules and the messages are those of the npm package's
 /// `parseRivetInput` and the Python package's `parse_rivet_input`, which
@@ -798,7 +813,7 @@ fn firep_of(data: &[DataLine<'_>], eof: usize) -> Result<Firep, RivetError> {
 ///
 /// // The module: one generator at (0, 0), set to zero at (1, 0) and at
 /// // (0, 1) (relations are ordered by y, then x).
-/// let p = rivet_presentation(&input, 1)?;
+/// let p = rivet_presentation(&input, None)?;
 /// assert_eq!(p.generator_grades(), vec![[0.0, 0.0]]);
 /// assert_eq!(p.relation_grades(), vec![[1.0, 0.0], [0.0, 1.0]]);
 /// # Ok::<(), topolab_tda::two_parameter::RivetError>(())
@@ -879,6 +894,8 @@ pub fn parse_rivet_input(text: &str) -> Result<RivetInput, RivetError> {
             }
         },
     };
+    let homology = homology_flag(flag("homology"))?;
+    let bins = [bins_flag(flag("xbins"))?, bins_flag(flag("ybins"))?];
     let mut matrix_lines = Vec::new();
     let mut triangular = false;
     let data = match datatype {
@@ -960,7 +977,6 @@ pub fn parse_rivet_input(text: &str) -> Result<RivetInput, RivetError> {
         }
         RivetDatatype::Bifiltration => RivetData::Bifiltration(bifiltration_of(
             &data,
-            eof,
             flag("xreverse").is_some(),
             flag("yreverse").is_some(),
         )?),
@@ -969,10 +985,51 @@ pub fn parse_rivet_input(text: &str) -> Result<RivetInput, RivetError> {
     Ok(RivetInput {
         flags,
         max_distance,
+        homology,
+        bins,
         data,
         matrix_lines,
         triangular,
     })
+}
+
+/// `--homology`: an integer from 0 to 254, the range of the presentation
+/// functions' degree; `None` when the flag is absent.
+fn homology_flag(flag: Option<&RivetFlag>) -> Result<Option<u32>, RivetError> {
+    let Some(f) = flag else {
+        return Ok(None);
+    };
+    let message = |got: String| {
+        format!(
+            "line {}: --homology must be an integer from 0 to 254, got {got}",
+            f.line
+        )
+    };
+    let Some(v) = f.value.as_deref() else {
+        return wrong_kind(message("no value".into()));
+    };
+    match decimal(v) {
+        None => wrong_kind(message(format!("\"{v}\""))),
+        Some(d) if (0.0..=254.0).contains(&d) && d.trunc() == d => Ok(Some(d as u32)),
+        Some(_) => invalid(message(format!("\"{v}\""))),
+    }
+}
+
+/// `--xbins` or `--ybins`: a non-negative integer; 0 when the flag is
+/// absent. A number past `usize::MAX` (on a 32-bit target) is `usize::MAX`:
+/// no axis has that many distinct grades.
+fn bins_flag(flag: Option<&RivetFlag>) -> Result<usize, RivetError> {
+    let Some(f) = flag else {
+        return Ok(0);
+    };
+    let Some(v) = f.value.as_deref() else {
+        return wrong_kind(format!(
+            "line {}: --{} must be a non-negative integer, got no value",
+            f.line, f.name
+        ));
+    };
+    let bins = whole_token(v, f.line, &format!("--{}", f.name))?;
+    Ok(usize::try_from(bins).unwrap_or(usize::MAX))
 }
 
 // ---------------------------------------------------------------------------
@@ -1126,8 +1183,92 @@ impl RivetInput {
     }
 }
 
-/// The minimal presentation of the degree-`degree` homology of the module
-/// the file describes, over Z/2, built as RIVET 1.1 builds it:
+/// One axis of the grades of a file's bifiltration, as RIVET's bins read
+/// it: the least and the greatest value, and whether there are more than
+/// `bins` distinct values (RIVET leaves an axis with at most `bins` distinct
+/// grades as it is). Nothing is kept when `bins` is 0.
+struct Axis {
+    bins: usize,
+    lo: f64,
+    hi: f64,
+    distinct: HashSet<u64>,
+    more: bool,
+}
+
+impl Axis {
+    fn new(bins: usize) -> Axis {
+        Axis {
+            bins,
+            lo: f64::INFINITY,
+            hi: f64::NEG_INFINITY,
+            distinct: HashSet::new(),
+            more: false,
+        }
+    }
+
+    fn add(&mut self, v: f64) {
+        if self.bins == 0 {
+            return;
+        }
+        // -0 is 0.
+        let v = v + 0.0;
+        self.lo = self.lo.min(v);
+        self.hi = self.hi.max(v);
+        if !self.more && self.distinct.insert(v.to_bits()) && self.distinct.len() > self.bins {
+            self.more = true;
+            self.distinct = HashSet::new();
+        }
+    }
+
+    /// `(bins, [lo, hi])` when the axis is coarsened.
+    fn grid(&self) -> Option<(usize, [f64; 2])> {
+        self.more.then_some((self.bins, [self.lo, self.hi]))
+    }
+}
+
+impl Space<'_> {
+    /// The grades of the Rips bifiltration on both axes: the function
+    /// values, or minus the degrees `0 ..= the largest degree` without
+    /// them, and 0 and the length of every edge up to `threshold`. The
+    /// distances are the builders', bit for bit.
+    fn axes(&self, function: Option<&[f64]>, threshold: f64, x: &mut Axis, y: &mut Axis) {
+        let n = match *self {
+            Space::Points(coords, dim) => coords.len() / dim,
+            Space::Matrix(_, n) => n,
+        };
+        let mut degrees = vec![0usize; n];
+        y.add(0.0);
+        if y.bins != 0 || (function.is_none() && x.bins != 0) {
+            for u in 1..n {
+                for v in 0..u {
+                    let d = match *self {
+                        Space::Points(coords, dim) => {
+                            euclidean(point(coords, dim, v), point(coords, dim, u))
+                        }
+                        Space::Matrix(distances, n) => distances[u * n + v],
+                    };
+                    if d <= threshold {
+                        y.add(d);
+                        degrees[u] += 1;
+                        degrees[v] += 1;
+                    }
+                }
+            }
+        }
+        match function {
+            Some(values) => values.iter().for_each(|&v| x.add(v)),
+            None => {
+                let top = degrees.iter().copied().max().unwrap_or(0);
+                (0..=top).for_each(|k| x.add(0.0 - k as f64));
+            }
+        }
+    }
+}
+
+/// The minimal presentation of the homology of the module the file
+/// describes, over Z/2, in degree `degree`, or the file's `--homology` when
+/// `degree` is `None` (0 without it), as RIVET's `-H` on the command line
+/// overrides the file. The module is built as RIVET 1.1 builds it:
 ///
 /// * A point cloud or a metric space with function values (`points_fn`,
 ///   `metric_fn`) gives the function-Rips bifiltration
@@ -1144,8 +1285,9 @@ impl RivetInput {
 ///   its function-Rips bifiltration by decreasing value, whatever `--bifil`
 ///   or `--xreverse` say. Empty brackets take RIVET's defaults.
 /// * A bifiltration gives its module ([`Bifiltration`] or
-///   [`MulticriticalBifiltration`]), a FIRep the homology at its middle
-///   ([`minimal_presentation`]; `degree` plays no part).
+///   [`MulticriticalBifiltration`]; no simplices, the zero module), a FIRep
+///   the homology at its middle ([`minimal_presentation`]; the degree plays
+///   no part).
 ///
 /// Rips bifiltrations go up to `--maxdist`, which must then be
 /// non-negative, and a metric space's distances must be non-negative.
@@ -1153,18 +1295,43 @@ impl RivetInput {
 /// another form, and `--yreverse` on a Rips bifiltration are refused
 /// ([`RivetError::Invalid`]), as is anything the builder refuses.
 ///
+/// `--xbins` and `--ybins` coarsen the module as RIVET does: on an axis
+/// with `b` bins whose bifiltration has more than `b` distinct grades
+/// (every cell's, before the module is computed), the grid is the `b`
+/// values `lo + k (hi - lo) / b`, `k = 1 ..= b`, from the least grade `lo`
+/// to the greatest `hi` of the bifiltration on that axis, and every grade
+/// is rounded up to it ([`Presentation::coarsen_bins`]'s rounding: a grade
+/// equal to a grid value in decimal is rounded to that value). An axis
+/// with 0 bins or at most `b` distinct grades is left as it is. The grades
+/// of a Rips bifiltration are the function values, or minus the degrees
+/// from the largest degree to 0, and 0 and the length of every edge up to
+/// `--maxdist`; those of a bifiltration every grade of every cell, of a
+/// FIRep the grades of its generators.
+///
 /// ```
 /// use topolab_tda::two_parameter::{parse_rivet_input, rivet_presentation};
 ///
 /// // Four corners of a unit square with function values, RIVET's points_fn.
 /// let text = "--datatype points_fn\n0 0 0 0\n0 0\n1 0\n1 1\n0 1\n";
-/// let p = rivet_presentation(&parse_rivet_input(text)?, 1)?;
+/// let p = rivet_presentation(&parse_rivet_input(text)?, Some(1))?;
 /// // One loop, created at (0, 1) and filled in at (0, √2).
 /// assert_eq!(p.generator_grades(), vec![[0.0, 1.0]]);
 /// assert_eq!(p.relation_grades(), vec![[0.0, 2f64.sqrt()]]);
+///
+/// // The same file asking for degree 1 and two bins on the distance axis:
+/// // the grid √2 / 2, √2 over [0, √2], and the loop is gone.
+/// let text = "--datatype points_fn\n--homology 1\n--ybins 2\n0 0 0 0\n0 0\n1 0\n1 1\n0 1\n";
+/// let p = rivet_presentation(&parse_rivet_input(text)?, None)?;
+/// assert_eq!(p.num_generators(), 0);
 /// # Ok::<(), topolab_tda::two_parameter::RivetError>(())
 /// ```
-pub fn rivet_presentation(input: &RivetInput, degree: u32) -> Result<Presentation, RivetError> {
+pub fn rivet_presentation(
+    input: &RivetInput,
+    degree: Option<u32>,
+) -> Result<Presentation, RivetError> {
+    let degree = degree.or(input.homology).unwrap_or(0);
+    let mut x = Axis::new(input.bins[0]);
+    let mut y = Axis::new(input.bins[1]);
     let space = match &input.data {
         RivetData::Points { coords, dim } | RivetData::PointsFn { coords, dim, .. } => {
             Space::Points(coords, *dim)
@@ -1173,6 +1340,10 @@ pub fn rivet_presentation(input: &RivetInput, degree: u32) -> Result<Presentatio
             Space::Matrix(distances, *n)
         }
         RivetData::Bifiltration(b) => {
+            for g in &b.grades {
+                x.add(g[0]);
+                y.add(g[1]);
+            }
             let p = match &b.grade_offsets {
                 Some(grade_offsets) => MulticriticalBifiltration::new(
                     b.dims.clone(),
@@ -1190,9 +1361,16 @@ pub fn rivet_presentation(input: &RivetInput, degree: u32) -> Result<Presentatio
                 )?
                 .minimal_presentation(degree)?,
             };
-            return Ok(p);
+            return Ok(p.coarsen_uniform(x.grid(), y.grid())?);
         }
-        RivetData::Firep(f) => return Ok(minimal_presentation(f)?),
+        RivetData::Firep(f) => {
+            for g in f.high.grades.iter().chain(&f.low.grades) {
+                x.add(g[0]);
+                y.add(g[1]);
+            }
+            let p = minimal_presentation(f)?;
+            return Ok(p.coarsen_uniform(x.grid(), y.grid())?);
+        }
     };
     let function = function_flag(input.flag("function"))?;
     if input.flag("yreverse").is_some() {
@@ -1221,21 +1399,28 @@ pub fn rivet_presentation(input: &RivetInput, degree: u32) -> Result<Presentatio
     if let Space::Matrix(distances, n) = space {
         input.check_distances(distances, n)?;
     }
-    if let Some((f, parameter)) = built_in {
-        let function = negated(&space.function(f, parameter)?);
-        return Ok(space.function_rips(&function, input.threshold()?, degree)?);
-    }
-    match values {
-        Some(values) if bifil != Some("degree") => {
-            let values = if input.flag("xreverse").is_some() {
+    // The function of a function-Rips bifiltration; none for degree-Rips.
+    let function = match (built_in, values) {
+        (Some((f, parameter)), _) => Some(negated(&space.function(f, parameter)?)),
+        (None, Some(values)) if bifil != Some("degree") => {
+            Some(if input.flag("xreverse").is_some() {
                 negated(values)
             } else {
                 values.clone()
-            };
-            Ok(space.function_rips(&values, input.threshold()?, degree)?)
+            })
         }
-        _ => Ok(space.degree_rips(input.threshold()?, degree)?),
+        _ => None,
+    };
+    let threshold = input.threshold()?;
+    let p = match &function {
+        Some(values) => space.function_rips(values, threshold, degree)?,
+        None => space.degree_rips(threshold, degree)?,
+    };
+    if input.bins == [0, 0] {
+        return Ok(p);
     }
+    space.axes(function.as_deref(), threshold, &mut x, &mut y);
+    Ok(p.coarsen_uniform(x.grid(), y.grid())?)
 }
 
 #[cfg(test)]
@@ -1496,6 +1681,11 @@ mod tests {
             ("--datatype bifiltration\n0 ; 0 y\n", "line 2: bigrade must be a decimal number, got \"y\""),
             ("--datatype firep\n1 2 2\n0 0 ; 1 x\n0 0 ; 0\n0 0 ; 1\n", "line 3: row index must be a non-negative integer, got \"x\""),
             ("--datatype firep\n0 1 1\n0 0 0\n", "line 3: a generator line must be \"x y ; row indices\", got \"0 0 0\""),
+            ("--homology x\n0 0\n", "line 1: --homology must be an integer from 0 to 254, got \"x\""),
+            ("--homology 1 2\n0 0\n", "line 1: --homology must be an integer from 0 to 254, got \"1 2\""),
+            ("\n--homology\n0 0\n", "line 2: --homology must be an integer from 0 to 254, got no value"),
+            ("--xbins two\n0 0\n", "line 1: --xbins must be a non-negative integer, got \"two\""),
+            ("--datatype bifiltration\n--ybins\n", "line 2: --ybins must be a non-negative integer, got no value"),
         ] {
             let (kind, got) = refusal(text);
             assert_eq!(got, message, "{text:?}");
@@ -1521,7 +1711,6 @@ mod tests {
             ("--datatype metric_fn\n1,2\n2,3.2\n1.25\n", "line 2: values must have one value per point (3), got length 2"),
             ("--datatype metric_fn\n1 2\n", "line 2: metric_fn must list a distance matrix after the function values, got none"),
             ("--datatype metric_fn\n", "line 1: metric_fn must list the function values and the distance matrix, got none"),
-            ("--datatype bifiltration\n", "line 1: bifiltration must list at least one simplex, got none"),
             ("--datatype bifiltration\n0 ; 0\n", "line 2: bigrades must be pairs \"x y\", got 1 number"),
             ("--datatype bifiltration\n0 ; \n", "line 2: bigrades must be pairs \"x y\", got 0 numbers"),
             ("--datatype bifiltration\n ; 0 0\n", "line 2: a simplex must have at least one vertex, got none"),
@@ -1539,6 +1728,11 @@ mod tests {
             ("--datatype firep\n1 1 2\n0 0 ; 0 2\n0 0 ; 1\n", "line 3: row index must be below 1 (the rank of C1), got 2"),
             ("--datatype firep\n0 1 1\n0 0 ; -1\n", "line 3: row index must be a non-negative integer, got \"-1\""),
             ("--datatype firep\n\n9007199254740991 9007199254740991 0\n", "line 3: firep must have 18014398509481984 data lines (the ranks, 9007199254740991 of C2 and 9007199254740991 of C1), got 1"),
+            ("--homology -1\n0 0\n", "line 1: --homology must be an integer from 0 to 254, got \"-1\""),
+            ("--homology 1.5\n0 0\n", "line 1: --homology must be an integer from 0 to 254, got \"1.5\""),
+            ("--datatype firep\n--homology 255\n0 0 0\n", "line 2: --homology must be an integer from 0 to 254, got \"255\""),
+            ("--xbins -1\n0 0\n", "line 1: --xbins must be a non-negative integer, got \"-1\""),
+            ("--ybins 2.5\n0 0\n", "line 1: --ybins must be a non-negative integer, got \"2.5\""),
         ] {
             let (kind, got) = refusal(text);
             assert_eq!(got, message, "{text:?}");
@@ -1569,11 +1763,11 @@ mod tests {
     }
 
     fn presentation(text: &str, degree: u32) -> Presentation {
-        rivet_presentation(&parse(text), degree).unwrap_or_else(|e| panic!("{text:?}: {e}"))
+        rivet_presentation(&parse(text), Some(degree)).unwrap_or_else(|e| panic!("{text:?}: {e}"))
     }
 
     fn refused(text: &str, degree: u32) -> String {
-        match rivet_presentation(&parse(text), degree) {
+        match rivet_presentation(&parse(text), Some(degree)) {
             Ok(_) => panic!("{text:?} gave a presentation"),
             Err(RivetError::Invalid(Error::InvalidInput(m))) => m,
             Err(e) => panic!("{text:?}: {e}"),
@@ -1805,6 +1999,466 @@ mod tests {
                 .contains("bifiltration")
         );
         assert!(refused("--datatype firep\n1 1 1\n0 0 ; 0\n1 1 ; 0\n", 1).contains("high"));
+    }
+
+    /// ξ₀, ξ₁ and ξ₂ of the module of `text`, each sorted.
+    fn xi(text: &str, degree: Option<u32>) -> [Vec<[f64; 2]>; 3] {
+        let b = rivet_presentation(&parse(text), degree)
+            .unwrap_or_else(|e| panic!("{text:?}: {e}"))
+            .betti();
+        [b.b0, b.b1, b.b2].map(|mut v| {
+            v.sort_by(|p, q| p.partial_cmp(q).unwrap());
+            v
+        })
+    }
+
+    /// The Betti numbers of `text` are `want` (grades repeated by their
+    /// multiplicity), to 1e-12.
+    fn assert_xi(text: &str, degree: Option<u32>, want: [&[[f64; 2]]; 3]) {
+        let got = xi(text, degree);
+        for k in 0..3 {
+            let mut w = want[k].to_vec();
+            w.sort_by(|p, q| p.partial_cmp(q).unwrap());
+            let near = |a: f64, b: f64| (a - b).abs() <= 1e-12 * b.abs().max(1.0);
+            assert!(
+                got[k].len() == w.len()
+                    && got[k]
+                        .iter()
+                        .zip(&w)
+                        .all(|(g, w)| near(g[0], w[0]) && near(g[1], w[1])),
+                "{text:?}, xi_{k}: {:?}, expected {w:?}",
+                got[k]
+            );
+        }
+    }
+
+    // The expected Betti numbers below are those RIVET 1.1.0 printed for
+    // the same files (`rivet_console <file> --betti`, -H as the degree).
+
+    const SQUARE_AND_TWO: &str =
+        "--datatype points_fn\n0 0 0 0 3 5\n0 0\n1 0\n1 1\n0 1\n5 5\n9 9\n";
+
+    #[test]
+    fn the_homology_flag_is_the_default_degree() {
+        let file = SQUARE_AND_TWO.replace("_fn\n", "_fn\n--homology 1\n");
+        let h1: [&[[f64; 2]]; 3] = [&[[0.0, 1.0]], &[[0.0, 2f64.sqrt()]], &[]];
+        assert_xi(&file, None, h1);
+        assert_xi(SQUARE_AND_TWO, Some(1), h1);
+        // A degree given overrides the file's, as -H does.
+        let h0: [&[[f64; 2]]; 3] = [
+            &[
+                [0.0, 0.0],
+                [0.0, 0.0],
+                [0.0, 0.0],
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [5.0, 0.0],
+            ],
+            &[
+                [0.0, 1.0],
+                [0.0, 1.0],
+                [0.0, 1.0],
+                [3.0, 32f64.sqrt()],
+                [5.0, 32f64.sqrt()],
+            ],
+            &[],
+        ];
+        assert_xi(&file, Some(0), h0);
+        // Without --homology, degree 0.
+        assert_xi(SQUARE_AND_TWO, None, h0);
+        // Read as an integer from 0 to 254, on any kind of file.
+        assert_eq!(parse(&file).homology(), Some(1));
+        assert_eq!(parse(SQUARE_AND_TWO).homology(), None);
+        assert_eq!(parse("--homology 254\n0\n").homology(), Some(254));
+        assert_eq!(parse("--homology 1.0\n0\n").homology(), Some(1));
+        let p = presentation(&format!("--homology 2\n{FIREP}"), 0);
+        assert_eq!(p.num_generators(), 1);
+    }
+
+    #[test]
+    fn bins_coarsen_as_rivet_does() {
+        let line = "--datatype points_fn\n0 1 2 3 4\n0 0\n1 0\n3 0\n6 0\n10 0\n";
+        let with = |flags: &str| line.replace("_fn\n", &format!("_fn\n{flags}\n"));
+        let r = parse(&with("--xbins 3\n--ybins 4"));
+        assert_eq!(r.bins(), [3, 4]);
+        assert_eq!(parse(line).bins(), [0, 0]);
+        // Grids from the least to the greatest grade, the least itself not
+        // a grid value: x 4/3, 8/3, 4 over [0, 4], y 2.5, 5, 7.5, 10.
+        assert_xi(
+            &with("--xbins 3\n--ybins 4"),
+            None,
+            [
+                &[[4.0 / 3.0, 2.5], [4.0, 2.5], [4.0, 2.5]],
+                &[[4.0, 5.0], [4.0, 5.0]],
+                &[],
+            ],
+        );
+        // As many bins as distinct grades or more leaves the axis: 5 values
+        // of x, 10 of y (0 and 9 distinct distances).
+        assert_xi(
+            &with("--xbins 5\n--ybins 9"),
+            None,
+            [
+                &[
+                    [0.0, 10.0 / 9.0],
+                    [2.0, 10.0 / 9.0],
+                    [3.0, 10.0 / 9.0],
+                    [4.0, 10.0 / 9.0],
+                ],
+                &[[2.0, 20.0 / 9.0], [3.0, 30.0 / 9.0], [4.0, 40.0 / 9.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--xbins 4\n--ybins 10"),
+            None,
+            [
+                &[[1.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [4.0, 0.0]],
+                &[[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]],
+                &[],
+            ],
+        );
+        // Up to the longest edge kept, not --maxdist: 2.5, 5 under 5.5.
+        assert_xi(
+            &with("--maxdist 5.5\n--ybins 2"),
+            None,
+            [
+                &[[0.0, 2.5], [3.0, 2.5], [4.0, 2.5]],
+                &[[3.0, 5.0], [4.0, 5.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--maxdist 5.5\n--ybins 5"),
+            None,
+            [
+                &[[0.0, 1.0], [2.0, 1.0], [3.0, 1.0], [4.0, 1.0]],
+                &[[2.0, 2.0], [3.0, 3.0], [4.0, 4.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--maxdist 5.5\n--ybins 6"),
+            None,
+            [
+                &[[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [4.0, 0.0]],
+                &[[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]],
+                &[],
+            ],
+        );
+        // The function values from 2: x 10/3, 14/3, 6.
+        assert_xi(
+            &with("--xbins 3\n--ybins 4").replace("0 1 2 3 4", "2 3 4 5 6"),
+            None,
+            [
+                &[[10.0 / 3.0, 2.5], [6.0, 2.5], [6.0, 2.5]],
+                &[[6.0, 5.0], [6.0, 5.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--xbins 1\n--ybins 3").replace("0 1 2 3 4", "0 0 0 0 10"),
+            None,
+            [
+                &[[10.0, 10.0 / 3.0], [10.0, 10.0 / 3.0]],
+                &[[10.0, 20.0 / 3.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--xbins 2\n--ybins 3").replace("0 1 2 3 4", "0 0 0 0 10"),
+            None,
+            [
+                &[[0.0, 10.0 / 3.0], [10.0, 10.0 / 3.0]],
+                &[[10.0, 20.0 / 3.0]],
+                &[],
+            ],
+        );
+        // A grid value with no grade on it: x 2.5, 5, 7.5, 10.
+        assert_xi(
+            &with("--xbins 4").replace("0 1 2 3 4", "0 0.1 0.2 0.3 10"),
+            None,
+            [
+                &[[2.5, 0.0], [2.5, 0.0], [2.5, 0.0], [2.5, 0.0], [10.0, 0.0]],
+                &[[2.5, 1.0], [2.5, 2.0], [2.5, 3.0], [10.0, 4.0]],
+                &[],
+            ],
+        );
+        // --xreverse: the grid over the negated values, -5 and 0.
+        assert_xi(
+            &with("--xreverse\n--xbins 2").replace("0 1 2 3 4", "0 0 0 1 10"),
+            None,
+            [
+                &[[-5.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]],
+                &[[0.0, 1.0], [0.0, 2.0], [0.0, 3.0], [0.0, 4.0]],
+                &[],
+            ],
+        );
+        // A grade equal to a grid value in decimal is rounded to it: x 0.1,
+        // 0.2, 0.3 over [0, 0.3]; y 0.2, 0.4, 0.6 over [0, 0.6].
+        assert_xi(
+            "--datatype points_fn\n--xbins 3\n0 0.1 0.2 0.3\n0 0\n1 0\n3 0\n6 0\n",
+            None,
+            [
+                &[[0.1, 0.0], [0.1, 0.0], [0.2, 0.0], [0.3, 0.0]],
+                &[[0.1, 1.0], [0.2, 2.0], [0.3, 3.0]],
+                &[],
+            ],
+        );
+        let metric = "--datatype metric_fn\n--ybins 3\n0 0 0 0\n0.1 0.3 0.6\n0.2 0.5\n0.3\n";
+        assert_xi(
+            metric,
+            None,
+            [&[[0.0, 0.2], [0.0, 0.2]], &[[0.0, 0.4]], &[]],
+        );
+        assert_xi(
+            &metric.replace("--ybins 3", "--ybins 5"),
+            None,
+            [
+                &[[0.0, 0.12], [0.0, 0.12], [0.0, 0.12]],
+                &[[0.0, 0.24], [0.0, 0.36]],
+                &[],
+            ],
+        );
+    }
+
+    #[test]
+    fn bins_count_the_grades_of_the_whole_bifiltration() {
+        // In degree 1 the module's generators and relations are all at
+        // x = 0, but the bifiltration's x grades are 0, 3 and 5: two bins
+        // over [0, 5] move them to 2.5.
+        let degree_one = SQUARE_AND_TWO.replace("_fn\n", "_fn\n--homology 1\n");
+        assert_xi(
+            &degree_one.replace("--homology 1\n", "--homology 1\n--xbins 2\n"),
+            None,
+            [&[[2.5, 1.0]], &[[2.5, 2f64.sqrt()]], &[]],
+        );
+        // Two bins over [0, √162]: the loop is created and filled in at √162 / 2.
+        assert_xi(
+            &degree_one.replace("--homology 1\n", "--homology 1\n--ybins 2\n"),
+            None,
+            [&[], &[], &[]],
+        );
+        // Degree-Rips: the x grades are minus the degrees from the largest
+        // to 0, every one of them, here -4 to 0.
+        let points = "--datatype points\n0 0\n1 0\n3 0\n6 0\n10 0\n";
+        let with = |flags: &str| format!("{flags}\n{points}");
+        assert_xi(
+            points,
+            None,
+            [
+                &[
+                    [-4.0, 6.0],
+                    [-3.0, 3.0],
+                    [-2.0, 2.0],
+                    [-1.0, 1.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                ],
+                &[
+                    [-3.0, 6.0],
+                    [-2.0, 3.0],
+                    [-1.0, 2.0],
+                    [0.0, 1.0],
+                    [0.0, 1.0],
+                    [0.0, 2.0],
+                    [0.0, 3.0],
+                    [0.0, 4.0],
+                ],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--xbins 2\n--ybins 3"),
+            None,
+            [
+                &[[-2.0, 10.0 / 3.0], [0.0, 10.0 / 3.0]],
+                &[[0.0, 20.0 / 3.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--xbins 3"),
+            None,
+            [
+                &[
+                    [-8.0 / 3.0, 3.0],
+                    [-4.0 / 3.0, 2.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                ],
+                &[
+                    [-4.0 / 3.0, 3.0],
+                    [0.0, 1.0],
+                    [0.0, 2.0],
+                    [0.0, 2.0],
+                    [0.0, 3.0],
+                    [0.0, 4.0],
+                ],
+                &[],
+            ],
+        );
+        assert_xi(
+            &with("--xbins 4"),
+            None,
+            [
+                &[
+                    [-3.0, 3.0],
+                    [-2.0, 2.0],
+                    [-1.0, 1.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                ],
+                &[
+                    [-2.0, 3.0],
+                    [-1.0, 2.0],
+                    [0.0, 1.0],
+                    [0.0, 1.0],
+                    [0.0, 2.0],
+                    [0.0, 3.0],
+                    [0.0, 4.0],
+                ],
+                &[],
+            ],
+        );
+        // Under --maxdist 4 the largest degree is 3: the grid -1.5, 0.
+        assert_xi(
+            &with("--maxdist 4\n--xbins 2"),
+            None,
+            [
+                &[
+                    [-1.5, 2.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                    [0.0, 0.0],
+                ],
+                &[[0.0, 1.0], [0.0, 2.0], [0.0, 2.0], [0.0, 3.0], [0.0, 4.0]],
+                &[],
+            ],
+        );
+        // An equilateral triangle: degrees 0 and 2 only, but -1 counts: three
+        // grades, so two bins coarsen onto -1, 0.
+        assert_xi(
+            "--datatype metric\n--xbins 2\n1 1\n1\n",
+            None,
+            [
+                &[[-1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]],
+                &[[0.0, 1.0], [0.0, 1.0], [0.0, 1.0]],
+                &[],
+            ],
+        );
+        // A bifiltration: every grade of every cell, the triangle's in
+        // degree 0 too; grids x 5, 8, 11 over [2, 11], y 19/3, 29/3, 13 over [3, 13].
+        let bifiltration = "--datatype bifiltration\n--xbins 3\n--ybins 3\n0 ; 2 3\n1 ; 3 3\n2 ; 4 5\n3 ; 9 4\n0 1 ; 3 6\n1 2 ; 5 5\n0 2 ; 4 7\n0 1 2 ; 6 8\n2 3 ; 11 13\n";
+        assert_xi(
+            bifiltration,
+            None,
+            [
+                &[[5.0, 19.0 / 3.0], [11.0, 19.0 / 3.0]],
+                &[[11.0, 13.0]],
+                &[],
+            ],
+        );
+        assert_xi(
+            bifiltration,
+            Some(1),
+            [&[[5.0, 29.0 / 3.0]], &[[8.0, 29.0 / 3.0]], &[]],
+        );
+        // Given reversed: the same grades after --xreverse.
+        let reversed = bifiltration
+            .lines()
+            .map(|l| match l.split_once(" ; ") {
+                Some((v, g)) => format!("{v} ; -{g}"),
+                None => l.to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            .replace("--xbins", "--xreverse\n--xbins");
+        assert_xi(
+            &reversed,
+            None,
+            [
+                &[[5.0, 19.0 / 3.0], [11.0, 19.0 / 3.0]],
+                &[[11.0, 13.0]],
+                &[],
+            ],
+        );
+        // A tetrahedron at (20, 30) widens the range in degree 0.
+        let tetrahedron = "--datatype bifiltration\n--xbins 2\n--ybins 2\n0 ; 0 0\n1 ; 0 0\n2 ; 0 0\n3 ; 1 1\n0 1 ; 0 0\n0 2 ; 0 0\n1 2 ; 0 0\n0 3 ; 2 2\n1 3 ; 2 2\n2 3 ; 2 2\n0 1 2 ; 3 3\n0 1 3 ; 4 4\n0 2 3 ; 4 4\n1 2 3 ; 4 4\n0 1 2 3 ; 20 30\n";
+        assert_xi(tetrahedron, None, [&[[10.0, 15.0]], &[], &[]]);
+        // Several grades a simplex: all of them count.
+        let multi =
+            "--datatype bifiltration\n--xbins 2\n--ybins 2\n0 ; 1 0 0 2\n1 ; 0 1\n0 1 ; 3 4 7 1\n";
+        assert_xi(
+            multi,
+            None,
+            [
+                &[[3.5, 2.0], [3.5, 2.0]],
+                &[[3.5, 4.0], [7.0, 2.0]],
+                &[[7.0, 4.0]],
+            ],
+        );
+        assert_xi(
+            &multi.replace(" 2\n--ybins 2", " 3\n--ybins 3"),
+            None,
+            [
+                &[[7.0 / 3.0, 4.0 / 3.0], [7.0 / 3.0, 4.0 / 3.0]],
+                &[[14.0 / 3.0, 4.0], [7.0, 4.0 / 3.0]],
+                &[[7.0, 4.0]],
+            ],
+        );
+        // A FIRep: the grades of its generators, (20, 30) among them.
+        let firep = "--datatype firep\n2 3 3\n2 1 ; 0 1 2\n20 30 ; 0 1 2\n0.5 0.25 ; 1 2\n0 0.5 ; 0 2\n2 0 ; 0 1\n";
+        let with = |flags: &str| firep.replace("firep\n", &format!("firep\n{flags}\n"));
+        assert_xi(firep, None, [&[[2.0, 0.5]], &[[2.0, 1.0]], &[]]);
+        assert_xi(
+            &with("--xbins 3"),
+            None,
+            [&[[20.0 / 3.0, 0.5]], &[[20.0 / 3.0, 1.0]], &[]],
+        );
+        assert_xi(&with("--ybins 4"), None, [&[], &[], &[]]);
+        assert_xi(
+            &with("--ybins 5"),
+            None,
+            [&[[2.0, 0.5]], &[[2.0, 1.0]], &[]],
+        );
+        assert_xi(&with("--xbins 2\n--ybins 2"), None, [&[], &[], &[]]);
+    }
+
+    #[test]
+    fn an_empty_bifiltration_is_the_zero_module() {
+        for text in [
+            "--datatype bifiltration\n",
+            "--datatype bifiltration\n--xlabel a\n# no simplices\n",
+            "--datatype bifiltration\n--xbins 3\n--ybins 3\n",
+            "--datatype firep\n0 0 0\n",
+            "--datatype firep\n--xbins 2\n0 0 3\n",
+        ] {
+            for degree in [None, Some(0), Some(1)] {
+                let p = rivet_presentation(&parse(text), degree).unwrap();
+                assert_eq!((p.num_generators(), p.num_relations()), (0, 0), "{text:?}");
+                assert!(p.xs().is_empty() && p.ys().is_empty());
+            }
+        }
+        let r = parse("--datatype bifiltration\n");
+        assert_eq!(
+            r.data(),
+            &RivetData::Bifiltration(RivetBifiltration {
+                offsets: vec![0],
+                ..RivetBifiltration::default()
+            })
+        );
     }
 
     #[test]

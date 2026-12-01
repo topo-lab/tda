@@ -71,9 +71,9 @@ function declared(file) {
 
 const sorted = (list) => [...list].sort();
 
-test('package.json: @topolab/tda 0.4.0, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
+test('package.json: @topolab/tda 0.4.1, private, exports ., ./ladder, ./experimental, the two binaries and ./package.json', () => {
   assert.equal(manifest.name, '@topolab/tda');
-  assert.equal(manifest.version, '0.4.0');
+  assert.equal(manifest.version, '0.4.1');
   assert.equal(manifest.private, true);
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './experimental', './ladder', './ladder.wasm', './package.json', './tda.wasm']);
   assert.equal(manifest.exports['./tda.wasm'], './dist/tda.wasm');

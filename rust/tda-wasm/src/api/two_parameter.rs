@@ -414,12 +414,17 @@ pub fn rivet_input(text: &[u8]) -> Result<RivetInput, RivetFailure> {
 }
 
 /// `rivetPresentationFlat`: the minimal presentation of the module the file
-/// of `text` describes, in degree `degree` ([`rivet_presentation`]).
-pub fn rivet(text: &[u8], degree: i32) -> Result<Flat, RivetFailure> {
-    let degree = to_u32(degree, "degree").map_err(RivetFailure::Other)?;
+/// of `text` describes ([`rivet_presentation`]) and its degree: `degree`,
+/// or the file's `--homology` when `degree` is `None` (0 without it).
+pub fn rivet(text: &[u8], degree: Option<i32>) -> Result<(Flat, u32), RivetFailure> {
+    let degree = degree
+        .map(|d| to_u32(d, "degree"))
+        .transpose()
+        .map_err(RivetFailure::Other)?;
     let input = rivet_input(text)?;
-    rivet_presentation(&input, degree)
-        .map(|p| flat(&p))
+    let degree = degree.or(input.homology()).unwrap_or(0);
+    rivet_presentation(&input, Some(degree))
+        .map(|p| (flat(&p), degree))
         .map_err(rivet_failure)
 }
 
@@ -576,8 +581,23 @@ mod tests {
         let points = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5];
         let function = [0.0, 0.0, 0.0, 0.0, 1.0];
         assert_eq!(
-            rivet(text, 1).unwrap(),
-            function_rips_points(&points, 2, &function, f64::INFINITY, 1).unwrap()
+            rivet(text, Some(1)).unwrap(),
+            (
+                function_rips_points(&points, 2, &function, f64::INFINITY, 1).unwrap(),
+                1
+            )
+        );
+        // Without a degree, the file's --homology, else 0.
+        assert_eq!(rivet(text, None).unwrap().1, 0);
+        let homology =
+            b"--datatype points_fn\n--homology 1\n0 0 0 0 1\n0 0\n1 0\n1 1\n0 1\n0.5 0.5\n";
+        assert_eq!(
+            rivet(homology, None).unwrap(),
+            rivet(text, Some(1)).unwrap()
+        );
+        assert_eq!(
+            rivet(homology, Some(0)).unwrap(),
+            rivet(text, None).unwrap()
         );
         assert_eq!(rivet_input(text).unwrap().datatype().name(), "points_fn");
         // A token of the wrong kind is a TypeError, a wrong count a
@@ -587,18 +607,18 @@ mod tests {
             RivetFailure::Type("line 2: coordinate must be a decimal number, got \"x\"".into())
         );
         assert_eq!(
-            rivet(b"0 0\n1 2 3\n", 0).unwrap_err(),
+            rivet(b"0 0\n1 2 3\n", Some(0)).unwrap_err(),
             RivetFailure::Other(Failure::range(
                 "line 2: point must have 2 coordinates, got 3"
             ))
         );
         assert_eq!(
-            rivet(b"--yreverse\n0 0\n", 0).unwrap_err(),
+            rivet(b"--yreverse\n0 0\n", None).unwrap_err(),
             RivetFailure::Other(Failure::range(
                 "rivet_presentation: --yreverse would reverse the distances of a Rips bifiltration"
             ))
         );
-        assert!(matches!(rivet(text, -1), Err(RivetFailure::Other(f)) if f.range));
+        assert!(matches!(rivet(text, Some(-1)), Err(RivetFailure::Other(f)) if f.range));
         // Bytes that are not UTF-8 are read as U+FFFD.
         assert_eq!(
             rivet_input(b"0 \xff\n").unwrap_err(),
