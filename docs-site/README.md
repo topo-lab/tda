@@ -65,7 +65,10 @@ light theme and Sun in the dark, named for what pressing it does. The theme is t
 `topolab-theme` (the key every topolab site uses; absent = the system setting), put on `<html>` as topolab.css's
 `dark` class (and Starlight's `data-theme`) before the first paint by `ThemeProvider.astro`, and kept current, with
 the system setting and other tabs, by `src/scripts/theme.ts`. The dark theme is topolab.css's `.dark`: the Radix dark
-scales on the night ground (#111113); the figures read the theme's variables, so they follow it.
+scales on the night ground (#111113); the figures read the theme's variables, so they follow it. Code blocks, their
+run bars and outputs sit on the `--code-*` surface of `src/styles/global.css` (Radix slate: light in the light theme,
+night in the dark), and Expressive Code draws github-light-default or github-dark-default on it by Starlight's
+`data-theme`.
 
 The icons are inlined from `src/components/icons.ts` (`Icon.astro`), drawn in `currentColor`, decorative
 (`aria-hidden`), with no request: JavaScript, Python and Rust from Simple Icons 16.37.0 (CC0-1.0, npm `simple-icons`,

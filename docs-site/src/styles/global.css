@@ -167,9 +167,18 @@ h1,
   display: none;
 }
 
-/* Code surfaces are night-coloured in both themes. Their UA widgets follow that, not a light page. */
-.expressive-code {
-  color-scheme: dark;
+/*
+ * The code surface: code blocks, their run bars and what they print, and the live example's frame. Light on the
+ * light ground and night on the dark one (no dark box on a light page): Radix slate, whose dark scale holds the
+ * night values (slate-2 #18191b, slate-6 #363a3f, slate-11 #b0b4ba, slate-12 #edeef0). Expressive Code draws
+ * github-light-default or github-dark-default on it, by Starlight's data-theme (astro.config.mjs).
+ */
+:root {
+  --code-bg: var(--slate-2);
+  --code-surface: var(--slate-3);
+  --code-line: var(--slate-6);
+  --code-text: var(--slate-12);
+  --code-muted: var(--slate-11);
 }
 
 /*
@@ -219,9 +228,9 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
 /* Runnable code blocks (src/scripts/live-examples.ts): a bar under the block, then what it printed. */
 .live-ex {
   margin-top: 0 !important;
-  border: 0.5px solid var(--night-line);
+  border: 0.5px solid var(--code-line);
   border-top: 0;
-  background: var(--night-surface);
+  background: var(--code-surface);
   font-family: var(--font-mono);
   font-size: var(--text-label);
 }
@@ -232,17 +241,17 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   padding: 0 0.5rem;
   min-height: 2.75rem;
   --auto-run-size: 2.75rem;
-  color: var(--night-muted);
+  color: var(--code-muted);
 }
 /* Never squeezed to two lines on a phone: the status beside it wraps instead. */
 .live-ex__run {
   flex: none;
   min-height: 2rem;
   padding: 0 0.75rem;
-  border: 0.5px solid var(--night-line);
+  border: 0.5px solid var(--code-line);
   border-radius: var(--radius);
   background: transparent;
-  color: var(--night-text);
+  color: var(--code-text);
   font: inherit;
   cursor: pointer;
 }
@@ -251,7 +260,7 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   font-size: 0.75em;
 }
 .live-ex__run:hover {
-  border-color: var(--night-muted);
+  border-color: var(--code-muted);
 }
 .live-ex__run:focus-visible {
   outline: 2px solid var(--ring);
@@ -265,9 +274,9 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   margin: 0 !important;
   padding: 0.75rem 1rem !important;
   border: 0 !important;
-  border-top: 0.5px solid var(--night-line) !important;
-  background: var(--night) !important;
-  color: var(--night-text) !important;
+  border-top: 0.5px solid var(--code-line) !important;
+  background: var(--code-bg) !important;
+  color: var(--code-text) !important;
   font-family: var(--font-mono);
   font-size: var(--text-label);
   line-height: 1.9;
@@ -309,12 +318,12 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   padding: 0 0.5rem;
   border: 0;
   background: none;
-  color: var(--night-muted);
+  color: var(--code-muted);
   font: inherit;
   cursor: pointer;
 }
 .live-ex__toggle:hover {
-  color: var(--night-text);
+  color: var(--code-text);
 }
 /* Hidden until the block has printed, but in its place, so the switch before it does not move when it shows. */
 .live-ex__toggle[hidden] {

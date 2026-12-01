@@ -18,10 +18,27 @@ export const getStaticPaths: GetStaticPaths = async () => {
 
 export function markdownOf(entry: CollectionEntry<"docs">): string {
   const { title, lede } = entry.data as { title: string; lede?: string };
+  let fence: string | null = null;
   const body = (entry.body ?? "")
     .split("\n")
-    .filter((line) => !/^import .* from '[^']+';?\s*$/.test(line) && !/^<\/?[A-Z][\w.]*[^>]*>\s*$/.test(line))
-    .filter((line) => !/^<\/?div[^>]*>\s*$/.test(line) && !/^<!--.*-->$/.test(line))
+    // A code block's lines are kept as they are: its own `import` lines are code, not MDX.
+    .filter((line) => {
+      const open = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+      if (fence) {
+        if (open && open[0] === fence[0] && open.length >= fence.length) fence = null;
+        return true;
+      }
+      if (open) {
+        fence = open;
+        return true;
+      }
+      return (
+        !/^import .* from '[^']+';?\s*$/.test(line) &&
+        !/^<\/?[A-Z][\w.]*[^>]*>\s*$/.test(line) &&
+        !/^<\/?div[^>]*>\s*$/.test(line) &&
+        !/^<!--.*-->$/.test(line)
+      );
+    })
     .map((line) =>
       line
         .replace(/^<p class="lang-label">(\w+)<\/p>$/, "**$1**")

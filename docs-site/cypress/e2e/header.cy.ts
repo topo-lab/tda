@@ -144,6 +144,11 @@ describe("the icons", () => {
     cy.get("@copy").should("contain.text", "Copied").find("svg.icon--check").should("be.visible");
     cy.get("@copy").find("svg.icon--copy").should("not.be.visible");
     cy.get("@copy", { timeout: 4000 }).should("contain.text", "Copy page");
+    // The Markdown copy keeps a code block's own import lines.
+    cy.request("/guides/vineyards.md")
+      .its("body")
+      .should("include", "import { load, vineyard } from '@topolab/tda';")
+      .and("not.include", "import { Tabs");
   });
 });
 
@@ -189,6 +194,21 @@ describe("the theme", () => {
       win.dispatchEvent(new win.StorageEvent("storage", { key: "topolab-theme", newValue: "dark" }));
     });
     cy.get("html").should("have.class", "dark");
+  });
+
+  it("draws code blocks light on the light theme and night on the dark: no dark box on a light page", () => {
+    const luminance = (el: Element) => {
+      const c = channels(getComputedStyle(el).backgroundColor);
+      return (c[0]! + c[1]! + c[2]!) / 3;
+    };
+    visitWith("/getting-started/", "light");
+    cy.get(".expressive-code pre")
+      .first()
+      .should(($p) => expect(luminance($p[0]!)).to.be.greaterThan(0.9));
+    cy.get("header [data-theme-toggle]").click();
+    cy.get(".expressive-code pre")
+      .first()
+      .should(($p) => expect(luminance($p[0]!)).to.be.lessThan(0.15));
   });
 
   it("gives the dark ground and ink in dark, and the reversed wordmark", () => {

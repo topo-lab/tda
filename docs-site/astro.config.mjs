@@ -94,20 +94,23 @@ export default defineConfig({
         MarkdownContent: "./src/components/MarkdownContent.astro",
       },
       expressiveCode: {
-        themes: ["github-dark-default"],
+        // Light code on the light theme, night code on the dark one: Starlight shows the theme of its data-theme.
+        themes: ["github-dark-default", "github-light-default"],
         // The same code surface as the OT docs (ot-wasm/docs-site/astro.config.mjs).
         styleOverrides: {
           borderRadius: "0",
-          borderColor: "var(--night-line)",
+          borderColor: "var(--code-line)",
           borderWidth: "0.5px",
-          codeBackground: "var(--night)",
+          codeBackground: "var(--code-bg)",
           codeFontFamily: "var(--font-mono)",
           codeFontSize: "var(--text-label)",
           codeLineHeight: "1.9",
           uiFontFamily: "var(--font-mono)",
           frames: {
-            editorTabBarBackground: "var(--night-surface)",
-            terminalTitlebarBackground: "var(--night-surface)",
+            editorBackground: "var(--code-bg)",
+            terminalBackground: "var(--code-bg)",
+            editorTabBarBackground: "var(--code-surface)",
+            terminalTitlebarBackground: "var(--code-surface)",
             frameBoxShadowCssValue: "none",
           },
         },
