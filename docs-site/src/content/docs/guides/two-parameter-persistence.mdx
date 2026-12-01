@@ -3,6 +3,8 @@ title: Two-parameter persistence
 description: Minimal presentations, bigraded Betti numbers, the Hilbert function, the barcode along a line (the fibered barcode), RIVET's augmented arrangement and coarsening of a two-parameter persistence module over Z/2, for function-Rips and degree-Rips bifiltrations and for any bifiltered complex.
 ---
 
+import { TwoParameterExample } from '@tda-docs/examples/TwoParameterExample';
+
 ## What is computed
 
 A bifiltration is a complex whose cells each carry a grade `(x, y)`; the cells of grade at most `(a, r)` in both coordinates form a complex `K(a, r)`. The homology `H_k(K(a, r))` with the maps of the inclusions is a module over the plane, and it has no barcode: what is read off it instead is what RIVET reads off it [@lesnick-and-wright-2015].
@@ -19,9 +21,9 @@ A bifiltration is a complex whose cells each carry a grade `(x, y)`; the cells o
 
 Coefficients are Z/2.
 
-## The function-Rips bifiltration
+<TwoParameterExample client:visible />
 
-`functionRipsPresentation(points, values, { degree, maxEdgeLength })` takes a point cloud or a distance matrix and one function value per point. The simplex on a set of points is present at `(a, r)` when every point has value at most `a` and every pair is at distance at most `r`: its grade is (largest value, longest edge). With a codensity as the function (for instance the distance to the k-th nearest neighbour), a small `a` keeps the dense part of the cloud, which is what makes the result stable to outliers where the Rips barcode is not.
+## Example
 
 ```js
 import { load, pointCloud, functionRipsPresentation, bigradedBetti, fiberedBarcode } from '@topolab/tda';
@@ -34,14 +36,22 @@ const values = [0, 0, 0, 0, 1];
 
 const p = functionRipsPresentation(points, values, { degree: 1 });
 const b = bigradedBetti(p);
-console.log(Array.from(b.b0));       // [0, 1]: the square, created at value 0 and distance 1
-console.log(Array.from(b.b1));       // [1, 1, 0, 1.414…]: it is destroyed at (1, 1) and at (0, √2)
-console.log(Array.from(b.hilbert));  // [1, 0, 0, 0] on the grid xs = [0, 1], ys = [1, 1.414…]
+// The square, created at value 0 and distance 1 …
+console.log(Array.from(b.b0));                   // [0, 1]
+// … is destroyed at (1, 1) and at (0, √2).
+console.log(Array.from(b.b1));                   // [1, 1, 0, 1.4142135623730951]
+// The Hilbert function on the grid xs × ys: 1 at (0, 1), 0 elsewhere.
+console.log(Array.from(b.xs), Array.from(b.ys)); // [0, 1], [1, 1.4142135623730951]
+console.log(Array.from(b.hilbert));              // [1, 0, 0, 0]
 
 // The barcode up the line a = 0: the Rips barcode of the four corners.
 const bar = fiberedBarcode(p, { point: [0, 0], angle: 90 });
-console.log(Array.from(bar.pairs));  // [1, 1.414…]
+console.log(Array.from(bar.pairs));              // [1, 1.4142135623730951]
 ```
+
+## The function-Rips bifiltration
+
+`functionRipsPresentation(points, values, { degree, maxEdgeLength })` takes a point cloud or a distance matrix and one function value per point. The simplex on a set of points is present at `(a, r)` when every point has value at most `a` and every pair is at distance at most `r`: its grade is (largest value, longest edge). With a codensity as the function (for instance the distance to the k-th nearest neighbour), a small `a` keeps the dense part of the cloud, which is what makes the result stable to outliers where the Rips barcode is not.
 
 Degrees 0, 1 and 2 are computed from the distances without building the complex (see [How it is computed](#how-it-is-computed)): degrees 0 and 1 take thousands of points, degree 2 hundreds. Higher degrees build the complex up to dimension `degree + 1`.
 
@@ -59,7 +69,7 @@ With `gradeOffsets` the complex is multicritical: cell `k` has the grades number
 
 ## The presentation
 
-Both functions return `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays:
+The presentation functions (`functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`, `firepPresentation`, `coarsenPresentation` and `rivetPresentation`) return `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain object of typed arrays:
 
 - `xs` and `ys`: the distinct coordinates of the grades, increasing;
 - `generators` and `relations`: one `[x index, y index]` pair per generator and per relation, into `xs` and `ys`;
@@ -181,6 +191,72 @@ Degree 2 is the same one dimension up: a triangle on `e` whose apex has an earli
 
 What is left is reduced as above. For one cloud of 1,000 points (a noisy circle with outliers, the function the distance to the 5th nearest neighbour) in degree 1, the complex has 166,667,500 simplices, and 1,845 edges and 1,064 triangles reach the matrix reduction.
 
+## Options
+
+### `functionRipsPresentation`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `degree` | `number` | 1 | Homology degree, an integer from 0 to 254. |
+| `maxEdgeLength` | `number` | `Infinity` | Largest edge kept, non-negative: no simplex has a longer edge. |
+
+### `degreeRipsPresentation`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `degree` | `number` | 1 | Homology degree, an integer from 0 to 254. |
+| `maxEdgeLength` | `number` | `Infinity` | Largest edge kept, non-negative; the degrees of the points are counted among the edges kept. |
+
+### `bifiltrationPresentation`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `degree` | `number` | 1 | Homology degree, an integer from 0 to 254. |
+
+### `firepPresentation`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `degree` | `number` | 1 | The degree recorded in the result, an integer from 0 to 254; the module is the homology at `C1` whatever it is. |
+
+### `coarsenPresentation`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `xbins` | `number` | 0 | Bins on the first axis (RIVET's `--xbins`), a non-negative integer. 0 leaves the axis as it is, and so does a number of bins at least the number of distinct first coordinates. |
+| `ybins` | `number` | 0 | Bins on the second axis (`--ybins`), as `xbins`. |
+| `xRange` | `[lo, hi]` | from the smallest to the largest first coordinate of the grades | The interval the bins of the first axis cover, `lo <= hi`; `hi` must be at least the largest first coordinate. |
+| `yRange` | `[lo, hi]` | from the smallest to the largest second coordinate of the grades | As `xRange`, on the second axis. |
+
+### `rivetPresentation`
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `degree` | `number` | 0 | Homology degree, an integer from 0 to 254 (RIVET's `--homology`, whose default is 0 too). |
+
+### `augmentedArrangement`
+
+`augmentedArrangement(presentation)` takes no options. The handle it returns is frozen:
+
+| Member | Type | Meaning |
+|---|---|---|
+| `anchors` | `Float64Array` | The anchors kept, as grades `[x, y, …]`. |
+| `cells` | `number` | The number of cells. |
+| `templates` | `number` | The number of distinct barcode templates among the cells. |
+| `disposed` | `boolean` | `true` once `dispose()` or `unload()` has released the arrangement. |
+| `fiberedBarcode(line or lines)` | method | The barcode along a line, or one per line of an array: the arrays `fiberedBarcode(presentation, lines)` returns. An `Error` once the arrangement is disposed. |
+| `dispose()` | method | Releases the arrangement; a second call does nothing. |
+
+### The line of `fiberedBarcode`
+
+`fiberedBarcode(presentation, line)` and the arrangement's `fiberedBarcode(line)` take a line, or an array of lines for an array of barcodes:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `point` | `[x, y]` | A point of the line, two finite numbers: `t = 0` there. |
+| `direction` | `[dx, dy]` | The direction, both coordinates finite and non-negative, not both zero; the module normalises it. Used when given. |
+| `angle` | `number` | Without `direction`: the angle from the first axis in degrees, from 0 to 90. |
+
 ## Limits
 
 - Z/2 coefficients only (as in RIVET).
@@ -189,3 +265,11 @@ What is left is reduced as above. For one cloud of 1,000 points (a noisy circle 
 - Function-Rips input in degrees 0, 1 and 2 keeps every pair of points within `maxEdgeLength` in memory, about 40 bytes a pair (2 GB for 10,000 points with no `maxEdgeLength`), and is refused above 46,000 points.
 - Grades must be finite.
 - RIVET's module invariants files (`.rivet`, the input of its viewer) are not read or written.
+
+## See also
+
+- [Rips complex](/guides/rips-complex/): along the vertical line at `a`, the function-Rips module is the Rips module of the points with value at most `a`.
+- [Vineyards](/guides/vineyards/): the transposition updates the augmented arrangement computes its templates with.
+- [Commutative ladders](/guides/commutative-ladders/): modules over a grid of two rows, decomposed.
+- [Prepared complexes](/guides/prepared-complexes/): the other handle of `@topolab/tda/experimental`, which owns memory as the arrangement does.
+- [API reference](/api/js/): `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`, `firepPresentation`, `bigradedBetti`, `fiberedBarcode`, `coarsenPresentation`, `parseRivetInput`, `rivetPresentation`, `Presentation`, `BigradedBetti`, `FiberedBarcode`, `SliceLine`, `RivetInput`; `augmentedArrangement` and `AugmentedArrangement` in `@topolab/tda/experimental`.

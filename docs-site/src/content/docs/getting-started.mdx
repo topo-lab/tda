@@ -17,7 +17,7 @@ The package is ES-module only and has no runtime dependencies. It needs Node.js 
 
 Call `await load()` once per thread before the functions that need the module. Until it resolves they throw `Error('@topolab/tda is not loaded: await load() first')`. `pointCloud`, `materialize`, `flatten`, `insertOp` and `removeOp` are plain TypeScript and need no module.
 
-`load()` without an argument reads the binary next to the package's code, `new URL('./tda.wasm', import.meta.url)`. It writes nothing to `globalThis`. Once the module is loaded, calling it again returns the same promise and ignores the argument. While a load is in progress, a call with the same argument (or none both times) shares it and its outcome; a call with another argument waits for it, resolves when it succeeds, and when it fails loads from its own argument instead of sharing the failure. A failed load is not kept, so a later call can retry. `isLoaded()` says whether a load has resolved, and `version()` is the version the module was built as (the package's, `'0.3.0'`).
+`load()` without an argument reads the binary next to the package's code, `new URL('./tda.wasm', import.meta.url)`. It writes nothing to `globalThis`. Once the module is loaded, calling it again returns the same promise and ignores the argument. While a load is in progress, a call with the same argument (or none both times) shares it and its outcome; a call with another argument waits for it, resolves when it succeeds, and when it fails loads from its own argument instead of sharing the failure. A failed load is not kept, so a later call can retry. `isLoaded()` says whether a load has resolved, and `version()` is the version the module was built as (the package's, `'0.4.0'`).
 
 ### In the browser
 

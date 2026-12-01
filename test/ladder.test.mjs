@@ -135,7 +135,7 @@ test('a fresh import is not loaded, and every function that needs the engine say
 test('load, unload, isLoaded, version: a failed load is retryable, unload then load works', async () => {
   assert.equal(isLoaded(), true);
   assert.equal(version(), PACKAGE_VERSION);
-  assert.equal(PACKAGE_VERSION, '0.3.1');
+  assert.equal(PACKAGE_VERSION, '0.4.0');
   // While loaded, load() returns the settled load and ignores its source.
   await load(new Uint8Array([0, 1, 2, 3]));
   assert.equal(isLoaded(), true);
