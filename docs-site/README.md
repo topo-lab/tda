@@ -11,6 +11,13 @@ land together.
 - `src/content/docs/`: one page per file; the path is the URL. `index.md` is the Overview, the entry page; `api/` is generated.
 - `src/tda-docs/nav.json`: the sidebar, in order, read by `astro.config.mjs`.
 - `src/tda-docs/examples/`: the React components a page mounts (the live example), imported as `@tda-docs/examples`.
+- `src/content/docs/python/`: the Python pages. `api.md` is generated from the installed Python package's docstrings
+  by `scripts/gen_python_api_reference.py` (repository root) and committed; `python/tests/test_docs.py` fails when it
+  is stale, and runs every ```python block of the pages against the package.
+- `src/content/docs/rust/`: the Rust page; the Rust reference is docs.rs, an external link in `nav.json`.
+  `scripts/check_docs_rust.mjs` (repository root) builds and runs every ```rust block against `rust/tda-core`.
+- A guide shows each example in JavaScript and in Python, in Starlight tabs with `syncKey="language"`: the reader's
+  choice holds on every page.
 - Root-absolute links in the pages get the base from `src/plugins/remark-base-links.mjs`. Page conventions (the
   portable subset of Markdown, asides, links ending in `/`, `/api/js/` for the reference) are unchanged.
 

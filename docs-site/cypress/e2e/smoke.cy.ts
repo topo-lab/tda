@@ -2,9 +2,13 @@
 import nav from "../../src/tda-docs/nav.json";
 import provenance from "../../vendor/tda/PROVENANCE.json";
 
-type Entry = { label: string; slug: string } | { label: string; items: { label: string; slug: string }[] };
-const SLUGS = (nav as Entry[]).flatMap((e) => ("items" in e ? e.items : [e])).map((e) => e.slug);
-// nav.json's "api" entry stands for the generated reference, which lives per language: /api/js/ for now.
+type Item = { label: string; slug: string } | { label: string; link: string };
+type Entry = Item | { label: string; items: Item[] };
+// Pages of this site: an entry with a `link` (the Rust reference on docs.rs) is not one.
+const SLUGS = (nav as Entry[])
+  .flatMap((e) => ("items" in e ? e.items : [e]))
+  .flatMap((e) => ("slug" in e ? [e.slug] : []));
+// nav.json's "api" entry stands for the generated JavaScript reference, at /api/js/.
 const href = (slug: string) => (slug === "api" ? "/api/js/" : slug === "index" ? "/" : `/${slug}/`);
 
 describe("every page renders", () => {

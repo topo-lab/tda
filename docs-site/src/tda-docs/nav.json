@@ -2,8 +2,28 @@
   {
     "label": "Start",
     "items": [
-      { "label": "Overview", "slug": "index" },
-      { "label": "Getting started", "slug": "getting-started" }
+      { "label": "Overview", "slug": "index" }
+    ]
+  },
+  {
+    "label": "JavaScript",
+    "items": [
+      { "label": "Getting started", "slug": "getting-started" },
+      { "label": "API reference", "slug": "api" }
+    ]
+  },
+  {
+    "label": "Python",
+    "items": [
+      { "label": "Getting started", "slug": "python/getting-started" },
+      { "label": "API reference", "slug": "python/api" }
+    ]
+  },
+  {
+    "label": "Rust",
+    "items": [
+      { "label": "Getting started", "slug": "rust/getting-started" },
+      { "label": "API reference", "link": "https://docs.rs/topolab-tda" }
     ]
   },
   {
@@ -38,7 +58,6 @@
       { "label": "Benchmarks", "slug": "benchmarks" }
     ]
   },
-  { "label": "API reference", "slug": "api" },
   {
     "label": "Sources",
     "items": [
