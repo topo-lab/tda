@@ -46,11 +46,21 @@
 starlight-tabs[data-sync-key="language"] > [role="tabpanel"] {
   display: none !important;
 }
-:root[data-lang="javascript"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
-:root[data-lang="python"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"]:has(> .lang-label[data-lang="python"]),
-:root[data-lang="rust"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"]:has(> .lang-label[data-lang="rust"]),
-:root[data-lang="python"] .lang-block:not([data-langs~="python"]) [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
-:root[data-lang="rust"] .lang-block:not([data-langs~="rust"]) [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
+:root[data-lang="javascript"]
+  starlight-tabs[data-sync-key="language"]
+  > [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
+:root[data-lang="python"]
+  starlight-tabs[data-sync-key="language"]
+  > [role="tabpanel"]:has(> .lang-label[data-lang="python"]),
+:root[data-lang="rust"]
+  starlight-tabs[data-sync-key="language"]
+  > [role="tabpanel"]:has(> .lang-label[data-lang="rust"]),
+:root[data-lang="python"]
+  .lang-block:not([data-langs~="python"])
+  [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
+:root[data-lang="rust"]
+  .lang-block:not([data-langs~="rust"])
+  [role="tabpanel"]:has(> .lang-label[data-lang="javascript"]),
 :root[data-lang="all"] starlight-tabs[data-sync-key="language"] > [role="tabpanel"] {
   display: block !important;
 }

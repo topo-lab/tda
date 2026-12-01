@@ -1,0 +1,23 @@
+---
+/**
+ * Starlight's page content. On the API reference pages it weighs half in search: a reference page names
+ * every builder, complex and diagram many times, and would otherwise outrank the guide a concept query is
+ * after. A function's name still finds its page through the "symbol" field (Head.astro).
+ */
+import Default from "@astrojs/starlight/components/MarkdownContent.astro";
+const reference = Astro.locals.starlightRoute.id.startsWith("api/") || Astro.locals.starlightRoute.id === "api";
+---
+
+{
+  reference ? (
+    <div data-pagefind-weight="0.5">
+      <Default>
+        <slot />
+      </Default>
+    </div>
+  ) : (
+    <Default>
+      <slot />
+    </Default>
+  )
+}

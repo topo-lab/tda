@@ -8,7 +8,9 @@
  * a camelCase title such as alphaComplex into alpha + complex and counts the whole word as a third match,
  * so with the title field an API page outranked the guide of the same name for "alpha complex". Lowercased,
  * the symbol is one word: an exact query for it matches in full, a concept query only as a prefix. An API
- * reference page holds many entries: its symbols are the names of its entries, in JavaScript and in Python.
+ * reference page holds many entries: its symbols are the JavaScript names of its entries that are compounds
+ * (`ripsPersistence`, one word lowercased; a snake_case name would be several, and a plain word such as
+ * `Complex` would make the page outrank the guides for every concept query with that word).
  *
  * And the reader's language (src/styles/language.css), applied before the first paint: `?lang=` (javascript,
  * python, rust or all; js, py and rs too) chooses it and is remembered; otherwise the remembered choice, else
@@ -26,7 +28,10 @@ const { id, entry } = Astro.locals.starlightRoute;
 const title = entry.data.title;
 // The share card: a full title and the product image (src/lib/share-head.ts).
 applyShareHead(Astro.locals.starlightRoute.head, id, title);
-const entries = Astro.locals.starlightRoute.headings.filter((h) => h.depth === 3).map((h) => h.text);
+const entries = Astro.locals.starlightRoute.headings
+  .filter((h) => h.depth === 3)
+  .map((h) => h.slug)
+  .filter((slug) => /^[a-z][a-z0-9]*[A-Z]/.test(slug));
 const search =
   id.startsWith("api/") && entries.length
     ? { field: "symbol", value: entries.join(" ").toLowerCase() }

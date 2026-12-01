@@ -51,6 +51,9 @@ function syncTabs(lang: Lang) {
 export function setLanguage(lang: Lang, { keep }: { keep?: Element } = {}) {
   if (!LANGS.includes(lang)) return;
   const before = keep ? { el: keep, top: keep.getBoundingClientRect().top } : anchor();
+  // The page keeps its own place below; the browser's scroll anchoring would move it a second time.
+  const root = document.documentElement;
+  root.style.overflowAnchor = "none";
   document.documentElement.dataset.lang = lang;
   try {
     localStorage.setItem(KEY, lang);
@@ -64,7 +67,9 @@ export function setLanguage(lang: Lang, { keep }: { keep?: Element } = {}) {
   for (const select of document.querySelectorAll<HTMLSelectElement>("[data-lang-picker]"))
     select.value = lang;
   syncTabs(lang);
-  if (before) window.scrollBy(0, before.el.getBoundingClientRect().top - before.top);
+  if (before)
+    window.scrollBy({ top: before.el.getBoundingClientRect().top - before.top, behavior: "instant" });
+  requestAnimationFrame(() => root.style.removeProperty("overflow-anchor"));
 }
 
 for (const select of document.querySelectorAll<HTMLSelectElement>("[data-lang-picker]")) {

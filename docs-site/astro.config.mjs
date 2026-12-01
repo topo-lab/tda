@@ -35,7 +35,14 @@ const toSidebar = (entry) =>
  * The earlier URLs of the reference and of the per-language Getting started pages, and where each now is
  * (scripts/gen-reference.mjs writes the list): a static page that redirects.
  */
-const redirects = JSON.parse(fs.readFileSync(path.resolve("src/tda-docs/reference/redirects.json"), "utf8"));
+const redirects = Object.fromEntries(
+  Object.entries(
+    JSON.parse(fs.readFileSync(path.resolve("src/tda-docs/reference/redirects.json"), "utf8")),
+  ).map(
+    // Astro serves the old path under the base but writes the destination as given.
+    ([from, to]) => [from, `${BASE.replace(/\/$/, "")}${to}`],
+  ),
+);
 
 export default defineConfig({
   site: "https://topolab.ai",
@@ -63,10 +70,14 @@ export default defineConfig({
        * Search ranks a title match through the concept and symbol fields Head.astro writes, not through
        * Pagefind's title field (which favours a camelCase API title over the guide of the same name).
        * Measured on the built index (10 queries per site): concept queries list the guide first, exact
-       * symbol queries the API page; the other weights stay at Starlight's defaults.
+       * symbol queries the API page; the other weights stay at Starlight's defaults. An API reference page
+       * holds many symbols, each a prefix match for a concept query's words ("rips" in ripsPersistence and
+       * ripsVineyard), so the concept field weighs eight times the symbol field (measured 2026-12-01 on
+       * rips complex, zigzag persistence, two-parameter persistence, cubical complex, alpha complex,
+       * alphaPersistence, ripsPersistence).
        */
       lastUpdated: true,
-      pagefind: { ranking: { metaWeights: { title: 0, concept: 10, symbol: 5 } } },
+      pagefind: { ranking: { metaWeights: { title: 0, concept: 80, symbol: 10 } } },
       customCss: ["./src/styles/global.css"],
       components: {
         Head: "./src/components/Head.astro",
@@ -78,6 +89,7 @@ export default defineConfig({
         Footer: "./src/components/Footer.astro",
         TwoColumnContent: "./src/components/TwoColumnContent.astro",
         PageTitle: "./src/components/PageTitle.astro",
+        MarkdownContent: "./src/components/MarkdownContent.astro",
       },
       expressiveCode: {
         themes: ["github-dark-default"],

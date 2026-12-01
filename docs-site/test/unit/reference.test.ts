@@ -199,7 +199,13 @@ describe("the Changelog page", () => {
 });
 
 describe("the language blocks of the guides", () => {
-  const jsx = (name: string, attributes: Record<string, string>, children: unknown[]) => ({
+  type Jsx = {
+    type: string;
+    name: string;
+    attributes: { type: string; name: string; value: string }[];
+    children: unknown[];
+  };
+  const jsx = (name: string, attributes: Record<string, string>, children: unknown[]): Jsx => ({
     type: "mdxJsxFlowElement",
     name,
     attributes: Object.entries(attributes).map(([k, v]) => ({ type: "mdxJsxAttribute", name: k, value: v })),
@@ -215,7 +221,7 @@ describe("the language blocks of the guides", () => {
     ]);
     const tree = { type: "root", children: [tabs] };
     remarkLanguageBlocks({ entries: path.join(SITE, "src/tda-docs/reference/entries.json") })()(tree);
-    const block = tree.children[0] as ReturnType<typeof jsx>;
+    const block = tree.children[0] as Jsx;
     assert.equal(block.name, "div");
     assert.deepEqual(
       block.attributes.map((a) => [a.name, a.value]),
@@ -224,10 +230,10 @@ describe("the language blocks of the guides", () => {
         ["data-langs", "javascript python"],
       ],
     );
-    const [inner, note] = block.children as ReturnType<typeof jsx>[];
+    const [inner, note] = block.children as Jsx[];
     assert.equal(inner, tabs);
     for (const [i, lang] of ["javascript", "python"].entries())
-      assert.equal((inner!.children[i] as ReturnType<typeof jsx>).children[0]!.attributes[1]!.value, lang);
+      assert.equal(((inner!.children[i] as Jsx).children[0] as Jsx).attributes[1]!.value, lang);
     assert.equal(note!.attributes[1]!.value, "rust");
     const links = JSON.stringify(note).match(/"url":"[^"]+"/g);
     assert.deepEqual(links, [
@@ -235,5 +241,42 @@ describe("the language blocks of the guides", () => {
       '"url":"/api/persistence/?lang=rust#ripsPersistence"',
     ]);
     assert.equal(block.children.length, 2, "no note for Python, which the block has");
+  });
+});
+
+describe("the package READMEs", () => {
+  test("link pages of the site, the merged pages in the package's language", () => {
+    const DOCS = "https://topolab.ai/tda/docs/";
+    for (const [readme, lang] of [
+      ["../python/README.md", "python"],
+      ["../rust/tda-core/README.md", "rust"],
+      ["../README.npm.md", "javascript"],
+    ] as const) {
+      const links = [...read(readme).matchAll(/\]\((https:\/\/topolab\.ai\/tda\/docs\/[^)\s]*)\)/g)].map(
+        (m) => m[1]!,
+      );
+      assert.ok(links.length >= 3, readme);
+      for (const link of links) {
+        const url = new URL(link);
+        const rel = url.pathname.slice(new URL(DOCS).pathname.length).replace(/\/$/, "");
+        const slug = rel === "" ? "index" : rel === "api" ? "api/index" : rel;
+        const exists = ["md", "mdx"].some((x) =>
+          fs.existsSync(path.join(SITE, "src/content/docs", `${slug}.${x}`)),
+        );
+        assert.ok(exists || rel === "changelog", `${readme}: ${link} is not a page`);
+        if (url.searchParams.has("lang"))
+          assert.equal(url.searchParams.get("lang"), lang, `${readme}: ${link}`);
+      }
+      if (lang !== "javascript") {
+        assert.ok(
+          links.includes(`${DOCS}getting-started/?lang=${lang}`),
+          `${readme} links Getting started in its language`,
+        );
+        assert.ok(
+          links.includes(`${DOCS}api/?lang=${lang}`),
+          `${readme} links the API reference in its language`,
+        );
+      }
+    }
   });
 });

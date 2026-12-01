@@ -22,8 +22,8 @@ land together.
   `src/plugins/remark-language-blocks.mjs` labels each tab's panel (shown stacked under All) and adds, after tabs
   with no panel for Python or Rust, a note that links the reference entries in that language (the JavaScript
   panel shows).
-- `python/tests/test_docs.py` runs every ```python block of the pages against the Python package;
-  `scripts/check_docs_rust.mjs` (repository root) builds and runs every ```rust block against `rust/tda-core`.
+- `python/tests/test_docs.py` runs every ``python block of the pages against the Python package;
+`scripts/check_docs_rust.mjs` (repository root) builds and runs every ``rust block against `rust/tda-core`.
 - Root-absolute links in the pages get the base from `src/plugins/remark-base-links.mjs`. Page conventions (the
   portable subset of Markdown, asides, links ending in `/`, `/api/` for the reference) are unchanged.
 
