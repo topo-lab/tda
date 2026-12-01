@@ -138,7 +138,8 @@ describe("the icons", () => {
       cy.get('starlight-tabs[data-sync-key="language"]')
         .first()
         .find('[role="tab"]')
-        .then(($tabs) => {
+        // Retried: a tab fades its colour in 150 ms when the language is applied.
+        .should(($tabs) => {
           const [ts, py, rs] = [...$tabs];
           expect(fills(ts!.querySelector("svg")!)).to.deep.eq(["rgb(49, 120, 198)", "rgb(255, 255, 255)"]);
           expect(fills(py!.querySelector("svg")!)).to.deep.eq(["rgb(55, 118, 171)", "rgb(255, 212, 59)"]);
