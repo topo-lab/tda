@@ -16,8 +16,8 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.6rem 1rem;
-  background: var(--night-surface);
-  color: var(--night-muted);
+  background: var(--code-surface);
+  color: var(--code-muted);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
@@ -186,9 +186,8 @@
   margin: 0.75rem 0 0;
   padding: 0.75rem 1rem;
   overflow-x: auto;
-  color-scheme: dark;
-  background: var(--night);
-  color: var(--night-text);
+  background: var(--code-bg);
+  color: var(--code-text);
   border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -207,10 +206,10 @@
 .tda-ex__toggle {
   min-height: 2rem;
   padding: 0 0.5rem;
-  border: 0.5px solid var(--night-line);
+  border: 0.5px solid var(--code-line);
   border-radius: var(--radius);
   background: none;
-  color: var(--night-text);
+  color: var(--code-text);
   font: inherit;
   letter-spacing: 0.06em;
   text-transform: uppercase;

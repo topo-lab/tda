@@ -17,7 +17,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 ## Example
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, ripsComplex, ripsPersistence, persistence } from '@topolab/tda';
@@ -83,7 +83,7 @@ Both functions take a point cloud `{ coords: Float64Array, d }` or a distance ma
 `ripsPersistence` keys a simplex of dimension `maxDim + 1` by the rank of its longest edge and the 32-bit colex index of its other vertices, so C(n, `maxDim`) must be below 2^32 for n points: at most 2,954 points at `maxDim` 3, 568 at 4 and 52 at 9 (the [limits page](/concepts/limits-errors-memory/#fixed-limits) has every `maxDim`). A larger input is refused with a `RangeError` whose message starts with `input too large:` and names fewer points or a smaller `maxDim`.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, ripsPersistence } from '@topolab/tda';
@@ -144,7 +144,7 @@ print(type(copy.pairs[1]).__name__, copy.scale, copy.coeff)  # ndarray edge_leng
 On symmetric input, lengths equal in exact geometry come out one or two ulps apart, and the diagram holds bars about `1e-16` long. `minPersistence` leaves out the finite pairs with `death − birth <= minPersistence`; essential pairs are always kept.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, ripsPersistence } from '@topolab/tda';
@@ -188,7 +188,7 @@ print(len(tda.rips_persistence(lattice, min_persistence=1e-12).pairs[1]))  # 0
 - `dims`: the homology dimensions, default every dimension up to `maxDim`; each entry an integer from 0 to `maxDim`; `[]` returns none.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, ripsPersistence, materialize } from '@topolab/tda';

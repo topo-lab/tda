@@ -9,11 +9,11 @@ topolab TDA is topological data analysis in Rust. It builds a filtered complex f
 
 | Package | Install | For | Start |
 |---|---|---|---|
-| npm `@topolab/tda` 0.4.0 | `npm install @topolab/tda` | the browser and Node.js 22 or later: the engine compiled to WebAssembly, no runtime dependency, nothing native to install | [Getting started](/getting-started/?lang=javascript), [API reference](/api/?lang=javascript) |
+| npm `@topolab/tda` 0.4.0 | `npm install @topolab/tda` | the browser and Node.js 22 or later: the engine compiled to WebAssembly, no runtime dependency, nothing native to install | [Getting started](/getting-started/?lang=typescript), [API reference](/api/?lang=typescript) |
 | PyPI `topolab-tda` 0.1.0 | `pip install topolab-tda` | CPython 3.10 or later, with NumPy arrays in and out | [Getting started](/getting-started/?lang=python), [API reference](/api/?lang=python) |
 | crates.io `topolab-tda` 0.1.0 | `cargo add topolab-tda` | Rust 1.85 or later | [Getting started](/getting-started/?lang=rust), [API reference](/api/?lang=rust), [the crate on docs.rs](https://docs.rs/topolab-tda) |
 
-The npm and Python packages have the same functions, options and results (in Python, the names in snake_case); the Rust crate is the engine both call, with the functions listed in the [API reference](/api/#npm-python-and-rust). The language chosen at the top of each page (JavaScript, Python, Rust or All) shows the examples and the reference in that language. Everything runs on the caller's machine. The table below names the npm functions.
+The npm and Python packages have the same functions, options and results (in Python, the names in snake_case); the Rust crate is the engine both call, with the functions listed in the [API reference](/api/#npm-python-and-rust). The language chosen at the top of each page (TypeScript, Python or Rust) shows the examples and the reference in that language. Everything runs on the caller's machine. The table below names the npm functions.
 
 | Feature | Functions | Status | Guide |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 | `@topolab/tda/ladder.wasm` | The ladder binary, for the ladder module's `load(source)` |
 | `@topolab/tda/package.json` | The package metadata |
 
-No other file of the package's `dist/` is exported. `tda.wasm` is about 2.2 MB (about 0.8 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
+No other file of the package's `dist/` is exported. `tda.wasm` is about 2.1 MB (about 0.8 MB gzipped); `ladder.wasm` is about 0.19 MB. Both are built with Rust 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
 ## Platforms
 

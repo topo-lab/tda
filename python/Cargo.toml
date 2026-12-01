@@ -1,6 +1,6 @@
 [package]
 name = "topolab-tda-python"
-description = "The compiled module of the topolab-tda Python package: PyO3 bindings over topolab-tda, ot-diagram and tda-ladder"
+description = "The compiled module of the topolab-tda Python package: PyO3 bindings over topolab-tda"
 version = "0.1.0"
 edition = "2021"
 license = "MIT AND BSL-1.0"
@@ -9,8 +9,8 @@ authors = ["topolab <dev@topolab.ai>"]
 rust-version = "1.85"
 publish = false
 
-# Its own workspace: the repository's Cargo workspaces (rust/, ladder/), their
-# lock files and their gates stay as they are.
+# Its own workspace: the repository's Cargo workspace (rust/), its lock file
+# and its gates stay as they are.
 [workspace]
 
 [lib]
@@ -19,9 +19,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 tda-core = { package = "topolab-tda", path = "../rust/tda-core" }
-ot-diagram = { path = "../rust/ot-diagram" }
 memory-phase = { package = "topolab-memory-phase", path = "../rust/memory-phase" }
-tda-ladder = { path = "../ladder/tda-ladder" }
 pyo3 = { version = "=0.30.1", features = ["abi3-py310", "extension-module"] }
 numpy = "=0.30.0"
 

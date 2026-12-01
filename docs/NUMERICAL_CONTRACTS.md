@@ -316,7 +316,7 @@ ground metric is `L_internalP`, default `Infinity`. `order` is required, finite 
 Infinity` is refused (the bottleneck distance is `diagramBottleneck`). The
 result is the rooted q-distance, not its q-th power. Tests compare it with the
 independent exact SciPy assignment value at 1e-12 relative on 24 diagram
-pairs, and (`rust/ot-diagram/tests`) with GUDHI 3.12 + POT's exact solver on
+pairs, and (`rust/tda-core/tests/distances.rs`) with GUDHI 3.12 + POT's exact solver on
 ot-wasm's fixture and with a brute force over partial matchings. The solver builds the dense
 (n + 1) x (m + 1) cost matrix, which is limited to 16,777,216 entries: a
 larger problem is refused with a `RangeError` before any allocation (section

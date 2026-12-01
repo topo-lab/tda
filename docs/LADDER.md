@@ -13,9 +13,9 @@ Persistence modules over the commutative ladder CL(n), computed from data:
 
 Both are computed by **zigzag persistence of subcomplexes** of the input; the
 representation of CL(n) (bases and matrices) is never formed on that path.
-The engine is the Rust workspace `ladder/` (crate `tda-ladder`:
-pure Rust, `#![forbid(unsafe_code)]`, no runtime dependencies; crate
-`tda-ladder-wasm`: the wasm-bindgen surface), built by
+The engine is the module `ladder` of the crate `topolab-tda`
+(`rust/tda-core/src/ladder`, pure Rust, `#![forbid(unsafe_code)]`); the crate
+`rust/tda-ladder-wasm` is its wasm-bindgen surface, built by
 `scripts/build_ladder.sh` into `dist/ladder/` and wrapped by
 [`src/ladder.ts`](../src/ladder.ts), exported as `@topolab/tda/ladder`
 (its binary as `@topolab/tda/ladder.wasm`), a module of its own beside
@@ -41,10 +41,10 @@ convention of Dionysus 2's `zigzag-cone.h` (BSD-3). The tests are described
 in *Validation*. A comparison of the CL(4) decomposition with commutazzio
 is in *Comparison with commutazzio*.
 
-The two Rust zigzag ports remain separate. This crate's
-`tda-ladder/src/zigzag.rs` carries oriented boundaries over GF(p), constructs
-subcomplex tours and reduces the requested homology dimension. The main
-module's `rust/tda-core/src/zigzag.rs` accepts arbitrary cell ids and explicit
+The crate has two zigzag ports. The ladder's own
+`rust/tda-core/src/ladder/zigzag.rs` carries oriented boundaries over GF(p),
+constructs subcomplex tours and reduces the requested homology dimension.
+The public `rust/tda-core/src/zigzag.rs` accepts arbitrary cell ids and explicit
 Z/2 boundaries and reduces every dimension in one cone.
 
 ## Input: a ladder filtration
@@ -212,7 +212,7 @@ accepts (`offsets`, `vertices`, `lower`, `upper` as `Uint32Array`).
 
 ## Validation
 
-Rust (`cd ladder && cargo test`: 56 tests in `tda-ladder`, 1 in `tda-ladder-wasm`):
+Rust (`cd rust && cargo test --release -p topolab-tda -p tda-ladder-wasm`: 57 tests in `topolab_tda::ladder`, 2 in `tda-ladder-wasm`):
 
 - **zigzag vs dense algebra**: random repetitive zigzags (cells inserted and
   removed again); for every window `[i, j]` the number of bars present at both
@@ -291,7 +291,7 @@ by `/cpd` in place of the invented `cpd_example.json`.
 ## Performance
 
 `node benchmarks/benchmark_ladder.mjs` (wasm) and
-`cargo run --release -p tda-ladder --example bench_ladder` (native) on Rips
+`cargo run --release -p topolab-tda --example ladder_bench` (native, in `rust/`) on Rips
 thinning ladders of noisy circles; results in
 `benchmarks/benchmark_results_ladder.json`. The cost is `n(n+1)/2` zigzags (76
 for CL(4)), each roughly linear in the insertions and removals of its walk

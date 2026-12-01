@@ -133,7 +133,7 @@ test('every stated module size is the built file, rounded as written', () => {
   for (const page of pages) assert.ok(seen.has(`${page} 0`), `${page} no longer states the size of tda.wasm`);
 });
 
-test('npm test runs the ot-diagram copy check first; every npm script the README names exists', () => {
+test('npm test runs the distances copy check first; every npm script the README names exists', () => {
   assert.ok(pkg.scripts.test.startsWith('node scripts/sync-ot-diagram.mjs --check && '));
   const named = [...readme.matchAll(/npm run ([a-z:-]+)/g)].map((m) => m[1]);
   assert.ok(named.length > 10);
@@ -307,7 +307,7 @@ test('the project tree lists exactly the TypeScript sources of src/', () => {
   const listed = [...tree.matchAll(/^│   [├└]── ([\w.]+\.ts) /gm)].map((m) => m[1]).sort();
   const actual = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.ts')).sort();
   assert.deepEqual(listed, actual);
-  for (const crate of ['tda-core', 'ot-diagram', 'tda-wasm', 'musl-math', 'musl-math-oracle']) {
+  for (const crate of ['tda-core', 'tda-wasm', 'tda-ladder-wasm', 'musl-math', 'musl-math-oracle']) {
     assert.ok(tree.includes(`── ${crate}/`), crate);
     assert.ok(existsSync(new URL(`rust/${crate}/Cargo.toml`, root)), crate);
   }

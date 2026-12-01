@@ -12,11 +12,14 @@
  * (`ripsPersistence`, one word lowercased; a snake_case name would be several, and a plain word such as
  * `Complex` would make the page outrank the guides for every concept query with that word).
  *
- * And the reader's language (src/styles/language.css), applied before the first paint: `?lang=` (javascript,
- * python, rust or all; js, py and rs too) chooses it and is remembered; otherwise the remembered choice, else
- * JavaScript. Starlight's synced tabs read their own key when they render, so it is set to the same language.
+ * And the reader's language (src/styles/language.css), applied before the first paint: `?lang=` (typescript,
+ * python or rust; ts, py and rs too, and javascript and js for TypeScript) chooses it and is remembered; otherwise
+ * the remembered choice, else TypeScript. A remembered `javascript` (the earlier name) is kept as `typescript`;
+ * `all` (an earlier choice that showed every language) is TypeScript. Starlight's synced tabs read their own key
+ * when they render, so it is set to the same language.
  */
 import Default from "@astrojs/starlight/components/Head.astro";
+import { ClientRouter } from "astro:transitions";
 import grotesk from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
 import plexMono from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
 import popoverPolyfill from "@oddbird/popover-polyfill?url";
@@ -40,36 +43,46 @@ const search =
 
 <link rel="preload" href={grotesk} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={plexMono} as="font" type="font/woff2" crossorigin />
-<meta name="color-scheme" content="light" />
+<meta name="color-scheme" content="light dark" />
 <meta name="text-scale" content="scale" />
+<!-- The ground of the theme; ThemeProvider.astro and src/scripts/theme.ts set the dark one. -->
 <meta name="theme-color" content="#fcfcfd" />
 <meta data-pagefind-meta={`${search.field}[content]`} content={search.value} />
 <script is:inline>
   (() => {
     const names = {
-      javascript: "javascript",
-      js: "javascript",
+      typescript: "typescript",
+      ts: "typescript",
+      javascript: "typescript",
+      js: "typescript",
+      all: "typescript",
       python: "python",
       py: "python",
       rust: "rust",
       rs: "rust",
-      all: "all",
     };
+    const key = "topolab-docs:language";
     let lang;
     try {
       lang = names[(new URLSearchParams(location.search).get("lang") || "").toLowerCase()];
-      if (lang) localStorage.setItem("topolab-docs:language", lang);
-      else lang = names[localStorage.getItem("topolab-docs:language") || ""];
+      if (lang) localStorage.setItem(key, lang);
+      else {
+        const stored = localStorage.getItem(key);
+        lang = names[stored || ""];
+        if (stored && stored !== lang) localStorage.setItem(key, lang || "typescript");
+      }
     } catch {}
-    lang = lang || "javascript";
+    lang = lang || "typescript";
     document.documentElement.dataset.lang = lang;
-    const label = { javascript: "JavaScript", python: "Python", rust: "Rust" }[lang];
+    const label = { typescript: "TypeScript", python: "Python", rust: "Rust" }[lang];
     try {
-      if (label) localStorage.setItem("starlight-synced-tabs__language", label);
+      localStorage.setItem("starlight-synced-tabs__language", label);
     } catch {}
   })();
 </script>
 <Default />
+<!-- A page change replaces the content in place, with no new page load (src/scripts/page-change.ts). -->
+<ClientRouter />
 <meta name="popover-polyfill" content={popoverPolyfill} />
 <!-- The polyfill's hashed URL is read from the meta above, so this script's text, and its hash in the page policy
 (vercel.json), stays the same from build to build. -->
@@ -82,4 +95,5 @@ const search =
   import "../scripts/page-a11y.ts";
   import "../scripts/live-examples.ts";
   import "../scripts/language.ts";
+  import "../scripts/page-change.ts";
 </script>

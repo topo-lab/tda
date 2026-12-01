@@ -84,13 +84,16 @@
   border-color: var(--kicker);
   box-shadow: inset 0 0 0 1px var(--kicker);
   background: color-mix(in oklab, var(--kicker) 8%, transparent);
+  /* The kicker on this tint is under 4.5:1; the accent text keeps it, in both themes. */
+  color: var(--accent-foreground);
 }
 .tda-la__item:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 .tda-la__item--n {
-  color: var(--h2);
+  /* The H2 hue's text step: red-9 is under 4.5:1 at this size, on both grounds. */
+  color: var(--red-11);
 }
 .tda-la__item svg {
   display: block;

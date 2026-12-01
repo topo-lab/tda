@@ -1,1 +1,1 @@
-../../../ladder/tda-ladder-wasm/src/api.rs
+../../../rust/tda-ladder-wasm/src/api.rs

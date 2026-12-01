@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the commutative-ladder engine: cargo → wasm-bindgen → wasm-opt.
 #
-#   ladder/ (Cargo workspace: tda-ladder, tda-ladder-wasm)  →  dist/ladder/
+#   rust/tda-ladder-wasm (wasm-bindgen over topolab-tda's ladder module)  →  dist/ladder/
 #
 # Output: dist/ladder/tda_ladder.js, tda_ladder.d.ts, tda_ladder_bg.wasm (+ .d.ts);
 # the package exports the binary as @topolab/tda/ladder.wasm.
@@ -28,11 +28,13 @@ if [ "$have" != "$want" ]; then
   exit 1
 fi
 
-cd "$ROOT_DIR/ladder"
+cd "$ROOT_DIR/rust"
 # Same declared maximum as the main module; hosts may refuse growth earlier.
+# Its own target directory: the main module builds the same crates with
+# other flags (scripts/build_wasm.sh).
 MAX_MEMORY="${WASM_MAX_MEMORY:-4294967296}"
-cargo build --config "target.wasm32-unknown-unknown.rustflags = [\"-C\", \"link-arg=--max-memory=$MAX_MEMORY\"]" -p tda-ladder-wasm --target wasm32-unknown-unknown --release --locked
-WASM="$ROOT_DIR/ladder/target/wasm32-unknown-unknown/release/tda_ladder_wasm.wasm"
+cargo build --config "target.wasm32-unknown-unknown.rustflags = [\"-C\", \"link-arg=--max-memory=$MAX_MEMORY\"]" -p tda-ladder-wasm --target wasm32-unknown-unknown --release --locked --target-dir target/ladder
+WASM="$ROOT_DIR/rust/target/ladder/wasm32-unknown-unknown/release/tda_ladder_wasm.wasm"
 
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"

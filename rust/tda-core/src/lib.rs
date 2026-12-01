@@ -52,6 +52,14 @@
 //!   Gupta and Krishnamoorthy 2024): boxes grown step by step by an exact
 //!   L-natural-convex solve, the flag complex of their intersection graph
 //!   (by the Helly property of boxes, the nerve).
+//! * [`ladder`]: persistence modules over the commutative ladder CL(n) over
+//!   GF(p): the source-sink interval approximation and the connected
+//!   persistence diagram (Hiraoka, Nakashima, Obayashi and Xu 2023), and for
+//!   `n ≤ 4` the exact decomposition into indecomposables (Escolar and
+//!   Hiraoka 2016), all from zigzag persistence of subcomplexes.
+//! * [`distances`]: the bottleneck and Wasserstein distances between
+//!   persistence diagrams, with an optimal matching: the code of
+//!   `topolab-ot`, copied verbatim.
 //! * [`ellipsoid`]: local-PCA ellipsoids (Canova, Kališnik, Moser, Rieck
 //!   and Žegarac 2024), their pairwise touch radius by a certified dual
 //!   solve, and the Rips-type (flag) ellipsoid complex.
@@ -63,10 +71,20 @@
 //!   convex domains in R^n, by the merge tree of the dual filtration
 //!   (Obayashi 2018, Section 5).
 //!
-//! Everything is written from the papers. The distances between persistence
-//! diagrams are not here: they are ot-wasm's, copied verbatim into the crate
-//! `ot-diagram` (rust/ot-diagram), which `tda-wasm` calls. Filtration
-//! values are taken from the input (cubical) or computed in double precision
+//! Each persistence function of the npm package has one function here with
+//! the same options: [`rips::rips_from_points`],
+//! [`persistence::complex_persistence`], [`cubical::cubical_persistence`]
+//! (any number of axes), [`geometry::cech::cech_persistence`],
+//! [`alpha::alpha_persistence`], [`kfold::kfold_cover_persistence`],
+//! [`ellipsoid::rips_persistence`], [`ellipsoid::cech::persistence`],
+//! [`wing::persistence`] and [`boxes::box_filtration_persistence`]. Their
+//! steps are public too (a builder, then [`complex::Complex::persistence`]),
+//! and the npm and Python packages call those steps, so the three give the
+//! same bits.
+//!
+//! Everything is written from the papers, except [`distances`], whose files
+//! are `topolab-ot`'s (its network simplex pivot is derived from LEMON).
+//! Filtration values are taken from the input (cubical) or computed in double precision
 //! in GUDHI's order (Rips), so the diagrams are bit-identical to GUDHI's.
 //!
 //! Diagrams contain off-diagonal pairs only (`death > birth`); essential
@@ -82,12 +100,18 @@ pub mod boxes;
 pub mod complex;
 pub mod coupled_alpha;
 pub mod cubical;
+// Not in the crate's own unit-test build: the copied files' unit tests run in
+// topolab-ot, against modules not copied here; tests/distances.rs tests the
+// copy as the crate ships it.
+#[cfg(not(test))]
+pub mod distances;
 pub mod ellipsoid;
 mod field;
 pub mod geometry;
 mod grow;
 mod heap;
 pub mod kfold;
+pub mod ladder;
 pub mod min_persistence;
 pub mod persistence;
 mod pivots;
@@ -103,6 +127,11 @@ pub mod wing;
 pub mod zigzag;
 
 pub use field::MAX_MODULUS;
+
+// The files of `distances` copied from ot-core name their siblings from the
+// crate root, as in ot-core.
+#[cfg(not(test))]
+use distances::{emd, error::OtError, util};
 
 use core::fmt;
 

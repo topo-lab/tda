@@ -403,6 +403,8 @@
 .tda-rp__btn[aria-pressed="true"] {
   background: color-mix(in oklab, var(--kicker) 12%, transparent);
   font-weight: 500;
+  /* The kicker on this tint is under 4.5:1; the accent text keeps it, in both themes. */
+  color: var(--accent-foreground);
 }
 
 .tda-rp__btn[aria-pressed="false"] {

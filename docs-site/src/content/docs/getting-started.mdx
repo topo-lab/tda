@@ -1,23 +1,23 @@
 ---
 title: Getting started
-description: Install topolab TDA for JavaScript (npm), Python (PyPI) or Rust (crates.io), compute a first diagram, and read the conventions of each language.
+description: Install topolab TDA for TypeScript and JavaScript (npm), Python (PyPI) or Rust (crates.io), compute a first diagram, and read the conventions of each language.
 ---
 
 import { AlphaExample } from '@tda-docs/examples/AlphaExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-One Rust engine, three packages: the npm package `@topolab/tda` (the engine compiled to WebAssembly), the Python package `topolab-tda` and the Rust crate `topolab-tda`. The language chosen at the top of the page shows each section in that language, here and on every page; All shows the three.
+One Rust engine, three packages: the npm package `@topolab/tda` (the engine compiled to WebAssembly), the Python package `topolab-tda` and the Rust crate `topolab-tda`. The language chosen at the top of the page (TypeScript, Python or Rust) shows each section in that language, here and on every page. The TypeScript examples run as JavaScript too, unchanged.
 
 ## Install
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```bash
 npm install @topolab/tda
 ```
 
-The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types (see [Platforms](/#platforms)). The WebAssembly module, `tda.wasm`, about 2.2 MB (about 0.8 MB gzipped), is part of the package.
+The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types (see [Platforms](/#platforms)). The WebAssembly module, `tda.wasm`, about 2.1 MB (about 0.8 MB gzipped), is part of the package.
 
 </TabItem>
 <TabItem label="Python">
@@ -51,7 +51,7 @@ The crate is `topolab-tda` 0.1.0, imported as `topolab_tda`. It needs Rust 1.85 
 The Rips diagram of the corners of a unit square.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 Save as `quickstart.mjs` in a project that has the package installed and run `node quickstart.mjs`.
 
@@ -145,22 +145,22 @@ In H0, eleven components are created at the vertices (value `-0`, a vertex of th
 
 | You have | Call |
 |---|---|
-| points, and want the Rips diagram | <span class="lang-js">`ripsPersistence`, with `maxDim`, `maxEdgeLength`, `coeff`</span><span class="lang-py">`rips_persistence`, with `max_dim`, `max_edge_length`, `coeff`</span> |
-| points in 3D (a planar cloud with z = 0), and want the alpha diagram | <span class="lang-js">`alphaPersistence`</span><span class="lang-py">`alpha_persistence`</span>, unweighted or weighted |
-| points, and want the **Čech** diagram | <span class="lang-js">**`cechPersistence`**, with `maxRadius`</span><span class="lang-py">**`cech_persistence`**, with `max_radius`</span> (see below) |
-| an image or a volume | <span class="lang-js">`cubicalPersistence`, with `{ values, shape }`</span><span class="lang-py">`cubical_persistence`, with an array</span> in NumPy axis order |
+| points, and want the Rips diagram | <span class="lang-ts">`ripsPersistence`, with `maxDim`, `maxEdgeLength`, `coeff`</span><span class="lang-py">`rips_persistence`, with `max_dim`, `max_edge_length`, `coeff`</span> |
+| points in 3D (a planar cloud with z = 0), and want the alpha diagram | <span class="lang-ts">`alphaPersistence`</span><span class="lang-py">`alpha_persistence`</span>, unweighted or weighted |
+| points, and want the **Čech** diagram | <span class="lang-ts">**`cechPersistence`**, with `maxRadius`</span><span class="lang-py">**`cech_persistence`**, with `max_radius`</span> (see below) |
+| an image or a volume | <span class="lang-ts">`cubicalPersistence`, with `{ values, shape }`</span><span class="lang-py">`cubical_persistence`, with an array</span> in NumPy axis order |
 | a complex you built or got from a builder | `persistence` |
-| two diagrams | <span class="lang-js">`diagramBottleneck`, `diagramWasserstein`</span><span class="lang-py">`diagram_bottleneck`, `diagram_wasserstein`</span>: exact, with the matching |
-| a diagram, and a vector for a model | <span class="lang-js">`bettiCurve`, `persistenceLandscape`, `persistenceImage`</span><span class="lang-py">`betti_curve`, `persistence_landscape`, `persistence_image`</span> |
+| two diagrams | <span class="lang-ts">`diagramBottleneck`, `diagramWasserstein`</span><span class="lang-py">`diagram_bottleneck`, `diagram_wasserstein`</span>: exact, with the matching |
+| a diagram, and a vector for a model | <span class="lang-ts">`bettiCurve`, `persistenceLandscape`, `persistenceImage`</span><span class="lang-py">`betti_curve`, `persistence_landscape`, `persistence_image`</span> |
 
-For the Čech diagram, <span class="lang-js">`cechPersistence`</span><span class="lang-py">`cech_persistence`</span> is the one call. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build <span class="lang-js">`cechComplex`</span><span class="lang-py">`cech_complex`</span> and pass it to `persistence` for a diagram: <span class="lang-js">`cechComplex`</span><span class="lang-py">`cech_complex`</span> is the full Čech complex and grows combinatorially. The [API reference](/api/) gives the Rust items behind each function.
+For the Čech diagram, <span class="lang-ts">`cechPersistence`</span><span class="lang-py">`cech_persistence`</span> is the one call. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build <span class="lang-ts">`cechComplex`</span><span class="lang-py">`cech_complex`</span> and pass it to `persistence` for a diagram: <span class="lang-ts">`cechComplex`</span><span class="lang-py">`cech_complex`</span> is the full Čech complex and grows combinatorially. The [API reference](/api/) gives the Rust items behind each function.
 
 ## A complex, step by step
 
 The same in steps, with an alpha complex: build the complex, reduce it, read the Betti numbers at one value. A complex is plain data (vertices, offsets, values and scale) you can inspect, store or pass on.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda';
@@ -242,7 +242,7 @@ Each [guide](/guides/alpha-complex/) covers one family of complexes; the [API re
 ## Conventions
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ### Loading the module
 
@@ -499,6 +499,6 @@ println!("{:?}", z.values.unwrap()); // [0.0, 0.1, 0.2, 0.0, 0.0, inf, 0.0, 0.5,
 
 ## Next
 
-- The [guides](/guides/alpha-complex/) show each computation in JavaScript and in Python and describe its options and its limits; the language you choose is kept from page to page.
+- The [guides](/guides/alpha-complex/) show each computation in TypeScript and in Python and describe its options and its limits; the language you choose is kept from page to page.
 - The [API reference](/api/) has one entry per function and type, in the language you choose.
 - The [crate's reference on docs.rs](https://docs.rs/topolab-tda) documents every public item of the Rust crate.

@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
-    "memory-phase", "tda-core", "ot-diagram", "tda-wasm", "musl-math", "musl-math-oracle"]
+    "memory-phase", "tda-core", "tda-wasm", "tda-ladder-wasm", "musl-math", "musl-math-oracle"]
 
 [workspace.package]
 version = "0.1.0"

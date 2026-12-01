@@ -67,7 +67,7 @@ export function EllipsoidCechExample() {
           shaded triangles: the nerve, <code>ellipsoidCechComplex</code> with <code>maxRadius</code> r; it has
           the same edges as the flag complex, <code>ellipsoidRipsComplex</code> with{" "}
           <code>maxEdgeLength</code> 2r. Dashed: the flag complex&apos;s triangles that the nerve lacks, whose
-          three ellipses meet in pairs but share no point; the ellipses of the first are drawn darker. At{" "}
+          three ellipses meet in pairs but share no point; the ellipses of the first are drawn more opaque. At{" "}
           <code>axes</code> 2, from r = 1.84 the flag complex fills the loop with such a triangle, the nerve
           only at 2.11. The diagram is <code>ellipsoidCechPersistence</code> with <code>maxRadius</code> 3; at{" "}
           <code>minPersistence</code> 0 it holds 49 short H1 bars by the diagonal, which 0.01 leaves out.

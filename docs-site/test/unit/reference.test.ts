@@ -88,6 +88,28 @@ describe("the API reference", () => {
     );
   });
 
+  test("each entry is written in each language on its own: one heading, no other language's names", () => {
+    for (const [rel, text] of Object.entries(generate())) {
+      if (!rel.startsWith("src/content/docs/api/") || rel.endsWith("index.md")) continue;
+      for (const old of ["(Python:", "Not in the", "lang-panel", "lang-js", '<span class="lang-'])
+        assert.ok(!text.includes(old), `${rel}: ${old}`);
+      const ids = [...text.matchAll(/^#{2,4} .* \{#([^}]+)\}$/gm)].map((m) => m[1]);
+      assert.equal(new Set(ids).size, ids.length, `${rel}: an anchor twice`);
+      for (const entry of text.split('<div class="ref-entry">').slice(1)) {
+        const body = entry.slice(0, entry.indexOf("\n</div>\n\n</div>") + 1 || undefined);
+        const blocks = [
+          ...body.matchAll(/<div class="lang-text" data-lang="([a-z ]+)">\n\n([\s\S]*?)\n\n<\/div>/g),
+        ];
+        for (const lang of ["typescript", "python", "rust"]) {
+          const mine = blocks.filter((b) => b[1]!.split(" ").includes(lang)).map((b) => b[2]!);
+          const headings = mine.join("\n").match(/^### /gm) ?? [];
+          assert.ok(headings.length <= 1, `${rel}: an entry with ${headings.length} ${lang} headings`);
+          if (mine.length) assert.equal(headings.length, 1, `${rel}: an entry without its ${lang} heading`);
+        }
+      }
+    }
+  });
+
   test("the npm and Python packages agree, but for the differences listed with their reasons", () => {
     assert.deepEqual(disagreements(ts, python, ONLY), []);
     // Every listed difference is still one.
@@ -214,11 +236,11 @@ describe("the language blocks of the guides", () => {
     children,
   });
 
-  test("label each panel, wrap the tabs, and link the Rust entries of the functions the JavaScript imports", async () => {
+  test("label each panel, wrap the tabs, and link the Rust entries of the functions the TypeScript imports", async () => {
     const { remarkLanguageBlocks } = await import("../../src/plugins/remark-language-blocks.mjs");
     const code = "import { load, pointCloud, ripsPersistence } from '@topolab/tda';\n\nawait load();";
     const tabs = jsx("Tabs", { syncKey: "language" }, [
-      jsx("TabItem", { label: "JavaScript" }, [{ type: "code", lang: "js", value: code }]),
+      jsx("TabItem", { label: "TypeScript" }, [{ type: "code", lang: "js", value: code }]),
       jsx("TabItem", { label: "Python" }, [{ type: "code", lang: "python", value: "import topolab_tda" }]),
     ]);
     const tree = { type: "root", children: [tabs] };
@@ -229,18 +251,19 @@ describe("the language blocks of the guides", () => {
       block.attributes.map((a) => [a.name, a.value]),
       [
         ["class", "lang-block"],
-        ["data-langs", "javascript python"],
+        ["data-langs", "typescript python"],
       ],
     );
     const [inner, note] = block.children as Jsx[];
     assert.equal(inner, tabs);
-    for (const [i, lang] of ["javascript", "python"].entries())
+    for (const [i, lang] of ["typescript", "python"].entries())
       assert.equal(((inner!.children[i] as Jsx).children[0] as Jsx).attributes[1]!.value, lang);
     assert.equal(note!.attributes[1]!.value, "rust");
     const links = JSON.stringify(note).match(/"url":"[^"]+"/g);
+    // pointCloud: the section that says why the crate has none; ripsPersistence: its Rust item.
     assert.deepEqual(links, [
-      '"url":"/api/loading/?lang=rust#pointCloud"',
-      '"url":"/api/persistence/?lang=rust#ripsPersistence"',
+      '"url":"/api/loading/?lang=rust#point-clouds-and-objects"',
+      '"url":"/api/persistence/?lang=rust#rips::rips_from_points"',
     ]);
     assert.equal(block.children.length, 2, "no note for Python, which the block has");
   });
@@ -252,7 +275,7 @@ describe("the package READMEs", () => {
     for (const [readme, lang] of [
       ["../python/README.md", "python"],
       ["../rust/tda-core/README.md", "rust"],
-      ["../README.npm.md", "javascript"],
+      ["../README.npm.md", "typescript"],
     ] as const) {
       const links = [...read(readme).matchAll(/\]\((https:\/\/topolab\.ai\/tda\/docs\/[^)\s]*)\)/g)].map(
         (m) => m[1]!,
@@ -269,7 +292,7 @@ describe("the package READMEs", () => {
         if (url.searchParams.has("lang"))
           assert.equal(url.searchParams.get("lang"), lang, `${readme}: ${link}`);
       }
-      if (lang !== "javascript") {
+      if (lang !== "typescript") {
         assert.ok(
           links.includes(`${DOCS}getting-started/?lang=${lang}`),
           `${readme} links Getting started in its language`,

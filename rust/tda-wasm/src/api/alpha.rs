@@ -1,6 +1,7 @@
 //! The weighted alpha and Delaunay–Čech complexes: the bindings
-//! `weightedAlphaComplexFlat`, `weightedAlphaPipeline`,
-//! `delaunayCechComplexFlat` and `cechPipeline` for points in dimension 1 to 3.
+//! `weightedAlphaComplexFlat`, `weightedAlphaPipeline` and
+//! `delaunayCechComplexFlat`, and the fused result of a bulk complex
+//! (`cechPipeline` for points in dimension 1 to 3).
 
 use super::geometry::Pipeline;
 use super::{diagram_values, payload, too_large, Failure, Out, Simplices};
@@ -31,7 +32,7 @@ fn simplices(b: &Bulk) -> Simplices {
 /// glue made the flat arrays before the reduction and kept them during it;
 /// making them cannot fail, so here they are made after it, and the two never
 /// share wasm memory.
-fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
+pub(crate) fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
     let pairs = if b.is_empty() {
         None
     } else {
@@ -96,22 +97,6 @@ pub fn delaunay_cech_complex(
     Ok((simplices(&b), f))
 }
 
-/// `cechPipeline` for points in dimension 1 to 3 (`buildCechAsDelaunayCech`
-/// of the glue): the Čech checks and messages first, then the Delaunay–Čech
-/// complex, whose persistence is the Čech complex's.
-pub fn cech_as_delaunay_cech_pipeline(
-    points: &[f64],
-    dimension: i32,
-    max_radius: f64,
-    max_simplex_dimension: i32,
-    coeff_field: i32,
-    with_simplices: bool,
-) -> Out<Pipeline> {
-    let b = alpha::delaunay_cech_bulk(points, dimension, max_radius, max_simplex_dimension, true)
-        .map_err(verbatim)?;
-    pipeline(b, coeff_field, with_simplices)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,6 +115,18 @@ mod tests {
             .starts_with("coords length must be a multiple of 4"));
         let e = delaunay_cech_complex(&[0.0, 0.0], 4, 1.0, 2, f64::NAN).unwrap_err();
         assert!(e.range && e.message.starts_with("Delaunay–Čech complex needs"));
+    }
+
+    #[test]
+    fn the_crate_s_one_call_is_the_binding() {
+        for tolerance in [None, Some(0.5)] {
+            let (p, f) =
+                weighted_alpha_pipeline(&TETRA, 0.0, 2, false, tolerance.unwrap_or(f64::NAN))
+                    .unwrap();
+            let (one, g) = alpha::alpha_persistence(&TETRA, 0.0, tolerance, 2).unwrap();
+            assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
+            assert_eq!(f, g);
+        }
     }
 
     #[test]

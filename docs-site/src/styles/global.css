@@ -1,6 +1,7 @@
 /*
  * Starlight on the topolab theme: Tailwind 4 in Starlight's cascade layers (@astrojs/starlight-tailwind),
- * then web-ui's topolab.css (byte-identical copy), then Starlight's variables mapped onto its theme variables.
+ * then web-ui's topolab.css (byte-identical copy of v0.4.5, which also holds the fonts' metric-matched fallbacks),
+ * then Starlight's variables mapped onto its theme variables.
  */
 @layer base, starlight, theme, components, utilities;
 @import "@astrojs/starlight-tailwind";
@@ -9,42 +10,22 @@
 @import "./topolab.css";
 @import "./language.css";
 
-/*
- * Metric-matched local fallbacks, measured from the shipped woff2 files against Arial and
- * Courier New (hhea ascent/descent, OS/2 xAvgCharWidth). size-adjust matches x-width; the
- * overrides then put the fallback's line box on the web font's em square.
- * Space Grotesk: 559/1000 vs Arial 904/2048. IBM Plex Mono: 600/1000 vs Courier New 1229/2048.
- */
-@font-face {
-  font-family: "Space Grotesk Fallback";
-  src: local("Arial");
-  size-adjust: 126.64%;
-  ascent-override: 77.7%;
-  descent-override: 23.06%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "IBM Plex Mono Fallback";
-  src: local("Courier New");
-  size-adjust: 99.98%;
-  ascent-override: 102.52%;
-  descent-override: 27.5%;
-  line-gap-override: 0%;
-}
-
 :root,
 ::backdrop,
 :root[data-theme="light"],
 [data-theme="light"] ::backdrop {
-  /* The site is light only. A dark theme is a design decision, not declared here. */
-  color-scheme: light;
+  /*
+   * Both themes. The light and the dark one differ in topolab.css's variables alone: its `.dark` (on <html>,
+   * ThemeProvider.astro) takes the Radix dark scales and the slate-12 ink on the night ground, and every
+   * variable below follows. Starlight's `data-theme` is kept beside the class for its own styles.
+   */
   --font-sans: "Space Grotesk Variable", "Space Grotesk Fallback", sans-serif;
   --font-display: "Space Grotesk Variable", "Space Grotesk Fallback", sans-serif;
   --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, monospace;
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
 
-  --sl-color-white: var(--night);
+  --sl-color-white: var(--foreground);
   --sl-color-gray-1: var(--slate-12);
   --sl-color-gray-2: var(--slate-12);
   --sl-color-gray-3: var(--slate-11);
@@ -58,7 +39,7 @@
   --sl-color-accent: var(--cyan-11);
   --sl-color-accent-high: var(--cyan-12);
 
-  --sl-color-text: var(--night);
+  --sl-color-text: var(--foreground);
   --sl-color-text-accent: var(--cyan-11);
   --sl-color-bg: var(--slate-1);
   --sl-color-bg-nav: color-mix(in oklab, var(--slate-1) 80%, transparent);
@@ -106,7 +87,7 @@ header.header {
   backdrop-filter: blur(8px);
   border-bottom: 0.5px solid var(--border);
 }
-/* No social links and no theme picker: drop the divider Starlight draws before them. */
+/* No social links: drop the divider Starlight draws after them, before the language and theme switches. */
 header .social-icons::after {
   display: none;
 }
@@ -186,9 +167,18 @@ h1,
   display: none;
 }
 
-/* Code surfaces are already night-coloured. Their UA widgets follow that, not the light page. */
-.expressive-code {
-  color-scheme: dark;
+/*
+ * The code surface: code blocks, their run bars and what they print, and the live example's frame. Light on the
+ * light ground and night on the dark one (no dark box on a light page): Radix slate, whose dark scale holds the
+ * night values (slate-2 #18191b, slate-6 #363a3f, slate-11 #b0b4ba, slate-12 #edeef0). Expressive Code draws
+ * github-light-default or github-dark-default on it, by Starlight's data-theme (astro.config.mjs).
+ */
+:root {
+  --code-bg: var(--slate-2);
+  --code-surface: var(--slate-3);
+  --code-line: var(--slate-6);
+  --code-text: var(--slate-12);
+  --code-muted: var(--slate-11);
 }
 
 /*
@@ -216,9 +206,15 @@ h1,
 .sl-menu-button:not(:has(~ :is(:popover-open, .\:popover-open))) .close-menu {
   display: none;
 }
-[data-theme="light"] .sl-menu-button:has(~ :is(:popover-open, .\:popover-open)) {
-  background-color: var(--sl-color-gray-5);
+/* The menu button: the page's ink on its ground in both themes, as the header's other controls. */
+.sl-menu-button {
+  border: 0.5px solid var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
   box-shadow: none;
+}
+.sl-menu-button:has(~ :is(:popover-open, .\:popover-open)) {
+  background-color: var(--muted);
 }
 body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   overflow: hidden;
@@ -232,9 +228,9 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
 /* Runnable code blocks (src/scripts/live-examples.ts): a bar under the block, then what it printed. */
 .live-ex {
   margin-top: 0 !important;
-  border: 0.5px solid var(--night-line);
+  border: 0.5px solid var(--code-line);
   border-top: 0;
-  background: var(--night-surface);
+  background: var(--code-surface);
   font-family: var(--font-mono);
   font-size: var(--text-label);
 }
@@ -245,17 +241,17 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   padding: 0 0.5rem;
   min-height: 2.75rem;
   --auto-run-size: 2.75rem;
-  color: var(--night-muted);
+  color: var(--code-muted);
 }
 /* Never squeezed to two lines on a phone: the status beside it wraps instead. */
 .live-ex__run {
   flex: none;
   min-height: 2rem;
   padding: 0 0.75rem;
-  border: 0.5px solid var(--night-line);
+  border: 0.5px solid var(--code-line);
   border-radius: var(--radius);
   background: transparent;
-  color: var(--night-text);
+  color: var(--code-text);
   font: inherit;
   cursor: pointer;
 }
@@ -264,7 +260,7 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   font-size: 0.75em;
 }
 .live-ex__run:hover {
-  border-color: var(--night-muted);
+  border-color: var(--code-muted);
 }
 .live-ex__run:focus-visible {
   outline: 2px solid var(--ring);
@@ -278,9 +274,9 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   margin: 0 !important;
   padding: 0.75rem 1rem !important;
   border: 0 !important;
-  border-top: 0.5px solid var(--night-line) !important;
-  background: var(--night) !important;
-  color: var(--night-text) !important;
+  border-top: 0.5px solid var(--code-line) !important;
+  background: var(--code-bg) !important;
+  color: var(--code-text) !important;
   font-family: var(--font-mono);
   font-size: var(--text-label);
   line-height: 1.9;
@@ -322,12 +318,12 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   padding: 0 0.5rem;
   border: 0;
   background: none;
-  color: var(--night-muted);
+  color: var(--code-muted);
   font: inherit;
   cursor: pointer;
 }
 .live-ex__toggle:hover {
-  color: var(--night-text);
+  color: var(--code-text);
 }
 /* Hidden until the block has printed, but in its place, so the switch before it does not move when it shows. */
 .live-ex__toggle[hidden] {
@@ -359,4 +355,37 @@ body:has(#starlight__sidebar:is(:popover-open, .\:popover-open)) {
   transition-property: color, background-color, border-color, text-decoration-color, box-shadow, opacity;
   transition-duration: 150ms;
   transition-timing-function: ease-out;
+}
+
+/* A page change in place (Astro's ClientRouter): the header and the sidebar stay as they are; the page's
+   content fades out and the new content in, unless the reader asks for less motion. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+main {
+  view-transition-name: page-content;
+}
+::view-transition-old(page-content) {
+  animation: 90ms ease-out both page-content-out;
+}
+::view-transition-new(page-content) {
+  animation: 180ms ease-out both page-content-in;
+}
+@keyframes page-content-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content) {
+    animation: none;
+  }
 }

@@ -193,6 +193,8 @@
   background: color-mix(in oklab, var(--kicker) 14%, transparent);
   border-width: 1.5px;
   font-weight: 500;
+  /* The kicker on this tint is under 4.5:1; the accent text keeps it, in both themes. */
+  color: var(--accent-foreground);
 }
 .tda-voc__stats {
   display: flex;

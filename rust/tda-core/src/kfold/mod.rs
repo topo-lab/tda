@@ -94,7 +94,8 @@ mod table;
 #[cfg(test)]
 mod tests;
 
-use crate::Error;
+use crate::complex::{Complex, Monotonicity};
+use crate::{Error, Pair};
 
 /// The largest cloud the exact fallback enumeration (O(n^5)) runs on; above
 /// it a cloud whose level sweep cannot be certified is refused.
@@ -173,6 +174,25 @@ impl KFoldCover {
     pub fn is_empty(&self) -> bool {
         self.values.is_empty()
     }
+
+    /// The cover as an explicit [`Complex`] in the documented order, with
+    /// [`Monotonicity::Keep`]: each radius is computed on its own, so a face
+    /// can round a few ulps above a coface ([`Complex::persistence`] reduces
+    /// the [`Complex::lowered`] copy then).
+    ///
+    /// # Errors
+    ///
+    /// The refusals of [`Complex::from_flat_with`] (none on a cover
+    /// [`kfold_cover`] returns but [`Error::TooLarge`] when memory runs
+    /// out).
+    pub fn complex(&self) -> Result<Complex, Error> {
+        Complex::from_flat_with(
+            &self.vertices,
+            &self.offsets,
+            &self.values,
+            Monotonicity::Keep,
+        )
+    }
 }
 
 fn invalid(message: String) -> Error {
@@ -212,6 +232,37 @@ pub fn kfold_cover(
         f64::INFINITY
     };
     kfold_cover_complex_3d(points, k, threshold, max_simplex_dim)
+}
+
+/// The persistence of the k-fold cover complex in one call, as the npm
+/// package's `kFoldCoverPersistence(points, { k, maxSquaredRadius,
+/// maxSimplexDim, coeff })`: [`kfold_cover`], [`KFoldCover::complex`], then
+/// [`Complex::persistence`] over Z/`coeff_field`. Homology up to
+/// `max_simplex_dim`. An empty complex has an empty diagram (the field is
+/// still checked).
+///
+/// The npm options: `k` (required); `maxSquaredRadius` is
+/// `max_squared_radius` (npm's default `Infinity`: a non-positive value or
+/// NaN keeps every simplex here); `maxSimplexDim` is `max_simplex_dim`
+/// (default 3); `coeff` is `coeff_field` (default 2); `minPersistence`
+/// (default 0) is [`crate::min_persistence::is_long`] applied to the pairs;
+/// `complex: true` is these steps called apart.
+///
+/// # Errors
+///
+/// Those of [`kfold_cover`] (no prefix), then of [`KFoldCover::complex`] and
+/// [`Complex::persistence`].
+pub fn kfold_cover_persistence(
+    points: &[f64],
+    k: i32,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error> {
+    let cover = kfold_cover(points, k, max_squared_radius, max_simplex_dim)?;
+    let mut complex = cover.complex()?;
+    drop(cover);
+    Ok(complex.persistence(coeff_field)?.to_pairs())
 }
 
 /// The order-k Delaunay mosaic of `coords` (`[x, y, z]` per point)

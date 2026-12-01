@@ -101,14 +101,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "ot-diagram"
-version = "0.1.0"
-dependencies = [
- "topolab-memory-phase",
- "topolab-musl-math",
-]
-
-[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -228,13 +220,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
-name = "tda-ladder"
-version = "0.4.1"
-dependencies = [
- "topolab-memory-phase",
-]
-
-[[package]]
 name = "topolab-memory-phase"
 version = "0.1.0"
 
@@ -256,9 +241,7 @@ name = "topolab-tda-python"
 version = "0.1.0"
 dependencies = [
  "numpy",
- "ot-diagram",
  "pyo3",
- "tda-ladder",
  "topolab-memory-phase",
  "topolab-tda",
 ]

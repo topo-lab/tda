@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * Every ```rust block of the docs site (docs-site/src/content/docs) compiles and runs against the crate
- * topolab-tda at this commit (rust/tda-core), and prints what its comments say.
+ * topolab-tda at this commit (rust/tda-core), and prints what its comments say. The API reference pages
+ * (api/, written by docs-site/scripts/gen-reference.mjs) show the crate's declarations, not programs: their
+ * items are checked against rustdoc below instead.
  *
  * Each block becomes one binary of a temporary crate with a path dependency on rust/tda-core and the
  * workspace's Cargo.lock, built offline. A block without `fn main` is the body of
@@ -62,6 +64,7 @@ export function expectedPrints(code) {
 }
 
 const blocks = pages(DOCS)
+  .filter((p) => !relative(DOCS, p).startsWith('api/'))
   .sort()
   .flatMap((p) => rustBlocks(readFileSync(p, 'utf8')).map((b) => ({ ...b, page: relative(DOCS, p) })));
 if (blocks.length === 0) {

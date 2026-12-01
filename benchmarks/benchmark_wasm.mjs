@@ -384,7 +384,7 @@ class WasmBenchmark {
     }
 
     // Wasserstein Distance. Exact since 2026-10-05 (a network simplex in
-    // Rust, now ot-wasm's code in rust/ot-diagram; Hera's auction at a 0.01
+    // Rust, now ot-wasm's code in topolab_tda::distances; Hera's auction at a 0.01
     // relative error before), as is Python GUDHI's (POT's exact optimal
     // transport).
     console.log('\n6. Wasserstein Distance (q=2, exact)');

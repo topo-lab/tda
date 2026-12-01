@@ -1,8 +1,8 @@
 /// <reference types="cypress" />
 /**
- * The reader's language (src/scripts/language.ts, src/styles/language.css): the picker, the language tabs, All,
- * `?lang=`, the choice kept from page to page, the notes of blocks without the language, the API reference in
- * each language, and the earlier URLs.
+ * The reader's language (src/scripts/language.ts, src/styles/language.css): the switch in the header (TypeScript,
+ * Python, Rust), the language tabs, `?lang=` and its other names, the choice kept from page to page, the notes of
+ * blocks without the language, the API reference written in each language, and the earlier URLs.
  */
 
 /** The visible panel labels of the first language block of the page, in order. */
@@ -15,30 +15,49 @@ function visiblePanels(block = 0) {
     .then(($p) => [...$p].map((p) => p.querySelector(".lang-label")!.getAttribute("data-lang")));
 }
 
-const picker = () => cy.get("select[data-lang-picker]");
+/** The header's language switch (the viewport is 1440 wide: the switch is in the header). */
+const switchButton = () => cy.get("header .lang-switch__button");
+/** Chooses a language with the header's switch. */
+const choose = (label: string) => {
+  switchButton().click();
+  cy.get('header [role="menu"]').contains('[role="menuitemradio"]', label).click();
+};
+/** The language the switch shows: its button's text and its menu's checked item. */
+const shows = (lang: string, label: string) => {
+  switchButton().invoke("prop", "innerText").should("contain", label);
+  cy.get(`header [data-lang-option="${lang}"]`).should("have.attr", "aria-checked", "true");
+};
 
-/** The text of an API reference entry as shown: its siblings up to the next heading, visible ones only. */
+/** An element by its id, which may hold `::` (a Rust item's anchor). */
+const byId = (id: string) => cy.get(`[id="${id}"]`);
+
+/** The text of the API reference entry with the heading `id`, as shown. */
 const entry = (id: string) =>
-  cy
-    .get(`#${id}`)
-    .parent()
-    .nextUntil(".sl-heading-wrapper")
-    .filter(":visible")
-    .then(($els) => [...$els].map((el) => (el as HTMLElement).innerText).join("\n"));
+  byId(id)
+    .closest(".ref-entry")
+    .invoke("prop", "innerText")
+    .then((t) => String(t));
 
 describe("the language", () => {
-  it("is JavaScript at first, with the picker labelled for assistive technology", () => {
+  it("is TypeScript at first, with the switch named for assistive technology", () => {
     cy.visit("/getting-started/");
-    cy.get("html").should("have.attr", "data-lang", "javascript");
-    picker().should("have.value", "javascript");
-    picker().closest("label").should("contain.text", "Language");
-    visiblePanels().should("deep.equal", ["javascript"]);
+    cy.get("html").should("have.attr", "data-lang", "typescript");
+    shows("typescript", "TypeScript");
+    switchButton().should(($b) => {
+      // The accessible name: the hidden prefix and the shown language's name; the icons are aria-hidden.
+      const shown = [...$b[0]!.querySelectorAll(".sr-only, .lang-switch__current")].filter(
+        (el) => getComputedStyle(el).display !== "none",
+      );
+      expect(shown.map((el) => el.textContent!.trim()).join(" ")).to.eq("Language: TypeScript");
+      for (const svg of $b[0]!.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).to.eq("true");
+    });
+    visiblePanels().should("deep.equal", ["typescript"]);
     cy.get(".lang-label").filter(":visible").should("have.length", 0);
   });
 
-  it("changes every block with the picker, and is kept on the next page and the next visit", () => {
+  it("changes every block with the switch, and is kept on the next page and the next visit", () => {
     cy.visit("/getting-started/");
-    picker().select("Python");
+    choose("Python");
     cy.get("html").should("have.attr", "data-lang", "python");
     visiblePanels(0).should("deep.equal", ["python"]);
     visiblePanels(1).should("deep.equal", ["python"]);
@@ -50,7 +69,7 @@ describe("the language", () => {
     cy.get("nav.sidebar").contains("a", "Vineyards").click();
     cy.location("pathname").should("eq", "/guides/vineyards/");
     cy.get("html").should("have.attr", "data-lang", "python");
-    picker().should("have.value", "python");
+    shows("python", "Python");
     visiblePanels().should("deep.equal", ["python"]);
     cy.reload();
     visiblePanels().should("deep.equal", ["python"]);
@@ -60,7 +79,7 @@ describe("the language", () => {
     cy.visit("/guides/rips-complex/");
     cy.get(".lang-block").first().contains('[role="tab"]', "Python").click();
     cy.get("html").should("have.attr", "data-lang", "python");
-    picker().should("have.value", "python");
+    shows("python", "Python");
     visiblePanels(1).should("deep.equal", ["python"]);
     // The arrow keys move between the tabs, and the language with them.
     cy.get(".lang-block")
@@ -68,63 +87,85 @@ describe("the language", () => {
       .contains('[role="tab"]', "Python")
       .focus()
       .trigger("keydown", { key: "ArrowLeft" });
-    cy.get("html").should("have.attr", "data-lang", "javascript");
-    cy.focused().should("have.text", "JavaScript");
-    visiblePanels(1).should("deep.equal", ["javascript"]);
+    cy.get("html").should("have.attr", "data-lang", "typescript");
+    cy.focused().should("have.text", "TypeScript");
+    visiblePanels(1).should("deep.equal", ["typescript"]);
   });
 
   it("is set by ?lang=, which is remembered", () => {
     cy.visit("/guides/alpha-complex/?lang=py");
     cy.get("html").should("have.attr", "data-lang", "python");
+    cy.location("search").should("eq", "?lang=python");
     cy.visit("/getting-started/");
-    picker().should("have.value", "python");
-    cy.visit("/getting-started/?lang=javascript");
-    visiblePanels().should("deep.equal", ["javascript"]);
+    shows("python", "Python");
+    cy.visit("/getting-started/?lang=typescript");
+    visiblePanels().should("deep.equal", ["typescript"]);
   });
 
-  it("shows the JavaScript panel and a note linking the Rust items where a block has no Rust panel", () => {
+  for (const name of ["javascript", "js", "ts", "all"])
+    it(`takes ?lang=${name} as TypeScript, and writes the URL with its name`, () => {
+      cy.visit(`/getting-started/?lang=${name}`);
+      cy.get("html").should("have.attr", "data-lang", "typescript");
+      cy.location("search").should("eq", "?lang=typescript");
+      cy.window().then((win) =>
+        expect(win.localStorage.getItem("topolab-docs:language")).to.eq("typescript"),
+      );
+      visiblePanels().should("deep.equal", ["typescript"]);
+    });
+
+  for (const stored of ["javascript", "all"])
+    it(`keeps a remembered "${stored}" (an earlier choice) as TypeScript`, () => {
+      cy.visit("/getting-started/", {
+        onBeforeLoad(win) {
+          win.localStorage.setItem("topolab-docs:language", stored);
+        },
+      });
+      cy.get("html").should("have.attr", "data-lang", "typescript");
+      shows("typescript", "TypeScript");
+      cy.window().then((win) =>
+        expect(win.localStorage.getItem("topolab-docs:language")).to.eq("typescript"),
+      );
+    });
+
+  it("has three choices", () => {
+    cy.visit("/getting-started/");
+    switchButton().click();
+    cy.get('header [role="menu"] [role="menuitemradio"]').then(($o) =>
+      expect([...$o].map((o) => o.getAttribute("data-lang-option"))).to.deep.eq([
+        "typescript",
+        "python",
+        "rust",
+      ]),
+    );
+  });
+
+  it("shows the TypeScript panel and a note linking the Rust items where a block has no Rust panel", () => {
     cy.visit("/guides/vineyards/?lang=rust");
-    visiblePanels().should("deep.equal", ["javascript"]);
+    visiblePanels().should("deep.equal", ["typescript"]);
     cy.get(".lang-block")
       .first()
       .find('.lang-note[data-lang="rust"]')
       .should("be.visible")
       .and("contain.text", "No Rust version of this example")
       .find("a")
-      .should("have.attr", "href", "/api/persistence/?lang=rust#vineyard")
+      .should("have.attr", "href", "/api/persistence/?lang=rust#vineyard::simplicial_vineyard")
       .click();
     cy.location("pathname").should("eq", "/api/persistence/");
-    cy.location("hash").should("eq", "#vineyard");
-    cy.get("#vineyard")
-      .parent()
-      .nextAll(".lang-panels")
-      .first()
-      .find('.lang-panel[data-lang="rust"]')
-      .should("be.visible")
-      .and("contain.text", "vineyard::simplicial_vineyard");
+    cy.location("hash").should("eq", "#vineyard::simplicial_vineyard");
+    byId("vineyard::simplicial_vineyard").should("be.visible");
     // A block with a Rust panel shows it, and no note.
     cy.visit("/getting-started/?lang=rust");
     visiblePanels().should("deep.equal", ["rust"]);
     cy.get(".lang-note:visible").should("not.exist");
   });
 
-  it("shows every panel under All, labelled, without the tabs", () => {
-    cy.visit("/getting-started/?lang=all");
-    visiblePanels().should("deep.equal", ["javascript", "python", "rust"]);
-    cy.get(".lang-block").first().find(".tablist-wrapper").should("not.be.visible");
-    cy.get(".lang-block")
-      .first()
-      .find(".lang-label")
-      .filter(":visible")
-      .should("have.length", 3)
-      .first()
-      .should("have.text", "JavaScript");
-    // The table of contents lists the headings of every language.
+  it("lists the headings of the language shown in the table of contents", () => {
+    cy.visit("/getting-started/?lang=typescript");
     cy.get('starlight-toc a[href="#loading-the-module"]').should("be.visible");
-    cy.get('starlight-toc a[href="#names-and-options"]').should("be.visible");
-    picker().select("JavaScript");
     cy.get('starlight-toc a[href="#names-and-options"]').should("not.be.visible");
-    cy.get('starlight-toc a[href="#loading-the-module"]').should("be.visible");
+    choose("Python");
+    cy.get('starlight-toc a[href="#names-and-options"]').should("be.visible");
+    cy.get('starlight-toc a[href="#loading-the-module"]').should("not.be.visible");
   });
 
   it("keeps the block in view where it is when the language changes", () => {
@@ -134,8 +175,9 @@ describe("the language", () => {
     cy.get("#conventions").should(($h) => expect($h[0]!.getBoundingClientRect().top).to.be.below(200));
     cy.get("#conventions").then(($h) => {
       const before = $h[0]!.getBoundingClientRect().top;
-      // As a keyboard user would, without scrolling the picker into view first.
-      picker().select("All", { force: true, scrollBehavior: false });
+      // The switch is in the fixed header: choosing scrolls nothing into view.
+      switchButton().click({ scrollBehavior: false });
+      cy.get('header [data-lang-option="rust"]').click({ scrollBehavior: false });
       cy.get("#conventions").should(($g) =>
         expect($g[0]!.getBoundingClientRect().top, `top, ${before} before`).to.be.closeTo(before, 2),
       );
@@ -144,54 +186,68 @@ describe("the language", () => {
 });
 
 describe("the API reference in each language", () => {
-  it("names, signatures, parameters and errors follow the language", () => {
+  it("gives an entry's name, signature, parameters, errors and text in the language shown only", () => {
     cy.visit("/api/persistence/?lang=python");
-    cy.get("#ripsPersistence").invoke("prop", "innerText").should("eq", "rips_persistence");
-    cy.get("#ripsPersistence")
-      .parent()
-      .nextAll(".lang-panels")
-      .first()
-      .find(".lang-panel")
-      .filter(":visible")
-      .should("have.length", 1)
-      .and("contain.text", "def rips_persistence(");
-    cy.get('starlight-toc a[href="#ripsPersistence"]')
+    byId("rips_persistence")
+      .should("be.visible")
       .invoke("prop", "innerText")
       .should("eq", "rips_persistence");
-    cy.get("#ripsPersistence")
-      .parent()
-      .nextAll("table")
-      .first()
-      .invoke("prop", "innerText")
-      .should("contain", "max_edge_length")
-      .and("not.contain", "maxEdgeLength");
-    picker().select("JavaScript");
-    cy.get("#ripsPersistence").invoke("prop", "innerText").should("eq", "ripsPersistence");
-    cy.get("#ripsPersistence")
-      .parent()
-      .nextAll("table")
-      .first()
-      .invoke("prop", "innerText")
-      .should("contain", "opts.maxEdgeLength")
-      .and("contain", "Infinity");
-    entry("persistence").should("contain", "RangeError").and("not.contain", "ValueError");
-    picker().select("Python");
+    byId("ripsPersistence").should("not.be.visible");
+    entry("rips_persistence").should((t) => {
+      expect(t).to.contain("def rips_persistence(").and.contain("max_edge_length");
+      expect(t).not.to.contain("maxEdgeLength").and.not.contain("function ripsPersistence");
+      expect(t).not.to.contain("(Python:").and.not.contain("rips::");
+    });
+    cy.get('starlight-toc a[href="#rips_persistence"]').should("be.visible");
+    cy.get('starlight-toc a[href="#ripsPersistence"]').should("not.be.visible");
     entry("persistence").should("contain", "ValueError").and("not.contain", "RangeError");
-    picker().select("Rust");
-    cy.get("#persistence")
-      .parent()
-      .nextAll(".lang-panels")
-      .first()
-      .find(".lang-panel")
-      .filter(":visible")
-      .should("contain.text", "In steps")
-      .and("contain.text", "persistence::persistence_diagram_auto");
+
+    choose("TypeScript");
+    byId("ripsPersistence").should("be.visible");
+    entry("ripsPersistence").should((t) => {
+      expect(t)
+        .to.contain("function ripsPersistence(")
+        .and.contain("opts.maxEdgeLength")
+        .and.contain("Infinity");
+      expect(t).not.to.contain("max_edge_length").and.not.contain("def rips_persistence");
+    });
+    entry("persistence").should("contain", "RangeError").and("not.contain", "ValueError");
+
+    choose("Rust");
+    byId("persistence::complex_persistence").should("be.visible");
+    entry("persistence::complex_persistence")
+      .should("contain", "pub fn complex_persistence")
+      .and("not.contain", "In steps")
+      .and("not.contain", "ValueError");
   });
 
-  it("marks what one package does not have", () => {
+  it("lands on the entry in the language shown from another language's anchor", () => {
+    cy.visit("/api/persistence/?lang=python#ripsPersistence");
+    byId("rips_persistence").should(($h) => {
+      const top = $h[0]!.getBoundingClientRect().top;
+      expect(top).to.be.within(0, 200);
+    });
+  });
+
+  it("says once, with the reason, what a language does not have", () => {
     cy.visit("/api/loading/?lang=python");
-    entry("load").should("contain", "Not in the Python package.");
-    cy.get("#load").parent().next(".ref-packages").should("have.text", "In npm only.");
+    cy.get("main").should(
+      "contain.text",
+      "The Python package loads its compiled module on import, so it has no load, unload or isLoaded.",
+    );
+    byId("load").should("not.be.visible");
+    cy.get("main").invoke("prop", "innerText").should("not.contain", "Not in the");
+    choose("Rust");
+    cy.get("main").should("contain.text", "so it has no load, unload, isLoaded or version.");
+  });
+
+  it("links the distances of topolab OT, the same code", () => {
+    cy.visit("/api/diagrams/?lang=python");
+    entry("diagram_wasserstein").should("contain", "topolab OT has the same function");
+    byId("diagram_wasserstein")
+      .closest(".ref-entry")
+      .find('a[href="https://topolab.ai/ot/docs/api/?lang=python#diagram_wasserstein"]')
+      .should("be.visible");
   });
 });
 

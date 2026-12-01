@@ -31,18 +31,22 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.auto-run--light[aria-checked="true"] {
+.auto-run--light[aria-checked="true"],
+:root:not(.dark) .auto-run--dark[aria-checked="true"] {
   --auto-run-track: color-mix(in oklab, var(--kicker) 45%, var(--background));
   --auto-run-icon: var(--kicker);
 }
-/* On the night bars. The knob stays white, so its icon takes the night ink rather than the night text. */
-.auto-run--dark {
+/*
+ * On the code bars, which are night in the dark theme (and light in the light theme, where the switch is the light
+ * one above). The knob stays white, so its icon takes the night ink rather than the night text.
+ */
+.dark .auto-run--dark {
   --auto-run-track: var(--night-line);
   --auto-run-knob: var(--night-text);
   --auto-run-icon: var(--night-dim);
   --auto-run-hover: color-mix(in oklab, var(--night-text) 10%, transparent);
 }
-.auto-run--dark[aria-checked="true"] {
+.dark .auto-run--dark[aria-checked="true"] {
   --auto-run-track: color-mix(in oklab, var(--ring) 55%, var(--night));
   --auto-run-icon: var(--night);
 }

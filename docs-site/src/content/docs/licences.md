@@ -27,7 +27,7 @@ The WebAssembly modules are compiled from this package's Rust crates, the diagra
 | Component | Licence | What is included |
 |---|---|---|
 | GUDHI 3.11.0 `choose_n_farthest_points` | MIT, Copyright (C) 2016 Inria | An edited Rust port: the farthest-point sampling of the witness landmarks |
-| LEMON 1.3.1 `NetworkSimplex` | BSL-1.0 | Parts translated to Rust: the network simplex pivot of `diagramWasserstein` (the crate `ot-diagram` is `MIT AND BSL-1.0`) |
+| LEMON 1.3.1 `NetworkSimplex` | BSL-1.0 | Parts translated to Rust: the network simplex pivot of `diagramWasserstein` (the module `distances` of the crate `topolab-tda`, which is `MIT AND BSL-1.0`) |
 | Geogram (Delaunay PSM) | BSD-3-Clause | Conventions followed by the regular triangulations |
 | musl libc `exp`, `log`, `pow`, `hypot` (with Arm optimized-routines) | MIT, Copyright © 2005-2020 Rich Felker, et al.; Copyright (c) 2018, Arm Limited | Ported operation for operation, so every target gives the same bits |
 | musl `hypotl`; LLVM compiler-rt `fp_add_impl.inc`, `fp_mul_impl.inc` | MIT; Apache-2.0 WITH LLVM-exception | The software binary128 arithmetic of the coupled alpha complex: `hypot` transcribed, addition and multiplication following their structure |

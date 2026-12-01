@@ -30,12 +30,12 @@ pub struct Pipeline {
     pub pairs: Option<Vec<f64>>,
 }
 
-/// `pipelineResult` with `pairsOfBuilder`: the persistence of the complex
-/// with every face lowered to its smallest coface (the lowering is a guard;
-/// used before persistence), over Z/`coeff_field` (checked by the reducer,
-/// so not for an empty complex), and the complex itself when asked for.
-/// The vertex lists are made first, so a failure there comes first. The
-/// complex is handed back after reduction, with no copy kept meanwhile.
+/// `pipelineResult` with `pairsOfBuilder`: [`Complex::persistence`] (the
+/// complex with every face lowered to its smallest coface when one is
+/// valued above it) over Z/`coeff_field` (checked by the reducer, so not
+/// for an empty complex), and the complex itself when asked for. The vertex
+/// lists are made first, so a failure there comes first. The complex is
+/// handed back after reduction, with no copy kept meanwhile.
 pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -> Out<Pipeline> {
     if with_simplices {
         c.prepare(true, false).map_err(status)?;
@@ -43,10 +43,7 @@ pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -
     let pairs = if c.is_empty() {
         None
     } else {
-        Some(match c.lowered().map_err(status)? {
-            Some(mut low) => complex_persistence(&mut low, coeff_field)?,
-            None => complex_persistence(&mut c, coeff_field)?,
-        })
+        Some(complex_persistence(&mut c, coeff_field)?)
     };
     let simplices = if with_simplices {
         Some(Simplices::of_complex(c)?)
@@ -68,9 +65,10 @@ pub fn cech_complex(
     simplices_of(c)
 }
 
-/// `cechPipeline`: for points in dimension 1 to 3 the Delaunay–Čech complex
-/// (the same diagram, a far smaller complex; [`super::alpha`]), in every
-/// other dimension the full Čech complex.
+/// `cechPipeline`: the complex of [`cech::persistence_complex`] (for points
+/// in dimension 1 to 3 the Delaunay–Čech complex, the same diagram from a
+/// far smaller complex; in every other dimension the full Čech complex),
+/// then its fused result.
 pub fn cech_pipeline(
     points: &[f64],
     dimension: i32,
@@ -79,19 +77,14 @@ pub fn cech_pipeline(
     coeff_field: i32,
     with_simplices: bool,
 ) -> Out<Pipeline> {
-    if (1..=3).contains(&dimension) {
-        return super::alpha::cech_as_delaunay_cech_pipeline(
-            points,
-            dimension,
-            max_radius,
-            max_simplex_dimension,
-            coeff_field,
-            with_simplices,
-        );
+    match cech::persistence_complex(points, dimension, max_radius, max_simplex_dimension)
+        .map_err(verbatim)?
+    {
+        cech::PersistenceComplex::DelaunayCech(b) => {
+            super::alpha::pipeline(b, coeff_field, with_simplices)
+        }
+        cech::PersistenceComplex::Cech(c) => pipeline(c, coeff_field, with_simplices),
     }
-    let c = cech::cech_complex_checked(points, dimension, max_radius, max_simplex_dimension)
-        .map_err(verbatim)?;
-    pipeline(c, coeff_field, with_simplices)
 }
 
 /// `euclideanWitnessComplexFlat`.
@@ -135,6 +128,23 @@ mod tests {
         let p = cech_pipeline(&pts, 2, 2.0, 2, 2, true).unwrap();
         let (s, _) = super::super::alpha::delaunay_cech_complex(&pts, 2, 2.0, 2, f64::NAN).unwrap();
         assert_eq!(p.simplices, Some(s));
+    }
+
+    /// `tda_core::geometry::cech::cech_persistence` gives the binding's pairs
+    /// in dimension 1 to 3 (the Delaunay–Čech complex) and above.
+    #[test]
+    fn the_crate_s_one_call_is_the_binding() {
+        let pts2 = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.5, 0.4];
+        let mut pts4 = [0.0; 24];
+        for i in 0..4 {
+            pts4[4 * (i + 1) + i] = 1.0;
+        }
+        pts4[20..].copy_from_slice(&[0.3, 0.3, 0.2, 0.1]);
+        for (pts, d) in [(&pts2[..], 2), (&pts4[..], 4)] {
+            let p = cech_pipeline(pts, d, 2.0, 3, 3, false).unwrap();
+            let one = cech::cech_persistence(pts, d, 2.0, 3, 3).unwrap();
+            assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)), "{d}");
+        }
     }
 
     #[test]

@@ -22,7 +22,7 @@ It does not transpose the picture: it reads the flat array with the wrong stride
 :::
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, cubicalPersistence } from '@topolab/tda';
@@ -64,7 +64,7 @@ print(tda.cubical_persistence(image.reshape(5, 3)).pairs[1].tolist())  # []
 From a canvas, take one channel of the `ImageData`, whose pixels are in the same order, four bytes each; in Python, one channel of the `(height, width, 4)` array an imaging library reads:
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```ts
 const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -95,7 +95,7 @@ print(diagram.pairs[0].tolist())  # [[0.0, inf]]
 By default each value belongs to a top-dimensional cell (a pixel, a voxel), and every lower cell enters at the smallest value of the top cells containing it: the **top-dimensional-cell filtration**.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, cubicalComplex, cubicalPersistence, bettiCurve } from '@topolab/tda';
@@ -176,7 +176,7 @@ For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value 
 The two constructions differ where pixels touch only at a corner:
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, cubicalPersistence } from '@topolab/tda';

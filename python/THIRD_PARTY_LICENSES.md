@@ -133,8 +133,8 @@ Contact: Bruno Levy
 
 Source: LEMON 1.3.1, `lemon/network_simplex.h`, class `NetworkSimplex`
 (<https://lemon.cs.elte.hu/>). The network simplex pivot in
-`rust/ot-diagram/src/emd.rs`, behind `diagramWasserstein`, is a Rust
-translation of parts of that class, and the crate `ot-diagram` is licensed
+`rust/tda-core/src/distances/emd.rs`, behind `diagramWasserstein`, is a Rust
+translation of parts of that class, and the crate `topolab-tda` is licensed
 `MIT AND BSL-1.0`. The parts of `emd.rs` that follow it:
 
 | `emd.rs` | LEMON 1.3.1 `NetworkSimplex` |
@@ -225,8 +225,8 @@ Apache-2.0", this package takes the MIT branch. The licence texts are in
 | libm | 0.2.16 | **MIT** | Copyright (c) 2018 Jorge Aparicio; portions of musl libc (Copyright (c) 2005-2020 Rich Felker, et al.), the CORE-MATH project, and the Sun, FreeBSD and Arm notices listed in its file |
 | `topolab-memory-phase` (`rust/memory-phase`) | 0.1.0 | MIT | topolab |
 | `topolab-musl-math` (`rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.0 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" |
-| `ot-diagram` (`rust/ot-diagram`; derived from LEMON, see "LEMON") | 0.1.0 | MIT; BSL-1.0 part | see "LEMON" |
-| `topolab-tda` (`rust/tda-core`), `tda-ladder`, `topolab-tda-python` (`python/`), and the binding logic of `rust/tda-wasm/src/api.rs` and `ladder/tda-ladder-wasm/src/api.rs` they compile | | MIT | topolab |
+| `topolab-tda` (`rust/tda-core`; its module `distances` derived from LEMON, see "LEMON") | 0.1.0 | MIT AND BSL-1.0 | topolab; see "LEMON" |
+| `topolab-tda-python` (`python/`), and the binding logic of `rust/tda-wasm/src/api.rs` and `rust/tda-ladder-wasm/src/api.rs` it compiles | | MIT | topolab |
 
 **The Rust standard library** (`core`, `alloc`, `std`) is MIT OR Apache-2.0,
 "Copyright The Rust Project Developers", and is linked into the module by
@@ -241,7 +241,7 @@ and the target; that file is the authority for each.
 
 ## Ported code in this package's crates
 
-- **`rust/ot-diagram`:** the Wasserstein and bottleneck distances of
+- **`rust/tda-core/src/distances`:** the Wasserstein and bottleneck distances of
   `diagramWasserstein` and `diagramBottleneck`, the same code as
   `@topolab/ot`'s diagram distances (MIT, topolab). Its network simplex pivot
   is derived from LEMON (see "LEMON" above).

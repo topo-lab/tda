@@ -194,7 +194,7 @@ describe("the sidebar", () => {
 
 describe("the API reference", () => {
   it("writes a union in a table cell with a bar between its members", () => {
-    cy.visit("/api/complexes/?lang=javascript");
+    cy.visit("/api/complexes/?lang=typescript");
     cy.get("#ripsComplex")
       .parent()
       .nextAll("table")
@@ -211,8 +211,9 @@ describe("phones (390 px)", () => {
   for (const slug of [
     "",
     ...SLUGS,
-    "getting-started/?lang=all",
-    "api/persistence/?lang=all",
+    "getting-started/?lang=rust",
+    "api/persistence/?lang=python",
+    "api/persistence/?lang=rust",
     "api/types/?lang=python",
   ]) {
     it(`no horizontal overflow on /${slug}`, () => {

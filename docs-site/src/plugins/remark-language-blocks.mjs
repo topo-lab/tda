@@ -2,18 +2,18 @@
  * The language tabs of the MDX pages (`<Tabs syncKey="language">` with a `<TabItem>` per language) as blocks
  * the reader's language shows (src/styles/language.css):
  *
- * - each panel starts with its language's label, shown under "All", where every panel is stacked;
- * - the tabs are wrapped in `<div class="lang-block" data-langs="javascript python">`, the languages they
+ * - each panel starts with its language's label (hidden), which src/styles/language.css selects the panel by;
+ * - the tabs are wrapped in `<div class="lang-block" data-langs="typescript python">`, the languages they
  *   have;
  * - for Python or Rust when the block has no panel for it, a note after the tabs (shown for that language,
- *   with the JavaScript panel) links the reference entries of the functions the JavaScript code imports, in
+ *   with the TypeScript panel) links the reference entries of the functions the TypeScript code imports, in
  *   that language.
  *
- * The entries' URLs come from src/tda-docs/reference/entries.json (scripts/gen-reference.mjs).
+ * The entries' URLs in each language come from src/tda-docs/reference/entries.json (scripts/gen-reference.mjs).
  */
 import fs from "node:fs";
 
-const LANGS = { JavaScript: "javascript", Python: "python", Rust: "rust" };
+const LANGS = { TypeScript: "typescript", Python: "python", Rust: "rust" };
 const NAMES = { python: "Python", rust: "Rust" };
 const NOT_ENTRIES = new Set(["load", "unload", "isLoaded"]);
 
@@ -26,7 +26,7 @@ const element = (name, attributes, children) => ({
   children,
 });
 
-/** The functions a JavaScript block imports from the package, as `specifier name` keys of entries.json. */
+/** The functions a TypeScript block imports from the package, as `specifier name` keys of entries.json. */
 function imported(code) {
   const out = [];
   for (const m of code.matchAll(
@@ -64,12 +64,12 @@ function block(tabs, entries) {
   for (const item of items) {
     const label = attr(item, "label");
     const lang = LANGS[label];
-    if (!lang) throw new Error(`a language tab labelled "${label}": use JavaScript, Python or Rust`);
+    if (!lang) throw new Error(`a language tab labelled "${label}": use TypeScript, Python or Rust`);
     langs.push(lang);
     item.children.unshift(
       element("p", { class: "lang-label", "data-lang": lang }, [{ type: "text", value: label }]),
     );
-    if (lang === "javascript")
+    if (lang === "typescript")
       code = item.children
         .filter((c) => c.type === "code")
         .map((c) => c.value)
@@ -77,11 +77,11 @@ function block(tabs, entries) {
   }
   const notes = [];
   for (const lang of ["python", "rust"]) {
-    if (langs.includes(lang) || !langs.includes("javascript")) continue;
+    if (langs.includes(lang) || !langs.includes("typescript")) continue;
     const keys = [...new Set(imported(code))].filter((k) => entries[k]);
     const links = keys.map((k) => ({
       type: "link",
-      url: entries[k].replace("#", `?lang=${lang}#`),
+      url: entries[k][lang],
       children: [{ type: "inlineCode", value: k.split(" ")[1] }],
     }));
     const children = [{ type: "text", value: `No ${NAMES[lang]} version of this example; ` }];

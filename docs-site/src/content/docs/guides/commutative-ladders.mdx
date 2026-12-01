@@ -32,7 +32,7 @@ The ladder engine is a WebAssembly module of its own (`@topolab/tda/ladder.wasm`
 A ladder filtration is one simplicial complex in which every simplex carries the column (1..n) at which it enters the **lower** row and the column at which it enters the **upper** row (0 for never). The complex at vertex `(c, r)` of CL(n) holds the simplices that entered row `r` at a column `≤ c`. This is the general model (5.1) of the paper.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```ts
 interface LadderFiltration {
@@ -81,7 +81,7 @@ Vertices of CL(n) are written `[column, row]`, row 1 the lower row. `flattenLadd
 `ripsThinningLadder` builds the thinning model (§5.2 of the paper) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. Rips of a subset is the full subcomplex of Rips of the whole cloud, so the rows nest.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { pointCloud } from '@topolab/tda';

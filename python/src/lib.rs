@@ -3,7 +3,7 @@
 //! `@topolab/tda` run.
 //!
 //! The functions of `rust/tda-wasm/src/api.rs` and
-//! `ladder/tda-ladder-wasm/src/api.rs` (pure Rust over the engines, without
+//! `rust/tda-ladder-wasm/src/api.rs` (pure Rust over the engines, without
 //! `JsValue`) are compiled into this crate from their files, so every
 //! argument check, message and result of the npm package's module is the
 //! same code here. This file only adapts types, one function per export of
@@ -58,7 +58,7 @@ fn failure(f: Failure) -> PyErr {
 
 /// A ladder refusal: "invalid input: …" is a `ValueError` (the npm
 /// wrapper's `RangeError`), anything else a `RuntimeError` (its `Error`).
-fn ladder_failure(e: tda_ladder::LadderError) -> PyErr {
+fn ladder_failure(e: tda_core::ladder::LadderError) -> PyErr {
     let message = e.to_string();
     if message.starts_with("invalid input:") {
         PyValueError::new_err(message)
@@ -110,7 +110,7 @@ fn call<T: Send>(py: Python<'_>, f: impl FnOnce() -> api::Out<T> + Send) -> PyRe
 /// An engine call of the ladder's `api`.
 fn ladder_call<T: Send>(
     py: Python<'_>,
-    f: impl FnOnce() -> Result<T, tda_ladder::LadderError> + Send,
+    f: impl FnOnce() -> Result<T, tda_core::ladder::LadderError> + Send,
 ) -> PyResult<T> {
     run(py, ladder_failure, f)
 }
@@ -1610,7 +1610,7 @@ impl TwoParameterArrangement {
 }
 
 // ---------------------------------------------------------------------------
-// The ladder (ladder/tda-ladder-wasm/src/lib.rs)
+// The ladder (rust/tda-ladder-wasm/src/lib.rs)
 // ---------------------------------------------------------------------------
 
 use ladder_wasm::api as ladder;

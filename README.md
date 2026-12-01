@@ -32,15 +32,15 @@ module.
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (the "Almost Nerve" lemma ([reference](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018))), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda/ladder`). A bounded solver: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only ([reference](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([reference](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
-| **Bottleneck distance** | Stable | Rust (`rust/ot-diagram`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The same values and messages as `@topolab/ot` |
+| **Bottleneck distance** | Stable | Rust (`topolab_tda::distances`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The same values and messages as `@topolab/ot` |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md` |
-| **Wasserstein distance** | Stable | Rust (`rust/ot-diagram`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. No greedy fallback and no limit on transport arcs |
+| **Wasserstein distance** | Stable | Rust (`topolab_tda::distances`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. No greedy fallback and no limit on transport arcs |
 | **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
 | **Persistence landscapes** | Experimental | Rust core | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point for every level in one pass (selected in one sweep above k = 16). The values of the definition, bit for bit |
 | **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
 | **Volume-optimal cycles** | Experimental | Rust core | `volumeOptimalCycles(complex, { dim, pair })`: the merge-tree method ([reference](https://topolab.ai/tda/docs/references/#obayashi-2018), §5), for **(n−1)-homology** on convex triangulations in Rⁿ only. Not general-q volume-optimal cycles; not HomCloud parity. See `docs/VOLUME_OPTIMAL_CYCLE.md` |
-| **Commutative ladders** | Experimental | Rust → wasm (`ladder/`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v1` record ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
+| **Commutative ladders** | Experimental | Rust → wasm (`topolab_tda::ladder`, `@topolab/tda/ladder`) | From a ladder filtration (each simplex's entry column in the lower and upper row of CL(n)), over GF(p): the **exact** decomposition of `H_q` on CL(n), n ≤ 4, into indecomposables (on CL(4) its 76: 55 intervals, N1…N21; CL(1)–CL(3) by extension by zero, reported on CL(n)), and on CL(n) the source-sink interval approximation and **connected persistence diagram** as a `topolab.cpd.v1` record ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). Computed by zigzag persistence of subcomplexes only (FastZigzag over GF(p)). Equi-oriented ladders and the ξss assignment only. A WebAssembly module of its own. See `docs/LADDER.md` |
 | **Two-parameter persistence** | Experimental | Rust (`rust/tda-core/src/two_parameter`) | Over Z/2. `functionRipsPresentation`, `degreeRipsPresentation`, `bifiltrationPresentation`: the minimal presentation of the homology of a function-Rips or degree-Rips bifiltration or of any bifiltered complex, one grade a cell or several; `bigradedBetti`: the bigraded Betti numbers and the Hilbert function; `fiberedBarcode`: the barcode along lines of non-negative slope; `coarsenPresentation`: the module coarsened onto RIVET's grid of bins; `parseRivetInput`, `rivetPresentation`, `firepPresentation`: RIVET's input files (point clouds, metric spaces, bifiltrations, FIReps) and their modules. `augmentedArrangement` (`@topolab/tda/experimental`): RIVET's augmented arrangement, which answers barcodes along lines from a stored template per cell; its barcodes match RIVET's on the lines of `benchmarks/two_parameter/rivet_fibered.py`. |
 | **Prepared complexes** | Experimental | Rust core (`src/prepared.ts`, `@topolab/tda/experimental`) | `prepareComplex(complex)` validates, copies and orders a complex and finds its facets once; the handle's `persistence({ coeff, minPersistence })` then runs only the reduction, with the same arrays as `persistence(complex, opts)`. Its handle owns native memory, as does `augmentedArrangement`'s: call `dispose()` (or `unload()`). May change or go away in any release. |
 
@@ -82,7 +82,7 @@ npm install @topolab/tda
 The package is ES-module only and has no runtime dependencies. It needs
 Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
 reference types (see [Requirements](#requirements)). The WebAssembly module,
-`dist/tda.wasm`, about 2.2 MB (about 0.8 MB gzipped), is part of the package;
+`dist/tda.wasm`, about 2.1 MB (about 0.8 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda`, `@topolab/tda/ladder`,
@@ -1652,8 +1652,8 @@ the flag expansion of the Rips-type ellipsoid, wing and box complexes, the
 checks and the documented order of explicit complexes (for `persistence`, and
 for the k-fold, full Čech, ellipsoidal Čech and witness builders) and the cells
 of cubical complexes run a persistence core written in Rust
-(`rust/tda-core`); the diagram distances run `rust/ot-diagram`, the code of
-@topolab/ot. Both are linked into
+(`rust/tda-core`); the diagram distances run its module `distances`, the
+code of @topolab/ot. It is linked into
 the same WebAssembly module as everything else (`rust/tda-wasm`), so there
 is nothing extra to load and no second wasm memory.
 
@@ -2881,7 +2881,7 @@ Ownership is that of `prepareComplex`: the arrangement is a copy, held until `di
 ### Building from source
 
 **Prerequisites** (the versions the CI workflow pins):
-- Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder engine (`ladder/`) are Rust, each its own wasm module
+- Rust 1.98.1 with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`): the module (`rust/tda-wasm`) and the commutative-ladder module (`rust/tda-ladder-wasm`) are Rust, each its own wasm module
 - `wasm-bindgen-cli` 0.2.129 (`cargo install wasm-bindgen-cli --locked --version 0.2.129`), and binaryen 132's `wasm-opt` and `wasm-dis` (the module's build checks both versions; the ladder module ships unoptimised without `wasm-opt`)
 - Node.js 22 or later (the local test gate runs Node 22 and 24)
 
@@ -2928,8 +2928,8 @@ npm run prepare:release                                         # build and pack
 ```
 
 `scripts/sync-ot-diagram.mjs --check` verifies that the files of
-`rust/ot-diagram` are the ot-core files `rust/ot-diagram/UPSTREAM.json`
-records, by SHA-256; `--compare` compares them with a checkout of @topolab/ot and
+`rust/tda-core/src/distances` are the ot-core files
+`rust/tda-core/src/distances/UPSTREAM.json` records, by SHA-256; `--compare` compares them with a checkout of @topolab/ot and
 `--from` copies a newer ot-core.
 
 ### Build configuration
@@ -2985,7 +2985,7 @@ connected persistence diagrams end to end.
 ## Testing
 
 ```bash
-npm test                                                        # every suite, after the ot-diagram copy check
+npm test                                                        # every suite, after the distances copy check
 
 node scripts/run_test_files.mjs test/cech.test.mjs              # Čech complex
 node scripts/run_test_files.mjs test/delaunay_cech.test.mjs     # Čech persistence on the Delaunay–Čech complex
@@ -3015,7 +3015,7 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 `dist/tda.wasm`, the module of every function except the commutative ladders,
-is about 2.2 MB (about 0.8 MB gzipped); the ladder engine,
+is about 2.1 MB (about 0.8 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
@@ -3068,9 +3068,9 @@ sizes, machines, browsers or thread counts).
 │   │   triangulations, persistence,       │
 │   │   zigzag, representatives,           │
 │   │   volume-optimal cycles, landscapes, │
-│   │   images, Betti curves               │
-│   ├── ot-diagram: bottleneck,            │
-│   │   Wasserstein (@topolab/ot's code)   │
+│   │   images, Betti curves, distances:   │
+│   │   bottleneck, Wasserstein            │
+│   │   (@topolab/ot's code)               │
 │   └── musl-math: exp, log, pow, hypot    │
 └──────────────────────────────────────────┘
 ```
@@ -3194,12 +3194,11 @@ tda-wasm/
 │   ├── ladder/                    # the ladder engine (wasm-bindgen)
 │   └── *.js, *.d.ts               # the compiled TypeScript API
 ├── rust/
-│   ├── tda-core/                  # the Rust engines
+│   ├── tda-core/                  # the Rust engines (the crate topolab-tda)
 │   ├── tda-wasm/                  # the module's bindings (wasm-bindgen)
-│   ├── ot-diagram/                # @topolab/ot's diagram distances, synced
+│   ├── tda-ladder-wasm/           # the ladder module's bindings (→ ladder.wasm)
 │   ├── musl-math/                 # musl's exp, log, pow, hypot in Rust
 │   └── musl-math-oracle/          # musl-math against recorded results of musl
-├── ladder/                        # the commutative-ladder engine (Rust → ladder.wasm)
 ├── test/                          # node:test suites and the recorded fixtures
 ├── benchmarks/                    # timings and comparisons
 ├── demos/, examples/              # demos and usage examples

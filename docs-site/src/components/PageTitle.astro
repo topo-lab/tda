@@ -1,9 +1,10 @@
 ---
 /**
  * The page title, with the sidebar group the page sits in above it, and the page's `lede` (frontmatter, one
- * or two sentences) under it when it has one. Beside the group: the language picker (the language of the
- * code, the names and the API reference on every page, src/scripts/language.ts) and the page's Markdown.
+ * or two sentences) under it when it has one. Beside the group: the page's Markdown, to copy or to open. The
+ * language switch is in the header (HeaderControls.astro).
  */
+import Icon from "./Icon.astro";
 /** Starlight's id for the title (constants.js, not exported); the skip link and the table of contents use it. */
 const PAGE_TITLE_ID = "_top";
 const { entry, sidebar } = Astro.locals.starlightRoute;
@@ -30,23 +31,13 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
 <div class="title-row">
   {groups.length > 0 ? <p class="eyebrow">{groups.join(" / ")}</p> : <span />}
   <div class="page-actions" data-pagefind-ignore>
-    <label class="page-action lang-picker">
-      <span class="lang-picker__label">Language</span>
-      <select data-lang-picker>
-        <option value="javascript">JavaScript</option>
-        <option value="python">Python</option>
-        <option value="rust">Rust</option>
-        <option value="all">All</option>
-      </select>
-    </label>
-    <script is:inline>
-      document.currentScript.previousElementSibling.querySelector("select").value =
-        document.documentElement.dataset.lang;
-    </script>
     <button type="button" class="page-action" data-copy-page={markdownUrl}>
-      Copy page
+      <Icon name="copy" class="page-action__copy" />
+      <Icon name="check" class="page-action__done" />
+      <span class="page-action__label">Copy page</span>
     </button>
     <a class="page-action" href={markdownUrl}>
+      <Icon name="markdown" />
       Markdown
     </a>
   </div>
@@ -55,19 +46,30 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
 {lede && <p class="lede">{lede}</p>}
 
 <script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-page]")) {
-    button.addEventListener("click", async () => {
-      const label = button.textContent;
-      try {
-        const res = await fetch(button.dataset.copyPage!);
-        await navigator.clipboard.writeText(await res.text());
-        button.textContent = "Copied";
-      } catch {
-        button.textContent = "Could not copy";
-      }
-      setTimeout(() => (button.textContent = label), 1600);
-    });
-  }
+  import { onEveryPage } from "../scripts/page-load.ts";
+
+  onEveryPage("copy-page", () => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-page]")) {
+      const label = button.querySelector(".page-action__label")!;
+      const text = label.textContent;
+      let reset: ReturnType<typeof setTimeout> | undefined;
+      button.addEventListener("click", async () => {
+        clearTimeout(reset);
+        try {
+          const res = await fetch(button.dataset.copyPage!);
+          await navigator.clipboard.writeText(await res.text());
+          label.textContent = "Copied";
+          button.dataset.state = "done";
+        } catch {
+          label.textContent = "Could not copy";
+        }
+        reset = setTimeout(() => {
+          label.textContent = text;
+          delete button.dataset.state;
+        }, 1600);
+      });
+    }
+  });
 </script>
 
 <style>
@@ -87,43 +89,10 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
     flex-wrap: wrap;
     gap: 0.25rem;
   }
-  .lang-picker {
-    gap: 0.4rem;
-    padding-inline-end: 0.3rem;
-    cursor: default;
-  }
-  .lang-picker__label {
-    color: var(--sl-color-gray-3);
-  }
-  /* On a phone the label is read, not shown, so the picker and the two actions fit one line. */
-  @media (max-width: 40rem) {
-    .lang-picker__label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-  .lang-picker select {
-    border: 0;
-    padding: 0 0.2rem;
-    background: none;
-    color: var(--sl-color-white);
-    font: inherit;
-    cursor: pointer;
-  }
-  .lang-picker:has(select:focus-visible) {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-  .lang-picker select:focus-visible {
-    outline: none;
-  }
   .page-action {
     display: inline-flex;
     align-items: center;
+    gap: 0.4rem;
     min-height: 2rem;
     padding: 0 0.6rem;
     border: 0.5px solid var(--sl-color-hairline-light);
@@ -138,6 +107,14 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
   .page-action:hover {
     border-color: var(--kicker);
     color: var(--kicker);
+  }
+  .page-action :global(.icon) {
+    flex: none;
+    font-size: 0.875rem;
+  }
+  .page-action:not([data-state="done"]) :global(.page-action__done),
+  .page-action[data-state="done"] :global(.page-action__copy) {
+    display: none;
   }
   .page-action:focus-visible {
     outline: 2px solid var(--ring);

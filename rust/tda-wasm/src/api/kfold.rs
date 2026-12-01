@@ -3,7 +3,7 @@
 
 use super::geometry::{pipeline, Pipeline};
 use super::{simplices_of, status, too_large, Failure, Out, Simplices};
-use tda_core::complex::{Complex, Monotonicity};
+use tda_core::complex::Complex;
 use tda_core::kfold;
 use tda_core::Error;
 
@@ -36,8 +36,9 @@ pub struct KFoldExtras {
 }
 
 /// `buildKFold` (`tda_kfold_cover`): the engine's refusals verbatim, without
-/// a prefix (an invalid input a `RangeError`, a size limit an `Error`); a
-/// refusal of the explicit complex itself with its prefixed text.
+/// a prefix (an invalid input a `RangeError`, a size limit a `RangeError`
+/// with its prefix); a refusal of the explicit complex
+/// ([`kfold::KFoldCover::complex`]) with its prefixed text.
 fn build(
     points: &[f64],
     k: i32,
@@ -52,13 +53,7 @@ fn build(
             e => Failure::error(e.to_string()),
         },
     )?;
-    let complex = Complex::from_flat_with(
-        &cover.vertices,
-        &cover.offsets,
-        &cover.values,
-        Monotonicity::Keep,
-    )
-    .map_err(status)?;
+    let complex = cover.complex().map_err(status)?;
     let d = &cover.diagnostics;
     let count = d.num_mosaic_vertices;
     let extras = KFoldExtras {
@@ -118,5 +113,8 @@ mod tests {
         let (y, p) = kfold_pipeline(&pts, 2, 0.0, 3, 2, true).unwrap();
         assert_eq!(x, y);
         assert_eq!(p.simplices, Some(s));
+        // The crate's one call gives the binding's pairs.
+        let one = kfold::kfold_cover_persistence(&pts, 2, 0.0, 3, 2).unwrap();
+        assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
     }
 }

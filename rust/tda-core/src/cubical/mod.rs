@@ -29,9 +29,20 @@
 //! The grids are padded by one cell on every side so that neighbour
 //! offsets need no bounds checks: padding never joins H0 sweeps and is the
 //! exterior in the dual sweeps.
+//!
+//! Grids with any other number of axes (1, or 4 to [`MAX_AXES`]):
+//! [`cubical_nd`], every cell of the T-construction
+//! ([`crate::complex::cubical_cells`]) reduced by
+//! [`crate::persistence::persistence_diagram_auto`].
+//! [`cubical_persistence`] takes a grid with any number of axes, as the npm
+//! package's `cubicalPersistence`.
 
 mod cells3d;
 
+use crate::complex::cubical_cells;
+use crate::persistence::{
+    persistence_diagram_auto, validate_coefficient_field, CubicalView, Diagram,
+};
 use crate::sort::radix_sort;
 use crate::{Error, Pair};
 
@@ -425,4 +436,92 @@ pub fn cubical_3d(
     );
     sweep_down(&s, &offsets_3d(w2, h2, false), 2, &mut out);
     Ok(out)
+}
+
+/// Most axes of a grid [`cubical_nd`] takes: a cell has `3^d` faces and
+/// cofaces to visit, `3^16` (about 43 million) at 16 axes.
+pub const MAX_AXES: usize = 16;
+
+/// Persistence of a grid with any number of axes, T-construction, over
+/// Z/`coeff_field` (a prime up to 2^31 - 1): every cell of the cubical
+/// complex ([`cubical_cells`]: extents `shape`, axis 0 fastest in `values`)
+/// read by [`CubicalView`] and reduced by [`persistence_diagram_auto`].
+/// Homology in every dimension up to the number of axes; the pairs in the
+/// reducer's order. What the npm package's `cubicalPersistence` computes
+/// for grids that are neither 2D nor 3D.
+///
+/// # Errors
+///
+/// In this order: [`Error::InvalidInput`] "A cubical grid can have at most
+/// 16 axes, got {d}" and "coefficient field must be a prime, got {p}"; then
+/// the refusals of [`cubical_cells`] (no axis, an extent of 0, a length
+/// other than the product of the extents, a NaN value, more than 2^32 - 1
+/// cells).
+pub fn cubical_nd(shape: &[usize], values: &[f64], coeff_field: i32) -> Result<Diagram, Error> {
+    if shape.len() > MAX_AXES {
+        return Err(Error::InvalidInput(format!(
+            "A cubical grid can have at most {MAX_AXES} axes, got {}",
+            shape.len()
+        )));
+    }
+    validate_coefficient_field(coeff_field)?;
+    let cells = cubical_cells(shape, values)?;
+    let view = CubicalView::new(shape, &cells)?;
+    persistence_diagram_auto(&view, coeff_field)
+}
+
+/// Sublevel-set persistence of a grid with any number of axes, as the npm
+/// package's `cubicalPersistence(image, { construction, coeff })`: `shape`
+/// the extents with axis 0 fastest in `values` (npm's `image.shape`
+/// reversed), over Z/`coeff_field` (npm's `coeff`, default 2), with
+/// `construction` (npm's default [`Construction::T`]; [`Construction::V`]
+/// takes two axes only).
+///
+/// The field is checked first. Then two axes: [`cubical_2d`] (the field does
+/// not change the diagram); three: [`cubical_3d`]; any other number up to
+/// [`MAX_AXES`]: [`cubical_nd`]. npm's `minPersistence` (default 0) is
+/// [`crate::min_persistence::is_long`] applied to the pairs.
+///
+/// ```
+/// use topolab_tda::cubical::{cubical_persistence, Construction};
+///
+/// // A 3 x 3 image whose centre is higher than its ring: the ring encloses a
+/// // loop from 0 until the centre fills it at 5.
+/// let image = [0.0, 0.0, 0.0, 0.0, 5.0, 0.0, 0.0, 0.0, 0.0];
+/// let pairs = cubical_persistence(&[3, 3], &image, Construction::T, 2)?;
+/// assert!(pairs.iter().any(|p| p.dim == 1 && p.birth == 0.0 && p.death == 5.0));
+///
+/// // The same image with a fourth axis of extent 1 has the same diagram.
+/// let mut four = cubical_persistence(&[3, 3, 1, 1], &image, Construction::T, 2)?;
+/// let mut two = pairs.clone();
+/// for d in [&mut four, &mut two] {
+///     d.sort_by(|a, b| (a.dim, a.birth, a.death).partial_cmp(&(b.dim, b.birth, b.death)).unwrap());
+/// }
+/// assert_eq!(four, two);
+/// # Ok::<(), topolab_tda::Error>(())
+/// ```
+///
+/// # Errors
+///
+/// "coefficient field must be a prime, got {p}"; "construction V takes a 2D
+/// image (two axes), got {d} axes"; then the refusals of the function
+/// called.
+pub fn cubical_persistence(
+    shape: &[usize],
+    values: &[f64],
+    construction: Construction,
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error> {
+    validate_coefficient_field(coeff_field)?;
+    match (construction, shape) {
+        (_, &[width, height]) => cubical_2d(values, width, height, construction),
+        (Construction::V, _) => Err(Error::InvalidInput(format!(
+            "construction V takes a 2D image (two axes), got {} axes",
+            shape.len()
+        ))),
+        (Construction::T, &[width, height, depth]) => {
+            cubical_3d(values, width, height, depth, coeff_field as u32)
+        }
+        (Construction::T, _) => Ok(cubical_nd(shape, values, coeff_field)?.to_pairs()),
+    }
 }

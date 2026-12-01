@@ -19,7 +19,7 @@ Both functions take a point cloud with `d = 3`; any other `d` is a `RangeError` 
 ## Unweighted
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, alphaComplex, persistence, alphaPersistence, bettiNumbers } from '@topolab/tda';
@@ -77,7 +77,7 @@ print(tda.alpha_persistence(points).pairs[2].tolist())  # [[2.6666666666666665, 
 A planar cloud, given with `z = 0`. The four corners of the unit square: the sides enter at squared radius 0.25 (half the side, squared), and the loop they close is filled at 0.5, the squared circumradius. An unweighted vertex enters at minus its weight 0, which is `-0`.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, alphaPersistence } from '@topolab/tda';
@@ -108,7 +108,7 @@ print([p.tolist() for p in tda.alpha_persistence(square).pairs])
 `weights` gives one weight per point: a squared radius, finite and non-negative, the regular triangulation's weight and not a coordinate. A vertex enters at **minus its weight**, so values can be negative. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty.
 
 <Tabs syncKey="language">
-<TabItem label="JavaScript">
+<TabItem label="TypeScript">
 
 ```js
 import { load, pointCloud, alphaComplex, alphaPersistence, bettiNumbers } from '@topolab/tda';

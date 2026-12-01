@@ -713,6 +713,45 @@ pub fn box_filtration(
     Ok(out)
 }
 
+/// The persistence of the box filtration in one call, as the npm package's
+/// `boxFiltrationPersistence(points, { stepSize, alpha, maxSteps,
+/// maxSimplexDim, coeff })`: [`box_filtration`] without the extents, then
+/// [`Complex::persistence`] of its complex over Z/`coeff_field`. Homology up
+/// to `max_simplex_dim`. An empty complex has an empty diagram (the field is
+/// still checked).
+///
+/// The npm options: `stepSize` is `step_size` and `alpha` is `alpha`
+/// (required); `maxSteps` is `max_steps` (npm's default, the paper's m, is a
+/// non-positive value here); `maxSimplexDim` is `max_simplex_dim` (default
+/// 3); `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
+/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// and `boxExtents` are [`box_filtration`] and [`Complex::persistence`]
+/// called apart.
+///
+/// # Errors
+///
+/// Those of [`box_filtration`], then those of [`Complex::persistence`]
+/// through `From<crate::Error>` (with the core's prefix).
+pub fn box_filtration_persistence(
+    points: &[f64],
+    dimension: i32,
+    step_size: f64,
+    alpha: f64,
+    max_steps: i32,
+    max_simplex_dim: i32,
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error> {
+    let mut b = box_filtration(
+        points,
+        dimension,
+        step_size,
+        alpha,
+        max_steps,
+        max_simplex_dim,
+        false,
+    )?;
+    Ok(b.complex.persistence(coeff_field)?.to_pairs())
+}
 #[cfg(test)]
 mod native_oracles;
 
