@@ -50,8 +50,9 @@ export interface RivetInput {
   /**
    * `bifiltration`: the simplices as cells, in the file's order, every
    * facet a cell of the file; `gradeOffsets` when any simplex has several
-   * grades. With `--xreverse` (`--yreverse`) the x (y) coordinate of every
-   * grade is negated, so that the result is an increasing bifiltration.
+   * grades; no cells when the file lists no simplex. With `--xreverse`
+   * (`--yreverse`) the x (y) coordinate of every grade is negated, so that
+   * the result is an increasing bifiltration.
    */
   bifiltration?: Bifiltration;
   /** `firep`: the chain complex `C2 -> C1 -> C0` over Z/2, both maps as CSR arrays. */
@@ -129,11 +130,14 @@ function inputOf(raw: RawInput): RivetInput {
  * the two forms the documentation gives, and the upper-triangular one is
  * expanded to the full symmetric matrix. A bifiltration keeps the file's
  * simplex order, and every facet must itself be listed as a simplex, on
- * any line of the file; with `--xreverse` (`--yreverse`) the x (y)
- * coordinate of every grade is negated, so that the result is an
- * increasing bifiltration. The grades of a firep are as the file gives
- * them; a firep's reverse flags are kept in `flags` only. The Rust crate
- * reads the file (`parse_rivet_input`), so it needs the module.
+ * any line of the file (a file with no simplex is the empty bifiltration,
+ * as in RIVET); with `--xreverse` (`--yreverse`) the x (y) coordinate of
+ * every grade is negated, so that the result is an increasing
+ * bifiltration. The grades of a firep are as the file gives them; a
+ * firep's reverse flags are kept in `flags` only. `--maxdist` must be a
+ * decimal number, `--homology` an integer from 0 to 254, `--xbins` and
+ * `--ybins` non-negative integers. The Rust crate reads the file
+ * (`parse_rivet_input`), so it needs the module.
  */
 export function parseRivetInput(text: string): RivetInput {
   module();
@@ -143,15 +147,18 @@ export function parseRivetInput(text: string): RivetInput {
 
 /** Options of {@link rivetPresentation}. */
 export interface RivetPresentationOptions {
-  /** Homology degree, a non-negative integer (RIVET's `--homology`). Default 0, as in RIVET. */
+  /**
+   * Homology degree, an integer from 0 to 254 (RIVET's `-H`). Default: the
+   * file's `--homology`, else 0, as in RIVET.
+   */
   degree?: number;
 }
 const RIVET_PRESENTATION_KEYS: Keys<RivetPresentationOptions> = { degree: true };
 
 /**
  * The minimal presentation of the module the RIVET input file `text`
- * describes, in degree `degree`, built as RIVET 1.1 builds it (by the Rust
- * crate's `rivet_presentation`):
+ * describes, in degree `degree` or the file's `--homology`, built as RIVET
+ * 1.1 builds it (by the Rust crate's `rivet_presentation`):
  *
  * - A point cloud or a metric space with function values (`points_fn`,
  *   `metric_fn`) gives the function-Rips bifiltration
@@ -176,20 +183,39 @@ const RIVET_PRESENTATION_KEYS: Keys<RivetPresentationOptions> = { degree: true }
  *   defines it (RIVET 1.1 truncates it to an integer). The filtration is by
  *   decreasing value, with or without `--xreverse`, as RIVET's documentation
  *   sets it.
- * - A bifiltration gives `bifiltrationPresentation`, a FIRep
- *   `firepPresentation`.
+ * - A bifiltration gives `bifiltrationPresentation` (no simplices, the zero
+ *   module), a FIRep `firepPresentation`.
  *
- * Rips bifiltrations go up to `--maxdist`. The file is refused as
- * {@link parseRivetInput} refuses it; `--function user` on a file without
- * function values, a `--function` of another form, `--yreverse` on a Rips
- * bifiltration, a negative `--maxdist` on one and a negative distance are
- * refused with a `RangeError`, as is what the builder refuses. To read the
- * file's data, use {@link parseRivetInput}.
+ * Rips bifiltrations go up to `--maxdist`. Without `degree` the degree is
+ * the file's `--homology`, and 0 without it, as in RIVET (the other
+ * presentation functions default to 1); `degree` overrides the file, as
+ * `-H` on RIVET's command line does. The result's `degree` is the degree
+ * used.
+ *
+ * `--xbins` and `--ybins` coarsen the module as RIVET does: on an axis with
+ * `b` bins whose bifiltration has more than `b` distinct grades (every
+ * cell's), the grid is the `b` values `lo + k (hi − lo) / b`, `k = 1 … b`,
+ * from the least grade `lo` to the greatest `hi` of the bifiltration on
+ * that axis, and every grade is rounded up to it (`coarsenPresentation`'s
+ * rounding). An axis with 0 bins or at most `b` distinct grades is left as
+ * it is. The grades of a Rips bifiltration are the function values, or
+ * minus the degrees from the largest degree to 0, and 0 and the length of
+ * every edge up to `--maxdist`; those of a bifiltration every grade of
+ * every cell, of a FIRep the grades of its generators.
+ *
+ * The file is refused as {@link parseRivetInput} refuses it; `--function
+ * user` on a file without function values, a `--function` of another form,
+ * `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one and a
+ * negative distance are refused with a `RangeError`, as is what the builder
+ * refuses. To read the file's data, use {@link parseRivetInput}.
  */
 export function rivetPresentation(text: string, opts?: RivetPresentationOptions): Presentation {
   module();
   const bytes = textOf(text);
   const o = options<RivetPresentationOptions>(opts, 'rivetPresentation', RIVET_PRESENTATION_KEYS);
-  const degree = o.degree === undefined ? 0 : int(o.degree, 'degree', 0, 254);
-  return call('rivetPresentation', (m) => presentationOf(m.rivetPresentationFlat(bytes, degree), degree));
+  const degree = o.degree === undefined ? undefined : int(o.degree, 'degree', 0, 254);
+  return call('rivetPresentation', (m) => {
+    const raw = m.rivetPresentationFlat(bytes, degree) as Omit<Presentation, 'degree'> & { degree: number };
+    return presentationOf(raw, raw.degree);
+  });
 }

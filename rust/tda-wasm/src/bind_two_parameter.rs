@@ -369,12 +369,23 @@ pub fn rivet_input_flat(text: &[u8]) -> Result<JsValue, JsValue> {
 }
 
 /// The minimal presentation of the module a RIVET input file describes (`text`
-/// its UTF-8 bytes), in degree `degree`.
+/// its UTF-8 bytes), in degree `degree`, or the file's `--homology` when
+/// `degree` is `undefined` (0 without it): the six arrays and `degree`, the
+/// degree used.
 #[wasm_bindgen(js_name = rivetPresentationFlat)]
-pub fn rivet_presentation_flat(text: &[u8], degree: i32) -> Result<JsValue, JsValue> {
+pub fn rivet_presentation_flat(text: &[u8], degree: Option<i32>) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(63, 5);
-    t::rivet(text, degree)
-        .map_err(throw_rivet)
-        .and_then(presentation)
+    let (f, degree) = t::rivet(text, degree).map_err(throw_rivet)?;
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    Ok(object(&[
+        ("xs", copy_f64(&f.xs)?),
+        ("ys", copy_f64(&f.ys)?),
+        ("generators", copy_u32(&f.generators)?),
+        ("relations", copy_u32(&f.relations)?),
+        ("offsets", copy_u32(&f.offsets)?),
+        ("rows", copy_u32(&f.rows)?),
+        ("degree", JsValue::from_f64(f64::from(degree))),
+    ]))
 }
