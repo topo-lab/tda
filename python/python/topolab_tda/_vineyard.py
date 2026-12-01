@@ -17,6 +17,7 @@ from ._check import (
     coeff as check_coeff,
     engine,
     f64,
+    fill_doc,
     int_,
     js_number,
     kind,
@@ -354,4 +355,4 @@ def rips_vineyard(
 
 for _f in (vineyard, cubical_vineyard, rips_vineyard):
     if _f.__doc__:
-        _f.__doc__ = _f.__doc__.replace("    {representatives}", _REPRESENTATIVES_DOC.strip("\n"))
+        _f.__doc__ = fill_doc(_f.__doc__, "representatives", _REPRESENTATIVES_DOC)

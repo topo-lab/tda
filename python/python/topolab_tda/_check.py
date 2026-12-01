@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import numbers
 import re
+import textwrap
 from collections.abc import Mapping
 from typing import Any, NoReturn
 
@@ -136,6 +137,15 @@ class _Call:
 def engine(fn: str) -> _Call:
     """A context for the native calls of the API function ``fn``."""
     return _Call(fn)
+
+
+def fill_doc(doc: str, key: str, text: str) -> str:
+    """``doc`` with its line ``{key}`` replaced by ``text`` (numpydoc entries,
+    written indented by 4) at that line's indentation: 4 spaces up to
+    Python 3.12, none from 3.13 on, which strips a docstring's common
+    indentation when it compiles it."""
+    block = textwrap.dedent(text.strip("\n"))
+    return re.sub(rf"^([ \t]*)\{{{key}\}}$", lambda m: textwrap.indent(block, m.group(1)), doc, flags=re.M)
 
 
 def range_error(message: str) -> NoReturn:
