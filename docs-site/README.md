@@ -58,8 +58,9 @@ run `node scripts/csp-hashes.mjs` (`test/integration/csp.test.ts` fails until th
 
 The right of the header, after search, holds the language switch, then the theme switch
 (`src/components/HeaderControls.astro`, in Starlight's ThemeSelect slot); on a phone both are in the mobile menu,
-labelled (`src/components/MobileMenuFooter.astro`). `LanguageSwitch.astro` is a menu button (src/scripts/language.ts
-opens it and makes the choice); `ThemeToggle.astro` is web-ui's ThemeToggle (v0.4.5): one icon button, Moon in the
+labelled (`src/components/MobileMenuFooter.astro`). `LanguageSwitch.astro` is a menu button
+(`src/scripts/language-switch.ts` opens it and asks for the choice with the `topolab-docs:language` event, which
+`src/scripts/language.ts` answers); `ThemeToggle.astro` is web-ui's ThemeToggle (v0.4.5): one icon button, Moon in the
 light theme and Sun in the dark, named for what pressing it does. The theme is the reader's choice in localStorage
 `topolab-theme` (the key every topolab site uses; absent = the system setting), put on `<html>` as topolab.css's
 `dark` class (and Starlight's `data-theme`) before the first paint by `ThemeProvider.astro`, and kept current, with

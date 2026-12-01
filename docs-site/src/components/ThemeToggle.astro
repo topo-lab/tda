@@ -3,7 +3,7 @@
  * The switch between the light and the dark theme, as web-ui's ThemeToggle (v0.4.5): one icon button, Moon in
  * the light theme and Sun in the dark, named for what pressing it does. src/scripts/theme.ts makes it work;
  * ThemeProvider.astro applies the theme before the first paint. The icon shown follows the `dark` class, so it
- * is right before the script runs.
+ * is right before the script runs. The same file is in the OT docs.
  */
 import Icon from "./Icon.astro";
 ---
@@ -18,6 +18,10 @@ import Icon from "./Icon.astro";
   <Icon name="moon" class="theme-toggle__moon" />
   <Icon name="sun" class="theme-toggle__sun" />
 </button>
+
+<script>
+  import "../scripts/theme.ts";
+</script>
 
 <style>
   .theme-toggle {
