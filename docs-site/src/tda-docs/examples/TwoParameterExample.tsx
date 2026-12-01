@@ -43,6 +43,7 @@ import {
   type Line,
   type PointSetKind,
   type View,
+  describeRivetInput,
 } from "./two-parameter-example";
 import { figuresCollapsed, liveMode, onLiveMode, setFiguresCollapsed, whenVisible } from "./live-setting";
 import "./two-parameter-example.css";
@@ -54,14 +55,15 @@ import { AutoRunSwitch, TOGGLE_LABEL, ToggleIcon } from "./toggle-icon";
  * its function-Rips module from `functionRipsPresentation` (coarsened by `coarsenPresentation`), the Hilbert
  * function and the bigraded Betti numbers from `bigradedBetti` over the plane, a line the reader moves, and
  * the barcode along it from the augmented arrangement or from `fiberedBarcode`. Second tab: a RIVET input
- * file, its module from `rivetPresentation`, and a refusal as its message. Theme variables only.
+ * file, the data `parseRivetInput` reads from it, its module from `rivetPresentation`, and a refusal as its
+ * message. Theme variables only.
  */
 
 const STRINGS = {
   /** Header prefix before the package function name. */
   headerPrefix: "live: ",
   /** Package function shown in the header, per tab. */
-  headerFn: { cloud: "functionRipsPresentation", rivet: "rivetPresentation" },
+  headerFn: { cloud: "functionRipsPresentation", rivet: "parseRivetInput, rivetPresentation" },
   /** Accessible name of the tab list. */
   tabsAria: "What the figure computes from",
   /** Tab labels. */
@@ -170,9 +172,11 @@ const STRINGS = {
   axisY: "y",
   rivetBetti: (b0: number, b1: number, b2: number) => `ξ₀: ${b0} · ξ₁: ${b1} · ξ₂: ${b2}`,
   rivetRefusal: (name: string, message: string) => `Refused (${name}): ${message}`,
+  /** The data parseRivetInput read from the file. */
+  rivetParsed: (summary: string) => `parseRivetInput: ${summary}`,
   rivetPending: "The module of the file appears after computation.",
   rivetCaption:
-    "The file is read and its module built by rivetPresentation(text, { degree }), as RIVET builds it: a points file with --function balldensity[] gives the function-Rips bifiltration by decreasing ball density, so its first coordinate is minus the density; a bifiltration lists each simplex with its grades; a FIRep is a chain complex whose homology at the middle is the module, whatever the degree. Edit the file: it is read again as you type, and a refusal shows its message, which names the line. Values are rounded to three decimals.",
+    "parseRivetInput(text) reads the file's data, described under it; rivetPresentation(text, { degree }) builds its module as RIVET builds it: a points file with --function balldensity[] gives the function-Rips bifiltration by decreasing ball density, so its first coordinate is minus the density; a bifiltration lists each simplex with its grades; a FIRep is a chain complex whose homology at the middle is the module, whatever the degree. Edit the file: it is read again as you type, and a refusal shows its message, which names the line. Values are rounded to three decimals.",
   /** Run bar. */
   btnCompute: "Compute the module",
   btnRunning: "Computing…",
@@ -213,9 +217,13 @@ interface Computed {
   ms: { presentation: number; arrangement: number | null };
 }
 
-type RivetResult =
+type RivetResult = (
   | { ok: true; betti: Betti; view: View; degree: number; ms: number }
-  | { ok: false; name: string; message: string };
+  | { ok: false; name: string; message: string }
+) & {
+  /** The data parseRivetInput read, described; null when it refused the file. */
+  parsed: string | null;
+};
 
 const DEFAULT_SETTINGS: Settings = {
   kind: "circle",
@@ -840,14 +848,20 @@ export function TwoParameterExample() {
   }
 
   function computeRivet(tda: TdaModule, text: string, degree: 0 | 1): RivetResult {
+    let parsed: string | null = null;
+    try {
+      parsed = describeRivetInput(tda.parseRivetInput(text));
+    } catch {
+      // The refusal is shown from rivetPresentation below, which reads the file the same way.
+    }
     try {
       const start = performance.now();
       const p = tda.rivetPresentation(text, { degree });
       const betti = tda.bigradedBetti(p);
-      return { ok: true, betti, view: moduleView(p.xs, p.ys), degree, ms: performance.now() - start };
+      return { ok: true, betti, view: moduleView(p.xs, p.ys), degree, ms: performance.now() - start, parsed };
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));
-      return { ok: false, name: err.name, message: err.message };
+      return { ok: false, name: err.name, message: err.message, parsed };
     }
   }
 
@@ -1299,6 +1313,11 @@ export function TwoParameterExample() {
                   data-testid="tp-rivet-text"
                   onChange={(e) => changeRivet(e.target.value, rivetDegree)}
                 />
+                {rivet?.parsed ? (
+                  <p className="tda-tp__parsed" data-testid="tp-rivet-parsed">
+                    {STRINGS.rivetParsed(rivet.parsed)}
+                  </p>
+                ) : null}
               </div>
               <div className="tda-tp__panel">
                 <div className="tda-tp__title-row">

@@ -4,6 +4,7 @@ description: The Rips-type ellipsoid complex, a flag complex on the edge-length 
 ---
 
 import { EllipsoidExample } from '@tda-docs/examples/EllipsoidExample';
+import { EllipsoidCechExample } from '@tda-docs/examples/EllipsoidCechExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## Two complexes on the same ellipsoids
@@ -89,6 +90,8 @@ Without `maxEdgeLength` every pair of ellipsoids eventually touches, so the prox
 ## Čech (a nerve)
 
 Values are the radius, the scale of every Čech complex: half the value the Rips-type builder gives a simplex. At value `r`, ellipsoid `i` has semi-axes `r · semiAxes`.
+
+<EllipsoidCechExample client:visible />
 
 <Tabs syncKey="language">
 <TabItem label="JavaScript">

@@ -553,3 +553,57 @@ export const RIVET_PRESETS: readonly RivetPreset[] = [
 `,
   },
 ];
+
+/** What `parseRivetInput` returns, as `describeRivetInput` reads it. */
+export interface ParsedRivetInput {
+  datatype: string;
+  flags: Record<string, string | true>;
+  points?: { coords: ArrayLike<number>; d: number };
+  distances?: { distances: ArrayLike<number> };
+  values?: ArrayLike<number>;
+  maxDistance: number;
+  bifiltration?: { dims: ArrayLike<number>; grades: ArrayLike<number> };
+  firep?: { high: { offsets: ArrayLike<number> }; low: { offsets: ArrayLike<number> }; lowRank: number };
+}
+
+const CELL_NAMES = [
+  ["vertex", "vertices"],
+  ["edge", "edges"],
+  ["triangle", "triangles"],
+  ["tetrahedron", "tetrahedra"],
+];
+
+/**
+ * The data `parseRivetInput` read from a file, in a line: its kind, then what that kind holds (points, a
+ * distance matrix, function values, cells and grades, or the two maps of a FIRep), then `--maxdist` and the
+ * other flags.
+ */
+export function describeRivetInput(input: ParsedRivetInput): string {
+  const parts = [`datatype ${input.datatype}`];
+  if (input.points) {
+    const n = input.points.coords.length / input.points.d;
+    parts.push(`${n} points in ${input.points.d} dimensions`);
+  }
+  if (input.distances) {
+    const m = Math.round(Math.sqrt(input.distances.distances.length));
+    parts.push(`a ${m} × ${m} distance matrix`);
+  }
+  if (input.values) parts.push(`${input.values.length} function values`);
+  if (input.bifiltration) {
+    const { dims, grades } = input.bifiltration;
+    const counts: number[] = [];
+    for (let i = 0; i < dims.length; i++) counts[dims[i]!] = (counts[dims[i]!] ?? 0) + 1;
+    const byDim = Array.from(counts, (c = 0, k) => `${c} ${CELL_NAMES[k]?.[c === 1 ? 0 : 1] ?? `${k}-cells`}`).join(", ");
+    parts.push(`${dims.length} cells (${byDim}) with ${grades.length / 2} grades`);
+  }
+  if (input.firep) {
+    const { high, low, lowRank } = input.firep;
+    parts.push(`C2 → C1 ${high.offsets.length - 1} columns, C1 → C0 ${low.offsets.length - 1} columns, C0 rank ${lowRank}`);
+  }
+  if (Number.isFinite(input.maxDistance)) parts.push(`--maxdist ${input.maxDistance}`);
+  for (const [k, v] of Object.entries(input.flags)) {
+    if (k === "datatype" || k === "maxdist") continue;
+    parts.push(v === true ? `--${k}` : `--${k} ${v}`);
+  }
+  return parts.join(" · ");
+}

@@ -1,0 +1,87 @@
+/* The cubical cells figure (CubicalCellsExample.tsx), beside the shared live-figure.css. Theme variables only. */
+.tda-cc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+@media (max-width: 640px) {
+  .tda-cc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tda-cc__svg {
+  margin-inline: auto;
+}
+.tda-cc__cell {
+  stroke: var(--background);
+  stroke-width: 0.5;
+}
+.tda-cc__v0 {
+  fill: color-mix(in oklab, var(--h0) 85%, var(--background));
+  background: color-mix(in oklab, var(--h0) 85%, var(--background));
+}
+.tda-cc__v1 {
+  fill: color-mix(in oklab, var(--h0) 55%, var(--background));
+  background: color-mix(in oklab, var(--h0) 55%, var(--background));
+}
+.tda-cc__v2 {
+  fill: color-mix(in oklab, var(--h0) 30%, var(--background));
+  background: color-mix(in oklab, var(--h0) 30%, var(--background));
+}
+.tda-cc__v3 {
+  fill: color-mix(in oklab, var(--h0) 10%, var(--background));
+  background: color-mix(in oklab, var(--h0) 10%, var(--background));
+}
+.tda-cc__value {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-anchor: middle;
+  fill: var(--foreground);
+  paint-order: stroke;
+  stroke: var(--background);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.tda-cc__hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.tda-cc__hit:hover {
+  stroke: var(--kicker);
+  stroke-width: 1;
+}
+.tda-cc__hit:focus-visible {
+  outline: none;
+  stroke: var(--ring);
+  stroke-width: 2;
+}
+.tda-cc__legend {
+  justify-content: center;
+}
+.tda-cc__swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  display: inline-block;
+  border: 0.5px solid var(--border);
+}
+.tda-cc .tda-lf__table tr[data-hover] th,
+.tda-cc .tda-lf__table tr[data-hover] td {
+  color: var(--kicker);
+}
+.tda-cc .tda-lf__table .tda-cc__swatch {
+  vertical-align: -0.1em;
+}
+.tda-cc__hover {
+  margin-top: 0.75rem;
+  min-height: 1.4em;
+}
+.tda-cc .tda-lf__table th,
+.tda-cc .tda-lf__table td {
+  padding: 0.3rem 0.35rem;
+}
+.tda-cc .tda-lf__table thead th {
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}

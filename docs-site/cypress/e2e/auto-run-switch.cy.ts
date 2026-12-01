@@ -193,6 +193,18 @@ describe("the auto-run switch on every live figure", () => {
   }
 });
 
+/**
+ * The page's second figure (ripsVineyard and vineyard, under Moving points) hydrates when it scrolls into view;
+ * until then its switch shows the server's default, on.
+ */
+function hydrateMovingFigure() {
+  cy.get("[data-testid=vineyard-moving-example]").scrollIntoView();
+  cy.get('[data-testid=vineyard-moving-example] [data-auto-run][data-ready="true"]', {
+    timeout: 30000,
+  }).should("exist");
+  cy.get("[data-testid=vineyard-example]").scrollIntoView();
+}
+
 describe("one choice for the whole site", () => {
   it("toggling one switch moves every switch on the page, and the next page opens with the choice", () => {
     const FIG_SW = "[data-testid=vineyard-example] [data-auto-run]";
@@ -203,22 +215,23 @@ describe("one choice for the whole site", () => {
       "exist",
     );
     cy.get(FIG_SW).should("have.attr", "aria-checked", "false");
+    hydrateMovingFigure();
     cy.get(".live-ex").should("have.length", 4);
-    // One figure and four code blocks.
-    expectEverySwitch(5, false);
+    // Two figures and four code blocks.
+    expectEverySwitch(6, false);
 
     cy.get(FIG_SW).click();
-    expectEverySwitch(5, true);
+    expectEverySwitch(6, true);
     cy.window().then((win) => expect(win.localStorage.getItem(KEY)).to.eq("auto"));
     cy.get(FIG_SW).click();
-    expectEverySwitch(5, false);
+    expectEverySwitch(6, false);
     cy.window().then((win) => expect(win.localStorage.getItem(KEY)).to.eq("manual"));
 
     // A code block's switch moves the figure's too.
     cy.get(".live-ex [data-auto-run]").last().click();
-    expectEverySwitch(5, true);
+    expectEverySwitch(6, true);
     cy.get(".live-ex [data-auto-run]").first().click();
-    expectEverySwitch(5, false);
+    expectEverySwitch(6, false);
 
     // Off survives a link to another page: its code blocks and its figure open off, and nothing runs.
     cy.get("nav.sidebar").contains("a", "Getting started").click();
@@ -255,12 +268,13 @@ describe("one choice for the whole site", () => {
       "exist",
     );
     cy.get("[data-testid=vineyard-example] [data-auto-run]").should("have.attr", "aria-checked", "true");
+    hydrateMovingFigure();
     // Another tab writes the choice; this tab hears it as a storage event.
     cy.window().then((win) => {
       win.localStorage.setItem(KEY, "manual");
       win.dispatchEvent(new win.StorageEvent("storage", { key: KEY, newValue: "manual" }));
     });
-    expectEverySwitch(5, false);
+    expectEverySwitch(6, false);
   });
 });
 

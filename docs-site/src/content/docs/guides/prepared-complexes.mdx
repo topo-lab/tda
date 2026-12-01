@@ -3,6 +3,7 @@ title: Prepared complexes
 description: prepareComplex from @topolab/tda/experimental keeps a validated complex in the module's memory for repeated persistence queries over other fields or cutoffs.
 ---
 
+import { PreparedComplexExample } from '@tda-docs/examples/PreparedComplexExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 :::caution[Experimental]
@@ -14,6 +15,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 `prepareComplex(complex)` makes the checks `persistence` makes, copies the complex into the module's memory, and puts it in the documented order with its facets, once. Each `persistence({ coeff, minPersistence })` on the handle then runs only the reduction and returns the same arrays, in the same order, as `persistence(complex, opts)` of the complex as it was when prepared. A complex that `persistence` refuses, `prepareComplex` refuses with the same error, and no handle is created.
 
 It uses the module the root's `load()` loaded. The root entry point is unchanged and keeps no state: `persistence(complex)` caches neither a caller's object nor a result.
+
+<PreparedComplexExample client:visible />
 
 ## Example
 

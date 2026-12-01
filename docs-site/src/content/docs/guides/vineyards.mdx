@@ -5,6 +5,7 @@ description: Follow persistence classes through a straight-line homotopy of valu
 ---
 
 import { VineyardExample } from '@tda-docs/examples/VineyardExample';
+import { VineyardMovingExample } from '@tda-docs/examples/VineyardMovingExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 <VineyardExample client:visible />
@@ -131,6 +132,8 @@ The returned object has the fields of a vineyard with cells in place of simplice
 ## Moving points
 
 `ripsVineyard(clouds, opts)` computes the vineyard of a moving point cloud: `clouds[m]` is a point cloud `{ coords, d }` at time `m` containing the points of `clouds[0]` in the same order. A single complex serves all clouds, containing every simplex of dimension up to `maxDim + 1` and assigning each simplex in each cloud the length of its longest edge there, as `ripsComplex` does. At cloud `m`, the vine points with `death > birth` are the pairs of `ripsPersistence(clouds[m], { maxDim })`. Between consecutive clouds, each simplex's value moves linearly: simplex values are interpolated, not point coordinates.
+
+<VineyardMovingExample client:visible />
 
 <Tabs syncKey="language">
 <TabItem label="JavaScript">

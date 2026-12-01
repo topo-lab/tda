@@ -4,6 +4,7 @@ description: The full Čech complex, the Delaunay–Čech complex that has its d
 ---
 
 import { CechWitnessExample } from '@tda-docs/examples/CechWitnessExample';
+import { CechComplexesExample } from '@tda-docs/examples/CechComplexesExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Compare the Delaunay–Čech filtration on all 40 points with the relaxed weak witness complex on farthest-point landmarks below.
@@ -21,6 +22,8 @@ Compare the Delaunay–Čech filtration on all 40 points with the relaxed weak w
 :::caution[For a Čech diagram, call cechPersistence]
 Do not build `cechComplex` and pass it to `persistence` for a diagram. `cechComplex` is the full Čech complex and grows combinatorially; `cechPersistence` gives the same diagram from the Delaunay–Čech complex for points in dimension 1 to 3, and is the call that fits in memory.
 :::
+
+<CechComplexesExample client:visible />
 
 <Tabs syncKey="language">
 <TabItem label="JavaScript">

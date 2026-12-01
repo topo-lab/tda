@@ -4,6 +4,7 @@ description: The box filtration of points in two or three dimensions, a nerve of
 ---
 
 import { BoxFiltrationExample } from '@tda-docs/examples/BoxFiltrationExample';
+import { BoxResultExample } from '@tda-docs/examples/BoxResultExample';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
@@ -136,6 +137,8 @@ This is the construction, not a rounding artefact: boxes grow in whole steps, so
 | `numEdges` | Edges of the 1-skeleton, before the dimension cap. |
 | `boxes` | Only with `boxes: true`: `boxes[step][i]`, box `i` at value `step · stepSize`, a `BoxExtent` `{ lower, upper }` with one coordinate per axis for each corner. |
 | `diagnostics` | `expansions` (growth subproblems solved, `numBoxes · numSteps`), `descentSteps` (steepest-descent moves summed over all of them, a cost measure) and `iterationCapHits`, which must be 0: a subproblem that stalled numerically, whose box may be smaller than the paper's rule prescribes. |
+
+<BoxResultExample client:visible />
 
 `boxes: true` is opt-in because it costs `(numSteps + 1) · n` box records; it is for renderers that draw the cover growing. The build itself holds every box at every step whether or not `boxes` returns them, so the step limit applies with `boxes: false` too: `(numSteps + 1) · n · 2d` box coordinates of 2^28 or more are refused with a `RangeError` whose message starts with `input too large:`. A larger `stepSize` or a smaller `maxSteps` takes fewer steps.
 
