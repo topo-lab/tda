@@ -13,7 +13,7 @@ Persistent homology in pure Rust:
 - persistence modules over commutative ladders: the interval approximation and connected persistence diagram, and the exact decomposition on CL(n), n ≤ 4;
 - the bottleneck and Wasserstein distances between persistence diagrams, with an optimal matching (the code of [`topolab-ot`](https://crates.io/crates/topolab-ot)'s).
 
-This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.4.0), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits.
+This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.4.1), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits.
 
 ```rust
 use topolab_tda::rips::{rips_from_points, RipsOptions};

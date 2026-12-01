@@ -1513,16 +1513,26 @@ fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>>
 }
 
 /// The minimal presentation of the module a RIVET input file describes
-/// (`text` its UTF-8 bytes), in degree `degree`.
+/// (`text` its UTF-8 bytes), in degree `degree`, or the file's
+/// `--homology` when `degree` is `None` (0 without it), as `(arrays,
+/// degree)`: the six arrays of the presentation and the degree used.
 #[pyfunction]
+#[pyo3(signature = (text, degree))]
 fn rivet_presentation<'py>(
     py: Python<'py>,
     text: &[u8],
-    degree: i32,
+    degree: Option<i32>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let text = text.to_vec();
-    let f = run(py, rivet_failure, || two::rivet(&text, degree))?;
-    presentation_out(py, f)
+    let (f, degree) = run(py, rivet_failure, || two::rivet(&text, degree))?;
+    Ok(PyTuple::new(
+        py,
+        [
+            presentation_out(py, f)?,
+            degree.into_pyobject(py)?.into_any(),
+        ],
+    )?
+    .into_any())
 }
 
 /// The native augmented arrangement behind

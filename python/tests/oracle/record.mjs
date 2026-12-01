@@ -751,6 +751,16 @@ const rivetFiles = {
   bifiltrationMulti: '--datatype bifiltration\n0 ; 0 0\n1 ; 0 0 1 -1\n2 ; 0 0\n0 1 ; 1 0 0 1\n1 2 ; 1 1\n0 2 ; 2 0\n',
   firep: '--datatype firep\n# t s r\n1 3 3\n2 2 ; 0 1 2\n1 0 ; 0 1\n0 1 ; 1 2\n1 1 ; 0 2\n',
   firepEmpty: '--datatype firep\n0 0 0\n',
+  bifiltrationEmpty: '--datatype bifiltration\n--xlabel a\n',
+  // --homology is the degree without one; --xbins and --ybins coarsen as RIVET does.
+  pointsFnHomology: `--datatype points_fn\n--homology 1\n${v1}\n${coordsText(c1)}\n`,
+  pointsFnBins: `--datatype points_fn\n--xbins 3\n--ybins 4\n${v1}\n${coordsText(c1)}\n`,
+  pointsBins: `--xbins 2\n--ybins 5\n--maxdist 1.1\n${coordsText(c2)}\n`,
+  metricFnBins: `--datatype metric_fn\n--homology 1\n--ybins 3\n${Array.from(fnValues(227, 9)).join(',')}\n${upperText(m1)}\n`,
+  bifiltrationBins: `${bifiltrationText}\n--xbins 1\n--ybins 1`,
+  bifiltrationMultiBins: '--datatype bifiltration\n--xbins 2\n--ybins 2\n0 ; 1 0 0 2\n1 ; 0 1\n0 1 ; 3 4 7 1\n',
+  firepBins: '--datatype firep\n--xbins 3\n--homology 7\n2 3 3\n2 1 ; 0 1 2\n20 30 ; 0 1 2\n0.5 0.25 ; 1 2\n0 0.5 ; 0 2\n2 0 ; 0 1\n',
+  decimalTies: '--datatype points_fn\n--xbins 3\n0 0.1 0.2 0.3\n0 0\n1 0\n3 0\n6 0\n',
 };
 for (const text of Object.values(rivetFiles)) {
   add('parseRivetInput', text);
@@ -779,6 +789,9 @@ add('rivetPresentation', `--function eccentricity[0.5]\n${coordsText(c2)}\n`);
 add('rivetPresentation', `--yreverse\n${coordsText(c2)}\n`);
 add('rivetPresentation', `--maxdist -1\n${coordsText(c2)}\n`);
 add('rivetPresentation', rivetFiles.points, { degree: 255 });
+add('rivetPresentation', rivetFiles.pointsFnHomology, { degree: 0 });
+add('rivetPresentation', rivetFiles.pointsFnHomology, {});
+add('rivetPresentation', `--homology x\n${coordsText(c2)}\n`, { degree: 0 });
 add('rivetPresentation', 42);
 add('rivetPresentation', '--datatype bifiltration\n0 1 ; 0 0\n');
 // Refusals of the parser, one per message.
@@ -786,7 +799,9 @@ for (const text of [
   '', '# only a comment\n', '--\n0 0\n', '--datatype\n0 0\n', '--datatype cloud\n0 0\n', '--maxdist\n0 0\n', '--maxdist far\n0 0\n',
   '0 0\n0 x\n', '0 0\n1e999 0\n', '0 0\n1 2 3\n', ',\n', '--datatype points_fn\n', '--datatype points_fn\n1 2\n0 0\n',
   '--datatype metric\n', '--datatype metric\n1 2\n3\n', '--datatype metric\n0 1 2\n0 1 2\n0 1\n', '--datatype metric\n1 2 3\n4 5\n6 7\n',
-  '--datatype metric_fn\n', '--datatype metric_fn\n1 2\n', '--datatype metric_fn\n1 2 3\n0.5\n', '--datatype bifiltration\n',
+  '--datatype metric_fn\n', '--datatype metric_fn\n1 2\n', '--datatype metric_fn\n1 2 3\n0.5\n',
+  '--homology x\n0 0\n', '--homology\n0 0\n', '--homology -1\n0 0\n', '--homology 1.5\n0 0\n', '--homology 255\n0 0\n',
+  '--xbins two\n0 0\n', '--xbins\n0 0\n', '--ybins -1\n0 0\n', '--ybins 2.5\n0 0\n',
   '--datatype bifiltration\n0 0\n', '--datatype bifiltration\n0 ; 0 0 ; 1\n', '--datatype bifiltration\n ; 0 0\n',
   '--datatype bifiltration\n0 0 ; 0 0\n', '--datatype bifiltration\n0 ; 0\n', '--datatype bifiltration\n0 ; \n',
   '--datatype bifiltration\n0 ; 0 0\n0 ; 1 1\n', '--datatype bifiltration\n0 1 ; 0 0\n', '--datatype bifiltration\n-1 ; 0 0\n',

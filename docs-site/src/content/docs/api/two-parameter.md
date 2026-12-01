@@ -607,7 +607,7 @@ Read the text of a RIVET input data file into data, as `RivetInput`.
 
 The six kinds of file of RIVET 1.1 are read: `points`, `points_fn`, `metric`, `metric_fn`, `bifiltration` (multicritical allowed) and `firep`; `--datatype` selects the kind, `points` when the flag is absent. A line that starts with `#` is a comment and a blank line is ignored. A line that starts with `--` is a flag, `--name value`, the value the rest of the line (`True` when there is none); a repeated flag keeps its last line. Where the documentation allows commas, numbers are separated by spaces or commas; the bifiltration and firep formats separate them by spaces only.
 
-A distance matrix is read in either of the two forms the documentation gives (the full matrix, or the entries above the diagonal, line `i` holding the distances from point `i` to the points after it), and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file; with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated (a negated zero stays zero), so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only.
+A distance matrix is read in either of the two forms the documentation gives (the full matrix, or the entries above the diagonal, line `i` holding the distances from point `i` to the points after it), and the upper-triangular one is expanded to the full symmetric matrix. A bifiltration keeps the file's simplex order, and every facet must itself be listed as a simplex, on any line of the file (a file with no simplex is the empty bifiltration, as in RIVET); with `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated (a negated zero stays zero), so that the result is an increasing bifiltration. The grades of a firep are as the file gives them; a firep's reverse flags are kept in `flags` only. `--maxdist` must be a decimal number, `--homology` an integer from 0 to 254, `--xbins` and `--ybins` non-negative integers.
 
 The Rust crate reads the file (`parse_rivet_input`), as for the npm package's `parseRivetInput`: the rules and the messages are the same; whitespace is JavaScript's.
 
@@ -623,8 +623,8 @@ The Rust crate reads the file (`parse_rivet_input`), as for the npm package's `p
 
 **Errors**
 
-- `TypeError`: `text` not a str, or a file with a value of the wrong kind (a token that is not a number, a line without its semicolon, a flag without a name, `--datatype` or `--maxdist` without a value).
-- <span class="lang-js">`RangeError`</span><span class="lang-py">`ValueError`</span>: A wrong count, an index out of range, a number that is not finite, a repeated simplex, a missing facet or an unknown `--datatype`. Every message names the 1-based line the error is on.
+- `TypeError`: `text` not a str, or a file with a value of the wrong kind (a token that is not a number, a line without its semicolon, a flag without a name, `--datatype` without a value, `--maxdist`, `--homology`, `--xbins` or `--ybins` without a number).
+- <span class="lang-js">`RangeError`</span><span class="lang-py">`ValueError`</span>: A wrong count, an index out of range, a number that is not finite, a repeated simplex, a missing facet, an unknown `--datatype`, or a `--homology`, `--xbins` or `--ybins` out of range. Every message names the 1-based line the error is on.
 
 </div>
 
@@ -653,7 +653,7 @@ function rivetPresentation(text: string, opts?: RivetPresentationOptions): Prese
 <p class="lang-label">Python</p>
 
 ```py
-def rivet_presentation(text: str, *, degree: int = 0) -> Presentation
+def rivet_presentation(text: str, *, degree: int | None = None) -> Presentation
 ```
 
 </div>
@@ -710,7 +710,7 @@ file's data, use [`parseRivetInput`](/api/two-parameter/#parseRivetInput).
 </div>
 <div class="lang-text" data-lang="python">
 
-The minimal presentation of the module the RIVET input file `text` describes, in degree `degree`, over Z/2, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
+The minimal presentation of the module the RIVET input file `text` describes, over Z/2, in degree `degree` or the file's `--homology`, built as RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
 
 - A point cloud or a metric space with function values (`points_fn`, `metric_fn`) gives the function-Rips bifiltration (`function_rips_presentation`); `--xreverse` filters by decreasing value (the values negated), and `--bifil degree` gives the degree-Rips bifiltration instead.
 
@@ -718,16 +718,18 @@ The minimal presentation of the module the RIVET input file `text` describes, in
 
 - `--function balldensity[r]`, `gaussian[σ]` or `eccentricity[p]` computes the function on the points or the metric space (values in the file are not used) and gives its function-Rips bifiltration, whatever `--bifil` says: the ball density `C·#{y : d(x, y) <= r}`, the Gaussian density `C·Σ_y exp(−d(x, y)²/(2σ²))` (`C` makes the values sum to 1) and the eccentricity `(Σ_y d(x, y)^p / n)^(1/p)`. Empty brackets take RIVET's defaults: `r` and `σ` RIVET 1.1's 20th percentile of the distances (entry `⌊M/5⌋ − 1` of the distances of all `M` pairs in increasing order, coincident points' zeros counted; 0 when `M < 5`, and then a point's density counts the points that coincide with it), and `p = 1`. `p` may be any real number at least 1, as RIVET's documentation defines it (RIVET 1.1 truncates it to an integer). The filtration is by decreasing value, with or without `--xreverse`, as RIVET's documentation sets it.
 
-- A bifiltration gives `bifiltration_presentation`, a FIRep `firep_presentation`.
+- A bifiltration gives `bifiltration_presentation` (no simplices, the zero module), a FIRep `firep_presentation`.
 
-Rips bifiltrations go up to `--maxdist`. The degree defaults to 0, as RIVET's `--homology` does, where the other presentation functions default to 1. To read the file's data, use `parse_rivet_input`.
+Rips bifiltrations go up to `--maxdist`. Without `degree` the degree is the file's `--homology`, and 0 without it, as in RIVET, where the other presentation functions default to 1; `degree` overrides the file, as `-H` on RIVET's command line does.
+
+`--xbins` and `--ybins` coarsen the module as RIVET does: on an axis with `b` bins whose bifiltration has more than `b` distinct grades (every cell's), the grid is the `b` values `lo + k (hi − lo) / b`, `k = 1 … b`, from the least grade `lo` to the greatest `hi` of the bifiltration on that axis, and every grade is rounded up to it (`coarsen_presentation`'s rounding). An axis with 0 bins or at most `b` distinct grades is left as it is. The grades of a Rips bifiltration are the function values, or minus the degrees from the largest degree to 0, and 0 and the length of every edge up to `--maxdist`; those of a bifiltration every grade of every cell, of a FIRep the grades of its generators. To read the file's data, use `parse_rivet_input`.
 
 </div>
 
 | Parameter | Meaning | Default |
 |---|---|---|
 | `text` | <span class="lang-js">`string`</span><span class="lang-py">The text of a RIVET input file.</span> | required |
-| <span class="lang-js">`opts.degree`</span><span class="lang-py">`degree`</span> | <span class="lang-js">Homology degree, a non-negative integer (RIVET's `--homology`). Default 0, as in RIVET.</span><span class="lang-py">The homology degree (RIVET's `--homology`), an integer from 0 to 254. Default 0, as in RIVET.</span> | `0` |
+| <span class="lang-js">`opts.degree`</span><span class="lang-py">`degree`</span> | <span class="lang-js">Homology degree, a non-negative integer (RIVET's `--homology`). Default 0, as in RIVET.</span><span class="lang-py">The homology degree (RIVET's `-H`), an integer from 0 to 254. Default: the file's `--homology`, else 0, as in RIVET.</span> | <span class="lang-js">`0`</span><span class="lang-py">`None`</span> |
 
 **Returns** <span class="lang-js">[`Presentation`](/api/types/#Presentation)</span><span class="lang-py">`Presentation`</span>
 
@@ -735,7 +737,7 @@ Rips bifiltrations go up to `--maxdist`. The degree defaults to 0, as RIVET's `-
 
 **Errors**
 
-- `TypeError`: `text` not a str, or as `parse_rivet_input`.
+- `TypeError`: `text` not a str, `degree` not an int, or as `parse_rivet_input`.
 - <span class="lang-js">`RangeError`</span><span class="lang-py">`ValueError`</span>: As `parse_rivet_input` and the builder the file selects; `--function user` on a file without function values, a `--function` of another form, `--yreverse` on a Rips bifiltration, a negative `--maxdist` on one, a negative distance, or a degree out of range.
 
 </div>
