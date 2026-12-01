@@ -151,8 +151,8 @@ print(from_cells == [b.pairs.tolist() for b in tda.fibered_barcode(p, lines)])  
 ## Documentation
 
 - [Documentation](https://topolab.ai/tda/docs/)
-- [Getting started (Python)](https://topolab.ai/tda/docs/python/getting-started/)
-- [API reference (Python)](https://topolab.ai/tda/docs/python/api/)
+- [Getting started](https://topolab.ai/tda/docs/getting-started/?lang=python), in Python
+- [API reference](https://topolab.ai/tda/docs/api/?lang=python), in Python
 - [Guides](https://topolab.ai/tda/docs/guides/alpha-complex/), each example in JavaScript and in Python
 - [References](https://topolab.ai/tda/docs/references/)
 

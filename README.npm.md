@@ -78,7 +78,7 @@ Persistence takes coefficients in Z/p for every prime p up to 2^31 − 1 (defaul
 
 Each feature carries one of two labels, shown in the table above.
 
-- **Stable**: the function is documented in the [API reference](https://topolab.ai/tda/docs/api/js/), tested against the independent references named in [Numerical contracts](https://topolab.ai/tda/docs/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
+- **Stable**: the function is documented in the [API reference](https://topolab.ai/tda/docs/api/), tested against the independent references named in [Numerical contracts](https://topolab.ai/tda/docs/concepts/numerical-contracts/) (which says what each comparison covers and what it does not), and kept. Where a change alters the output of a stable function, the changelog says so.
 - **Experimental**: the function works and is tested, but it promises less. Its options, defaults or result shape can change in any release, it can be removed, and its numerical contract says how far its values are checked (several are not claimed to match a reference bit for bit).
 
 A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog.
@@ -87,7 +87,7 @@ A 0.x version promises no compatibility under semantic versioning; every change 
 
 - [Documentation](https://topolab.ai/tda/docs/)
 - [Getting started](https://topolab.ai/tda/docs/getting-started/)
-- [API reference](https://topolab.ai/tda/docs/api/js/)
+- [API reference](https://topolab.ai/tda/docs/api/)
 - [Benchmarks](https://topolab.ai/tda/docs/benchmarks/)
 - [Playground](https://topolab.ai/tda/play)
 - [Licences](https://topolab.ai/licenses/)
