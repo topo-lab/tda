@@ -15,13 +15,14 @@ land together.
 - `src/tda-docs/nav.json`: the sidebar, in order, read by `astro.config.mjs`. An entry with a `link` (the Rust
   crate on docs.rs) is an external link.
 - `src/tda-docs/examples/`: the React components a page mounts (the live example), imported as `@tda-docs/examples`.
-- The language: the language switch in the header (JavaScript, Python, Rust, All; in the mobile menu on a phone)
-  sets it for the whole site, remembered across pages and visits (localStorage `topolab-docs:language`); `?lang=python` (or `javascript`, `rust`, `all`) opens a page in that
-  language. A language tab (`<Tabs syncKey="language">`) sets it too. `src/components/Head.astro` applies it before
-  the first paint, `src/styles/language.css` shows what belongs to it, `src/scripts/language.ts` changes it, and
-  `src/plugins/remark-language-blocks.mjs` labels each tab's panel (shown stacked under All) and adds, after tabs
-  with no panel for Python or Rust, a note that links the reference entries in that language (the JavaScript
-  panel shows).
+- The language: the language switch in the header (TypeScript, Python, Rust; in the mobile menu on a phone)
+  sets it for the whole site, remembered across pages and visits (localStorage `topolab-docs:language`);
+  `?lang=python` (or `typescript`, `rust`; `ts`, `py`, `rs`, and `javascript`, `js` for TypeScript) opens a page in
+  that language. A remembered `javascript` (the earlier name) or `all` (an earlier choice) is kept as `typescript`.
+  A language tab (`<Tabs syncKey="language">`) sets it too. `src/components/Head.astro` applies it before the first
+  paint, `src/styles/language.css` shows what belongs to it, `src/scripts/language.ts` changes it, and
+  `src/plugins/remark-language-blocks.mjs` labels each tab's panel and adds, after tabs with no panel for Python or
+  Rust, a note that links the reference entries in that language (the TypeScript panel shows).
 - `python/tests/test_docs.py` runs every ``python block of the pages against the Python package;
 `scripts/check_docs_rust.mjs` (repository root) builds and runs every ``rust block against `rust/tda-core`.
 - Root-absolute links in the pages get the base from `src/plugins/remark-base-links.mjs`. Page conventions (the
@@ -30,17 +31,23 @@ land together.
 ### The API reference
 
 One reference for the three packages, `src/content/docs/api/`, written by `scripts/gen-reference.mjs`
-(`npm run reference`) and committed. Each function or type has one entry: its signature in each language, its
-text (the npm documentation comment in JavaScript and Rust, the docstring in Python), its parameters with their
-names and defaults in each language, its result, its errors and its references. The sources:
+(`npm run reference`) and committed. Each function or type has one entry, written in each language on its own
+(one `.lang-text` block per language, shown for that language only): its name in that language as the heading
+and anchor, its signature, its parameters, its result, its errors and the package's own text (TypeScript: the npm
+documentation comment; Python: the docstring; Rust: the rustdoc summary of each crate item, linked to docs.rs).
+What a language lacks is said once, at the top of its section or page, with the reason. A link to another
+language's anchor lands on the entry in the language shown (`src/scripts/language.ts`). The sources:
 
 - the npm package's TypeScript sources (the vendored package's `src/index.ts`, `src/ladder.ts`,
   `src/experimental.ts`), read with the compiler API (`scripts/reference/ts-model.mjs`);
 - `src/tda-docs/reference/python.json`, the Python package's signatures and docstrings, written by
   `scripts/python_api_model.py` (repository root) from the installed package; `python/tests/test_docs.py` fails
   when it is stale;
-- `src/tda-docs/reference/rust-mapping.json`, the Rust items behind each npm function, with their rustdoc paths;
-  `scripts/check_docs_rust.mjs` checks every path against the crate's `cargo doc`.
+- `src/tda-docs/reference/rust-mapping.json`, the Rust items behind each npm function, with their rustdoc paths
+  (for `@topolab/tda/ladder`, `ladder` is one `{ kind: "none" }` for the whole module, or the module's functions'
+  mappings by npm name); `scripts/check_docs_rust.mjs` checks every path against the crate's `cargo doc`. The
+  items' declarations and documentation are read from the crate's source, `rust/tda-core/src`
+  (`scripts/reference/rust-source.mjs`).
 
 `test/unit/reference.test.ts` fails when a committed page differs from what the generator writes, and when the
 npm and Python packages disagree on which functions and types exist, on a parameter's name (after case
@@ -70,11 +77,12 @@ run bars and outputs sit on the `--code-*` surface of `src/styles/global.css` (R
 night in the dark), and Expressive Code draws github-light-default or github-dark-default on it by Starlight's
 `data-theme`.
 
-The icons are inlined from `src/components/icons.ts` (`Icon.astro`), drawn in `currentColor`, decorative
-(`aria-hidden`), with no request: JavaScript, Python and Rust from Simple Icons 16.37.0 (CC0-1.0, npm `simple-icons`,
-`icons/<name>.svg`); All (layers), copy, check, chevron, moon and sun from Lucide 1.46.0 (ISC); the Markdown icon drawn
-on Lucide's grid and stroke. `MarkdownContent.astro` puts the language's icon before each language tab's name and
-each language label under All.
+The icons are inlined from `src/components/icons.ts` (`Icon.astro`), decorative (`aria-hidden`), with no request:
+TypeScript, Python and Rust from Simple Icons 16.37.0 (CC0-1.0, npm `simple-icons`, `icons/<name>.svg`), in the
+logos' colours (TypeScript #3178C6 with white letters, Python #3776AB and #FFD43B; Rust's one-colour mark in
+`currentColor`); copy, check, chevron, moon and sun from Lucide 1.46.0 (ISC) and the Markdown icon drawn on Lucide's
+grid and stroke, in `currentColor`. `MarkdownContent.astro` puts the language's icon before each language tab's
+name; an unselected tab dims its name, not its icon.
 
 The OT docs (ot repository, `docs-site/`) have the same components under the same file names; a change to one is
 copied to the other.

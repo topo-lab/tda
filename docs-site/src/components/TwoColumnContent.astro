@@ -6,10 +6,8 @@
  * is position: fixed, so the footer stacks above it.
  *
  * The inline script runs once the page and its tables of contents are parsed, before the first paint: an
- * entry for a heading inside one language's panel or text gets that language (src/styles/language.css shows
- * it for that language only), and an entry for an API reference heading keeps the heading's two names and
- * shows the one of the reader's language (src/scripts/language.ts changes it), so Starlight's mobile table of
- * contents, which shows the current entry's text, shows one name.
+ * entry for a heading inside one language's tab panel or block (an API reference entry has one heading per
+ * language) gets that language, and src/styles/language.css shows it for that language only.
  */
 import Default from "@astrojs/starlight/components/TwoColumnContent.astro";
 import horizontal from "../brand/topolab-horizontal.svg";
@@ -54,27 +52,17 @@ const columns: { label: string; links: Link[] }[] = [
       );
       if (!links.length) continue;
       let langs = "";
-      const panel = h.closest('[role="tabpanel"], .lang-panel, .lang-text');
+      const panel = h.closest('[role="tabpanel"], .lang-text');
       if (panel) {
         langs = panel.matches(".lang-text")
           ? panel.dataset.lang
-          : (panel.querySelector(":scope > .lang-label")?.dataset.lang ?? panel.dataset.lang ?? "");
+          : (panel.querySelector(":scope > .lang-label")?.dataset.lang ?? "");
         const block = panel.closest(".lang-block");
-        if (block && langs === "javascript")
+        if (block && langs === "typescript")
           for (const l of ["python", "rust"])
             if (!block.dataset.langs.split(" ").includes(l)) langs += ` ${l}`;
       }
-      const js = h.querySelector(".lang-js")?.textContent;
-      const py = h.querySelector(".lang-py")?.textContent;
-      for (const a of links) {
-        if (langs) a.closest("li").dataset.tocLangs = langs;
-        if (js && py) {
-          a.dataset.tocJs = js;
-          a.dataset.tocPy = py;
-          (a.querySelector("span") ?? a).textContent =
-            document.documentElement.dataset.lang === "python" ? py : js;
-        }
-      }
+      if (langs) for (const a of links) a.closest("li").dataset.tocLangs = langs;
     }
   })();
 </script>

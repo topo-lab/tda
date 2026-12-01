@@ -7,7 +7,7 @@
  */
 import { visit } from "unist-util-visit";
 
-const ID = /\s*\{#([\w.-]+)\}\s*$/;
+const ID = /\s*\{#([\w.:-]+)\}\s*$/;
 
 export function remarkHeadingIds() {
   return (tree) => {
