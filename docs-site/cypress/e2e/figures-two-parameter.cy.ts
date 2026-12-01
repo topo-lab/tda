@@ -264,15 +264,23 @@ describe("Two-parameter persistence figure", () => {
     visitWith(PATH, "auto", false);
     computedDefault();
     cy.get("[data-testid=tp-tab-rivet]").click().should("have.attr", "aria-selected", "true");
-    cy.get(`${FIG} .tda-tp__head`).should("contain.text", "rivetPresentation");
+    cy.get(`${FIG} .tda-tp__head`).should("contain.text", "parseRivetInput, rivetPresentation");
     cy.get("[data-testid=tp-rivet-preset-points]").should("have.attr", "aria-pressed", "true");
     cy.get("[data-testid=tp-rivet-degree-0]").should("have.attr", "aria-pressed", "true");
     cy.get("[data-testid=tp-rivet-betti]").should("have.text", "ξ₀: 10 · ξ₁: 11 · ξ₂: 2");
+    cy.get("[data-testid=tp-rivet-parsed]").should(
+      "have.text",
+      "parseRivetInput: datatype points · 10 points in 2 dimensions · --function balldensity[]",
+    );
     cy.get(`${FIG} [role=status]`).should("contain.text", "the file's module in");
 
     cy.get("[data-testid=tp-rivet-preset-bifiltration]").click();
     cy.get("[data-testid=tp-rivet-degree-1]").should("have.attr", "aria-pressed", "true");
     cy.get("[data-testid=tp-rivet-betti]").should("have.text", "ξ₀: 2 · ξ₁: 4 · ξ₂: 2");
+    cy.get("[data-testid=tp-rivet-parsed]").should(
+      "contain.text",
+      "24 cells (6 vertices, 11 edges, 7 triangles) with 25 grades",
+    );
     cy.get("[data-testid=tp-rivet-text]").invoke("val").should("contain", "--datatype bifiltration");
     cy.get("[data-testid=tp-rivet-degree-0]").click();
     cy.get("[data-testid=tp-rivet-betti]").should("have.text", "ξ₀: 1 · ξ₁: 0 · ξ₂: 0");

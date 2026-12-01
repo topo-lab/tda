@@ -131,6 +131,14 @@
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
 }
+.tda-tp__parsed {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
 .tda-tp__svg {
   display: block;
   width: 100%;
