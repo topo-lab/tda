@@ -145,7 +145,7 @@ const STRINGS = {
   btnAgain: "Compute again",
   /** Initial status message before WASM loads. */
   statusIdle:
-    "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser reuses it across pages.",
+    "The first run loads the WebAssembly module (about 0.8 MB gzipped). The browser reuses it across pages.",
   /** Status message after computing in the browser. */
   statusDone: (ms: number, thetaDeg: number, simplices: number) =>
     `Computed in the browser: ${ms.toFixed(1)} ms (θ = ${thetaDeg}°, ${simplices} simplices).`,

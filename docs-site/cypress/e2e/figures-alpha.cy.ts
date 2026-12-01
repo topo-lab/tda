@@ -153,7 +153,7 @@ describe("Getting started alpha figure", () => {
     cy.get("[data-testid=alpha-example-output]").should("not.exist");
     cy.get("[data-testid=alpha-example] .tda-ex__status").should(
       "contain.text",
-      "Loads the module (about 0.7 MB gzipped) on the first run.",
+      "Loads the module (about 0.8 MB gzipped) on the first run.",
     );
 
     // Show in auto mode triggers computation and displays the output.

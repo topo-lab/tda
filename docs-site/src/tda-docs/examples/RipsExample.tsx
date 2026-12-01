@@ -131,7 +131,7 @@ const STRINGS = {
   /** Footer compute button after a run. */
   computeDone: "Compute again",
   /** Footer status before WebAssembly loads. */
-  statusIdle: "The first run loads the WebAssembly module (about 0.6 MB gzipped). The browser keeps it across pages.",
+  statusIdle: "The first run loads the WebAssembly module (about 0.8 MB gzipped). The browser keeps it across pages.",
   /** Footer status while computing. */
   statusRunning: "Loading the WebAssembly module and computing…",
   /** Footer status after computing. */
