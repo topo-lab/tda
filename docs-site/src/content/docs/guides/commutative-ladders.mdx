@@ -4,6 +4,7 @@ description: Persistence modules over the commutative ladder CL(n) from a ladder
 ---
 
 import { LadderExample } from '@tda-docs/examples/LadderExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 :::caution[Experimental as a whole]
 `@topolab/tda/ladder` is experimental: its options, defaults or result shapes can change in any release. See [Overview](/) for the stability labels.
@@ -28,6 +29,9 @@ The ladder engine is a WebAssembly module of its own (`@topolab/tda/ladder.wasm`
 
 A ladder filtration is one simplicial complex in which every simplex carries the column (1..n) at which it enters the **lower** row and the column at which it enters the **upper** row (0 for never). The complex at vertex `(c, r)` of CL(n) holds the simplices that entered row `r` at a column `≤ c`. This is the general model (5.1) of the paper.
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```ts
 interface LadderFiltration {
   readonly n: number;
@@ -38,6 +42,26 @@ interface LadderFiltration {
   readonly upper: ArrayLike<number>;                         // entry column in the upper row, 0 = never
 }
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+from topolab_tda import ladder
+
+# A triangle's boundary in both rows from column 1; the upper row fills it at column 2.
+f = ladder.LadderFiltration(
+    n=2,
+    simplices=[[0], [1], [2], [0, 1], [1, 2], [0, 2], [0, 1, 2]],
+    lower=[1, 1, 1, 1, 1, 1, 0],
+    upper=[1, 1, 1, 1, 1, 1, 2],
+)
+print(ladder.flatten_ladder_filtration(f).offsets.tolist())  # [0, 1, 2, 3, 5, 7, 9, 12]
+print([f"{s.name} × {s.multiplicity}" for s in ladder.decompose_cl4(f, dim=1).summands])  # ['[1,1]_2 ⊔ [1,2]_1 × 1']
+```
+
+</TabItem>
+</Tabs>
 
 Each simplex's vertices may come in any order (the engine sorts them). The engine refuses input that violates:
 
@@ -53,6 +77,9 @@ Vertices of CL(n) are written `[column, row]`, row 1 the lower row. `flattenLadd
 ## Example
 
 `ripsThinningLadder` builds the thinning model (§5.2 of the paper) with Vietoris–Rips complexes: the upper row is the Rips filtration of the cloud, the lower row the Rips filtration of the points kept, both at the given edge lengths. Rips of a subset is the full subcomplex of Rips of the whole cloud, so the rows nest.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { pointCloud } from '@topolab/tda';
@@ -76,6 +103,35 @@ console.log(a.intervals.filter((iv, i) => a.delta[i] !== 0).map(intervalName)); 
 const record = connectedPersistenceDiagram(a, { title: 'Octagon and its square', provenance: 'Rips thinning of a regular octagon' });
 console.log(record.schema, record.couplings.length); // 'topolab.cpd.v1', 1
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+from topolab_tda import ladder
+
+# Upper row: the octagon; lower row: every other point of it (a square). Rips at four edge lengths.
+s = math.sqrt(0.5)  # cos(π/4), the same constant as Math.SQRT1_2
+rows = [[1, 0], [s, s], [0, 1], [-s, s], [-1, 0], [-s, -s], [0, -1], [s, -s]]
+f = ladder.rips_thinning_ladder(rows, keep=[i % 2 == 0 for i in range(8)], edge_lengths=[0.8, 1.5, 1.9, 2.1])
+print(f.n, f.lower.size)  # 4 92
+
+# The octagon's loop persists from column 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
+d = ladder.decompose_cl4(f, dim=1)
+print([f"{s.name} × {s.multiplicity}" for s in d.summands])  # ['[1,2]_2 ⊔ [2,3]_1 × 1']
+print(d.is_interval_decomposable)  # True
+
+a = ladder.interval_approximation(f, dim=1)
+print([ladder.interval_name(iv) for iv, x in zip(a.intervals, a.delta) if x != 0])  # ['[1,2]_2 ⊔ [2,3]_1']
+record = ladder.connected_persistence_diagram(
+    a, meta={"title": "Octagon and its square", "provenance": "Rips thinning of a regular octagon"})
+print(record["schema"], len(record["couplings"]))  # topolab.cpd.v1 1
+```
+
+</TabItem>
+</Tabs>
 
 `pointCloud` comes from the root entry point; it needs no module. The [coupled alpha complex](/guides/coupled-alpha/) gives a ladder filtration from alpha complexes in one call; `ripsThinningLadder` uses Rips because the alpha complex of a subset is not a subcomplex of the alpha complex of the whole cloud.
 

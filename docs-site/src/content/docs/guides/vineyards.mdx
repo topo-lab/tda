@@ -5,6 +5,7 @@ description: Follow persistence classes through a straight-line homotopy of valu
 ---
 
 import { VineyardExample } from '@tda-docs/examples/VineyardExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 <VineyardExample client:visible />
 
@@ -15,6 +16,9 @@ A vineyard follows the classes of a persistence diagram while the values on one 
 The algorithm is the linear-time transposition update [@cohen-steiner-edelsbrunner-and-morozov-2006]: the matrix decomposition behind `persistence` is computed once, at time 0, and repaired each time two simplices adjacent in the filtration order exchange their places, in time linear in the number of simplices, instead of being recomputed. Every case of the paper's Section 3 is handled over any prime field `Z/coeff` (`2 <= coeff <= 2^31 − 1`, default 2).
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, vineyard } from '@topolab/tda';
@@ -34,6 +38,29 @@ console.log(Array.from(V.deaths.subarray(0, 3)));         // [2, 2, 2]
 console.log(Array.from(V.birthSimplices.subarray(0, 3))); // [1, 0, 0]
 console.log(V.transpositions, V.switches, V.coeff);       // 1, 1, 2
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# Two points joined by an edge at 2. Point [0] moves from 0 to 1, point [1] from 1 to 0.
+complex = {"vertices": [0, 1, 0, 1], "offsets": [0, 1, 2, 4], "filtrations": [0, 1, 2]}
+V = tda.vineyard(complex, [[1, 0, 2]])
+
+# Two vines in H0: the component destroyed at the edge, then the essential one.
+print(V.dims.tolist(), V.offsets.tolist())  # [0, 0] [0, 3, 6]
+# The component that is destroyed is created at the later point: simplex 1 until the two cross at time 0.5, simplex 0 after.
+print(V.times[0:3].tolist())  # [0.0, 0.5, 1.0]
+print(V.births[0:3].tolist())  # [1.0, 0.5, 1.0]
+print(V.deaths[0:3].tolist())  # [2.0, 2.0, 2.0]
+print(V.birth_simplices[0:3].tolist())  # [1, 0, 0]
+print(V.transpositions, V.switches, V.coeff)  # 1 1 2
+```
+
+</TabItem>
+</Tabs>
 
 For a sequence of images, [`cubicalVineyard`](#images-and-volumes) builds the complex and its values; for moving points, [`ripsVineyard`](#moving-points) does.
 
@@ -64,6 +91,9 @@ At a frame, the vines' points with `death > birth` are the pairs of `persistence
 
 `cubicalVineyard(images)` computes the vineyard of a sequence of images or volumes of the same shape, each passed as `{ values, shape }` in the format accepted by `cubicalPersistence`. Every image assigns values to the cells of a single complex, the T-construction cubical complex of the grid: each top-dimensional cell (pixel or voxel) takes its own value, and every lower-dimensional cell takes the minimum value among the top-dimensional cells containing it. At image `m`, the vine points with `death > birth` are the pairs of `cubicalPersistence(images[m])`. Between consecutive images, each cell's value moves linearly; because cell values are interpolated rather than pixel values, a lower-dimensional cell can have a value below the T-construction value it would have in the interpolated image.
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```js
 import { load, cubicalVineyard } from '@topolab/tda';
 
@@ -79,11 +109,31 @@ console.log(Array.from(V.birthCells.subarray(0, 3))); // [4, 0, 0]
 console.log(Array.from(V.deathCells.subarray(0, 3))); // [3, 3, 3]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+
+# Three pixels in a row; the two ends exchange their values.
+V = tda.cubical_vineyard([np.array([0.0, 5, 1]), np.array([1.0, 5, 0])])
+print(V.births[0:3].tolist())  # [1.0, 0.5, 1.0]
+print(V.birth_cells[0:3].tolist())  # [4, 0, 0]
+print(V.death_cells[0:3].tolist())  # [3, 3, 3]
+```
+
+</TabItem>
+</Tabs>
+
 The returned object has the fields of a vineyard with cells in place of simplices: `birthCells` (`Uint32Array`) and `deathCells` (`Int32Array`, `-1` for an essential class) hold bitmap positions numbered as in `cubicalComplex(image).cells` (`2 · shape[i] + 1` positions along axis `i`, row-major, so the pixel at `(p0, p1, …)` is the cell at `(2 p0 + 1, 2 p1 + 1, …)`), and `shape` is the common image shape. Every image must have the same shape as `images[0]` and finite values; otherwise `cubicalVineyard` throws a `RangeError` or `TypeError` naming the image (for example, `images[1].shape must be the shape of images[0] ([2, 2]), got [4]`).
 
 ## Moving points
 
 `ripsVineyard(clouds, opts)` computes the vineyard of a moving point cloud: `clouds[m]` is a point cloud `{ coords, d }` at time `m` containing the points of `clouds[0]` in the same order. A single complex serves all clouds, containing every simplex of dimension up to `maxDim + 1` and assigning each simplex in each cloud the length of its longest edge there, as `ripsComplex` does. At cloud `m`, the vine points with `death > birth` are the pairs of `ripsPersistence(clouds[m], { maxDim })`. Between consecutive clouds, each simplex's value moves linearly: simplex values are interpolated, not point coordinates.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, ripsVineyard } from '@topolab/tda';
@@ -101,6 +151,27 @@ const [a, b] = [V.offsets[4], V.offsets[5]];
 console.log(Array.from(V.births.subarray(a, b))); // [1.1, 2.1]
 console.log(Array.from(V.deaths.subarray(a, b))); // [1.3453624047073711, 2.1470910553583886]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# A trapezoid stretched: its right corners move right by 1, its bottom side from 1 to 2, its top from 1.1 to 2.1.
+# (A square would tie four sides and two diagonals, and a tie can be broken either way.)
+narrow = [[0, 0], [1, 0], [0.9, 1], [-0.2, 1]]
+wide = [[0, 0], [2, 0], [1.9, 1], [-0.2, 1]]
+V = tda.rips_vineyard([narrow, wide])
+
+# The loop: created at the longest side, the top, and destroyed at the shorter diagonal.
+a, b = V.offsets[4], V.offsets[5]
+print(V.births[a:b].tolist())  # [1.1, 2.1]
+print(V.deaths[a:b].tolist())  # [1.3453624047073711, 2.1470910553583886]
+```
+
+</TabItem>
+</Tabs>
 
 The returned object is a vineyard plus `complex`, the shared complex with its values from `clouds[0]` (scale `'edgeLength'`), in the documented order of a complex: `birthSimplices` and `deathSimplices` index into `complex`, and its vertices are point indices.
 
@@ -136,6 +207,9 @@ The result carries `representatives` (omitted when not requested), ordered by `t
 | `cells` | `Uint32Array` | Indices into the input complex for `vineyard`, bitmap positions for `cubicalVineyard`, indices into `complex` for `ripsVineyard`. |
 | `coefficients` | `Int32Array` | Coefficient of each cell in `(−coeff/2, coeff/2]`; all 1 over `Z/2`. |
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```js
 import { load, ripsVineyard } from '@topolab/tda';
 
@@ -154,6 +228,28 @@ const edges = Array.from(R.cells.subarray(R.offsets[0], R.offsets[1]), (i) =>
 console.log(edges);                                                       // [[0, 1], [1, 2], [0, 3], [2, 3]]
 console.log(Array.from(R.coefficients.subarray(R.offsets[0], R.offsets[1]))); // [1, 1, 1, 1]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# The trapezoid of the example above.
+narrow = [[0, 0], [1, 0], [0.9, 1], [-0.2, 1]]
+wide = [[0, 0], [2, 0], [1.9, 1], [-0.2, 1]]
+V = tda.rips_vineyard([narrow, wide], representatives={"times": [0, 1], "dims": [1]})
+R = V.representatives
+
+print(R.times.tolist(), R.vines.tolist(), R.dims.tolist())  # [0.0, 1.0] [4, 4] [1, 1]
+c, o = V.complex, R.offsets
+edges = [c.vertices[c.offsets[i]:c.offsets[i + 1]].tolist() for i in R.cells[o[0]:o[1]]]
+print(edges)  # [[0, 1], [1, 2], [0, 3], [2, 3]]
+print(R.coefficients[o[0]:o[1]].tolist())  # [1, 1, 1, 1]
+```
+
+</TabItem>
+</Tabs>
 
 ## Input and errors
 

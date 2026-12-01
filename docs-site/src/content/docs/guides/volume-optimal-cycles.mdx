@@ -4,6 +4,7 @@ description: Inverse persistent homology for codimension-1 features of convex tr
 ---
 
 import { VolumeOptimalCyclesExample } from '@tda-docs/examples/VolumeOptimalCyclesExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 :::caution[Experimental]
 The merge-tree method covers (n − 1)-homology on triangulations of convex domains in Rⁿ only. It is not the general-q volume-optimal cycle, and its results are not claimed to equal HomCloud's.
@@ -20,6 +21,9 @@ For a finite pair (b, d) in D_q, a persistent volume is a (q + 1)-chain that con
 For (n − 1)-homology of a triangulation of a convex set in Rⁿ (every lower simplex a face of an n-simplex; alpha and Delaunay subcomplexes qualify), Alexander duality identifies D_(n−1) with the 0th persistent cohomology of the dual filtration. The merge tree is built on the n-cells plus an exterior cell by walking the filtration backwards; each finite tree edge is a pair, its optimal volume the descendant n-cells of the death cell, its cycle the Z/2 boundary of that volume. The cost is essentially linear in the number of n-simplices (union-find with path compression).
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, flatten, materialize, volumeOptimalCycles } from '@topolab/tda';
@@ -59,7 +63,43 @@ const [one] = materialize(volumeOptimalCycles(complex, { dim: 2, pair: [3, 4] })
 console.log(JSON.stringify(one) === JSON.stringify(shell)); // true
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import dataclasses
+
+import topolab_tda as tda
+
+# A hollow tetrahedron: the last triangle closes the shell at 3, the solid fills it at 4, so H2 has one bar (3, 4).
+simplices = [
+    ([0], 0), ([1], 0), ([2], 0), ([3], 0),
+    ([0, 1], 1), ([0, 2], 1), ([0, 3], 1), ([1, 2], 1), ([1, 3], 1), ([2, 3], 1),
+    ([0, 1, 2], 2), ([0, 1, 3], 2), ([0, 2, 3], 2), ([1, 2, 3], 3),
+    ([0, 1, 2, 3], 4),
+]
+
+# The complex goes in as arrays (flatten() a list); the cycles come back as arrays, and materialize() builds the objects.
+complex = tda.flatten(simplices)
+[shell] = tda.materialize(tda.volume_optimal_cycles(complex, dim=2))
+print(shell.found, shell.dim)  # True 2
+print(shell.birth, shell.death)  # 3.0 4.0
+print(shell.cycle_vertices)  # (0, 1, 2, 3)
+print(shell.cycle_simplices)  # ((0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3))
+print(shell.volume_simplices)  # ((0, 1, 2, 3),)
+
+# The same answer for one pair you already have from persistence():
+[one] = tda.materialize(tda.volume_optimal_cycles(complex, dim=2, pair=(3, 4)))
+print(dataclasses.asdict(one) == dataclasses.asdict(shell))  # True
+```
+
+</TabItem>
+</Tabs>
+
 `cycleSimplices` is the boundary you draw; `volumeSimplices` is what it encloses. A builder's result goes in as it comes:
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, alphaComplex, volumeOptimalCycles, materialize } from '@topolab/tda';
@@ -74,6 +114,24 @@ console.log(Array.from(cycles.births), Array.from(cycles.deaths)); // [2.6666666
 console.log(Array.from(cycles.volumeVertices)); // [0, 1, 2, 3]
 console.log(materialize(cycles)[0].volumeSimplices); // [[0, 1, 2, 3]]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+# A regular tetrahedron: its four faces close a cavity at squared radius 8/3, the solid fills it at 3.
+points = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]
+cycles = tda.volume_optimal_cycles(tda.alpha_complex(points), dim=2)
+print(cycles.births.tolist(), cycles.deaths.tolist())  # [2.6666666666666665] [3.0]
+# One row of dim + 2 = 4 vertex ids per volume simplex.
+print(cycles.volume_vertices.tolist())  # [[0, 1, 2, 3]]
+print(tda.materialize(cycles)[0].volume_simplices)  # ((0, 1, 2, 3),)
+```
+
+</TabItem>
+</Tabs>
 
 Births and deaths are in the complex's own scale: squared radii for an alpha complex.
 

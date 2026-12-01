@@ -4,6 +4,7 @@ description: Sublevel-set persistence of images and volumes in NumPy order, with
 ---
 
 import { CubicalExample } from '@tda-docs/examples/CubicalExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -18,6 +19,9 @@ An image or volume is `{ values: Float64Array, shape }` in NumPy's order: the la
 :::caution[A reversed shape on a non-square image runs and gives a wrong diagram]
 It does not transpose the picture: it reads the flat array with the wrong stride. Only a square grid is safe from it, which is why such a mistake can pass tests on square images.
 :::
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, cubicalPersistence } from '@topolab/tda';
@@ -35,7 +39,31 @@ console.log(Array.from(cubicalPersistence({ values, shape: [3, 5] }).pairs[1]));
 console.log(Array.from(cubicalPersistence({ values, shape: [5, 3] }).pairs[1])); // []
 ```
 
-From a canvas, take one channel of the `ImageData`, whose pixels are in the same order, four bytes each:
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+
+# 3 rows, 5 columns: a frame at 0 around two pixels at 9.
+image = np.array([
+    [0, 0, 0, 0, 0],
+    [0, 9, 0, 9, 0],
+    [0, 0, 0, 0, 0],
+], dtype=float)
+print(tda.cubical_persistence(image).pairs[1].tolist())  # [[0.0, 9.0], [0.0, 9.0]]
+# The same values read as 5 rows of 3: no error, and no H1 at all.
+print(tda.cubical_persistence(image.reshape(5, 3)).pairs[1].tolist())  # []
+```
+
+</TabItem>
+</Tabs>
+
+From a canvas, take one channel of the `ImageData`, whose pixels are in the same order, four bytes each; in Python, one channel of the `(height, width, 4)` array an imaging library reads:
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```ts
 const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -43,9 +71,30 @@ const values = Float64Array.from({ length: width * height }, (_, i) => data[4 * 
 const diagram = cubicalPersistence({ values, shape: [height, width] });
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+
+# An RGBA image as an imaging library returns it: an array of shape (height, width, 4).
+rgba = np.zeros((2, 3, 4), dtype=np.uint8)
+rgba[0, 1, 0] = 255
+values = rgba[:, :, 0].astype(float)  # red, shape (height, width)
+diagram = tda.cubical_persistence(values)
+print(diagram.pairs[0].tolist())  # [[0.0, inf]]
+```
+
+</TabItem>
+</Tabs>
+
 ## The T-construction (default)
 
 By default each value belongs to a top-dimensional cell (a pixel, a voxel), and every lower cell enters at the smallest value of the top cells containing it: the **top-dimensional-cell filtration**.
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, cubicalComplex, cubicalPersistence, bettiCurve } from '@topolab/tda';
@@ -75,6 +124,39 @@ shell[13] = 7;
 console.log(Array.from(cubicalPersistence({ values: shell, shape: [3, 3, 3] }).pairs[2])); // [0, 7]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+
+# 1D (a time series): the 5 values are 5 edges, with 6 vertices; the first cell is the vertex at 0.5.
+series = tda.cubical_complex(np.array([1.0, 2.5, 1.5, 3.0, 0.5]))
+print(series.cells.size, series.dims[0], series.filtrations[0])  # 11 0 0.5
+
+# 2D (a grey-scale image, 5 × 5): a ring at 0 around a pixel at 100.
+ring = np.array([
+    [100, 100, 100, 100, 100],
+    [100,   0,   0,   0, 100],
+    [100,   0, 100,   0, 100],
+    [100,   0,   0,   0, 100],
+    [100, 100, 100, 100, 100],
+], dtype=float)
+D = tda.cubical_persistence(ring)
+print([p.tolist() for p in D.pairs])  # [[[0.0, inf]], [[0.0, 100.0]], []]
+# Classes persisting at each grey level (intervals are [birth, death)).
+print(tda.betti_curve(D, [0, 50, 100]).tolist())  # [[1, 1, 1], [1, 1, 0], [0, 0, 0]]
+
+# 3D (a volume, 3 × 3 × 3): a shell at 0 around a voxel at 7.
+shell = np.zeros((3, 3, 3))
+shell[1, 1, 1] = 7
+print(tda.cubical_persistence(shell).pairs[2].tolist())  # [[0.0, 7.0]]
+```
+
+</TabItem>
+</Tabs>
+
 ### The cells
 
 `cubicalComplex` takes the T-construction and returns `{ shape, cells, dims, filtrations, scale: 'value' }`, the cells, values and order of GUDHI's `Bitmap_cubical_complex`, computed without building a bitmap:
@@ -90,6 +172,9 @@ For a 2D **vertex lower-star filtration**, pass `construction: 'V'`: each value 
 
 The two constructions differ where pixels touch only at a corner:
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```js
 import { load, cubicalPersistence } from '@topolab/tda';
 
@@ -102,6 +187,24 @@ console.log(Array.from(cubicalPersistence(image).pairs[0]));                    
 // V: the two vertices at 0 are joined only by edges at 9.
 console.log(Array.from(cubicalPersistence(image, { construction: 'V' }).pairs[0])); // [0, 9, 0, Infinity]
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+
+# Two pixels at 0 on a diagonal.
+image = np.array([[0, 9], [9, 0]], dtype=float)
+# T: the two closed pixels share a corner, one component from 0.
+print(tda.cubical_persistence(image).pairs[0].tolist())  # [[0.0, inf]]
+# V: the two vertices at 0 are joined only by edges at 9.
+print(tda.cubical_persistence(image, construction="V").pairs[0].tolist())  # [[0.0, 9.0], [0.0, inf]]
+```
+
+</TabItem>
+</Tabs>
 
 ## Coefficients
 

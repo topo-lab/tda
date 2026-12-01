@@ -4,6 +4,7 @@ description: The coupled alpha complex of a planar two-colour point cloud, whose
 ---
 
 import { CoupledAlphaExample } from '@tda-docs/examples/CoupledAlphaExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -28,6 +29,9 @@ There is no `coupledAlphaPersistence`: the whole complex has the diagram of the 
 
 ## Example
 
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
+
 ```js
 import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda';
 
@@ -44,11 +48,34 @@ console.log(Array.from(persistence(flatten(lower, 'squaredRadius')).pairs[1])); 
 console.log(Array.from(persistence(upper).pairs[1]));  // []
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import topolab_tda as tda
+
+colors = [0, 0, 0, 1]
+points = [[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]
+upper = tda.coupled_alpha_complex(points, colors=colors, max_simplex_dim=2)
+lower = [s for s in tda.materialize(upper) if all(colors[v] == 0 for v in s.vertices)]
+print(upper.filtrations.size, len(lower))  # 14 7
+
+# Over Z/2 the survivors' H1 is [1, 169/144); the whole complex has no H1.
+print(tda.persistence(tda.flatten(lower, "squared_radius")).pairs[1].tolist())  # [[1.0, 1.1736111111111112]]
+print(tda.persistence(upper).pairs[1].tolist())  # []
+```
+
+</TabItem>
+</Tabs>
+
 The three survivors form an acute triangle whose loop is created at squared radius 1, with its longest side, and filled at 169/144 ≈ 1.174, its squared circumradius; the deleted point inside it fills the loop in the whole complex. (Four survivors on one circle, such as the corners of a square, would make the survivors' complex degenerate: both diagonals and all four triangles enter at the same value, and the smallest move of a point removes some of them.)
 
 ## Both rows of a commutative ladder from one call
 
 Take squared radii `t_1 < … < t_n`. A simplex enters the upper row at the first column `c` with value `≤ t_c`, and the lower row at the same column if all its vertices have colour 0 (never otherwise). The rows then nest and every square commutes, which is the input `decomposeCL4` and `intervalApproximation` take:
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load as loadTda, pointCloud, coupledAlphaComplex } from '@topolab/tda';
@@ -73,6 +100,34 @@ for (let i = 0; i < n; i++) {
 const d = decomposeCL4({ n: 4, offsets: upper.offsets, vertices: upper.vertices, lower: low, upper: up }, { dim: 1 });
 console.log(d.summands.map((s) => `${s.name} × ${s.multiplicity}`)); // ['[2,3]_1 × 1']
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import numpy as np
+import topolab_tda as tda
+from topolab_tda import ladder
+
+colors = [0, 0, 0, 1]
+points = [[-1, 0], [1, 0], [0, 1.5], [0, 0.4]]
+upper = tda.coupled_alpha_complex(points, colors=colors, max_simplex_dim=2)
+
+columns = [0.5, 1.05, 1.15, 1.5]  # t_1 < … < t_4, squared radii, none at a value of the complex
+n = upper.filtrations.size
+up = np.zeros(n, np.uint32)
+low = np.zeros(n, np.uint32)
+for i in range(n):
+    up[i] = next((j + 1 for j, t in enumerate(columns) if upper.filtrations[i] <= t), 0)  # 0 = never
+    simplex = upper.vertices[upper.offsets[i]:upper.offsets[i + 1]]
+    low[i] = up[i] if all(colors[v] == 0 for v in simplex) else 0
+f = {"n": 4, "offsets": upper.offsets, "vertices": upper.vertices, "lower": low, "upper": up}
+d = ladder.decompose_cl4(f, dim=1)
+print([f"{s.name} × {s.multiplicity}" for s in d.summands])  # ['[2,3]_1 × 1']
+```
+
+</TabItem>
+</Tabs>
 
 One summand, `[2,3]_1`: a loop of the survivors (the lower row) that the deleted point fills in the upper row.
 

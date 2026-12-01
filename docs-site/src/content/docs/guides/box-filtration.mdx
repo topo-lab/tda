@@ -4,6 +4,7 @@ description: The box filtration of points in two or three dimensions, a nerve of
 ---
 
 import { BoxFiltrationExample } from '@tda-docs/examples/BoxFiltrationExample';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## What is computed
 
@@ -16,6 +17,9 @@ Each point starts as a degenerate box and grows, one step of `stepSize` (π in t
 <BoxFiltrationExample client:visible />
 
 ## Example
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, boxFiltration, boxFiltrationPersistence } from '@topolab/tda';
@@ -36,7 +40,35 @@ const D = boxFiltrationPersistence(points, opts);
 console.log(Array.from(D.pairs[1]));            // [0.9, 1.4000000000000001]
 ```
 
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+import topolab_tda as tda
+
+def round5(x):  # half up, as JavaScript's Math.round: the same twelve points in every language
+    return math.floor(x * 1e5 + 0.5) / 1e5
+
+points = [[round5(math.cos(2 * math.pi * i / 12)), round5(math.sin(2 * math.pi * i / 12))] for i in range(12)]
+opts = dict(step_size=0.1, growth=0.5, max_simplex_dim=2)
+
+box = tda.box_filtration(points, **opts)
+print(box.num_steps, box.num_edges, box.diagnostics.iteration_cap_hits)  # 19 66 0
+
+# Every value is a whole number of steps times step_size: steps 9 and 14 here (14 · 0.1 is 1.4000000000000001 in double).
+D = tda.box_filtration_persistence(points, **opts)
+print(D.pairs[1].tolist())  # [[0.9, 1.4000000000000001]]
+```
+
+</TabItem>
+</Tabs>
+
 The fused call has the pairs `persistence(boxFiltration(…))` has, and with `complex: true` it also returns the box filtration, extras included:
+
+<Tabs syncKey="language">
+<TabItem label="JavaScript">
 
 ```js
 import { load, pointCloud, boxFiltration, boxFiltrationPersistence, persistence } from '@topolab/tda';
@@ -56,6 +88,32 @@ console.log(Object.keys(boxFiltrationPersistence(points, opts)));    // ['pairs'
 const E = persistence(boxFiltration(points, opts));
 console.log(D.pairs.every((p, k) => p.length === E.pairs[k].length && p.every((x, i) => x === E.pairs[k][i]))); // true
 ```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+import math
+
+import numpy as np
+import topolab_tda as tda
+
+def round5(x):  # half up, as JavaScript's Math.round: the same twelve points in every language
+    return math.floor(x * 1e5 + 0.5) / 1e5
+
+points = [[round5(math.cos(2 * math.pi * i / 12)), round5(math.sin(2 * math.pi * i / 12))] for i in range(12)]
+opts = dict(step_size=0.1, growth=0.5, max_simplex_dim=2)
+
+D = tda.box_filtration_persistence(points, **opts, complex=True)
+print(D.complex.num_steps, D.complex.filtrations.size)  # 19 298
+print(tda.box_filtration_persistence(points, **opts).complex)  # None
+
+E = tda.persistence(tda.box_filtration(points, **opts))
+print(all(np.array_equal(p, q) for p, q in zip(D.pairs, E.pairs)))  # True
+```
+
+</TabItem>
+</Tabs>
 
 ## Values are multiples of `stepSize`
 
