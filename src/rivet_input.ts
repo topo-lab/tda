@@ -157,8 +157,8 @@ const RIVET_PRESENTATION_KEYS: Keys<RivetPresentationOptions> = { degree: true }
 
 /**
  * The minimal presentation of the module the RIVET input file `text`
- * describes, in degree `degree` or the file's `--homology`, built as RIVET
- * 1.1 builds it (by the Rust crate's `rivet_presentation`):
+ * describes, in degree `degree` or the file's `--homology`, built as
+ * RIVET 1.1 builds it (by the Rust crate's `rivet_presentation`):
  *
  * - A point cloud or a metric space with function values (`points_fn`,
  *   `metric_fn`) gives the function-Rips bifiltration

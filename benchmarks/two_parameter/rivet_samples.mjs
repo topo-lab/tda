@@ -27,20 +27,25 @@
  *                    simplex, RIVET is run again on the FIRep of the same
  *                    module (the cells of dimensions d + 1, d and d − 1 and
  *                    their boundaries), and its result compared with ours.
- *   we refuse        this package refuses the file and RIVET gives a
- *                    result. A `metric` file is also read as `metric_fn` by
- *                    both programs, and the results compared.
- *   both refuse      neither program gives a result.
+ *   we refuse        this package refuses the file, and RIVET does not: it
+ *                    gives a result, or runs into the time or memory limit
+ *                    or crashes. A `metric` file is also read as
+ *                    `metric_fn` by both programs, and the results
+ *                    compared.
+ *   both refuse      both programs refuse the file (RIVET stops with an
+ *                    error message).
  *   too large        this package refuses the module as too large for
  *                    WebAssembly memory; RIVET is not run.
  *   differ           anything else; the script then exits with status 1.
  *
  * Needs `npm run build` and TWO_PARAMETER_TOOLS, the folder that holds
  * rivet/build/rivet_console and RIVET's sources in rivet/src. RIVET_TIMEOUT
- * sets RIVET's time limit per run in seconds (default 3600). Scratch files go
+ * sets RIVET's time limit per run in seconds (default 1800), RIVET_MEMORY its
+ * memory limit in GiB of resident size (default 40; RIVET 1.1.0 needs 30 for
+ * circle_data_600pts_codensity.txt in degree 1). Scratch files go
  * to `work/` beside this file (git-ignored) or WORK.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { closeSync, createReadStream, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { dirname, join, relative } from 'node:path';
@@ -90,9 +95,11 @@ const tools = process.env.TWO_PARAMETER_TOOLS;
 if (!tools) throw new Error('set TWO_PARAMETER_TOOLS to the folder with rivet/build/rivet_console and rivet/src');
 const rivetBin = join(tools, 'rivet', 'build', 'rivet_console');
 const src = join(tools, 'rivet', 'src');
-const work = process.env.WORK ?? join(here, 'work');
+// One folder per run: two runs at once would otherwise read each other's RIVET output.
+const work = join(process.env.WORK ?? join(here, 'work'), `run-${process.pid}`);
 mkdirSync(work, { recursive: true });
-const timeout = Number(process.env.RIVET_TIMEOUT ?? 3600);
+const timeout = Number(process.env.RIVET_TIMEOUT ?? 1800);
+const memory = Number(process.env.RIVET_MEMORY ?? 40);
 const only = process.argv[2] ?? '';
 const { load, parseRivetInput } = await import(dist);
 await load();
@@ -118,22 +125,57 @@ function rational(s) {
   return Number(p) / (q === undefined ? 1 : Number(q));
 }
 
-/** RIVET's Betti numbers of one file: { betti, seconds } or { failed }. */
+/**
+ * RIVET on `args`, its standard output to the file `out`, stopped past the
+ * time limit or the memory limit (its resident size, read every second).
+ */
+function run(args, out) {
+  return new Promise((resolve) => {
+    const fd = openSync(out, 'w');
+    const child = spawn(rivetBin, args, { stdio: ['ignore', fd, 'pipe'] });
+    const start = performance.now();
+    let stderr = '';
+    let stopped = null;
+    child.stderr.on('data', (d) => {
+      if (stderr.length < 8192) stderr += d;
+    });
+    const watch = setInterval(() => {
+      if (performance.now() - start > timeout * 1000) stopped = `stopped after ${timeout} s`;
+      else {
+        try {
+          const kib = Number(execFileSync('ps', ['-o', 'rss=', '-p', String(child.pid)], { encoding: 'utf8' }).trim());
+          if (kib > memory * 2 ** 20) stopped = `stopped at ${memory} GiB of memory`;
+        } catch {
+          // The process has just ended.
+        }
+      }
+      if (stopped) child.kill('SIGKILL');
+    }, 1000);
+    child.on('close', (code, signal) => {
+      clearInterval(watch);
+      closeSync(fd);
+      resolve({ code, signal, stderr, stopped, seconds: (performance.now() - start) / 1000 });
+    });
+  });
+}
+
+/**
+ * RIVET's Betti numbers of one file: { betti, seconds }, or { failed,
+ * refused }, `refused` when RIVET stopped with an error message of its own.
+ */
 async function rivet(file, degree) {
   const out = join(work, 'rivet-out.txt');
-  const fd = openSync(out, 'w');
   const args = [file, '--betti', ...(degree === 'file' ? [] : ['-H', String(degree)])];
-  const start = performance.now();
-  try {
-    execFileSync(rivetBin, args, { stdio: ['ignore', fd, 'pipe'], timeout: timeout * 1000, maxBuffer: 1 << 26 });
-  } catch (e) {
-    const why = e.code === 'ETIMEDOUT' ? `timed out after ${timeout} s` : e.signal ? e.signal : `exit ${e.status}`;
-    const last = String(e.stderr ?? '').trim().split('\n').pop() ?? '';
-    return { failed: last ? `${why}: ${last.replace(/^libc\+\+abi: terminating due to uncaught exception of type /, '')}` : why };
-  } finally {
-    closeSync(fd);
+  const r = await run(args, out);
+  if (r.stopped || r.code !== 0) {
+    // RIVET's own errors: "terminating due to uncaught exception of type InputError: line 1: ...".
+    const error = r.stopped ? null : /uncaught exception of type ([^\n]{0,120})/.exec(r.stderr);
+    const refused = error !== null;
+    const why = r.stopped ?? (r.signal ?? `exit ${r.code}`);
+    const message = refused ? `: ${error[1]}` : '';
+    return { failed: `${why}${message} after ${r.seconds.toFixed(0)} s`, refused };
   }
-  const seconds = (performance.now() - start) / 1000;
+  const seconds = r.seconds;
   const xs = [];
   const ys = [];
   const xi = [[], [], []];
@@ -270,9 +312,9 @@ for (const file of files) {
           row.firep = c.betti !== undefined && equal(c.betti, b.betti);
           row.note += `; through a FIRep: ${c.betti ? `RIVET ${counts(c.betti)}, ${row.firep ? 'agree' : 'differ'}` : c.failed}`;
         }
-      } else if (a.betti) {
+      } else if (!a.refused) {
         row.class = 'we refuse';
-        row.note = b.error;
+        row.note = a.betti ? b.error : `${b.error}; RIVET ${a.failed}`;
         if (/^\s*--datatype\s+metric\s*$/m.test(text)) {
           const v = await both('metric_fn.txt', text.replace(/^(\s*--datatype\s+)metric\s*$/m, '$1metric_fn'), degree);
           row.metricFn = v.agree;
@@ -301,7 +343,7 @@ console.log(
   `rivet_samples: ${runs} runs of ${files.length} files: ${by('agree').length} agree, ` +
     `${by('agree, 7 digits').length} agree with the distances rounded to 7 significant digits, ` +
     `${by('RIVET failed').length} RIVET failed (${by('RIVET failed').filter((r) => r.firep).length} agree through a FIRep), ` +
-    `${by('we refuse').length} refused by us and read by RIVET (${by('we refuse').filter((r) => r.metricFn).length} agree read as metric_fn), ` +
+    `${by('we refuse').length} refused by us and not by RIVET (${by('we refuse').filter((r) => r.metricFn).length} agree read as metric_fn), ` +
     `${by('both refuse').length} refused by both, ${by('too large').length} too large for WebAssembly; ${differ} differ`
 );
 process.exit(differ === 0 ? 0 : 1);

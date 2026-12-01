@@ -6,6 +6,42 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **`--xbins` and `--ybins` written in a RIVET input file** were ignored by
+  `rivetPresentation` (Python `rivet_presentation`, Rust
+  `two_parameter::rivet_presentation`). The module is now coarsened as RIVET
+  1.1.0 coarsens it, as measured with its console: on an axis with `b` bins
+  the grid is `lo + k (hi − lo) / b`, `k = 1 … b`, from the least to the
+  greatest grade of the bifiltration on that axis (every cell's: the
+  function values or minus the degrees, 0 and the edges up to `--maxdist`;
+  every grade of a bifiltration file; the generators of a FIRep), every
+  grade rounded up; an axis whose bifiltration has at most `b` distinct
+  grades is left as it is. RIVET's sample files `test-points2.txt` and
+  `test-points2_1.txt` now give RIVET's Betti numbers.
+- **`--homology` written in a RIVET input file** was ignored. Without
+  `degree` the degree is now the file's `--homology`, else 0, and a
+  `degree` given overrides it, as RIVET's `-H` does; the result's `degree`
+  is the degree used. Python's `degree` defaults to `None`; the Rust
+  `rivet_presentation` takes it as `Option<u32>`, and `RivetInput::homology`
+  and `RivetInput::bins` give the flags. A `--homology` that is not an
+  integer from 0 to 254, or an `--xbins` or `--ybins` that is not a
+  non-negative integer, is refused with its line (a `TypeError` when it is
+  not a number, else a `RangeError`, Python `ValueError`), as RIVET refuses
+  the file.
+- **An empty bifiltration** (a `bifiltration` file with no simplices, as
+  RIVET's `bifiltration_empty.txt`) was refused (`bifiltration must list at
+  least one simplex`). It is the zero module, as in RIVET, and
+  `parseRivetInput` reads it as a bifiltration with no cells.
+- **`coarsenPresentation`** (Python `coarsen_presentation`, Rust
+  `Presentation::coarsen_bins`) rounded a grade equal to a grid value in
+  decimal, but not in binary, up to the next grid value: 0.1 on the grid of
+  3 bins over `[0, 0.3]`, whose first value as a double is below 0.1.
+  Grades are now compared with the grid exactly, each number as the
+  shortest decimal that reads as it, as RIVET compares exact rationals.
+
 ## [0.1.0] — Python package `topolab-tda`, first release
 
 ### Added
