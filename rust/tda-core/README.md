@@ -11,7 +11,7 @@ Persistent homology in pure Rust:
 - persistence landscapes, persistence images, Betti numbers and Betti curves;
 - two-parameter persistence over Z/2 (below).
 
-This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.3.0), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits. The bottleneck and Wasserstein distances between diagrams are in [`topolab-ot`](https://crates.io/crates/topolab-ot).
+This is the engine of the npm package [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) (0.4.0), compiled natively. Given the same distance matrix, Rips diagrams are bit-identical to GUDHI's. Native and WebAssembly builds give the same bits. The bottleneck and Wasserstein distances between diagrams are in [`topolab-ot`](https://crates.io/crates/topolab-ot).
 
 ```rust
 use topolab_tda::rips::{rips_from_points, RipsOptions};

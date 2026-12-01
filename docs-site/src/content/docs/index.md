@@ -70,7 +70,7 @@ Each feature carries one of two labels, shown in the table above.
 
 The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds `prepareComplex` and `augmentedArrangement`, whose handles own memory inside WebAssembly.
 
-The version is 0.3.0. A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog. The fields of a `TOO_LARGE` error marked as diagnostics in its type (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of the stable API.
+The version is 0.4.0. A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog. The fields of a `TOO_LARGE` error marked as diagnostics in its type (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of the stable API.
 
 ## Licence
 
