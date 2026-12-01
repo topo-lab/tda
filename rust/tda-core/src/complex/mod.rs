@@ -13,6 +13,12 @@
 //!   copy with each face lowered to its smallest coface, for persistence.
 //! * [`cubical_cells`]: every cell of a T-construction cubical complex in
 //!   bitmap order (`cubical.rs`).
+//! * [`close_simplices`]: the closure of a list of simplices, every face at
+//!   the smallest value of the listed simplices containing it (`close.rs`).
+//!
+//! [`Complex::persistence`] reduces a complex (its lowered copy when a face
+//! is valued above a coface); [`Complex::persistence_with_simplices`] also
+//! gives the simplices of each pair.
 //!
 //! # The simplex order
 //!

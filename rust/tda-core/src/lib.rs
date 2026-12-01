@@ -71,6 +71,17 @@
 //!   convex domains in R^n, by the merge tree of the dual filtration
 //!   (Obayashi 2018, Section 5).
 //!
+//! Each persistence function of the npm package has one function here with
+//! the same options: [`rips::rips_from_points`],
+//! [`persistence::complex_persistence`], [`cubical::cubical_persistence`]
+//! (any number of axes), [`geometry::cech::cech_persistence`],
+//! [`alpha::alpha_persistence`], [`kfold::kfold_cover_persistence`],
+//! [`ellipsoid::rips_persistence`], [`ellipsoid::cech::persistence`],
+//! [`wing::persistence`] and [`boxes::box_filtration_persistence`]. Their
+//! steps are public too (a builder, then [`complex::Complex::persistence`]),
+//! and the npm and Python packages call those steps, so the three give the
+//! same bits.
+//!
 //! Everything is written from the papers, except [`distances`], whose files
 //! are `topolab-ot`'s (its network simplex pivot is derived from LEMON).
 //! Filtration values are taken from the input (cubical) or computed in double precision

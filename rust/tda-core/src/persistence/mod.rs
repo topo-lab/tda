@@ -22,6 +22,11 @@
 //! [`CubicalView`] views the cells of [`crate::complex::cubical_cells`]
 //! (what `cubicalPersistence` reduces for grids neither 2D nor 3D).
 //!
+//! [`crate::complex::Complex::persistence`] reduces a Rust-core complex;
+//! [`complex_persistence`] is the npm package's `persistence` in one call,
+//! and [`persistent_pairs`] gives the simplices of each pair of a list of
+//! simplices closed under faces.
+//!
 //! # Output
 //!
 //! A [`Diagram`]: one list per dimension, from 0 to the complex's top
