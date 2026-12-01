@@ -2,7 +2,7 @@
   "name": "@topolab/tda",
   "version": "0.4.0",
   "private": true,
-  "description": "topolab TDA, the WebAssembly build of its Rust core: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence, exact diagram distances and persistence representations.",
+  "description": "topolab TDA, the WebAssembly build of its Rust core: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology and zigzag persistence, vineyards, two-parameter persistence (RIVET's invariants), commutative ladders, exact diagram distances and persistence representations.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
