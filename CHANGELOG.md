@@ -6,7 +6,7 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.1]
 
 ### Fixed
 
