@@ -135,6 +135,9 @@ step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
 step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --locked -- -D warnings'
 step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
 step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
+# The ```rust blocks of the docs site, each built and run against rust/tda-core with the workspace's
+# Cargo.lock, offline, and its printed lines compared with its comments.
+step docs_rust on24 node scripts/check_docs_rust.mjs
 step musl_math_wasm on24 npm run test:musl-math
 step no_cpp scripts/check_no_cpp.sh
 step npm_ci on24 npm ci --no-audit --no-fund
@@ -144,7 +147,8 @@ step build_ts on24 npm run build:ts
 # The Python package (python/), on the dist/ just built: its crate's fmt and
 # clippy, the wheel and the sdist (uvx maturin), clean installs on Python 3.10
 # and 3.14, and its pytest suite with the oracle against dist/ (python/ci.sh;
-# needs uv).
+# needs uv). The suite runs every ```python block of the docs site and checks
+# that the Python API reference page is the one the installed package makes.
 step python_package on24 bash python/ci.sh "$LOGS/python"
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
