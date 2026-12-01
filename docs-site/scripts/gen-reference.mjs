@@ -682,7 +682,10 @@ function renderIndex(m, r) {
           : "none";
         const rs =
           e.rust.kind === "none"
-            ? `none: ${r.rustLinks(oneLine(e.rust.text))}`
+            ? // The entry says why; the table names only another crate that has it.
+              /topolab-ot/.test(e.rust.text)
+              ? "none: the crate [`topolab-ot`](https://crates.io/crates/topolab-ot)"
+              : "none"
             : `${e.rust.kind === "steps" ? "in steps: " : ""}${r.rustLinks(e.rust.text)}`;
         out.push(`| ${js} | ${py} | ${cell(rs)} |`);
       }

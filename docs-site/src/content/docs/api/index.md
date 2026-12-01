@@ -45,13 +45,13 @@ Each npm function, its Python name, and the public Rust items the npm package ca
 
 | npm | Python | Rust |
 |---|---|---|
-| [`load`](/api/loading/#load) | none | none: Nothing to load: the crate is linked into the program. |
-| [`unload`](/api/loading/#unload) | none | none: Nothing to unload. |
-| [`isLoaded`](/api/loading/#isLoaded) | none | none: Nothing to load. |
-| [`version`](/api/loading/#version) | `version` | none: The crate's version is Cargo's (`CARGO_PKG_VERSION` of the dependency). |
-| [`pointCloud`](/api/loading/#pointCloud) | `point_cloud` | none: A data conversion of the npm and Python packages: the crate takes the coordinates as a flat row-major slice `&[f64]` with the dimension beside it. |
-| [`materialize`](/api/loading/#materialize) | `materialize` | none: A data conversion of the npm and Python packages. |
-| [`flatten`](/api/loading/#flatten) | `flatten` | none: A data conversion of the npm and Python packages: the crate validates the three arrays with [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat). |
+| [`load`](/api/loading/#load) | none | none |
+| [`unload`](/api/loading/#unload) | none | none |
+| [`isLoaded`](/api/loading/#isLoaded) | none | none |
+| [`version`](/api/loading/#version) | `version` | none |
+| [`pointCloud`](/api/loading/#pointCloud) | `point_cloud` | none |
+| [`materialize`](/api/loading/#materialize) | `materialize` | none |
+| [`flatten`](/api/loading/#flatten) | `flatten` | none |
 | [`ripsComplex`](/api/complexes/#ripsComplex) | `rips_complex` | [`complex::Complex::flag_from_points`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.flag_from_points), [`complex::Complex::flag_from_matrix`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.flag_from_matrix) |
 | [`cechComplex`](/api/complexes/#cechComplex) | `cech_complex` | [`geometry::cech::cech_complex_checked`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.cech_complex_checked.html) |
 | [`delaunayCechComplex`](/api/complexes/#delaunayCechComplex) | `delaunay_cech_complex` | [`alpha::delaunay_cech_bulk`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.delaunay_cech_bulk.html), [`alpha::delaunay_cech_bulk_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.delaunay_cech_bulk_flat.html) (with `flatTolerance`), then [`alpha::Bulk::flat`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/struct.Bulk.html#method.flat) |
@@ -77,8 +77,8 @@ Each npm function, its Python name, and the public Rust items the npm package ca
 | [`boxFiltrationPersistence`](/api/persistence/#boxFiltrationPersistence) | `box_filtration_persistence` | in steps: [`boxes::box_filtration`](https://docs.rs/topolab-tda/latest/topolab_tda/boxes/fn.box_filtration.html), then as `persistence` |
 | [`cubicalPersistence`](/api/persistence/#cubicalPersistence) | `cubical_persistence` | [`cubical::cubical_2d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_2d.html), [`cubical::cubical_3d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_3d.html); other numbers of axes in steps: [`complex::cubical_cells`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/fn.cubical_cells.html), [`persistence::CubicalView`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/struct.CubicalView.html), [`persistence::persistence_diagram_auto`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.persistence_diagram_auto.html) |
 | [`zigzagPersistence`](/api/persistence/#zigzagPersistence) | `zigzag_persistence` | [`zigzag::zigzag_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/zigzag/fn.zigzag_persistence.html) |
-| [`insertOp`](/api/persistence/#insertOp) | `insert_op` | none: A record of [`zigzag::zigzag_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/zigzag/fn.zigzag_persistence.html)'s input, built by the npm and Python packages. |
-| [`removeOp`](/api/persistence/#removeOp) | `remove_op` | none: A record of [`zigzag::zigzag_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/zigzag/fn.zigzag_persistence.html)'s input, built by the npm and Python packages. |
+| [`insertOp`](/api/persistence/#insertOp) | `insert_op` | none |
+| [`removeOp`](/api/persistence/#removeOp) | `remove_op` | none |
 | [`vineyard`](/api/persistence/#vineyard) | `vineyard` | [`vineyard::simplicial_vineyard`](https://docs.rs/topolab-tda/latest/topolab_tda/vineyard/fn.simplicial_vineyard.html) |
 | [`cubicalVineyard`](/api/persistence/#cubicalVineyard) | `cubical_vineyard` | [`vineyard::cubical_vineyard`](https://docs.rs/topolab-tda/latest/topolab_tda/vineyard/fn.cubical_vineyard.html) |
 | [`ripsVineyard`](/api/persistence/#ripsVineyard) | `rips_vineyard` | [`vineyard::rips_vineyard`](https://docs.rs/topolab-tda/latest/topolab_tda/vineyard/fn.rips_vineyard.html) |
@@ -87,8 +87,8 @@ Each npm function, its Python name, and the public Rust items the npm package ca
 | [`bettiCurve`](/api/diagrams/#bettiCurve) | `betti_curve` | [`representations::betti::betti_curves`](https://docs.rs/topolab-tda/latest/topolab_tda/representations/betti/fn.betti_curves.html) |
 | [`persistenceLandscape`](/api/diagrams/#persistenceLandscape) | `persistence_landscape` | [`representations::landscape::landscape`](https://docs.rs/topolab-tda/latest/topolab_tda/representations/landscape/fn.landscape.html) |
 | [`persistenceImage`](/api/diagrams/#persistenceImage) | `persistence_image` | [`representations::image::image`](https://docs.rs/topolab-tda/latest/topolab_tda/representations/image/fn.image.html), [`representations::image::auto_bounds`](https://docs.rs/topolab-tda/latest/topolab_tda/representations/image/fn.auto_bounds.html) |
-| [`diagramWasserstein`](/api/diagrams/#diagramWasserstein) | `diagram_wasserstein` | none: In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot). |
-| [`diagramBottleneck`](/api/diagrams/#diagramBottleneck) | `diagram_bottleneck` | none: In Rust, the crate [`topolab-ot`](https://crates.io/crates/topolab-ot). |
+| [`diagramWasserstein`](/api/diagrams/#diagramWasserstein) | `diagram_wasserstein` | none: the crate [`topolab-ot`](https://crates.io/crates/topolab-ot) |
+| [`diagramBottleneck`](/api/diagrams/#diagramBottleneck) | `diagram_bottleneck` | none: the crate [`topolab-ot`](https://crates.io/crates/topolab-ot) |
 | [`functionRipsPresentation`](/api/two-parameter/#functionRipsPresentation) | `function_rips_presentation` | [`two_parameter::function_rips_presentation_points`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.function_rips_presentation_points.html), [`two_parameter::function_rips_presentation_matrix`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.function_rips_presentation_matrix.html) |
 | [`degreeRipsPresentation`](/api/two-parameter/#degreeRipsPresentation) | `degree_rips_presentation` | [`two_parameter::degree_rips_presentation_points`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.degree_rips_presentation_points.html), [`two_parameter::degree_rips_presentation_matrix`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.degree_rips_presentation_matrix.html) |
 | [`bifiltrationPresentation`](/api/two-parameter/#bifiltrationPresentation) | `bifiltration_presentation` | [`two_parameter::Bifiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Bifiltration.html), [`two_parameter::MulticriticalBifiltration`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.MulticriticalBifiltration.html), each with `minimal_presentation` |
@@ -98,19 +98,19 @@ Each npm function, its Python name, and the public Rust items the npm package ca
 | [`firepPresentation`](/api/two-parameter/#firepPresentation) | `firep_presentation` | [`two_parameter::minimal_presentation`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.minimal_presentation.html), on a [`two_parameter::Firep`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Firep.html) |
 | [`parseRivetInput`](/api/two-parameter/#parseRivetInput) | `parse_rivet_input` | [`two_parameter::parse_rivet_input`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.parse_rivet_input.html) |
 | [`rivetPresentation`](/api/two-parameter/#rivetPresentation) | `rivet_presentation` | [`two_parameter::rivet_presentation`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/fn.rivet_presentation.html) |
-| [`load`](/api/ladder/#load) (`/ladder`) | none | none: The commutative ladders are in the npm and Python packages only. |
-| [`unload`](/api/ladder/#unload) (`/ladder`) | none | none: The commutative ladders are in the npm and Python packages only. |
-| [`isLoaded`](/api/ladder/#isLoaded) (`/ladder`) | none | none: The commutative ladders are in the npm and Python packages only. |
-| [`version`](/api/ladder/#version) (`/ladder`) | `ladder.version` | none: The commutative ladders are in the npm and Python packages only. |
-| [`ripsThinningLadder`](/api/ladder/#ripsThinningLadder) (`/ladder`) | `ladder.rips_thinning_ladder` | none: The commutative ladders are in the npm and Python packages only. |
-| [`flattenLadderFiltration`](/api/ladder/#flattenLadderFiltration) (`/ladder`) | `ladder.flatten_ladder_filtration` | none: The commutative ladders are in the npm and Python packages only. |
-| [`intervalApproximation`](/api/ladder/#intervalApproximation) (`/ladder`) | `ladder.interval_approximation` | none: The commutative ladders are in the npm and Python packages only. |
-| [`connectedPersistenceDiagram`](/api/ladder/#connectedPersistenceDiagram) (`/ladder`) | `ladder.connected_persistence_diagram` | none: The commutative ladders are in the npm and Python packages only. |
-| [`intervalName`](/api/ladder/#intervalName) (`/ladder`) | `ladder.interval_name` | none: The commutative ladders are in the npm and Python packages only. |
-| [`decomposeCL4`](/api/ladder/#decomposeCL4) (`/ladder`) | `ladder.decompose_cl4` | none: The commutative ladders are in the npm and Python packages only. |
-| [`courseRank`](/api/ladder/#courseRank) (`/ladder`) | `ladder.course_rank` | none: The commutative ladders are in the npm and Python packages only. |
-| [`cl4Catalogue`](/api/ladder/#cl4Catalogue) (`/ladder`) | `ladder.cl4_catalogue` | none: The commutative ladders are in the npm and Python packages only. |
-| [`clnCatalogue`](/api/ladder/#clnCatalogue) (`/ladder`) | `ladder.cln_catalogue` | none: The commutative ladders are in the npm and Python packages only. |
+| [`load`](/api/ladder/#load) (`/ladder`) | none | none |
+| [`unload`](/api/ladder/#unload) (`/ladder`) | none | none |
+| [`isLoaded`](/api/ladder/#isLoaded) (`/ladder`) | none | none |
+| [`version`](/api/ladder/#version) (`/ladder`) | `ladder.version` | none |
+| [`ripsThinningLadder`](/api/ladder/#ripsThinningLadder) (`/ladder`) | `ladder.rips_thinning_ladder` | none |
+| [`flattenLadderFiltration`](/api/ladder/#flattenLadderFiltration) (`/ladder`) | `ladder.flatten_ladder_filtration` | none |
+| [`intervalApproximation`](/api/ladder/#intervalApproximation) (`/ladder`) | `ladder.interval_approximation` | none |
+| [`connectedPersistenceDiagram`](/api/ladder/#connectedPersistenceDiagram) (`/ladder`) | `ladder.connected_persistence_diagram` | none |
+| [`intervalName`](/api/ladder/#intervalName) (`/ladder`) | `ladder.interval_name` | none |
+| [`decomposeCL4`](/api/ladder/#decomposeCL4) (`/ladder`) | `ladder.decompose_cl4` | none |
+| [`courseRank`](/api/ladder/#courseRank) (`/ladder`) | `ladder.course_rank` | none |
+| [`cl4Catalogue`](/api/ladder/#cl4Catalogue) (`/ladder`) | `ladder.cl4_catalogue` | none |
+| [`clnCatalogue`](/api/ladder/#clnCatalogue) (`/ladder`) | `ladder.cln_catalogue` | none |
 | [`prepareComplex`](/api/experimental/#prepareComplex) (`/experimental`) | `experimental.prepare_complex` | in steps: [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat), then per query as `persistence` |
 | [`augmentedArrangement`](/api/experimental/#augmentedArrangement) (`/experimental`) | `experimental.augmented_arrangement` | [`two_parameter::Arrangement`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Arrangement.html) ([`two_parameter::Presentation::arrangement`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Presentation.html#method.arrangement)), [`two_parameter::Arrangement::barcodes`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Arrangement.html#method.barcodes) |
 
