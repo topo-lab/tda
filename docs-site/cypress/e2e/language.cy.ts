@@ -214,10 +214,10 @@ describe("the API reference in each language", () => {
     entry("persistence").should("contain", "RangeError").and("not.contain", "ValueError");
 
     choose("Rust");
-    byId("persistence::persistence_diagram_auto").should("be.visible");
-    entry("persistence::persistence_diagram_auto")
-      .should("contain", "In steps")
-      .and("contain", "pub fn persistence_diagram_auto")
+    byId("persistence::complex_persistence").should("be.visible");
+    entry("persistence::complex_persistence")
+      .should("contain", "pub fn complex_persistence")
+      .and("not.contain", "In steps")
       .and("not.contain", "ValueError");
   });
 
