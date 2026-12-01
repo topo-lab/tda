@@ -6,7 +6,7 @@
  * The Rust crate carries the mathematical oracles (dense representations,
  * Hom-dimension decompositions, random zigzags); these tests check the wasm
  * surface and wrapper end to end, against:
- *   - the Explorer record ladder/fixtures/cl4_courses.json (courses,
+ *   - the Explorer record rust/tda-core/tests/fixtures/ladder/cl4_courses.json (courses,
  *     remarks, non-interval dimension vectors, and the record's own bricks
  *     realized as filtrations and decomposed back),
  *   - arXiv:2310.03649 Example 4.10 (coupled vs. uncoupled H_1 classes),
@@ -47,7 +47,7 @@ import {
   twoCircles,
 } from './fixtures/ladder_filtrations.mjs';
 
-const record = JSON.parse(readFileSync(new URL('../ladder/fixtures/cl4_courses.json', import.meta.url), 'utf8'));
+const record = JSON.parse(readFileSync(new URL('../rust/tda-core/tests/fixtures/ladder/cl4_courses.json', import.meta.url), 'utf8'));
 const PACKAGE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const NOT_LOADED = { name: 'Error', message: '@topolab/tda/ladder is not loaded: await load() first' };
 

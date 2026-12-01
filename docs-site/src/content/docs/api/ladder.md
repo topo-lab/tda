@@ -19,15 +19,11 @@ From `topolab_tda.ladder`.
 
 <div class="lang-text" data-lang="rust">
 
-The commutative ladders are in the npm and Python packages only: the crate has no ladder module.
+From the crate `topolab_tda`, [on docs.rs](https://docs.rs/topolab-tda).
 
 </div>
-
-<div class="lang-text" data-lang="typescript python">
 
 ## Loading
-
-</div>
 
 <div class="lang-text" data-lang="typescript">
 
@@ -38,6 +34,12 @@ A WebAssembly module of its own (`@topolab/tda/ladder.wasm`), loaded apart from 
 <div class="lang-text" data-lang="python">
 
 The Python package loads its compiled module on import, so it has no `load`, `unload` or `isLoaded`.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+The crate is linked into the program and its version is the one Cargo resolves, so it has no `load`, `unload`, `isLoaded` or `version`.
 
 </div>
 
@@ -149,11 +151,7 @@ The version of the package and of its compiled module.
 
 </div>
 
-<div class="lang-text" data-lang="typescript python">
-
 ## Ladder filtrations
-
-</div>
 
 <div class="ref-entry">
 
@@ -223,6 +221,26 @@ The upper row is the Rips filtration of the cloud, the lower row the Rips filtra
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+### ladder::rips_thinning_ladder {#ladder::rips_thinning_ladder}
+
+```rust
+pub fn rips_thinning_ladder(
+    points: &[f64],
+    dim: usize,
+    in_lower: &[bool],
+    thresholds: &[f64],
+    max_simplex_dim: usize,
+) -> Result<LadderFiltration, LadderError>
+```
+
+The Rips thinning ladder of arXiv:2310.03649 §5.2, with Vietoris–Rips complexes: `points` is `count × dim` row-major, `in_lower[i]` says whether point `i` is in the lower row's subset, `thresholds` are the strictly increasing edge lengths of columns 1 to n (a simplex enters at the first one not below its diameter), and simplices up to `max_simplex_dim` (at most 8) are built. [`ladder::rips_thinning_ladder`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.rips_thinning_ladder.html) on docs.rs.
+
+**Errors** An `Err` of [`ladder::LadderError`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/enum.LadderError.html).
+
+</div>
+
 </div>
 
 <div class="ref-entry">
@@ -270,6 +288,28 @@ The flat form of a filtration (a `LadderFiltration`, a `FlatLadderFiltration` or
 
 - `TypeError`: A filtration without its simplices, or an entry that is not a number.
 - `ValueError`: An entry that is not an integer from 0 to 2^32 − 1, or `n` below 1.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+### ladder::LadderFiltration::new {#ladder::LadderFiltration::new}
+
+`ladder::LadderFiltration::new`, which takes the flat arrays.
+
+```rust
+pub fn new(
+    n: u32,
+    offsets: &[u32],
+    vertices: &[u32],
+    lower: &[u32],
+    upper: &[u32],
+) -> Result<Self, LadderError>
+```
+
+Build and validate. Simplex `i` has vertices `vertices[offsets[i]..offsets[i+1]]` (any order, no repeats) and entry columns `lower[i]`, `upper[i]` in `0..=n` (0 = never). [`ladder::LadderFiltration::new`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.LadderFiltration.html#method.new) on docs.rs.
+
+**Errors** An `Err` of [`ladder::LadderError`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/enum.LadderError.html).
 
 </div>
 
@@ -327,6 +367,24 @@ The source-sink interval approximation of the homology in degree `dim` of a ladd
 - `TypeError, ValueError`: A filtration or option the checks or the engine refuse.
 
 **References** [@hiraoka-nakashima-obayashi-and-xu-2023]
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+### ladder::interval_approximation {#ladder::interval_approximation}
+
+```rust
+pub fn interval_approximation(
+    f: &LadderFiltration,
+    q: u8,
+    field: Field,
+) -> Result<Approximation, LadderError>
+```
+
+The source-sink interval approximation of `H_q` of `f` over `field`: `c^ξss`, `δ` and `δ̃` per interval of CL(n), in the order of `intervals``(f.n())`. [`ladder::interval_approximation`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.interval_approximation.html) on docs.rs.
+
+**Errors** An `Err` of [`ladder::LadderError`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/enum.LadderError.html).
 
 </div>
 
@@ -396,6 +454,18 @@ Points carry exclusive deaths: the interval `[b, d]` of a row is the point `(b, 
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+### ladder::Approximation::diagram {#ladder::Approximation::diagram}
+
+```rust
+pub fn diagram(&self) -> ConnectedDiagram
+```
+
+The connected persistence diagram (Definition 4.7): the non-zero `δ̃` of the one-row intervals as points of their row and of the two-row intervals as couplings. [`ladder::Approximation::diagram`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.Approximation.html#method.diagram) on docs.rs.
+
+</div>
+
 </div>
 
 <div class="ref-entry">
@@ -441,6 +511,28 @@ def interval_name(iv: Any) -> str
 **Errors**
 
 - `TypeError, ValueError`: A value that is not a `LadderInterval`.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+### ladder::Interval {#ladder::Interval}
+
+the `Display` of `ladder::Interval`.
+
+```rust
+pub struct Interval {
+    pub upper: Option<(u32, u32)>,
+    pub lower: Option<(u32, u32)>,
+}
+```
+
+An interval of CL(n), (4.2). A row span is `(birth, death)` with both ends inclusive; `None` means the interval does not meet that row. [`ladder::Interval`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/struct.Interval.html) on docs.rs.
+
+| Field | Meaning |
+|---|---|
+| `upper: Option<(u32, u32)>` | The columns `(b, d)` it spans in the upper row (row 2), ends inclusive. |
+| `lower: Option<(u32, u32)>` | The columns `(b, d)` it spans in the lower row (row 1), ends inclusive. |
 
 </div>
 
@@ -513,6 +605,24 @@ The exact indecomposable decomposition of the degree-`dim` homology over GF(p) o
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+### ladder::decompose_cl4 {#ladder::decompose_cl4}
+
+```rust
+pub fn decompose_cl4(
+    f: &LadderFiltration,
+    q: u8,
+    field: Field,
+) -> Result<Decomposition, LadderError>
+```
+
+The exact decomposition of `H_q` of `f` over `field` on CL(n), `n ≤ 4`: the 76 course ranks and the 76 multiplicities, indexed as in `cl4_catalogue` (on the extension by zero when `n < 4`). [`ladder::decompose_cl4`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.decompose_cl4.html) on docs.rs.
+
+**Errors** An `Err` of [`ladder::LadderError`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/enum.LadderError.html).
+
+</div>
+
 </div>
 
 <div class="ref-entry">
@@ -573,6 +683,25 @@ The course function ([@hiraoka-nakashima-obayashi-and-xu-2023], (4.1)) of the de
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+### ladder::course_rank {#ladder::course_rank}
+
+```rust
+pub fn course_rank(
+    f: &LadderFiltration,
+    labels: &[Vertex],
+    q: u8,
+    field: Field,
+) -> Result<u64, LadderError>
+```
+
+The course function (arXiv:2310.03649 (4.1)) of `H_q` of `f` along `labels`, an alternating zigzag course of CL(n) (Definition 4.2), by one zigzag persistence computation. [`ladder::course_rank`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.course_rank.html) on docs.rs.
+
+**Errors** An `Err` of [`ladder::LadderError`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/enum.LadderError.html).
+
+</div>
+
 </div>
 
 <div class="ref-entry">
@@ -602,6 +731,18 @@ def cl4_catalogue() -> CL4Catalogue
 The 76 indecomposables of CL(4) (decomposition order) and the 76 courses of the course list.
 
 **Returns** `CL4Catalogue`
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+### ladder::cl4_catalogue {#ladder::cl4_catalogue}
+
+```rust
+pub fn cl4_catalogue() -> Cl4Catalogue
+```
+
+The 76 indecomposables of CL(4) and the 76 courses. [`ladder::cl4_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cl4_catalogue.html) on docs.rs.
 
 </div>
 
@@ -654,13 +795,23 @@ The indecomposables of CL(n), `n <= 4`, in the order of their extensions by zero
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+### ladder::cln_catalogue {#ladder::cln_catalogue}
+
+```rust
+pub fn cln_catalogue(n: u32) -> Result<Vec<ClnIndecomposable>, LadderError>
+```
+
+The indecomposables of CL(n), `1 ≤ n ≤ 4`, through their extension by zero into CL(4): 3, 11, 29 and 76 of them. [`ladder::cln_catalogue`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/fn.cln_catalogue.html) on docs.rs.
+
+**Errors** An `Err` of [`ladder::LadderError`](https://docs.rs/topolab-tda/latest/topolab_tda/ladder/enum.LadderError.html).
+
 </div>
 
-<div class="lang-text" data-lang="typescript python">
+</div>
 
 ## Types
-
-</div>
 
 <div class="lang-text" data-lang="typescript">
 
@@ -671,6 +822,12 @@ The npm package types a summand inline, as `CLnIndecomposable & { multiplicity: 
 <div class="lang-text" data-lang="python">
 
 The Python package loads its compiled module on import and gives the connected persistence diagram's record as a dict, so it has no `LoadSource`, `CpdPointV1`, `CpdCouplingV1`, `CpdRecordV1` or `CpdRecordMeta`.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+The crate's ladder items take and return their own types, given with each item, so it has no `PointCloud`, `LoadSource`, `LadderFiltration`, `FlatLadderFiltration`, `LadderInterval`, `IntervalApproximation`, `CpdPointV1`, `CpdCouplingV1`, `CpdRecordV1`, `CpdRecordMeta`, `CL4Indecomposable`, `CL4Course`, `CLnIndecomposable`, `CL4Decomposition` or `Summand`.
 
 </div>
 

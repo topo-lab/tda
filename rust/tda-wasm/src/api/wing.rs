@@ -85,5 +85,10 @@ mod tests {
         let s = wing_complex(&pts, 0.5, 1.0, &[2.0], 2, f64::INFINITY).unwrap();
         let p = wing_pipeline(&pts, 0.5, 1.0, &[2.0], 2, f64::INFINITY, 2, true).unwrap();
         assert_eq!(p.simplices, Some(s));
+        // The crate's one call gives the binding's pairs.
+        let pts = [0.0, 0.0, 1.0, 0.1, 2.0, 0.0, 1.0, 1.5, 0.2, 0.9];
+        let p = wing_pipeline(&pts, 0.5, 1.0, &[3.0], 2, f64::INFINITY, 2, false).unwrap();
+        let one = wing::persistence(&pts, 0.5, 1.0, &[3.0], 2, f64::INFINITY, 2).unwrap();
+        assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
     }
 }

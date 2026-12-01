@@ -1,9 +1,9 @@
 [package]
 name = "topolab-tda"
-description = "Persistent homology in pure Rust: Vietoris-Rips, cubical, alpha, Delaunay-Cech, Cech, witness, k-fold cover, zigzag and vineyards, persistence over Z/p, representatives, and persistence landscapes, images and Betti curves"
+description = "Persistent homology in pure Rust: Vietoris-Rips, cubical, alpha, Delaunay-Cech, Cech, witness, k-fold cover, ellipsoid, wing and box complexes, zigzag persistence and vineyards, two-parameter persistence (minimal presentations, bigraded Betti numbers, RIVET input files), persistence over Z/p with representatives, volume-optimal cycles, and persistence landscapes, images and Betti curves"
 version = "0.1.0"
 edition.workspace = true
-license.workspace = true
+license = "MIT AND BSL-1.0"
 authors.workspace = true
 rust-version.workspace = true
 readme = "README.md"
@@ -23,6 +23,8 @@ musl-math = { package = "topolab-musl-math", path = "../musl-math", version = "0
 libm = "=0.2.16"
 
 [dev-dependencies]
+# The oracle fixtures of tests/distances.rs.
+serde_json = "1"
 # Exact rational arithmetic for the tests' exact references only
 # (tests/exact_reference/). MIT OR Apache-2.0.
 num-bigint = "0.5"

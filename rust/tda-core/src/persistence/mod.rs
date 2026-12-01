@@ -22,6 +22,11 @@
 //! [`CubicalView`] views the cells of [`crate::complex::cubical_cells`]
 //! (what `cubicalPersistence` reduces for grids neither 2D nor 3D).
 //!
+//! [`crate::complex::Complex::persistence`] reduces a Rust-core complex;
+//! [`complex_persistence`] is the npm package's `persistence` in one call,
+//! and [`persistent_pairs`] gives the simplices of each pair of a list of
+//! simplices closed under faces.
+//!
 //! # Output
 //!
 //! A [`Diagram`]: one list per dimension, from 0 to the complex's top
@@ -130,6 +135,7 @@ mod cubical;
 mod diagram;
 mod flat;
 mod reduce;
+mod simplicial;
 
 pub use cubical::CubicalView;
 pub use diagram::{Diagram, DiagramPair};
@@ -138,6 +144,7 @@ pub use reduce::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology,
     top_outnumbers_below, validate_coefficient_field,
 };
+pub use simplicial::{complex_persistence, persistent_pairs, SimplexPairs};
 
 /// A filtered cell complex as the reducers read it: cells `0..num_cells()` in filtration order.
 pub trait FilteredCells {

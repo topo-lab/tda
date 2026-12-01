@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the WebAssembly module of @topolab/tda: the Rust crate
-# rust/tda-wasm (wasm-bindgen over tda-core, ot-diagram and musl-math) for
+# rust/tda-wasm (wasm-bindgen over tda-core and musl-math) for
 # wasm32-unknown-unknown, into
 #
 #   dist/tda.wasm          the module (wasm-opt -O3, then every f64x2 lane
@@ -178,7 +178,7 @@ cat > "$DIST/build_info.json" <<JSON
   "f64x2_lane_reads_rewritten": $LANE_READS,
   "bytes": $SIZE,
   "glue_bytes": $GLUE,
-  "sources": "the Rust crates tda-core, ot-diagram and musl-math, through tda-wasm"
+  "sources": "the Rust crates tda-core and musl-math, through tda-wasm"
 }
 JSON
 echo "dist/tda.wasm: $SIZE bytes (before wasm-opt $RAW_SIZE); dist/pkg/tda_wasm.js: $GLUE bytes"

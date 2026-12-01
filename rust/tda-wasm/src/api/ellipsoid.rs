@@ -137,6 +137,13 @@ mod tests {
         let p = rips_pipeline(&pts, 2, 3, 2.0, 2, 0.0, 2, true).unwrap();
         assert_eq!(p.simplices, Some(s));
         assert_eq!(geometry(&pts, 2, 3, 2.0).unwrap().len(), 5 * 8);
+        // The crate's one calls give the bindings' pairs.
+        let one = ellipsoid::rips_persistence(&pts, 2, 3, 2.0, 2, 0.0, 3).unwrap();
+        let p = rips_pipeline(&pts, 2, 3, 2.0, 2, 0.0, 3, false).unwrap();
+        assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
+        let one = ellipsoid::cech::persistence(&pts, 2, 3, 0.0, 2, 1.0, 3).unwrap();
+        let p = cech_pipeline(&pts, 2, 3, 0.0, 2, 1.0, 3, false).unwrap();
+        assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
     }
 
     #[test]

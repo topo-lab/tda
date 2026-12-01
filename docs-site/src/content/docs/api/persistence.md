@@ -113,38 +113,32 @@ The Rust core puts the simplices in the documented order and its reducer compute
 
 <div class="lang-text" data-lang="rust">
 
-### persistence::persistence_diagram_auto {#persistence::persistence_diagram_auto}
+### persistence::complex_persistence {#persistence::complex_persistence}
 
-In steps: `complex::Complex::from_flat`, `persistence::FlatComplex::from_complex`, `persistence::persistence_diagram_auto`.
-
-#### [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat)
+`persistence::complex_persistence`; for a complex built in Rust, `complex::Complex::persistence`.
 
 ```rust
-pub fn from_flat(vertices: &[i32], offsets: &[u32], values: &[f64]) -> Result<Complex, Error>
+pub fn complex_persistence(
+    vertices: &[i32],
+    offsets: &[u32],
+    filtrations: &[f64],
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error>
 ```
 
-Validates an explicit complex and puts it in the documented order (see the module documentation of `explicit.rs` for what is required). Facets are computed here, so a complex that comes back is ready for persistence.
+The persistence diagram of a filtered simplicial complex given as CSR arrays, over Z/`coeff_field`, as the npm package's `persistence(complex, { coeff })` computes it: simplex `k` has the vertex ids `vertices[offsets[k]..offsets[k + 1]]` and the value `filtrations[k]`. [`persistence::complex_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.complex_persistence.html) on docs.rs.
 
-#### [`persistence::FlatComplex::from_complex`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/struct.FlatComplex.html#method.from_complex)
+**Errors** `Error::InvalidInput`: "coefficient field must be a prime, got {p}"; the refusals of `Complex::from_flat`; "Cannot compute persistence from empty complex". `Error::TooLarge` past the complex's limits.
+
+#### [`complex::Complex::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.persistence)
 
 ```rust
-pub fn from_complex(complex: &'a mut Complex) -> Result<FlatComplex<'a>, Error>
+pub fn persistence(&mut self, coeff_field: i32) -> Result<Diagram, Error>
 ```
 
-The simplices of a Rust-core complex in its documented order (value, dimension, then lexicographic on the increasing vertex lists), with their facets (what `persistence(complex)` reduces). Prepares the complex's order and facets if it has not been. A trusted view (`FilteredCells::is_trusted`): the core lists the `d + 1` distinct facets of every `d`-simplex, each a `(d-1)`-simplex.
+The persistence diagram of the complex over Z/`coeff_field` (a prime up to 2^31 - 1, `crate::MAX_MODULUS`): the complex, or its `Complex::lowered` copy when a face is valued above one of its cofaces (possible only with `crate::complex::Monotonicity::Keep`), read by `FlatComplex::from_complex` and reduced by `persistence_diagram_auto`. The order and the facets are computed here if `Complex::prepare` has not computed them. An empty complex has an empty diagram (the field is still checked).
 
-#### [`persistence::persistence_diagram_auto`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.persistence_diagram_auto.html)
-
-```rust
-pub fn persistence_diagram_auto<C: FilteredCells + ?Sized>(
-    cx: &C,
-    field: i32,
-) -> Result<Diagram, Error>
-```
-
-The diagram by whichever reduction suits the complex (both give the same pairs in the same order): cohomology when the top dimension outnumbers the one below (`top_outnumbers_below`), homology otherwise.
-
-**Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
+**Errors** In this order: `Error::TooLarge` when the lowering, the order or the facets run out of memory; then the reducer's (`persistence_diagram_auto`), the field first ("coefficient field must be a prime, got {p}").
 
 </div>
 
@@ -398,46 +392,48 @@ For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, w
 
 <div class="lang-text" data-lang="rust">
 
-### geometry::cech::cech_complex_checked {#geometry::cech::cech_complex_checked}
+### geometry::cech::cech_persistence {#geometry::cech::cech_persistence}
 
-In steps: in dimensions 1 to 3 `alpha::delaunay_cech_bulk` and `alpha::Bulk::persistence`; otherwise `geometry::cech::cech_complex_checked`, then as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
-
-#### [`alpha::delaunay_cech_bulk`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.delaunay_cech_bulk.html)
+`geometry::cech::cech_persistence` (in steps: `geometry::cech::persistence_complex`, then `geometry::cech::PersistenceComplex::persistence`).
 
 ```rust
-pub fn delaunay_cech_bulk(
+pub fn cech_persistence(
     points: &[f64],
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-    cech_checks: bool,
-) -> Result<Bulk, Error>
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error>
 ```
 
-The Delaunay–Čech complex of `points` (`dimension` coordinates per point, 1 to 3): the simplices of dimension `<= max_simplex_dimension` valued `<= max_radius`. With `cech_checks` (the Čech persistence entry point) the Čech checks (`crate::geometry::cech::check`) come first: at least two points, `cech_complex:` texts for the radius and the cap.
+The persistence of the Čech complex of `points` in one call, as the npm package's `cechPersistence(points, { maxRadius, maxSimplexDim, coeff })`: `persistence_complex`, then `PersistenceComplex::persistence`. Homology up to `max_simplex_dimension`; in that top dimension a truncated full Čech complex has classes only the truncation creates, the Delaunay–Čech complex none once `max_simplex_dimension` reaches the point dimension. [`geometry::cech::cech_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.cech_persistence.html) on docs.rs.
 
-#### [`alpha::Bulk::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/struct.Bulk.html#method.persistence)
+**Errors** Those of `persistence_complex`, then of `PersistenceComplex::persistence`.
 
-```rust
-pub fn persistence(&self, field: i32) -> Result<Diagram, Error>
-```
-
-The persistence diagram of the kept complex over Z/`field`: homology with the twist on the arrays in place (every check of the reducer made).
-
-#### [`geometry::cech::cech_complex_checked`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.cech_complex_checked.html)
+#### [`geometry::cech::persistence_complex`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/fn.persistence_complex.html)
 
 ```rust
-pub fn cech_complex_checked(
+pub fn persistence_complex(
     points: &[f64],
     dimension: i32,
     max_radius: f64,
     max_simplex_dimension: i32,
-) -> Result<Complex, Error>
+) -> Result<PersistenceComplex, Error>
 ```
 
-The full Čech complex as the module's `cechComplex` builds it: `check`, then `cech_complex` with the explicit complex's limit (`MAX_SIMPLICES`) as its budget, refused while it is built (`Error::TooLarge`, "the Čech complex would have more than ..."), then the explicit complex in the documented order. Refusals carry no prefix; the explicit complex's own refusals (none can occur on the builder's output) carry `invalid input: ` in front.
+The complex whose persistence is that of the Čech complex of `points` (`dimension` coordinates per point) with simplices of radius at most `max_radius` up to dimension `max_simplex_dimension`: for `dimension` 1 to 3 the Delaunay–Čech complex, otherwise the full Čech complex. The checks of `check` come first either way, with their messages.
 
-**Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
+**Errors** The refusals of `check`, then those of `delaunay_cech_bulk` or `cech_complex_checked`; no prefix.
+
+#### [`geometry::cech::PersistenceComplex::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/geometry/cech/enum.PersistenceComplex.html#method.persistence)
+
+```rust
+pub fn persistence(&mut self, coeff_field: i32) -> Result<Diagram, Error>
+```
+
+The persistence diagram over Z/`coeff_field`: `Bulk::persistence` or `Complex::persistence`. An empty complex has an empty diagram (the field is still checked).
+
+**Errors** The reducer's: "coefficient field must be a prime, got {p}"; and `Error::TooLarge` when memory runs out.
 
 </div>
 
@@ -512,39 +508,20 @@ The persistence of `alpha_complex`, built and reduced in one call: homology up t
 
 <div class="lang-text" data-lang="rust">
 
-### alpha::Bulk::persistence {#alpha::Bulk::persistence}
-
-In steps: `alpha::alpha_bulk` (or `alpha::alpha_bulk_flat`), `alpha::Bulk::persistence`.
-
-#### [`alpha::alpha_bulk`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.alpha_bulk.html)
+### alpha::alpha_persistence {#alpha::alpha_persistence}
 
 ```rust
-pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error>
-```
-
-The weighted alpha complex of `coords` (`[x, y, z, weight]` per point) with checks in this order: the length, at least one point, non-negative weights (quoting the weight with C's `%f`), then the builder's own refusals (the triangulation's, NaN values). `max_squared_radius`: the simplices valued above it are left out; a non-positive one (or NaN) keeps everything.
-
-#### [`alpha::alpha_bulk_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.alpha_bulk_flat.html)
-
-```rust
-pub fn alpha_bulk_flat(
+pub fn alpha_persistence(
     coords: &[f64],
     max_squared_radius: f64,
     flat_tolerance: Option<f64>,
-) -> Result<(Bulk, Option<flatten::Flattened>), Error>
+    coeff_field: i32,
+) -> Result<(Vec<Pair>, Option<flatten::Flattened>), Error>
 ```
 
-`alpha_bulk` with opt-in flattening (`flatten`): with `Some(tolerance)` (a finite number `>= 0`, checked first) a cloud of full exact rank whose least-squares line or plane moves no point farther than `tolerance` times its extent is replaced by its projection, rows `[u, v, 0, w]` or `[t, 0, 0, w]`, and the complex is theirs; what was done is returned beside it. `None` is `alpha_bulk`.
+The persistence of the weighted alpha complex in one call, as the npm package's `alphaPersistence(points, { weights, maxSquaredRadius, flatTolerance, coeff })`: `alpha_bulk_flat`, then `Bulk::persistence` over Z/`coeff_field`; homology up to dimension 3. Returns the pairs and what the flattening did (`None` without it). [`alpha::alpha_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/fn.alpha_persistence.html) on docs.rs.
 
-#### [`alpha::Bulk::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/alpha/struct.Bulk.html#method.persistence)
-
-```rust
-pub fn persistence(&self, field: i32) -> Result<Diagram, Error>
-```
-
-The persistence diagram of the kept complex over Z/`field`: homology with the twist on the arrays in place (every check of the reducer made).
-
-**Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
+**Errors** Those of `alpha_bulk_flat`, then of `Bulk::persistence` ("coefficient field must be a prime, got {p}" first).
 
 </div>
 
@@ -619,22 +596,21 @@ The persistence of `k_fold_cover_complex`, built and reduced in one call: homolo
 
 <div class="lang-text" data-lang="rust">
 
-### kfold::kfold_cover {#kfold::kfold_cover}
-
-In steps: `kfold::kfold_cover`, then as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
+### kfold::kfold_cover_persistence {#kfold::kfold_cover_persistence}
 
 ```rust
-pub fn kfold_cover(
+pub fn kfold_cover_persistence(
     points: &[f64],
     k: i32,
     max_squared_radius: f64,
     max_simplex_dim: i32,
-) -> Result<KFoldCover, Error>
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error>
 ```
 
-The k-fold cover complex of `points` (`[x, y, z]` per point, unweighted) with the checks and the conventions of the module's entry points (`kFoldCoverComplexFlat`, `kFoldCoverPipeline`), in this order: the length is a multiple of 3; `max_simplex_dim >= 0`; then `kfold_cover_complex_3d`'s. A non-positive (or NaN) `max_squared_radius` keeps every simplex. [`kfold::kfold_cover`](https://docs.rs/topolab-tda/latest/topolab_tda/kfold/fn.kfold_cover.html) on docs.rs.
+The persistence of the k-fold cover complex in one call, as the npm package's `kFoldCoverPersistence(points, { k, maxSquaredRadius, maxSimplexDim, coeff })`: `kfold_cover`, `KFoldCover::complex`, then `Complex::persistence` over Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an empty diagram (the field is still checked). [`kfold::kfold_cover_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/kfold/fn.kfold_cover_persistence.html) on docs.rs.
 
-**Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
+**Errors** Those of `kfold_cover` (no prefix), then of `KFoldCover::complex` and `Complex::persistence`.
 
 </div>
 
@@ -712,24 +688,23 @@ The persistence of `ellipsoid_rips_complex`, built and reduced in one call: homo
 
 <div class="lang-text" data-lang="rust">
 
-### ellipsoid::rips_complex {#ellipsoid::rips_complex}
-
-In steps: `ellipsoid::rips_complex`, then as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
+### ellipsoid::rips_persistence {#ellipsoid::rips_persistence}
 
 ```rust
-pub fn rips_complex(
+pub fn rips_persistence(
     points: &[f64],
     dimension: i32,
     neighborhood_size: i32,
     axes_ratio: f64,
     max_simplex_dim: i32,
     max_filtration: f64,
-) -> Result<Complex, Error>
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error>
 ```
 
-The Rips-type ellipsoid complex (`buildEllipsoidRips`): the vertices at 0, the edges at `2 r*` up to `max_filtration` (non-positive: no cutoff), every clique up to `max_simplex_dim` at its largest edge. With `max_simplex_dim < 1` nothing is fitted. [`ellipsoid::rips_complex`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/fn.rips_complex.html) on docs.rs.
+The persistence of the Rips-type ellipsoid complex in one call, as the npm package's `ellipsoidRipsPersistence(points, { neighbors, axes, maxEdgeLength, maxSimplexDim, coeff })`: `rips_complex`, then `Complex::persistence` over Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an empty diagram (the field is still checked). [`ellipsoid::rips_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/fn.rips_persistence.html) on docs.rs.
 
-**Errors** An `Err` of [`ellipsoid::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/enum.Error.html).
+**Errors** Those of `rips_complex`, then those of `Complex::persistence` through `From<crate::Error>` (with the core's prefix, such as "invalid input: coefficient field must be a prime, got 4").
 
 </div>
 
@@ -807,24 +782,23 @@ The persistence of `ellipsoid_cech_complex`, built and reduced in one call: homo
 
 <div class="lang-text" data-lang="rust">
 
-### ellipsoid::cech::complex {#ellipsoid::cech::complex}
-
-In steps: `ellipsoid::cech::complex`, then as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
+### ellipsoid::cech::persistence {#ellipsoid::cech::persistence}
 
 ```rust
-pub fn complex(
+pub fn persistence(
     points: &[f64],
     dimension: i32,
     neighborhood_size: i32,
     axes_ratio: f64,
     max_simplex_dim: i32,
     max_radius: f64,
-) -> Result<Complex, Error>
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error>
 ```
 
-The ellipsoidal Čech complex of the module's entry point (`buildEllipsoidCech`): the checks of the ellipsoid entry points with the cutoff `2 * max_radius` (non-positive: none), then `max_simplex_dim`'s, the nerve, every value halved to the radius scale, and the explicit complex in the documented order. [`ellipsoid::cech::complex`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/cech/fn.complex.html) on docs.rs.
+The persistence of the ellipsoidal Čech complex in one call, as the npm package's `ellipsoidCechPersistence(points, { neighbors, axes, maxRadius, maxSimplexDim, coeff })`: `complex`, then `Complex::persistence` over Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an empty diagram (the field is still checked). [`ellipsoid::cech::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/ellipsoid/cech/fn.persistence.html) on docs.rs.
 
-**Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
+**Errors** Those of `complex`, then those of `Complex::persistence` through `From<crate::Error>` (with the core's prefix).
 
 </div>
 
@@ -905,24 +879,23 @@ The persistence of `wing_complex`, built and reduced in one call: homology up to
 
 <div class="lang-text" data-lang="rust">
 
-### wing::complex {#wing::complex}
-
-In steps: `wing::complex`, then as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
+### wing::persistence {#wing::persistence}
 
 ```rust
-pub fn complex(
+pub fn persistence(
     points: &[f64],
     q: f64,
     theta: f64,
     normals_or_k: &[f64],
     max_simplex_dim: i32,
     max_eps: f64,
-) -> Result<Complex, Error>
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error>
 ```
 
-The wing complex (`buildWing`): the vertices at 0, the edges at their births up to `max_eps`, every clique up to `max_simplex_dim` at its largest edge. `normals_or_k` as for `resolve_normals`. [`wing::complex`](https://docs.rs/topolab-tda/latest/topolab_tda/wing/fn.complex.html) on docs.rs.
+The persistence of the wing complex in one call, as the npm package's `wingPersistence(points, { q, theta, normals | k, maxEps, maxSimplexDim, coeff })`: `complex`, then `Complex::persistence` over Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an empty diagram (the field is still checked). [`wing::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/wing/fn.persistence.html) on docs.rs.
 
-**Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
+**Errors** Those of `complex` (no prefix), then those of `Complex::persistence`.
 
 </div>
 
@@ -1005,25 +978,23 @@ The persistence of `box_filtration`, built and reduced in one call: homology up 
 
 <div class="lang-text" data-lang="rust">
 
-### boxes::box_filtration {#boxes::box_filtration}
-
-In steps: `boxes::box_filtration`, then as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
+### boxes::box_filtration_persistence {#boxes::box_filtration_persistence}
 
 ```rust
-pub fn box_filtration(
+pub fn box_filtration_persistence(
     points: &[f64],
     dimension: i32,
     step_size: f64,
     alpha: f64,
     max_steps: i32,
     max_simplex_dim: i32,
-    keep_extents: bool,
-) -> Result<BoxFiltration, Error>
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error>
 ```
 
-Builds the box filtration. [`boxes::box_filtration`](https://docs.rs/topolab-tda/latest/topolab_tda/boxes/fn.box_filtration.html) on docs.rs.
+The persistence of the box filtration in one call, as the npm package's `boxFiltrationPersistence(points, { stepSize, alpha, maxSteps, maxSimplexDim, coeff })`: `box_filtration` without the extents, then `Complex::persistence` of its complex over Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has an empty diagram (the field is still checked). [`boxes::box_filtration_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/boxes/fn.box_filtration_persistence.html) on docs.rs.
 
-**Errors** An `Err` of [`boxes::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/boxes/enum.Error.html).
+**Errors** Those of `box_filtration`, then those of `Complex::persistence` through `From<crate::Error>` (with the core's prefix).
 
 </div>
 
@@ -1103,9 +1074,24 @@ The sublevel-set persistence diagram of an image or a volume, homology up to the
 
 <div class="lang-text" data-lang="rust">
 
-### cubical::cubical_2d {#cubical::cubical_2d}
+### cubical::cubical_persistence {#cubical::cubical_persistence}
 
-`cubical::cubical_2d`, `cubical::cubical_3d`; other numbers of axes in steps: `complex::cubical_cells`, `persistence::CubicalView`, `persistence::persistence_diagram_auto`.
+`cubical::cubical_persistence`, any number of axes (it calls `cubical::cubical_2d`, `cubical::cubical_3d` or `cubical::cubical_nd`).
+
+```rust
+pub fn cubical_persistence(
+    shape: &[usize],
+    values: &[f64],
+    construction: Construction,
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error>
+```
+
+Sublevel-set persistence of a grid with any number of axes, as the npm package's `cubicalPersistence(image, { construction, coeff })`: `shape` the extents with axis 0 fastest in `values` (npm's `image.shape` reversed), over Z/`coeff_field` (npm's `coeff`, default 2), with `construction` (npm's default `Construction::T`; `Construction::V` takes two axes only). [`cubical::cubical_persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_persistence.html) on docs.rs.
+
+**Errors** "coefficient field must be a prime, got {p}"; "construction V takes a 2D image (two axes), got {d} axes"; then the refusals of the function called.
+
+#### [`cubical::cubical_2d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_2d.html)
 
 ```rust
 pub fn cubical_2d(
@@ -1116,7 +1102,7 @@ pub fn cubical_2d(
 ) -> Result<Vec<Pair>, Error>
 ```
 
-Persistence of a 2D image (`values` row-major, x fastest). Returns the off-diagonal H0 and H1 pairs; the one essential class is H0. [`cubical::cubical_2d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_2d.html) on docs.rs.
+Persistence of a 2D image (`values` row-major, x fastest). Returns the off-diagonal H0 and H1 pairs; the one essential class is H0.
 
 #### [`cubical::cubical_3d`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_3d.html)
 
@@ -1132,34 +1118,15 @@ pub fn cubical_3d(
 
 Persistence of a 3D volume, T-construction (values on voxels, x fastest, then y, then z), with coefficients in Z/`modulus` (a prime up to 2^31 - 1, `crate::MAX_MODULUS`; only H1 can depend on it). Returns the off-diagonal H0, H1 and H2 pairs.
 
-#### [`complex::cubical_cells`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/fn.cubical_cells.html)
+#### [`cubical::cubical_nd`](https://docs.rs/topolab-tda/latest/topolab_tda/cubical/fn.cubical_nd.html)
 
 ```rust
-pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Error>
+pub fn cubical_nd(shape: &[usize], values: &[f64], coeff_field: i32) -> Result<Diagram, Error>
 ```
 
-All cells of the T-construction complex of `values` on a grid of extents `shape` (axis 0 fastest), in bitmap order (see the module documentation). Values must not be NaN.
+Persistence of a grid with any number of axes, T-construction, over Z/`coeff_field` (a prime up to 2^31 - 1): every cell of the cubical complex (`cubical_cells`: extents `shape`, axis 0 fastest in `values`) read by `CubicalView` and reduced by `persistence_diagram_auto`. Homology in every dimension up to the number of axes; the pairs in the reducer's order. What the npm package's `cubicalPersistence` computes for grids that are neither 2D nor 3D.
 
-#### [`persistence::CubicalView`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/struct.CubicalView.html)
-
-```rust
-pub struct CubicalView<'a> {
-    /* private fields */
-}
-```
-
-The cells of a T-construction cubical complex (`crate::complex::cubical_cells`: bitmap positions in the order value, dimension, position) as a general cell complex. A cell's facets are its two faces across each axis along which it is open (an odd bitmap coordinate). With the cubical boundary `d(Q) = sum over the open axes a_0 < a_1 < ... of (-1)^i (Q_i^+ - Q_i^-)`, `Q_i^+` and `Q_i^-` the faces at the upper and the lower end of axis `a_i` (Kaczynski, Mischaikow and Mrozek, "Computational Homology", Springer 2004, section 2.2), listing `Q_i^+, Q_i^-` for even `i` and `Q_i^-, Q_i^+` for odd `i` gives the reducer's alternating signs (facet `j` carries `(-1)^j`).
-
-#### [`persistence::persistence_diagram_auto`](https://docs.rs/topolab-tda/latest/topolab_tda/persistence/fn.persistence_diagram_auto.html)
-
-```rust
-pub fn persistence_diagram_auto<C: FilteredCells + ?Sized>(
-    cx: &C,
-    field: i32,
-) -> Result<Diagram, Error>
-```
-
-The diagram by whichever reduction suits the complex (both give the same pairs in the same order): cohomology when the top dimension outnumbers the one below (`top_outnumbers_below`), homology otherwise.
+**Errors** In this order: `Error::InvalidInput` "A cubical grid can have at most 16 axes, got {d}" and "coefficient field must be a prime, got {p}"; then the refusals of `cubical_cells` (no axis, an extent of 0, a length other than the product of the extents, a NaN value, more than 2^32 - 1 cells).
 
 **Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
 

@@ -41,7 +41,7 @@ function runtimeCrates(dir, rootName) {
   return [...seen].map((id) => byId.get(id)).filter((p) => p.source !== null).map((p) => `${p.name} ${p.version}`);
 }
 
-for (const [dir, rootName] of [['rust', 'tda-wasm'], ['ladder', 'tda-ladder-wasm']]) {
+for (const [dir, rootName] of [['rust', 'tda-wasm'], ['rust', 'tda-ladder-wasm']]) {
   test(`every crate compiled into ${rootName} has a notice at its locked version`, { skip: !haveCargo && 'cargo not installed' }, () => {
     const crates = runtimeCrates(dir, rootName);
     assert.ok(crates.some((c) => c.startsWith('wasm-bindgen ')), 'the crate set is not empty');

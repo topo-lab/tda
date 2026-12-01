@@ -3,7 +3,7 @@
  *
  * diagramBottleneck and diagramWasserstein, one homology dimension at a time
  * (each a flat [birth, death, ...] array, such as D.pairs[k]). The code is
- * @topolab/ot's (rust/ot-diagram, through rust/tda-wasm): exact
+ * @topolab/ot's (topolab_tda::distances, through rust/tda-wasm): exact
  * bottleneck, exact Wasserstein (network simplex on the diagonal-augmented
  * transport problem), and ot-wasm's checks and messages, word for word. The
  * 0.2 calls without a dimension matched the points of every dimension

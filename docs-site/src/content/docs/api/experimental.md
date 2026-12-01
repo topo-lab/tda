@@ -117,15 +117,43 @@ The checks are those of `persistence`: a complex that `persistence` refuses, `pr
 
 <div class="lang-text" data-lang="rust">
 
-### complex::Complex::from_flat {#complex::Complex::from_flat}
+### complex::Complex {#complex::Complex}
 
-In steps: `complex::Complex::from_flat`, then per query as [`persistence::persistence_diagram_auto`](/api/persistence/#persistence::persistence_diagram_auto).
+a `complex::Complex`: `complex::Complex::from_flat` and `complex::Complex::prepare` once, then `complex::Complex::persistence` per query.
+
+```rust
+pub struct Complex {
+    /* private fields */
+}
+```
+
+A filtered simplicial complex, simplices in the documented order once `Complex::prepare` has run. [`complex::Complex`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html) on docs.rs.
+
+#### [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat)
 
 ```rust
 pub fn from_flat(vertices: &[i32], offsets: &[u32], values: &[f64]) -> Result<Complex, Error>
 ```
 
-Validates an explicit complex and puts it in the documented order (see the module documentation of `explicit.rs` for what is required). Facets are computed here, so a complex that comes back is ready for persistence. [`complex::Complex::from_flat`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.from_flat) on docs.rs.
+Validates an explicit complex and puts it in the documented order (see the module documentation of `explicit.rs` for what is required). Facets are computed here, so a complex that comes back is ready for persistence.
+
+#### [`complex::Complex::prepare`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.prepare)
+
+```rust
+pub fn prepare(&mut self, vertices: bool, facets: bool) -> Result<(), Error>
+```
+
+Computes the documented order and, on request, the vertex lists and the facets in it. Idempotent; later calls only add what is missing.
+
+#### [`complex::Complex::persistence`](https://docs.rs/topolab-tda/latest/topolab_tda/complex/struct.Complex.html#method.persistence)
+
+```rust
+pub fn persistence(&mut self, coeff_field: i32) -> Result<Diagram, Error>
+```
+
+The persistence diagram of the complex over Z/`coeff_field` (a prime up to 2^31 - 1, `crate::MAX_MODULUS`): the complex, or its `Complex::lowered` copy when a face is valued above one of its cofaces (possible only with `crate::complex::Monotonicity::Keep`), read by `FlatComplex::from_complex` and reduced by `persistence_diagram_auto`. The order and the facets are computed here if `Complex::prepare` has not computed them. An empty complex has an empty diagram (the field is still checked).
+
+**Errors** In this order: `Error::TooLarge` when the lowering, the order or the facets run out of memory; then the reducer's (`persistence_diagram_auto`), the field first ("coefficient field must be a prime, got {p}").
 
 **Errors** An `Err` of [`topolab_tda::Error`](https://docs.rs/topolab-tda/latest/topolab_tda/enum.Error.html).
 

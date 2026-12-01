@@ -355,12 +355,6 @@ The distances between two diagrams of one dimension, exact, with the matching.
 
 </div>
 
-<div class="lang-text" data-lang="rust">
-
-The crate has no `diagramWasserstein` or `diagramBottleneck`: in Rust the distances are in the crate `topolab-ot`, [`persistence::wasserstein`](https://topolab.ai/ot/docs/api/?lang=rust#persistence::wasserstein) and [`persistence::bottleneck`](https://topolab.ai/ot/docs/api/?lang=rust#persistence::bottleneck), the code the npm and Python packages of topolab TDA run.
-
-</div>
-
 <div class="ref-entry">
 
 <div class="lang-text" data-lang="typescript">
@@ -440,6 +434,29 @@ topolab OT has the same function, run by the same Rust code: [`diagram_wasserste
 
 </div>
 
+<div class="lang-text" data-lang="rust">
+
+### distances::wasserstein {#distances::wasserstein}
+
+`distances::wasserstein`, the code of the crate [`topolab-ot`](https://crates.io/crates/topolab-ot).
+
+```rust
+pub fn wasserstein(
+    dgm1: &[f64],
+    dgm2: &[f64],
+    order: f64,
+    internal_p: f64,
+) -> Result<DiagramMatching, OtError>
+```
+
+Exact `W_q` between two diagrams with ground metric `L_p`. [`distances::wasserstein`](https://docs.rs/topolab-tda/latest/topolab_tda/distances/fn.wasserstein.html) on docs.rs.
+
+The crate `topolab-ot` has the same function, the same code: [`persistence::wasserstein`](https://topolab.ai/ot/docs/api/?lang=rust#persistence::wasserstein).
+
+**Errors** An `Err` of [`distances::DistanceError`](https://docs.rs/topolab-tda/latest/topolab_tda/distances/enum.DistanceError.html).
+
+</div>
+
 </div>
 
 <div class="ref-entry">
@@ -499,6 +516,24 @@ topolab OT has the same function, run by the same Rust code: [`diagram_bottlenec
 **Errors**
 
 - `ValueError`: An odd length, a NaN, a point that is not a pair, or a distance a double cannot hold.
+
+</div>
+
+<div class="lang-text" data-lang="rust">
+
+### distances::bottleneck {#distances::bottleneck}
+
+`distances::bottleneck`, the code of the crate [`topolab-ot`](https://crates.io/crates/topolab-ot).
+
+```rust
+pub fn bottleneck(dgm1: &[f64], dgm2: &[f64]) -> Result<DiagramMatching, OtError>
+```
+
+Exact bottleneck distance between two diagrams (`L_∞` ground metric). [`distances::bottleneck`](https://docs.rs/topolab-tda/latest/topolab_tda/distances/fn.bottleneck.html) on docs.rs.
+
+The crate `topolab-ot` has the same function, the same code: [`persistence::bottleneck`](https://topolab.ai/ot/docs/api/?lang=rust#persistence::bottleneck).
+
+**Errors** An `Err` of [`distances::DistanceError`](https://docs.rs/topolab-tda/latest/topolab_tda/distances/enum.DistanceError.html).
 
 </div>
 

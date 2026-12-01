@@ -1,13 +1,13 @@
 //! The planar coupled alpha complex: the binding `coupledAlphaComplex2DFlat`.
 
 use super::{simplices_of, status, Failure, Out, Simplices};
-use tda_core::complex::{Complex, Monotonicity};
 use tda_core::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 
 /// `coupledAlphaComplex2DFlat`: the builder's refusals verbatim (a malformed
 /// argument a `RangeError`, an overflow an `Error`, as the C ABI's statuses 1
-/// and 3), then the explicit complex (`Keep`: the builder raised every value
-/// to its facets') in the documented order.
+/// and 3), then the explicit complex
+/// (`tda_core::coupled_alpha::CoupledAlphaSimplices::complex`) in the
+/// documented order.
 pub fn coupled_alpha_complex(
     coords: &[f64],
     colors: &[f64],
@@ -21,8 +21,7 @@ pub fn coupled_alpha_complex(
             // A refusal this binding does not know yet: an engine failure.
             _ => Failure::error(e.to_string()),
         })?;
-    let c = Complex::from_flat_with(&s.vertices, &s.offsets, &s.values, Monotonicity::Keep)
-        .map_err(status)?;
+    let c = s.complex().map_err(status)?;
     simplices_of(c)
 }
 

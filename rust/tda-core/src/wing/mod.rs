@@ -744,6 +744,35 @@ pub fn complex(
     Complex::flag_from_edges(n, &edges, max_simplex_dim as usize)
 }
 
+/// The persistence of the wing complex in one call, as the npm package's
+/// `wingPersistence(points, { q, theta, normals | k, maxEps, maxSimplexDim,
+/// coeff })`: [`complex`], then [`Complex::persistence`] over
+/// Z/`coeff_field`. Homology up to `max_simplex_dim`. An empty complex has
+/// an empty diagram (the field is still checked).
+///
+/// The npm options: `q` and `theta` (required); `normals_or_k` is `[k]` or
+/// the normals, as for [`resolve_normals`] (one of the two required);
+/// `maxEps` is `max_eps` (default `f64::INFINITY`); `maxSimplexDim` is
+/// `max_simplex_dim` (default 3); `coeff` is `coeff_field` (default 2);
+/// `minPersistence` (default 0) is [`crate::min_persistence::is_long`]
+/// applied to the pairs; `complex: true` is the two steps called apart.
+///
+/// # Errors
+///
+/// Those of [`complex`] (no prefix), then those of [`Complex::persistence`].
+pub fn persistence(
+    points: &[f64],
+    q: f64,
+    theta: f64,
+    normals_or_k: &[f64],
+    max_simplex_dim: i32,
+    max_eps: f64,
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error> {
+    let mut c = complex(points, q, theta, normals_or_k, max_simplex_dim, max_eps)?;
+    Ok(c.persistence(coeff_field)?.to_pairs())
+}
+
 /// Doubles per point of [`geometry`].
 pub const GEOMETRY_STRIDE: usize = 19;
 

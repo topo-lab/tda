@@ -7,7 +7,7 @@
   "@topolab/tda alphaPersistence": {
     "typescript": "/api/persistence/#alphaPersistence",
     "python": "/api/persistence/?lang=python#alpha_persistence",
-    "rust": "/api/persistence/?lang=rust#alpha::Bulk::persistence"
+    "rust": "/api/persistence/?lang=rust#alpha::alpha_persistence"
   },
   "@topolab/tda AlphaPersistence": {
     "typescript": "/api/types/#AlphaPersistence",
@@ -67,7 +67,7 @@
   "@topolab/tda boxFiltrationPersistence": {
     "typescript": "/api/persistence/#boxFiltrationPersistence",
     "python": "/api/persistence/?lang=python#box_filtration_persistence",
-    "rust": "/api/persistence/?lang=rust#boxes::box_filtration"
+    "rust": "/api/persistence/?lang=rust#boxes::box_filtration_persistence"
   },
   "@topolab/tda BuilderPersistence": {
     "typescript": "/api/types/#BuilderPersistence",
@@ -97,7 +97,7 @@
   "@topolab/tda cechPersistence": {
     "typescript": "/api/persistence/#cechPersistence",
     "python": "/api/persistence/?lang=python#cech_persistence",
-    "rust": "/api/persistence/?lang=rust#geometry::cech::cech_complex_checked"
+    "rust": "/api/persistence/?lang=rust#geometry::cech::cech_persistence"
   },
   "@topolab/tda coarsenPresentation": {
     "typescript": "/api/two-parameter/#coarsenPresentation",
@@ -132,7 +132,7 @@
   "@topolab/tda cubicalPersistence": {
     "typescript": "/api/persistence/#cubicalPersistence",
     "python": "/api/persistence/?lang=python#cubical_persistence",
-    "rust": "/api/persistence/?lang=rust#cubical::cubical_2d"
+    "rust": "/api/persistence/?lang=rust#cubical::cubical_persistence"
   },
   "@topolab/tda cubicalVineyard": {
     "typescript": "/api/persistence/#cubicalVineyard",
@@ -162,7 +162,7 @@
   "@topolab/tda diagramBottleneck": {
     "typescript": "/api/diagrams/#diagramBottleneck",
     "python": "/api/diagrams/?lang=python#diagram_bottleneck",
-    "rust": "/api/diagrams/?lang=rust#distances"
+    "rust": "/api/diagrams/?lang=rust#distances::bottleneck"
   },
   "@topolab/tda DiagramMatching": {
     "typescript": "/api/types/#DiagramMatching",
@@ -172,7 +172,7 @@
   "@topolab/tda diagramWasserstein": {
     "typescript": "/api/diagrams/#diagramWasserstein",
     "python": "/api/diagrams/?lang=python#diagram_wasserstein",
-    "rust": "/api/diagrams/?lang=rust#distances"
+    "rust": "/api/diagrams/?lang=rust#distances::wasserstein"
   },
   "@topolab/tda DistanceMatrix": {
     "typescript": "/api/types/#DistanceMatrix",
@@ -192,7 +192,7 @@
   "@topolab/tda ellipsoidCechPersistence": {
     "typescript": "/api/persistence/#ellipsoidCechPersistence",
     "python": "/api/persistence/?lang=python#ellipsoid_cech_persistence",
-    "rust": "/api/persistence/?lang=rust#ellipsoid::cech::complex"
+    "rust": "/api/persistence/?lang=rust#ellipsoid::cech::persistence"
   },
   "@topolab/tda EllipsoidGeometry": {
     "typescript": "/api/types/#EllipsoidGeometry",
@@ -207,7 +207,7 @@
   "@topolab/tda ellipsoidRipsPersistence": {
     "typescript": "/api/persistence/#ellipsoidRipsPersistence",
     "python": "/api/persistence/?lang=python#ellipsoid_rips_persistence",
-    "rust": "/api/persistence/?lang=rust#ellipsoid::rips_complex"
+    "rust": "/api/persistence/?lang=rust#ellipsoid::rips_persistence"
   },
   "@topolab/tda ellipsoids": {
     "typescript": "/api/complexes/#ellipsoids",
@@ -302,7 +302,7 @@
   "@topolab/tda kFoldCoverPersistence": {
     "typescript": "/api/persistence/#kFoldCoverPersistence",
     "python": "/api/persistence/?lang=python#k_fold_cover_persistence",
-    "rust": "/api/persistence/?lang=rust#kfold::kfold_cover"
+    "rust": "/api/persistence/?lang=rust#kfold::kfold_cover_persistence"
   },
   "@topolab/tda load": {
     "typescript": "/api/loading/#load",
@@ -332,7 +332,7 @@
   "@topolab/tda persistence": {
     "typescript": "/api/persistence/#persistence",
     "python": "/api/persistence/?lang=python#persistence",
-    "rust": "/api/persistence/?lang=rust#persistence::persistence_diagram_auto"
+    "rust": "/api/persistence/?lang=rust#persistence::complex_persistence"
   },
   "@topolab/tda persistenceImage": {
     "typescript": "/api/diagrams/#persistenceImage",
@@ -507,7 +507,7 @@
   "@topolab/tda wingPersistence": {
     "typescript": "/api/persistence/#wingPersistence",
     "python": "/api/persistence/?lang=python#wing_persistence",
-    "rust": "/api/persistence/?lang=rust#wing::complex"
+    "rust": "/api/persistence/?lang=rust#wing::persistence"
   },
   "@topolab/tda wings": {
     "typescript": "/api/complexes/#wings",
@@ -547,7 +547,7 @@
   "@topolab/tda/experimental prepareComplex": {
     "typescript": "/api/experimental/#prepareComplex",
     "python": "/api/experimental/?lang=python#prepare_complex",
-    "rust": "/api/experimental/?lang=rust#complex::Complex::from_flat"
+    "rust": "/api/experimental/?lang=rust#complex::Complex"
   },
   "@topolab/tda/experimental PreparedComplex": {
     "typescript": "/api/experimental/#PreparedComplex",
@@ -557,141 +557,141 @@
   "@topolab/tda/ladder cl4Catalogue": {
     "typescript": "/api/ladder/#cl4Catalogue",
     "python": "/api/ladder/?lang=python#cl4_catalogue",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::cl4_catalogue"
   },
   "@topolab/tda/ladder CL4Course": {
     "typescript": "/api/ladder/#CL4Course",
     "python": "/api/ladder/?lang=python#CL4Course",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder CL4Decomposition": {
     "typescript": "/api/ladder/#CL4Decomposition",
     "python": "/api/ladder/?lang=python#CL4Decomposition",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder CL4Indecomposable": {
     "typescript": "/api/ladder/#CL4Indecomposable",
     "python": "/api/ladder/?lang=python#CL4Indecomposable",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder clnCatalogue": {
     "typescript": "/api/ladder/#clnCatalogue",
     "python": "/api/ladder/?lang=python#cln_catalogue",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::cln_catalogue"
   },
   "@topolab/tda/ladder CLnIndecomposable": {
     "typescript": "/api/ladder/#CLnIndecomposable",
     "python": "/api/ladder/?lang=python#CLnIndecomposable",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder connectedPersistenceDiagram": {
     "typescript": "/api/ladder/#connectedPersistenceDiagram",
     "python": "/api/ladder/?lang=python#connected_persistence_diagram",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::Approximation::diagram"
   },
   "@topolab/tda/ladder courseRank": {
     "typescript": "/api/ladder/#courseRank",
     "python": "/api/ladder/?lang=python#course_rank",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::course_rank"
   },
   "@topolab/tda/ladder CpdCouplingV1": {
     "typescript": "/api/ladder/#CpdCouplingV1",
     "python": "/api/ladder/?lang=python#types",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder CpdPointV1": {
     "typescript": "/api/ladder/#CpdPointV1",
     "python": "/api/ladder/?lang=python#types",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder CpdRecordMeta": {
     "typescript": "/api/ladder/#CpdRecordMeta",
     "python": "/api/ladder/?lang=python#types",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder CpdRecordV1": {
     "typescript": "/api/ladder/#CpdRecordV1",
     "python": "/api/ladder/?lang=python#types",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder decomposeCL4": {
     "typescript": "/api/ladder/#decomposeCL4",
     "python": "/api/ladder/?lang=python#decompose_cl4",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::decompose_cl4"
   },
   "@topolab/tda/ladder FlatLadderFiltration": {
     "typescript": "/api/ladder/#FlatLadderFiltration",
     "python": "/api/ladder/?lang=python#FlatLadderFiltration",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder flattenLadderFiltration": {
     "typescript": "/api/ladder/#flattenLadderFiltration",
     "python": "/api/ladder/?lang=python#flatten_ladder_filtration",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::LadderFiltration::new"
   },
   "@topolab/tda/ladder intervalApproximation": {
     "typescript": "/api/ladder/#intervalApproximation",
     "python": "/api/ladder/?lang=python#interval_approximation",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::interval_approximation"
   },
   "@topolab/tda/ladder IntervalApproximation": {
     "typescript": "/api/ladder/#IntervalApproximation",
     "python": "/api/ladder/?lang=python#IntervalApproximation",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder intervalName": {
     "typescript": "/api/ladder/#intervalName",
     "python": "/api/ladder/?lang=python#interval_name",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::Interval"
   },
   "@topolab/tda/ladder isLoaded": {
     "typescript": "/api/ladder/#isLoaded",
     "python": "/api/ladder/?lang=python#loading",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#loading"
   },
   "@topolab/tda/ladder LadderFiltration": {
     "typescript": "/api/ladder/#LadderFiltration",
     "python": "/api/ladder/?lang=python#LadderFiltration",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder LadderInterval": {
     "typescript": "/api/ladder/#LadderInterval",
     "python": "/api/ladder/?lang=python#LadderInterval",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder load": {
     "typescript": "/api/ladder/#load",
     "python": "/api/ladder/?lang=python#loading",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#loading"
   },
   "@topolab/tda/ladder LoadSource": {
     "typescript": "/api/ladder/#LoadSource",
     "python": "/api/ladder/?lang=python#types",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder PointCloud": {
     "typescript": "/api/ladder/#PointCloud",
     "python": "/api/ladder/?lang=python#PointCloud",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder ripsThinningLadder": {
     "typescript": "/api/ladder/#ripsThinningLadder",
     "python": "/api/ladder/?lang=python#rips_thinning_ladder",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#ladder::rips_thinning_ladder"
   },
   "@topolab/tda/ladder Summand": {
     "typescript": "/api/ladder/#types",
     "python": "/api/ladder/?lang=python#Summand",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#types"
   },
   "@topolab/tda/ladder unload": {
     "typescript": "/api/ladder/#unload",
     "python": "/api/ladder/?lang=python#loading",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#loading"
   },
   "@topolab/tda/ladder version": {
     "typescript": "/api/ladder/#version",
     "python": "/api/ladder/?lang=python#version",
-    "rust": "/api/ladder/?lang=rust#_top"
+    "rust": "/api/ladder/?lang=rust#loading"
   }
 }

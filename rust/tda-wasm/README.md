@@ -2,7 +2,7 @@
 
 The module `@topolab/tda` ships (`dist/tda.wasm` and its glue
 `dist/pkg/tda_wasm.js`): this crate, built with wasm-bindgen for
-`wasm32-unknown-unknown` over the engine crates (`tda-core`, `ot-diagram`,
+`wasm32-unknown-unknown` over the engine crates (`topolab-tda` in `tda-core`, and
 `musl-math`).
 
 ## Layout

@@ -163,5 +163,8 @@ mod tests {
         let (y, p) = box_pipeline(&pts, 2, 0.5, 1.0, 0, 2, true, 2, true).unwrap();
         assert_eq!(x, y);
         assert_eq!(p.simplices, Some(s));
+        // The crate's one call gives the binding's pairs.
+        let one = boxes::box_filtration_persistence(&pts, 2, 0.5, 1.0, 0, 2, 2).unwrap();
+        assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
     }
 }

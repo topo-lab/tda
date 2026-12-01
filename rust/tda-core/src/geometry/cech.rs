@@ -38,6 +38,11 @@
 //! [`ball_values`] applies the same rule to a complex given as levels with
 //! facet tables (the Delaunay–Čech complex), so a simplex of both complexes
 //! gets the same value bit for bit.
+//!
+//! [`cech_persistence`] is the persistence of the Čech complex in one call,
+//! as the npm package's `cechPersistence`: for points in dimension 1 to 3 on
+//! the Delaunay–Čech complex, whose diagram is the Čech complex's
+//! ([`persistence_complex`]).
 
 use super::circumball::{self, Ball};
 use super::nerve::{
@@ -45,9 +50,11 @@ use super::nerve::{
     NerveOptions, NerveRule,
 };
 use super::{ball, cpp_max, dist2};
+use crate::alpha::{delaunay_cech_bulk, Bulk};
 use crate::complex::{too_many, Complex, Monotonicity, MAX_SIMPLICES};
 use crate::grow;
-use crate::Error;
+use crate::persistence::Diagram;
+use crate::{Error, Pair};
 
 /// `detail_cech::ball_contains`: the containment test of [`super::ball`] on
 /// a center and a squared radius.
@@ -641,6 +648,90 @@ fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
             }
         }
     }
+}
+
+/// The complex [`cech_persistence`] reduces.
+#[derive(Clone, Debug)]
+pub enum PersistenceComplex {
+    /// Points in dimension 1 to 3: the Delaunay–Čech complex
+    /// ([`delaunay_cech_bulk`] with the Čech checks), whose persistence is
+    /// the Čech complex's, from a far smaller complex.
+    DelaunayCech(Bulk),
+    /// Points in any other dimension: the full Čech complex
+    /// ([`cech_complex_checked`]).
+    Cech(Complex),
+}
+
+impl PersistenceComplex {
+    /// The persistence diagram over Z/`coeff_field`: [`Bulk::persistence`]
+    /// or [`Complex::persistence`]. An empty complex has an empty diagram
+    /// (the field is still checked).
+    ///
+    /// # Errors
+    ///
+    /// The reducer's: "coefficient field must be a prime, got {p}"; and
+    /// [`Error::TooLarge`] when memory runs out.
+    pub fn persistence(&mut self, coeff_field: i32) -> Result<Diagram, Error> {
+        match self {
+            PersistenceComplex::DelaunayCech(b) => b.persistence(coeff_field),
+            PersistenceComplex::Cech(c) => c.persistence(coeff_field),
+        }
+    }
+}
+
+/// The complex whose persistence is that of the Čech complex of `points`
+/// (`dimension` coordinates per point) with simplices of radius at most
+/// `max_radius` up to dimension `max_simplex_dimension`: for `dimension` 1
+/// to 3 the Delaunay–Čech complex, otherwise the full Čech complex. The
+/// checks of [`check`] come first either way, with their messages.
+///
+/// # Errors
+///
+/// The refusals of [`check`], then those of [`delaunay_cech_bulk`] or
+/// [`cech_complex_checked`]; no prefix.
+pub fn persistence_complex(
+    points: &[f64],
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+) -> Result<PersistenceComplex, Error> {
+    if (1..=3).contains(&dimension) {
+        delaunay_cech_bulk(points, dimension, max_radius, max_simplex_dimension, true)
+            .map(PersistenceComplex::DelaunayCech)
+    } else {
+        cech_complex_checked(points, dimension, max_radius, max_simplex_dimension)
+            .map(PersistenceComplex::Cech)
+    }
+}
+
+/// The persistence of the Čech complex of `points` in one call, as the npm
+/// package's `cechPersistence(points, { maxRadius, maxSimplexDim, coeff })`:
+/// [`persistence_complex`], then [`PersistenceComplex::persistence`].
+/// Homology up to `max_simplex_dimension`; in that top dimension a truncated
+/// full Čech complex has classes only the truncation creates, the
+/// Delaunay–Čech complex none once `max_simplex_dimension` reaches the point
+/// dimension.
+///
+/// The npm options: `maxRadius` is `max_radius` (positive, `f64::INFINITY`
+/// allowed; required); `maxSimplexDim` is `max_simplex_dimension` (default
+/// 3); `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
+/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// is [`persistence_complex`] and [`PersistenceComplex::persistence`] called
+/// apart.
+///
+/// # Errors
+///
+/// Those of [`persistence_complex`], then of
+/// [`PersistenceComplex::persistence`].
+pub fn cech_persistence(
+    points: &[f64],
+    dimension: i32,
+    max_radius: f64,
+    max_simplex_dimension: i32,
+    coeff_field: i32,
+) -> Result<Vec<Pair>, Error> {
+    let mut c = persistence_complex(points, dimension, max_radius, max_simplex_dimension)?;
+    Ok(c.persistence(coeff_field)?.to_pairs())
 }
 
 #[cfg(test)]

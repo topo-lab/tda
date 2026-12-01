@@ -1,6 +1,6 @@
 /**
  * Exact Wasserstein and bottleneck distances (@topolab/ot's code,
- * rust/ot-diagram: network simplex on the diagonal-augmented transport
+ * topolab_tda::distances: network simplex on the diagonal-augmented transport
  * problem, exact bottleneck) against exact SciPy values
  * (scripts/generate_python_oracles.py: linear_sum_assignment on the
  * diagonal-augmented cost matrix), per dimension and all dimensions
@@ -9,7 +9,7 @@
  * "all dimensions" values (the 0.2 calls without a dimension, which matched
  * the points of every dimension together as one diagram) are the distance
  * between the concatenations of every dimension's pairs. Tolerances are the
- * Rust oracle test's (rust/ot-diagram/tests/diagram_distances.rs): 1e-12
+ * Rust oracle test's (rust/tda-core/tests/distances.rs): 1e-12
  * relative for W_q, 4 ulp for the bottleneck. The Wasserstein order must
  * be finite; diagramBottleneck computes the bottleneck distance.
  */

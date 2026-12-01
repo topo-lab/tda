@@ -912,6 +912,47 @@ pub fn rips_complex(
     )?)
 }
 
+/// The persistence of the Rips-type ellipsoid complex in one call, as the
+/// npm package's `ellipsoidRipsPersistence(points, { neighbors, axes,
+/// maxEdgeLength, maxSimplexDim, coeff })`: [`rips_complex`], then
+/// [`Complex::persistence`] over Z/`coeff_field`. Homology up to
+/// `max_simplex_dim`. An empty complex has an empty diagram (the field is
+/// still checked).
+///
+/// The npm options: `neighbors` is `neighborhood_size` (required); `axes`
+/// is `axes_ratio` (a ratio `>= 1`, or a non-positive value for npm's
+/// `'pca'`; required); `maxEdgeLength` is `max_filtration` (npm's default
+/// `Infinity`: a non-positive value keeps every edge here);
+/// `maxSimplexDim` is `max_simplex_dim` (default 2); `coeff` is
+/// `coeff_field` (default 2); `minPersistence` (default 0) is
+/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// is the two steps called apart.
+///
+/// # Errors
+///
+/// Those of [`rips_complex`], then those of [`Complex::persistence`]
+/// through `From<crate::Error>` (with the core's prefix, such as
+/// "invalid input: coefficient field must be a prime, got 4").
+pub fn rips_persistence(
+    points: &[f64],
+    dimension: i32,
+    neighborhood_size: i32,
+    axes_ratio: f64,
+    max_simplex_dim: i32,
+    max_filtration: f64,
+    coeff_field: i32,
+) -> Result<Vec<crate::Pair>, Error> {
+    let mut c = rips_complex(
+        points,
+        dimension,
+        neighborhood_size,
+        axes_ratio,
+        max_simplex_dim,
+        max_filtration,
+    )?;
+    Ok(c.persistence(coeff_field)?.to_pairs())
+}
+
 /// The fitted ellipsoids for drawing (`computeEllipsoidGeometry`): per
 /// point the centre (`dimension`), the frame row-major (`dimension^2`) and
 /// the semi-axis profile (`dimension`).

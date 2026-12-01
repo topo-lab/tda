@@ -25,6 +25,7 @@
 
 pub mod binary128;
 
+use crate::complex::{Complex, Monotonicity};
 use binary128::F128;
 use std::collections::HashMap;
 
@@ -72,6 +73,26 @@ pub struct CoupledAlphaSimplices {
     pub offsets: Vec<u32>,
     /// Squared-radius birth per simplex.
     pub values: Vec<f64>,
+}
+
+impl CoupledAlphaSimplices {
+    /// The simplices as an explicit [`Complex`] in the documented order, with
+    /// [`Monotonicity::Keep`] (the builder already raised every value to its
+    /// facets', so nothing is kept above a coface).
+    ///
+    /// # Errors
+    ///
+    /// The refusals of [`Complex::from_flat_with`] (none on what
+    /// [`coupled_alpha_complex_2d`] returns but [`crate::Error::TooLarge`]
+    /// when memory runs out).
+    pub fn complex(&self) -> Result<Complex, crate::Error> {
+        Complex::from_flat_with(
+            &self.vertices,
+            &self.offsets,
+            &self.values,
+            Monotonicity::Keep,
+        )
+    }
 }
 
 #[derive(Clone, Copy)]

@@ -40,6 +40,20 @@ function moduleFiles(module) {
   return out;
 }
 
+/** Every .rs file of the crate. */
+function crateFiles() {
+  const out = [];
+  const walk = (d) => {
+    for (const name of fs.readdirSync(d).sort()) {
+      const f = path.join(d, name);
+      if (fs.statSync(f).isDirectory()) walk(f);
+      else if (name.endsWith(".rs")) out.push(f);
+    }
+  };
+  walk(CRATE_SRC);
+  return out;
+}
+
 /** The index of the bracket that closes the one at `open`. */
 function closing(src, open) {
   const pairs = { "(": ")", "{": "}", "[": "]" };
@@ -169,7 +183,9 @@ export function rustItem(itemPath) {
   const owner = method ? parts.at(-2) : null;
   const name = parts.at(-1);
   let found = null;
-  for (const file of moduleFiles(module)) {
+  // A method may be defined in an inherent `impl` in another module of the crate.
+  const files = method ? [...new Set([...moduleFiles(module), ...crateFiles()])] : moduleFiles(module);
+  for (const file of files) {
     const src = source(file);
     if (method) {
       for (const impl of src.matchAll(new RegExp(`^impl(?:<[^>\\n]*>)? ${owner}(?:<[^>\\n]*>)? \\{`, "gm"))) {

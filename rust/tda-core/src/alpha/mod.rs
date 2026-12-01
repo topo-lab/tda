@@ -26,7 +26,10 @@
 //! the reducer read them in place ([`Bulk`]).
 //!
 //! Entry points (bindings in `rust/tda-wasm/src/api/alpha.rs`):
-//! [`alpha_bulk`], [`delaunay_cech_bulk`].
+//! [`alpha_bulk`], [`delaunay_cech_bulk`]; the persistence of the alpha
+//! complex in one call, [`alpha_persistence`]. The Delaunay–Čech complex's
+//! persistence in one call is the Čech complex's,
+//! [`crate::geometry::cech::cech_persistence`].
 
 // `!(a > b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
@@ -43,7 +46,7 @@ mod tests;
 
 use crate::geometry::cpp_to_string;
 use crate::persistence::{persistence_diagram, Diagram, FilteredCells};
-use crate::Error;
+use crate::{Error, Pair};
 
 /// A filtration in bulk form. Dimension `d` (`0 <= d <= dimension`) holds
 /// `count(d)` simplices: simplex `i` is `simplices[d][(d + 1) i ..][..d + 1]`,
@@ -408,4 +411,33 @@ pub fn delaunay_cech_bulk_flat(
         )),
         None => Ok((plain()?, None)),
     }
+}
+
+/// The persistence of the weighted alpha complex in one call, as the npm
+/// package's `alphaPersistence(points, { weights, maxSquaredRadius,
+/// flatTolerance, coeff })`: [`alpha_bulk_flat`], then [`Bulk::persistence`]
+/// over Z/`coeff_field`; homology up to dimension 3. Returns the pairs and
+/// what the flattening did (`None` without it).
+///
+/// The npm options: `coords` holds `[x, y, z, weight]` per point (npm's
+/// `weights`, default all 0); `maxSquaredRadius` is `max_squared_radius`
+/// (npm's default `Infinity`: a non-positive value or NaN keeps every
+/// simplex here); `flatTolerance` is `flat_tolerance` (default `None`);
+/// `coeff` is `coeff_field` (default 2); `minPersistence` (default 0) is
+/// [`crate::min_persistence::is_long`] applied to the pairs; `complex: true`
+/// is [`alpha_bulk_flat`], [`Bulk::flat`] and [`Bulk::persistence`] called
+/// apart. An empty complex has an empty diagram (the field is still checked).
+///
+/// # Errors
+///
+/// Those of [`alpha_bulk_flat`], then of [`Bulk::persistence`] ("coefficient
+/// field must be a prime, got {p}" first).
+pub fn alpha_persistence(
+    coords: &[f64],
+    max_squared_radius: f64,
+    flat_tolerance: Option<f64>,
+    coeff_field: i32,
+) -> Result<(Vec<Pair>, Option<flatten::Flattened>), Error> {
+    let (b, flattened) = alpha_bulk_flat(coords, max_squared_radius, flat_tolerance)?;
+    Ok((b.persistence(coeff_field)?.to_pairs(), flattened))
 }
