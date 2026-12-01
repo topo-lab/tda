@@ -2,28 +2,23 @@
   {
     "label": "Start",
     "items": [
-      { "label": "Overview", "slug": "index" }
+      { "label": "Overview", "slug": "index" },
+      { "label": "Getting started", "slug": "getting-started" }
     ]
   },
   {
-    "label": "JavaScript",
+    "label": "API reference",
     "items": [
-      { "label": "Getting started", "slug": "getting-started" },
-      { "label": "API reference", "slug": "api" }
-    ]
-  },
-  {
-    "label": "Python",
-    "items": [
-      { "label": "Getting started", "slug": "python/getting-started" },
-      { "label": "API reference", "slug": "python/api" }
-    ]
-  },
-  {
-    "label": "Rust",
-    "items": [
-      { "label": "Getting started", "slug": "rust/getting-started" },
-      { "label": "API reference", "link": "https://docs.rs/topolab-tda" }
+      { "label": "Overview", "slug": "api" },
+      { "label": "Loading and data", "slug": "api/loading" },
+      { "label": "Complexes", "slug": "api/complexes" },
+      { "label": "Persistence", "slug": "api/persistence" },
+      { "label": "Reading diagrams", "slug": "api/diagrams" },
+      { "label": "Two-parameter persistence", "slug": "api/two-parameter" },
+      { "label": "Commutative ladders", "slug": "api/ladder" },
+      { "label": "Experimental", "slug": "api/experimental" },
+      { "label": "Types", "slug": "api/types" },
+      { "label": "Rust crate on docs.rs", "link": "https://docs.rs/topolab-tda" }
     ]
   },
   {
@@ -62,7 +57,8 @@
     "label": "Sources",
     "items": [
       { "label": "References", "slug": "references" },
-      { "label": "Licences", "slug": "licences" }
+      { "label": "Licences", "slug": "licences" },
+      { "label": "Changelog", "slug": "changelog" }
     ]
   }
 ]

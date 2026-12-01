@@ -7,7 +7,12 @@
  * option there): a guide's title as "concept", an API page's symbol lowercased as "symbol". Pagefind splits
  * a camelCase title such as alphaComplex into alpha + complex and counts the whole word as a third match,
  * so with the title field an API page outranked the guide of the same name for "alpha complex". Lowercased,
- * the symbol is one word: an exact query for it matches in full, a concept query only as a prefix.
+ * the symbol is one word: an exact query for it matches in full, a concept query only as a prefix. An API
+ * reference page holds many entries: its symbols are the names of its entries, in JavaScript and in Python.
+ *
+ * And the reader's language (src/styles/language.css), applied before the first paint: `?lang=` (javascript,
+ * python, rust or all; js, py and rs too) chooses it and is remembered; otherwise the remembered choice, else
+ * JavaScript. Starlight's synced tabs read their own key when they render, so it is set to the same language.
  */
 import Default from "@astrojs/starlight/components/Head.astro";
 import grotesk from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
@@ -21,9 +26,11 @@ const { id, entry } = Astro.locals.starlightRoute;
 const title = entry.data.title;
 // The share card: a full title and the product image (src/lib/share-head.ts).
 applyShareHead(Astro.locals.starlightRoute.head, id, title);
-const search = id.startsWith("api/")
-  ? { field: "symbol", value: title.toLowerCase() }
-  : { field: "concept", value: title.replace(/\s*\([^)]*\)$/, "") };
+const entries = Astro.locals.starlightRoute.headings.filter((h) => h.depth === 3).map((h) => h.text);
+const search =
+  id.startsWith("api/") && entries.length
+    ? { field: "symbol", value: entries.join(" ").toLowerCase() }
+    : { field: "concept", value: title.replace(/\s*\([^)]*\)$/, "") };
 ---
 
 <link rel="preload" href={grotesk} as="font" type="font/woff2" crossorigin />
@@ -32,6 +39,31 @@ const search = id.startsWith("api/")
 <meta name="text-scale" content="scale" />
 <meta name="theme-color" content="#fcfcfd" />
 <meta data-pagefind-meta={`${search.field}[content]`} content={search.value} />
+<script is:inline>
+  (() => {
+    const names = {
+      javascript: "javascript",
+      js: "javascript",
+      python: "python",
+      py: "python",
+      rust: "rust",
+      rs: "rust",
+      all: "all",
+    };
+    let lang;
+    try {
+      lang = names[(new URLSearchParams(location.search).get("lang") || "").toLowerCase()];
+      if (lang) localStorage.setItem("topolab-docs:language", lang);
+      else lang = names[localStorage.getItem("topolab-docs:language") || ""];
+    } catch {}
+    lang = lang || "javascript";
+    document.documentElement.dataset.lang = lang;
+    const label = { javascript: "JavaScript", python: "Python", rust: "Rust" }[lang];
+    try {
+      if (label) localStorage.setItem("starlight-synced-tabs__language", label);
+    } catch {}
+  })();
+</script>
 <Default />
 <meta name="popover-polyfill" content={popoverPolyfill} />
 <!-- The polyfill's hashed URL is read from the meta above, so this script's text, and its hash in the page policy
@@ -44,4 +76,5 @@ const search = id.startsWith("api/")
 <script>
   import "../scripts/page-a11y.ts";
   import "../scripts/live-examples.ts";
+  import "../scripts/language.ts";
 </script>

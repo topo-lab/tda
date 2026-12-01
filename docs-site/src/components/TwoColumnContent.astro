@@ -4,6 +4,11 @@
  * the web-ui footer contract has it: brand mark, tagline, named link columns, © year topolab. No email
  * address: Contact links to https://topolab.ai/contact/, the page that lists them. The table of contents
  * is position: fixed, so the footer stacks above it.
+ *
+ * The inline script runs once the page and its tables of contents are parsed, before the first paint: an
+ * entry for a heading inside one language's panel or text gets that language (src/styles/language.css shows
+ * it for that language only), and an entry for an API reference heading takes the heading's names in both
+ * languages.
  */
 import Default from "@astrojs/starlight/components/TwoColumnContent.astro";
 import horizontal from "../brand/topolab-horizontal.svg";
@@ -14,7 +19,7 @@ const columns: { label: string; links: Link[] }[] = [
     label: "Documentation",
     links: [
       { href: `${base}/getting-started/`, label: "Getting started" },
-      { href: `${base}/api/js/`, label: "API reference" },
+      { href: `${base}/api/`, label: "API reference" },
       { href: `${base}/benchmarks/`, label: "Benchmarks" },
       { href: `${base}/references/`, label: "References" },
       { href: `${base}/licences/`, label: "Licences" },
@@ -37,6 +42,35 @@ const columns: { label: string; links: Link[] }[] = [
   <slot name="right-sidebar" slot="right-sidebar" />
   <slot />
 </Default>
+<script is:inline>
+  (() => {
+    const content = document.querySelector(".sl-markdown-content");
+    if (!content) return;
+    for (const h of content.querySelectorAll("h2[id], h3[id], h4[id]")) {
+      const links = document.querySelectorAll(
+        `starlight-toc a[href="#${CSS.escape(h.id)}"], mobile-starlight-toc a[href="#${CSS.escape(h.id)}"]`,
+      );
+      if (!links.length) continue;
+      let langs = "";
+      const panel = h.closest('[role="tabpanel"], .lang-panel, .lang-text');
+      if (panel) {
+        langs = panel.matches(".lang-text")
+          ? panel.dataset.lang
+          : (panel.querySelector(":scope > .lang-label")?.dataset.lang ?? panel.dataset.lang ?? "");
+        const block = panel.closest(".lang-block");
+        if (block && langs === "javascript")
+          for (const l of ["python", "rust"])
+            if (!block.dataset.langs.split(" ").includes(l)) langs += ` ${l}`;
+      }
+      const named = h.querySelector(".lang-js, .lang-py");
+      for (const a of links) {
+        if (langs) a.closest("li").dataset.tocLangs = langs;
+        if (named)
+          (a.querySelector("span") ?? a).replaceChildren(...[...h.childNodes].map((n) => n.cloneNode(true)));
+      }
+    }
+  })();
+</script>
 <footer class="site-footer not-content" data-pagefind-ignore>
   <div class="inner">
     <div class="brand">

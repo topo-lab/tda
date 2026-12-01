@@ -1,7 +1,8 @@
 ---
 /**
  * The page title, with the sidebar group the page sits in above it, and the page's `lede` (frontmatter, one
- * or two sentences) under it when it has one.
+ * or two sentences) under it when it has one. Beside the group: the language picker (the language of the
+ * code, the names and the API reference on every page, src/scripts/language.ts) and the page's Markdown.
  */
 /** Starlight's id for the title (constants.js, not exported); the skip link and the table of contents use it. */
 const PAGE_TITLE_ID = "_top";
@@ -29,6 +30,19 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
 <div class="title-row">
   {groups.length > 0 ? <p class="eyebrow">{groups.join(" / ")}</p> : <span />}
   <div class="page-actions" data-pagefind-ignore>
+    <label class="page-action lang-picker">
+      <span class="lang-picker__label">Language</span>
+      <select data-lang-picker>
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+        <option value="rust">Rust</option>
+        <option value="all">All</option>
+      </select>
+    </label>
+    <script is:inline>
+      document.currentScript.previousElementSibling.querySelector("select").value =
+        document.documentElement.dataset.lang;
+    </script>
     <button type="button" class="page-action" data-copy-page={markdownUrl}>
       Copy page
     </button>
@@ -59,9 +73,10 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
 <style>
   .title-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem 1rem;
     margin-top: 1rem;
   }
   .title-row .eyebrow {
@@ -69,7 +84,31 @@ const markdownUrl = `${base}/${Astro.locals.starlightRoute.id || "index"}.md`;
   }
   .page-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.25rem;
+  }
+  .lang-picker {
+    gap: 0.4rem;
+    padding-inline-end: 0.3rem;
+    cursor: default;
+  }
+  .lang-picker__label {
+    color: var(--sl-color-gray-3);
+  }
+  .lang-picker select {
+    border: 0;
+    padding: 0 0.2rem;
+    background: none;
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+  }
+  .lang-picker:has(select:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .lang-picker select:focus-visible {
+    outline: none;
   }
   .page-action {
     display: inline-flex;

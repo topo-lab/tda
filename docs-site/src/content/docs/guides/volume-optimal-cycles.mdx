@@ -172,4 +172,4 @@ Without `pair`, the results are every finite pair's (longer than `minPersistence
 
 Results are compared with committed HomCloud outputs on triangle, tetrahedron and square cases; boundary vertex sets are the primary agreement check, births and deaths are compared loosely, since Delaunay and alpha implementations can differ numerically. HomCloud's alpha filtrations also use squared radii by default. In the [benchmarks](/benchmarks/) (one Apple M2 Ultra, Node 24.4.0, one thread, 2026-10-20), ten H2 volume-optimal cycles of an alpha complex were 2.26× faster than HomCloud's in-memory PHTrees route at 10,000 points and 1.23× slower at 100,000 points.
 
-API: [`volumeOptimalCycles`](/api/js/).
+API: [`volumeOptimalCycles`](/api/persistence/#volumeOptimalCycles).
