@@ -9,12 +9,12 @@
 //! `X_u` into the chains of `X_v` (inclusion) and reads off its coordinates
 //! in the basis `[H_v | B_v]`.
 
-use crate::complex::LadderFiltration;
-use crate::error::LadderError;
-use crate::field::Field;
-use crate::ladder::Vertex;
-use crate::linalg::Mat;
-use crate::repr::Module;
+use crate::ladder::complex::LadderFiltration;
+use crate::ladder::error::LadderError;
+use crate::ladder::field::Field;
+use crate::ladder::linalg::Mat;
+use crate::ladder::quiver::Vertex;
+use crate::ladder::repr::Module;
 
 /// `H_q` of one subcomplex, with the data needed to map into it.
 pub(crate) struct VertexHomology {

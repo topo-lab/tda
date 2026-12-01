@@ -27,8 +27,8 @@
 
 use std::collections::HashMap;
 
-use crate::error::LadderError;
-use crate::ladder::Vertex;
+use crate::ladder::error::LadderError;
+use crate::ladder::quiver::Vertex;
 
 /// "Never" in an entry column.
 pub const NEVER: u32 = 0;
@@ -227,19 +227,23 @@ impl LadderFiltration {
         self.dims.len()
     }
 
+    /// Whether there is no simplex.
     pub fn is_empty(&self) -> bool {
         self.dims.is_empty()
     }
 
+    /// The dimension of simplex `s`.
     #[inline]
     pub fn dim(&self, s: usize) -> u8 {
         self.dims[s]
     }
 
+    /// The largest simplex dimension, `None` without simplices.
     pub fn max_dim(&self) -> Option<u8> {
         self.dims.iter().copied().max()
     }
 
+    /// The vertices of simplex `s`, ascending.
     #[inline]
     pub fn vertices(&self, s: usize) -> &[u32] {
         &self.verts[self.vert_offsets[s] as usize..self.vert_offsets[s + 1] as usize]

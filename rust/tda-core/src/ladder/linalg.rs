@@ -4,7 +4,11 @@
 //! representations of CL(n), tours, Hom spaces — where every matrix is small.
 //! The zigzag engine does not use this module; it has its own sparse reducer.
 
-use crate::field::Field;
+// The explicit representations: the oracle of the tests, and of the engine
+// only what the CL(4) course matrix needs.
+#![cfg_attr(not(test), allow(dead_code))]
+
+use crate::ladder::field::Field;
 
 /// A dense `rows × cols` matrix over GF(p), row-major, entries reduced.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,7 +47,7 @@ impl Mat {
         Mat {
             rows,
             cols,
-            data: data.iter().map(|&x| field.from_i64(x)).collect(),
+            data: data.iter().map(|&x| field.of_i64(x)).collect(),
         }
     }
 
@@ -65,10 +69,6 @@ impl Mat {
     #[inline]
     pub fn set(&mut self, i: usize, j: usize, v: u32) {
         self.data[i * self.cols + j] = v;
-    }
-
-    pub fn data(&self) -> &[u32] {
-        &self.data
     }
 
     pub fn is_zero(&self) -> bool {
@@ -102,16 +102,6 @@ impl Mat {
             cols: other.cols,
             data: out.into_iter().map(|x| x as u32).collect(),
         }
-    }
-
-    pub fn transpose(&self) -> Mat {
-        let mut t = Mat::zeros(self.cols, self.rows);
-        for i in 0..self.rows {
-            for j in 0..self.cols {
-                t.data[j * self.rows + i] = self.data[i * self.cols + j];
-            }
-        }
-        t
     }
 
     /// `[self | other]`.

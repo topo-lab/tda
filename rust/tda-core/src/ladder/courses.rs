@@ -16,11 +16,11 @@
 //! to the checkpoints it covers. So the course function is the number of bars
 //! alive at the first and at the last checkpoint.
 
-use crate::complex::LadderFiltration;
-use crate::error::LadderError;
-use crate::field::Field;
-use crate::ladder::Vertex;
-use crate::zigzag::{self, Op};
+use crate::ladder::complex::LadderFiltration;
+use crate::ladder::error::LadderError;
+use crate::ladder::field::Field;
+use crate::ladder::quiver::Vertex;
+use crate::ladder::zigzag::{self, Op};
 
 /// Simplices grouped by entry column, per row, for fast row steps.
 pub(crate) struct Buckets {
@@ -128,15 +128,6 @@ pub(crate) fn walk_ops(
     Ok((ops, checkpoints))
 }
 
-/// The zigzag filtration of a walk through CL(n) (consecutive vertices
-/// comparable) and the checkpoint of each vertex: see [`walk_ops`].
-pub fn walk_zigzag(
-    lf: &LadderFiltration,
-    path: &[Vertex],
-) -> Result<(Vec<Op>, Vec<u32>), LadderError> {
-    walk_ops(lf, &Buckets::new(lf), path)
-}
-
 /// Check that `labels` is an alternating zigzag course on CL(n).
 pub fn check_course(n: u32, labels: &[Vertex]) -> Result<(), LadderError> {
     if labels.is_empty() {
@@ -201,6 +192,7 @@ pub(crate) fn course_rank_prepared(
 /// `scripts/cl4/courses.mjs`: vertices by (row, column), and each course of
 /// type A_{k+1} obtained from one of type A_k by attaching, in vertex order,
 /// every path that starts (k odd) or ends (k even) at its last label.
+#[cfg(test)]
 pub fn enumerate_courses(n: u32, max_type: usize) -> Vec<Vec<Vec<Vertex>>> {
     let verts: Vec<Vertex> = (1..=2u8)
         .flat_map(|r| (1..=n).map(move |c| Vertex::new(c, r)))
@@ -229,10 +221,10 @@ pub fn enumerate_courses(n: u32, max_type: usize) -> Vec<Vec<Vec<Vertex>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::homology::homology_module;
-    use crate::ladder::intervals;
-    use crate::models::random_ladder;
-    use crate::rng::SplitMix64;
+    use crate::ladder::homology::homology_module;
+    use crate::ladder::models::random_ladder;
+    use crate::ladder::quiver::intervals;
+    use crate::ladder::rng::SplitMix64;
 
     /// Zigzag course ranks agree with the dense oracle on random filtrations.
     #[test]

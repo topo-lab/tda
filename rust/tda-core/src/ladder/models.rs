@@ -13,9 +13,10 @@
 
 use std::collections::HashMap;
 
-use crate::complex::{LadderFiltration, NEVER};
-use crate::error::LadderError;
-use crate::rng::SplitMix64;
+use crate::ladder::complex::{LadderFiltration, NEVER};
+use crate::ladder::error::LadderError;
+#[cfg(test)]
+use crate::ladder::rng::SplitMix64;
 
 /// First threshold index `i` (1-based) with `value ≤ thresholds[i−1]`, or
 /// NEVER.
@@ -147,6 +148,7 @@ pub fn rips_ladder(
 /// gets independent uniform `t_e`, `t̃_e`; the lower row is the clique complex
 /// of `{e : t_e ≤ t_i}` and the upper row that of `{e : t_e·t̃_e ≤ t_i}`, at
 /// the thresholds `t_i = i / n`. Simplices up to `max_dim`.
+#[cfg(test)]
 pub fn clique_ladder(rng: &mut SplitMix64, m: usize, n: u32, max_dim: usize) -> LadderFiltration {
     let mut lower_edges = Vec::new();
     let mut upper_edges = Vec::new();
@@ -177,6 +179,7 @@ pub fn clique_ladder(rng: &mut SplitMix64, m: usize, n: u32, max_dim: usize) -> 
 /// A random 2-complex on `v` vertices (edges with probability `p_edge`,
 /// triangles over present edges with probability `p_tri`) with random entry
 /// columns, made monotone. Some simplices never enter the lower row.
+#[cfg(test)]
 pub fn random_ladder(
     rng: &mut SplitMix64,
     n: u32,
@@ -189,6 +192,7 @@ pub fn random_ladder(
 
 /// As [`random_ladder`], with tetrahedra over present triangles with
 /// probability `p_tet` (for `H_2`).
+#[cfg(test)]
 pub fn random_ladder_dim(
     rng: &mut SplitMix64,
     n: u32,
@@ -296,8 +300,9 @@ pub fn random_ladder_dim(
 /// attaching chains (cellular homology), over every field. Grade `(c, 1)` means "enters row 1 and
 /// row 2 at column c"; grade `(c, 2)` means "enters row 2 at column c, never
 /// row 1".
-pub fn realize_module(m: &crate::repr::Module) -> Result<LadderFiltration, LadderError> {
-    use crate::ladder::Vertex;
+#[cfg(test)]
+pub fn realize_module(m: &crate::ladder::repr::Module) -> Result<LadderFiltration, LadderError> {
+    use crate::ladder::quiver::Vertex;
     let n = m.n();
     let mut simplices: Vec<Vec<u32>> = Vec::new();
     let mut grade: Vec<Vertex> = Vec::new();
@@ -399,10 +404,10 @@ mod tests {
 
     #[test]
     fn realized_modules_have_the_right_homology() {
-        use crate::cl4;
-        use crate::field::Field;
-        use crate::homology::homology_module;
-        use crate::repr::hom_dim;
+        use crate::ladder::cl4;
+        use crate::ladder::field::Field;
+        use crate::ladder::homology::homology_module;
+        use crate::ladder::repr::hom_dim;
         for p in [2u32, 3, 5] {
             let f = Field::new(p).unwrap();
             for (k, ind) in cl4::indecomposables(f).iter().enumerate() {

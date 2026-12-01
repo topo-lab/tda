@@ -1,4 +1,4 @@
-//! Typed-array adapters over `tda-ladder`, testable natively. The wasm
+//! Typed-array adapters over `topolab_tda::ladder`, testable natively. The wasm
 //! surface in `lib.rs` only converts errors.
 //!
 //! A ladder filtration crosses the boundary as four flat arrays:
@@ -6,13 +6,7 @@
 //! lists of the simplices, concatenated), and `lower`, `upper` (the entry
 //! column of each simplex in the lower and upper row, `1..=n`, `0` = never).
 
-use tda_ladder::approx::approximate;
-use tda_ladder::cl4;
-use tda_ladder::complex::LadderFiltration;
-use tda_ladder::courses::course_rank;
-use tda_ladder::ladder::intervals;
-use tda_ladder::models::rips_ladder;
-use tda_ladder::{Field, LadderError, Vertex};
+use tda_core::ladder::{self, intervals, Field, LadderError, LadderFiltration, Vertex, CL4_COUNT};
 
 fn dim_arg(q: u32) -> Result<u8, LadderError> {
     u8::try_from(q)
@@ -60,7 +54,7 @@ pub fn interval_approximation(
     p: u32,
 ) -> Result<Approx, LadderError> {
     let lf = filtration(n, offsets, vertices, lower, upper)?;
-    let a = approximate(&lf, dim_arg(q)?, Field::new(p)?)?;
+    let a = ladder::interval_approximation(&lf, dim_arg(q)?, Field::new(p)?)?;
     let mut iv = Vec::with_capacity(4 * a.delta.len());
     for i in intervals(n) {
         let (b2, d2) = i.upper.unwrap_or((0, 0));
@@ -99,13 +93,13 @@ pub fn cl4_decompose(
     q: u32,
     p: u32,
 ) -> Result<(Vec<u32>, Vec<u32>), LadderError> {
-    if n == 0 || n > cl4::N {
+    if n == 0 || n > 4 {
         return Err(LadderError::InvalidInput(format!(
             "the exact decomposition is for CL(n) with n ≤ 4 (CL(1)…CL(3) embed in CL(4)); got n = {n}"
         )));
     }
     let lf = filtration(n, offsets, vertices, lower, upper)?;
-    let d = cl4::decompose(&lf, dim_arg(q)?, Field::new(p)?)?;
+    let d = ladder::decompose_cl4(&lf, dim_arg(q)?, Field::new(p)?)?;
     let ranks = d
         .course_ranks
         .iter()
@@ -129,12 +123,7 @@ pub struct ClnCatalogue {
 }
 
 pub fn cln_catalogue(n: u32) -> Result<ClnCatalogue, LadderError> {
-    if n == 0 || n > cl4::N {
-        return Err(LadderError::InvalidInput(format!(
-            "CL({n}) does not embed in CL(4)"
-        )));
-    }
-    let cat = cl4::cln_catalogue(n);
+    let cat = ladder::cln_catalogue(n)?;
     Ok(ClnCatalogue {
         cl4_indices: cat.iter().map(|x| x.cl4_index as u32).collect(),
         names: cat
@@ -178,7 +167,7 @@ pub fn course_function(
         vs.push(Vertex::new(pair[0], row));
     }
     count(
-        course_rank(&lf, &vs, dim_arg(q)?, Field::new(p)?)?,
+        ladder::course_rank(&lf, &vs, dim_arg(q)?, Field::new(p)?)?,
         "course rank",
     )
 }
@@ -197,26 +186,34 @@ pub struct Catalogue {
 }
 
 pub fn cl4_catalogue() -> Catalogue {
-    let mut dimension_vectors = Vec::with_capacity(cl4::COUNT * 8);
-    for k in 0..cl4::COUNT {
-        dimension_vectors.extend(cl4::dimension_vector(k).iter().map(|&x| x as u32));
+    let cat = ladder::cl4_catalogue();
+    let mut dimension_vectors = Vec::with_capacity(CL4_COUNT * 8);
+    for k in &cat.indecomposables {
+        dimension_vectors.extend(k.dimension_vector.iter().map(|&x| x as u32));
     }
     let mut course_offsets = vec![0u32];
     let mut course_labels = Vec::new();
-    for c in cl4::courses() {
-        for v in c {
+    for c in &cat.courses {
+        for v in &c.labels {
             course_labels.extend_from_slice(&[v.col, v.row as u32]);
         }
         course_offsets.push((course_labels.len() / 2) as u32);
     }
-    let meta = cl4::course_meta();
+    let lines = |f: fn(&ladder::Cl4Course) -> &str| {
+        cat.courses.iter().map(f).collect::<Vec<_>>().join("\n")
+    };
     Catalogue {
-        names: cl4::names().join("\n"),
+        names: cat
+            .indecomposables
+            .iter()
+            .map(|k| k.name.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
         dimension_vectors,
         course_offsets,
         course_labels,
-        course_ids: meta.iter().map(|m| m.0).collect::<Vec<_>>().join("\n"),
-        course_remarks: meta.iter().map(|m| m.1).collect::<Vec<_>>().join("\n"),
+        course_ids: lines(|c| c.id),
+        course_remarks: lines(|c| c.remark),
     }
 }
 
@@ -237,13 +234,9 @@ pub fn rips_thinning_ladder(
     thresholds: &[f64],
     max_dim: u32,
 ) -> Result<Filtration, LadderError> {
-    if max_dim > 8 {
-        return Err(LadderError::InvalidInput(
-            "maxSimplexDim above 8 is not supported".into(),
-        ));
-    }
     let keep: Vec<bool> = in_lower.iter().map(|&x| x != 0).collect();
-    let lf = rips_ladder(points, dim as usize, &keep, thresholds, max_dim as usize)?;
+    let lf =
+        ladder::rips_thinning_ladder(points, dim as usize, &keep, thresholds, max_dim as usize)?;
     let mut offsets = vec![0u32];
     let mut vertices = Vec::new();
     let mut lower = Vec::with_capacity(lf.len());

@@ -16,7 +16,7 @@
  *   realized   filtrations whose H_1 is one CL(4) indecomposable: the 55
  *              interval modules, the record's 21 bricks (cl4_courses.json,
  *              bricks over GF(p ≥ 5) only) and the engine's 21 universal
- *              bricks (ladder/tda-ladder/src/cl4_universal.rs, bricks over
+ *              bricks (rust/tda-core/src/ladder/cl4_universal.rs, bricks over
  *              every field)
  *   rips       Rips thinning ladders of seeded noisy circles (60, 120, 200
  *              points) at n = 4
@@ -116,7 +116,7 @@ for (let n = 2; n <= 4; n++) {
 }
 
 // Realized CL(4) indecomposables.
-const record = JSON.parse(readFileSync(join(root, 'ladder/fixtures/cl4_courses.json'), 'utf8'));
+const record = JSON.parse(readFileSync(join(root, 'rust/tda-core/tests/fixtures/ladder/cl4_courses.json'), 'utf8'));
 const { indecomposables } = cl4Catalogue();
 indecomposables.slice(0, 55).forEach((x, k) => {
   // the interval module: a 1-dimensional space on the interval, identities inside
@@ -136,7 +136,7 @@ indecomposables.slice(0, 55).forEach((x, k) => {
 });
 for (const m of record.nonIntervalModules) add(`realized_record_${m.name}`, 'realized-record-brick', realizeModule(4, m.dims, recordArrows(m)));
 // The engine's universal bricks, read from the generated Rust source (data only).
-const uni = readFileSync(join(root, 'ladder/tda-ladder/src/cl4_universal.rs'), 'utf8');
+const uni = readFileSync(join(root, 'rust/tda-core/src/ladder/cl4_universal.rs'), 'utf8');
 const blocks = [...uni.matchAll(/name: "(N\d+)",\s*dims: \[([^\]]*)\],\s*h: \[\[(.*?)\], \[(.*?)\]\],\s*v: \[(.*?)\],\s*\},/gs)];
 if (blocks.length !== 21) throw new Error(`parsed ${blocks.length} universal bricks`);
 const mats = (s) => [...s.matchAll(/&\[([^\]]*)\]/g)].map((m) => (m[1].trim() === '' ? [] : m[1].split(',').map(Number)));

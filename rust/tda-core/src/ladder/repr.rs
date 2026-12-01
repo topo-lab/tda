@@ -9,9 +9,13 @@
 //! (a) the independent oracle the tests compare the zigzag path against, and
 //! (b) the indecomposables of CL(4) the decomposition matrix is built from.
 
-use crate::field::Field;
-use crate::ladder::{Interval, Vertex};
-use crate::linalg::Mat;
+// The explicit representations: the oracle of the tests, and of the engine
+// only what the CL(4) course matrix needs.
+#![cfg_attr(not(test), allow(dead_code))]
+
+use crate::ladder::field::Field;
+use crate::ladder::linalg::Mat;
+use crate::ladder::quiver::{Interval, Vertex};
 
 /// A representation of the equi-oriented commutative ladder CL(n).
 ///
@@ -87,10 +91,6 @@ impl Module {
 
     pub fn dims(&self) -> &[usize] {
         &self.dims
-    }
-
-    pub fn total_dim(&self) -> usize {
-        self.dims.iter().sum()
     }
 
     /// Every arrow with its matrix.
@@ -543,7 +543,7 @@ pub fn end_dim(field: Field, m: &Module) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ladder::intervals;
+    use crate::ladder::quiver::intervals;
 
     #[test]
     fn interval_modules_are_commutative_bricks() {
@@ -579,7 +579,7 @@ mod tests {
     #[test]
     fn zigzag_rank_agrees_with_tour_rank() {
         let f = Field::new(5).unwrap();
-        let mut rng = crate::rng::SplitMix64::new(4);
+        let mut rng = crate::ladder::rng::SplitMix64::new(4);
         for _ in 0..200 {
             let n = 3u32;
             let ivs = intervals(n);
@@ -588,7 +588,7 @@ mod tests {
                 let iv = ivs[rng.below(ivs.len() as u64) as usize];
                 m = m.direct_sum(&Module::interval(n, &iv));
             }
-            let courses = crate::courses::enumerate_courses(n, 4);
+            let courses = crate::ladder::courses::enumerate_courses(n, 4);
             let c = &courses[rng.below(4) as usize];
             let labels = &c[rng.below(c.len() as u64) as usize];
             let dims: Vec<usize> = labels.iter().map(|&v| m.dim(v)).collect();

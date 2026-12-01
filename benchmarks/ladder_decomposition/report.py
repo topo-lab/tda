@@ -21,8 +21,8 @@ FAMILIES = {
     "dogbone": "Rips complexes of `dogbone_2d` (66 points, `test/fixtures/datasets`) and of every other point of it, at radii 1.3·k/4",
     "random": "random 2-complexes on 9 vertices, random monotone entry columns, 20% of lower entries \"never\" (seeded)",
     "realized-interval": "H_1 is exactly one interval module of CL(4), one case per interval",
-    "realized-record-brick": "H_1 is N_k given by the record's 0/1 matrices (`ladder/fixtures/cl4_courses.json`)",
-    "realized-universal-brick": "H_1 is N_k given by our matrices (`ladder/tda-ladder/src/cl4_universal.rs`), a brick over every field",
+    "realized-record-brick": "H_1 is N_k given by the record's 0/1 matrices (`rust/tda-core/tests/fixtures/ladder/cl4_courses.json`)",
+    "realized-universal-brick": "H_1 is N_k given by our matrices (`rust/tda-core/src/ladder/cl4_universal.rs`), a brick over every field",
     "rips": "Rips thinning ladders: seeded noisy circles (60, 120, 200 points) and every other point of each, at radii r·k/4 with r = 1.2, 1.2, 0.6",
 }
 
@@ -312,7 +312,7 @@ def write(cmp, t):
     if rec:
         w("### Field dependence of the record's bricks")
         w()
-        w("The record's N_k are given by integer matrices with entries 0 and 1 (`ladder/fixtures/cl4_courses.json`). "
+        w("The record's N_k are given by integer matrices with entries 0 and 1 (`rust/tda-core/tests/fixtures/ladder/cl4_courses.json`). "
           "Over GF(p) the module those matrices define can have another isomorphism type, so the same filtration "
           "decomposes differently at different p. Our universal N_k are bricks at every prime. From `compare.json` "
           "(our answers; commutazzio's are in the agreement table):")

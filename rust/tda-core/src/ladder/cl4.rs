@@ -22,11 +22,11 @@
 //! courses the Explorer draws. The record's 21 bricks were found over
 //! GF(32749) and 19 of them split over GF(2) (7 over GF(3)); the engine uses
 //! instead the representatives of `cl4_universal.rs`, which are bricks over
-//! every field (see [`crate::brick_search`]), and the tests check that over
+//! every field (see [`crate::ladder::brick_search`]), and the tests check that over
 //! GF(32749) both sets give the same course matrix. `A` is computed over the
 //! working field and checked invertible before use. The column order of `A`
 //! — and of every multiplicity vector here — is the 55 intervals in
-//! [`crate::ladder::intervals`] order, then N1 … N21.
+//! [`crate::ladder::quiver::intervals`] order, then N1 … N21.
 //!
 //! CL(1), CL(2) and CL(3) need no algorithm of their own: they embed in CL(4)
 //! by extension by zero (see [`padding`] for why this is exact), so
@@ -36,16 +36,20 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use crate::cl4_data::{BrickData, BRICKS, COURSES, RANK_BY_TYPE};
-use crate::cl4_universal::UNIVERSAL_BRICKS;
-use crate::complex::LadderFiltration;
-use crate::courses::{course_rank_prepared, Buckets};
-use crate::error::LadderError;
-use crate::exact::{det_mod_p61, solve_integer_system, SolveError};
-use crate::field::Field;
-use crate::ladder::{intervals, Interval, Vertex};
-use crate::linalg::Mat;
-use crate::repr::{end_dim, hom_dim, Module};
+use crate::ladder::cl4_data::{BrickData, COURSES};
+#[cfg(test)]
+use crate::ladder::cl4_data::{BRICKS, RANK_BY_TYPE};
+use crate::ladder::cl4_universal::UNIVERSAL_BRICKS;
+use crate::ladder::complex::LadderFiltration;
+use crate::ladder::courses::{course_rank_prepared, Buckets};
+use crate::ladder::error::LadderError;
+use crate::ladder::exact::{det_mod_p61, solve_integer_system, SolveError};
+use crate::ladder::field::Field;
+use crate::ladder::linalg::Mat;
+use crate::ladder::quiver::{intervals, Interval, Vertex};
+#[cfg(test)]
+use crate::ladder::repr::hom_dim;
+use crate::ladder::repr::{end_dim, Module};
 
 /// Number of indecomposables of CL(4).
 pub const COUNT: usize = 76;
@@ -117,6 +121,7 @@ pub fn indecomposables(field: Field) -> Vec<Module> {
 
 /// The same with the record's representatives of N1 … N21 (bricks over
 /// GF(p) for p ≥ 5 but not over GF(2) or GF(3)); kept for verification.
+#[cfg(test)]
 pub fn record_indecomposables(field: Field) -> Vec<Module> {
     let mut v: Vec<Module> = intervals(N)
         .iter()
@@ -142,11 +147,6 @@ pub fn courses() -> Vec<Vec<Vertex>> {
 /// `(id, remark)` of each course, as in the record.
 pub fn course_meta() -> Vec<(&'static str, &'static str)> {
     COURSES.iter().map(|c| (c.id, c.remark)).collect()
-}
-
-/// Rank the record reports for courses up to A1 … A6.
-pub fn recorded_rank_by_type() -> [usize; 6] {
-    RANK_BY_TYPE
 }
 
 /// The course function on an interval module: 1 iff every label lies in the
@@ -454,6 +454,7 @@ pub fn decompose(lf: &LadderFiltration, q: u8, field: Field) -> Result<Decomposi
 
 /// The decomposition of an explicit CL(n) module, `n ≤ 4`, with course ranks
 /// by dense linear algebra (on its extension by zero when `n < 4`).
+#[cfg(test)]
 pub fn decompose_module(m: &Module, field: Field) -> Result<Decomposition, LadderError> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(21);
@@ -484,6 +485,7 @@ pub fn decompose_module(m: &Module, field: Field) -> Result<Decomposition, Ladde
 /// `H = (dim Hom(L, L'))` is invertible (its inverse is given by the
 /// Auslander–Reiten sequences). So `d = H⁻¹ (dim Hom(L, M))_L`. Dense and slow;
 /// the tests use it as an oracle for [`decompose`].
+#[cfg(test)]
 pub fn decompose_module_by_hom(m: &Module, field: Field) -> Result<Vec<u64>, LadderError> {
     let mods = indecomposables(field);
     let h: Vec<Vec<i64>> = mods
@@ -503,6 +505,7 @@ pub fn decompose_module_by_hom(m: &Module, field: Field) -> Result<Vec<u64>, Lad
 }
 
 /// The direct sum `⊕_k L_k^{mult[k]}` of indecomposables, in column order.
+#[cfg(test)]
 pub fn module_from_multiplicities(field: Field, mult: &[u64]) -> Module {
     assert_eq!(mult.len(), COUNT);
     let mods = indecomposables(field);
@@ -518,10 +521,10 @@ pub fn module_from_multiplicities(field: Field, mult: &[u64]) -> Module {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::courses::enumerate_courses;
-    use crate::homology::homology_module;
-    use crate::models::{clique_ladder, random_ladder};
-    use crate::rng::SplitMix64;
+    use crate::ladder::courses::enumerate_courses;
+    use crate::ladder::homology::homology_module;
+    use crate::ladder::models::{clique_ladder, random_ladder};
+    use crate::ladder::rng::SplitMix64;
 
     /// The record's bricks are what the Explorer's search finds over
     /// GF(32749), and over GF(32749) they give the same course matrix as the
@@ -533,7 +536,7 @@ mod tests {
         let uni = indecomposables(f);
         for k in INTERVALS..COUNT {
             assert_eq!(end_dim(f, &rec[k]), 1, "{}", names()[k]);
-            let found = crate::brick_search::find_brick(f, dimension_vector(k)).unwrap();
+            let found = crate::ladder::brick_search::find_brick(f, dimension_vector(k)).unwrap();
             assert_eq!(
                 found,
                 rec[k],
@@ -565,11 +568,11 @@ mod tests {
                 .map(|m| m.iter().map(|&x| x as i64).collect())
                 .collect();
             assert!(
-                crate::brick_search::is_universal_brick(b.dims, &maps),
+                crate::ladder::brick_search::is_universal_brick(b.dims, &maps),
                 "{}",
                 b.name
             );
-            let found = crate::brick_search::find_universal_brick(b.dims).unwrap();
+            let found = crate::ladder::brick_search::find_universal_brick(b.dims).unwrap();
             assert_eq!(found, maps, "{}", b.name);
             assert_eq!(b.dims, BRICKS[k].dims);
             assert_eq!(b.name, BRICKS[k].name);
@@ -718,7 +721,7 @@ mod tests {
     /// and random sums, over several fields.
     #[test]
     fn realized_filtrations_decompose_exactly() {
-        use crate::models::realize_module;
+        use crate::ladder::models::realize_module;
         let mut rng = SplitMix64::new(76);
         for p in [2u32, 3, 5, 32749] {
             let f = Field::new(p).unwrap();
@@ -741,8 +744,8 @@ mod tests {
                 // vertex: the full interval [1,4]_2 ⊔ [1,4]_1.
                 let d0 = decompose(&lf, 0, f).unwrap();
                 let mut want0 = vec![0u64; COUNT];
-                want0[crate::ladder::IntervalIndex::new(N).index(&Interval::two_row(1, 4, 1, 4))] =
-                    1;
+                want0[crate::ladder::quiver::IntervalIndex::new(N)
+                    .index(&Interval::two_row(1, 4, 1, 4))] = 1;
                 assert_eq!(d0.multiplicities, want0);
             }
         }
@@ -891,12 +894,12 @@ mod tests {
         // For an interval-decomposable module the interval approximation is
         // the multiplicity function (Theorem 3.24), on the same CL(n).
         let n = lf.n();
-        let idx = crate::ladder::IntervalIndex::new(n);
+        let idx = crate::ladder::quiver::IntervalIndex::new(n);
         let mut want = vec![0i64; idx.len()];
         for (ind, m) in d.summands() {
             want[idx.index(&ind.interval.expect("interval-decomposable"))] += m as i64;
         }
-        let a = crate::approx::approximate(lf, q, f).unwrap();
+        let a = crate::ladder::approx::approximate(lf, q, f).unwrap();
         assert_eq!(a.delta, want, "Theorem 3.24 on CL({n})");
     }
 
@@ -947,7 +950,7 @@ mod tests {
     /// random sums, named in CL(n) coordinates.
     #[test]
     fn cln_realized_sums_decompose_exactly() {
-        use crate::models::realize_module;
+        use crate::ladder::models::realize_module;
         let mut rng = SplitMix64::new(77);
         for p in [2u32, 3, 2_147_483_647] {
             let f = Field::new(p).unwrap();
@@ -1059,9 +1062,9 @@ mod tests {
 /// Helpers shared by the tests of several modules.
 #[cfg(test)]
 pub(crate) mod tests_support {
-    use crate::field::Field;
-    use crate::linalg::Mat;
-    use crate::rng::SplitMix64;
+    use crate::ladder::field::Field;
+    use crate::ladder::linalg::Mat;
+    use crate::ladder::rng::SplitMix64;
 
     /// A uniformly random invertible matrix of each size.
     pub(crate) fn random_bases(rng: &mut SplitMix64, f: Field, dims: &[usize]) -> Vec<Mat> {

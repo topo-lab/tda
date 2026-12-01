@@ -8,9 +8,8 @@
 //! arguments as `u32`. Typed-array arguments arrive as slices, converted by
 //! `TypedArray.prototype.set`.
 
-use ot_diagram::persistence::DiagramMatching;
-use ot_diagram::OtError;
 use tda_core::complex::{Complex, Monotonicity};
+use tda_core::distances::{DiagramMatching, DistanceError as OtError};
 use tda_core::persistence::{
     persistence_diagram_auto, validate_coefficient_field, CubicalView, Diagram, FlatComplex,
 };
@@ -1039,14 +1038,12 @@ fn matching(r: Result<DiagramMatching, OtError>) -> Out<Vec<f64>> {
 
 /// `diagramBottleneckFlat`.
 pub fn diagram_bottleneck(d: &[f64], e: &[f64]) -> Out<Vec<f64>> {
-    matching(ot_diagram::persistence::bottleneck(d, e))
+    matching(tda_core::distances::bottleneck(d, e))
 }
 
 /// `diagramWassersteinFlat`.
 pub fn diagram_wasserstein(d: &[f64], e: &[f64], order: f64, internal_p: f64) -> Out<Vec<f64>> {
-    matching(ot_diagram::persistence::wasserstein(
-        d, e, order, internal_p,
-    ))
+    matching(tda_core::distances::wasserstein(d, e, order, internal_p))
 }
 
 /// `persistenceLandscapeFlat`: levels `first..=last` at the grid's points.

@@ -23,6 +23,8 @@ musl-math = { package = "topolab-musl-math", path = "../musl-math", version = "0
 libm = "=0.2.16"
 
 [dev-dependencies]
+# The oracle fixtures of tests/distances.rs.
+serde_json = "1"
 # Exact rational arithmetic for the tests' exact references only
 # (tests/exact_reference/). MIT OR Apache-2.0.
 num-bigint = "0.5"

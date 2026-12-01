@@ -82,12 +82,18 @@ pub mod boxes;
 pub mod complex;
 pub mod coupled_alpha;
 pub mod cubical;
+// Not in the crate's own unit-test build: the copied files' unit tests run in
+// topolab-ot, against modules not copied here; tests/distances.rs tests the
+// copy as the crate ships it.
+#[cfg(not(test))]
+pub mod distances;
 pub mod ellipsoid;
 mod field;
 pub mod geometry;
 mod grow;
 mod heap;
 pub mod kfold;
+pub mod ladder;
 pub mod min_persistence;
 pub mod persistence;
 mod pivots;
@@ -103,6 +109,11 @@ pub mod wing;
 pub mod zigzag;
 
 pub use field::MAX_MODULUS;
+
+// The files of `distances` copied from ot-core name their siblings from the
+// crate root, as in ot-core.
+#[cfg(not(test))]
+use distances::{emd, error::OtError, util};
 
 use core::fmt;
 

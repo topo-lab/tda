@@ -46,8 +46,8 @@
 //! the complexes `K_{birth+1}, …, K_{death}`; `death == NEVER` means alive up
 //! to and including `K_m`.
 
-use crate::error::LadderError;
-use crate::field::Field;
+use crate::ladder::error::LadderError;
+use crate::ladder::field::Field;
 
 /// A cell complex the zigzag runs over: dimensions and signed boundaries.
 pub trait CellComplex {
@@ -57,7 +57,7 @@ pub trait CellComplex {
     fn cell_faces(&self, cell: usize) -> &[u32];
 }
 
-impl CellComplex for crate::complex::LadderFiltration {
+impl CellComplex for crate::ladder::complex::LadderFiltration {
     fn cell_count(&self) -> usize {
         self.len()
     }
@@ -594,6 +594,7 @@ fn pairs_by_cohomology(cone: &Cone, field: Field, q: u8) -> Vec<(u32, u32)> {
 }
 
 /// Which reduction [`barcode_with`] uses.
+#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reduction {
     Homology,
@@ -704,12 +705,12 @@ pub fn cover_counts(ranges: &[(usize, usize)], k: usize) -> Vec<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::complex::LadderFiltration;
-    use crate::homology::{induced, subcomplex_homology};
-    use crate::linalg::Mat;
-    use crate::models::random_ladder_dim;
-    use crate::repr::zigzag_rank;
-    use crate::rng::SplitMix64;
+    use crate::ladder::complex::LadderFiltration;
+    use crate::ladder::homology::{induced, subcomplex_homology};
+    use crate::ladder::linalg::Mat;
+    use crate::ladder::models::random_ladder_dim;
+    use crate::ladder::repr::zigzag_rank;
+    use crate::ladder::rng::SplitMix64;
 
     /// A random cell-wise zigzag on the simplices of `lf`: insert a cell whose
     /// faces are present or remove one with no present coface. Cells come and

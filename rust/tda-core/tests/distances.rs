@@ -1,5 +1,5 @@
-//! Exact diagram distances (`ot_diagram::persistence`, the copy of ot-core's
-//! module) against the oracle fixture test/fixtures/diagram_distances/
+//! Exact diagram distances (`topolab_tda::distances`, the copy of ot-core's
+//! module `persistence`) against the oracle fixture test/fixtures/diagram_distances/
 //! persistence.json (from ot-wasm d7a97ba: GUDHI 3.12.0
 //! `wasserstein_distance` with POT's exact solver and `bottleneck_distance`
 //! (e = 0), Hera's bottleneck (delta = 0), and a brute force over every
@@ -34,9 +34,10 @@
 //!      far_pairs_do_not_set_the_tolerance
 //!  D10 the simplex's own failures (pivot limit) ... ot-core's unit tests
 
-use ot_diagram::persistence::{bottleneck, wasserstein, DiagramMatching, Pair as MatchedPair};
-use ot_diagram::OtError;
 use serde_json::Value;
+use topolab_tda::distances::{
+    bottleneck, wasserstein, DiagramMatching, DistanceError as OtError, MatchedPair,
+};
 
 const INF: f64 = f64::INFINITY;
 

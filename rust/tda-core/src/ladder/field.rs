@@ -4,7 +4,7 @@
 //! over GF(p) for a prime `p < 2^31`, so that a product of two reduced
 //! elements fits in a `u64`. Elements are stored reduced in `0..p`.
 
-use crate::error::LadderError;
+use crate::ladder::error::LadderError;
 
 /// The prime field GF(p).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -58,14 +58,14 @@ impl Field {
     }
 
     #[inline]
-    pub fn add(self, a: u32, b: u32) -> u32 {
+    pub(crate) fn add(self, a: u32, b: u32) -> u32 {
         let s = a as u64 + b as u64;
         let p = self.p as u64;
         (if s >= p { s - p } else { s }) as u32
     }
 
     #[inline]
-    pub fn sub(self, a: u32, b: u32) -> u32 {
+    pub(crate) fn sub(self, a: u32, b: u32) -> u32 {
         if a >= b {
             a - b
         } else {
@@ -74,7 +74,7 @@ impl Field {
     }
 
     #[inline]
-    pub fn neg(self, a: u32) -> u32 {
+    pub(crate) fn neg(self, a: u32) -> u32 {
         if a == 0 {
             0
         } else {
@@ -83,7 +83,7 @@ impl Field {
     }
 
     #[inline]
-    pub fn mul(self, a: u32, b: u32) -> u32 {
+    pub(crate) fn mul(self, a: u32, b: u32) -> u32 {
         ((a as u64 * b as u64) % self.p as u64) as u32
     }
 
@@ -91,7 +91,7 @@ impl Field {
     ///
     /// # Panics
     /// When `a ≡ 0`; callers only invert pivots, which are non-zero.
-    pub fn inv(self, a: u32) -> u32 {
+    pub(crate) fn inv(self, a: u32) -> u32 {
         let a = a % self.p;
         assert!(a != 0, "inverse of zero in GF({})", self.p);
         let (mut old_r, mut r) = (a as i64, self.p as i64);
@@ -107,13 +107,13 @@ impl Field {
 
     /// The image of an integer.
     #[inline]
-    pub fn from_i64(self, x: i64) -> u32 {
+    pub(crate) fn of_i64(self, x: i64) -> u32 {
         x.rem_euclid(self.p as i64) as u32
     }
 
     /// The sign `(-1)^k` as a field element.
     #[inline]
-    pub fn sign(self, k: usize) -> u32 {
+    pub(crate) fn sign(self, k: usize) -> u32 {
         if k % 2 == 0 {
             1
         } else {
@@ -145,7 +145,7 @@ mod tests {
             }
             assert_eq!(f.add(f.neg(1), 1), 0);
             assert_eq!(f.sub(0, 1), p - 1);
-            assert_eq!(f.from_i64(-1), p - 1);
+            assert_eq!(f.of_i64(-1), p - 1);
         }
     }
 }

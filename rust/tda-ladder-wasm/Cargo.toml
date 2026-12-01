@@ -1,6 +1,6 @@
 [package]
 name = "tda-ladder-wasm"
-description = "wasm-bindgen surface for tda-ladder"
+description = "The WebAssembly module of @topolab/tda/ladder: wasm-bindgen over topolab-tda's ladder module"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,6 +13,6 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-memory-phase = { package = "topolab-memory-phase", path = "../../rust/memory-phase" }
-tda-ladder = { path = "../tda-ladder" }
+memory-phase = { package = "topolab-memory-phase", path = "../memory-phase" }
+tda-core = { package = "topolab-tda", path = "../tda-core" }
 wasm-bindgen = "=0.2.129"

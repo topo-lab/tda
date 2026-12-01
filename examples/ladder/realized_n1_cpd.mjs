@@ -31,7 +31,7 @@ const out = join(here, 'cpd_realized_N1.json');
 const coeff = 5;
 
 await load();
-const record = JSON.parse(readFileSync(join(root, 'ladder/fixtures/cl4_courses.json'), 'utf8'));
+const record = JSON.parse(readFileSync(join(root, 'rust/tda-core/tests/fixtures/ladder/cl4_courses.json'), 'utf8'));
 const n1 = record.nonIntervalModules.find((m) => m.name === 'N1');
 const filtration = realizeModule(4, n1.dims, recordArrows(n1));
 

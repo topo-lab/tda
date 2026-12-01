@@ -1,6 +1,5 @@
 //! The WebAssembly module of `@topolab/tda` (`dist/tda.wasm`, built by
-//! `scripts/build_wasm.sh`): wasm-bindgen over [`tda_core`] and
-//! [`ot_diagram`] (README.md). The logic is in [`api`] (natively tested), and this file only adapts types:
+//! `scripts/build_wasm.sh`): wasm-bindgen over [`tda_core`] (README.md). The logic is in [`api`] (natively tested), and this file only adapts types:
 //! slices in, typed arrays or plain objects of typed arrays out, a
 //! [`api::Failure`] thrown as a `RangeError` or an `Error`.
 //!

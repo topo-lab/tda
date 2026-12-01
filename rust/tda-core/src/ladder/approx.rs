@@ -30,16 +30,19 @@
 //! `b1 ≤ d2` — `n(n+1)/2` in all — gives every `c`; the walk for
 //! `(b1, d2) = (1, n)` also covers both rows, i.e. the one-row intervals.
 
-use crate::complex::LadderFiltration;
-use crate::courses::{walk_ops, Buckets};
-use crate::error::LadderError;
-use crate::field::Field;
-use crate::ladder::{cover, interval_count, intervals, join, Interval, IntervalIndex, Vertex};
-use crate::repr::Module;
-use crate::zigzag::{barcode, checkpoint_ranges, cover_counts};
+use crate::ladder::complex::LadderFiltration;
+use crate::ladder::courses::{walk_ops, Buckets};
+use crate::ladder::error::LadderError;
+use crate::ladder::field::Field;
+use crate::ladder::quiver::{
+    cover, interval_count, intervals, join, Interval, IntervalIndex, Vertex,
+};
+#[cfg(test)]
+use crate::ladder::repr::Module;
+use crate::ladder::zigzag::{barcode, checkpoint_ranges, cover_counts};
 
 /// `c^ξss_M(I)` for every interval of CL(n), in the order of
-/// [`crate::ladder::intervals`], for `M = H_q(X)`, by zigzag persistence.
+/// [`crate::ladder::quiver::intervals`], for `M = H_q(X)`, by zigzag persistence.
 pub fn ss_compressed_multiplicities(
     lf: &LadderFiltration,
     q: u8,
@@ -52,7 +55,7 @@ pub fn ss_compressed_multiplicities(
     let mut c = memory_phase::capacity_repeat!(
         0u64,
         interval_count(n),
-        crate::ladder::interval_count_wide(n)
+        crate::ladder::quiver::interval_count_wide(n)
     );
     let lf = lf.truncated(q + 1);
     let buckets = Buckets::new(&lf);
@@ -92,6 +95,7 @@ pub fn ss_compressed_multiplicities(
 
 /// The same numbers from an explicit module, by dense linear algebra (the
 /// oracle).
+#[cfg(test)]
 pub fn ss_compressed_from_module(m: &Module, field: Field) -> Vec<u64> {
     intervals(m.n())
         .iter()
@@ -130,6 +134,7 @@ pub fn mobius(n: u32, c: &[u64]) -> Vec<i64> {
 /// `δ` from `c` by the defining recursion of Remark 3.26 (top down:
 /// `δ(J) = c(J) − Σ_{I > J} δ(I)`). Quadratic in the number of intervals; the
 /// tests compare it with [`mobius`].
+#[cfg(test)]
 pub fn mobius_recursive(n: u32, c: &[u64]) -> Vec<i64> {
     let all = intervals(n);
     let mut order: Vec<usize> = (0..all.len()).collect();
@@ -162,17 +167,23 @@ pub fn delta_tilde(n: u32, delta: &[i64]) -> Vec<i64> {
 /// One point of a persistence diagram, interval ends inclusive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RowPoint {
+    /// The first column of the interval.
     pub birth: u32,
-    /// Inclusive: the class is alive at `birth..=last`.
+    /// The last column, inclusive: the classes are present at `birth..=last`.
     pub last: u32,
+    /// `δ̃` of the one-row interval: its multiplicity in that row's diagram.
     pub multiplicity: i64,
 }
 
 /// One coupling `[b2,d2]_2 ⊔ [b1,d1]_1` (ends inclusive) with its `δ`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Coupling {
+    /// `(b2, d2)`, the columns in the upper row.
     pub upper: (u32, u32),
+    /// `(b1, d1)`, the columns in the lower row.
     pub lower: (u32, u32),
+    /// `δ` of the two-row interval; negative only when the module has a
+    /// summand that is not an interval (Proposition 6.2).
     pub multiplicity: i64,
 }
 
@@ -180,22 +191,32 @@ pub struct Coupling {
 /// interval ends inclusive (add 1 to a `last` for the exclusive death).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConnectedDiagram {
+    /// The ladder length.
     pub n: u32,
+    /// The points of the upper row (row 2), in interval order.
     pub upper: Vec<RowPoint>,
+    /// The points of the lower row (row 1), in interval order.
     pub lower: Vec<RowPoint>,
+    /// The couplings of the two rows, in interval order.
     pub couplings: Vec<Coupling>,
 }
 
 /// Everything the approximation produces, in interval order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Approximation {
+    /// The ladder length.
     pub n: u32,
+    /// `c^ξss(I)`, the ξss-compressed multiplicity (Definition 3.16).
     pub compressed: Vec<u64>,
+    /// `δ(I)`, the interval approximation (Definition 3.25).
     pub delta: Vec<i64>,
+    /// `δ̃(I)` (Definition 4.5).
     pub delta_tilde: Vec<i64>,
 }
 
 impl Approximation {
+    /// `δ` and `δ̃` from the compressed multiplicities, by the Möbius
+    /// inversion of Remark 3.26.
     pub fn from_compressed(n: u32, compressed: Vec<u64>) -> Self {
         let delta = mobius(n, &compressed);
         let delta_tilde = delta_tilde(n, &delta);
@@ -212,6 +233,9 @@ impl Approximation {
         self.delta.iter().any(|&d| d < 0)
     }
 
+    /// The connected persistence diagram (Definition 4.7): the non-zero
+    /// `δ̃` of the one-row intervals as points of their row and of the
+    /// two-row intervals as couplings.
     pub fn diagram(&self) -> ConnectedDiagram {
         let mut d = ConnectedDiagram {
             n: self.n,
@@ -258,6 +282,7 @@ pub fn approximate(
 }
 
 /// The source-sink interval approximation of an explicit module (dense).
+#[cfg(test)]
 pub fn approximate_module(m: &Module, field: Field) -> Approximation {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(21);
@@ -267,17 +292,17 @@ pub fn approximate_module(m: &Module, field: Field) -> Approximation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::complex::LadderFiltration;
-    use crate::homology::homology_module;
-    use crate::models::{clique_ladder, random_ladder};
-    use crate::rng::SplitMix64;
+    use crate::ladder::complex::LadderFiltration;
+    use crate::ladder::homology::homology_module;
+    use crate::ladder::models::{clique_ladder, random_ladder};
+    use crate::ladder::rng::SplitMix64;
 
     #[test]
     fn mobius_formula_equals_recursion() {
         let mut rng = SplitMix64::new(11);
         for n in 1..=7 {
             for _ in 0..5 {
-                let c: Vec<u64> = (0..crate::ladder::interval_count(n))
+                let c: Vec<u64> = (0..crate::ladder::quiver::interval_count(n))
                     .map(|_| rng.below(9))
                     .collect();
                 assert_eq!(mobius(n, &c), mobius_recursive(n, &c), "n = {n}");
@@ -307,7 +332,7 @@ mod tests {
         }
     }
 
-    use crate::cl4;
+    use crate::ladder::cl4;
 
     fn row_diagram(m: &Module, f: Field, row: u8) -> Vec<((u32, u32), i64)> {
         let n = m.n();
@@ -468,7 +493,7 @@ mod tests {
     /// of the module, which is additive over the summands.
     #[test]
     fn realized_cln_modules_with_non_interval_summands() {
-        use crate::models::realize_module;
+        use crate::ladder::models::realize_module;
         let mut rng = SplitMix64::new(555);
         let mut negative_seen = 0;
         for p in [2u32, 3] {

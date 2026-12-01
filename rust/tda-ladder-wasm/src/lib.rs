@@ -1,4 +1,4 @@
-//! wasm-bindgen surface for `tda-ladder`.
+//! wasm-bindgen surface for `topolab_tda::ladder`.
 //!
 //! Conventions (as in `ot-wasm`): flat typed arrays in, flat typed arrays
 //! out. Every function validates its input and throws a JS `Error` carrying
@@ -16,16 +16,16 @@ pub mod api;
 
 use wasm_bindgen::prelude::*;
 
-fn err(e: tda_ladder::LadderError) -> JsError {
+fn err(e: tda_core::ladder::LadderError) -> JsError {
     JsError::new(&e.to_string())
 }
 
-/// Crate version.
+/// The package version this module was built as (package.json's).
 #[wasm_bindgen]
 pub fn version() -> String {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(1, 23);
-    env!("CARGO_PKG_VERSION").to_string()
+    env!("TDA_WASM_VERSION").to_string()
 }
 
 /// The source-sink interval approximation of `H_q` of a ladder filtration.

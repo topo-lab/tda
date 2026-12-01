@@ -36,6 +36,7 @@ pub struct Vertex {
 }
 
 impl Vertex {
+    /// The vertex at column `col` (`1..=n`) of row `row` (1 lower, 2 upper).
     pub const fn new(col: u32, row: u8) -> Self {
         Vertex { col, row }
     }
@@ -64,7 +65,9 @@ impl fmt::Display for Vertex {
 /// inclusive; `None` means the interval does not meet that row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Interval {
+    /// The columns `(b, d)` it spans in the upper row (row 2), ends inclusive.
     pub upper: Option<(u32, u32)>,
+    /// The columns `(b, d)` it spans in the lower row (row 1), ends inclusive.
     pub lower: Option<(u32, u32)>,
 }
 
@@ -117,6 +120,7 @@ impl Interval {
         }
     }
 
+    /// Whether `v` is in the interval.
     #[inline]
     pub fn contains_vertex(&self, v: Vertex) -> bool {
         matches!(self.span(v.row), Some((b, d)) if b <= v.col && v.col <= d)
@@ -135,6 +139,7 @@ impl Interval {
         out
     }
 
+    /// The number of vertices.
     pub fn size(&self) -> usize {
         let len = |s: Option<(u32, u32)>| s.map_or(0, |(b, d)| (d - b + 1) as usize);
         len(self.upper) + len(self.lower)
@@ -315,16 +320,8 @@ impl IntervalIndex {
         IntervalIndex { n, pair_offset }
     }
 
-    pub fn n(&self) -> u32 {
-        self.n
-    }
-
     pub fn len(&self) -> usize {
         interval_count(self.n)
-    }
-
-    pub fn is_empty(&self) -> bool {
-        false
     }
 
     /// Position of a one-row run `(b, d)` among the runs of one row.
