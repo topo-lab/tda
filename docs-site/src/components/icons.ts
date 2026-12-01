@@ -105,3 +105,18 @@ export const LANGUAGES = [
   { id: "rust", label: "Rust" },
   { id: "all", label: "All" },
 ] as const;
+
+const LANGUAGE_ICON = { JavaScript: "javascript", Python: "python", Rust: "rust" } as const;
+
+/**
+ * Rendered page content with the language's icon before the name of every language tab (Starlight's
+ * `<Tabs>`, `<a role="tab">`) and every language label of a panel (`.lang-label` in the TDA docs,
+ * `.language-label` in the OT docs). The icon has no text, so a tab's or a label's text is unchanged.
+ */
+export function withLanguageIcons(html: string): string {
+  return html.replace(
+    /(<a role="tab"[^>]*>|<p class="(?:lang|language)-label"[^>]*>)(JavaScript|Python|Rust)(<\/a>|<\/p>)/g,
+    (_, open: string, label: keyof typeof LANGUAGE_ICON, close: string) =>
+      `${open}${iconSvg(LANGUAGE_ICON[label], "lang-icon")}${label}${close}`,
+  );
+}

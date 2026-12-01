@@ -10,17 +10,11 @@
  * synced tabs and src/scripts/language.ts match on, is unchanged.
  */
 import Default from "@astrojs/starlight/components/MarkdownContent.astro";
-import { iconSvg } from "./icons";
+import { withLanguageIcons } from "./icons";
 const { id } = Astro.locals.starlightRoute;
 const reference = id === "api" || id.startsWith("api/");
 
-const ICON = { JavaScript: "javascript", Python: "python", Rust: "rust" } as const;
-const html = await Astro.slots.render("default");
-const withIcons = html.replace(
-  /(<a role="tab"[^>]*>|<p class="lang-label"[^>]*>)(JavaScript|Python|Rust)(<\/a>|<\/p>)/g,
-  (_, open: string, label: keyof typeof ICON, close: string) =>
-    `${open}${iconSvg(ICON[label], "lang-icon")}${label}${close}`,
-);
+const withIcons = withLanguageIcons(await Astro.slots.render("default"));
 ---
 
 {reference ? (
