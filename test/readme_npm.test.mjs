@@ -68,7 +68,7 @@ test('the documentation links of README.npm.md lead to pages the site has', () =
     const base = join(root, 'docs-site/src/content/docs', slug);
     assert.ok(existsSync(`${base}.md`) || existsSync(`${base}.mdx`), `${page}: no docs-site/src/content/docs/${slug}.md(x)`);
   }
-  for (const other of ['https://topolab.ai/tda/play', 'https://topolab.ai/licenses/']) assert.ok(links(short).includes(other), other);
+  for (const other of ['https://topolab.ai/tda/playground', 'https://topolab.ai/licenses/']) assert.ok(links(short).includes(other), other);
 });
 
 test('README.npm.md keeps to the wording of the documentation', () => {
