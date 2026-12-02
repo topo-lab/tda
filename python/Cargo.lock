@@ -221,15 +221,15 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "topolab-memory-phase"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "topolab-musl-math"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "topolab-tda"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libm",
  "topolab-memory-phase",
@@ -238,7 +238,7 @@ dependencies = [
 
 [[package]]
 name = "topolab-tda-python"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "numpy",
  "pyo3",

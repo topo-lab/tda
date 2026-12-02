@@ -42,6 +42,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   Grades are now compared with the grid exactly, each number as the
   shortest decimal that reads as it, as RIVET compares exact rationals.
 
+## [0.1.1] — Python package `topolab-tda` and Rust crate `topolab-tda`
+
+### Changed
+
+- **The packages name their source repository.** The PyPI page of
+  `topolab-tda` lists Repository, Issues and Changelog, and the crates.io
+  pages of `topolab-tda` and of its two support crates,
+  `topolab-memory-phase` and `topolab-musl-math` (both 0.1.1 too), link the
+  repository, <https://github.com/topo-lab/tda>, which is public. No function
+  and no result changes: the code is that of 0.1.0.
+
 ## [0.1.0] — Python package `topolab-tda`, first release
 
 ### Added
