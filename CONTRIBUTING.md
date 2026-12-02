@@ -6,7 +6,7 @@ approach before you write it. Security issues go through
 [SECURITY.md](SECURITY.md), not public issues.
 
 Everyone taking part is expected to follow the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+[Code of Conduct](https://github.com/topo-lab/tda/blob/main/CODE_OF_CONDUCT.md).
 
 ## Build and test
 
