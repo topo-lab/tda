@@ -24,7 +24,7 @@ it:
 
 **Not tested:** Windows, native Linux x86-64 hardware, Android, and physical
 iPhones and iPads. The browser versions are those current on the test machine
-in October 2026; the minimum versions in the README follow from the WebAssembly
+in October 2026; the minimum versions in MANUAL.md follow from the WebAssembly
 features the module needs and were not tested. GitHub's own CI (Ubuntu 24.04,
 x86-64) is configured but switched off at the time of writing, so the same
 checks have not run there. A result that matters on another platform should be
@@ -251,7 +251,7 @@ and Delaunay–Čech value, 171,319) and `alpha_dcech_fixtures.rs`
 `typical_values_are_within_an_ulp_or_so` requires, on uniform clouds in 1D
 to 4D and noisy tori in 3D and 4D through both builders, a median of at most
 1 ulp from the exact radius's nearest double and a worst of at most 4, and
-`the_readme_circle_dies_at_one` the README's circle example. Measured: at
+`the_readme_circle_dies_at_one` the manual's circle example. Measured: at
 most 2 ulps over the corpus and its larger clouds, at most 1 ulp on the
 1,919,522 Delaunay–Čech values of the benchmark inputs of
 `recorded_alpha_native.tsv` (90% of them the nearest double itself; the C++

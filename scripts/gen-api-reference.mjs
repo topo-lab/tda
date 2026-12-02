@@ -7,10 +7,10 @@
  * JSDoc, and writes, per entry point, a table of every export (the list the
  * exports test pins) and, per function, its signature, its description and
  * its options (inherited ones included). The result is spliced into
- * README.md between the generated-section markers; re-running is idempotent.
+ * MANUAL.md between the generated-section markers; re-running is idempotent.
  *
- *   node scripts/gen-api-reference.mjs          write README.md
- *   node scripts/gen-api-reference.mjs --check   exit 1 if README.md is stale
+ *   node scripts/gen-api-reference.mjs          write MANUAL.md
+ *   node scripts/gen-api-reference.mjs --check   exit 1 if MANUAL.md is stale
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import ts from 'typescript';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const README = join(ROOT, 'README.md');
+const README = join(ROOT, 'MANUAL.md');
 
 export const BEGIN_MARKER = '<!-- BEGIN GENERATED API REFERENCE -->';
 export const END_MARKER = '<!-- END GENERATED API REFERENCE -->';
@@ -389,7 +389,7 @@ export function spliceReadme(readmeText, section) {
   const begin = readmeText.indexOf(BEGIN_MARKER);
   const end = readmeText.indexOf(END_MARKER);
   if (begin === -1 || end === -1) {
-    throw new Error(`README.md is missing the generated-section markers ${BEGIN_MARKER} / ${END_MARKER}`);
+    throw new Error(`MANUAL.md is missing the generated-section markers ${BEGIN_MARKER} / ${END_MARKER}`);
   }
   return readmeText.slice(0, begin) + section + readmeText.slice(end + END_MARKER.length);
 }
@@ -404,18 +404,18 @@ function main() {
     .join(', ');
   if (check) {
     if (current !== next) {
-      console.error('README.md API Reference is stale. Run `npm run docs:api` and commit the result.');
+      console.error('MANUAL.md API Reference is stale. Run `npm run docs:api` and commit the result.');
       process.exit(1);
     }
-    console.log(`README.md API Reference is up to date (${summary} exports).`);
+    console.log(`MANUAL.md API Reference is up to date (${summary} exports).`);
     return;
   }
   if (current === next) {
-    console.log(`README.md API Reference already up to date (${summary} exports).`);
+    console.log(`MANUAL.md API Reference already up to date (${summary} exports).`);
     return;
   }
   writeFileSync(README, next);
-  console.log(`README.md API Reference regenerated (${summary} exports).`);
+  console.log(`MANUAL.md API Reference regenerated (${summary} exports).`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

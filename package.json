@@ -92,8 +92,12 @@
   ],
   "author": "topolab <dev@topolab.ai>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/topo-lab/tda.git"
+  },
   "bugs": {
-    "url": "https://topolab.ai/contact/"
+    "url": "https://github.com/topo-lab/tda/issues"
   },
   "homepage": "https://topolab.ai/tda/docs/",
   "sideEffects": false,

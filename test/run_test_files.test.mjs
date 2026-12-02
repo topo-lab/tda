@@ -127,9 +127,9 @@ test('no script under scripts/ and no README command runs test files with node -
     // Shell and JS command lines, and Python lists ['node', '--test', ...].
     if (NODE_TEST.test(text) || /['"]node['"]\s*,\s*['"]--(?:experimental-)?test\b/.test(text)) offenders.push(`scripts/${name}`);
   }
-  const readme = readFileSync(new URL('README.md', root), 'utf8');
+  const readme = readFileSync(new URL('MANUAL.md', root), 'utf8');
   const testing = readme.slice(readme.indexOf('\n## Testing\n'), readme.indexOf('\n## Technical details\n'));
-  if (NODE_TEST.test(testing)) offenders.push('README.md (Testing)');
+  if (NODE_TEST.test(testing)) offenders.push('MANUAL.md (Testing)');
   assert.deepEqual(offenders, []);
 });
 

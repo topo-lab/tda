@@ -12,11 +12,11 @@ import assert from 'node:assert/strict';
 
 import { generate, spliceReadme, BEGIN_MARKER, END_MARKER, ENTRY_POINTS } from '../scripts/gen-api-reference.mjs';
 
-const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const readme = readFileSync(new URL('../MANUAL.md', import.meta.url), 'utf8');
 
 test('README API Reference matches the generated output', () => {
   const { section } = generate();
-  assert.equal(readme, spliceReadme(readme, section), 'README.md API Reference is stale. Run `npm run docs:api` and commit the result.');
+  assert.equal(readme, spliceReadme(readme, section), 'MANUAL.md API Reference is stale. Run `npm run docs:api` and commit the result.');
 });
 
 test('README API Reference carries the generated-section markers exactly once', () => {

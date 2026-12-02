@@ -128,7 +128,7 @@ test('the binaries resolve at @topolab/tda/tda.wasm and /ladder.wasm; built file
 });
 
 test("the README's API reference lists every export of each entry point, and nothing else", () => {
-  const readme = readFileSync(`${PKG}README.md`, 'utf8');
+  const readme = readFileSync(`${PKG}MANUAL.md`, 'utf8');
   const section = (specifier) => {
     const start = readme.indexOf(`\n### \`${specifier}\`\n`);
     assert.ok(start >= 0, `README has no "### \`${specifier}\`" section`);

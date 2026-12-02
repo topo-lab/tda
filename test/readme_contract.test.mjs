@@ -1,5 +1,5 @@
 /**
- * The statements of README.md that are not examples, checked against the
+ * The statements of MANUAL.md that are not examples, checked against the
  * package: what it exports and how it loads, the data conventions (scales,
  * cutoffs, defaults, diagram dimensions, image axis order), the error
  * classes, the coefficient bound, the files, scripts and links it names, and
@@ -27,13 +27,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const root = new URL('../', import.meta.url);
-const readme = readFileSync(new URL('README.md', root), 'utf8');
+const readme = readFileSync(new URL('MANUAL.md', root), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 
 /** The text of a `## ` section (up to the next `## ` heading). */
 function section(title) {
   const start = readme.indexOf(`\n## ${title}\n`);
-  assert.ok(start !== -1, `README.md has no "## ${title}" section`);
+  assert.ok(start !== -1, `MANUAL.md has no "## ${title}" section`);
   const end = readme.indexOf('\n## ', start + 1);
   return readme.slice(start, end === -1 ? undefined : end);
 }
@@ -41,13 +41,13 @@ function section(title) {
 /** The text of a `### ` subsection (up to the next `## ` or `### ` heading). */
 function subsection(title) {
   const start = readme.indexOf(`\n### ${title}\n`);
-  assert.ok(start !== -1, `README.md has no "### ${title}" subsection`);
+  assert.ok(start !== -1, `MANUAL.md has no "### ${title}" subsection`);
   const rest = readme.slice(start + 1);
   const end = rest.search(/\n#{2,3} /);
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-/** README.md without its fenced code blocks. */
+/** MANUAL.md without its fenced code blocks. */
 const prose = readme.replace(/^```[\s\S]*?^```$/gm, '');
 
 /** Text with its line breaks, blockquote markers and runs of white space as single spaces, for matching sentences. */
@@ -110,7 +110,7 @@ test('every stated module size is the built file, rounded as written', () => {
     { names: ['`tda.wasm`', '`dist/tda.wasm`'], bytes: readFileSync(new URL('dist/tda.wasm', root)) },
     { names: ['`ladder.wasm`', '`dist/ladder/tda_ladder_bg.wasm`'], bytes: readFileSync(new URL('dist/ladder/tda_ladder_bg.wasm', root)) },
   ];
-  const pages = ['README.md', 'README.npm.md', 'docs-site/src/content/docs/index.md',
+  const pages = ['MANUAL.md', 'README.npm.md', 'docs-site/src/content/docs/index.md',
     'docs-site/src/content/docs/benchmarks.md', 'docs-site/src/content/docs/getting-started.mdx'];
   const rounded = (n, written) => (n / 1e6).toFixed((written.split('.')[1] ?? '').length);
   const seen = new Set();

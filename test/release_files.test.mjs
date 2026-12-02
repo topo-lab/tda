@@ -53,7 +53,8 @@ test('only the crates released on crates.io can be published, and they ship only
   for (const f of PUBLISHED) {
     assert.ok(!closed(f), `${f} can be published`);
     assert.match(read(f), /^include = \["\/src\/\*\*\/\*\.rs", "\/Cargo\.toml", "\/README\.md", "\/LICENSE"(, "\/THIRD_PARTY_LICENSES\.md")?\]$/m, `${f} lists the files it ships`);
-    assert.doesNotMatch(read(f), /^repository/m, `${f} does not link the private repository`);
+    // The repository is public (2026-12-03): a released crate says where its source is, so crates.io links it.
+    assert.match(read(f), /^repository(\.workspace = true| = "https:\/\/github\.com\/topo-lab\/tda")$/m, `${f} links the repository`);
   }
 });
 

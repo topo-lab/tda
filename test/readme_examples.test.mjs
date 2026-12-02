@@ -1,5 +1,5 @@
 /**
- * Every ```js block of README.md runs here as written, and what each
+ * Every ```js block of MANUAL.md runs here as written, and what each
  * `console.log` prints is compared with the comment after it.
  *
  * A block is a complete ES module: it imports from '@topolab/tda' (or
@@ -28,7 +28,7 @@ import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const readme = readFileSync(new URL('../MANUAL.md', import.meta.url), 'utf8');
 
 /** The ```js blocks of the README, each with the heading it sits under and its first line number. */
 function jsBlocks(text) {
@@ -40,7 +40,7 @@ function jsBlocks(text) {
     if (fence) {
       let j = i + 1;
       while (j < lines.length && lines[j] !== '```') j++;
-      assert.ok(j < lines.length, `README.md line ${i + 1}: a code block is not closed`);
+      assert.ok(j < lines.length, `MANUAL.md line ${i + 1}: a code block is not closed`);
       if (fence[1] === 'js') out.push({ heading, line: i + 2, code: lines.slice(i + 1, j).join('\n') });
       i = j;
       continue;
@@ -57,13 +57,13 @@ function expectations(block) {
     const at = line.indexOf('console.log(');
     if (at === -1) return [];
     const sep = line.indexOf(' // ', at);
-    assert.ok(sep !== -1, `README.md line ${block.line + i}: console.log without the value it prints`);
+    assert.ok(sep !== -1, `MANUAL.md line ${block.line + i}: console.log without the value it prints`);
     const source = line.slice(sep + 4).trim();
     let value;
     try {
       value = new Function(`return [${source}];`)();
     } catch (e) {
-      assert.fail(`README.md line ${block.line + i}: the comment "${source}" is not a list of JavaScript values (${e.message})`);
+      assert.fail(`MANUAL.md line ${block.line + i}: the comment "${source}" is not a list of JavaScript values (${e.message})`);
     }
     return [{ line: block.line + i, source, value }];
   });
@@ -147,14 +147,14 @@ test('the README examples are where they were (one js block per entry)', () => {
 
 describe('README examples, run as written', () => {
   for (const block of blocks) {
-    test(`${block.heading} (README.md line ${block.line})`, async () => {
+    test(`${block.heading} (MANUAL.md line ${block.line})`, async () => {
       const expected = expectations(block);
       assert.ok(expected.length > 0, 'an example prints nothing to check');
       assert.match(block.code, /from '@topolab\/tda(\/[a-z]+)?'/, 'an example imports the package by its name');
       const printed = await run(block);
       assert.equal(printed.length, expected.length, 'the example printed another number of times than it has value comments');
       printed.forEach((args, k) => {
-        assert.deepStrictEqual(plain(args), expected[k].value, `README.md line ${expected[k].line}: printed ${JSON.stringify(plain(args))}, the comment says ${expected[k].source}`);
+        assert.deepStrictEqual(plain(args), expected[k].value, `MANUAL.md line ${expected[k].line}: printed ${JSON.stringify(plain(args))}, the comment says ${expected[k].source}`);
       });
     });
   }

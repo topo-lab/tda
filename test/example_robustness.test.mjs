@@ -10,7 +10,7 @@
  * perturbation (test/engine_independent_examples.test.mjs), and so is rounding an input to five decimals.
  *
  * Every runnable block (the docs blocks test/docs_examples.test.mjs runs, as the page runs them, and the ```js
- * blocks of README.md and README.npm.md; a block that appears in several places runs once) runs here as
+ * blocks of MANUAL.md and README.npm.md; a block that appears in several places runs once) runs here as
  * written, then TRIALS times at each perturbation size of SIZES with its geometric input perturbed:
  * - every coordinate of every point cloud { coords, d } it passes to the package,
  * - every off-diagonal entry of a distance matrix { distances } (the two entries of a pair alike),
@@ -84,7 +84,7 @@ const ALLOWED = [
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-/** The ```js blocks of a Markdown file of the repository, as readme_examples.test.mjs reads README.md. */
+/** The ```js blocks of a Markdown file of the repository, as readme_examples.test.mjs reads MANUAL.md. */
 function jsBlocks(file) {
   const lines = readFileSync(`${root}${file}`, 'utf8').split('\n');
   const out = [];
@@ -103,7 +103,7 @@ function jsBlocks(file) {
 const blocks = (() => {
   const all = [
     ...[...allBlocks(`${root}docs-site/`).values()].map((b) => ({ file: `docs-site/${b.file}`, line: b.line, code: b.code })),
-    ...jsBlocks('README.md'),
+    ...jsBlocks('MANUAL.md'),
     ...jsBlocks('README.npm.md')
   ].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   const byCode = new Map();

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://topolab.ai/tda/docs/
+    about: Getting started, guides and the API reference in TypeScript, Python and Rust.
+  - name: Security issue
+    url: https://github.com/topo-lab/tda/blob/main/SECURITY.md
+    about: Report a security issue privately by email, not in a public issue.
