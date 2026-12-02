@@ -15,7 +15,7 @@ import ts from 'typescript';
 import * as api from '../dist/index.js';
 import { smallMemory } from './small-memory.mjs';
 
-const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const readme = readFileSync(new URL('../MANUAL.md', import.meta.url), 'utf8');
 const memoryTs = readFileSync(new URL('../src/memory.ts', import.meta.url), 'utf8');
 const bytes = await readFile(new URL('../dist/tda.wasm', import.meta.url));
 

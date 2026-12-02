@@ -116,7 +116,7 @@ there (`std::bad_alloc` after 6.3 s).
 ## What is checked
 
 `test/rips_representatives.test.mjs` checks every representative of 80 inputs
-(the fixtures of the former Ripser tests at their thresholds, the README
+(the fixtures of the former Ripser tests at their thresholds, the manual's
 octagon, one and two points, collinear and duplicate points, lattices with
 equal bars, 36 seeded clouds in 1 to 4 dimensions up to maxDim 3, 16
 distance matrices (ties, zeros, absent edges, an asymmetric one, a Euclidean

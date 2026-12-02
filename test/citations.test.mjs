@@ -54,11 +54,12 @@ test('every [@slug] citation in docs-site/src/content/docs resolves to reference
   assert.ok(checked > 0, 'expected at least one [@slug] citation in docs-site/src/content/docs');
 });
 
-test('README.md, README.npm.md and src/*.ts cite without numbers, by links to existing entries', () => {
+test('README.md, MANUAL.md, README.npm.md and src/*.ts cite without numbers, by links to existing entries', () => {
   // The site numbers citations per page; text read outside the site (GitHub, npm, editors) carries no
   // number, only a link to the entry: ([reference](https://topolab.ai/tda/docs/references/#slug)).
   const externalFiles = [
     `${root}/README.md`,
+    `${root}/MANUAL.md`,
     `${root}/README.npm.md`,
     ...walk(`${root}/src`, (name) => name.endsWith('.ts')),
   ];

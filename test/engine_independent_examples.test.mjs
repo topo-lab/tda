@@ -7,7 +7,7 @@
  * use other implementations. A last bit moves a printed value, and through an exact tie a whole complex.
  *
  * The rule, for every runnable docs block (the blocks a page runs, as test/docs_examples.test.mjs finds them) and
- * every ```js block of README.md and README.npm.md:
+ * every ```js block of MANUAL.md and README.npm.md:
  *
  * 1. A use of `Math.f` for f in APPROXIMATED below, or of the `**` operator (Math.pow), lies inside the argument
  *    of a rounding helper defined in the same block as
@@ -55,7 +55,7 @@ function jsBlocks(file) {
 
 const blocks = [
   ...[...allBlocks(`${root}docs-site/`)].map(([id, b]) => ({ name: `docs-site/${b.file} line ${b.line} (${id})`, line: b.line, code: b.code })),
-  ...jsBlocks('README.md'),
+  ...jsBlocks('MANUAL.md'),
   ...jsBlocks('README.npm.md')
 ];
 
