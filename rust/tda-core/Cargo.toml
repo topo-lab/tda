@@ -8,6 +8,7 @@ authors.workspace = true
 rust-version.workspace = true
 readme = "README.md"
 homepage = "https://topolab.ai/tda/"
+repository.workspace = true
 documentation = "https://docs.rs/topolab-tda"
 keywords = ["persistent-homology", "tda", "topology", "vietoris-rips", "alpha-complex"]
 categories = ["mathematics", "science", "algorithms"]
