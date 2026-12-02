@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "topolab-tda"
-version = "0.1.0"
+version = "0.1.1"
 description = "Topological data analysis in Rust: persistent homology of Rips, alpha, Čech, Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, zigzag persistence, vineyards, two-parameter persistence (RIVET's invariants), commutative ladders, exact diagram distances and persistence representations."
 readme = "README.md"
 requires-python = ">=3.10"

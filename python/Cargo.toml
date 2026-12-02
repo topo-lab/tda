@@ -1,7 +1,7 @@
 [package]
 name = "topolab-tda-python"
 description = "The compiled module of the topolab-tda Python package: PyO3 bindings over topolab-tda"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT AND BSL-1.0"
 repository = "https://github.com/topo-lab/tda"

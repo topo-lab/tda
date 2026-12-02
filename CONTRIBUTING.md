@@ -5,6 +5,9 @@ for anything larger than a fix, open an issue first so we can agree on the
 approach before you write it. Security issues go through
 [SECURITY.md](SECURITY.md), not public issues.
 
+Everyone taking part is expected to follow the
+[Code of Conduct](https://github.com/topo-lab/tda/blob/main/CODE_OF_CONDUCT.md).
+
 ## Build and test
 
 Prerequisites are listed in the README ([Build from Source](README.md#build-from-source)):
