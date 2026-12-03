@@ -88,7 +88,7 @@ describe("the language", () => {
       .focus()
       .trigger("keydown", { key: "ArrowLeft" });
     cy.get("html").should("have.attr", "data-lang", "typescript");
-    cy.focused().should("have.text", "WebAssembly");
+    cy.focused().should("have.text", "TypeScript");
     visiblePanels(1).should("deep.equal", ["typescript"]);
   });
 
