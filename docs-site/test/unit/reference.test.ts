@@ -63,8 +63,6 @@ const ONLY = {
     "@topolab/tda ellipsoidCechComplex.maxRadius": "no cutoff: Infinity in npm, None in Python",
     "@topolab/tda ellipsoidCechPersistence.maxRadius": "no cutoff: Infinity in npm, None in Python",
     "@topolab/tda coarsenPresentation.ybins": "npm documents it as xbins (default 0), Python's default is 0",
-    "@topolab/tda rivetPresentation.degree":
-      "the vendored npm 0.4.0 defaults to 0; the next release, as Python's None, takes the file's --homology, else 0",
   } as Record<string, string>,
   names: {
     "@topolab/tda/ladder ripsThinningLadder(cloud)":

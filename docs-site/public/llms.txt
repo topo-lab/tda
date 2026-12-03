@@ -1,6 +1,6 @@
 # topolab TDA
 
-> Topological data analysis in Rust, as the npm package `@topolab/tda` (the engine compiled to WebAssembly), the Python package `topolab-tda` and the Rust crate `topolab-tda`: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology, zigzag persistence, vineyards and two-parameter persistence, exact diagram distances and persistence representations. npm 0.4.0 (ES modules only, no runtime dependencies; Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types), Python 0.1.0 (CPython 3.10 or later, NumPy), crate 0.1.0 (Rust 1.85 or later); MIT, by topolab.
+> Topological data analysis in Rust, as the npm package `@topolab/tda` (the engine compiled to WebAssembly), the Python package `topolab-tda` and the Rust crate `topolab-tda`: alpha, Čech, Delaunay–Čech, Rips, witness, k-fold cover, ellipsoid, wing, box and cubical complexes, persistent homology, zigzag persistence, vineyards and two-parameter persistence, exact diagram distances and persistence representations. npm 0.4.1 (ES modules only, no runtime dependencies; Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types), Python 0.1.1 (CPython 3.10 or later, NumPy), crate 0.1.1 (Rust 1.85 or later); MIT, by topolab.
 
 Install: `npm install @topolab/tda`, `pip install topolab-tda`, `cargo add topolab-tda`.
 
