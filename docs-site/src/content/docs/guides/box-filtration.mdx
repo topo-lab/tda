@@ -64,6 +64,30 @@ print(D.pairs[1].tolist())  # [[0.9, 1.4000000000000001]]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::boxes::{box_filtration, box_filtration_persistence};
+
+// Half up, as JavaScript's Math.round: the same twelve points in every language.
+let round5 = |x: f64| (x * 1e5 + 0.5).floor() / 1e5;
+let points: Vec<f64> = (0..12)
+    .flat_map(|i| {
+        let a = 2.0 * std::f64::consts::PI * i as f64 / 12.0;
+        [round5(a.cos()), round5(a.sin())]
+    })
+    .collect();
+// Dimension 2, step_size 0.1, growth (alpha) 0.5, the paper's number of steps (0), max_simplex_dim 2.
+let b = box_filtration(&points, 2, 0.1, 0.5, 0, 2, false)?;
+println!("{} {} {}", b.num_steps, b.num_edges, b.num_iteration_cap_hits); // 19 66 0
+
+// Every value is a whole number of steps times step_size: steps 9 and 14 here (14 · 0.1 is 1.4000000000000001 in double).
+let pairs = box_filtration_persistence(&points, 2, 0.1, 0.5, 0, 2, 2)?;
+let h1: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect();
+println!("{h1:?}"); // [(0.9, 1.4000000000000001)]
+```
+
+</TabItem>
 </Tabs>
 
 The fused call has the pairs `persistence(boxFiltration(…))` has, and with `complex: true` it also returns the box filtration, extras included:
@@ -111,6 +135,29 @@ print(tda.box_filtration_persistence(points, **opts).complex)  # None
 
 E = tda.persistence(tda.box_filtration(points, **opts))
 print(all(np.array_equal(p, q) for p, q in zip(D.pairs, E.pairs)))  # True
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::boxes::{box_filtration, box_filtration_persistence};
+
+// Half up, as JavaScript's Math.round: the same twelve points in every language.
+let round5 = |x: f64| (x * 1e5 + 0.5).floor() / 1e5;
+let points: Vec<f64> = (0..12)
+    .flat_map(|i| {
+        let a = 2.0 * std::f64::consts::PI * i as f64 / 12.0;
+        [round5(a.cos()), round5(a.sin())]
+    })
+    .collect();
+
+// The box filtration, then its persistence: the steps of the fused call.
+let mut b = box_filtration(&points, 2, 0.1, 0.5, 0, 2, false)?;
+println!("{} {}", b.num_steps, b.complex.len()); // 19 298
+
+let fused = box_filtration_persistence(&points, 2, 0.1, 0.5, 0, 2, 2)?;
+println!("{}", b.complex.persistence(2)?.to_pairs() == fused); // true
 ```
 
 </TabItem>
