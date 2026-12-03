@@ -66,6 +66,38 @@ print(tda.persistence(upper).pairs[1].tolist())  # []
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::coupled_alpha::coupled_alpha_complex_2d;
+use topolab_tda::persistence::complex_persistence;
+
+let colors = [0.0, 0.0, 0.0, 1.0];
+let points = [-1.0, 0.0, 1.0, 0.0, 0.0, 1.5, 0.0, 0.4];
+// No cutoff, simplices up to dimension 2.
+let upper = coupled_alpha_complex_2d(&points, &colors, f64::INFINITY, 2)?;
+
+// The survivors' subcomplex: the simplices whose vertices all have colour 0.
+let (mut vertices, mut offsets, mut values) = (Vec::new(), vec![0u32], Vec::new());
+for k in 0..upper.values.len() {
+    let simplex = &upper.vertices[upper.offsets[k] as usize..upper.offsets[k + 1] as usize];
+    if simplex.iter().all(|&v| colors[v as usize] == 0.0) {
+        vertices.extend_from_slice(simplex);
+        offsets.push(vertices.len() as u32);
+        values.push(upper.values[k]);
+    }
+}
+println!("{} {}", upper.values.len(), values.len()); // 14 7
+
+// Over Z/2 the survivors' H1 is [1, 169/144); the whole complex has no H1.
+let h1 = |pairs: Vec<topolab_tda::Pair>| -> Vec<(f64, f64)> {
+    pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect()
+};
+println!("{:?}", h1(complex_persistence(&vertices, &offsets, &values, 2)?)); // [(1.0, 1.1736111111111112)]
+println!("{:?}", h1(upper.complex()?.persistence(2)?.to_pairs())); // []
+```
+
+</TabItem>
 </Tabs>
 
 The three survivors form an acute triangle whose loop is created at squared radius 1, with its longest side, and filled at 169/144 ≈ 1.174, its squared circumradius; the deleted point inside it fills the loop in the whole complex. (Four survivors on one circle, such as the corners of a square, would make the survivors' complex degenerate: both diagonals and all four triangles enter at the same value, and the smallest move of a point removes some of them.)
@@ -124,6 +156,32 @@ for i in range(n):
 f = {"n": 4, "offsets": upper.offsets, "vertices": upper.vertices, "lower": low, "upper": up}
 d = ladder.decompose_cl4(f, dim=1)
 print([f"{s.name} × {s.multiplicity}" for s in d.summands])  # ['[2,3]_1 × 1']
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::coupled_alpha::coupled_alpha_complex_2d;
+use topolab_tda::ladder::{decompose_cl4, Field, LadderFiltration};
+
+let colors = [0.0, 0.0, 0.0, 1.0];
+let points = [-1.0, 0.0, 1.0, 0.0, 0.0, 1.5, 0.0, 0.4];
+let upper = coupled_alpha_complex_2d(&points, &colors, f64::INFINITY, 2)?;
+
+let columns = [0.5, 1.05, 1.15, 1.5]; // t_1 < … < t_4, squared radii, none at a value of the complex
+let n = upper.values.len();
+let (mut up, mut low) = (vec![0u32; n], vec![0u32; n]);
+for i in 0..n {
+    up[i] = columns.iter().position(|&t| upper.values[i] <= t).map_or(0, |c| c as u32 + 1); // 0 = never
+    let simplex = &upper.vertices[upper.offsets[i] as usize..upper.offsets[i + 1] as usize];
+    low[i] = if simplex.iter().all(|&v| colors[v as usize] == 0.0) { up[i] } else { 0 };
+}
+let vertices: Vec<u32> = upper.vertices.iter().map(|&v| v as u32).collect();
+let f = LadderFiltration::new(4, &upper.offsets, &vertices, &low, &up)?;
+let d = decompose_cl4(&f, 1, Field::new(2)?)?;
+let summands: Vec<String> = d.summands().iter().map(|(c, m)| format!("{} × {m}", c.name)).collect();
+println!("{summands:?}"); // ["[2,3]_1 × 1"]
 ```
 
 </TabItem>

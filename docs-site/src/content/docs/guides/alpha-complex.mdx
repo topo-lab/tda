@@ -72,6 +72,41 @@ print(tda.alpha_persistence(points).pairs[2].tolist())  # [[2.6666666666666665, 
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::alpha::{alpha_bulk, alpha_persistence};
+use topolab_tda::representations::betti::betti_curves;
+
+// The four vertices of a regular tetrahedron with edges of length 2 sqrt(2), as rows [x, y, z, weight].
+let coords = [
+    1.0, 1.0, 1.0, 0.0,
+    1.0, -1.0, -1.0, 0.0,
+    -1.0, 1.0, -1.0, 0.0,
+    -1.0, -1.0, 1.0, 0.0,
+];
+
+let complex = alpha_bulk(&coords, 0.0)?; // a non-positive cutoff keeps every simplex; values are squared radii
+println!("{}", complex.len()); // 15
+
+let diagram = complex.persistence(2)?; // over Z/2, one list per dimension 0 to 3
+let sizes: Vec<usize> = (0..4).map(|d| diagram.dimension(d).len()).collect();
+println!("{sizes:?}"); // [4, 3, 1, 0]
+// H2: the four triangles close a cavity at squared radius 8/3, the solid fills it at 3.
+println!("{:?}", diagram.birth_death(2)); // [2.6666666666666665, 3.0]
+
+// The Betti numbers at 2.8: the Betti curves on a grid of one value.
+let flat: Vec<f64> = (0..4).flat_map(|d| diagram.birth_death(d)).collect();
+let lengths: Vec<usize> = sizes.iter().map(|n| 2 * n).collect();
+println!("{:?}", betti_curves(&flat, &lengths, &[2.8])?); // [1, 0, 1, 0]
+
+// The same diagram in one call.
+let (pairs, _) = alpha_persistence(&coords, 0.0, None, 2)?;
+let h2: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 2).map(|p| (p.birth, p.death)).collect();
+println!("{h2:?}"); // [(2.6666666666666665, 3.0)]
+```
+
+</TabItem>
 </Tabs>
 
 A planar cloud, given with `z = 0`. The four corners of the unit square: the sides enter at squared radius 0.25 (half the side, squared), and the loop they close is filled at 0.5, the squared circumradius. An unweighted vertex enters at minus its weight 0, which is `-0`.
@@ -98,6 +133,27 @@ import topolab_tda as tda
 square = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
 print([p.tolist() for p in tda.alpha_persistence(square).pairs])
 # [[[-0.0, 0.25], [-0.0, 0.25], [-0.0, 0.25], [-0.0, inf]], [[0.25, 0.5]], [], []]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::alpha::alpha_persistence;
+
+// The corners of the unit square, as rows [x, y, 0, weight].
+let square = [
+    0.0, 0.0, 0.0, 0.0,
+    1.0, 0.0, 0.0, 0.0,
+    1.0, 1.0, 0.0, 0.0,
+    0.0, 1.0, 0.0, 0.0,
+];
+let (pairs, _) = alpha_persistence(&square, 0.0, None, 2)?;
+let by_dim: Vec<Vec<(f64, f64)>> = (0..4)
+    .map(|d| pairs.iter().filter(|p| p.dim == d).map(|p| (p.birth, p.death)).collect())
+    .collect();
+println!("{by_dim:?}");
+// [[(-0.0, 0.25), (-0.0, 0.25), (-0.0, 0.25), (-0.0, inf)], [(0.25, 0.5)], [], []]
 ```
 
 </TabItem>
@@ -145,6 +201,35 @@ D = tda.alpha_persistence(points, weights=weights)
 # Between the six edges (at -2) and the triangles (at -4/3): one component, three loops.
 print(tda.betti_numbers(D, -1.5).tolist())  # [1, 3, 0, 0]
 print(D.pairs[2].tolist())                # [[-1.3333333333333333, -1.0]]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::alpha::alpha_bulk;
+use topolab_tda::representations::betti::betti_curves;
+
+// Rows [x, y, z, weight]: the weight is the fourth number of each row.
+let coords = [
+    1.0, -1.0, -1.0, 4.0,
+    -1.0, 1.0, -1.0, 4.0,
+    -1.0, -1.0, 1.0, 4.0,
+    1.0, 1.0, 1.0, 4.0,
+    2.0, 2.0, 2.0, 1.0,
+];
+
+let bulk = alpha_bulk(&coords, 0.0)?;
+let complex = bulk.flat(); // the kept simplices in the documented order
+println!("{}", complex.values.len()); // 29
+println!("{}", complex.values[0]); // -4
+
+let diagram = bulk.persistence(2)?;
+// Between the six edges (at -2) and the triangles (at -4/3): one component, three loops.
+let flat: Vec<f64> = (0..4).flat_map(|d| diagram.birth_death(d)).collect();
+let lengths: Vec<usize> = (0..4).map(|d| 2 * diagram.dimension(d).len()).collect();
+println!("{:?}", betti_curves(&flat, &lengths, &[-1.5])?); // [1, 3, 0, 0]
+println!("{:?}", diagram.birth_death(2)); // [-1.3333333333333333, -1.0]
 ```
 
 </TabItem>

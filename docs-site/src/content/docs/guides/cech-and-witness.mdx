@@ -69,6 +69,27 @@ print(tda.persistence(full).pairs[1].tolist())  # [[0.38268343236508984, 1.0]]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::alpha::delaunay_cech_bulk;
+use topolab_tda::geometry::cech::{cech_complex_checked, cech_persistence};
+
+let s = std::f64::consts::FRAC_1_SQRT_2; // cos(π/4), the same constant as Math.SQRT1_2
+let points = [1.0, 0.0, s, s, 0.0, 1.0, -s, s, -1.0, 0.0, -s, -s, 0.0, -1.0, s, -s];
+
+// Dimension 2, max_radius infinity, max_simplex_dim 2, over Z/2. Values are radii.
+let pairs = cech_persistence(&points, 2, f64::INFINITY, 2, 2)?;
+let h1: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect();
+println!("{h1:?}"); // [(0.38268343236508984, 1.0)]
+
+let mut full = cech_complex_checked(&points, 2, f64::INFINITY, 2)?;
+let dc = delaunay_cech_bulk(&points, 2, f64::INFINITY, 3, false)?;
+println!("{} {}", full.len(), dc.len()); // 92 27
+println!("{:?}", full.persistence(2)?.birth_death(1)); // [0.38268343236508984, 1.0]
+```
+
+</TabItem>
 </Tabs>
 
 The H1 birth is half the Rips birth of the same points (`2 sin(π/8)` on the edge-length scale; see the [Rips guide](/guides/rips-complex/)): an edge enters at half its length, and `sin(π/8)` is half a side. The death is not half the Rips death (`2 sin(3π/8)`, half of it 0.924…): the loop is filled at 1, the radius of the circle the points lie on, when the balls first cover its centre.
@@ -160,6 +181,31 @@ for i in range(40):
 complex = tda.witness_complex(rows, landmarks=10, max_squared_relaxation=2, max_simplex_dim=2)
 print(complex.filtrations.size)  # 127
 print(tda.persistence(complex).pairs[1].tolist())  # [[0.0, 1.9171547161999998]]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::geometry::witness::witness_complex_checked;
+
+// 40 witnesses on the unit circle, 10 of them chosen as landmarks. The angles 2π(i + 0.3 u) / 40 are irregular, u
+// from a fixed generator (Park–Miller): evenly spaced points would tie the farthest-point choice of landmarks.
+let round5 = |x: f64| (x * 1e5 + 0.5).floor() / 1e5; // half up, as JavaScript's Math.round
+let mut seed: u64 = 1;
+let mut random = || {
+    seed = seed * 48271 % 2147483647;
+    seed as f64 / 2147483647.0
+};
+let mut rows = Vec::new();
+for i in 0..40 {
+    let a = 2.0 * std::f64::consts::PI * (i as f64 + 0.3 * random()) / 40.0;
+    rows.extend([round5(a.cos()), round5(a.sin())]);
+}
+// Dimension 2, 10 landmarks, max_squared_relaxation 2, max_simplex_dim 2.
+let mut complex = witness_complex_checked(&rows, 2, 10, 2.0, 2)?;
+println!("{}", complex.len()); // 127
+println!("{:?}", complex.persistence(2)?.birth_death(1)); // [0.0, 1.9171547161999998]
 ```
 
 </TabItem>

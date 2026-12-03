@@ -83,6 +83,37 @@ print(first.center.tolist(), first.semi_axes.tolist())  # [2.0, 0.0] [1.0, 0.5]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::ellipsoid::{geometry, rips_complex, rips_persistence};
+
+// Twelve points on an ellipse with semi-axes 2 and 1, at the irregular angles 2π(i + delta[i]) / 12: evenly
+// spaced points would tie their nearest neighbours by symmetry, and the complex would hang on how ties break.
+let round5 = |x: f64| (x * 1e5 + 0.5).floor() / 1e5; // half up, as JavaScript's Math.round
+let delta = [0.0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0.0, -0.06, 0.01];
+let points: Vec<f64> = delta
+    .iter()
+    .enumerate()
+    .flat_map(|(i, d)| {
+        let a = 2.0 * std::f64::consts::PI * (i as f64 + d) / 12.0;
+        [round5(2.0 * a.cos()), round5(a.sin())]
+    })
+    .collect();
+
+// Dimension 2, 4 neighbours, axes ratio 2, max_simplex_dim 2, no cutoff (a non-positive max_edge_length).
+println!("{}", rips_complex(&points, 2, 4, 2.0, 2, 0.0)?.len()); // 298
+let pairs = rips_persistence(&points, 2, 4, 2.0, 2, 0.0, 2)?;
+let h1: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect();
+println!("{h1:?}"); // [(1.3574889277338271, 3.668906486762351)]
+
+// The fitted ellipsoids, for drawing: per point the centre (2), the frame row-major (4) and the semi-axes (2).
+// At value f, ellipsoid i has semi-axes (f / 2) * semi-axes along its frame.
+let fits = geometry(&points, 2, 4, 2.0)?;
+println!("{:?} {:?}", &fits[0..2], &fits[6..8]); // [2.0, 0.0] [1.0, 0.5]
+```
+
+</TabItem>
 </Tabs>
 
 Without `maxEdgeLength` every pair of ellipsoids eventually touches, so the proximity graph is complete and flag expansion enumerates all C(n, 3) triples, as the Rips builder does for the same reason. A cutoff both keeps the graph sparse and lets the pruning bound skip pairs before the solver runs.
@@ -152,6 +183,43 @@ print(longest(nerve.pairs[1]))  # [0.6787444638669136, 2.1124389665719403]
 # The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.67 (radius 1.83).
 print(longest(flag.pairs[1]))  # [1.3574889277338271, 3.668906486762351]
 print(len(nerve.pairs[1]), len(flag.pairs[1]))  # 50 1
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::ellipsoid::{cech, rips_persistence};
+use topolab_tda::Pair;
+
+// The twelve points of the example above.
+let round5 = |x: f64| (x * 1e5 + 0.5).floor() / 1e5; // half up, as JavaScript's Math.round
+let delta = [0.0, 0.09, -0.1, 0.22, 0.15, -0.07, -0.08, 0.11, -0.19, 0.0, -0.06, 0.01];
+let points: Vec<f64> = delta
+    .iter()
+    .enumerate()
+    .flat_map(|(i, d)| {
+        let a = 2.0 * std::f64::consts::PI * (i as f64 + d) / 12.0;
+        [round5(2.0 * a.cos()), round5(a.sin())]
+    })
+    .collect();
+
+// Dimension 2, 4 neighbours, axes ratio 2, max_simplex_dim 2, max_radius 3.
+println!("{}", cech::complex(&points, 2, 4, 2.0, 2, 3.0)?.len()); // 235
+
+// The H1 pairs, and the longest bar of them (the first of equal ones).
+let h1 = |pairs: &[Pair]| -> Vec<(f64, f64)> {
+    pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect()
+};
+let longest = |bars: &[(f64, f64)]| {
+    bars.iter().fold(bars[0], |best, &bar| if bar.1 - bar.0 > best.1 - best.0 { bar } else { best })
+};
+let nerve = h1(&cech::persistence(&points, 2, 4, 2.0, 2, 3.0, 2)?);
+let flag = h1(&rips_persistence(&points, 2, 4, 2.0, 2, 0.0, 2)?);
+println!("{:?}", longest(&nerve)); // (0.6787444638669136, 2.1124389665719403)
+// The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.67 (radius 1.83).
+println!("{:?}", longest(&flag)); // (1.3574889277338271, 3.668906486762351)
+println!("{} {}", nerve.len(), flag.len()); // 50 1
 ```
 
 </TabItem>
