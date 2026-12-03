@@ -89,7 +89,7 @@ A 0.x version promises no compatibility under semantic versioning; every change 
 - [Getting started](https://topolab.ai/tda/docs/getting-started/)
 - [API reference](https://topolab.ai/tda/docs/api/)
 - [Benchmarks](https://topolab.ai/tda/docs/benchmarks/)
-- [Playground](https://topolab.ai/tda/play)
+- [Playground](https://topolab.ai/tda/playground)
 - [Licences](https://topolab.ai/licenses/)
 
 ## Security
