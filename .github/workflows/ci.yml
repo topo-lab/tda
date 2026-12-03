@@ -180,6 +180,7 @@ jobs:
       - run: npm run build
       - run: npm run test:integration
       - run: npm run test:e2e
+        timeout-minutes: 15
 
   oracle-check:
     if: github.event_name == 'workflow_dispatch'
