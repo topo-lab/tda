@@ -72,6 +72,35 @@ print(len(E.pairs[1]))  # 1
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use std::f64::consts::FRAC_1_SQRT_2;
+use topolab_tda::complex::Complex;
+use topolab_tda::rips::{rips_from_points, RipsOptions};
+
+// Eight points on the unit circle, row-major (x, y).
+let s = FRAC_1_SQRT_2; // cos(π/4), the same constant as Math.SQRT1_2
+let points = [1.0, 0.0, s, s, 0.0, 1.0, -s, s, -1.0, 0.0, -s, -s, 0.0, -1.0, s, -s];
+
+// The diagram alone: H0 and H1 (max_dim defaults to 1); no complex is built.
+let d = rips_from_points(&points, 2, &RipsOptions::default())?;
+let counts: Vec<usize> = (0..2).map(|k| d.iter().filter(|p| p.dim == k).count()).collect();
+println!("{counts:?}"); // [8, 1]
+// The loop is created with the sides, of length 2 sin(π/8), and destroyed with the chords, 2 sin(3π/8);
+// the values are the edge lengths computed from the coordinates.
+let h1: Vec<(f64, f64)> = d.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect();
+println!("{h1:?}"); // [(0.7653668647301797, 1.8477590650225735)]
+
+// The complex itself, up to triangles, and its persistence.
+let mut complex = Complex::flag_from_points(&points, 2, f64::INFINITY, 2)?;
+println!("{}", complex.len()); // 92
+let e = complex.persistence(2)?;
+println!("{:?}", e.birth_death(1)); // [0.7653668647301797, 1.8477590650225735]
+println!("{}", e.dimension(1).len()); // 1
+```
+
+</TabItem>
 </Tabs>
 
 The classes a truncated complex reports in dimension `maxDim + 1` are not reported by `ripsPersistence`. Within a dimension its pairs come in the engine's order.
@@ -137,6 +166,41 @@ print(type(copy.pairs[1]).__name__, copy.scale, copy.coeff)  # ndarray edge_leng
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::rips::{rips_from_distance_matrix, rips_from_points, RipsOptions};
+use topolab_tda::Pair;
+
+let rows = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
+let points: Vec<f64> = rows.concat(); // row-major, 2 coordinates a point
+let n = rows.len();
+let mut distances = vec![0.0; n * n];
+for i in 0..n {
+    for j in 0..n {
+        let dx: f64 = rows[i][0] - rows[j][0];
+        let dy: f64 = rows[i][1] - rows[j][1];
+        distances[i * n + j] = (dx * dx + dy * dy).sqrt();
+    }
+}
+
+let opts = RipsOptions::default();
+let h1 = |pairs: &[Pair]| -> Vec<(f64, f64)> {
+    pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect()
+};
+println!("{:?}", h1(&rips_from_points(&points, 2, &opts)?)); // [(1.0, 1.4142135623730951)]
+println!("{:?}", h1(&rips_from_distance_matrix(&distances, n, &opts)?)); // [(1.0, 1.4142135623730951)]
+
+// A diagram is a Vec of Copy pairs: it clones whole and moves to another thread.
+let diagram = rips_from_points(&points, 2, &opts)?;
+let worker = std::thread::spawn({
+    let copy = diagram.clone();
+    move || copy
+});
+println!("{}", worker.join().unwrap() == diagram); // true
+```
+
+</TabItem>
 </Tabs>
 
 ## Bars one ulp long
@@ -174,6 +238,29 @@ lattice = [[i + j / 2, j * math.sqrt(3) / 2] for i in range(4) for j in range(4)
 print(tda.rips_persistence(lattice).pairs[1].tolist())
 # [[0.9999999999999999, 1.0], [0.9999999999999999, 1.0], [0.9999999999999999, 1.0]]
 print(len(tda.rips_persistence(lattice, min_persistence=1e-12).pairs[1]))  # 0
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::min_persistence::is_long;
+use topolab_tda::rips::{rips_from_points, RipsOptions};
+
+// A triangular lattice: every edge between neighbours has length 1 in exact geometry.
+let mut lattice = Vec::new();
+for i in 0..4 {
+    for j in 0..4 {
+        lattice.extend([i as f64 + j as f64 / 2.0, j as f64 * 3f64.sqrt() / 2.0]);
+    }
+}
+let pairs = rips_from_points(&lattice, 2, &RipsOptions::default())?;
+
+let h1: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect();
+println!("{h1:?}");
+// [(0.9999999999999999, 1.0), (0.9999999999999999, 1.0), (0.9999999999999999, 1.0)]
+// The crate leaves the cutoff to the caller: min_persistence::is_long is the filter of minPersistence.
+println!("{}", h1.iter().filter(|&&(b, d)| is_long(b, d, 1e-12)).count()); // 0
 ```
 
 </TabItem>
@@ -234,6 +321,39 @@ print(loop.vertices)  # (0, 1, 2, 3, 4, 5, 6, 7)
 
 cocycles = tda.rips_persistence(points, representatives={"kind": "cocycles", "dims": [1]})
 print(tda.materialize(cocycles.representatives)[0].simplices)  # ((5, 6), (5, 7), (4, 6))
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::rips::{rips_representatives_from_points, RepresentativeKind, RipsOptions};
+
+// Eight points near the unit circle, irregular: on a regular octagon the eight sides have one length, and which of
+// them comes last (the birth edge, so the order of the cycle and the cocycle) would be the choice of a tie.
+let points = [
+    1.0, 0.0, 0.65, 0.82, 0.05, 1.02, -0.6, 0.74, -1.02, 0.11, -0.73, -0.63, 0.12, -1.04, 0.74, -0.73,
+];
+let opts = RipsOptions::default();
+
+let result = rips_representatives_from_points(&points, 2, &opts, RepresentativeKind::Cycles, &[1])?;
+let reps = &result.representatives;
+// Representative 0 stands for the pair result.pairs[reps.pair[0]].
+let pair = result.pairs[reps.pair[0] as usize];
+println!("{} {} {}", pair.dim, pair.birth, pair.death); // 1 0.9437160589923221 1.841140950606444
+// Its simplices: dim + 1 = 2 vertex ids each, in vertices[vertex_start[0]..vertex_start[1]].
+let ids = &reps.vertices[reps.vertex_start[0] as usize..reps.vertex_start[1] as usize];
+let edges: Vec<&[u32]> = ids.chunks(2).collect();
+println!("{edges:?}"); // [[1, 2], [6, 7], [2, 3], [3, 4], [0, 7], [4, 5], [0, 1], [5, 6]]
+let mut vertices = ids.to_vec();
+vertices.sort_unstable();
+vertices.dedup();
+println!("{vertices:?}"); // [0, 1, 2, 3, 4, 5, 6, 7]
+
+let cocycles = rips_representatives_from_points(&points, 2, &opts, RepresentativeKind::Cocycles, &[1])?;
+let r = &cocycles.representatives;
+let edges: Vec<&[u32]> = r.vertices[r.vertex_start[0] as usize..r.vertex_start[1] as usize].chunks(2).collect();
+println!("{edges:?}"); // [[5, 6], [5, 7], [4, 6]]
 ```
 
 </TabItem>

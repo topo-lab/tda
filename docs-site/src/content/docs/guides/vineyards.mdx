@@ -61,6 +61,28 @@ print(V.transpositions, V.switches, V.coeff)  # 1 1 2
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::vineyard::simplicial_vineyard;
+
+// Two points joined by an edge at 2. Point [0] moves from 0 to 1, point [1] from 1 to 0.
+let vertices = [0, 1, 0, 1];
+let offsets = [0, 1, 2, 4];
+let frames: [&[f64]; 2] = [&[0.0, 1.0, 2.0], &[1.0, 0.0, 2.0]]; // the values at times 0 and 1
+let v = simplicial_vineyard(&vertices, &offsets, &frames, 0.0, 2, None)?; // min_persistence 0, over Z/2
+
+// Two vines in H0: the component destroyed at the edge, then the essential one.
+println!("{:?} {:?}", v.dims, v.offsets); // [0, 0] [0, 3, 6]
+// The component that is destroyed is created at the later point: simplex 1 until the two cross at time 0.5, simplex 0 after.
+println!("{:?}", &v.times[0..3]); // [0.0, 0.5, 1.0]
+println!("{:?}", &v.births[0..3]); // [1.0, 0.5, 1.0]
+println!("{:?}", &v.deaths[0..3]); // [2.0, 2.0, 2.0]
+println!("{:?}", &v.birth_cells[0..3]); // [1, 0, 0]
+println!("{} {}", v.transpositions, v.switches); // 1 1
+```
+
+</TabItem>
 </Tabs>
 
 For a sequence of images, [`cubicalVineyard`](#images-and-volumes) builds the complex and its values; for moving points, [`ripsVineyard`](#moving-points) does.
@@ -125,6 +147,20 @@ print(V.death_cells[0:3].tolist())  # [3, 3, 3]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::vineyard::cubical_vineyard;
+
+// Three pixels in a row; the two ends exchange their values.
+let frames: [&[f64]; 2] = [&[0.0, 5.0, 1.0], &[1.0, 5.0, 0.0]];
+let v = cubical_vineyard(&[3], &frames, 0.0, 2, None)?;
+println!("{:?}", &v.births[0..3]); // [1.0, 0.5, 1.0]
+println!("{:?}", &v.birth_cells[0..3]); // [4, 0, 0]
+println!("{:?}", &v.death_cells[0..3]); // [3, 3, 3]
+```
+
+</TabItem>
 </Tabs>
 
 The returned object has the fields of a vineyard with cells in place of simplices: `birthCells` (`Uint32Array`) and `deathCells` (`Int32Array`, `-1` for an essential class) hold bitmap positions numbered as in `cubicalComplex(image).cells` (`2 · shape[i] + 1` positions along axis `i`, row-major, so the pixel at `(p0, p1, …)` is the cell at `(2 p0 + 1, 2 p1 + 1, …)`), and `shape` is the common image shape. Every image must have the same shape as `images[0]` and finite values; otherwise `cubicalVineyard` throws a `RangeError` or `TypeError` naming the image (for example, `images[1].shape must be the shape of images[0] ([2, 2]), got [4]`).
@@ -171,6 +207,26 @@ V = tda.rips_vineyard([narrow, wide])
 a, b = V.offsets[4], V.offsets[5]
 print(V.births[a:b].tolist())  # [1.1, 2.1]
 print(V.deaths[a:b].tolist())  # [1.3453624047073711, 2.1470910553583886]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::vineyard::rips_vineyard;
+
+// A trapezoid stretched: its right corners move right by 1, its bottom side from 1 to 2, its top from 1.1 to 2.1.
+// (A square would tie four sides and two diagonals, and a tie can be broken either way.)
+let narrow = [0.0, 0.0, 1.0, 0.0, 0.9, 1.0, -0.2, 1.0];
+let wide = [0.0, 0.0, 2.0, 0.0, 1.9, 1.0, -0.2, 1.0];
+// Points in the plane, no cutoff, H0 and H1, min_persistence 0, over Z/2.
+let r = rips_vineyard(&[&narrow, &wide], 2, f64::INFINITY, 1, 0.0, 2, None)?;
+
+// The loop: created at the longest side, the top, and destroyed at the shorter diagonal.
+let v = &r.vines;
+let (a, b) = (v.offsets[4] as usize, v.offsets[5] as usize);
+println!("{:?}", &v.births[a..b]); // [1.1, 2.1]
+println!("{:?}", &v.deaths[a..b]); // [1.3453624047073711, 2.1470910553583886]
 ```
 
 </TabItem>
@@ -249,6 +305,29 @@ c, o = V.complex, R.offsets
 edges = [c.vertices[c.offsets[i]:c.offsets[i + 1]].tolist() for i in R.cells[o[0]:o[1]]]
 print(edges)  # [[0, 1], [1, 2], [0, 3], [2, 3]]
 print(R.coefficients[o[0]:o[1]].tolist())  # [1, 1, 1, 1]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::vineyard::{rips_vineyard, RepresentativesRequest};
+
+// The trapezoid of the example above.
+let narrow = [0.0, 0.0, 1.0, 0.0, 0.9, 1.0, -0.2, 1.0];
+let wide = [0.0, 0.0, 2.0, 0.0, 1.9, 1.0, -0.2, 1.0];
+let request = RepresentativesRequest { times: &[0.0, 1.0], dims: Some(&[1]) };
+let r = rips_vineyard(&[&narrow, &wide], 2, f64::INFINITY, 1, 0.0, 2, Some(request))?;
+let reps = r.vines.representatives.as_ref().unwrap();
+
+println!("{:?} {:?} {:?}", reps.times, reps.vines, reps.dims); // [0.0, 1.0] [4, 4] [1, 1]
+let (s, e) = (reps.offsets[0] as usize, reps.offsets[1] as usize);
+let edges: Vec<&[i32]> = reps.cells[s..e]
+    .iter()
+    .map(|&i| &r.vertices[r.offsets[i as usize] as usize..r.offsets[i as usize + 1] as usize])
+    .collect();
+println!("{edges:?}"); // [[0, 1], [1, 2], [0, 3], [2, 3]]
+println!("{:?}", &reps.coefficients[s..e]); // [1, 1, 1, 1]
 ```
 
 </TabItem>

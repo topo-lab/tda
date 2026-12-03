@@ -64,6 +64,37 @@ print(prepared.disposed)  # True
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::complex::Complex;
+use topolab_tda::min_persistence::is_long;
+
+// A hollow triangle: three vertices at 0, edges at 1, 2 and 3.
+let vertices = [0, 1, 2, 0, 1, 1, 2, 0, 2];
+let offsets = [0, 1, 2, 3, 5, 7, 9];
+let values = [0.0, 0.0, 0.0, 1.0, 2.0, 3.0];
+let mut prepared = Complex::from_flat(&vertices, &offsets, &values)?;
+prepared.prepare(false, true)?; // the order and the facets, once
+
+println!("{}", prepared.len()); // 6
+println!("{:?}", prepared.persistence(2)?.birth_death(1)); // [3.0, inf]
+// Over Z/3.
+println!("{:?}", prepared.persistence(3)?.birth_death(1)); // [3.0, inf]
+// The pairs of H0 longer than 1.5, essential ones always kept.
+let diagram = prepared.persistence(2)?;
+let long: Vec<f64> = diagram
+    .dimension(0)
+    .iter()
+    .filter(|p| is_long(p.birth, p.death, 1.5))
+    .flat_map(|p| [p.birth, p.death])
+    .collect();
+println!("{long:?}"); // [0.0, 2.0, 0.0, inf]
+```
+
+In the crate the prepared complex is a `Complex`, an ordinary Rust value: it owns its memory and frees it when dropped, and each `persistence` call runs only the reduction.
+
+</TabItem>
 </Tabs>
 
 A typed array in a comment is written as an array.
