@@ -42,13 +42,13 @@ describe("the language", () => {
   it("is TypeScript at first, with the switch named for assistive technology", () => {
     cy.visit("/getting-started/");
     cy.get("html").should("have.attr", "data-lang", "typescript");
-    shows("typescript", "TypeScript");
+    shows("typescript", "WebAssembly");
     switchButton().should(($b) => {
       // The accessible name: the hidden prefix and the shown language's name; the icons are aria-hidden.
       const shown = [...$b[0]!.querySelectorAll(".sr-only, .lang-switch__current")].filter(
         (el) => getComputedStyle(el).display !== "none",
       );
-      expect(shown.map((el) => el.textContent!.trim()).join(" ")).to.eq("Language: TypeScript");
+      expect(shown.map((el) => el.textContent!.trim()).join(" ")).to.eq("Package: WebAssembly");
       for (const svg of $b[0]!.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).to.eq("true");
     });
     visiblePanels().should("deep.equal", ["typescript"]);
@@ -88,7 +88,7 @@ describe("the language", () => {
       .focus()
       .trigger("keydown", { key: "ArrowLeft" });
     cy.get("html").should("have.attr", "data-lang", "typescript");
-    cy.focused().should("have.text", "TypeScript");
+    cy.focused().should("have.text", "WebAssembly");
     visiblePanels(1).should("deep.equal", ["typescript"]);
   });
 
@@ -121,7 +121,7 @@ describe("the language", () => {
         },
       });
       cy.get("html").should("have.attr", "data-lang", "typescript");
-      shows("typescript", "TypeScript");
+      shows("typescript", "WebAssembly");
       cy.window().then((win) =>
         expect(win.localStorage.getItem("topolab-docs:language")).to.eq("typescript"),
       );
@@ -202,7 +202,7 @@ describe("the API reference in each language", () => {
     cy.get('starlight-toc a[href="#ripsPersistence"]').should("not.be.visible");
     entry("persistence").should("contain", "ValueError").and("not.contain", "RangeError");
 
-    choose("TypeScript");
+    choose("WebAssembly");
     byId("ripsPersistence").should("be.visible");
     entry("ripsPersistence").should((t) => {
       expect(t)
