@@ -26,7 +26,7 @@ import "./box-result-example.css";
 
 const W = 300;
 const H = 230;
-const PAD = { l: 34, r: 14, t: 24, b: 34 };
+const PAD = { l: 38, r: 14, t: 24, b: 34 };
 const MAX_EDGES = (BOX_POINTS.length * (BOX_POINTS.length - 1)) / 2;
 
 const pairText = (p: Pair) => `(${fmt(p.birth, 2)}, ${fmt(p.death, 2)})`;

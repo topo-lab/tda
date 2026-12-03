@@ -128,7 +128,7 @@ const PLANE_PAD = 1;
 
 const DIAG_W = 340;
 const DIAG_H = 300;
-const PAD = { l: 40, r: 16, t: 26, b: 38 };
+const PAD = { l: 44, r: 16, t: 26, b: 38 };
 
 function PlanePanel({
   points,

@@ -164,40 +164,11 @@ test("every link between the site's pages lands on a page, and its anchor on an 
  */
 const GAPS: Record<"Python" | "Rust", Record<string, number>> = OT
   ? {
+      // GPU matrix products and the WebGPU Sinkhorn are in the npm package only.
       Python: { "guides/gpu-matmul/": 1, "guides/sinkhorn-webgpu/": 1 },
-      Rust: {
-        "guides/barycenters/": 1,
-        "guides/certificates/": 1,
-        "guides/exact-ot/": 1,
-        "guides/gpu-matmul/": 1,
-        "guides/gromov-wasserstein/": 1,
-        "guides/sinkhorn-cpu/": 2,
-        "guides/sinkhorn-webgpu/": 1,
-        "guides/unbalanced/": 1,
-      },
+      Rust: { "guides/gpu-matmul/": 1, "guides/sinkhorn-webgpu/": 1 },
     }
-  : {
-      Python: {},
-      Rust: {
-        "guides/alpha-complex/": 3,
-        "guides/box-filtration/": 2,
-        "guides/cech-and-witness/": 2,
-        "guides/commutative-ladders/": 2,
-        "guides/coupled-alpha/": 2,
-        "guides/cubical-complexes/": 4,
-        "guides/diagram-distances/": 1,
-        "guides/ellipsoid-complexes/": 2,
-        "guides/k-fold-cover/": 1,
-        "guides/prepared-complexes/": 1,
-        "guides/rips-complex/": 4,
-        "guides/two-parameter-persistence/": 4,
-        "guides/vectorizations/": 3,
-        "guides/vineyards/": 4,
-        "guides/volume-optimal-cycles/": 2,
-        "guides/wing-complex/": 1,
-        "guides/zigzag-persistence/": 2,
-      },
-    };
+  : { Python: {}, Rust: {} };
 
 for (const lang of ["Python", "Rust"] as const) {
   test(`the blocks with no ${lang} example are the registered ones (4)`, () => {
