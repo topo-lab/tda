@@ -107,7 +107,7 @@
     "chart.js": "4.6.2",
     "cypress": "^16.2.1",
     "esbuild": "0.28.2",
-    "playwright": "1.64.1",
+    "playwright": "1.65.1",
     "plotly.js-dist-min": "4.3.1",
     "ts-node": "^10.9.0",
     "typedoc": "0.28.20",
