@@ -72,10 +72,12 @@ describe("Box filtration figure", () => {
     cy.get('[data-testid=box-filtration-example] [data-auto-run][data-ready="true"]', {
       timeout: 30000,
     }).should("exist");
-    cy.get("[data-testid=box-diagram]").should(
-      "contain.text",
-      "Press Compute filtration to compute the boxes, nerve, and diagram.",
-    );
+    cy.get("[data-testid=box-diagram] text.tda-bx__label tspan").should(($lines) => {
+      expect([...$lines].map((l) => l.textContent)).to.deep.eq([
+        "Press Compute filtration to compute",
+        "the boxes, nerve, and diagram.",
+      ]);
+    });
     cy.get("[data-testid=box-betti]").should("not.exist");
     cy.wait(800).then(() => expect(wasm, "wasm fetches before click").to.eq(0));
 
@@ -222,10 +224,12 @@ describe("Box filtration figure", () => {
       .should("have.attr", "aria-checked", "false");
     cy.get("[data-testid=box-filtration-example]").find('button[aria-label="Show figure"]').click();
     cy.get("[data-testid=box-filtration-example]").should("have.attr", "data-collapsed", "false");
-    cy.get("[data-testid=box-diagram]").should(
-      "contain.text",
-      "Press Compute filtration to compute the boxes, nerve, and diagram.",
-    );
+    cy.get("[data-testid=box-diagram] text.tda-bx__label tspan").should(($lines) => {
+      expect([...$lines].map((l) => l.textContent)).to.deep.eq([
+        "Press Compute filtration to compute",
+        "the boxes, nerve, and diagram.",
+      ]);
+    });
     cy.get("[data-testid=box-betti]").should("not.exist");
 
     // 2. In auto mode, Show computes immediately, Hide collapses, and Show restores.
@@ -265,4 +269,26 @@ describe("Box filtration figure", () => {
       expect(doc.documentElement.scrollWidth, "scrollWidth").to.be.at.most(doc.documentElement.clientWidth);
     });
   });
+
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    it(`keeps the idle diagram label inside the diagram at ${width} px`, () => {
+      cy.viewport(width, height);
+      visitWith("/guides/box-filtration/", "manual");
+      cy.get("[data-testid=box-diagram]").scrollIntoView();
+      cy.get("[data-testid=box-diagram] text.tda-bx__label")
+        .first()
+        .should("contain.text", "Press Compute filtration to compute")
+        .then(($label) => {
+          const label = $label[0]!.getBoundingClientRect();
+          const svg = $label[0]!.closest("svg")!.getBoundingClientRect();
+          expect(label.left, "label left").to.be.at.least(svg.left);
+          expect(label.right, "label right").to.be.at.most(svg.right);
+          expect(label.top, "label top").to.be.at.least(svg.top);
+          expect(label.bottom, "label bottom").to.be.at.most(svg.bottom);
+        });
+    });
+  }
 });
