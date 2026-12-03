@@ -136,6 +136,10 @@ jobs:
           path: dist
       - name: Typecheck
         run: npm run typecheck
+      # test/third_party_notices.test.mjs reads the crate graph with
+      # `cargo metadata --offline`, so the crates must be in the cache first.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked --manifest-path rust/Cargo.toml
       - run: npm test
       # The packed package installed into a fresh project and used from typed
       # TypeScript (NodeNext and Bundler, strict, skipLibCheck off), then run.
