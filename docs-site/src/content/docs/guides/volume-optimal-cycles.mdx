@@ -94,6 +94,45 @@ print(dataclasses.asdict(one) == dataclasses.asdict(shell))  # True
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::voc::{volume_optimal_cycle, volume_optimal_cycles, Simplices, DEFAULT_TIME_TOL};
+
+// A hollow tetrahedron: the last triangle closes the shell at 3, the solid fills it at 4, so H2 has one bar (3, 4).
+let simplices: [(&[i32], f64); 15] = [
+    (&[0], 0.0), (&[1], 0.0), (&[2], 0.0), (&[3], 0.0),
+    (&[0, 1], 1.0), (&[0, 2], 1.0), (&[0, 3], 1.0), (&[1, 2], 1.0), (&[1, 3], 1.0), (&[2, 3], 1.0),
+    (&[0, 1, 2], 2.0), (&[0, 1, 3], 2.0), (&[0, 2, 3], 2.0), (&[1, 2, 3], 3.0),
+    (&[0, 1, 2, 3], 4.0),
+];
+
+// The complex goes in as flat arrays: the vertex ids end to end, the offsets of each simplex's, the values.
+let vertices: Vec<i32> = simplices.iter().flat_map(|s| s.0.iter().copied()).collect();
+let mut offsets = vec![0u32];
+for s in &simplices {
+    offsets.push(offsets[offsets.len() - 1] + s.0.len() as u32);
+}
+let values: Vec<f64> = simplices.iter().map(|s| s.1).collect();
+let complex = Simplices::new(&vertices, &offsets, &values)?;
+
+// H2 of a triangulation in R^3: ambient dimension 3, min_persistence 0. The cycles come back as flat arrays.
+let shell = volume_optimal_cycles(complex, 3, 0.0)?;
+println!("{} {}", shell.found[0] == 1, shell.dimension); // true 2
+println!("{:?} {:?}", shell.birth[0], shell.death[0]); // 3.0 4.0
+println!("{:?}", shell.cycle_vertices); // [0, 1, 2, 3]
+// One row of dimension + 1 = 3 vertex ids per cycle simplex, of dimension + 2 = 4 per volume simplex.
+let cycle: Vec<&[i32]> = shell.boundary_vertices.chunks(3).collect();
+println!("{cycle:?}"); // [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]]
+let volume: Vec<&[i32]> = shell.volume_vertices.chunks(4).collect();
+println!("{volume:?}"); // [[0, 1, 2, 3]]
+
+// The same answer for one pair you already have from the persistence diagram:
+let one = volume_optimal_cycle(complex, 3, 3.0, 4.0, DEFAULT_TIME_TOL)?;
+println!("{}", one == shell); // true
+```
+
+</TabItem>
 </Tabs>
 
 `cycleSimplices` is the boundary you draw; `volumeSimplices` is what it encloses. A builder's result goes in as it comes:
@@ -128,6 +167,31 @@ print(cycles.births.tolist(), cycles.deaths.tolist())  # [2.6666666666666665] [3
 # One row of dim + 2 = 4 vertex ids per volume simplex.
 print(cycles.volume_vertices.tolist())  # [[0, 1, 2, 3]]
 print(tda.materialize(cycles)[0].volume_simplices)  # ((0, 1, 2, 3),)
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::alpha::alpha_bulk;
+use topolab_tda::voc::{volume_optimal_cycles, Simplices};
+
+// A regular tetrahedron: its four faces close a cavity at squared radius 8/3, the solid fills it at 3.
+// Rows [x, y, z, weight]; a non-positive cutoff keeps every simplex.
+let coords = [
+    1.0, 1.0, 1.0, 0.0,
+    1.0, -1.0, -1.0, 0.0,
+    -1.0, 1.0, -1.0, 0.0,
+    -1.0, -1.0, 1.0, 0.0,
+];
+let alpha = alpha_bulk(&coords, 0.0)?.flat();
+let complex = Simplices::new(&alpha.vertices, &alpha.offsets, &alpha.values)?;
+let cycles = volume_optimal_cycles(complex, 3, 0.0)?;
+println!("{:?} {:?}", cycles.birth, cycles.death); // [2.6666666666666665] [3.0]
+// One row of dimension + 2 = 4 vertex ids per volume simplex.
+println!("{:?}", cycles.volume_vertices); // [0, 1, 2, 3]
+let volume: Vec<&[i32]> = cycles.volume_vertices.chunks(4).collect();
+println!("{volume:?}"); // [[0, 1, 2, 3]]
 ```
 
 </TabItem>

@@ -139,21 +139,12 @@ describe("the language", () => {
     );
   });
 
-  it("shows the TypeScript panel and a note linking the Rust items where a block has no Rust panel", () => {
+  // Every TDA block has a Rust panel since 2026-12-03, so no page shows the note "No Rust version of this example";
+  // test/unit/reference.test.ts checks the note the build writes for a block without one.
+  it("shows the Rust panel of a guide's block and no note", () => {
     cy.visit("/guides/vineyards/?lang=rust");
-    visiblePanels().should("deep.equal", ["typescript"]);
-    cy.get(".lang-block")
-      .first()
-      .find('.lang-note[data-lang="rust"]')
-      .should("be.visible")
-      .and("contain.text", "No Rust version of this example")
-      .find("a")
-      .should("have.attr", "href", "/api/persistence/?lang=rust#vineyard::simplicial_vineyard")
-      .click();
-    cy.location("pathname").should("eq", "/api/persistence/");
-    cy.location("hash").should("eq", "#vineyard::simplicial_vineyard");
-    byId("vineyard::simplicial_vineyard").should("be.visible");
-    // A block with a Rust panel shows it, and no note.
+    visiblePanels().should("deep.equal", ["rust"]);
+    cy.get(".lang-note:visible").should("not.exist");
     cy.visit("/getting-started/?lang=rust");
     visiblePanels().should("deep.equal", ["rust"]);
     cy.get(".lang-note:visible").should("not.exist");

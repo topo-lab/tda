@@ -130,7 +130,7 @@ const CELL = IMG_W / GRID_SIZE;
 
 const DIAG_W = 340;
 const DIAG_H = 300;
-const PAD = { l: 38, r: 16, t: 26, b: 36 };
+const PAD = { l: 42, r: 16, t: 26, b: 36 };
 
 function ImagePanel({
   values,

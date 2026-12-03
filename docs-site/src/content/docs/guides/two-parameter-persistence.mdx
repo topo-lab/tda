@@ -81,6 +81,33 @@ print(bar.pairs.tolist())  # [[1.0, 1.4142135623730951]]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::two_parameter::{function_rips_presentation_points, Line};
+
+// Four corners of a unit square, and its centre with a larger value, row-major (x, y).
+let points = [0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5];
+let values = [0.0, 0.0, 0.0, 0.0, 1.0];
+
+// No distance cutoff, homology degree 1.
+let p = function_rips_presentation_points(&points, 2, &values, f64::INFINITY, 1)?;
+let b = p.betti();
+// The square, created at value 0 and distance 1 …
+println!("{:?}", b.b0); // [[0.0, 1.0]]
+// … is destroyed at (1, 1) and at (0, √2).
+println!("{:?}", b.b1); // [[1.0, 1.0], [0.0, 1.4142135623730951]]
+// The Hilbert function on the grid xs × ys, row-major: 1 at (0, 1), 0 elsewhere.
+let h = p.hilbert_function();
+println!("{:?} {:?}", h.xs, h.ys); // [0.0, 1.0] [1.0, 1.4142135623730951]
+println!("{:?}", h.values); // [1, 0, 0, 0]
+
+// The barcode up the line a = 0: the Rips barcode of the four corners.
+let up = Line::from_angle([0.0, 0.0], 90.0)?;
+println!("{:?}", p.slice(&up)); // [[1.0, 1.4142135623730951]]
+```
+
+</TabItem>
 </Tabs>
 
 ## The function-Rips bifiltration
@@ -173,6 +200,33 @@ print(from_cells == reduced)  # True
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::two_parameter::{function_rips_presentation_points, Line};
+
+// Twelve points on a ring, with function values 0, 1, 2 in turn.
+let ring = [
+    [0.0, 2.0], [1.0, 1.7], [1.7, 1.0], [2.0, 0.0], [1.7, -1.0], [1.0, -1.7],
+    [0.0, -2.0], [-1.0, -1.7], [-1.7, -1.0], [-2.0, 0.0], [-1.7, 1.0], [-1.0, 1.7],
+];
+let values: Vec<f64> = (0..12).map(|i| (i % 3) as f64).collect();
+let p = function_rips_presentation_points(&ring.concat(), 2, &values, f64::INFINITY, 1)?;
+
+let arrangement = p.arrangement()?;
+let lines = [
+    Line::from_angle([0.0, 0.0], 30.0)?,
+    Line::from_angle([1.0, 0.0], 90.0)?,
+    Line::from_angle([0.0, 2.0], 0.0)?,
+];
+let from_cells = arrangement.barcodes(&lines);
+let reduced: Vec<Vec<[f64; 2]>> = lines.iter().map(|line| p.slice(line)).collect();
+println!("{}", from_cells == reduced); // true
+let stats = arrangement.stats();
+println!("{} {}", stats.faces, stats.templates); // 9 6
+```
+
+</TabItem>
 </Tabs>
 
 Along a line, the barcode depends only on the order of the pushes of the grades. Two incomparable grades `a` and `b` are pushed together exactly when the line passes through their least upper bound, an *anchor*, and in one order or the other as it passes above or below it. The lines through an anchor form a segment in the space of lines; these segments cut it into cells, and every line inside a cell orders the generators one way and the relations one way. Each cell keeps the pairing of that reduction as pairs of grades, its *barcode template*: the barcode along a line of the cell is `[push(a), push(b))` for each pair, empty intervals left out, and `[push(a), ∞)` for an unpaired generator. A line through anchors takes the template of a cell next to it. Anchors that only reorder a generator against a relation change no template and are left out.
@@ -231,6 +285,25 @@ print(tda.fibered_barcode(coarse, {"point": (1, 0), "angle": 90}).pairs.tolist()
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::two_parameter::{function_rips_presentation_points, Line};
+
+// Three points on a line at 0, 1 and 3.5: H0 has three classes, two destroyed at distances 1 and 2.5.
+let points = [0.0, 0.0, 1.0, 0.0, 3.5, 0.0];
+let p = function_rips_presentation_points(&points, 2, &[0.0, 0.0, 0.0], f64::INFINITY, 0)?;
+println!("{:?}", p.ys()); // [0.0, 1.0, 2.5]
+
+// Two bins on the distance axis (none on the function axis): the grid 1.25, 2.5; the classes are created at 1.25,
+// and one is destroyed there.
+let coarse = p.coarsen_bins(0, 2, None, None)?;
+println!("{:?}", coarse.ys()); // [1.25, 2.5]
+// Along the vertical line at x = 1, past every function value:
+println!("{:?}", coarse.slice(&Line::from_angle([1.0, 0.0], 90.0)?)); // [[1.25, 2.5], [1.25, inf]]
+```
+
+</TabItem>
 </Tabs>
 
 RIVET takes the range, and counts the distinct grades, on the bifiltration rather than on the module: on a function-Rips bifiltration the function values' `[min, max]` and `[0, longest edge]`. `rivetPresentation` coarsens a file with `--xbins` or `--ybins` that way (below).
@@ -283,6 +356,28 @@ text = """--datatype firep
 print(tda.parse_rivet_input(text).firep.low_rank)  # 3
 b = tda.bigraded_betti(tda.rivet_presentation(text, degree=1))
 print(b.b0.tolist(), b.b1.tolist(), b.b2.tolist())  # [[0.0, 0.0]] [[1.0, 0.0], [0.0, 1.0]] [[1.0, 1.0]]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::two_parameter::{parse_rivet_input, rivet_presentation, RivetData};
+
+// RIVET's own FIRep example: a triangle's boundary present from (0, 0), filled in at (1, 0) and at (0, 1).
+let text = "--datatype firep
+2 3 3
+1 0 ; 0 1 2
+0 1 ; 0 1 2
+0 0 ; 1 2
+0 0 ; 0 2
+0 0 ; 0 1";
+let input = parse_rivet_input(text)?;
+if let RivetData::Firep(firep) = input.data() {
+    println!("{}", firep.low_rank); // 3
+}
+let b = rivet_presentation(&input, Some(1))?.betti();
+println!("{:?} {:?} {:?}", b.b0, b.b1, b.b2); // [[0.0, 0.0]] [[1.0, 0.0], [0.0, 1.0]] [[1.0, 1.0]]
 ```
 
 </TabItem>

@@ -49,7 +49,7 @@ const STRINGS = {
   /** Title above the right persistence diagram panel. */
   diagramPanelTitle: "Persistence diagram (squared radius)",
   /** Placeholder inside the diagram before computation runs. */
-  diagramPending: "Press Compute complex to draw the complex and diagram.",
+  diagramPending: ["Press Compute complex to draw", "the complex and diagram."],
   /** Horizontal axis label on the persistence diagram. */
   axisBirth: "birth",
   /** Vertical axis label on the persistence diagram. */
@@ -306,8 +306,12 @@ function DiagramPanel({ snap, t, w }: { snap: AlphaSnapshot | null; t: number; w
           <line x1={PAD_D.l} x2={W - PAD_D.r} y1={y(clampedT)} y2={y(clampedT)} className="tda-ac__sweep" />
         </>
       ) : (
-        <text x={(PAD_D.l + W - PAD_D.r) / 2} y={(PAD_D.t + H - PAD_D.b) / 2} className="tda-ac__label" textAnchor="middle">
-          {STRINGS.diagramPending}
+        <text className="tda-ac__label" textAnchor="middle">
+          {STRINGS.diagramPending.map((line, i) => (
+            <tspan key={i} x={(PAD_D.l + W - PAD_D.r) / 2} y={(PAD_D.t + H - PAD_D.b) / 2 + (i === 0 ? -7 : 7)}>
+              {line}
+            </tspan>
+          ))}
         </text>
       )}
 

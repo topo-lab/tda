@@ -157,6 +157,31 @@ jobs:
 
   # Optional fresh external references. Normal CI uses the deterministic
   # committed fixtures; this read-only job regenerates into temporary dirs.
+  # The documentation site (docs-site/): format and type checks, unit tests, the build, the checks of the
+  # built pages (versions, links, anchors, the register of examples a language lacks) and a browser tour of
+  # every page in each language, at desktop and phone widths (cypress/e2e). The local gate runs the same steps.
+  docs-site:
+    runs-on: ubuntu-24.04
+    name: docs site
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run format:check
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npm run test:integration
+      - run: npm run test:e2e
+        timeout-minutes: 15
+
   oracle-check:
     if: github.event_name == 'workflow_dispatch'
     needs: build

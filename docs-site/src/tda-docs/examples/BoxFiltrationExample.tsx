@@ -49,8 +49,11 @@ const STRINGS = {
   /** Accessible label for the persistence diagram SVG. */
   diagramAria: (count: number, stepSize: number) =>
     `Persistence diagram of the box filtration on multiples of ${stepSize}, with ${count} H0 and H1 classes.`,
-  /** Placeholder text inside the diagram before the first computation in manual mode. */
-  diagramIdle: "Press Compute filtration to compute the boxes, nerve, and diagram.",
+  /**
+   * Placeholder text inside the diagram before the first computation in manual mode, as two lines:
+   * at the diagram's 11-unit mono size one line is wider than the plot.
+   */
+  diagramIdle: ["Press Compute filtration to compute", "the boxes, nerve, and diagram."],
   /** Horizontal axis label of the persistence diagram. */
   axisBirth: "birth (j · stepSize)",
   /** Vertical axis label of the persistence diagram. */
@@ -125,7 +128,7 @@ const PLANE_PAD = 1;
 
 const DIAG_W = 340;
 const DIAG_H = 300;
-const PAD = { l: 40, r: 16, t: 26, b: 38 };
+const PAD = { l: 44, r: 16, t: 26, b: 38 };
 
 function PlanePanel({
   points,
@@ -363,8 +366,12 @@ function DiagramPanel({
       <line x1={PAD.l} x2={DIAG_W - PAD.r} y1={ty} y2={ty} className="tda-bx__thresh" />
 
       {!computed ? (
-        <text x={(PAD.l + DIAG_W - PAD.r) / 2} y={(PAD.t + DIAG_H - PAD.b) / 2} className="tda-bx__label" textAnchor="middle">
-          {STRINGS.diagramIdle}
+        <text className="tda-bx__label" textAnchor="middle">
+          {STRINGS.diagramIdle.map((line, i) => (
+            <tspan key={i} x={(PAD.l + DIAG_W - PAD.r) / 2} y={(PAD.t + DIAG_H - PAD.b) / 2 + (i === 0 ? -7 : 7)}>
+              {line}
+            </tspan>
+          ))}
         </text>
       ) : (
         grouped.map((p) => {

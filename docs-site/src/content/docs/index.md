@@ -9,7 +9,7 @@ topolab TDA is topological data analysis in Rust. It builds a filtered complex f
 
 | Package | Install | For | Start |
 |---|---|---|---|
-| npm `@topolab/tda` 0.4.0 | `npm install @topolab/tda` | the browser and Node.js 22 or later: the engine compiled to WebAssembly, no runtime dependency, nothing native to install | [Getting started](/getting-started/?lang=typescript), [API reference](/api/?lang=typescript) |
+| npm `@topolab/tda` 0.4.1 | `npm install @topolab/tda` | the browser and Node.js 22 or later: the engine compiled to WebAssembly, no runtime dependency, nothing native to install | [Getting started](/getting-started/?lang=typescript), [API reference](/api/?lang=typescript) |
 | PyPI `topolab-tda` 0.1.1 | `pip install topolab-tda` | CPython 3.10 or later, with NumPy arrays in and out | [Getting started](/getting-started/?lang=python), [API reference](/api/?lang=python) |
 | crates.io `topolab-tda` 0.1.1 | `cargo add topolab-tda` | Rust 1.85 or later | [Getting started](/getting-started/?lang=rust), [API reference](/api/?lang=rust), [the crate on docs.rs](https://docs.rs/topolab-tda) |
 
@@ -78,7 +78,7 @@ Each feature carries one of two labels, shown in the table above.
 
 The label is attached to the feature, not to the entry point: most experimental functions are exported from the root next to the stable ones. `@topolab/tda/ladder` is experimental as a whole. `@topolab/tda/experimental` holds `prepareComplex` and `augmentedArrangement`, whose handles own memory inside WebAssembly.
 
-The version is 0.4.0. A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog. The fields of a `TOO_LARGE` error marked as diagnostics in its type (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of the stable API.
+The version is 0.4.1. A 0.x version promises no compatibility under semantic versioning; every change that affects a caller is listed in the changelog. The fields of a `TOO_LARGE` error marked as diagnostics in its type (`functionId`, `phaseId`, `recoveryMilliseconds`, `inUseBytes`) are not part of the stable API.
 
 ## Licence
 

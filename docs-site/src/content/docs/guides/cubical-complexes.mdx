@@ -59,6 +59,28 @@ print(tda.cubical_persistence(image.reshape(5, 3)).pairs[1].tolist())  # []
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::cubical::{cubical_persistence, Construction};
+
+// 3 rows, 5 columns: a frame at 0 around two pixels at 9.
+let values = [
+    0.0, 0.0, 0.0, 0.0, 0.0,
+    0.0, 9.0, 0.0, 9.0, 0.0,
+    0.0, 0.0, 0.0, 0.0, 0.0,
+];
+let h1 = |shape: &[usize]| -> Result<Vec<(f64, f64)>, topolab_tda::Error> {
+    let pairs = cubical_persistence(shape, &values, Construction::T, 2)?;
+    Ok(pairs.iter().filter(|p| p.dim == 1).map(|p| (p.birth, p.death)).collect())
+};
+// The crate's shape lists the fastest axis first: [width, height], npm's shape reversed.
+println!("{:?}", h1(&[5, 3])?); // [(0.0, 9.0), (0.0, 9.0)]
+// The same values read as 5 rows of 3: no error, and no H1 at all.
+println!("{:?}", h1(&[3, 5])?); // []
+```
+
+</TabItem>
 </Tabs>
 
 From a canvas, take one channel of the `ImageData`, whose pixels are in the same order, four bytes each; in Python, one channel of the `(height, width, 4)` array an imaging library reads:
@@ -85,6 +107,22 @@ rgba[0, 1, 0] = 255
 values = rgba[:, :, 0].astype(float)  # red, shape (height, width)
 diagram = tda.cubical_persistence(values)
 print(diagram.pairs[0].tolist())  # [[0.0, inf]]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::cubical::{cubical_persistence, Construction};
+
+// RGBA bytes, row after row, four per pixel: a 3 × 2 image (width 3, height 2) with one red pixel.
+let (width, height) = (3, 2);
+let mut rgba = vec![0u8; width * height * 4];
+rgba[4] = 255; // the red byte of the pixel at row 0, column 1
+let values: Vec<f64> = rgba.chunks_exact(4).map(|px| f64::from(px[0])).collect(); // red
+let pairs = cubical_persistence(&[width, height], &values, Construction::T, 2)?;
+let h0: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 0).map(|p| (p.birth, p.death)).collect();
+println!("{h0:?}"); // [(0.0, inf)]
 ```
 
 </TabItem>
@@ -156,6 +194,45 @@ print(tda.cubical_persistence(shell).pairs[2].tolist())  # [[0.0, 7.0]]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::complex::cubical_cells;
+use topolab_tda::cubical::{cubical_persistence, Construction};
+use topolab_tda::representations::betti::betti_curves;
+
+// 1D (a time series): the 5 values are 5 edges, with 6 vertices; the first cell is the vertex at 0.5.
+let series = cubical_cells(&[5], &[1.0, 2.5, 1.5, 3.0, 0.5])?;
+println!("{} {} {}", series.cells.len(), series.dims[0], series.values[0]); // 11 0 0.5
+
+// 2D (a grey-scale image, 5 × 5): a ring at 0 around a pixel at 100.
+let ring = [
+    100.0, 100.0, 100.0, 100.0, 100.0,
+    100.0, 0.0, 0.0, 0.0, 100.0,
+    100.0, 0.0, 100.0, 0.0, 100.0,
+    100.0, 0.0, 0.0, 0.0, 100.0,
+    100.0, 100.0, 100.0, 100.0, 100.0,
+];
+let pairs = cubical_persistence(&[5, 5], &ring, Construction::T, 2)?;
+let by_dim: Vec<Vec<f64>> = (0..3)
+    .map(|d| pairs.iter().filter(|p| p.dim == d).flat_map(|p| [p.birth, p.death]).collect())
+    .collect();
+println!("{by_dim:?}"); // [[0.0, inf], [0.0, 100.0], []]
+// Classes persisting at each grey level (intervals are [birth, death)).
+let flat = by_dim.concat();
+let lengths: Vec<usize> = by_dim.iter().map(Vec::len).collect();
+let curves = betti_curves(&flat, &lengths, &[0.0, 50.0, 100.0])?;
+println!("{:?}", curves.chunks(3).collect::<Vec<_>>()); // [[1, 1, 1], [1, 1, 0], [0, 0, 0]]
+
+// 3D (a volume, 3 × 3 × 3): a shell at 0 around a voxel at 7.
+let mut shell = [0.0; 27];
+shell[13] = 7.0;
+let pairs = cubical_persistence(&[3, 3, 3], &shell, Construction::T, 2)?;
+let h2: Vec<(f64, f64)> = pairs.iter().filter(|p| p.dim == 2).map(|p| (p.birth, p.death)).collect();
+println!("{h2:?}"); // [(0.0, 7.0)]
+```
+
+</TabItem>
 </Tabs>
 
 ### The cells
@@ -204,6 +281,24 @@ image = np.array([[0, 9], [9, 0]], dtype=float)
 print(tda.cubical_persistence(image).pairs[0].tolist())  # [[0.0, inf]]
 # V: the two vertices at 0 are joined only by edges at 9.
 print(tda.cubical_persistence(image, construction="V").pairs[0].tolist())  # [[0.0, 9.0], [0.0, inf]]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::cubical::{cubical_persistence, Construction};
+
+// Two pixels at 0 on a diagonal.
+let image = [0.0, 9.0, 9.0, 0.0];
+let h0 = |construction| -> Result<Vec<(f64, f64)>, topolab_tda::Error> {
+    let pairs = cubical_persistence(&[2, 2], &image, construction, 2)?;
+    Ok(pairs.iter().filter(|p| p.dim == 0).map(|p| (p.birth, p.death)).collect())
+};
+// T: the two closed pixels share a corner, one component from 0.
+println!("{:?}", h0(Construction::T)?); // [(0.0, inf)]
+// V: the two vertices at 0 are joined only by edges at 9.
+println!("{:?}", h0(Construction::V)?); // [(0.0, 9.0), (0.0, inf)]
 ```
 
 </TabItem>

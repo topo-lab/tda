@@ -63,6 +63,24 @@ print([f"{s.name} × {s.multiplicity}" for s in ladder.decompose_cl4(f, dim=1).s
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::ladder::{decompose_cl4, Field, LadderFiltration};
+
+// A triangle's boundary in both rows from column 1; the upper row fills it at column 2.
+// The flat form: simplex i is vertices[offsets[i]..offsets[i + 1]].
+let offsets = [0, 1, 2, 3, 5, 7, 9, 12];
+let vertices = [0, 1, 2, 0, 1, 1, 2, 0, 2, 0, 1, 2];
+let f = LadderFiltration::new(2, &offsets, &vertices, &[1, 1, 1, 1, 1, 1, 0], &[1, 1, 1, 1, 1, 1, 2])?;
+
+// H1 over GF(2): the summands with a non-zero multiplicity, named on CL(2).
+let d = decompose_cl4(&f, 1, Field::new(2)?)?;
+let summands: Vec<String> = d.summands().iter().map(|(c, m)| format!("{} × {m}", c.name)).collect();
+println!("{summands:?}"); // ["[1,1]_2 ⊔ [1,2]_1 × 1"]
+```
+
+</TabItem>
 </Tabs>
 
 Each simplex's vertices may come in any order (the engine sorts them). The engine refuses input that violates:
@@ -133,6 +151,39 @@ print(record["schema"], len(record["couplings"]))  # topolab.cpd.v1 1
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::ladder::{decompose_cl4, interval_approximation, intervals, rips_thinning_ladder, Field};
+
+// Upper row: the octagon; lower row: every other point of it (a square). Rips at four edge lengths.
+let s = std::f64::consts::FRAC_1_SQRT_2; // cos(π/4), the same constant as Math.SQRT1_2
+let points = [1.0, 0.0, s, s, 0.0, 1.0, -s, s, -1.0, 0.0, -s, -s, 0.0, -1.0, s, -s];
+let keep: Vec<bool> = (0..8).map(|i| i % 2 == 0).collect();
+// Dimension 2; simplices up to dimension 2, the npm default.
+let f = rips_thinning_ladder(&points, 2, &keep, &[0.8, 1.5, 1.9, 2.1], 2)?;
+println!("{} {}", f.n(), f.len()); // 4 92
+
+// The octagon's loop persists from column 1 to 2, the square's at 2 to 3, and the inclusion maps one onto the other at column 2.
+let field = Field::new(2)?;
+let d = decompose_cl4(&f, 1, field)?;
+let summands: Vec<String> = d.summands().iter().map(|(c, m)| format!("{} × {m}", c.name)).collect();
+println!("{summands:?}"); // ["[1,2]_2 ⊔ [2,3]_1 × 1"]
+println!("{}", d.is_interval_decomposable()); // true
+
+let a = interval_approximation(&f, 1, field)?;
+let named: Vec<String> = intervals(f.n())
+    .iter()
+    .zip(&a.delta)
+    .filter(|(_, &x)| x != 0)
+    .map(|(iv, _)| iv.to_string())
+    .collect();
+println!("{named:?}"); // ["[1,2]_2 ⊔ [2,3]_1"]
+// The connected persistence diagram (Definition 4.7) has one coupling.
+println!("{}", a.diagram().couplings.len()); // 1
+```
+
+</TabItem>
 </Tabs>
 
 `pointCloud` comes from the root entry point; it needs no module. The [coupled alpha complex](/guides/coupled-alpha/) gives a ladder filtration from alpha complexes in one call; `ripsThinningLadder` uses Rips because the alpha complex of a subset is not a subcomplex of the alpha complex of the whole cloud.
@@ -186,7 +237,7 @@ Essential assignments other than ξss (ξcc, ξtot, boundary caps) and partial i
 
 ## Speed
 
-Measured 2026-10-04 on a pre-release build of the ladder engine, on Apple silicon (macOS arm64, Node 24.4.0), WebAssembly, median of 3 after one warm-up, H1 over GF(2), every other point kept, on Rips thinning ladders (ℓ is the largest edge length). The table will be updated from a run on the published 0.3.0 build.
+Measured 2026-10-04 on a pre-release build of the ladder engine, on Apple silicon (macOS arm64, Node 24.4.0), WebAssembly, median of 3 after one warm-up, H1 over GF(2), every other point kept, on Rips thinning ladders (ℓ is the largest edge length).
 
 | Cloud | Simplices | CL(4) | CL(8) | CL(16) | CL(4) decomposition |
 |---|---:|---:|---:|---:|---:|

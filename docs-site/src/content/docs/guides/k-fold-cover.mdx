@@ -76,6 +76,34 @@ print([len(p) for p in D.pairs])  # [65, 98, 38, 0]
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::kfold::{kfold_cover, kfold_cover_persistence};
+
+// 30 points in the unit cube from a fixed generator (Park–Miller), so the output is reproducible.
+let mut seed: u64 = 1;
+let mut random = || {
+    seed = seed * 48271 % 2147483647;
+    seed as f64 / 2147483647.0
+};
+let points: Vec<f64> = (0..90).map(|_| random()).collect(); // [x, y, z] per point
+
+// k = 2, no cutoff (a non-positive max_squared_radius), simplices up to dimension 3.
+let cover = kfold_cover(&points, 2, 0.0, 3)?;
+println!("{}", cover.num_mosaic_vertices()); // 158
+// Vertex 0 stands for input points 0 and 3: mosaic vertex i is mosaic_vertices[k i..k (i + 1)].
+println!("{:?}", &cover.mosaic_vertices[0..2]); // [0, 3]
+println!("{}", cover.len()); // 3439
+println!("{}", cover.diagnostics.interval_anomalies); // 0
+
+// Over Z/3.
+let pairs = kfold_cover_persistence(&points, 2, 0.0, 3, 3)?;
+let counts: Vec<usize> = (0..4).map(|d| pairs.iter().filter(|p| p.dim == d).count()).collect();
+println!("{counts:?}"); // [65, 98, 38, 0]
+```
+
+</TabItem>
 </Tabs>
 
 ## Input

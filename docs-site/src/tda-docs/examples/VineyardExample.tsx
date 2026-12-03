@@ -32,7 +32,7 @@ const fmt = (x: number) => (x === Infinity ? "∞" : x.toFixed(3));
 
 const W = 360;
 const H = 240;
-const PAD = { l: 34, r: 10, t: 24, b: 34 };
+const PAD = { l: 38, r: 10, t: 24, b: 34 };
 
 function scale(d0: number, d1: number, r0: number, r1: number) {
   return (x: number) => r0 + ((x - d0) / (d1 - d0)) * (r1 - r0);
