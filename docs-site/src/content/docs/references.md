@@ -168,4 +168,4 @@ Z. Weng and M. Zhao (2026). *Persistent homology via curvature-adaptive wing com
 ## Citing the package
 
 
-To cite the software itself: topolab, *topolab TDA*, version 0.4.0 (`@topolab/tda`), MIT, [topolab.ai](https://topolab.ai), contact dev@topolab.ai. Cite the papers above for the methods.
+To cite the software itself: topolab, *topolab TDA*, version 0.4.1 (`@topolab/tda`), MIT, [topolab.ai](https://topolab.ai), contact dev@topolab.ai. Cite the papers above for the methods.
