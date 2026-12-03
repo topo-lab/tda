@@ -81,6 +81,28 @@ print(z.scale, z.coeff)  # value 2
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::zigzag::{zigzag_bars, ZigzagOps};
+
+// One record per operation, [kind, cell, dimension, value, boundary length, boundary…]; kind 0 inserts, 1 removes.
+let records = [
+    0.0, 0.0, 0.0, 0.0, 0.0,           // vertex 0 at 0.0
+    0.0, 1.0, 0.0, 0.1, 0.0,           // vertex 1 at 0.1
+    0.0, 2.0, 1.0, 0.2, 2.0, 0.0, 1.0, // the edge {0, 1} at 0.2
+    1.0, 2.0, 0.0, 0.5, 0.0,           // the edge goes at 0.5
+];
+
+let ops = ZigzagOps::from_records(&records)?;
+// Over Z/2, on operation indices; a death of None is a class alive after the last operation.
+// Vertex 1's component is destroyed when the edge joins it (operation 2) and is created again when the edge goes (operation 3).
+let bars: Vec<(u32, Option<u32>)> =
+    zigzag_bars(&ops)?.iter().filter(|b| b.dimension == 0).map(|b| (b.birth, b.death)).collect();
+println!("{bars:?}"); // [(1, Some(2)), (0, None), (3, None)]
+```
+
+</TabItem>
 </Tabs>
 
 ## How bars are reported
@@ -133,6 +155,25 @@ records = np.array([
 z = tda.zigzag_persistence(tda.PackedZigzag(records=records, with_values=True))
 print(z.index_pairs[0].tolist())  # [[1.0, 2.0], [0.0, inf], [3.0, inf]]
 print(z.pairs[0].tolist())  # [[0.1, 0.2], [0.0, inf], [0.5, inf]]
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```rust
+use topolab_tda::zigzag::zigzag_persistence;
+
+// The zigzag above as packed records: kind 0 inserts, 1 removes.
+let records = [
+    0.0, 0.0, 0.0, 0.0, 0.0,
+    0.0, 1.0, 0.0, 0.1, 0.0,
+    0.0, 2.0, 1.0, 0.2, 2.0, 0.0, 1.0,
+    1.0, 2.0, 0.0, 0.5, 0.0,
+];
+let z = zigzag_persistence(&records, true)?; // with the values
+// [dimension, birth, death] per bar, on operation indices (death -1: alive at the end) and on the values.
+println!("{:?}", z.indices); // [0.0, 1.0, 2.0, 0.0, 0.0, -1.0, 0.0, 3.0, -1.0]
+println!("{:?}", z.values.unwrap()); // [0.0, 0.1, 0.2, 0.0, 0.0, inf, 0.0, 0.5, inf]
 ```
 
 </TabItem>
