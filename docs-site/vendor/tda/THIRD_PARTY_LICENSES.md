@@ -134,8 +134,8 @@ Contact: Bruno Levy
 
 Source: LEMON 1.3.1, `lemon/network_simplex.h`, class `NetworkSimplex`
 (<https://lemon.cs.elte.hu/>). The network simplex pivot in
-`rust/ot-diagram/src/emd.rs`, behind `diagramWasserstein`, is a Rust
-translation of parts of that class, and the crate `ot-diagram` is licensed
+`rust/tda-core/src/distances/emd.rs`, behind `diagramWasserstein`, is a Rust
+translation of parts of that class, and the crate `topolab-tda` is licensed
 `MIT AND BSL-1.0`. The parts of `emd.rs` that follow it:
 
 | `emd.rs` | LEMON 1.3.1 `NetworkSimplex` |
@@ -221,10 +221,10 @@ branch. The licence texts are in "Notice texts" at the end of this file.
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | Copyright (c) 2014 Alex Crichton | yes | yes |
 | unicode-ident | 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | none in its LICENSE-MIT (author: David Tolnay); Unicode-3.0 part: Copyright (c) 1991-2023 Unicode, Inc. | yes | yes |
 | libm | 0.2.16 | **MIT** | Copyright (c) 2018 Jorge Aparicio; portions of musl libc (Copyright (c) 2005-2020 Rich Felker, et al.), the CORE-MATH project, and the Sun, FreeBSD and Arm notices listed in its file | yes | no |
-| `topolab-memory-phase` (this package, `rust/memory-phase`) | 0.1.0 | MIT | topolab | yes | yes |
-| `topolab-musl-math` (this package, `rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.0 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" | yes | no |
-| `ot-diagram` (this package; derived from LEMON, see "LEMON") | 0.1.0 | MIT; BSL-1.0 part | see "LEMON" | yes | no |
-| `topolab-tda` (`rust/tda-core`), `tda-wasm` / `tda-ladder`, `tda-ladder-wasm` (this package) | | MIT | topolab | yes | yes (ladder crates) |
+| `topolab-memory-phase` (this package, `rust/memory-phase`) | 0.1.1 | MIT | topolab | yes | yes |
+| `topolab-musl-math` (this package, `rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.1 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" | yes | no |
+| `topolab-tda` (this package, `rust/tda-core`; its module `distances` derived from LEMON, see "LEMON") | 0.1.1 | MIT AND BSL-1.0 | topolab; see "LEMON" | yes | yes |
+| `tda-wasm`, `tda-ladder-wasm` (this package) | | MIT | topolab | yes | yes (ladder module) |
 
 **The Rust standard library** (`core`, `alloc`, `std`; toolchain 1.98.1,
 target `wasm32-unknown-unknown`) is MIT OR Apache-2.0, "Copyright The Rust
@@ -251,7 +251,7 @@ The generated JavaScript glue (`dist/pkg/tda_wasm.js`,
 
 ## Ported code in this package's crates
 
-- **`rust/ot-diagram`:** the Wasserstein and bottleneck distances of
+- **`rust/tda-core/src/distances`:** the Wasserstein and bottleneck distances of
   `diagramWasserstein` and `diagramBottleneck`, the same code as
   `@topolab/ot`'s diagram distances (MIT, topolab). Its network simplex pivot
   is derived from LEMON (see "LEMON" above).

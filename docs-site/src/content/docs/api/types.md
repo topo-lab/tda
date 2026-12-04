@@ -1288,7 +1288,7 @@ fields are present: `points` a cloud, `points_fn` values and a cloud,
 | `distances` | `metric` and `metric_fn`: the full `n x n` matrix, row-major (the upper-triangular form expanded). |
 | `values` | `points_fn` and `metric_fn`: the function values, one per point. |
 | `maxDistance` | `--maxdist` as a number; `Infinity` when the flag is absent. |
-| `bifiltration` | `bifiltration`: the simplices as cells, in the file's order, every facet a cell of the file; `gradeOffsets` when any simplex has several grades. With `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. |
+| `bifiltration` | `bifiltration`: the simplices as cells, in the file's order, every facet a cell of the file; `gradeOffsets` when any simplex has several grades; no cells when the file lists no simplex. With `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. |
 | `firep` | `firep`: the chain complex `C2 -> C1 -> C0` over Z/2, both maps as CSR arrays. |
 
 </div>
@@ -1317,7 +1317,7 @@ One RIVET input data file as data (`parse_rivet_input`). The kind of file decide
 | `points` | `points` and `points_fn`: the cloud. |
 | `distances` | `metric` and `metric_fn`: the full `n x n` matrix, row-major (the upper-triangular form expanded). |
 | `values` | `points_fn` and `metric_fn`: the function values, one per point. |
-| `bifiltration` | `bifiltration`: the simplices as cells, in the file's order, every facet a cell of the file; `grade_offsets` when any simplex has several grades. With `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. |
+| `bifiltration` | `bifiltration`: the simplices as cells, in the file's order, every facet a cell of the file; `grade_offsets` when any simplex has several grades; no cells when the file lists no simplex. With `--xreverse` (`--yreverse`) the x (y) coordinate of every grade is negated, so that the result is an increasing bifiltration. |
 | `firep` | `firep`: the chain complex `C2 -> C1 -> C0` over Z/2, both maps as CSR arrays. |
 
 </div>

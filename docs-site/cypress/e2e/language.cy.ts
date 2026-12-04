@@ -268,7 +268,7 @@ describe("the Changelog", () => {
     cy.visit("/changelog/");
     cy.get("main h1").should("have.text", "Changelog");
     cy.get("main h2")
-      .should("contain.text", "0.4.0")
+      .should("contain.text", "0.4.1")
       .and("contain.text", "Python package")
       .and("contain.text", "Rust crate");
     cy.get("nav.sidebar").contains("a", "Changelog").should("have.attr", "aria-current", "page");
