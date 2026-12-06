@@ -392,7 +392,7 @@ The bigraded Betti numbers ξ₀, ξ₁, ξ₂ of a presented module (the grades
 pub fn betti(&self) -> Betti
 ```
 
-The bigraded Betti numbers. [`two_parameter::Presentation::betti`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/Presentation/struct.betti.html) on docs.rs.
+The bigraded Betti numbers. [`two_parameter::Presentation::betti`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Presentation.html#method.betti) on docs.rs.
 
 #### [`two_parameter::Presentation::hilbert_function`](https://docs.rs/topolab-tda/latest/topolab_tda/two_parameter/struct.Presentation.html#method.hilbert_function)
 
