@@ -382,7 +382,7 @@
     "two_parameter::MulticriticalBifiltration": "two_parameter/struct.MulticriticalBifiltration.html",
     "two_parameter::Presentation": "two_parameter/struct.Presentation.html",
     "two_parameter::Presentation::arrangement": "two_parameter/struct.Presentation.html#method.arrangement",
-    "two_parameter::Presentation::betti": "two_parameter/Presentation/struct.betti.html",
+    "two_parameter::Presentation::betti": "two_parameter/struct.Presentation.html#method.betti",
     "two_parameter::Presentation::coarsen_bins": "two_parameter/struct.Presentation.html#method.coarsen_bins",
     "two_parameter::Presentation::hilbert_function": "two_parameter/struct.Presentation.html#method.hilbert_function",
     "two_parameter::Presentation::slice": "two_parameter/struct.Presentation.html#method.slice",
