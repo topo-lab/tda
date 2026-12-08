@@ -110,8 +110,8 @@ test('every stated module size is the built file, rounded as written', () => {
     { names: ['`tda.wasm`', '`dist/tda.wasm`'], bytes: readFileSync(new URL('dist/tda.wasm', root)) },
     { names: ['`ladder.wasm`', '`dist/ladder/tda_ladder_bg.wasm`'], bytes: readFileSync(new URL('dist/ladder/tda_ladder_bg.wasm', root)) },
   ];
-  const pages = ['MANUAL.md', 'README.npm.md', 'docs-site/src/content/docs/index.md',
-    'docs-site/src/content/docs/benchmarks.md', 'docs-site/src/content/docs/getting-started.mdx'];
+  // The documentation site's repository checks the sizes its pages state against the published module.
+  const pages = ['MANUAL.md', 'README.npm.md'];
   const rounded = (n, written) => (n / 1e6).toFixed((written.split('.')[1] ?? '').length);
   const seen = new Set();
   for (const page of pages) {

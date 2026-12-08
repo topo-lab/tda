@@ -1,7 +1,0 @@
-# topolab.ai/tda - the documentation of topolab TDA. Everything here is public and safe to read,
-# by people and by machines. /tda/llms.txt is written for the machines.
-
-User-agent: *
-Allow: /
-
-Sitemap: https://topolab.ai/tda/sitemap-index.xml

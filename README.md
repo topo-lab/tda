@@ -104,10 +104,11 @@ Every feature is labelled Stable or Experimental: the tables are in the [npm](RE
 | [`python`](python) | The Python package: the same engines, compiled into the wheel | `topolab-tda` on PyPI |
 | [`rust/memory-phase`](rust/memory-phase) | Support crate: allocation sizes that cannot overflow on 32-bit WebAssembly | `topolab-memory-phase` on crates.io |
 | [`rust/musl-math`](rust/musl-math) | Support crate: musl's `exp`, `log`, `pow` and `hypot`, with the same bits on every target | `topolab-musl-math` on crates.io |
-| [`docs-site`](docs-site) | The documentation site, [topolab.ai/tda/docs](https://topolab.ai/tda/docs/) | |
 | [`docs`](docs) | Numerical contracts, design notes and the list of references | |
 | [`test`](test), [`benchmarks`](benchmarks) | The npm package's tests with their recorded fixtures; timings and comparisons with other libraries | |
 | [`examples`](examples), [`demos`](demos) | Usage examples and demo pages | |
+
+The documentation at [topolab.ai/tda/docs](https://topolab.ai/tda/docs/) is built from a separate repository; report a problem with it in this repository's issues.
 
 `cargo add topolab-tda` brings in the two support crates by itself; the Python wheel and the npm package have them compiled in.
 

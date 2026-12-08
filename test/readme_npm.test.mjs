@@ -6,19 +6,19 @@
  *
  * What this catches:
  * - a relative link (the registry resolves links against a repository the
- *   package does not declare) or a link to a documentation page that the
- *   site does not have;
+ *   package does not declare), or a documentation link that is not a page
+ *   address (the site's repository checks that each is a page it has);
  * - wording the documentation does not use (the lifecycle verbs of a class
  *   outside the `birth` and `death` field names, superlatives, another
  *   spelling of the name, middle dots);
- * - an example that is not the documentation's first computation, or that the
- *   publication check does not run;
+ * - an example that the publication check does not run (the site's
+ *   repository checks that it is the first computation of Getting started);
  * - an archive that still carries the long README, CONTRIBUTING.md or a
  *   docs/ file, or that names one of them.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,7 +56,7 @@ test('every link of README.npm.md is absolute', () => {
   for (const target of links(short)) assert.match(target, /^https:\/\/topolab\.ai\//, target);
 });
 
-test('the documentation links of README.npm.md lead to pages the site has', () => {
+test('the documentation links of README.npm.md are page addresses of the site', () => {
   const pages = links(short).filter((t) => t.startsWith(DOCS));
   for (const wanted of ['', 'getting-started/', 'api/', 'benchmarks/', 'references/']) {
     assert.ok(pages.includes(DOCS + wanted), `no link to ${DOCS}${wanted}`);
@@ -64,9 +64,6 @@ test('the documentation links of README.npm.md lead to pages the site has', () =
   for (const page of pages) {
     const path = page.slice(DOCS.length);
     assert.match(path, /^([a-z0-9-]+\/)*$/, `${page}: a page path ends in / and has no anchor`);
-    const slug = path === '' ? 'index' : path === 'api/' ? 'api/index' : path.slice(0, -1);
-    const base = join(root, 'docs-site/src/content/docs', slug);
-    assert.ok(existsSync(`${base}.md`) || existsSync(`${base}.mdx`), `${page}: no docs-site/src/content/docs/${slug}.md(x)`);
   }
   for (const other of ['https://topolab.ai/tda/playground', 'https://topolab.ai/licenses/']) assert.ok(links(short).includes(other), other);
 });
@@ -84,16 +81,13 @@ test('README.npm.md keeps to the wording of the documentation', () => {
   for (const phrase of [/not copied/i, /not vendored/i, /this package's own/i, /\bhonest/i]) assert.doesNotMatch(short, phrase);
 });
 
-test('the example of README.npm.md is the first computation of the documentation and loads the module first', () => {
+test('the example of README.npm.md sits under "First computation" and loads the module first', () => {
   const [example, ...more] = blocks(short, 'js');
   assert.ok(example, 'README.npm.md has a js example');
   assert.deepEqual(more, [], 'one js example, the one the publication check runs');
   const first = short.slice(short.indexOf('\n## First computation\n'), short.indexOf('\n## What it computes\n'));
   assert.ok(first.includes(example), 'the example sits under "First computation"');
   assert.match(first, /Save as `quickstart\.mjs` in a project that has the package installed and run `node quickstart\.mjs`\./);
-  const guide = read('docs-site/src/content/docs/getting-started.mdx');
-  const section = guide.slice(guide.indexOf('\n## First computation\n'), guide.indexOf('\n## Run it in the browser\n'));
-  assert.deepEqual(blocks(section, 'js'), [example], 'the same block as Getting started, "First computation"');
   const load = example.indexOf('await load()');
   assert.ok(load > 0, 'the example awaits load()');
   for (const call of ['pointCloud(', 'ripsPersistence(']) assert.ok(example.indexOf(call) > load, `${call} comes after await load()`);

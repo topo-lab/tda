@@ -1,7 +1,0 @@
-/* The box filtration result figure (BoxResultExample.tsx), beside the shared live-figure.css. Theme variables only. */
-.tda-bx__stair {
-  fill: none;
-  stroke: var(--h0);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}

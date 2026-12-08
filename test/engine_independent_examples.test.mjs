@@ -6,8 +6,8 @@
  * (Node 24) and V8 13.8 (Chromium 138) already differ in the last bit of Math.sin(4π/3), and Firefox and Safari
  * use other implementations. A last bit moves a printed value, and through an exact tie a whole complex.
  *
- * The rule, for every runnable docs block (the blocks a page runs, as test/docs_examples.test.mjs finds them) and
- * every ```js block of MANUAL.md and README.npm.md:
+ * The rule, for every ```js block of MANUAL.md and README.npm.md (the documentation site's repository applies it
+ * to the blocks its pages run):
  *
  * 1. A use of `Math.f` for f in APPROXIMATED below, or of the `**` operator (Math.pow), lies inside the argument
  *    of a rounding helper defined in the same block as
@@ -25,7 +25,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allBlocks, moduleOf } from '../docs-site/src/integrations/live-examples.mjs';
+import { moduleOf } from './example_module.mjs';
 
 /** The Math functions ECMA-262 leaves implementation-approximated (§21.3.2), and Math.random. */
 const APPROXIMATED = [
@@ -54,7 +54,6 @@ function jsBlocks(file) {
 }
 
 const blocks = [
-  ...[...allBlocks(`${root}docs-site/`)].map(([id, b]) => ({ name: `docs-site/${b.file} line ${b.line} (${id})`, line: b.line, code: b.code })),
   ...jsBlocks('MANUAL.md'),
   ...jsBlocks('README.npm.md')
 ];
@@ -106,7 +105,7 @@ describe('the examples read the same input in every JavaScript engine', () => {
   });
 
   test('every approximated Math call of a runnable block is rounded or justified', () => {
-    assert.ok(blocks.length > 50, `${blocks.length} blocks`);
+    assert.ok(blocks.length > 30, `${blocks.length} blocks`);
     assert.deepEqual(blocks.flatMap(violations), []);
   });
 

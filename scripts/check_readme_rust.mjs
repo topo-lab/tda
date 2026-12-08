@@ -1,40 +1,26 @@
 #!/usr/bin/env node
 /**
- * Every ```rust block of the docs site (docs-site/src/content/docs) compiles and runs against the crate
- * topolab-tda at this commit (rust/tda-core), and prints what its comments say. The API reference pages
- * (api/, written by docs-site/scripts/gen-reference.mjs) show the crate's declarations, not programs: their
- * items are checked against rustdoc below instead.
+ * The ```rust example of README.md compiles and runs against the crate topolab-tda at this commit
+ * (rust/tda-core), and prints what its comments say. (The crate's own README is its doctests; the
+ * documentation site checks its Rust blocks against the published crate in its own repository.)
  *
  * Each block becomes one binary of a temporary crate with a path dependency on rust/tda-core and the
  * workspace's Cargo.lock, built offline. A block without `fn main` is the body of
  * `fn main() -> Result<(), Box<dyn std::error::Error>>`. A `println!(…); // value` line (or a `// value`
  * line right after it) is the line that println writes; every println of a block has one.
  *
- * And every Rust item the API reference links (docs-site/src/tda-docs/reference/rust-mapping.json) is a page,
- * or an anchor of a page, of the crate's rustdoc (`cargo doc`), the path docs.rs serves it at.
- *
- *   node scripts/check_docs_rust.mjs
+ *   node scripts/check_readme_rust.mjs
  *
  * Needs cargo (RUSTUP_TOOLCHAIN as scripts/ci-local.sh selects it) and the crates of rust/Cargo.lock in
  * cargo's cache (any build of rust/ fetches them).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const DOCS = join(ROOT, 'docs-site/src/content/docs');
-
-function pages(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) return pages(p);
-    return /\.mdx?$/.test(e.name) ? [p] : [];
-  });
-}
-
 /** The ```rust blocks of a page, with their first line number. */
 export function rustBlocks(text) {
   const lines = text.split('\n');
@@ -63,20 +49,17 @@ export function expectedPrints(code) {
   return out;
 }
 
-const blocks = pages(DOCS)
-  .filter((p) => !relative(DOCS, p).startsWith('api/'))
-  .sort()
-  .flatMap((p) => rustBlocks(readFileSync(p, 'utf8')).map((b) => ({ ...b, page: relative(DOCS, p) })));
+const blocks = rustBlocks(readFileSync(join(ROOT, 'README.md'), 'utf8')).map((b) => ({ ...b, page: 'README.md' }));
 if (blocks.length === 0) {
-  console.error('check_docs_rust: no ```rust block in the docs');
+  console.error('check_readme_rust: no ```rust block in README.md');
   process.exit(1);
 }
 
-const work = mkdtempSync(join(tmpdir(), 'tda-docs-rust-'));
+const work = mkdtempSync(join(tmpdir(), 'tda-readme-rust-'));
 mkdirSync(join(work, 'src/bin'), { recursive: true });
 writeFileSync(
   join(work, 'Cargo.toml'),
-  `[package]\nname = "tda-docs-examples"\nversion = "0.0.0"\nedition = "2021"\npublish = false\n\n` +
+  `[package]\nname = "tda-readme-examples"\nversion = "0.0.0"\nedition = "2021"\npublish = false\n\n` +
     `[dependencies]\ntopolab-tda = { path = ${JSON.stringify(join(ROOT, 'rust/tda-core'))} }\n\n[workspace]\n`,
 );
 // The workspace's lock: the same versions of every dependency as the crate's own tests.
@@ -104,31 +87,8 @@ try {
       console.error(`FAIL ${name}:\n  printed  ${JSON.stringify(got)}\n  comments ${JSON.stringify(expected)}`);
     } else console.log(`ok ${name}`);
   });
-  // The rustdoc pages the API reference links.
-  const mapping = JSON.parse(readFileSync(join(ROOT, 'docs-site/src/tda-docs/reference/rust-mapping.json'), 'utf8'));
-  execFileSync('cargo', ['doc', '--offline', '--locked', '--no-deps', '-p', 'topolab-tda', '--quiet'], {
-    cwd: join(ROOT, 'rust'),
-    stdio: 'inherit',
-    env: { ...process.env, CARGO_TARGET_DIR: join(work, 'doc-target') },
-  });
-  const doc = join(work, 'doc-target/doc/topolab_tda');
-  const items = [...new Set([...JSON.stringify(mapping).matchAll(/\[\[([\w:]+)\]\]/g)].map((m) => m[1]))];
-  let linked = 0;
-  for (const item of items) {
-    const target = mapping.docs[item];
-    const [file, anchor] = (target ?? '').split('#');
-    let html = null;
-    try {
-      html = target ? readFileSync(join(doc, file), 'utf8') : null;
-    } catch {}
-    if (!html || (anchor && !html.includes(`id="${anchor}"`))) {
-      failed++;
-      console.error(`FAIL rust-mapping.json: ${item} -> ${target ?? '(no path)'} is not in the crate's rustdoc`);
-    } else linked++;
-  }
-  console.log(`check_docs_rust: ${linked} of ${items.length} Rust items of the API reference are in the rustdoc`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
-console.log(`check_docs_rust: ${blocks.length} blocks ran; ${failed} failure(s)`);
+console.log(`check_readme_rust: ${blocks.length} blocks ran; ${failed} failure(s)`);
 process.exit(failed ? 1 : 0);
