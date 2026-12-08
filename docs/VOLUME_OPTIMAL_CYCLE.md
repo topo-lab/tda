@@ -177,16 +177,8 @@ therefore treat **boundary vertex sets** as the primary agreement check;
 birth/death times are recorded for documentation and loose tolerance only.
 Do **not** claim bit-identical HomCloud compatibility in product copy.
 
-## Visualizer
+## Plotting a HomCloud fixture
 
-Open `demos/volume_optimal_cycle_demo.html` via a local static server that
-serves the repo root (so `../dist` WASM resolves), e.g.
-`python3 -m http.server 8000 --directory .` then visit
-`/demos/volume_optimal_cycle_demo.html`. Presets: triangle, tetrahedron,
-square. Highlights cycle vertices/edges and volume cells; pair selector;
-experimental banner.
-
-Optional offline sketch:
 `python3 demos/plot_volume_optimal_fixture.py test/fixtures/homcloud_volume_optimal/triangle_cavity_r2.json`
 (requires matplotlib).
 
