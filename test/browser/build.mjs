@@ -46,7 +46,8 @@ export const builders = {
     await rm(outDir, { recursive: true, force: true });
     const html = join(appDir, `${entry}.vite.html`);
     await writeFile(html, page(entry, { module: true }));
-    // Any warning is a failure: Vite warns when a module of the package is externalized for the browser.
+    // Vite warns when a module of the package is externalized for the browser.
+    // Rolldown's timing diagnostics depend on the machine running the gate.
     const warnings = [];
     await build({
       root: appDir,
@@ -55,7 +56,12 @@ export const builders = {
       customLogger: { info() {}, warn: (m) => warnings.push(m), warnOnce: (m) => warnings.push(m), error: (m) => warnings.push(m), clearScreen() {}, hasErrorLogged: () => false, hasWarned: false },
       // Relative URLs: the page is served below a path, not at the root.
       base: './',
-      build: { outDir, emptyOutDir: true, minify: true, rollupOptions: { input: html } }
+      build: {
+        outDir,
+        emptyOutDir: true,
+        minify: true,
+        rolldownOptions: { input: html, checks: { bundlerTimings: false } }
+      }
     });
     if (warnings.length) throw new Error(`vite warned: ${warnings.join(' | ')}`);
     await copyFile(join(outDir, `${entry}.vite.html`), join(outDir, 'index.html'));
