@@ -640,6 +640,28 @@ fn closure(maximal: &[&[i32]], value: &dyn Fn(&[i32]) -> f64) -> (Vec<i32>, Vec<
     (vertices, offsets, values)
 }
 
+#[test]
+fn long_tetrahedron_reduction_agrees_with_cohomology() {
+    // A stacked 3-ball. All exterior triangles precede the interior
+    // triangles, which are ordered along the chain. Each tetrahedron except
+    // the last pivots on its forward interior triangle. The last has to add
+    // every earlier tetrahedron, building a boundary with over 512 rows.
+    let tetrahedra: Vec<_> = (0..768).map(|i| [i, i + 1, i + 2, i + 3]).collect();
+    let maximal: Vec<&[i32]> = tetrahedra.iter().map(|t| &t[..]).collect();
+    let (v, o, f) = closure(&maximal, &|s| match s {
+        [a, b, c] if *a > 0 && *a < 768 && *b == a + 1 && *c == a + 2 => f64::from(a + 1),
+        [_, _, _] => 1.0,
+        [a, _, _, _] => f64::from(1000 + a),
+        _ => 0.0,
+    });
+    let mut complex = Complex::from_flat(&v, &o, &f).unwrap();
+    let view = FlatComplex::from_complex(&mut complex).unwrap();
+    let diagram = persistence_diagram(&view, 2).unwrap();
+    assert_eq!(diagram, persistence_diagram_cohomology(&view, 2).unwrap());
+    let last = diagram.dimension(2).last().unwrap();
+    assert_eq!((last.birth, last.death), (1.0, 1767.0));
+}
+
 /// The 6-vertex real projective plane (H1 = Z/2 over the integers).
 const RP2: [[i32; 3]; 10] = [
     [0, 1, 2],

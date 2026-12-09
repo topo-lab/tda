@@ -525,6 +525,64 @@ fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: 
     out.len = k;
 }
 
+/// Continue a long Z/2 homology reduction using one bit per row. Each
+/// addition visits only the owner's entries. The maximum row decreases
+/// strictly as its bit cancels, so the search for it crosses each word at
+/// most once. Convert back to the usual sorted column for storage.
+#[cold]
+fn reduce_bitset<E: Copy>(
+    col: &mut Work<E>,
+    words: &mut Vec<u64>,
+    pivot_of: &[usize],
+    store: &ColumnStore<E>,
+    fill: E,
+) {
+    let mut hi = *col.rows().last().expect("nonempty column") as usize / 64;
+    if words.len() <= hi {
+        memory_phase::capacity_resize!(words, hi + 1, (hi + 1) as u64, 0);
+    }
+    toggle_rows(words, col.rows());
+    loop {
+        let bits = words[hi];
+        if bits == 0 {
+            let Some(next) = hi.checked_sub(1) else {
+                col.len = 0;
+                return;
+            };
+            hi = next;
+            continue;
+        }
+        let low = hi * 64 + (63 - bits.leading_zeros()) as usize;
+        let owner = pivot_of[low];
+        if owner == NO_COLUMN {
+            break;
+        }
+        let (a, b) = store.range(owner);
+        toggle_rows(words, &store.rows[a..b]);
+    }
+    // Higher words are already zero. Empty the remaining words for reuse.
+    let active = &mut words[..=hi];
+    let len = active.iter().map(|bits| bits.count_ones() as usize).sum();
+    col.ensure(len, fill);
+    let mut i = 0;
+    for (word, bits) in active.iter_mut().enumerate() {
+        let mut set = core::mem::take(bits);
+        while set != 0 {
+            col.rows[i] = (word * 64) as u32 + set.trailing_zeros();
+            set &= set - 1;
+            i += 1;
+        }
+    }
+    col.len = len;
+}
+
+#[inline]
+fn toggle_rows(words: &mut [u64], rows: &[u32]) {
+    for &row in rows {
+        words[row as usize / 64] ^= 1u64 << (row % 64);
+    }
+}
+
 /// The diagram in the documented order from the per-dimension lists.
 fn assemble(finite: Vec<Vec<DiagramPair>>, essential: Vec<Vec<DiagramPair>>) -> Diagram {
     let total = finite.iter().chain(&essential).map(Vec::len).sum();
@@ -615,6 +673,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     // Row -> the reduced column holding it as pivot.
     let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
+    let mut words = Vec::new();
     let mut entries: Vec<u64> = Vec::new();
     for d in (2..=top).rev() {
         let mut store = ColumnStore::new();
@@ -640,10 +699,21 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                         return Err(repeated_facet(k, d as u32, r));
                     }
                 }
+                let mut long_merge_rows = 0usize;
                 while let Some(&low) = col.rows().last() {
                     let owner = pivot_of[low as usize];
                     if owner == NO_COLUMN {
                         break;
+                    }
+                    // Keep short columns on the sparse merge. For long
+                    // columns, spend at least as much on merges as on two
+                    // passes over the words before switching representations.
+                    if col.len >= 512 {
+                        long_merge_rows += col.len;
+                        if long_merge_rows >= 2 * (low as usize / 64 + 1) {
+                            reduce_bitset(&mut col, &mut words, &pivot_of, &store, one);
+                            break;
+                        }
                     }
                     let (a, b) = store.range(owner);
                     symmetric_difference(col.rows(), &store.rows[a..b], &mut scratch, one);
