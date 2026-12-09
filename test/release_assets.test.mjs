@@ -88,13 +88,16 @@ test('a listing longer than a pipe buffer still checks out (no SIGPIPE under pip
   // missing. With a short listing that needs an unlucky schedule; with a
   // listing past the 64 KiB pipe buffer
   // it happens every time.
+  // Long paths exceed the pipe buffer without creating thousands of files.
+  const directory = `dist/many/${['a', 'b', 'c', 'd'].map((part) => part.repeat(170)).join('/')}`;
   const extra = {};
-  for (let i = 0; i < 3000; i++) extra[`dist/many/${'x'.repeat(60)}-${i}.js`] = '';
+  for (let i = 0; i < 100; i++) extra[`${directory}/file-${i}.js`] = '';
   const dir = tree({ extra });
   try {
     const r = pack(dir);
     assert.equal(r.status, 0, r.output);
     assert.ok(r.listing.includes('dist/tda.wasm'));
+    assert.ok(Buffer.byteLength(r.listing.join('\n')) > 64 * 1024, 'the listing must exceed the pipe buffer');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
