@@ -29,7 +29,8 @@ for f in ${vendored[@]+"${vendored[@]}"}; do
   [ -f "$f" ] || { echo "pack_release_assets: THIRD_PARTY_LICENSES.md names $f, which does not exist" >&2; exit 1; }
 done
 
-tar czf "$out" dist LICENSE THIRD_PARTY_LICENSES.md ${vendored[@]+"${vendored[@]}"}
+# Package portable files without AppleDouble metadata on macOS.
+COPYFILE_DISABLE=1 tar czf "$out" dist LICENSE THIRD_PARTY_LICENSES.md ${vendored[@]+"${vendored[@]}"}
 listing=$(tar tzf "$out")
 for f in "${required[@]}" ${vendored[@]+"${vendored[@]}"}; do
   # A here-string, not a pipe: grep -q exits at its first match, and a writer
