@@ -135,9 +135,9 @@ step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
 step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --locked -- -D warnings'
 step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p tda-ladder-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
 step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
-# The ```rust blocks of the docs site, each built and run against rust/tda-core with the workspace's
-# Cargo.lock, offline, and its printed lines compared with its comments.
-step docs_rust on24 node scripts/check_docs_rust.mjs
+# The ```rust example of README.md, built and run against rust/tda-core with the workspace's Cargo.lock,
+# offline, and its printed lines compared with its comments.
+step readme_rust on24 node scripts/check_readme_rust.mjs
 step musl_math_wasm on24 npm run test:musl-math
 step no_cpp scripts/check_no_cpp.sh
 step npm_ci on24 npm ci --no-audit --no-fund
@@ -147,19 +147,10 @@ step build_ts on24 npm run build:ts
 # The Python package (python/), on the dist/ just built: its crate's fmt and
 # clippy, the wheel and the sdist (uvx maturin), clean installs on Python 3.10
 # and 3.14, and its pytest suite with the oracle against dist/ (python/ci.sh;
-# needs uv). The suite runs every ```python block of the docs site and checks
-# that the Python API reference page is the one the installed package makes.
+# needs uv).
 step python_package on24 bash python/ci.sh "$LOGS/python"
 step typecheck on24 npm run typecheck
 step docs on24 npm run docs
-# The docs site, on its vendored package: unit tests of the figures' helpers, the figures' integration
-# tests against the package, the site's checks and build, and the Cypress suite against the build.
-step docs_site_ci on24 bash -c 'cd docs-site && npm ci --no-audit --no-fund'
-step docs_site_unit on24 bash -c 'cd docs-site && npm run test:unit'
-step docs_site_check on24 bash -c 'cd docs-site && npm run format:check && npm run check'
-step docs_site_build on24 bash -c 'cd docs-site && npm run build'
-step docs_site_integration on24 bash -c 'cd docs-site && npm run test:integration'
-step docs_site_e2e on24 bash -c 'cd docs-site && npm run test:e2e'
 # Job "test", on the dist/ the build made (npm test, the packed package used
 # from typed TypeScript, then the packed package in browsers and bundlers).
 step test_node24 on24 npm test

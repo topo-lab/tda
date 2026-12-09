@@ -2948,7 +2948,7 @@ are written not to panic on any input (the raw edge corpora,
 
 ## Demos
 
-### 1. Python demo (native GUDHI)
+### Python demo (native GUDHI)
 
 **File:** `demos/python_alpha_demo.py`
 
@@ -2957,27 +2957,11 @@ pip install -r demos/requirements.txt
 python3 demos/python_alpha_demo.py
 ```
 
-### 2. Filtration animation
+### WebAssembly validation demo
 
-**File:** `demos/filtration_animation_demo.html`
-
-An animation of an alpha complex built value by value.
-
-```bash
-python3 -m http.server 8000
-# Open: http://localhost:8000/demos/filtration_animation_demo.html
-```
-
-### 3. WebAssembly demo
-
-**File:** `demos/wasm_demo.html`
-
-The weighted alpha complex computed in the browser.
-
-```bash
-python3 -m http.server 8000
-# Open: http://localhost:8000/demos/wasm_demo.html
-```
+The browser demo checks simplex counts against the weighted 3D reference fixture.
+After building the package, run `npm run demo:wasm` and open
+`http://localhost:8000/demos/wasm_validation_demo.html`.
 
 `examples/node/example.mjs` is the Node version and `examples/ladder/` builds
 connected persistence diagrams end to end.

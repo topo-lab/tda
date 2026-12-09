@@ -112,6 +112,11 @@ versions `ci.yml` pins. Its header lists them.
   variables, and benchmark results record paths relative to the checkout.
 - **CHANGELOG.** Add an entry under `[Unreleased]` in CHANGELOG.md for every
   user-visible change.
+- **Documentation site.** The pages at https://topolab.ai/tda/docs/ are built
+  from a separate repository, which reads this repository's CHANGELOG.md,
+  READMEs and Rust sources at a released commit. A change to the API or to a
+  README link into the site goes with an issue here, so that the site follows
+  at the next release.
 
 By contributing you agree that your contribution is licensed under the
 [MIT License](LICENSE).

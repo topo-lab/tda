@@ -72,6 +72,4 @@ rust/target/
 # Local approval artifacts
 release/
 
-# The docs site installs the packed library like any user; that tarball is committed.
-!docs-site/vendor/tda/tda.tgz
 benchmarks/two_parameter/work/

@@ -9,8 +9,8 @@
  * - an example that no test runs: each code block must be, character for
  *   character, a block that is run elsewhere (README.npm.md by
  *   scripts/prepare-publication.mjs, python/README.md by
- *   python/tests/test_readme.py, the documentation's Rust blocks by
- *   docs-site's Rust check);
+ *   python/tests/test_readme.py, the Rust example by
+ *   scripts/check_readme_rust.mjs);
  * - a relative link to a file the repository does not have;
  * - the manual's content back on the front page.
  */
@@ -46,8 +46,10 @@ test('each example of the front page is one that a test runs, character for char
   const sources = {
     js: blocks(read('README.npm.md'), 'js'),
     python: blocks(read('python/README.md'), 'python'),
-    rust: blocks(read('docs-site/src/content/docs/getting-started.mdx'), 'rust'),
   };
+  // The Rust example is run where it stands: scripts/check_readme_rust.mjs builds and runs README.md's rust blocks.
+  assert.match(read('scripts/check_readme_rust.mjs'), /readFileSync\(join\(ROOT, 'README\.md'\)/);
+  sources.rust = blocks(readme, 'rust');
   for (const [lang, known] of Object.entries(sources)) {
     const mine = blocks(readme, lang);
     assert.equal(mine.length, 1, `one ${lang} example`);

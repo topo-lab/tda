@@ -9,8 +9,8 @@
  * 2.097 to 2.026 and its simplex count from 235 to 241. The last bit an engine's Math.sin returns is such a
  * perturbation (test/engine_independent_examples.test.mjs), and so is rounding an input to five decimals.
  *
- * Every runnable block (the docs blocks test/docs_examples.test.mjs runs, as the page runs them, and the ```js
- * blocks of MANUAL.md and README.npm.md; a block that appears in several places runs once) runs here as
+ * Every ```js block of MANUAL.md and README.npm.md (a block that appears in several places runs once; the
+ * documentation site's repository runs the blocks of its pages the same way) runs here as
  * written, then TRIALS times at each perturbation size of SIZES with its geometric input perturbed:
  * - every coordinate of every point cloud { coords, d } it passes to the package,
  * - every off-diagonal entry of a distance matrix { distances } (the two entries of a pair alike),
@@ -36,7 +36,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allBlocks, moduleOf } from '../docs-site/src/integrations/live-examples.mjs';
+import { moduleOf } from './example_module.mjs';
 
 const TRIALS = 20;
 /** 1e-7, far below every printed precision; 1e-5, the last decimal of an input rounded with round5. */
@@ -72,14 +72,6 @@ const ALLOWED = [
       'triangulation has right triangles on a diameter; moved, one becomes slightly acute and its neighbour ' +
       'slightly obtuse, and a bar a few ulps long appears at 1 beside the loop.'
   },
-  {
-    block: 'const square = pointCloud([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]);',
-    shortBars: [1],
-    reason:
-      'the unit square in the plane z = 0 is exact on purpose (sides at 0.25, the loop filled at the squared ' +
-      'circumradius 0.5). Its corners are on one circle; moved off the circle and the plane they span a flat ' +
-      'tetrahedron whose faces enter within ulps of 0.5, and a bar a few ulps long appears there beside the loop.'
-  }
 ];
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -102,7 +94,6 @@ function jsBlocks(file) {
 /** Every runnable block, those with the same code once, named by every place it appears. */
 const blocks = (() => {
   const all = [
-    ...[...allBlocks(`${root}docs-site/`).values()].map((b) => ({ file: `docs-site/${b.file}`, line: b.line, code: b.code })),
     ...jsBlocks('MANUAL.md'),
     ...jsBlocks('README.npm.md')
   ].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);

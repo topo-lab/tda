@@ -83,7 +83,7 @@ test('one spelling "topolab", one contact address, security contact in SECURITY.
   assert.strictEqual(pkg.author, 'topolab <dev@topolab.ai>');
   const wrong = [];
   for (const f of tracked()) {
-    if (f === 'test/private_references.test.mjs' || f === 'test/release_files.test.mjs' || f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/') || f.endsWith('package-lock.json')) continue;
+    if (f === 'test/private_references.test.mjs' || f === 'test/release_files.test.mjs' || f.startsWith('test/fixtures/upstream/') || f.endsWith('package-lock.json')) continue;
     if (/\.(png|jpg|gz|wasm|ico|woff2?)$/.test(f)) continue;
     const text = readFileSync(join(root, f), 'utf8');
     if (/TopoLab|(?<![A-Za-z@/.])Topolab(?![A-Za-z])/.test(text)) wrong.push(`${f}: TopoLab/Topolab`);
@@ -97,7 +97,7 @@ test('one spelling "topolab", one contact address, security contact in SECURITY.
 test('contact addresses in tracked source are the two topolab ones', { skip: !inGit && 'not a git checkout' }, () => {
   const bad = [];
   for (const f of tracked()) {
-    if (f.startsWith('test/fixtures/upstream/') || f.startsWith('demos/vendor/')) continue;
+    if (f.startsWith('test/fixtures/upstream/')) continue;
     if (!/\.(md|json|ya?ml|toml|cff|txt|ts|mjs|js|rs|sh|py)$/.test(f) || f.endsWith('package-lock.json')) continue;
     for (const m of readFileSync(join(root, f), 'utf8').matchAll(/\b[A-Za-z0-9._%+-]+@topolab\.(?:app|ai)\b/g)) {
       if (!['dev@topolab.ai', 'security@topolab.ai'].includes(m[0])) bad.push(`${f}: ${m[0]}`);

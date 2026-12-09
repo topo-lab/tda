@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <title>topolab TDA</title>
-  <desc>A persistence barcode: two H0 bars (cyan #00a2c7) and one H1 bar (violet #6e56cf), staggered births, on an ink #111113 tile.</desc>
-  <rect width="64" height="64" rx="14" fill="#111113"/>
-  <rect x="10" y="13" width="44" height="10" rx="5" fill="#00a2c7"/>
-  <rect x="10" y="27" width="26" height="10" rx="5" fill="#00a2c7"/>
-  <rect x="22" y="41" width="24" height="10" rx="5" fill="#6e56cf"/>
-</svg>
