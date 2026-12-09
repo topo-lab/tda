@@ -3,7 +3,7 @@ message: "If you use this software, please cite it as below. For the algorithms 
 type: software
 title: "topolab TDA"
 abstract: "Topological data analysis for the browser and Node.js, in Rust compiled to WebAssembly, as the package @topolab/tda."
-version: "0.4.1"
+version: "0.4.2"
 license: MIT
 url: "https://topolab.ai/tda/docs/"
 authors:

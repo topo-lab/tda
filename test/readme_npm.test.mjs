@@ -43,7 +43,7 @@ test('README.npm.md is short and has the sections of a registry page, in order',
   const headings = [...short.matchAll(/^## (.*)$/gm)].map((m) => m[1]);
   assert.deepEqual(headings, ['Install', 'First computation', 'What it computes', 'Documentation', 'Security', 'Licence']);
   assert.match(short, /^# @topolab\/tda\n/);
-  assert.match(short, /## Install\n\n```bash\nnpm install @topolab\/tda\n```/);
+  assert.match(short, /## Install\n\n```bash\nnpm install @topolab\/tda@0\.4\.2\n```/);
   assert.match(short, /security@topolab\.ai/);
   assert.match(short, /`THIRD_PARTY_LICENSES\.md`/);
 });

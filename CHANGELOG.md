@@ -6,6 +6,40 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] — npm package `@topolab/tda`
+
+### Fixed
+
+- Large alpha persistence computations over Z/2 reduce long, expensive
+  boundary columns with bitsets. On the 32,000-point Stanford Dragon
+  (H₀–H₂), the WebAssembly call in Chrome took 299 ms instead of 1,242 ms
+  on an Apple M2 Ultra, with byte-identical intervals.
+  ([#189](https://github.com/topo-lab/tda/pull/189))
+
+### Changed
+
+- The documentation site is built from a separate repository. Four retired
+  demos were removed from the library repository, and the documentation
+  continues at <https://topolab.ai/tda/docs/>.
+  ([#188](https://github.com/topo-lab/tda/pull/188))
+
+## [0.1.2] — Python package `topolab-tda` and Rust crate `topolab-tda`
+
+### Fixed
+
+- The Rust engine shared by the crate and the Python package uses bitsets
+  to reduce long, expensive Z/2 boundary columns. On the same 32,000-point
+  Stanford Dragon (H₀–H₂), the native Rust call took 257 ms instead of
+  1,128 ms on an Apple M2 Ultra, with byte-identical intervals.
+  ([#189](https://github.com/topo-lab/tda/pull/189))
+
+### Changed
+
+- The Rust API documentation links `Presentation::betti` to its method.
+  ([#187](https://github.com/topo-lab/tda/pull/187))
+- The documentation site now builds from a separate repository.
+  ([#188](https://github.com/topo-lab/tda/pull/188))
+
 ## [0.4.1]
 
 ### Fixed

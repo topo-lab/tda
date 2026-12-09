@@ -44,14 +44,14 @@ echo "== the wheel and the sdist ship the package, README.md and the licence fil
 python3 - "$WHEEL" "$SDIST" <<'EOF'
 import sys, tarfile, zipfile
 wheel = sorted(n for n in zipfile.ZipFile(sys.argv[1]).namelist())
-inner = [n for n in wheel if not n.startswith("topolab_tda-0.1.1.dist-info/")]
+inner = [n for n in wheel if not n.startswith("topolab_tda-0.1.2.dist-info/")]
 allowed = {"__init__.py", "_args.py", "_check.py", "_complex.py", "_diagram.py", "_flat.py", "_persistence.py",
            "_rivet.py", "_two_parameter.py", "_types.py", "_vineyard.py", "experimental.py", "ladder.py", "py.typed",
            "_native.pyi"}
 for n in inner:
     base = n.split("/", 1)[1]
     assert n.startswith("topolab_tda/") and (base in allowed or base.startswith("_native.")), n
-meta = [n.split("/", 1)[1] for n in wheel if n.startswith("topolab_tda-0.1.1.dist-info/")]
+meta = [n.split("/", 1)[1] for n in wheel if n.startswith("topolab_tda-0.1.2.dist-info/")]
 assert {"licenses/LICENSE", "licenses/THIRD_PARTY_LICENSES.md"} <= set(meta), meta
 names = tarfile.open(sys.argv[2]).getnames()
 for n in names:
