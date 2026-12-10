@@ -36,6 +36,7 @@ struct SortRow {
 fn sort_unique_rows(
     count: usize,
     width: usize,
+    reserve_rows: usize,
     n: usize,
     row: impl Fn(usize, &mut [u32; 4]),
     unique: &mut Vec<u32>,
@@ -79,8 +80,8 @@ fn sort_unique_rows(
     unique.clear();
     memory_phase::capacity_reserve!(
         unique,
-        count * width,
-        (count) as u64 * (width) as u64,
+        reserve_rows * width,
+        (reserve_rows) as u64 * (width) as u64,
         reserve
     );
     let mut distinct = 0u32;
@@ -105,6 +106,83 @@ fn sort_unique_rows(
                 distinct += 1;
             }
             index_of[it.tag as usize] = distinct - 1;
+        }
+    }
+}
+
+/// Emit edges in (lower vertex, upper vertex) order. For triangle (a,b,c),
+/// two edges start at a. Those triangles are already contiguous. Bucket just
+/// the third edge by b, then sort each lower vertex's distinct neighbours.
+fn triangle_edges(
+    triangles: &[u32],
+    n: usize,
+    tetrahedra: usize,
+    edges: &mut Vec<u32>,
+    facets: &mut Vec<u32>,
+) {
+    let count = triangles.len() / 3;
+    let mut starts = memory_phase::capacity_repeat!(0u32, n + 1, n as u64 + 1);
+    for t in triangles.chunks_exact(3) {
+        starts[t[1] as usize] += 1;
+    }
+    let mut end = 0;
+    for slot in &mut starts {
+        end += *slot;
+        *slot = end;
+    }
+    let mut by_middle = memory_phase::capacity_repeat!(0u32, count, count as u64);
+    for (i, t) in triangles.chunks_exact(3).enumerate() {
+        let start = &mut starts[t[1] as usize];
+        *start -= 1;
+        by_middle[*start as usize] = i as u32;
+    }
+
+    edges.clear();
+    // Euler's formula for a triangulated ball gives E = V + F - T - 1.
+    let estimate = (n + count).saturating_sub(tetrahedra).min(triangles.len());
+    memory_phase::capacity_reserve!(edges, 2 * estimate, 2 * estimate as u64, reserve);
+    memory_phase::capacity_resize!(facets, triangles.len(), triangles.len() as u64, 0);
+    let mut index = memory_phase::capacity_repeat!(u32::MAX, n, n as u64);
+    let mut neighbors = Vec::new();
+    let mut first = 0;
+    for v in 0..n {
+        let begin = first;
+        while first < triangles.len() && triangles[first] == v as u32 {
+            first += 3;
+        }
+        let direct = &triangles[begin..first];
+        let indirect = &by_middle[starts[v] as usize..starts[v + 1] as usize];
+        let mut visit = |w: u32| {
+            if index[w as usize] == u32::MAX {
+                neighbors.push(w);
+                index[w as usize] = 0;
+            }
+        };
+        for t in direct.chunks_exact(3) {
+            visit(t[1]);
+            visit(t[2]);
+        }
+        for &i in indirect {
+            visit(triangles[3 * i as usize + 2]);
+        }
+        neighbors.sort_unstable();
+        for &w in &neighbors {
+            index[w as usize] = (edges.len() / 2) as u32;
+            edges.extend_from_slice(&[v as u32, w]);
+        }
+        for (t, f) in direct
+            .chunks_exact(3)
+            .zip(facets[begin..first].chunks_exact_mut(3))
+        {
+            f[1] = index[t[2] as usize];
+            f[2] = index[t[1] as usize];
+        }
+        for &i in indirect {
+            let j = 3 * i as usize;
+            facets[j] = index[triangles[j + 2] as usize];
+        }
+        for w in neighbors.drain(..) {
+            index[w as usize] = u32::MAX;
         }
     }
 }
@@ -135,6 +213,7 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
         sort_unique_rows(
             count,
             m,
+            count,
             n,
             |r, out| out[..m].copy_from_slice(&cells[r * m..r * m + m]),
             &mut f.simplices[top],
@@ -143,13 +222,17 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
     }
 
     // Facets, dimension by dimension, down to the edges.
-    for d in (2..=top).rev() {
+    if top >= 3 {
+        let d = 3;
         let m = d + 1;
         let (lower, upper) = f.simplices.split_at_mut(d);
         let upper = &upper[0];
         sort_unique_rows(
             upper.len(),
             d,
+            // For a tetrahedral ball, F = 2T + V_boundary - 2.
+            // This is a reservation hint; other inputs can grow the vector.
+            upper.len().min(upper.len() / 2 + n),
             n,
             |r, out| {
                 let (i, skip) = (r / m, r % m);
@@ -164,6 +247,12 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
             &mut lower[d - 1],
             &mut f.facets[d],
         );
+    }
+
+    if top >= 2 {
+        let tetrahedra = f.simplices[3].len() / 4;
+        let (lower, upper) = f.simplices.split_at_mut(2);
+        triangle_edges(&upper[0], n, tetrahedra, &mut lower[1], &mut f.facets[2]);
     }
 
     // Vertices: every non-hidden point and every edge endpoint.

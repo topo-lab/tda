@@ -782,7 +782,10 @@ fn spatial_face_storage_tracks_distinct_edges() {
     // Each interior edge can occur in many triangle boundaries. Their
     // repetitions should not determine the retained vertex-array capacity.
     assert!(edges.capacity() <= 2 * edges.len());
-    for (vertices, facets) in f.simplices[2].chunks_exact(3).zip(f.facets[2].chunks_exact(3)) {
+    for (vertices, facets) in f.simplices[2]
+        .chunks_exact(3)
+        .zip(f.facets[2].chunks_exact(3))
+    {
         for (skip, &facet) in facets.iter().enumerate() {
             let i = 2 * facet as usize;
             assert_eq!(edges[i], vertices[usize::from(skip == 0)]);
