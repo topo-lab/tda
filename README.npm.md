@@ -8,7 +8,7 @@ topolab TDA is topological data analysis for the browser and Node.js, in Rust co
 npm install @topolab/tda@0.4.2
 ```
 
-The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types. The WebAssembly module, `tda.wasm`, about 2.1 MB (about 0.8 MB gzipped), is part of the package.
+The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types. The WebAssembly module, `tda.wasm`, about 2.2 MB (about 0.8 MB gzipped), is part of the package.
 
 | | Needs | Tested |
 |---|---|---|
@@ -64,7 +64,7 @@ console.log(Array.from(diagram.pairs[1])); // [1, 1.4142135623730951]
 | Wing complex (2D, a flag complex) | `wings`, `wingComplex`, `wingPersistence` | Experimental |
 | Box filtration (2D and 3D) | `boxFiltration`, `boxFiltrationPersistence` | Experimental |
 | k-fold cover complex (multicover, fixed k) | `kFoldCoverComplex`, `kFoldCoverPersistence` | Stable |
-| Coupled alpha complex (2D) | `coupledAlphaComplex` | Experimental |
+| Chromatic and coupled alpha (2D and 3D) | `chromaticAlphaComplex`, `coupledAlphaComplex`, `colorSubcomplex`, `nestedAlphaComplex` | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzagPersistence`, `insertOp`, `removeOp` | Stable |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubicalVineyard`, `ripsVineyard` | Stable |

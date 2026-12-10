@@ -8,7 +8,7 @@ Design notes under `docs/`, and the documents at the repository root.
 |----------|--------|
 | [RIPS_REPRESENTATIVES.md](./RIPS_REPRESENTATIVES.md) | Representative cycles and cocycles of Rips bars: what they are, what is checked, measured cost |
 | [VOLUME_OPTIMAL_CYCLE.md](./VOLUME_OPTIMAL_CYCLE.md) | Volume-optimal cycles (experimental MVP) |
-| [COUPLED_ALPHA_2D.md](./COUPLED_ALPHA_2D.md) | Planar coupled alpha complex of a two-colour cloud: definition, solver, conventions, limits, tests, use with the ladder engine |
+| [Chromatic alpha complexes](./CHROMATIC_ALPHA.md) | Construction, colour restrictions, nested layers and migration from planar coupled alpha |
 | [LADDER.md](./LADDER.md) | Commutative ladders (`@topolab/tda/ladder`): exact decomposition on CL(n), n ≤ 4, the interval approximation and the connected persistence diagram |
 | [NUMERICAL_CONTRACTS.md](./NUMERICAL_CONTRACTS.md) | Numerical contracts: pair identity, distance units and tolerances, experimental scopes, how to regenerate references |
 | [REFERENCES.md](./REFERENCES.md) | Papers implemented, derived software, external test oracles |

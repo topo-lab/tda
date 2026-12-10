@@ -6,6 +6,10 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Construct chromatic alpha complexes in 2D and 3D, including colour-induced subcomplexes and nested layers. Coupled alpha uses the same construction for survivors and their complement, with support beyond 24 points. Symbolic height perturbation triangulates ties, and equal positions within one colour keep their first input index. See [the migration note](docs/CHROMATIC_ALPHA.md#coupled-alpha-and-migration).
+
 ## [0.4.2] — npm package `@topolab/tda`
 
 ### Fixed
