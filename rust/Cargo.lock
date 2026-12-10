@@ -224,15 +224,15 @@ dependencies = [
 
 [[package]]
 name = "topolab-memory-phase"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "topolab-musl-math"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "topolab-tda"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libm",
  "num-bigint",

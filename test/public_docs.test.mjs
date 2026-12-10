@@ -73,7 +73,7 @@ function packedFiles() {
 
 test('the manual has an npm install line and a quick start that the examples test runs', () => {
   const readme = read('MANUAL.md');
-  assert.match(readme, /## Installation\n\n```bash\nnpm install @topolab\/tda\n```/);
+  assert.ok(readme.includes(`## Installation\n\n\`\`\`bash\nnpm install ${pkg.name}@${pkg.version}\n\`\`\``));
   const quick = readme.slice(readme.indexOf('\n## Quick start\n'), readme.indexOf('\n## Data\n'));
   assert.match(quick, /```js\nimport \{ load, pointCloud, ripsPersistence \} from '@topolab\/tda';/);
   assert.match(quick, /node quickstart\.mjs/);

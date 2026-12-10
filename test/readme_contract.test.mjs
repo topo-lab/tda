@@ -85,8 +85,8 @@ test('load() reads tda.wasm next to the code, writes nothing to globalThis, and 
 test('installation: the npm install line, the exports and the binaries; the tarball route is under Development', () => {
   const install = section('Installation');
   assert.equal(pkg.name, '@topolab/tda');
-  assert.match(install, /```bash\nnpm install @topolab\/tda\n```/);
-  // The version is stated once, in package.json; the README names the file by a placeholder.
+  assert.ok(install.includes(`\`\`\`bash\nnpm install ${pkg.name}@${pkg.version}\n\`\`\``));
+  // The manual names the tarball of a local build with a version placeholder.
   const tarball = `${pkg.name.replace(/^@/, '').replace('/', '-')}-<version>.tgz`;
   assert.ok(section('Development').includes(tarball), `README names another npm pack file than ${tarball}`);
   assert.ok(!install.includes('git clone'), 'building from source is not the install path');

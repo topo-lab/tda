@@ -76,7 +76,7 @@ the stable API.
 ## Installation
 
 ```bash
-npm install @topolab/tda
+npm install @topolab/tda@0.4.2
 ```
 
 The package is ES-module only and has no runtime dependencies. It needs

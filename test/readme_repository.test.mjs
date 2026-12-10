@@ -28,9 +28,13 @@ const blocks = (text, lang) => [...text.matchAll(new RegExp('^```' + lang + '\\n
 
 test('the front page names the three packages, each with its own install line', () => {
   const pkg = JSON.parse(read('package.json'));
-  const python = /^name = "([^"]+)"/m.exec(read('python/pyproject.toml'))[1];
-  const crate = /^name = "([^"]+)"/m.exec(read('rust/tda-core/Cargo.toml'))[1];
-  for (const line of [`npm install ${pkg.name}`, `pip install ${python}`, `cargo add ${crate}`]) {
+  const pyproject = read('python/pyproject.toml');
+  const cargo = read('rust/tda-core/Cargo.toml');
+  const python = /^name = "([^"]+)"/m.exec(pyproject)[1];
+  const crate = /^name = "([^"]+)"/m.exec(cargo)[1];
+  const pythonVersion = /^version = "([^"]+)"/m.exec(pyproject)[1];
+  const crateVersion = /^version = "([^"]+)"/m.exec(cargo)[1];
+  for (const line of [`npm install ${pkg.name}@${pkg.version}`, `pip install ${python}==${pythonVersion}`, `cargo add ${crate}@${crateVersion}`]) {
     assert.ok(readme.includes('`' + line + '`'), line);
   }
   for (const url of [`https://www.npmjs.com/package/${pkg.name}`, `https://pypi.org/project/${python}/`, `https://crates.io/crates/${crate}`]) {

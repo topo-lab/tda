@@ -5,7 +5,7 @@ topolab TDA is topological data analysis in Rust. It builds a filtered complex f
 ## Install
 
 ```bash
-pip install topolab-tda
+pip install topolab-tda==0.1.2
 ```
 
 It needs Python 3.10 or later and NumPy 1.23 or later, its only dependency. One wheel per platform serves every CPython from 3.10 on. Where no wheel fits, pip builds the package from its source distribution, which needs a Rust toolchain (1.85 or later).

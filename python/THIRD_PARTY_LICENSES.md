@@ -223,9 +223,9 @@ Apache-2.0", this package takes the MIT branch. The licence texts are in
 | libc | 0.2.191 | MIT OR Apache-2.0 | Copyright (c) The Rust Project Developers |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | none in its LICENSE-MIT (author: Aleksey Kladov) |
 | libm | 0.2.16 | **MIT** | Copyright (c) 2018 Jorge Aparicio; portions of musl libc (Copyright (c) 2005-2020 Rich Felker, et al.), the CORE-MATH project, and the Sun, FreeBSD and Arm notices listed in its file |
-| `topolab-memory-phase` (`rust/memory-phase`) | 0.1.1 | MIT | topolab |
-| `topolab-musl-math` (`rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.1 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" |
-| `topolab-tda` (`rust/tda-core`; its module `distances` derived from LEMON, see "LEMON") | 0.1.1 | MIT AND BSL-1.0 | topolab; see "LEMON" |
+| `topolab-memory-phase` (`rust/memory-phase`) | 0.1.2 | MIT | topolab |
+| `topolab-musl-math` (`rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.2 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" |
+| `topolab-tda` (`rust/tda-core`; its module `distances` derived from LEMON, see "LEMON") | 0.1.2 | MIT AND BSL-1.0 | topolab; see "LEMON" |
 | `topolab-tda-python` (`python/`), and the binding logic of `rust/tda-wasm/src/api.rs` and `rust/tda-ladder-wasm/src/api.rs` it compiles | | MIT | topolab |
 
 **The Rust standard library** (`core`, `alloc`, `std`) is MIT OR Apache-2.0,

@@ -1,7 +1,7 @@
 [package]
 name = "topolab-tda"
 description = "Persistent homology in pure Rust: Vietoris-Rips, cubical, alpha, Delaunay-Cech, Cech, witness, k-fold cover, ellipsoid, wing and box complexes, zigzag persistence and vineyards, two-parameter persistence (minimal presentations, bigraded Betti numbers, RIVET input files), persistence over Z/p with representatives, volume-optimal cycles, and persistence landscapes, images and Betti curves"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 license = "MIT AND BSL-1.0"
 authors.workspace = true
@@ -15,9 +15,9 @@ categories = ["mathematics", "science", "algorithms"]
 include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/THIRD_PARTY_LICENSES.md"]
 
 [dependencies]
-memory-phase = { package = "topolab-memory-phase", path = "../memory-phase", version = "0.1.1" }
+memory-phase = { package = "topolab-memory-phase", path = "../memory-phase", version = "0.1.2" }
 # exp, pow and hypot with musl's bits on every target.
-musl-math = { package = "topolab-musl-math", path = "../musl-math", version = "0.1.1" }
+musl-math = { package = "topolab-musl-math", path = "../musl-math", version = "0.1.2" }
 # hypot, sin and cos of the ellipsoid and wing builders, sin and cos of a
 # two-parameter line given by its angle (Line::from_angle): a port of musl's,
 # with the same bits natively and in wasm. MIT OR Apache-2.0, no_std.
