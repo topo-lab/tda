@@ -66,17 +66,19 @@ pub fn euclidean_witness_complex_flat(
     .and_then(simplices)
 }
 
-#[wasm_bindgen(js_name = coupledAlphaComplex2DFlat)]
-pub fn coupled_alpha_complex_2d_flat(
+#[wasm_bindgen(js_name = chromaticAlphaComplexFlat)]
+pub fn chromatic_alpha_complex_flat(
     points: &[f64],
+    dimension: u32,
     colors: &[f64],
     max_squared_radius: f64,
     max_simplex_dimension: i32,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(45, 5);
-    crate::api::coupled_alpha::coupled_alpha_complex(
+    crate::api::coupled_alpha::chromatic_alpha(
         points,
+        dimension,
         colors,
         max_squared_radius,
         max_simplex_dimension,

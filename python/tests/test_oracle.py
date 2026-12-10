@@ -195,6 +195,10 @@ def call(fn: str, args: list[Any]) -> Any:
         return t.rivet_presentation(source, **kwargs(a[1] if len(a) > 1 else None))
     if fn == "augmentedArrangement":
         return arrangement_case(*a)
+    if fn == "nestedAlphaComplex":
+        return t.nested_alpha_complex(points(a[0]), **kwargs(a[1]), layer_count=a[2])
+    if fn == "colorSubcomplex":
+        return t.color_subcomplex(t.Complex(**complex_(a[0])), a[1], a[2])
     if fn == "pointCloud":
         return t.point_cloud(a[0])
     if fn in ("ripsPersistence", "ripsComplex"):
@@ -418,7 +422,7 @@ def test_record_has_every_function() -> None:
     expected = {
         "pointCloud", "ripsPersistence", "cubicalPersistence", "cubicalComplex", "persistence", "ripsComplex",
         "cechComplex", "cechPersistence", "delaunayCechComplex", "alphaComplex", "alphaPersistence",
-        "coupledAlphaComplex", "witnessComplex", "kFoldCoverComplex", "kFoldCoverPersistence", "ellipsoids",
+        "chromaticAlphaComplex", "colorSubcomplex", "nestedAlphaComplex", "coupledAlphaComplex", "witnessComplex", "kFoldCoverComplex", "kFoldCoverPersistence", "ellipsoids",
         "ellipsoidRipsComplex", "ellipsoidRipsPersistence", "ellipsoidCechComplex", "ellipsoidCechPersistence",
         "wings", "wingComplex", "wingPersistence", "boxFiltration", "boxFiltrationPersistence", "zigzagPersistence",
         "volumeOptimalCycles", "bettiNumbers", "bettiCurve", "persistenceLandscape", "persistenceImage",

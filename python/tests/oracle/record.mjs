@@ -310,6 +310,11 @@ const colors = (n, seed) => {
   const r = rng(seed);
   return Array.from({ length: n }, () => (r() < 0.4 ? 1 : 0));
 };
+const chromaticCloud = uniform(237, 9, 3);
+const chromaticLabels = [0, 1, 2, 0, 1, 2, 0, 1, 2];
+add('chromaticAlphaComplex', chromaticCloud, { colors: chromaticLabels });
+add('nestedAlphaComplex', chromaticCloud, { colors: chromaticLabels }, 3);
+add('colorSubcomplex', tda.chromaticAlphaComplex(chromaticCloud, { colors: chromaticLabels }), chromaticLabels, [0, 2]);
 add('coupledAlphaComplex', uniform(82, 7, 2), { colors: colors(7, 1) });
 add('coupledAlphaComplex', uniform(83, 6, 2), { colors: colors(6, 2), maxSquaredRadius: 0.05, maxSimplexDim: 2 });
 add('coupledAlphaComplex', uniform(84, 25, 2), { colors: colors(25, 3) });

@@ -1175,17 +1175,19 @@ fn witness_complex<'py>(
 }
 
 #[pyfunction]
-fn coupled_alpha_complex<'py>(
+fn chromatic_alpha_complex<'py>(
     py: Python<'py>,
     points: PyReadonlyArray1<'py, f64>,
+    dimension: u32,
     colors: PyReadonlyArray1<'py, f64>,
     max_squared_radius: f64,
     max_simplex_dimension: i32,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, colors) = (owned(&points)?, owned(&colors)?);
     let s = call(py, || {
-        api::coupled_alpha::coupled_alpha_complex(
+        api::coupled_alpha::chromatic_alpha(
             &points,
+            dimension,
             &colors,
             max_squared_radius,
             max_simplex_dimension,
@@ -1788,7 +1790,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(cech_complex, m)?)?;
     m.add_function(wrap_pyfunction!(cech_pipeline, m)?)?;
     m.add_function(wrap_pyfunction!(witness_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(coupled_alpha_complex, m)?)?;
+    m.add_function(wrap_pyfunction!(chromatic_alpha_complex, m)?)?;
     m.add_class::<TwoParameterArrangement>()?;
     m.add_function(wrap_pyfunction!(function_rips_presentation, m)?)?;
     m.add_function(wrap_pyfunction!(function_rips_presentation_from_matrix, m)?)?;

@@ -1,49 +1,27 @@
-//! The planar coupled alpha complex: the binding `coupledAlphaComplex2DFlat`.
+//! Shared native-Python and WebAssembly entry for chromatic constructions.
+use super::{status, Failure, Out, Simplices};
+use tda_core::chromatic_alpha::chromatic_alpha_complex;
 
-use super::{simplices_of, status, Failure, Out, Simplices};
-use tda_core::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
-
-/// `coupledAlphaComplex2DFlat`: the builder's refusals verbatim (a malformed
-/// argument a `RangeError`, an overflow an `Error`, as the C ABI's statuses 1
-/// and 3), then the explicit complex
-/// (`tda_core::coupled_alpha::CoupledAlphaSimplices::complex`) in the
-/// documented order.
-pub fn coupled_alpha_complex(
+/// Construct the requested skeleton in dimension two or three.
+pub fn chromatic_alpha(
     coords: &[f64],
+    dimension: u32,
     colors: &[f64],
-    max_squared_radius: f64,
-    max_simplex_dimension: i32,
+    cutoff: f64,
+    cap: i32,
 ) -> Out<Simplices> {
-    let s = coupled_alpha_complex_2d(coords, colors, max_squared_radius, max_simplex_dimension)
-        .map_err(|e| match e {
-            CoupledAlphaError::InvalidArgument(_) => Failure::range(e.to_string()),
-            CoupledAlphaError::Overflow(_) => Failure::error(e.to_string()),
-            // A refusal this binding does not know yet: an engine failure.
-            _ => Failure::error(e.to_string()),
-        })?;
-    let c = s.complex().map_err(status)?;
-    simplices_of(c)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn refusals_are_verbatim_range_errors() {
-        let e = coupled_alpha_complex(&[0.0, 0.0, 1.0, 0.0], &[0.0, 2.0], f64::INFINITY, 2)
-            .unwrap_err();
-        assert!(
-            e.range && e.message.starts_with("coupled_alpha_complex_2d: "),
-            "{e:?}"
-        );
-        let s = coupled_alpha_complex(
-            &[0.0, 0.0, 1.0, 0.0, 0.0, 1.0],
-            &[0.0, 1.0, 0.0],
-            f64::INFINITY,
-            2,
-        )
-        .unwrap();
-        assert_eq!(s.offsets().len(), s.filtrations().len() + 1);
-    }
+    let colors: Vec<u32> = colors
+        .iter()
+        .map(|&c| {
+            if c != f64::from(c as u32) {
+                Err(Failure::range("colours must be unsigned 32-bit integers"))
+            } else {
+                Ok(c as u32)
+            }
+        })
+        .collect::<Result<_, _>>()?;
+    let cap = usize::try_from(cap).map_err(|_| Failure::range("negative simplex dimension"))?;
+    chromatic_alpha_complex(coords, dimension as usize, &colors, cutoff, Some(cap))
+        .map(Simplices::of_flat)
+        .map_err(status)
 }

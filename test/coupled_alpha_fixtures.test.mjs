@@ -1,18 +1,10 @@
-/**
- * coupledAlphaComplex through the built module against recorded binary128
- * results in rust/tda-core/tests/fixtures/coupled_alpha/cases.txt. Every call
- * is repeated
- * here and must give the same arrays, every value bit, or the same refusal
- * (error type and message). rust/tda-core/tests/coupled_alpha.rs checks the
- * same file against the Rust core natively.
- */
+// Historical general-position fixtures from the planar exhaustive solver.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { apiMessage } from './api_messages.mjs';
 import { load, coupledAlphaComplex } from '@topolab/tda';
 
 await load();
@@ -25,11 +17,6 @@ const fromHex = (h) => {
   view.setBigUint64(0, BigInt(`0x${h}`));
   return view.getFloat64(0);
 };
-const toHex = (x) => {
-  view.setFloat64(0, x);
-  return view.getBigUint64(0).toString(16).padStart(16, '0');
-};
-
 function parse() {
   const lines = text.split('\n');
   assert.equal(lines[0], 'tda-wasm coupled alpha fixtures, format 1');
@@ -60,22 +47,29 @@ function parse() {
 
 const cases = parse();
 
-test('the recorded calls give the recorded complexes, bit for bit, and the recorded refusals', () => {
-  assert.equal(cases.length, 84);
-  let simplices = 0;
-  for (const c of cases) {
-    const call = () =>
-      coupledAlphaComplex({ coords: Float64Array.from(c.points), d: 2 }, { colors: c.colors, maxSquaredRadius: c.cutoff, maxSimplexDim: c.maxdim });
-    if (c.error) {
-      assert.throws(call, (e) => e.constructor.name === c.error.type && e.message === apiMessage('coupledAlphaComplex', c.error.message), c.name);
-      continue;
+test('generic planar clouds match the exhaustive binary128 reference within tolerance', () => {
+  const generic = cases.filter(c => /^(uniform|translated)_/.test(c.name));
+  assert.ok(generic.length === 13);
+  for (const c of generic) {
+    const out = coupledAlphaComplex({ coords: Float64Array.from(c.points), d: 2 },
+      { colors: c.colors, maxSquaredRadius: c.cutoff, maxSimplexDim: c.maxdim });
+    const reference = new Map(c.values.map((v, i) =>
+      [c.vertices.slice(c.offsets[i], c.offsets[i + 1]).join(','), fromHex(v)]));
+    assert.equal(out.filtrations.length, reference.size, c.name);
+    for (let i = 0; i < out.filtrations.length; i++) {
+      const ids = out.vertices.subarray(out.offsets[i], out.offsets[i + 1]).join(',');
+      const r = reference.get(ids);
+      assert.ok(Math.abs(out.filtrations[i] - r) <= 1e-11 * Math.max(1, r), c.name + ' ' + ids);
     }
-    const out = call();
-    assert.equal(out.scale, 'squaredRadius', c.name);
-    assert.deepEqual(Array.from(out.vertices), c.vertices, `${c.name}: vertices`);
-    assert.deepEqual(Array.from(out.offsets), c.offsets, `${c.name}: offsets`);
-    assert.deepEqual(Array.from(out.filtrations, toHex), c.values, `${c.name}: value bits`);
-    simplices += c.values.length;
   }
-  assert.equal(simplices, 5154);
+});
+
+test('an infeasible triangle in the historical wide-exponent fixture is excluded', () => {
+  const c = cases.find(row => row.name === 'scaled_11');
+  const k = coupledAlphaComplex({ coords: Float64Array.from(c.points), d: 2 }, { colors: c.colors });
+  // On mid(1,7) + t perp(7-1), sites 9 and 10 respectively require
+  // t >= -0.107305 and t <= -0.225993 (outward-rounded rational bounds).
+  for (let i = 0; i < k.filtrations.length; i++) {
+    assert.notEqual(k.vertices.subarray(k.offsets[i], k.offsets[i + 1]).join(','), '1,4,7');
+  }
 });

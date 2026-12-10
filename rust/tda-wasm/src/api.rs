@@ -17,7 +17,7 @@ use tda_core::{Error, Pair};
 pub mod alpha;
 /// The box filtration (`rust/tda-core/src/boxes.rs`).
 pub mod boxes;
-/// The planar coupled alpha complex (`rust/tda-core/src/coupled_alpha`).
+/// Chromatic and coupled alpha complexes in 2D and 3D.
 pub mod coupled_alpha;
 /// The ellipsoids and both ellipsoid complexes (`rust/tda-core/src/ellipsoid`).
 pub mod ellipsoid;
