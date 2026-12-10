@@ -119,9 +119,7 @@ impl Cloud {
         let r = dot(&c.x, &c.x);
         let den = c.den.times(&c.den);
         let value = r.v / den.v;
-        if value.is_finite()
-            && value >= f64::MIN_POSITIVE * 2.
-            && value < f64::MAX / 2.
+        if (2. * f64::MIN_POSITIVE..f64::MAX / 2.).contains(&value)
             && r.err < r.v * 1e-14
             && den.err < den.v * 1e-14
         {

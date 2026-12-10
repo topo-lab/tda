@@ -33,7 +33,10 @@ impl Cloud {
     fn priority(&self, a: u32, b: u32) -> Ordering {
         let p = &self.points[a as usize];
         let q = &self.points[b as usize];
-        q.partial_cmp(p).unwrap().then_with(|| a.cmp(&b))
+        q.partial_cmp(p)
+            .unwrap()
+            .then_with(|| self.colors[b as usize].cmp(&self.colors[a as usize]))
+            .then_with(|| a.cmp(&b))
     }
     fn new(coords: &[f64], dim: usize, labels: &[u32]) -> Result<Self, Error> {
         if !(2..=3).contains(&dim)
@@ -127,7 +130,10 @@ pub fn chromatic_alpha_complex(
     max_squared_radius: f64,
     max_simplex_dim: Option<usize>,
 ) -> Result<FlatSimplices, Error> {
-    if !(max_squared_radius >= 0.) || max_simplex_dim.is_some_and(|d| d > 5) {
+    if max_squared_radius.is_nan()
+        || max_squared_radius < 0.
+        || max_simplex_dim.is_some_and(|d| d > 5)
+    {
         return Err(Error::InvalidInput(
             "expected nonnegative squared radius and dimension at most five".into(),
         ));
@@ -185,6 +191,11 @@ pub fn coupled_alpha_complex(
     max_squared_radius: f64,
     max_simplex_dim: Option<usize>,
 ) -> Result<FlatSimplices, Error> {
+    if max_simplex_dim.is_some_and(|d| d > dimension.saturating_add(1)) {
+        return Err(Error::InvalidInput(
+            "coupled skeleton exceeds the lift dimension".into(),
+        ));
+    }
     if colors.iter().any(|&c| c > 1) {
         return Err(Error::InvalidInput("coupled colours must be 0 or 1".into()));
     }

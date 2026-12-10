@@ -70,3 +70,33 @@ fn agrees_with_the_exhaustive_planar_oracle() {
         }
     }
 }
+
+#[test]
+fn tied_sites_have_consistent_restrictions_and_stable_labels() {
+    use topolab_tda::chromatic_alpha::color_subcomplex;
+    let p = [0., 0., 0., 0., 0., 0., 0., 0., 0., 2., 0., 0., 1., 0., 0.];
+    let labels = [4, 4, 9, 4, 9];
+    let k = chromatic_alpha_complex(&p, 3, &labels, f64::INFINITY, None).unwrap();
+    assert!(!k.vertices.contains(&1));
+    assert!(color_subcomplex(&k, &labels, &[]).unwrap().is_empty());
+    let ids = color_subcomplex(&k, &labels, &[4]).unwrap();
+    let values: Vec<_> = ids.iter().map(|&i| k.values[i as usize]).collect();
+    assert_eq!(values, [0., 0., 1.]);
+    for d in [0, 1, 2] {
+        let cut = chromatic_alpha_complex(&p, 3, &labels, 0.25, Some(d)).unwrap();
+        let expected: Vec<_> = k
+            .offsets
+            .windows(2)
+            .zip(&k.values)
+            .filter(|(w, r)| w[1] - w[0] <= d as u32 + 1 && **r <= 0.25)
+            .map(|(w, &r)| (k.vertices[w[0] as usize..w[1] as usize].to_vec(), r))
+            .collect();
+        let actual: Vec<_> = cut
+            .offsets
+            .windows(2)
+            .zip(&cut.values)
+            .map(|(w, &r)| (cut.vertices[w[0] as usize..w[1] as usize].to_vec(), r))
+            .collect();
+        assert_eq!(actual, expected);
+    }
+}

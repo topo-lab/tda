@@ -44,9 +44,9 @@ fn polynomial<N: Number>(
     }
     let mut sum = N::default();
     let mut origin = point(pairs[0].0);
-    for j in 0..3 {
+    for (j, coordinate) in origin.iter_mut().enumerate() {
         if !axes.contains(&j) {
-            origin[j] = N::default();
+            *coordinate = N::default();
         }
     }
     for (i, &(a, b)) in pairs.iter().enumerate() {
