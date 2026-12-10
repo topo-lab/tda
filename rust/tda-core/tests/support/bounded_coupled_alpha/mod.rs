@@ -25,9 +25,9 @@
 
 pub mod binary128;
 
-use crate::complex::{Complex, Monotonicity};
 use binary128::F128;
 use std::collections::HashMap;
+use topolab_tda::complex::{Complex, Monotonicity};
 
 /// At most this many points (the subsets are enumerated as 32-bit masks).
 pub const POINT_LIMIT: usize = 24;
@@ -83,9 +83,9 @@ impl CoupledAlphaSimplices {
     /// # Errors
     ///
     /// The refusals of [`Complex::from_flat_with`] (none on what
-    /// [`coupled_alpha_complex_2d`] returns but [`crate::Error::TooLarge`]
+    /// [`coupled_alpha_complex_2d`] returns but [`topolab_tda::Error::TooLarge`]
     /// when memory runs out).
-    pub fn complex(&self) -> Result<Complex, crate::Error> {
+    pub fn complex(&self) -> Result<Complex, topolab_tda::Error> {
         Complex::from_flat_with(
             &self.vertices,
             &self.offsets,

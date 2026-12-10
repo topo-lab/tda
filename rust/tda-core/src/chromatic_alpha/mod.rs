@@ -1,0 +1,268 @@
+//! Chromatic Delaunay and alpha complexes in the plane and in space.
+//! The vertices retain their input indices. The filtration parameter is
+//! squared radius. See Cultrera di Montesano et al., arXiv:2212.03128, §3.
+mod arithmetic;
+mod mosaic;
+mod radius;
+
+use crate::alpha::{weighted::weighted_alpha_filtration, FlatSimplices};
+use crate::geometry::exact_int::{low_exponent, Int};
+use crate::Error;
+use arithmetic::Ball;
+use std::cmp::Ordering;
+use std::collections::HashMap;
+
+const END: u32 = u32::MAX;
+type Key = [u32; 6];
+struct Cloud {
+    points: Vec<[f64; 3]>,
+    colors: Vec<usize>,
+    groups: Vec<Vec<u32>>,
+    neighbors: Vec<Vec<u32>>,
+    dim: usize,
+    exponent: i64,
+}
+
+impl Cloud {
+    fn approx(&self, i: u32) -> [Ball; 3] {
+        self.points[i as usize].map(Ball::new)
+    }
+    fn exact(&self, i: u32) -> [Int; 3] {
+        self.points[i as usize].map(|x| Int::from_f64_at(x, self.exponent))
+    }
+    fn priority(&self, a: u32, b: u32) -> Ordering {
+        let p = &self.points[a as usize];
+        let q = &self.points[b as usize];
+        q.partial_cmp(p).unwrap().then_with(|| a.cmp(&b))
+    }
+    fn new(coords: &[f64], dim: usize, labels: &[u32]) -> Result<Self, Error> {
+        if !(2..=3).contains(&dim)
+            || labels.is_empty()
+            || coords.len() % dim != 0
+            || coords.len() / dim != labels.len()
+        {
+            return Err(Error::InvalidInput(
+                "expected one colour per point in 2D or 3D".into(),
+            ));
+        }
+        if coords.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidInput("coordinates must be finite".into()));
+        }
+        if labels.len() > i32::MAX as usize {
+            return Err(Error::TooLarge("vertex index exceeds i32".into()));
+        }
+        let mut palette = labels.to_vec();
+        palette.sort_unstable();
+        palette.dedup();
+        if dim + palette.len() - 1 > 5 {
+            return Err(Error::InvalidInput(
+                "colour lift exceeds dimension five".into(),
+            ));
+        }
+        let colors: Vec<_> = labels
+            .iter()
+            .map(|c| palette.binary_search(c).unwrap())
+            .collect();
+        let points: Vec<_> = coords
+            .chunks_exact(dim)
+            .map(|p| [p[0], p[1], *p.get(2).unwrap_or(&0.)])
+            .collect();
+        let mut groups = vec![Vec::new(); palette.len()];
+        for (i, &c) in colors.iter().enumerate() {
+            groups[c].push(i as u32);
+        }
+        let mut neighbors = vec![Vec::new(); labels.len()];
+        for group in &mut groups {
+            // Equal positions within one colour represent the same set of
+            // the cover. Keep its first input label, as for ordinary alpha.
+            group.sort_unstable_by(|&a, &b| {
+                points[a as usize]
+                    .partial_cmp(&points[b as usize])
+                    .unwrap()
+                    .then(a.cmp(&b))
+            });
+            group.dedup_by(|a, b| points[*a as usize] == points[*b as usize]);
+            if group.len() < 2 {
+                continue;
+            }
+            let sites: Vec<_> = group
+                .iter()
+                .flat_map(|&i| {
+                    let [x, y, z] = points[i as usize];
+                    [x, y, z, 0.]
+                })
+                .collect();
+            let mono = weighted_alpha_filtration(&sites)?;
+            for e in mono.simplices[1].chunks_exact(2) {
+                let a = group[e[0] as usize];
+                let b = group[e[1] as usize];
+                neighbors[a as usize].push(b);
+                neighbors[b as usize].push(a);
+            }
+        }
+        let exponent = coords
+            .iter()
+            .map(|&x| low_exponent(x))
+            .min()
+            .unwrap()
+            .min(0);
+        Ok(Self {
+            points,
+            colors,
+            dim,
+            groups,
+            neighbors,
+            exponent,
+        })
+    }
+}
+
+/// Construct the chromatic Delaunay triangulation with squared alpha births.
+/// With an infinite cutoff and full dimension the result is its whole down-set.
+/// A finite cutoff includes equality. A skeleton keeps the full-complex births.
+pub fn chromatic_alpha_complex(
+    coords: &[f64],
+    dimension: usize,
+    colors: &[u32],
+    max_squared_radius: f64,
+    max_simplex_dim: Option<usize>,
+) -> Result<FlatSimplices, Error> {
+    if !(max_squared_radius >= 0.) || max_simplex_dim.is_some_and(|d| d > 5) {
+        return Err(Error::InvalidInput(
+            "expected nonnegative squared radius and dimension at most five".into(),
+        ));
+    }
+    let cloud = Cloud::new(coords, dimension, colors)?;
+    let cells = cloud.mosaic()?;
+    let size = cells[0].iter().position(|&i| i == END).unwrap_or(6);
+    let mut level: HashMap<_, _> = cells.into_iter().map(|c| (c, f64::INFINITY)).collect();
+    let mut kept = Vec::new();
+    for n in (1..=size).rev() {
+        let mut faces: HashMap<Key, f64> = HashMap::new();
+        for (k, bound) in level.drain() {
+            let value = cloud.birth(&k[..n], bound, n == size);
+            if n <= 1 + max_simplex_dim.unwrap_or(5) && value <= max_squared_radius {
+                kept.push((k, n as u8, value));
+            }
+            if n > 1 {
+                for omitted in 0..n {
+                    let mut f = k;
+                    f.copy_within(omitted + 1..n, omitted);
+                    f[n - 1] = END;
+                    let r = faces.entry(f).or_insert(value);
+                    *r = r.min(value);
+                }
+            }
+        }
+        level = faces;
+    }
+    kept.sort_unstable_by(|a, b| a.2.total_cmp(&b.2).then(a.1.cmp(&b.1)).then(a.0.cmp(&b.0)));
+    let len = kept
+        .iter()
+        .try_fold(0u32, |sum, r| sum.checked_add(r.1 as u32))
+        .ok_or_else(|| Error::TooLarge("simplex offsets exceed u32".into()))?;
+    let mut flat = FlatSimplices {
+        vertices: Vec::with_capacity(len as usize),
+        offsets: Vec::with_capacity(kept.len() + 1),
+        values: Vec::with_capacity(kept.len()),
+    };
+    flat.offsets.push(0);
+    for (k, n, r) in kept {
+        flat.vertices
+            .extend(k[..n as usize].iter().map(|&v| v as i32));
+        flat.offsets.push(flat.vertices.len() as u32);
+        flat.values.push(r);
+    }
+    Ok(flat)
+}
+
+/// Two-colour construction of Reani and Bobrowski, Definition 3.1.
+/// Colour zero marks the survivors and one their complement.
+pub fn coupled_alpha_complex(
+    coords: &[f64],
+    dimension: usize,
+    colors: &[u32],
+    max_squared_radius: f64,
+    max_simplex_dim: Option<usize>,
+) -> Result<FlatSimplices, Error> {
+    if colors.iter().any(|&c| c > 1) {
+        return Err(Error::InvalidInput("coupled colours must be 0 or 1".into()));
+    }
+    chromatic_alpha_complex(
+        coords,
+        dimension,
+        colors,
+        max_squared_radius,
+        max_simplex_dim,
+    )
+}
+
+/// Global simplex indices of the induced subcomplex, in filtration order.
+pub fn color_subcomplex(
+    complex: &FlatSimplices,
+    colors: &[u32],
+    subset: &[u32],
+) -> Result<Vec<u32>, Error> {
+    let mut out = Vec::new();
+    for (i, ids) in complex.offsets.windows(2).enumerate() {
+        let vertices = complex
+            .vertices
+            .get(ids[0] as usize..ids[1] as usize)
+            .ok_or_else(|| Error::InvalidInput("invalid simplex offsets".into()))?;
+        let mut include = true;
+        for &v in vertices {
+            let c = colors
+                .get(v as usize)
+                .ok_or_else(|| Error::InvalidInput("missing vertex colour".into()))?;
+            include &= subset.contains(c);
+        }
+        if include {
+            out.push(i as u32);
+        }
+    }
+    Ok(out)
+}
+
+/// Nested rows with shared global simplex indices. Inclusions preserve each index.
+#[derive(Debug)]
+pub struct NestedAlpha {
+    /// The full complex, ordered by squared radius, dimension, then vertex ids.
+    pub complex: FlatSimplices,
+    /// Row j contains the simplices on vertices with first layer at most j.
+    pub rows: Vec<Vec<u32>>,
+}
+
+/// Build all prefix subcomplexes of zero-based layer differences in one mosaic.
+pub fn nested_alpha_complex(
+    coords: &[f64],
+    dimension: usize,
+    layers: &[u32],
+    layer_count: usize,
+    max_squared_radius: f64,
+    max_simplex_dim: Option<usize>,
+) -> Result<NestedAlpha, Error> {
+    if layers.iter().any(|&c| c as usize >= layer_count) {
+        return Err(Error::InvalidInput(
+            "layer index outside layer count".into(),
+        ));
+    }
+    let complex = chromatic_alpha_complex(
+        coords,
+        dimension,
+        layers,
+        max_squared_radius,
+        max_simplex_dim,
+    )?;
+    let mut rows = vec![Vec::new(); layer_count];
+    for (i, w) in complex.offsets.windows(2).enumerate() {
+        let first = complex.vertices[w[0] as usize..w[1] as usize]
+            .iter()
+            .map(|&v| layers[v as usize])
+            .max()
+            .unwrap();
+        for row in &mut rows[first as usize..] {
+            row.push(i as u32);
+        }
+    }
+    Ok(NestedAlpha { complex, rows })
+}

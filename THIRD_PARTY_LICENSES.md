@@ -255,7 +255,7 @@ The generated JavaScript glue (`dist/pkg/tda_wasm.js`,
   `diagramWasserstein` and `diagramBottleneck`, the same code as
   `@topolab/ot`'s diagram distances (MIT, topolab). Its network simplex pivot
   is derived from LEMON (see "LEMON" above).
-- **`rust/tda-core/src/coupled_alpha/binary128.rs`:** a software IEEE
+- **`rust/tda-core/tests/support/bounded_coupled_alpha/binary128.rs`:** a software IEEE
   binary128.
   - `F128::hypot` transcribes musl's `src/math/hypotl.c` (the 113-bit
     significand branch) operation for operation. musl is MIT:
@@ -469,7 +469,7 @@ notice is the same for all of them:
 
 For every crate above offered as "MIT OR Apache-2.0" (not taken here), for the
 contributor note in libm's licence, and for the LLVM-derived structure of
-`rust/tda-core/src/coupled_alpha/binary128.rs`:
+`rust/tda-core/tests/support/bounded_coupled_alpha/binary128.rs`:
 
                                   Apache License
                             Version 2.0, January 2004

@@ -97,8 +97,8 @@ extern crate self as topolab_tda;
 
 pub mod alpha;
 pub mod boxes;
+pub mod chromatic_alpha;
 pub mod complex;
-pub mod coupled_alpha;
 pub mod cubical;
 // Not in the crate's own unit-test build: the copied files' unit tests run in
 // topolab-ot, against modules not copied here; tests/distances.rs tests the

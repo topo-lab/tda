@@ -14,7 +14,7 @@
 //! * `ops-gen` writes operand records (`u8` op, two little-endian `u128`
 //!   binary128 bit patterns) for every operation the builder uses;
 //!   oracle results contain one `u128` per record; `ops-check`
-//!   recomputes each with `topolab_tda::coupled_alpha::binary128` and counts
+//!   recomputes each with `bounded_coupled_alpha::binary128` and counts
 //!   the results that differ in any bit, per operation and operand class;
 //!   `ops-sample` keeps the first records of each class with their oracle
 //!   results as text (tests/fixtures/coupled_alpha/binary128_ops.txt).
@@ -29,12 +29,16 @@
 //!   integer grids, near-collinear, near-cocircular, near-duplicate,
 //!   parallel rows, clusters with far points, and huge coordinates.
 
+#[allow(dead_code)]
+#[path = "../tests/support/bounded_coupled_alpha/mod.rs"]
+mod bounded_coupled_alpha;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::process::ExitCode;
 
-use topolab_tda::coupled_alpha::binary128::F128;
-use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
+use bounded_coupled_alpha::binary128::F128;
+use bounded_coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 
 // ---- operations -------------------------------------------------------------
 

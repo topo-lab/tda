@@ -70,7 +70,7 @@ test('libm is stated as MIT, and the ladder core is not said to have no dependen
 });
 
 test('every file that follows the structure of LLVM compiler-rt names the LLVM text', () => {
-  const src = readFileSync(join(root, 'rust/tda-core/src/coupled_alpha/binary128.rs'), 'utf8');
+  const src = readFileSync(join(root, 'rust/tda-core/tests/support/bounded_coupled_alpha/binary128.rs'), 'utf8');
   assert.match(src, /compiler-rt|fp_add_impl/);
   assert.match(notices, /binary128\.rs/);
   assert.match(notices, /Apache License 2\.0 with the LLVM\s+exception is reproduced/);

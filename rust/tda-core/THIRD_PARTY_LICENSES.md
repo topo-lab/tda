@@ -202,7 +202,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Ported code
 
-- **`src/coupled_alpha/binary128.rs`:** a software IEEE
+- **`tests/support/bounded_coupled_alpha/binary128.rs`:** a software IEEE
   binary128.
   - `F128::hypot` transcribes musl's `src/math/hypotl.c` (the 113-bit
     significand branch) operation for operation. musl is MIT:
@@ -237,7 +237,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### Apache License 2.0
 
-For the LLVM-derived structure of `src/coupled_alpha/binary128.rs`:
+For the LLVM-derived structure of `tests/support/bounded_coupled_alpha/binary128.rs`:
 
                                   Apache License
                             Version 2.0, January 2004

@@ -36,12 +36,16 @@
 //!  C5  a face valued above its coface (the builder raises values to their
 //!      facets') ......................... fixtures_reproduced (Require below)
 
+#[allow(dead_code)]
+#[path = "support/bounded_coupled_alpha/mod.rs"]
+mod bounded_coupled_alpha;
+
 use std::fs;
 use std::path::Path;
 
+use bounded_coupled_alpha::binary128::F128;
+use bounded_coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 use topolab_tda::complex::{Complex, Monotonicity};
-use topolab_tda::coupled_alpha::binary128::F128;
-use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 
 struct Case {
     name: String,

@@ -29,7 +29,7 @@ const ALLOWED: [(&str, &str, &str); 2] = [
         "safe_ln, a verbatim copy of ot-core's; nothing in the crate calls it",
     ),
     (
-        "tda-core/src/coupled_alpha/mod.rs",
+        "tda-core/tests/support/bounded_coupled_alpha/mod.rs",
         "x.hypot(y)",
         "F128::hypot, the crate's software binary128 hypot (musl's hypotl), not f64's",
     ),

@@ -16,10 +16,14 @@
 //! * rigid motion, scaling and relabelling;
 //! * the refusals and the 24-point bound.
 
+#[allow(dead_code)]
+#[path = "support/bounded_coupled_alpha/mod.rs"]
+mod bounded_coupled_alpha;
+
 use std::collections::{BTreeMap, BTreeSet};
 
+use bounded_coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 use topolab_tda::alpha::weighted::weighted_alpha_filtration;
-use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 use topolab_tda::geometry::cech::cech_complex;
 
 type Cloud = Vec<[f64; 2]>;

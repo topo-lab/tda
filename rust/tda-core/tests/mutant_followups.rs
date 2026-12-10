@@ -1,6 +1,10 @@
 //! Tests that kill mutants earlier mutation passes left alive
 //!.
 
+#[allow(dead_code)]
+#[path = "support/bounded_coupled_alpha/mod.rs"]
+mod bounded_coupled_alpha;
+
 use topolab_tda::ellipsoid::cech::mir;
 use topolab_tda::ellipsoid::{finalize_ellipsoid, Ellipsoid};
 
@@ -63,7 +67,7 @@ fn the_mir_stopping_test_includes_equality() {
 /// tie to even instead.
 #[test]
 fn a_subnormal_binary128_product_keeps_its_sticky_bit() {
-    use topolab_tda::coupled_alpha::binary128::F128;
+    use bounded_coupled_alpha::binary128::F128;
     let a = F128::from_bits(0x1a19cb5b5d18ab2b6eef683ca0951);
     let b = F128::from_bits(0x3feee547e71d8604b812bd7aa392dfb1);
     let expected = 0x18bd197de366020c81f565a97;
