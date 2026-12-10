@@ -769,3 +769,24 @@ fn collinear_extreme_finite_weights_and_mixed_scales() {
     ];
     assert_eq!(regular_1d(&rows(&p, &[0.0; 4]), 0), vec![0, 1, 2, 3]);
 }
+
+#[test]
+fn spatial_face_storage_tracks_distinct_edges() {
+    let mut uniform = rng(241);
+    let mut coords = Vec::new();
+    for _ in 0..256 {
+        coords.extend_from_slice(&[uniform(), uniform(), uniform(), 0.0]);
+    }
+    let f = weighted_alpha_filtration(&coords).unwrap();
+    let edges = &f.simplices[1];
+    // Each interior edge can occur in many triangle boundaries. Their
+    // repetitions should not determine the retained vertex-array capacity.
+    assert!(edges.capacity() <= 2 * edges.len());
+    for (vertices, facets) in f.simplices[2].chunks_exact(3).zip(f.facets[2].chunks_exact(3)) {
+        for (skip, &facet) in facets.iter().enumerate() {
+            let i = 2 * facet as usize;
+            assert_eq!(edges[i], vertices[usize::from(skip == 0)]);
+            assert_eq!(edges[i + 1], vertices[if skip == 2 { 1 } else { 2 }]);
+        }
+    }
+}
