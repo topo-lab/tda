@@ -18,7 +18,10 @@ fn compare(k: &FlatSimplices, expected: &BTreeMap<Vec<i32>, f64>, name: &str) {
     assert_eq!(k.values.len(), expected.len(), "{name}");
     for (i, &r) in k.values.iter().enumerate() {
         let v = expected[vertices(k, i)];
-        assert!((v - r).abs() <= 2e-12 * v, "{name} {i}: {r} vs {v}");
+        assert!(
+            (v - r).abs() <= 2f64.powi(-44) * v,
+            "{name} {i}: {r} vs {v}"
+        );
     }
 }
 

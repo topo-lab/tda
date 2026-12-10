@@ -46,6 +46,10 @@ def clouds(seed):
     tiny = (
         np.array([[1, 0], [0, 2], [1, 3], [-2, 1], [3, 1], [4, -2]], float) * 2.0**-500
     )
+    # Independent low bits on the x and y axes exceed the fast 3D
+    # predicate's exponent range when the colour coordinate is exactly one.
+    tiny[0, 0] = np.nextafter(tiny[0, 0], np.inf)
+    tiny[1, 1] = np.nextafter(tiny[1, 1], np.inf)
     yield "tiny two-colour lift", tiny, [0, 1, 0, 1, 1, 0], "wide"
     yield (
         "mixed exponents",
@@ -162,7 +166,7 @@ def check_gudhi(cases):
             ).create_simplex_tree()
             got = {tuple(ids[i] for i in s): v for s, v in tree.get_filtration()}
             assert got.keys() == expected.keys()
-            assert all(np.isclose(got[s], expected[s], rtol=2e-12, atol=0) for s in got)
+            assert all(np.isclose(got[s], expected[s], rtol=2**-44, atol=0) for s in got)
             total += len(got)
     print(f"GUDHI {gudhi.__version__}: {total} exact single-colour simplex comparisons")
 

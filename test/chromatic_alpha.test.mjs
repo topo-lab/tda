@@ -21,7 +21,7 @@ function compare(actual, expected) {
   assert.equal(actual.length, byVertices.size);
   for (const { vertices, filtration } of actual) {
     const v = byVertices.get(vertices.join(','));
-    assert.ok(v !== undefined && Math.abs(filtration - v) <= 2e-12 * v, `${vertices}: ${filtration} vs ${v}`);
+    assert.ok(v !== undefined && Math.abs(filtration - v) <= 2 ** -44 * v, `${vertices}: ${filtration} vs ${v}`);
   }
 }
 

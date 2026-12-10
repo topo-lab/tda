@@ -26,7 +26,7 @@ def values(k, ids=None):
 def compare(a, b):
     assert a.keys() == b.keys()
     for s, v in a.items():
-        assert math.isclose(v, b[s], rel_tol=2e-12), (s, v, b[s])
+        assert math.isclose(v, b[s], rel_tol=2**-44), (s, v, b[s])
 
 
 def ranks(target, source, r, upper):
