@@ -34,9 +34,33 @@ The radius pass visits simplices in decreasing dimension [1, §3.5]. Within-colo
 
 `coupledAlphaComplex(points, { colors })` uses colour 0 for survivors X and 1 for their complement Y. Reani and Bobrowski take the nerve of the union of two families of Voronoi balls [2, Def. 3.1]. Under this labelling each cover element is the same set as in [1], at every radius. Their objective [2, Eq. 7] is the squared chromatic radius above. The colour-0 row and the full row therefore give the two complexes of the survivor ladder.
 
-The planar 24-point limit has been removed. Pass a cloud with `d: 3` for spatial data. The default coupled skeleton has dimension three in the plane and four in space. Tied Delaunay cells receive a deterministic triangulation by symbolic height perturbation. Repeated positions within a colour keep their first input index. Positions shared by different colours keep distinct vertices. Code that counted every simplex of a tied closed-cell nerve should use the triangulated counts. Squared radii outside binary64 range are returned as infinity.
+The planar 24-point limit has been removed. Pass a cloud with `d: 3` for spatial data. The default coupled skeleton has dimension three in the plane and four in space. Tied Delaunay cells receive a deterministic triangulation by symbolic height perturbation. The first index at each same-colour position participates in the mosaic. Every further copy contributes its vertex and one edge to that first index, both at squared radius zero. A vertex-only skeleton omits these edges. Positions shared by different colours keep distinct vertices. Code that counted every simplex of a tied closed-cell nerve should use the triangulated counts. An included squared birth above the finite binary64 range raises an error. A finite cutoff omits it. Subnormal births round to binary64, including zero.
 
 Python exports `chromatic_alpha_complex`, `coupled_alpha_complex`, `color_subcomplex`, and `nested_alpha_complex`. Use keyword arguments such as `colors=labels`, `layer_count=3`, and `max_squared_radius=1`. Rust exposes the same constructions under `topolab_tda::chromatic_alpha`. Rust returns CSR vertices, offsets, and squared values in `FlatSimplices`.
+
+For survivors S in a cloud A, the default partition uses (S, A ∖ S) with the original vertex indices. The literal ordered pair (S, A) contains a second copy of each survivor. Its colour-0 vertices are the survivors in input order, and colour-1 vertex |S| + i is input point i. Set `encoding: 'pair'` in TypeScript, pass `encoding="pair"` in Python, or call Rust’s `coupled_alpha_pair` with the same coordinates and 0/1 labels. The colour-1 subcomplex of the pair is the alpha filtration of A. In both encodings the inclusion sends each simplex of the survivor row to that same simplex in the full complex.
+
+## Runnable examples
+
+From the repository root, each command runs the same four constructions on the coordinates in `examples/chromatic-alpha/points.json`.
+
+```sh
+cargo run --release --manifest-path rust/Cargo.toml -p topolab-tda --example chromatic_alpha
+uv run --isolated --with ./python python python/examples/chromatic_alpha.py
+npm ci && npm run build
+node examples/web/chromatic-alpha.ts  # Node 24, after the build
+```
+
+For the browser, run `npx --no-install vite --host 127.0.0.1 --port 5173 --strictPort` after the npm build and open `http://127.0.0.1:5173/examples/web/chromatic-alpha.html`.
+
+| Construction | Output |
+|---|---|
+| Two interleaved noisy circles in the plane | With one colour the 16 points give 75 simplices. With alternating colours they give 143. The red and blue restrictions each contain 27. At squared-radius pairs (0, 0), (0.2, 0.5), and (0.2, 1.5), the red-to-full image ranks in degrees (0, 1) are (8, 0), (1, 1), and (1, 0). |
+| Every second site of the inner circle | The survivor row contains 11 simplices in either encoding. The partition contains 55 simplices and the literal pair contains 99. Both survivor inclusions have ranks (1, 1) at (0.6, 0.7). |
+| Three nested samples of a sphere | Add the two endpoints of each coordinate axis in turn. At squared radius 0.5 the shared rows are [0, 1], [0, 1, 2, 3, 6, 7, 10, 11], and all indices from 0 through 17. |
+| Regular tetrahedron in three colours | Each of the three two-colour restrictions has second Betti number zero at squared radii 2.8 and 3. The full complex has second Betti numbers 1 and 0. |
+
+The inclusion ranks use the existing persistence API over F₂. Give source simplices time 0 and the rest of the target time 1. In degree p the number of intervals born at 0 with infinite death is the rank of the map from source to target.
 
 ## References
 

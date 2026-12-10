@@ -144,8 +144,8 @@ test('the survivor subcomplex is the survivors\' own alpha complex, in input lab
 test('coincident points, the zero cutoff and the skeleton cap', () => {
   const d = coupled(xy(Array.from({ length: 5 }, () => [0, 0])), [0, 0, 0, 0, 0], 0, 2);
   const ds = stats(d);
-  assert.equal(ds.vertices, 1);
-  assert.deepEqual(ds.dimensionCounts, { 0: 1 });
+  assert.equal(ds.vertices, 5);
+  assert.deepEqual(ds.dimensionCounts, { 0: 5, 1: 4 });
   assert.ok(d.filtrations.every((value) => value === 0));
   assertClosedAndMonotone(materialize(d));
 
@@ -224,7 +224,7 @@ test('invalid input is refused before it reaches the module, and the module surv
   assert.equal(coupledAlphaComplex({ coords: Float64Array.of(0, 0, 0), d: 3 }, { colors: [0] }).filtrations.length, 1);
   const line = Array.from({ length: 32 }, (_, i) => [i, 0]).flat();
   assert.equal(stats(coupled(line, new Array(32).fill(0), 0, 0)).vertices, 32);
-  assert.equal(coupled([-1e308, 0, 1e308, 0], [0, 1], undefined, 2).filtrations.at(-1), Infinity);
+  assert.throws(() => coupled([-1e308, 0, 1e308, 0], [0, 1], undefined, 2), /squared radius exceeds/);
 });
 
 test('the two rows form a commutative ladder: the deleted point kills the survivors\' loop', () => {

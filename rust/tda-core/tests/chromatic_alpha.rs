@@ -77,11 +77,11 @@ fn tied_sites_have_consistent_restrictions_and_stable_labels() {
     let p = [0., 0., 0., 0., 0., 0., 0., 0., 0., 2., 0., 0., 1., 0., 0.];
     let labels = [4, 4, 9, 4, 9];
     let k = chromatic_alpha_complex(&p, 3, &labels, f64::INFINITY, None).unwrap();
-    assert!(!k.vertices.contains(&1));
+    assert!(k.vertices.contains(&1));
     assert!(color_subcomplex(&k, &labels, &[]).unwrap().is_empty());
     let ids = color_subcomplex(&k, &labels, &[4]).unwrap();
     let values: Vec<_> = ids.iter().map(|&i| k.values[i as usize]).collect();
-    assert_eq!(values, [0., 0., 1.]);
+    assert_eq!(values, [0., 0., 0., 0., 1.]);
     for d in [0, 1, 2] {
         let cut = chromatic_alpha_complex(&p, 3, &labels, 0.25, Some(d)).unwrap();
         let expected: Vec<_> = k

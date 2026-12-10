@@ -17,6 +17,7 @@ import {
   nonNegative,
   num,
   options,
+  oneOf,
   points as checkPoints,
   positive,
   sized,
@@ -425,14 +426,20 @@ export interface ChromaticAlphaComplexOptions {
 }
 
 /** Options of {@link coupledAlphaComplex}. Colours are 0 for survivors and 1 for their complement. */
-export interface CoupledAlphaComplexOptions extends ChromaticAlphaComplexOptions {}
+export interface CoupledAlphaComplexOptions extends ChromaticAlphaComplexOptions {
+  /** The pair indexes the survivors in input order followed by all points. */
+  encoding?: 'partition' | 'pair';
+}
 
 const CHROMATIC_KEYS: Keys<ChromaticAlphaComplexOptions> = { colors: true, maxSquaredRadius: true, maxSimplexDim: true };
+
+const COUPLED_KEYS: Keys<CoupledAlphaComplexOptions> = { ...CHROMATIC_KEYS, encoding: true };
 
 function buildChromatic(points: PointCloud, opts: ChromaticAlphaComplexOptions, coupled: boolean): Complex {
   module();
   const name = coupled ? 'coupledAlphaComplex' : 'chromaticAlphaComplex';
-  const o = options(opts, name, CHROMATIC_KEYS);
+  const o: Partial<CoupledAlphaComplexOptions> = coupled ? options(opts, name, COUPLED_KEYS) : options(opts, name, CHROMATIC_KEYS);
+  const encoding = o.encoding === undefined ? 'partition' : oneOf(o.encoding, 'encoding', ['partition', 'pair']);
   const n = checkPoints(points, 'points', { dims: [2, 3] });
   const labels = o.colors;
   if (labels === null || typeof labels !== 'object' || typeof labels.length !== 'number') {
@@ -449,7 +456,7 @@ function buildChromatic(points: PointCloud, opts: ChromaticAlphaComplexOptions, 
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
   const limit = coupled ? points.d + 1 : 5;
   const cap = maxSimplexDim(o.maxSimplexDim, limit, limit);
-  return call(name, (m) => complexOf(m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap), 'squaredRadius'));
+  return call(name, (m) => complexOf(m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap, encoding === 'pair'), 'squaredRadius'));
 }
 
 /** The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [1]. */

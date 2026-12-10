@@ -116,7 +116,7 @@ impl Cloud {
             let candidates = if all {
                 &self.groups[self.colors[a as usize]]
             } else {
-                &self.neighbors[a as usize]
+                self.neighbours(a)
             };
             for &b in candidates {
                 if base.contains(&b) {
@@ -153,16 +153,19 @@ impl Cloud {
                 .zip(&self.colors)
                 .flat_map(|(p, &c)| [p[0], p[1], c as f64, 0.])
                 .collect();
-            let tri = crate::triangulation::regular_triangulation_3d(&lifted, Default::default())?;
-            if !tri.tets.is_empty() {
-                return Ok(tri
-                    .tets
-                    .into_iter()
-                    .map(|mut t| {
-                        t.sort_unstable();
-                        [t[0], t[1], t[2], t[3], END, END]
-                    })
-                    .collect());
+            match crate::triangulation::regular_triangulation_3d(&lifted, Default::default()) {
+                Ok(tri) if !tri.tets.is_empty() => {
+                    return Ok(tri
+                        .tets
+                        .into_iter()
+                        .map(|mut t| {
+                            t.sort_unstable();
+                            [t[0], t[1], t[2], t[3], END, END]
+                        })
+                        .collect());
+                }
+                Ok(_) | Err(Error::InvalidInput(_)) => {} // Flat or beyond the lift accelerator's exponent range.
+                Err(e) => return Err(e),
             }
         }
         // Restrict centres to successively larger coordinate subspaces. An
@@ -235,5 +238,101 @@ impl Cloud {
             }
         }
         Ok(cells)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Direct integer determinant on unreduced lifted coordinates. Sizes are
+    // at most seven here; small coordinates keep all minors inside i128.
+    fn determinant(rows: &[Vec<i128>]) -> i128 {
+        if rows.len() == 1 {
+            return rows[0][0];
+        }
+        rows[0]
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| **x != 0)
+            .map(|(j, x)| {
+                let minor: Vec<Vec<_>> = rows[1..]
+                    .iter()
+                    .map(|r| {
+                        r.iter()
+                            .enumerate()
+                            .filter_map(|(k, &y)| (j != k).then_some(y))
+                            .collect()
+                    })
+                    .collect();
+                let sign = if j % 2 == 0 { 1 } else { -1 };
+                sign * x * determinant(&minor)
+            })
+            .sum()
+    }
+
+    #[test]
+    fn orientation_parity_and_power_against_unreduced_determinants() {
+        let mut seed = 240u64;
+        let mut draw = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed >> 32) as usize
+        };
+        for d in 2..=3 {
+            for c in 1..=6 - d {
+                for _ in 0..48 {
+                    let n = d + c;
+                    let points: Vec<[i32; 3]> = (0..=n)
+                        .map(|_| {
+                            std::array::from_fn(
+                                |j| if j < d { (draw() % 17) as i32 - 8 } else { 0 },
+                            )
+                        })
+                        .collect();
+                    let mut colors: Vec<usize> = (0..=n).map(|i| i % c).collect();
+                    for j in (1..n).rev() {
+                        colors.swap(j, draw() % (j + 1));
+                    }
+                    colors[n] = draw() % c;
+                    let key: Vec<u32> = (0..n as u32).collect();
+                    let (reps, mut pairs) = constraints(&key, &colors);
+                    let mut permutation: Vec<_> = pairs.iter().map(|&(_, v)| v).collect();
+                    for label in (1..c).chain([0]) {
+                        permutation
+                            .push(*reps.iter().find(|&&v| colors[v as usize] == label).unwrap());
+                    }
+                    let inversions: usize = permutation
+                        .iter()
+                        .enumerate()
+                        .map(|(i, v)| permutation[..i].iter().filter(|w| *w > v).count())
+                        .sum();
+                    let parity = if inversions % 2 == 0 { 1 } else { -1 };
+                    let axes: Vec<_> = (0..d).collect();
+                    let point =
+                        |i: u32| points[i as usize].map(|v| Int::from_f64_at(f64::from(v), 0));
+                    let orientation = polynomial(point, &pairs, &axes, false, None).signum();
+                    let lifted = |i: usize, height: bool| {
+                        let mut row: Vec<i128> =
+                            points[i][..d].iter().map(|&x| i128::from(x)).collect();
+                        row.extend((1..c).map(|j| i128::from(colors[i] == j)));
+                        if height {
+                            row.push(row.iter().map(|x| x * x).sum());
+                        }
+                        row.push(1);
+                        row
+                    };
+                    let direct = determinant(&(0..n).map(|i| lifted(i, false)).collect::<Vec<_>>());
+                    assert_eq!(parity * orientation, direct.signum() as i32);
+                    let a = *reps
+                        .iter()
+                        .find(|&&v| colors[v as usize] == colors[n])
+                        .unwrap();
+                    pairs.push((a, n as u32));
+                    let power = polynomial(point, &pairs, &axes, true, None).signum();
+                    let sphere = determinant(&(0..=n).map(|i| lifted(i, true)).collect::<Vec<_>>());
+                    assert_eq!(-parity * power, sphere.signum() as i32);
+                }
+            }
+        }
     }
 }

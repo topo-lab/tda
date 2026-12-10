@@ -19,6 +19,7 @@ struct Cloud {
     colors: Vec<usize>,
     groups: Vec<Vec<u32>>,
     neighbors: Vec<Vec<u32>>,
+    duplicates: Vec<(u32, u32)>,
     dim: usize,
     exponent: i64,
 }
@@ -30,6 +31,16 @@ impl Cloud {
     fn exact(&self, i: u32) -> [Int; 3] {
         self.points[i as usize].map(|x| Int::from_f64_at(x, self.exponent))
     }
+    fn neighbours(&self, a: u32) -> &[u32] {
+        let adjacent = &self.neighbors[a as usize];
+        if adjacent.is_empty() {
+            // No certified Delaunay graph for this class. Every site is a
+            // valid candidate for an exact bisector or an emptiness check.
+            &self.groups[self.colors[a as usize]]
+        } else {
+            adjacent
+        }
+    }
     fn priority(&self, a: u32, b: u32) -> Ordering {
         let p = &self.points[a as usize];
         let q = &self.points[b as usize];
@@ -39,15 +50,7 @@ impl Cloud {
             .then_with(|| a.cmp(&b))
     }
     fn new(coords: &[f64], dim: usize, labels: &[u32]) -> Result<Self, Error> {
-        if !(2..=3).contains(&dim)
-            || labels.is_empty()
-            || coords.len() % dim != 0
-            || coords.len() / dim != labels.len()
-        {
-            return Err(Error::InvalidInput(
-                "expected one colour per point in 2D or 3D".into(),
-            ));
-        }
+        validate_shape(coords, dim, labels)?;
         if coords.iter().any(|x| !x.is_finite()) {
             return Err(Error::InvalidInput("coordinates must be finite".into()));
         }
@@ -58,9 +61,11 @@ impl Cloud {
         palette.sort_unstable();
         palette.dedup();
         if dim + palette.len() - 1 > 5 {
-            return Err(Error::InvalidInput(
-                "colour lift exceeds dimension five".into(),
-            ));
+            return Err(Error::InvalidInput(format!(
+                "{dim}D supports at most {} nonempty colours, got {}",
+                6 - dim,
+                palette.len()
+            )));
         }
         let colors: Vec<_> = labels
             .iter()
@@ -75,16 +80,23 @@ impl Cloud {
             groups[c].push(i as u32);
         }
         let mut neighbors = vec![Vec::new(); labels.len()];
+        let mut duplicates = Vec::new();
         for group in &mut groups {
             // Equal positions within one colour represent the same set of
-            // the cover. Keep its first input label, as for ordinary alpha.
+            // the cover. Triangulate the first and attach the others at zero.
             group.sort_unstable_by(|&a, &b| {
                 points[a as usize]
                     .partial_cmp(&points[b as usize])
                     .unwrap()
                     .then(a.cmp(&b))
             });
-            group.dedup_by(|a, b| points[*a as usize] == points[*b as usize]);
+            group.dedup_by(|copy, representative| {
+                let equal = points[*copy as usize] == points[*representative as usize];
+                if equal {
+                    duplicates.push((*representative, *copy));
+                }
+                equal
+            });
             if group.len() < 2 {
                 continue;
             }
@@ -95,7 +107,13 @@ impl Cloud {
                     [x, y, z, 0.]
                 })
                 .collect();
-            let mono = weighted_alpha_filtration(&sites)?;
+            let mono = match weighted_alpha_filtration(&sites) {
+                Ok(mono) => mono,
+                // The accelerator has a narrower predicate range than the
+                // integer-grid mosaic. Keep the exhaustive candidate list.
+                Err(Error::InvalidInput(_)) => continue,
+                Err(e) => return Err(e),
+            };
             for e in mono.simplices[1].chunks_exact(2) {
                 let a = group[e[0] as usize];
                 let b = group[e[1] as usize];
@@ -115,9 +133,25 @@ impl Cloud {
             dim,
             groups,
             neighbors,
+            duplicates,
             exponent,
         })
     }
+}
+
+fn validate_shape(coords: &[f64], dim: usize, labels: &[u32]) -> Result<(), Error> {
+    if !(2..=3).contains(&dim) {
+        return Err(Error::InvalidInput("expected points in 2D or 3D".into()));
+    }
+    if coords.is_empty() {
+        return Err(Error::InvalidInput(
+            "expected a nonempty point cloud".into(),
+        ));
+    }
+    if coords.len() % dim != 0 || coords.len() / dim != labels.len() {
+        return Err(Error::InvalidInput("expected one colour per point".into()));
+    }
+    Ok(())
 }
 
 /// Construct the chromatic Delaunay triangulation with squared alpha births.
@@ -148,6 +182,11 @@ pub fn chromatic_alpha_complex(
         for (k, bound) in level.drain() {
             let value = cloud.birth(&k[..n], bound, n == size);
             if n <= 1 + max_simplex_dim.unwrap_or(5) && value <= max_squared_radius {
+                if !value.is_finite() {
+                    return Err(Error::InvalidInput(
+                        "squared radius exceeds binary64 range".into(),
+                    ));
+                }
                 kept.push((k, n as u8, value));
             }
             if n > 1 {
@@ -161,6 +200,12 @@ pub fn chromatic_alpha_complex(
             }
         }
         level = faces;
+    }
+    for (representative, copy) in cloud.duplicates {
+        kept.push(([copy, END, END, END, END, END], 1, 0.));
+        if max_simplex_dim != Some(0) {
+            kept.push(([representative, copy, END, END, END, END], 2, 0.));
+        }
     }
     kept.sort_unstable_by(|a, b| a.2.total_cmp(&b.2).then(a.1.cmp(&b.1)).then(a.0.cmp(&b.0)));
     let len = kept
@@ -203,6 +248,46 @@ pub fn coupled_alpha_complex(
         coords,
         dimension,
         colors,
+        max_squared_radius,
+        max_simplex_dim,
+    )
+}
+
+/// Literal ordered pair (S, A). Zero labels select S in the supplied cloud A.
+/// Vertex order is S in input order followed by all of A in input order.
+pub fn coupled_alpha_pair(
+    coords: &[f64],
+    dimension: usize,
+    colors: &[u32],
+    max_squared_radius: f64,
+    max_simplex_dim: Option<usize>,
+) -> Result<FlatSimplices, Error> {
+    validate_shape(coords, dimension, colors)?;
+    if colors.iter().any(|&c| c > 1) {
+        return Err(Error::InvalidInput("coupled colours must be 0 or 1".into()));
+    }
+    let survivors = colors.iter().filter(|&&c| c == 0).count();
+    let count = colors
+        .len()
+        .checked_add(survivors)
+        .filter(|&n| n <= i32::MAX as usize)
+        .ok_or_else(|| Error::TooLarge("vertex index exceeds i32".into()))?;
+    let length = count
+        .checked_mul(dimension)
+        .ok_or_else(|| Error::TooLarge("coordinate count exceeds address space".into()))?;
+    let mut points = Vec::with_capacity(length);
+    for (p, &c) in coords.chunks_exact(dimension).zip(colors) {
+        if c == 0 {
+            points.extend_from_slice(p);
+        }
+    }
+    points.extend_from_slice(coords);
+    let mut labels = vec![1; count];
+    labels[..survivors].fill(0);
+    coupled_alpha_complex(
+        &points,
+        dimension,
+        &labels,
         max_squared_radius,
         max_simplex_dim,
     )

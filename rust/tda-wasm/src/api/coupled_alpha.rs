@@ -1,6 +1,6 @@
 //! Shared native-Python and WebAssembly entry for chromatic constructions.
 use super::{status, Failure, Out, Simplices};
-use tda_core::chromatic_alpha::chromatic_alpha_complex;
+use tda_core::chromatic_alpha::{chromatic_alpha_complex, coupled_alpha_pair};
 
 /// Construct the requested skeleton in dimension two or three.
 pub fn chromatic_alpha(
@@ -9,6 +9,7 @@ pub fn chromatic_alpha(
     colors: &[f64],
     cutoff: f64,
     cap: i32,
+    literal_pair: bool,
 ) -> Out<Simplices> {
     let colors: Vec<u32> = colors
         .iter()
@@ -21,7 +22,12 @@ pub fn chromatic_alpha(
         })
         .collect::<Result<_, _>>()?;
     let cap = usize::try_from(cap).map_err(|_| Failure::range("negative simplex dimension"))?;
-    chromatic_alpha_complex(coords, dimension as usize, &colors, cutoff, Some(cap))
+    let build = if literal_pair {
+        coupled_alpha_pair
+    } else {
+        chromatic_alpha_complex
+    };
+    build(coords, dimension as usize, &colors, cutoff, Some(cap))
         .map(Simplices::of_flat)
         .map_err(status)
 }

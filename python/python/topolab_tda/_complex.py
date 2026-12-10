@@ -445,7 +445,7 @@ def alpha_persistence(
     return AlphaPersistence(pairs=p.pairs, scale=p.scale, coeff=p.coeff, complex=p.complex, flattened=fl)
 
 
-def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled):
+def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled, encoding="partition"):
     c = check_points(points, "points", dims=(2, 3))
     if colors is None or isinstance(colors, (str, bytes)) or not hasattr(colors, "__len__"):
         expected = "0s and 1s" if coupled else "unsigned integers"
@@ -462,8 +462,10 @@ def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled):
     cutoff = math.inf if max_squared_radius is None else non_negative(max_squared_radius, "max_squared_radius")
     limit = c.d + 1 if coupled else 5
     cap = _cap(max_simplex_dim, limit, limit)
+    if encoding not in ("partition", "pair"):
+        raise ValueError("encoding must be partition or pair")
     with engine("coupled_alpha_complex" if coupled else "chromatic_alpha_complex"):
-        return _complex_of(_native.chromatic_alpha_complex(c.coords, c.d, col, cutoff, cap), "squared_radius")
+        return _complex_of(_native.chromatic_alpha_complex(c.coords, c.d, col, cutoff, cap, encoding == "pair"), "squared_radius")
 
 
 def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
@@ -488,13 +490,15 @@ def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: flo
 
 
 def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
-                          max_simplex_dim: Optional[int] = None) -> Complex:
+                          max_simplex_dim: Optional[int] = None, encoding: str = "partition") -> Complex:
     """Construct coupled alpha for survivors (colour zero) and their complement in 2D or 3D [1].
 
     Parameters
     ----------
     points, colors
         Planar or spatial points and their integer labels.
+    encoding
+        Partition uses the input vertices. Pair uses the survivors in input order followed by all points.
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
 
@@ -502,7 +506,7 @@ def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float
     ----------
     [1] Reani and Bobrowski, A Coupled Alpha Complex, arXiv:2105.08113, Definition 3.1.
     """
-    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True)
+    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)
 
 
 def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:

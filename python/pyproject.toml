@@ -49,6 +49,7 @@ module-name = "topolab_tda._native"
 # reached through the symbolic links (one per file) in src/wasm and
 # src/ladder_wasm, so the sdist carries copies of those files.
 exclude = [
+    { path = "examples/**/*", format = ["sdist", "wheel"] },
     { path = "tests/**/*", format = ["sdist", "wheel"] },
     { path = ".gitignore", format = ["sdist", "wheel"] },
     { path = ".venv*/**/*", format = ["sdist", "wheel"] },

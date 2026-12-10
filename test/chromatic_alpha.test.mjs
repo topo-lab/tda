@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import {
+  load,
+  pointCloud,
+  chromaticAlphaComplex,
+  coupledAlphaComplex,
+  nestedAlphaComplex,
+  colorSubcomplex,
+  materialize,
+  flatten,
+  persistence
+} from '@topolab/tda';
+
+await load();
+const cases = JSON.parse(readFileSync(new URL('./fixtures/chromatic_alpha/cases.json', import.meta.url)));
+
+function compare(actual, expected) {
+  const byVertices = new Map(expected.map(([s, v]) => [s.join(','), v]));
+  assert.equal(actual.length, byVertices.size);
+  for (const { vertices, filtration } of actual) {
+    const v = byVertices.get(vertices.join(','));
+    assert.ok(v !== undefined && Math.abs(filtration - v) <= 2e-12 * v, `${vertices}: ${filtration} vs ${v}`);
+  }
+}
+
+// Filter the inclusion L ⊂ K at 0 and 1. Infinite bars born at 0
+// count image ranks. All bars born at 0 count the Betti numbers of L.
+function ranks(target, source) {
+  const k = flatten(target.map((s) => ({ vertices: s.vertices, filtration: source.has(s) ? 0 : 1 })));
+  const diagram = persistence(k);
+  const image = [0, 0, 0],
+    betti = [0, 0, 0];
+  for (let d = 0; d < 3; d++) {
+    const pairs = diagram.pairs[d] ?? [];
+    for (let i = 0; i < pairs.length; i += 2) {
+      if (pairs[i] === 0) {
+        betti[d]++;
+        if (pairs[i + 1] === Infinity) image[d]++;
+      }
+    }
+  }
+  return [image, betti];
+}
+
+for (const c of cases)
+  test(`chromatic alpha against independent oracles: ${c.name}`, () => {
+    const { colors } = c,
+      p = pointCloud(c.points);
+    const full = chromaticAlphaComplex(p, { colors });
+    const simplices = materialize(full);
+    compare(simplices, c.simplices);
+    assert.deepEqual(full, chromaticAlphaComplex(p, { colors }));
+    // Leave the first layer and every other difference empty.
+    const layers = colors.map((c) => 2 * c + 1);
+    const nested = nestedAlphaComplex(p, { colors: layers }, Math.max(...layers) + 2);
+    assert.deepEqual(nested.complex, full);
+    nested.rows.forEach((row, j) => {
+      assert.deepEqual(
+        row,
+        colorSubcomplex(
+          full,
+          layers,
+          layers.filter((x) => x <= j)
+        )
+      );
+      if (j % 2 === 0) assert.deepEqual([...row], j ? [...nested.rows[j - 1]] : []);
+    });
+    const subsets = new Map();
+    for (const [selection, r, R, image, betti] of c.probes) {
+      const key = selection.join(',');
+      if (!subsets.has(key)) {
+        const row = [...colorSubcomplex(full, colors, selection)].map((i) => simplices[i]);
+        const ids = colors.map((_, i) => i).filter((i) => selection.includes(colors[i]));
+        const sub = chromaticAlphaComplex(pointCloud(ids.map((i) => c.points[i])), {
+          colors: ids.map((i) => colors[i])
+        });
+        compare(
+          row,
+          materialize(sub).map((s) => [s.vertices.map((i) => ids[i]), s.filtration])
+        );
+        subsets.set(key, row);
+      }
+      const small = new Set(subsets.get(key).filter((s) => s.filtration <= r));
+      assert.deepEqual(
+        ranks(
+          simplices.filter((s) => s.filtration <= R),
+          small
+        ),
+        [image, betti]
+      );
+    }
+  });
+
+test('coupled pair uses both copies of S and carries the same inclusion ranks', () => {
+  for (const c of cases.filter((c) => c.kind === 'generic' && Math.max(...c.colors) === 1)) {
+    const { points, colors } = c,
+      p = pointCloud(points);
+    const survivors = points.filter((_, i) => colors[i] === 0);
+    const labels = [...survivors.map(() => 0), ...points.map(() => 1)];
+    for (const encoding of ['partition', 'pair']) {
+      const pair = encoding === 'pair';
+      const full = coupledAlphaComplex(p, { colors, encoding });
+      const manual = chromaticAlphaComplex(pair ? pointCloud([...survivors, ...points]) : p, {
+        colors: pair ? labels : colors
+      });
+      assert.deepEqual(full, manual);
+      const simplices = materialize(full);
+      const row = [...colorSubcomplex(full, pair ? labels : colors, [0])].map((i) => simplices[i]);
+      for (const [sel, r, R, image, betti] of c.probes.filter(([sel]) => sel.join() === '0')) {
+        assert.deepEqual(
+          ranks(
+            simplices.filter((s) => s.filtration <= R),
+            new Set(row.filter((s) => s.filtration <= r))
+          ),
+          [image, betti],
+          sel.join()
+        );
+      }
+    }
+  }
+});
+
+test('chromatic refuses malformed clouds and unrepresentable squared radii', () => {
+  for (const [d, coords, colors, message] of [
+    [2, Array(10).fill(0), [0, 1, 2, 3, 4], /2D supports at most 4/],
+    [3, Array(12).fill(0), [0, 1, 2, 3], /3D supports at most 3/],
+    [2, [], [], /positive whole number/],
+    [2, [1, 2], [], /one colour per point/],
+    [2, [NaN, 0], [0], /finite/],
+    [3, [0, Infinity, 0], [0], /finite/],
+    [1, [0], [0], /2 or 3/],
+    [4, [0, 0, 0, 0], [0], /2 or 3/],
+    [2, [-1e308, 0, 1e308, 0], [0, 1], /squared radius exceeds/]
+  ])
+    assert.throws(() => chromaticAlphaComplex({ d, coords: Float64Array.from(coords) }, { colors }), message);
+  assert.throws(
+    () => coupledAlphaComplex(pointCloud([[0, 0]]), { colors: [0], encoding: 'bad' }),
+    /encoding/
+  );
+});
+
+test('a planar four-colour simplex fills the H2 of its boundary', () => {
+  const c = cases.find((c) => c.name === 'four singleton colours in the plane');
+  const k = materialize(chromaticAlphaComplex(pointCloud(c.points), { colors: c.colors }));
+  const boundary = k.filter((s) => s.vertices.length <= 3);
+  assert.deepEqual(ranks(k, new Set(boundary)), [
+    [1, 0, 0],
+    [1, 0, 1]
+  ]);
+});
+
+test('TypeScript chromatic alpha examples give the documented results', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const expected = JSON.parse(
+    readFileSync(new URL('./fixtures/chromatic_alpha/examples.json', import.meta.url))
+  );
+  const cwd = new URL('../', import.meta.url);
+  execFileSync(
+    process.execPath,
+    [
+      'node_modules/typescript/bin/tsc',
+      '--ignoreConfig',
+      '--noEmit',
+      '--strict',
+      '--target',
+      'ES2022',
+      '--module',
+      'NodeNext',
+      '--resolveJsonModule',
+      '--skipLibCheck',
+      'examples/web/chromatic-alpha.ts'
+    ],
+    { cwd }
+  );
+  const result = execFileSync(process.execPath, ['examples/web/chromatic-alpha.ts'], {
+    cwd,
+    encoding: 'utf8'
+  });
+  assert.deepEqual(JSON.parse(result), expected);
+});
+
+test('comparison packages remain outside the shipped dependencies', () => {
+  for (const file of ['rust/Cargo.lock', 'python/Cargo.lock', 'python/pyproject.toml', 'package-lock.json']) {
+    assert.doesNotMatch(
+      readFileSync(new URL('../' + file, import.meta.url), 'utf8'),
+      /["/](?:chalc|chromatic[-_]tda)(?:["/ <>=~])/i
+    );
+  }
+});
+
+test('subnormal births, an overflowing edge beyond cutoff, and empty/full survivor sets', () => {
+  for (const [x, birth] of [
+    [2 ** -536, Number.MIN_VALUE],
+    [2 ** -539, 0]
+  ]) {
+    const k = chromaticAlphaComplex(
+      pointCloud([
+        [0, 0],
+        [x, 0]
+      ]),
+      { colors: [0, 1] }
+    );
+    assert.deepEqual([...k.filtrations], [0, 0, birth]);
+  }
+  const cut = chromaticAlphaComplex(
+    pointCloud([
+      [-1e308, 0],
+      [1e308, 0]
+    ]),
+    { colors: [0, 1], maxSquaredRadius: 1 }
+  );
+  assert.deepEqual([...cut.filtrations], [0, 0]);
+  for (const colors of [
+    [0, 0],
+    [1, 1]
+  ]) {
+    const a = [
+        [0, 0],
+        [1, 2]
+      ],
+      s = a.filter((_, i) => colors[i] === 0);
+    assert.deepEqual(
+      coupledAlphaComplex(pointCloud(a), { colors, encoding: 'pair' }),
+      chromaticAlphaComplex(pointCloud([...s, ...a]), { colors: [...s.map(() => 0), 1, 1] })
+    );
+  }
+});

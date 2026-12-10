@@ -109,7 +109,8 @@ impl Cloud {
                 return None;
             }
             if check_empty
-                && self.neighbors[a as usize]
+                && self
+                    .neighbours(a)
                     .iter()
                     .any(|&b| !key.contains(&b) && side(a, b) < 0)
             {

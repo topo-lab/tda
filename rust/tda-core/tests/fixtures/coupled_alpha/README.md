@@ -33,7 +33,7 @@ them, or `error <JavaScript type> <message>`.
 ## `binary128_ops.txt`
 
 6,720 binary128 operations, 701 KB: 80 operand pairs of each operation and
-operand class that `examples/coupled_alpha_differential.rs ops-gen` draws
+operand class that `tests/support/coupled_alpha_differential.rs ops-gen` draws
 (seed 20261015, 2,000,000 per operation), with the recorded binary128 result. One line per operation: name, operand a, operand
 b, result, each 32 hexadecimal digits. Operations: `add`, `sub`, `mul`,
 `div`, `sqrt`, `hypot` (musl's `hypotl`), `from_f64`, `to_f64` (the double's

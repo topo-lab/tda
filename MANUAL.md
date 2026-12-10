@@ -1028,7 +1028,7 @@ as far as the enumeration reads them.
 
 ### Chromatic and coupled alpha complexes
 
-Construct one filtered chromatic Delaunay triangulation, select subcomplexes by colour, or construct all prefix layers at once. Two colours give the coupled alpha complex of survivors and their complement. Vertex labels and global simplex indices identify the inclusions. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md).
+Construct one filtered chromatic Delaunay triangulation, select subcomplexes by colour, or construct all prefix layers at once. Two colours give the coupled alpha complex of survivors and their complement. Use `encoding: 'pair'` for a copy of the survivors followed by the entire cloud. Vertex labels and global simplex indices identify the inclusions. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md).
 
 ```js
 import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda';
@@ -2044,6 +2044,7 @@ Coupled alpha of survivors (colour 0) and their complement (colour 1) in 2D or 3
 
 Options (`CoupledAlphaComplexOptions`):
 
+- `encoding?: "partition" | "pair"` — The pair indexes the survivors in input order followed by all points.
 - `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.

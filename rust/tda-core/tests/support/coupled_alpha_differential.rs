@@ -30,7 +30,7 @@
 //!   parallel rows, clusters with far points, and huge coordinates.
 
 #[allow(dead_code)]
-#[path = "../tests/support/bounded_coupled_alpha/mod.rs"]
+#[path = "bounded_coupled_alpha/mod.rs"]
 mod bounded_coupled_alpha;
 
 use std::collections::BTreeMap;

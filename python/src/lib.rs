@@ -1182,6 +1182,7 @@ fn chromatic_alpha_complex<'py>(
     colors: PyReadonlyArray1<'py, f64>,
     max_squared_radius: f64,
     max_simplex_dimension: i32,
+    literal_pair: bool,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, colors) = (owned(&points)?, owned(&colors)?);
     let s = call(py, || {
@@ -1191,6 +1192,7 @@ fn chromatic_alpha_complex<'py>(
             &colors,
             max_squared_radius,
             max_simplex_dimension,
+            literal_pair,
         )
     })?;
     simplices_out(py, &s)

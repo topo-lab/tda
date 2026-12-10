@@ -1,0 +1,160 @@
+"""Run the Rust and WebAssembly reference corpus through the installed wheel."""
+
+import json
+import os
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+import topolab_tda as tda
+
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS = ROOT / "test/fixtures/chromatic_alpha/cases.json"
+if not CORPUS.is_file() and os.environ.get("TDA_REQUIRE_REPOSITORY") != "1":
+    pytest.skip("chromatic oracle fixtures require the repository", allow_module_level=True)
+CASES = json.loads(CORPUS.read_text())
+
+
+def values(k, ids=None):
+    return {
+        tuple(k.vertices[k.offsets[i] : k.offsets[i + 1]]): k.filtrations[i]
+        for i in (range(len(k.filtrations)) if ids is None else ids)
+    }
+
+
+def compare(a, b):
+    assert a.keys() == b.keys()
+    for s, v in a.items():
+        assert math.isclose(v, b[s], rel_tol=2e-12), (s, v, b[s])
+
+
+def ranks(target, source, r, upper):
+    # The two-step filtration gives the source at 0 and the target at 1.
+    diagram = tda.persistence(
+        tda.flatten(
+            [
+                (s, 0 if source.get(s, math.inf) <= r else 1)
+                for s, v in target.items()
+                if v <= upper
+            ]
+        )
+    )
+    image, betti = [0] * 3, [0] * 3
+    for d, pairs in enumerate(diagram.pairs[:3]):
+        at_zero = pairs[pairs[:, 0] == 0]
+        betti[d] = len(at_zero)
+        image[d] = np.isinf(at_zero[:, 1]).sum()
+    return image, betti
+
+
+@pytest.mark.parametrize("cloud", CASES, ids=lambda c: c["name"])
+def test_chromatic_oracles(cloud):
+    p, colors = np.asarray(cloud["points"]), np.asarray(cloud["colors"])
+    k = tda.chromatic_alpha_complex(p, colors=colors)
+    full = values(k)
+    compare(full, {tuple(s): v for s, v in cloud["simplices"]})
+    repeat = tda.chromatic_alpha_complex(p, colors=colors)
+    for key in ("vertices", "offsets", "filtrations"):
+        np.testing.assert_array_equal(getattr(k, key), getattr(repeat, key))
+    layers = 2 * colors + 1
+    nested = tda.nested_alpha_complex(p, colors=layers, layer_count=layers.max() + 2)
+    assert values(nested.complex) == full
+    for j, row in enumerate(nested.rows):
+        np.testing.assert_array_equal(
+            row, tda.color_subcomplex(k, layers, layers[layers <= j])
+        )
+        if j % 2 == 0:
+            np.testing.assert_array_equal(row, [] if j == 0 else nested.rows[j - 1])
+    rows = {}
+    for selected, r, upper, image, betti in cloud["probes"]:
+        selection = tuple(selected)
+        if selection not in rows:
+            row = values(k, tda.color_subcomplex(k, colors, selected))
+            ids = np.flatnonzero(np.isin(colors, selected))
+            sub = values(tda.chromatic_alpha_complex(p[ids], colors=colors[ids]))
+            compare({tuple(ids[i] for i in s): v for s, v in sub.items()}, row)
+            rows[selection] = row
+        assert ranks(full, rows[selection], r, upper) == (image, betti)
+
+
+@pytest.mark.parametrize(
+    "cloud",
+    [c for c in CASES if c["kind"] == "generic" and max(c["colors"]) == 1],
+    ids=lambda c: c["name"],
+)
+def test_coupled_encodings(cloud):
+    points, colors = np.asarray(cloud["points"]), np.asarray(cloud["colors"])
+    survivors = points[colors == 0]
+    for mode in ("pair", "partition"):
+        p = np.vstack((survivors, points)) if mode == "pair" else points
+        labels = [0] * len(survivors) + [1] * len(points) if mode == "pair" else colors
+        k = tda.coupled_alpha_complex(points, colors=colors, encoding=mode)
+        full = values(k)
+        assert full == values(tda.chromatic_alpha_complex(p, colors=labels))
+        row = values(k, tda.color_subcomplex(k, labels, [0]))
+        for sel, r, upper, image, betti in cloud["probes"]:
+            if sel == [0]:
+                assert ranks(full, row, r, upper) == (image, betti)
+
+
+@pytest.mark.parametrize(
+    "d,coords,colors,message",
+    [
+        (2, [0] * 10, range(5), "2D supports at most 4"),
+        (3, [0] * 12, range(4), "3D supports at most 3"),
+        (2, [], [], "positive whole number"),
+        (2, [1, 2], [], "one colour per point"),
+        (2, [math.nan, 0], [0], "finite"),
+        (3, [0, 0, math.inf], [0], "finite"),
+        (1, [0], [0], "2 or 3"),
+        (4, [0] * 4, [0], "2 or 3"),
+        (2, [-1e308, 0, 1e308, 0], [0, 1], "squared radius exceeds"),
+    ],
+)
+def test_invalid_chromatic_inputs(d, coords, colors, message):
+    with pytest.raises((RuntimeError, ValueError), match=message):
+        tda.chromatic_alpha_complex(
+            tda.PointCloud(coords=np.array(coords, dtype=float), d=d), colors=colors
+        )
+
+
+def test_planar_boundary_and_full_tetrahedron():
+    p = [[0, 0], [1, 0], [0, 1], [1, 1]]
+    k = values(tda.chromatic_alpha_complex(p, colors=[0, 1, 2, 3]))
+    assert ranks(k, {s: v for s, v in k.items() if len(s) < 4}, 1, 1) == (
+        [1, 0, 0],
+        [1, 0, 1],
+    )
+    with pytest.raises(ValueError, match="encoding"):
+        tda.coupled_alpha_complex(p, colors=[0, 1, 0, 1], encoding="bad")
+
+
+def test_runnable_examples():
+    import subprocess
+    import sys
+
+    result = subprocess.check_output(
+        [sys.executable, ROOT / "python/examples/chromatic_alpha.py"], text=True
+    )
+    expected = json.loads(
+        (ROOT / "test/fixtures/chromatic_alpha/examples.json").read_text()
+    )
+    assert json.loads(result) == expected
+
+
+def test_subnormal_births_finite_cutoff_and_limiting_pairs():
+    for x, birth in [(2.0**-536, math.ulp(0.0)), (2.0**-539, 0.0)]:
+        k = tda.chromatic_alpha_complex([[0, 0], [x, 0]], colors=[0, 1])
+        assert k.filtrations.tolist() == [0, 0, birth]
+    cut = tda.chromatic_alpha_complex(
+        [[-1e308, 0], [1e308, 0]], colors=[0, 1], max_squared_radius=1
+    )
+    assert cut.filtrations.tolist() == [0, 0]
+    a = [[0, 0], [1, 2]]
+    for colors in ([0, 0], [1, 1]):
+        s = [p for p, c in zip(a, colors) if c == 0]
+        pair = tda.coupled_alpha_complex(a, colors=colors, encoding="pair")
+        assert values(pair) == values(
+            tda.chromatic_alpha_complex(s + a, colors=[0] * len(s) + [1, 1])
+        )
