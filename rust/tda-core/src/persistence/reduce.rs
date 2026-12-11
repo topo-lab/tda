@@ -322,6 +322,33 @@ fn not_a_vertex(edge: u32, vertex: u32) -> Error {
 /// No stored column (an offset no store reaches).
 const NO_COLUMN: usize = usize::MAX;
 
+/// An unchanged tetrahedron already has four rows in the owned boundary.
+/// Arena offsets fit in isize (Vec's byte limit). The top half of usize,
+/// except NO_COLUMN, can refer back to a cell. Larger ids use the arena.
+#[inline]
+fn deferred_tetrahedron(k: u32) -> Option<usize> {
+    ((k as usize) < isize::MAX as usize).then(|| !(k as usize + 1))
+}
+
+#[inline]
+fn z2_rows<'a, const DEFER: bool, C: FilteredCells + ?Sized, E: Copy>(
+    owner: usize,
+    cx: &C,
+    store: &'a ColumnStore<E>,
+    buf: &mut Vec<u32>,
+    four: &'a mut [u32; 4],
+) -> &'a [u32] {
+    if DEFER && owner > isize::MAX as usize {
+        let k = (!owner - 1) as u32;
+        four.copy_from_slice(cx.facets(k, buf));
+        sort_small(four);
+        four
+    } else {
+        let (a, b) = store.range(owner);
+        &store.rows[a..b]
+    }
+}
+
 /// The reduced columns of one dimension, packed one after another, each
 /// after a header entry holding its length, and found by the offset of that
 /// header: the pivot table maps a row straight to its column, two dependent
@@ -534,7 +561,7 @@ fn reduce_bitset<E: Copy>(
     col: &mut Work<E>,
     words: &mut Vec<u64>,
     pivot_of: &[usize],
-    store: &ColumnStore<E>,
+    mut toggle: impl FnMut(usize, &mut [u64]),
     fill: E,
 ) {
     let mut hi = *col.rows().last().expect("nonempty column") as usize / 64;
@@ -557,8 +584,7 @@ fn reduce_bitset<E: Copy>(
         if owner == NO_COLUMN {
             break;
         }
-        let (a, b) = store.range(owner);
-        toggle_rows(words, &store.rows[a..b]);
+        toggle(owner, words);
     }
     // Higher words are already zero. Empty the remaining words for reuse.
     let active = &mut words[..=hi];
@@ -684,6 +710,8 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
     let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
     let mut words = Vec::new();
+    let mut boundary_buf = Vec::new();
+    let mut four = [0; 4];
     let mut entries: Vec<u64> = Vec::new();
     for d in (2..=top).rev() {
         let mut store = ColumnStore::new();
@@ -700,6 +728,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
             }
             let m = facets.len();
             col.ensure(m, one);
+            let mut original = None;
             if F::IS_Z2 {
                 col.rows[..m].copy_from_slice(facets);
                 sort_small(&mut col.rows[..m]);
@@ -724,6 +753,9 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
                     }
                     col.len = kept;
                 }
+                if COMPRESS && d == 3 && m == 4 && pivot_of[col.rows[3] as usize] == NO_COLUMN {
+                    original = deferred_tetrahedron(k);
+                }
                 let mut long_merge_rows = 0usize;
                 while let Some(&low) = col.rows().last() {
                     let owner = pivot_of[low as usize];
@@ -736,12 +768,30 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
                     if col.len >= 512 {
                         long_merge_rows += col.len;
                         if long_merge_rows >= 2 * (low as usize / 64 + 1) {
-                            reduce_bitset(&mut col, &mut words, &pivot_of, &store, one);
+                            reduce_bitset(
+                                &mut col,
+                                &mut words,
+                                &pivot_of,
+                                |owner, w| {
+                                    toggle_rows(
+                                        w,
+                                        z2_rows::<COMPRESS, _, _>(
+                                            owner,
+                                            cx,
+                                            &store,
+                                            &mut boundary_buf,
+                                            &mut four,
+                                        ),
+                                    )
+                                },
+                                one,
+                            );
                             break;
                         }
                     }
-                    let (a, b) = store.range(owner);
-                    symmetric_difference(col.rows(), &store.rows[a..b], &mut scratch, one);
+                    let rows =
+                        z2_rows::<COMPRESS, _, _>(owner, cx, &store, &mut boundary_buf, &mut four);
+                    symmetric_difference(col.rows(), rows, &mut scratch, one);
                     core::mem::swap(&mut col, &mut scratch);
                 }
             } else {
@@ -789,7 +839,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
                 continue;
             };
             let coefs: &[F::E] = if F::IS_Z2 { &[] } else { col.coefs() };
-            pivot_of[low as usize] = store.add(col.rows(), coefs);
+            pivot_of[low as usize] = original.unwrap_or_else(|| store.add(col.rows(), coefs));
             if cx.value(k) - cx.value(low) > 0.0 {
                 finite[d - 1].push(DiagramPair {
                     dimension: (d - 1) as u32,
