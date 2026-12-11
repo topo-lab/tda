@@ -174,7 +174,7 @@ test('TypeScript chromatic alpha examples give the documented results', async ()
     ],
     { cwd }
   );
-  const result = execFileSync(process.execPath, ['examples/web/chromatic-alpha.ts'], {
+  const result = execFileSync(process.execPath, ['--experimental-strip-types', 'examples/web/chromatic-alpha.ts'], {
     cwd,
     encoding: 'utf8'
   });

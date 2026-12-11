@@ -48,7 +48,7 @@ From the repository root, each command runs the same four constructions on the c
 cargo run --release --manifest-path rust/Cargo.toml -p topolab-tda --example chromatic_alpha
 uv run --isolated --with ./python python python/examples/chromatic_alpha.py
 npm ci && npm run build
-node examples/web/chromatic-alpha.ts  # Node 24, after the build
+node --experimental-strip-types examples/web/chromatic-alpha.ts  # Node 22 or 24, after the build
 ```
 
 For the browser, run `npx --no-install vite --host 127.0.0.1 --port 5173 --strictPort` after the npm build and open `http://127.0.0.1:5173/examples/web/chromatic-alpha.html`.
