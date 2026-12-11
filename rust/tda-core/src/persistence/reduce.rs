@@ -1096,3 +1096,20 @@ pub fn persistence_diagram_auto<C: FilteredCells + ?Sized>(
         persistence_diagram(cx, field)
     }
 }
+
+#[cfg(test)]
+mod deferred_tests {
+    use super::*;
+
+    #[test]
+    fn deferred_tetrahedra_do_not_overlap_arena_offsets_or_the_empty_slot() {
+        for k in [0, 1, i32::MAX as u32 - 1, i32::MAX as u32, u32::MAX - 1] {
+            if let Some(mark) = deferred_tetrahedron(k) {
+                assert!(mark > isize::MAX as usize && mark != NO_COLUMN);
+                assert_eq!((!mark - 1) as u32, k);
+            } else {
+                assert!(k as u64 >= isize::MAX as u64);
+            }
+        }
+    }
+}
