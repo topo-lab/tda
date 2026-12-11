@@ -797,8 +797,13 @@ fn spatial_face_storage_tracks_distinct_edges() {
 #[test]
 fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
     let mut random = rng(245);
-    let cloud: Vec<_> = (0..100).flat_map(|_| [random(), random(), random(), random() * 0.1]).collect();
-    let plane = rows(&[[0.,0.,0.], [1.,0.,0.], [0.,1.,0.], [1.,1.,0.]], &[]);
+    let cloud: Vec<_> = (0..100)
+        .flat_map(|_| [random(), random(), random(), random() * 0.1])
+        .collect();
+    let plane = rows(
+        &[[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [1., 1., 0.]],
+        &[],
+    );
     for coords in [&cloud[..], &plane, &plane[..4]] {
         for tolerance in [None, Some(1e-10)] {
             for cutoff in [0., 0.05] {

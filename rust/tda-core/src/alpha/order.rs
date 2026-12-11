@@ -132,7 +132,7 @@ fn nan_values(nan_count: usize) -> Error {
 
 /// The id bases: `base[d]` is the id of simplex 0 of dimension `d`,
 /// `base[4]` the number of ids. Refuses 2^32 - 1 ids or more.
-fn bases(f: &Filtration) -> Result<[u32; 5], Error> {
+pub(super) fn bases(f: &Filtration) -> Result<[u32; 5], Error> {
     let mut base = [0u32; 5];
     let mut total = 0u64;
     for d in 0..4 {
@@ -158,30 +158,7 @@ pub fn filtration_order(
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let base = bases(f)?;
-    let total = base[4] as usize;
-    let mut keys: Vec<u64> = memory_phase::capacity_vec!(total, (total) as u64);
-    let mut ids: Vec<u32> = memory_phase::capacity_vec!(total, (total) as u64);
-    let mut nan_count = 0usize;
-    if f.dimension >= 0 {
-        for d in 0..=(f.dimension as usize).min(max_dimension) {
-            for (i, &v) in f.values[d].iter().enumerate() {
-                if v > max_value {
-                    continue;
-                }
-                if v.is_nan() {
-                    nan_count += 1;
-                    continue;
-                }
-                keys.push(order_key(v));
-                ids.push(base[d] + i as u32);
-            }
-        }
-    }
-    if nan_count > 0 {
-        return Err(nan_values(nan_count));
-    }
-    radix_sort_by_key(&mut keys, &mut ids);
-
+    let (keys, mut ids) = sorted_ids(&f.values, f.dimension, &base, max_value, max_dimension)?;
     // Equal values: lower dimensions first, then lexicographic order on the
     // increasing vertex lists. The stable sort above left each run in
     // (dimension, vertex-tuple lexicographic) order, which is that order, so
@@ -211,13 +188,55 @@ pub fn filtration_order(
         a = b;
     }
 
-    let mut rank = memory_phase::capacity_repeat!(FiltrationOrder::ABSENT, total, (total) as u64);
-    for (r, &id) in ids.iter().enumerate() {
-        rank[id as usize] = r as u32;
-    }
+    drop(keys);
+    let rank = ranks(base[4] as usize, &ids);
     Ok(FiltrationOrder {
         base,
         order: ids,
         rank,
     })
+}
+
+/// Stable value order. For a builder emitting lexicographic rows, its input
+/// id already breaks all equal-value ties by dimension and vertex tuple.
+pub(super) fn sorted_ids(
+    values: &[Vec<f64>; 4],
+    dimension: i32,
+    base: &[u32; 5],
+    max_value: f64,
+    max_dimension: usize,
+) -> Result<(Vec<u64>, Vec<u32>), Error> {
+    let total = base[4] as usize;
+    let mut keys: Vec<u64> = memory_phase::capacity_vec!(total, (total) as u64);
+    let mut ids: Vec<u32> = memory_phase::capacity_vec!(total, (total) as u64);
+    let mut nan_count = 0usize;
+    if dimension >= 0 {
+        for d in 0..=(dimension as usize).min(max_dimension) {
+            for (i, &v) in values[d].iter().enumerate() {
+                if v > max_value {
+                    continue;
+                }
+                if v.is_nan() {
+                    nan_count += 1;
+                    continue;
+                }
+                keys.push(order_key(v));
+                ids.push(base[d] + i as u32);
+            }
+        }
+    }
+    if nan_count > 0 {
+        return Err(nan_values(nan_count));
+    }
+    radix_sort_by_key(&mut keys, &mut ids);
+
+    Ok((keys, ids))
+}
+
+pub(super) fn ranks(total: usize, ids: &[u32]) -> Vec<u32> {
+    let mut rank = memory_phase::capacity_repeat!(FiltrationOrder::ABSENT, total, (total) as u64);
+    for (r, &id) in ids.iter().enumerate() {
+        rank[id as usize] = r as u32;
+    }
+    rank
 }

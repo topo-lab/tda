@@ -34,6 +34,8 @@
 // `!(a > b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
+mod boundary;
+pub use boundary::alpha_boundary_flat;
 pub mod delaunay_cech;
 pub mod faces;
 pub mod flatten;
@@ -256,6 +258,10 @@ impl FilteredCells for RankedView<'_> {
 /// values). `max_squared_radius`: the simplices valued above it are left
 /// out; a non-positive one (or NaN) keeps everything.
 pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error> {
+    alpha_bulk_flat(coords, max_squared_radius, None).map(|(b, _)| b)
+}
+
+fn alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(format!(
             "coords length must be a multiple of 4 (x,y,z,weight per point), got {}",
@@ -277,14 +283,15 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
             )));
         }
     }
-    let threshold = if max_squared_radius > 0.0 {
+    weighted::weighted_alpha_filtration(coords)
+}
+
+fn threshold(max_squared_radius: f64) -> f64 {
+    if max_squared_radius > 0.0 {
         max_squared_radius
     } else {
         f64::INFINITY
-    };
-    let filtration = weighted::weighted_alpha_filtration(coords)?;
-    let order = order::filtration_order(&filtration, threshold, 3)?;
-    Ok(Bulk { filtration, order })
+    }
 }
 
 /// [`alpha_bulk`] with opt-in flattening ([`flatten`]): with
@@ -298,8 +305,17 @@ pub fn alpha_bulk_flat(
     max_squared_radius: f64,
     flat_tolerance: Option<f64>,
 ) -> Result<(Bulk, Option<flatten::Flattened>), Error> {
+    let (filtration, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
+    let order = order::filtration_order(&filtration, threshold(max_squared_radius), 3)?;
+    Ok((Bulk { filtration, order }, flattened))
+}
+
+fn alpha_filtration_flat(
+    coords: &[f64],
+    flat_tolerance: Option<f64>,
+) -> Result<(Filtration, Option<flatten::Flattened>), Error> {
     let Some(tolerance) = flat_tolerance else {
-        return Ok((alpha_bulk(coords, max_squared_radius)?, None));
+        return Ok((alpha_filtration(coords)?, None));
     };
     flatten::check_tolerance(tolerance)?;
     // The glue's checks first, on the input.
@@ -308,14 +324,11 @@ pub fn alpha_bulk_flat(
         || coords.iter().any(|x| !x.is_finite())
         || coords.chunks_exact(4).any(|r| r[3] < 0.0)
     {
-        return Ok((alpha_bulk(coords, max_squared_radius)?, None));
+        return Ok((alpha_filtration(coords)?, None));
     }
     match flatten::project(coords, 3, tolerance) {
-        Some(p) => Ok((
-            alpha_bulk(&p.rows(coords), max_squared_radius)?,
-            Some(p.flattened()),
-        )),
-        None => Ok((alpha_bulk(coords, max_squared_radius)?, None)),
+        Some(p) => Ok((alpha_filtration(&p.rows(coords))?, Some(p.flattened()))),
+        None => Ok((alpha_filtration(coords)?, None)),
     }
 }
 
@@ -438,6 +451,9 @@ pub fn alpha_persistence(
     flat_tolerance: Option<f64>,
     coeff_field: i32,
 ) -> Result<(Vec<Pair>, Option<flatten::Flattened>), Error> {
-    let (b, flattened) = alpha_bulk_flat(coords, max_squared_radius, flat_tolerance)?;
-    Ok((b.persistence(coeff_field)?.to_pairs(), flattened))
+    let (view, flattened) = alpha_boundary_flat(coords, max_squared_radius, flat_tolerance)?;
+    Ok((
+        persistence_diagram(&view, coeff_field)?.to_pairs(),
+        flattened,
+    ))
 }

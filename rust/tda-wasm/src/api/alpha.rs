@@ -73,6 +73,26 @@ pub fn weighted_alpha_pipeline(
     with_simplices: bool,
     flat_tolerance: f64,
 ) -> Out<(Pipeline, Option<Flattened>)> {
+    if !with_simplices {
+        use tda_core::persistence::{persistence_diagram, FilteredCells};
+        let (view, flattened) =
+            alpha::alpha_boundary_flat(coords, max_squared_radius, tolerance(flat_tolerance))
+                .map_err(verbatim)?;
+        let pairs = if view.num_cells() == 0 {
+            None
+        } else {
+            Some(diagram_values(
+                &persistence_diagram(&view, coeff_field).map_err(payload)?,
+            ))
+        };
+        return Ok((
+            Pipeline {
+                simplices: None,
+                pairs,
+            },
+            flattened,
+        ));
+    }
     let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
         .map_err(verbatim)?;
     Ok((pipeline(b, coeff_field, with_simplices)?, f))
