@@ -141,8 +141,19 @@ impl Cloud {
         let mut sites = [0; 4];
         let mut pairs = [(0, 0); 4];
         let (reps, count) = constraints(key, &self.colors, &mut sites, &mut pairs);
+        // With one site of each colour, a single active site gives a
+        // zero-radius stack. It contains the simplex exactly when all its
+        // positions coincide. Other single-site masks cannot lower the bound.
+        if count == 0
+            && reps
+                .iter()
+                .all(|&i| self.points[i as usize] == self.points[key[0] as usize])
+        {
+            return 0.;
+        }
         for mask in 1usize..1 << reps.len() {
-            if count + mask.count_ones() as usize - 1 > self.dim {
+            let active = mask.count_ones() as usize;
+            if (count == 0 && active == 1) || count + active - 1 > self.dim {
                 continue;
             }
             let origin = reps[mask.trailing_zeros() as usize];
