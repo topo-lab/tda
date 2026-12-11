@@ -823,3 +823,20 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
         }
     }
 }
+
+#[test]
+fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
+    let mut sample = rng(245);
+    let mut values = (0..80000).map(|_| (sample() * 1000.).floor() - 500.).collect::<Vec<_>>();
+    values[4] = -0.;
+    values[6] = 0.;
+    values[5] = f64::INFINITY;
+    for rows in [&values[..12], &values[..5000], &values] {
+        for cutoff in [-1000., 0., f64::INFINITY] {
+            let ids = super::boundary::value_order(rows, cutoff).unwrap();
+            let mut oracle: Vec<_> = (0..rows.len() as u32).filter(|&i| rows[i as usize] <= cutoff).collect();
+            oracle.sort_by_key(|&i| super::order::order_key(rows[i as usize]));
+            assert_eq!(ids, oracle);
+        }
+    }
+}
