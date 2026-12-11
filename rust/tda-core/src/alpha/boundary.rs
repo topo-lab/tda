@@ -9,7 +9,7 @@ pub struct AlphaBoundary {
     base: [u32; 5],
     ids: Vec<u32>,
     dims: Vec<u8>,
-    values: [Vec<f64>; 4],
+    values: Vec<f64>,
     facets: [Vec<u32>; 4],
 }
 
@@ -23,13 +23,11 @@ pub fn alpha_boundary_flat(
     let (mut f, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
     let base = order::bases(&f)?;
     drop(f.simplices);
-    let (_, ids) = order::sorted_ids(
-        &f.values,
-        f.dimension,
-        &base,
-        threshold(max_squared_radius),
-        3,
-    )?;
+    let mut values = memory_phase::capacity_vec!(base[4] as usize, u64::from(base[4]));
+    for chunk in f.values {
+        values.extend_from_slice(&chunk);
+    }
+    let ids = value_order(&values, threshold(max_squared_radius))?;
     let rank = order::ranks(base[4] as usize, &ids);
     // Translate each incidence once while the inverse permutation exists.
     // Reversal gives the reducer its documented orientation and makes a
@@ -52,7 +50,7 @@ pub fn alpha_boundary_flat(
             base,
             ids,
             dims,
-            values: f.values,
+            values,
             facets: f.facets,
         },
         flattened,
@@ -78,8 +76,7 @@ impl FilteredCells for AlphaBoundary {
 
     #[inline]
     fn value(&self, k: u32) -> f64 {
-        let (d, i) = FiltrationOrder::locate_in(&self.base, self.ids[k as usize]);
-        self.values[d][i]
+        self.values[self.ids[k as usize] as usize]
     }
 
     #[inline]
@@ -91,4 +88,56 @@ impl FilteredCells for AlphaBoundary {
         let width = d + 1;
         &self.facets[d][i * width..(i + 1) * width]
     }
+}
+
+/// The id list starts in (dimension, vertex tuple) order. Sort only these
+/// u32 ids; keys are read from the single value array used by the reducer.
+pub(super) fn value_order(values: &[f64], cutoff: f64) -> Result<Vec<u32>, Error> {
+    let mut ids = memory_phase::capacity_vec!(values.len(), values.len() as u64);
+    let mut nan = 0;
+    for (i, &v) in values.iter().enumerate() {
+        if v.is_nan() {
+            nan += 1;
+        } else if v <= cutoff {
+            ids.push(i as u32);
+        }
+    }
+    if nan != 0 {
+        return Err(order::nan_values(nan));
+    }
+    if ids.len() <= 4096 {
+        ids.sort_unstable_by_key(|&id| (order::order_key(values[id as usize]), id));
+        return Ok(ids);
+    }
+    // Six 11-bit digits cover a binary64 key. Count them in one pass.
+    const RADIX: usize = 2048;
+    const PASSES: usize = 6;
+    let mut counts = memory_phase::capacity_repeat!(0u32, RADIX * PASSES, (RADIX * PASSES) as u64);
+    for &id in &ids {
+        let mut key = order::order_key(values[id as usize]);
+        for buckets in counts.chunks_exact_mut(RADIX) {
+            buckets[(key as usize) & (RADIX - 1)] += 1;
+            key >>= 11;
+        }
+    }
+    let mut scratch = memory_phase::capacity_repeat!(0u32, ids.len(), ids.len() as u64);
+    for (pass, buckets) in counts.chunks_exact_mut(RADIX).enumerate() {
+        if buckets.contains(&(ids.len() as u32)) {
+            continue;
+        }
+        let mut sum = 0;
+        for n in buckets.iter_mut() {
+            let count = *n;
+            *n = sum;
+            sum += count;
+        }
+        for &id in &ids {
+            let key = order::order_key(values[id as usize]);
+            let slot = &mut buckets[((key >> (pass * 11)) as usize) & (RADIX - 1)];
+            scratch[*slot as usize] = id;
+            *slot += 1;
+        }
+        core::mem::swap(&mut ids, &mut scratch);
+    }
+    Ok(ids)
 }
