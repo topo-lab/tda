@@ -65,6 +65,24 @@ pub fn weighted_alpha_complex(
     Ok((simplices(&b), f))
 }
 
+/// Diagram-only path shared by flat triples and the grouped JavaScript result.
+pub(crate) fn alpha_diagram(
+    coords: &[f64],
+    cutoff: f64,
+    field: i32,
+    flat: f64,
+) -> Out<(Option<tda_core::persistence::Diagram>, Option<Flattened>)> {
+    use tda_core::persistence::FilteredCells;
+    let (view, flattened) =
+        alpha::alpha_boundary_flat(coords, cutoff, tolerance(flat)).map_err(verbatim)?;
+    let diagram = if view.num_cells() == 0 {
+        None
+    } else {
+        Some(view.into_diagram(field).map_err(payload)?)
+    };
+    Ok((diagram, flattened))
+}
+
 /// `weightedAlphaPipeline`.
 pub fn weighted_alpha_pipeline(
     coords: &[f64],
@@ -74,17 +92,9 @@ pub fn weighted_alpha_pipeline(
     flat_tolerance: f64,
 ) -> Out<(Pipeline, Option<Flattened>)> {
     if !with_simplices {
-        use tda_core::persistence::FilteredCells;
-        let (view, flattened) =
-            alpha::alpha_boundary_flat(coords, max_squared_radius, tolerance(flat_tolerance))
-                .map_err(verbatim)?;
-        let pairs = if view.num_cells() == 0 {
-            None
-        } else {
-            Some(diagram_values(
-                &view.into_diagram(coeff_field).map_err(payload)?,
-            ))
-        };
+        let (diagram, flattened) =
+            alpha_diagram(coords, max_squared_radius, coeff_field, flat_tolerance)?;
+        let pairs = diagram.as_ref().map(diagram_values);
         return Ok((
             Pipeline {
                 simplices: None,

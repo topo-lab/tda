@@ -107,9 +107,35 @@ pub fn weighted_alpha_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
     flat_tolerance: f64,
+    grouped_min_persistence: f64,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(27, 5);
+    // The public wrapper wants independent [birth, death, ...] arrays. Raw
+    // callers omitting the final argument still receive their flat triples.
+    if !with_simplices.is_truthy() && grouped_min_persistence >= 0.0 {
+        let (diagram, flattened) =
+            alpha::alpha_diagram(coords, max_squared_radius, coeff_field, flat_tolerance)
+                .map_err(throw)?;
+        let diagram = diagram.unwrap_or_default();
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(15);
+        let grouped = js_sys::Array::new();
+        for d in 0..4 {
+            let pairs = diagram.dimension(d);
+            let mut endpoints =
+                memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
+            for p in pairs {
+                if tda_core::min_persistence::is_long(p.birth, p.death, grouped_min_persistence) {
+                    endpoints.extend_from_slice(&[p.birth, p.death]);
+                }
+            }
+            grouped.push(&copy_f64(&endpoints)?);
+        }
+        let mut entries = flattened_extras(flattened)?;
+        entries.push(("groupedPairs", grouped.into()));
+        return Ok(object(&entries));
+    }
     alpha::weighted_alpha_pipeline(
         coords,
         max_squared_radius,
