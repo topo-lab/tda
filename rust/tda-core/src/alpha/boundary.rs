@@ -22,13 +22,25 @@ pub fn alpha_boundary_flat(
     let (mut f, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
     let base = order::bases(&f)?;
     drop(f.simplices);
-    let (_, ids) = order::sorted_ids(
-        &f.values,
-        f.dimension,
-        &base,
-        threshold(max_squared_radius),
-        3,
-    )?;
+    let mut ids = memory_phase::capacity_vec!(base[4] as usize, u64::from(base[4]));
+    let limit = threshold(max_squared_radius);
+    let mut nan_count = 0;
+    for (d, values) in f.values.iter().enumerate() {
+        for (i, &value) in values.iter().enumerate() {
+            if value.is_nan() {
+                nan_count += 1;
+            } else if value <= limit {
+                ids.push(base[d] + i as u32);
+            }
+        }
+    }
+    if nan_count != 0 {
+        return Err(order::nan_values(nan_count));
+    }
+    ids.sort_unstable_by_key(|&id| {
+        let (d, i) = FiltrationOrder::locate_in(&base, id);
+        (order::order_key(f.values[d][i]), id)
+    });
     let rank = order::ranks(base[4] as usize, &ids);
     // Translate each incidence once while the inverse permutation exists.
     // Reversal gives the reducer its documented orientation and makes a

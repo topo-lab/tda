@@ -123,7 +123,7 @@ fn too_many() -> Error {
     Error::TooLarge("weighted alpha complex: too many simplices to index in 32 bits".into())
 }
 
-fn nan_values(nan_count: usize) -> Error {
+pub(super) fn nan_values(nan_count: usize) -> Error {
     Error::InvalidInput(format!(
         "weighted alpha complex: {nan_count} filtration value(s) are NaN (the power-sphere arithmetic overflowed: \
          weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
