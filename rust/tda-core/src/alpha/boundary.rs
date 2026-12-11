@@ -20,8 +20,95 @@ pub fn alpha_boundary_flat(
     max_squared_radius: f64,
     flat_tolerance: Option<f64>,
 ) -> Result<(AlphaBoundary, Option<Flattened>), Error> {
+    build(coords, max_squared_radius, flat_tolerance, false)
+}
+
+/// The fused diagram and flat complex in the documented filtration order.
+pub struct AlphaDiagramAndComplex {
+    /// No diagram for an empty complex.
+    pub diagram: Option<crate::persistence::Diagram>,
+    base: [u32; 5],
+    order: Vec<u32>,
+    labels: [Vec<u32>; 4],
+    values: Vec<f64>,
+    vertex_entries: u32,
+    /// Flattening applied to the input, if requested and applicable.
+    pub flattened: Option<Flattened>,
+}
+
+impl AlphaDiagramAndComplex {
+    /// The concatenated length of the vertex tuples in the returned complex.
+    pub fn vertex_entries(&self) -> u32 {
+        self.vertex_entries
+    }
+
+    /// Vertex tuples and binary64 filtration values in the same order as the diagram input.
+    pub fn rows(&self) -> impl ExactSizeIterator<Item = (&[u32], f64)> {
+        self.order.iter().map(|&id| {
+            let (d, i) = FiltrationOrder::locate_in(&self.base, id);
+            let w = d + 1;
+            (
+                &self.labels[d][i * w..(i + 1) * w],
+                self.values[id as usize],
+            )
+        })
+    }
+}
+
+/// Return the diagram and the same flat complex as [`super::Bulk::flat`].
+/// Retain only the original vertex labels during reduction. Higher simplex
+/// tuples can be recovered from their already emitted facets in filtration order.
+pub fn alpha_diagram_and_complex(
+    coords: &[f64],
+    max_squared_radius: f64,
+    flat_tolerance: Option<f64>,
+    field: i32,
+) -> Result<AlphaDiagramAndComplex, Error> {
+    let (mut view, flattened) = build(coords, max_squared_radius, flat_tolerance, true)?;
+    let diagram = if view.num_cells() == 0 {
+        None
+    } else {
+        Some(crate::persistence::cycle_diagram(&view, field)?)
+    };
+    let vertex_entries = csr_vertex_count(view.dims.iter().map(|&d| u64::from(d) + 1).sum())?;
+    // Reuse the incidence allocation for sorted vertex tuples, one kept simplex
+    // at a time. Its facets precede it in filtration order, so their slots
+    // already hold vertex labels. Unkept rows are never visited or referenced.
+    for &id in &view.ids {
+        let (d, i) = FiltrationOrder::locate_in(&view.base, id);
+        if d == 0 {
+            continue;
+        }
+        let (below, above) = view.facets.split_at_mut(d);
+        let row = &mut above[0][i * (d + 1)..(i + 1) * (d + 1)];
+        let first = (view.ids[row[0] as usize] - view.base[d - 1]) as usize;
+        let last = (view.ids[row[d] as usize] - view.base[d - 1]) as usize;
+        // The first facet omits the greatest vertex; the last contains it.
+        row[..d].copy_from_slice(&below[d - 1][first * d..(first + 1) * d]);
+        row[d] = below[d - 1][(last + 1) * d - 1];
+    }
+    Ok(AlphaDiagramAndComplex {
+        diagram,
+        base: view.base,
+        order: view.ids,
+        labels: view.facets,
+        values: view.values,
+        vertex_entries,
+        flattened,
+    })
+}
+
+fn build(
+    coords: &[f64],
+    max_squared_radius: f64,
+    flat_tolerance: Option<f64>,
+    keep_vertex_labels: bool,
+) -> Result<(AlphaBoundary, Option<Flattened>), Error> {
     let (mut f, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
     let base = order::bases(&f)?;
+    if keep_vertex_labels {
+        f.facets[0] = core::mem::take(&mut f.simplices[0]);
+    }
     drop(f.simplices);
     let mut values = memory_phase::capacity_vec!(base[4] as usize, u64::from(base[4]));
     for chunk in f.values {
@@ -55,6 +142,12 @@ pub fn alpha_boundary_flat(
         },
         flattened,
     ))
+}
+
+/// Offsets in a published flat complex are u32 on both hosts.
+fn csr_vertex_count(total: u64) -> Result<u32, Error> {
+    u32::try_from(total)
+        .map_err(|_| Error::TooLarge("alpha complex vertex offsets exceed u32".into()))
 }
 
 impl AlphaBoundary {
@@ -146,4 +239,17 @@ pub(super) fn value_order(values: &[f64], cutoff: f64) -> Result<Vec<u32>, Error
         core::mem::swap(&mut ids, &mut scratch);
     }
     Ok(ids)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn flat_vertex_offsets_cover_the_full_u32_range() {
+        assert_eq!(csr_vertex_count(u64::from(u32::MAX)).unwrap(), u32::MAX);
+        assert!(matches!(
+            csr_vertex_count(u64::from(u32::MAX) + 1),
+            Err(Error::TooLarge(_))
+        ));
+    }
 }

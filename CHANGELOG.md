@@ -13,7 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Diagram-only alpha persistence frees vertex tuples before sorting, translates
   the facet tables to filtration ranks in place, and uses compact columns for
   binary coefficients. The WebAssembly binding copies each degree’s endpoints
-  directly into the returned typed array.
+  directly into the returned typed array. When the caller requests the complex,
+  it rebuilds vertex tuples in the facet storage and copies them in batches.
 
 - The Rust, WebAssembly and Python alpha builders group triangle edges by
   their lower vertex and reserve storage for distinct faces.

@@ -810,6 +810,25 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                 let (bulk, flat) = alpha_bulk_flat(coords, cutoff, tolerance).unwrap();
                 let (view, reduced_flat) = alpha_boundary_flat(coords, cutoff, tolerance).unwrap();
                 assert_eq!(flat, reduced_flat);
+                let fused = alpha_diagram_and_complex(coords, cutoff, tolerance, 2).unwrap();
+                let csr = bulk.flat();
+                assert_eq!(fused.vertex_entries() as usize, csr.vertices.len());
+                assert_eq!(fused.rows().len(), csr.values.len());
+                for (k, (row, value)) in fused.rows().enumerate() {
+                    let expected =
+                        &csr.vertices[csr.offsets[k] as usize..csr.offsets[k + 1] as usize];
+                    assert!(row
+                        .iter()
+                        .copied()
+                        .map(|v| v as i32)
+                        .eq(expected.iter().copied()));
+                    assert_eq!(value.to_bits(), csr.values[k].to_bits());
+                }
+                assert_eq!(fused.flattened, flat);
+                assert_eq!(
+                    fused.diagram.unwrap_or_default(),
+                    bulk.persistence(2).unwrap()
+                );
                 let oracle = RankedView::new(&bulk);
                 assert_eq!(view.num_cells(), oracle.num_cells());
                 let (mut actual, mut expected) = (Vec::new(), Vec::new());

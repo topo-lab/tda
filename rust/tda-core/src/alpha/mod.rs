@@ -35,7 +35,9 @@
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 mod boundary;
-pub use boundary::{alpha_boundary_flat, AlphaBoundary};
+pub use boundary::{
+    alpha_boundary_flat, alpha_diagram_and_complex, AlphaBoundary, AlphaDiagramAndComplex,
+};
 pub mod delaunay_cech;
 pub mod faces;
 pub mod flatten;

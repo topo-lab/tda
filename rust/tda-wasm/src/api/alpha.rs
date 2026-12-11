@@ -11,7 +11,7 @@ use tda_core::Error;
 
 /// Builder messages: invalid input without a prefix, a size limit with its
 /// prefix, both a `RangeError`.
-fn verbatim(e: Error) -> Failure {
+pub(crate) fn verbatim(e: Error) -> Failure {
     match e {
         Error::InvalidInput(m) => Failure::range(m),
         Error::TooLarge(m) => too_large(m),
@@ -48,7 +48,7 @@ pub(crate) fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<P
 
 /// The flattening tolerance of the bindings: NaN (an omitted argument) is
 /// off; anything else is checked by the builder (a finite number `>= 0`).
-fn tolerance(flat_tolerance: f64) -> Option<f64> {
+pub(crate) fn tolerance(flat_tolerance: f64) -> Option<f64> {
     (!flat_tolerance.is_nan()).then_some(flat_tolerance)
 }
 
