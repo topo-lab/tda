@@ -39,7 +39,9 @@ fn spatial_three_colour_peak_is_bounded_by_csr_size() {
     let mut seed = 237u64;
     let points: Vec<_> = (0..3000)
         .map(|_| {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             (seed >> 11) as f64 / (1u64 << 53) as f64
         })
         .collect();

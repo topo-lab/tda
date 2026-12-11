@@ -5,10 +5,13 @@ mod arithmetic;
 mod mosaic;
 mod radius;
 
-use crate::alpha::{weighted::weighted_alpha_filtration, FlatSimplices};
+use crate::alpha::{
+    weighted::{alpha_cells, filtration_from_cells},
+    FlatSimplices,
+};
 use crate::geometry::exact_int::{low_exponent, Int};
 use crate::Error;
-use arithmetic::Ball;
+use arithmetic::{cross, diff, dot, Ball};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
@@ -107,18 +110,57 @@ impl Cloud {
                     [x, y, z, 0.]
                 })
                 .collect();
-            let mono = match weighted_alpha_filtration(&sites) {
-                Ok(mono) => mono,
+            let tri = match alpha_cells(&sites) {
+                Ok(tri) => tri,
                 // The accelerator has a narrower predicate range than the
                 // integer-grid mosaic. Keep the exhaustive candidate list.
                 Err(Error::InvalidInput(_)) => continue,
                 Err(e) => return Err(e),
             };
-            for e in mono.simplices[1].chunks_exact(2) {
-                let a = group[e[0] as usize];
-                let b = group[e[1] as usize];
-                neighbors[a as usize].push(b);
-                neighbors[b as usize].push(a);
+            let width = tri.rank as usize + 1;
+            let point = |i: u32| points[group[i as usize] as usize].map(Ball::new);
+            // A flat boundary cell can have an edge which the alpha builder
+            // removes. Use its full nerve filter when independence is uncertain.
+            let independent = |cell: &[u32]| {
+                if cell.len() < 3 {
+                    return true;
+                }
+                let p = point(cell[0]);
+                let normal = cross(&diff(&point(cell[1]), &p), &diff(&point(cell[2]), &p));
+                if cell.len() == 3 {
+                    normal.iter().any(|n| n.sign().is_some())
+                } else {
+                    dot(&normal, &diff(&point(cell[3]), &p)).sign().is_some()
+                }
+            };
+            let mut edge = |a: u32, b: u32| {
+                neighbors[group[a as usize] as usize].push(b);
+                neighbors[group[b as usize] as usize].push(a);
+            };
+            if tri.cells.chunks_exact(width).all(independent) {
+                for cell in tri.cells.chunks_exact(width) {
+                    for (i, &a) in cell.iter().enumerate() {
+                        for &b in &cell[..i] {
+                            edge(a, b);
+                        }
+                    }
+                }
+            } else {
+                let mono = filtration_from_cells(&sites, tri);
+                for e in mono.simplices[1].chunks_exact(2) {
+                    edge(e[0], e[1]);
+                }
+            }
+            // Reproduce the lexicographic edge table's neighbour order in
+            // local site ids, then translate them back to input indices.
+            for &v in group.iter() {
+                let adjacent = &mut neighbors[v as usize];
+                adjacent.sort_unstable();
+                adjacent.dedup();
+                adjacent.shrink_to_fit();
+                for b in adjacent {
+                    *b = group[*b as usize];
+                }
             }
         }
         let exponent = coords
