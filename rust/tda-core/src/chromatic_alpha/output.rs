@@ -1,14 +1,35 @@
-//! Packed rows grouped by the high bits of the filtration order. Each bin
-//! can be sorted, appended to the CSR and released independently.
+//! Packed rows grouped by the high bits of the filtration order. Within a
+//! bin, fixed-size pages keep the vertex tuples in place as more rows arrive.
 use crate::alpha::FlatSimplices;
 use crate::sort::f64_total_key;
 use crate::Error;
 use std::collections::BTreeMap;
 
+const PAGE_WORDS: usize = 16 * 1024;
+
 #[derive(Default)]
 struct Bin {
-    words: Vec<u32>,
-    vertices: usize,
+    pages: Vec<Vec<u32>>,
+}
+
+impl Bin {
+    fn push(&mut self, header: [u32; 2], simplex: &[u32]) {
+        let needed = header.len() + simplex.len();
+        if self.pages.is_empty() {
+            // Many bins have only a few rows. Grow the first page on demand.
+            self.pages.push(Vec::new());
+        } else if self.pages.last().unwrap().len() + needed > PAGE_WORDS {
+            self.pages.push(Vec::with_capacity(PAGE_WORDS));
+        }
+        let page = self.pages.last_mut().unwrap();
+        page.extend_from_slice(&header);
+        page.extend_from_slice(simplex);
+    }
+
+    fn vertices(&self, address: usize, arity: usize) -> &[u32] {
+        let pos = address % PAGE_WORDS;
+        &self.pages[address / PAGE_WORDS][pos..pos + arity]
+    }
 }
 
 #[derive(Default)]
@@ -32,41 +53,39 @@ impl Rows {
         self.count += 1;
         let bits = f64_total_key(value);
         let bin = self.bins.entry((bits >> 48) as u16).or_default();
-        bin.vertices += simplex.len();
-        let words = &mut bin.words;
         // The bin supplies the high 16 bits. Store the arity in their place.
-        words.push(((bits >> 32) as u16 as u32) | ((simplex.len() as u32) << 16));
-        words.push(bits as u32);
-        words.extend_from_slice(simplex);
+        let header = (bits >> 32) as u16 as u32 | ((simplex.len() as u32) << 16);
+        bin.push([header, bits as u32], simplex);
         Ok(())
     }
 
     pub(super) fn into_flat(self) -> FlatSimplices {
-        let mut offsets = Vec::with_capacity(self.count + 1);
-        let mut values = Vec::with_capacity(self.count);
-        offsets.push(0);
+        let mut flat = FlatSimplices {
+            vertices: Vec::with_capacity(self.vertices as usize),
+            offsets: Vec::with_capacity(self.count + 1),
+            values: Vec::with_capacity(self.count),
+        };
+        flat.offsets.push(0);
         let mut order = Vec::new();
-        let mut chunks = Vec::with_capacity(self.bins.len());
-        let mut end = 0u32;
         for (prefix, bin) in self.bins {
-            let data = bin.words;
-            let mut chunk = Vec::with_capacity(bin.vertices);
             order.clear();
-            let mut pos = 0;
-            while pos < data.len() {
-                let header = data[pos];
-                let arity = (header >> 16) as usize;
-                let suffix = (u64::from(header as u16) << 32) | u64::from(data[pos + 1]);
-                order.push(((suffix << 3) | arity as u64, pos + 2));
-                pos += 2 + arity;
+            for (i, page) in bin.pages.iter().enumerate() {
+                let mut pos = 0;
+                while pos < page.len() {
+                    let header = page[pos];
+                    let arity = (header >> 16) as usize;
+                    let suffix = (u64::from(header as u16) << 32) | u64::from(page[pos + 1]);
+                    order.push(((suffix << 3) | arity as u64, i * PAGE_WORDS + pos + 2));
+                    pos += 2 + arity;
+                }
             }
             order.sort_unstable_by(|&(a, i), &(b, j)| {
                 a.cmp(&b).then_with(|| {
                     let n = (a & 7) as usize;
-                    data[i..i + n].cmp(&data[j..j + n])
+                    bin.vertices(i, n).cmp(bin.vertices(j, n))
                 })
             });
-            for &(key, start) in &order {
+            for &(key, address) in &order {
                 let n = (key & 7) as usize;
                 let ordered = (u64::from(prefix) << 48) | (key >> 3);
                 let sign = 1 << 63;
@@ -75,26 +94,12 @@ impl Rows {
                 } else {
                     !ordered
                 };
-                values.push(f64::from_bits(bits));
-                chunk.extend(data[start..start + n].iter().map(|&i| i as i32));
-                end += n as u32;
-                offsets.push(end);
+                flat.values.push(f64::from_bits(bits));
+                flat.vertices
+                    .extend(bin.vertices(address, n).iter().map(|&v| v as i32));
+                flat.offsets.push(flat.vertices.len() as u32);
             }
-            chunks.push(chunk);
         }
-        // Allocate the contiguous vertex lane after retiring the packed
-        // bins and their sort scratch. The offsets and radii are already final.
-        drop(order);
-        let mut chunks = chunks.into_iter();
-        let mut vertices = chunks.next().unwrap_or_default();
-        vertices.reserve_exact(self.vertices as usize - vertices.len());
-        for chunk in chunks {
-            vertices.extend_from_slice(&chunk);
-        }
-        FlatSimplices {
-            vertices,
-            offsets,
-            values,
-        }
+        flat
     }
 }

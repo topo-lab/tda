@@ -220,8 +220,10 @@ pub fn chromatic_alpha_complex(
     let size = cells[0].iter().position(|&i| i == END).unwrap_or(6);
     // Consume a range of first vertices at a time. Its old buckets can be
     // released while the next dimension's buckets are still being filled.
-    const BUCKET_WIDTH: usize = 64;
-    let bucket_count = colors.len().div_ceil(BUCKET_WIDTH);
+    // A bounded number of larger maps also limits allocator fragmentation
+    // when successive dimensions need very different table sizes.
+    let bucket_width = colors.len().div_ceil(12).max(64);
+    let bucket_count = colors.len().div_ceil(bucket_width);
     let mut level: Vec<HashMap<Key, f64>> = Vec::new();
     let mut kept = output::Rows::default();
     for n in (1..=size).rev() {
@@ -236,7 +238,7 @@ pub fn chromatic_alpha_complex(
                     let mut f = k;
                     f.copy_within(omitted + 1..n, omitted);
                     f[n - 1] = END;
-                    let slot = faces[f[0] as usize / BUCKET_WIDTH]
+                    let slot = faces[f[0] as usize / bucket_width]
                         .entry(f)
                         .or_insert(value);
                     *slot = slot.min(value);
