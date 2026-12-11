@@ -3,6 +3,7 @@
 //! squared radius. See Cultrera di Montesano et al., arXiv:2212.03128, §3.
 mod arithmetic;
 mod mosaic;
+mod output;
 mod radius;
 
 use crate::alpha::{
@@ -215,58 +216,56 @@ pub fn chromatic_alpha_complex(
         ));
     }
     let cloud = Cloud::new(coords, dimension, colors)?;
-    let cells = cloud.mosaic()?;
+    let mut cells = cloud.mosaic()?;
     let size = cells[0].iter().position(|&i| i == END).unwrap_or(6);
-    let mut level: HashMap<_, _> = cells.into_iter().map(|c| (c, f64::INFINITY)).collect();
-    let mut kept = Vec::new();
+    // Consume a range of first vertices at a time. Its old buckets can be
+    // released while the next dimension's buckets are still being filled.
+    const BUCKET_WIDTH: usize = 64;
+    let bucket_count = colors.len().div_ceil(BUCKET_WIDTH);
+    let mut level: Vec<HashMap<Key, f64>> = Vec::new();
+    let mut kept = output::Rows::default();
     for n in (1..=size).rev() {
-        let mut faces: HashMap<Key, f64> = HashMap::new();
-        for (k, bound) in level.drain() {
+        let mut faces = vec![HashMap::<Key, f64>::new(); if n > 1 { bucket_count } else { 0 }];
+        let mut visit = |k: Key, bound: f64| -> Result<(), Error> {
             let value = cloud.birth(&k[..n], bound, n == size);
             if n <= 1 + max_simplex_dim.unwrap_or(5) && value <= max_squared_radius {
-                if !value.is_finite() {
-                    return Err(Error::InvalidInput(
-                        "squared radius exceeds binary64 range".into(),
-                    ));
-                }
-                kept.push((k, n as u8, value));
+                kept.push(&k[..n], value)?;
             }
             if n > 1 {
                 for omitted in 0..n {
                     let mut f = k;
                     f.copy_within(omitted + 1..n, omitted);
                     f[n - 1] = END;
-                    let r = faces.entry(f).or_insert(value);
-                    *r = r.min(value);
+                    let slot = faces[f[0] as usize / BUCKET_WIDTH]
+                        .entry(f)
+                        .or_insert(value);
+                    *slot = slot.min(value);
+                }
+            }
+            Ok(())
+        };
+        if n == size {
+            // The mosaic already emits distinct maximal cells.
+            for k in std::mem::take(&mut cells) {
+                visit(k, f64::INFINITY)?;
+            }
+        } else {
+            for bucket in level {
+                for (k, bound) in bucket {
+                    visit(k, bound)?;
                 }
             }
         }
         level = faces;
     }
-    for (representative, copy) in cloud.duplicates {
-        kept.push(([copy, END, END, END, END, END], 1, 0.));
+    for &(representative, copy) in &cloud.duplicates {
+        kept.push(&[copy], 0.)?;
         if max_simplex_dim != Some(0) {
-            kept.push(([representative, copy, END, END, END, END], 2, 0.));
+            kept.push(&[representative, copy], 0.)?;
         }
     }
-    kept.sort_unstable_by(|a, b| a.2.total_cmp(&b.2).then(a.1.cmp(&b.1)).then(a.0.cmp(&b.0)));
-    let len = kept
-        .iter()
-        .try_fold(0u32, |sum, r| sum.checked_add(r.1 as u32))
-        .ok_or_else(|| Error::TooLarge("simplex offsets exceed u32".into()))?;
-    let mut flat = FlatSimplices {
-        vertices: Vec::with_capacity(len as usize),
-        offsets: Vec::with_capacity(kept.len() + 1),
-        values: Vec::with_capacity(kept.len()),
-    };
-    flat.offsets.push(0);
-    for (k, n, r) in kept {
-        flat.vertices
-            .extend(k[..n as usize].iter().map(|&v| v as i32));
-        flat.offsets.push(flat.vertices.len() as u32);
-        flat.values.push(r);
-    }
-    Ok(flat)
+    drop(cloud);
+    Ok(kept.into_flat())
 }
 
 /// Two-colour construction of Reani and Bobrowski, Definition 3.1.
