@@ -349,6 +349,62 @@ fn z2_rows<'a, const DEFER: bool, C: FilteredCells + ?Sized, E: Copy>(
     }
 }
 
+/// On a 64-bit host most alpha pivots need only one 32-bit word: an
+/// arena offset or a complemented cell id. Widen once if either outgrows
+/// the compact representation. The serial oracle uses native offsets.
+struct PivotTable<const COMPACT: bool> {
+    compact: Vec<u32>,
+    wide: Vec<usize>,
+}
+
+impl<const COMPACT: bool> PivotTable<COMPACT> {
+    fn new(n: usize) -> Result<Self, Error> {
+        if COMPACT && usize::BITS > 32 {
+            Ok(Self {
+                compact: alloc(n, u32::MAX)?,
+                wide: Vec::new(),
+            })
+        } else {
+            Ok(Self {
+                compact: Vec::new(),
+                wide: alloc(n, NO_COLUMN)?,
+            })
+        }
+    }
+
+    #[inline]
+    fn get(&self, row: usize) -> usize {
+        if COMPACT && usize::BITS > 32 && self.wide.is_empty() {
+            self.compact[row] as i32 as isize as usize
+        } else {
+            self.wide[row]
+        }
+    }
+
+    #[inline]
+    fn set(&mut self, row: usize, owner: usize) -> Result<(), Error> {
+        if COMPACT && usize::BITS > 32 && self.wide.is_empty() {
+            let small = owner as u32;
+            if small as i32 as isize as usize == owner {
+                self.compact[row] = small;
+                return Ok(());
+            }
+            self.widen()?;
+        }
+        self.wide[row] = owner;
+        Ok(())
+    }
+
+    #[cold]
+    fn widen(&mut self) -> Result<(), Error> {
+        self.wide = crate::complex::with_capacity(self.compact.len())?;
+        self.wide
+            .extend(self.compact.iter().map(|&x| x as i32 as isize as usize));
+        self.compact = Vec::new();
+        Ok(())
+    }
+}
+
 /// The reduced columns of one dimension, packed one after another, each
 /// after a header entry holding its length, and found by the offset of that
 /// header: the pivot table maps a row straight to its column, two dependent
@@ -557,10 +613,10 @@ fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: 
 /// strictly as its bit cancels, so the search for it crosses each word at
 /// most once. Convert back to the usual sorted column for storage.
 #[cold]
-fn reduce_bitset<E: Copy>(
+fn reduce_bitset<const COMPACT: bool, E: Copy>(
     col: &mut Work<E>,
     words: &mut Vec<u64>,
-    pivot_of: &[usize],
+    pivot_of: &PivotTable<COMPACT>,
     mut toggle: impl FnMut(usize, &mut [u64]),
     fill: E,
 ) {
@@ -580,7 +636,7 @@ fn reduce_bitset<E: Copy>(
             continue;
         }
         let low = hi * 64 + (63 - bits.leading_zeros()) as usize;
-        let owner = pivot_of[low];
+        let owner = pivot_of.get(low);
         if owner == NO_COLUMN {
             break;
         }
@@ -707,7 +763,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
     let f = make();
     let one = f.one();
     // Row -> the reduced column holding it as pivot.
-    let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
+    let mut pivot_of = PivotTable::<COMPRESS>::new(n as usize)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
     let mut words = Vec::new();
     let mut boundary_buf = Vec::new();
@@ -719,7 +775,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
             if cx.dimension(k) as usize != d {
                 continue;
             }
-            if pivot_of[k as usize] != NO_COLUMN {
+            if pivot_of.get(k as usize) != NO_COLUMN {
                 continue; // cleared: positive, paired one dimension up
             }
             let facets = reader.read(k, d as u32)?;
@@ -753,12 +809,12 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
                     }
                     col.len = kept;
                 }
-                if COMPRESS && d == 3 && m == 4 && pivot_of[col.rows[3] as usize] == NO_COLUMN {
+                if COMPRESS && d == 3 && m == 4 && pivot_of.get(col.rows[3] as usize) == NO_COLUMN {
                     original = deferred_tetrahedron(k);
                 }
                 let mut long_merge_rows = 0usize;
                 while let Some(&low) = col.rows().last() {
-                    let owner = pivot_of[low as usize];
+                    let owner = pivot_of.get(low as usize);
                     if owner == NO_COLUMN {
                         break;
                     }
@@ -814,7 +870,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
                 }
                 col.len = m;
                 while let Some(&low) = col.rows().last() {
-                    let owner = pivot_of[low as usize];
+                    let owner = pivot_of.get(low as usize);
                     if owner == NO_COLUMN {
                         break;
                     }
@@ -839,7 +895,10 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
                 continue;
             };
             let coefs: &[F::E] = if F::IS_Z2 { &[] } else { col.coefs() };
-            pivot_of[low as usize] = original.unwrap_or_else(|| store.add(col.rows(), coefs));
+            pivot_of.set(
+                low as usize,
+                original.unwrap_or_else(|| store.add(col.rows(), coefs)),
+            )?;
             if cx.value(k) - cx.value(low) > 0.0 {
                 finite[d - 1].push(DiagramPair {
                     dimension: (d - 1) as u32,
@@ -857,7 +916,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
         memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     for k in 0..n {
         let d = cx.dimension(k) as usize;
-        if d >= 1 && positive[k as usize] && pivot_of[k as usize] == NO_COLUMN {
+        if d >= 1 && positive[k as usize] && pivot_of.get(k as usize) == NO_COLUMN {
             essential[d].push(essential_pair(cx, d, k));
         }
     }
