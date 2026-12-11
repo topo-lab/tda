@@ -125,14 +125,14 @@ impl Cloud {
         // product falls back to the original certified predicate.
         let row = |i: usize| diff(&self.approx(pairs[i].1), &self.approx(pairs[i].0));
         let mut normal = [Ball::default(); 3];
-        match axes {
-            &[x] => normal[x] = Ball::one(),
-            &[x, y] => {
+        match *axes {
+            [x] => normal[x] = Ball::one(),
+            [x, y] => {
                 let a = row(0);
                 normal[x] = Ball::default().minus(&a[y]);
                 normal[y] = a[x];
             }
-            &[0, 1, 2] => normal = cross(&row(0), &row(1)),
+            [0, 1, 2] => normal = cross(&row(0), &row(1)),
             _ => unreachable!("a pivot ray has one through three independent axes"),
         }
         let mut best = None;

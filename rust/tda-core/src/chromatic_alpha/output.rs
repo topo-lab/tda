@@ -6,8 +6,14 @@ use crate::Error;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
+struct Bin {
+    words: Vec<u32>,
+    vertices: usize,
+}
+
+#[derive(Default)]
 pub(super) struct Rows {
-    bins: BTreeMap<u16, Vec<u32>>,
+    bins: BTreeMap<u16, Bin>,
     vertices: u32,
     count: usize,
 }
@@ -26,22 +32,25 @@ impl Rows {
         self.count += 1;
         let bits = f64_total_key(value);
         let bin = self.bins.entry((bits >> 48) as u16).or_default();
+        bin.vertices += simplex.len();
+        let words = &mut bin.words;
         // The bin supplies the high 16 bits. Store the arity in their place.
-        bin.push(((bits >> 32) as u16 as u32) | ((simplex.len() as u32) << 16));
-        bin.push(bits as u32);
-        bin.extend_from_slice(simplex);
+        words.push(((bits >> 32) as u16 as u32) | ((simplex.len() as u32) << 16));
+        words.push(bits as u32);
+        words.extend_from_slice(simplex);
         Ok(())
     }
 
     pub(super) fn into_flat(self) -> FlatSimplices {
-        let mut flat = FlatSimplices {
-            vertices: Vec::with_capacity(self.vertices as usize),
-            offsets: Vec::with_capacity(self.count + 1),
-            values: Vec::with_capacity(self.count),
-        };
-        flat.offsets.push(0);
+        let mut offsets = Vec::with_capacity(self.count + 1);
+        let mut values = Vec::with_capacity(self.count);
+        offsets.push(0);
         let mut order = Vec::new();
-        for (prefix, data) in self.bins {
+        let mut chunks = Vec::with_capacity(self.bins.len());
+        let mut end = 0u32;
+        for (prefix, bin) in self.bins {
+            let data = bin.words;
+            let mut chunk = Vec::with_capacity(bin.vertices);
             order.clear();
             let mut pos = 0;
             while pos < data.len() {
@@ -66,12 +75,26 @@ impl Rows {
                 } else {
                     !ordered
                 };
-                flat.values.push(f64::from_bits(bits));
-                flat.vertices
-                    .extend(data[start..start + n].iter().map(|&i| i as i32));
-                flat.offsets.push(flat.vertices.len() as u32);
+                values.push(f64::from_bits(bits));
+                chunk.extend(data[start..start + n].iter().map(|&i| i as i32));
+                end += n as u32;
+                offsets.push(end);
             }
+            chunks.push(chunk);
         }
-        flat
+        // Allocate the contiguous vertex lane after retiring the packed
+        // bins and their sort scratch. The offsets and radii are already final.
+        drop(order);
+        let mut chunks = chunks.into_iter();
+        let mut vertices = chunks.next().unwrap_or_default();
+        vertices.reserve_exact(self.vertices as usize - vertices.len());
+        for chunk in chunks {
+            vertices.extend_from_slice(&chunk);
+        }
+        FlatSimplices {
+            vertices,
+            offsets,
+            values,
+        }
     }
 }
