@@ -65,6 +65,12 @@ impl AlphaBoundary {
 }
 
 impl FilteredCells for AlphaBoundary {
+    fn is_trusted(&self) -> bool {
+        // The owned tables come from the builder. Each omitted vertex gives
+        // a distinct facet in the dimension below; rank translation is injective.
+        true
+    }
+
     fn num_cells(&self) -> u32 {
         self.ids.len() as u32
     }
