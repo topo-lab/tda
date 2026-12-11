@@ -74,7 +74,7 @@ pub fn weighted_alpha_pipeline(
     flat_tolerance: f64,
 ) -> Out<(Pipeline, Option<Flattened>)> {
     if !with_simplices {
-        use tda_core::persistence::{persistence_diagram, FilteredCells};
+        use tda_core::persistence::FilteredCells;
         let (view, flattened) =
             alpha::alpha_boundary_flat(coords, max_squared_radius, tolerance(flat_tolerance))
                 .map_err(verbatim)?;
@@ -82,7 +82,7 @@ pub fn weighted_alpha_pipeline(
             None
         } else {
             Some(diagram_values(
-                &persistence_diagram(&view, coeff_field).map_err(payload)?,
+                &view.into_diagram(coeff_field).map_err(payload)?,
             ))
         };
         return Ok((

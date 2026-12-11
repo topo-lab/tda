@@ -140,6 +140,7 @@ mod simplicial;
 pub use cubical::CubicalView;
 pub use diagram::{Diagram, DiagramPair};
 pub use flat::FlatComplex;
+pub(crate) use reduce::cycle_diagram;
 pub use reduce::{
     persistence_diagram, persistence_diagram_auto, persistence_diagram_cohomology,
     top_outnumbers_below, validate_coefficient_field,

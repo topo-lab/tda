@@ -620,14 +620,24 @@ pub fn persistence_diagram<C: FilteredCells + ?Sized>(
 ) -> Result<Diagram, Error> {
     validate_coefficient_field(field)?;
     if field == 2 {
-        homology(cx, || Z2)
+        homology::<false, _, _>(cx, || Z2)
     } else {
-        homology(cx, || Zp::new(field as u32))
+        homology::<false, _, _>(cx, || Zp::new(field as u32))
+    }
+}
+
+/// Serial homology for a builder that guarantees boundaries are cycles.
+/// Over Z/2, project triangle boundaries away from the elder-rule forest.
+pub(crate) fn cycle_diagram<C: FilteredCells>(cx: &C, field: i32) -> Result<Diagram, Error> {
+    if field == 2 {
+        homology::<true, _, _>(cx, || Z2)
+    } else {
+        persistence_diagram(cx, field)
     }
 }
 
 /// [`persistence_diagram`] over the field `make` builds (after dimension 0).
-fn homology<C: FilteredCells + ?Sized, F: Field>(
+fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
 ) -> Result<Diagram, Error> {
@@ -698,6 +708,21 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                     if let Some(r) = first_repeat(col.rows().iter().copied()) {
                         return Err(repeated_facet(k, d as u32, r));
                     }
+                }
+                // A cycle's latest edge cannot be in the prefix spanning
+                // forest: its other edges already join its endpoints. Deleting
+                // forest coordinates thus preserves every nonzero cycle's pivot,
+                // including after addition of previously reduced cycles.
+                if COMPRESS && d == 2 {
+                    let mut kept = 0;
+                    for i in 0..m {
+                        let row = col.rows[i];
+                        if positive[row as usize] {
+                            col.rows[kept] = row;
+                            kept += 1;
+                        }
+                    }
+                    col.len = kept;
                 }
                 let mut long_merge_rows = 0usize;
                 while let Some(&low) = col.rows().last() {

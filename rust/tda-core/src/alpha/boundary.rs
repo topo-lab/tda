@@ -4,7 +4,8 @@
 use super::{alpha_filtration_flat, flatten::Flattened, order, threshold, FiltrationOrder};
 use crate::{persistence::FilteredCells, Error};
 
-struct Boundary {
+/// An owned filtered boundary for diagram-only weighted alpha persistence.
+pub struct AlphaBoundary {
     base: [u32; 5],
     ids: Vec<u32>,
     dims: Vec<u8>,
@@ -18,29 +19,17 @@ pub fn alpha_boundary_flat(
     coords: &[f64],
     max_squared_radius: f64,
     flat_tolerance: Option<f64>,
-) -> Result<(impl FilteredCells, Option<Flattened>), Error> {
+) -> Result<(AlphaBoundary, Option<Flattened>), Error> {
     let (mut f, flattened) = alpha_filtration_flat(coords, flat_tolerance)?;
     let base = order::bases(&f)?;
     drop(f.simplices);
-    let mut ids = memory_phase::capacity_vec!(base[4] as usize, u64::from(base[4]));
-    let limit = threshold(max_squared_radius);
-    let mut nan_count = 0;
-    for (d, values) in f.values.iter().enumerate() {
-        for (i, &value) in values.iter().enumerate() {
-            if value.is_nan() {
-                nan_count += 1;
-            } else if value <= limit {
-                ids.push(base[d] + i as u32);
-            }
-        }
-    }
-    if nan_count != 0 {
-        return Err(order::nan_values(nan_count));
-    }
-    ids.sort_unstable_by_key(|&id| {
-        let (d, i) = FiltrationOrder::locate_in(&base, id);
-        (order::order_key(f.values[d][i]), id)
-    });
+    let (_, ids) = order::sorted_ids(
+        &f.values,
+        f.dimension,
+        &base,
+        threshold(max_squared_radius),
+        3,
+    )?;
     let rank = order::ranks(base[4] as usize, &ids);
     // Translate each incidence once while the inverse permutation exists.
     // Reversal gives the reducer its documented orientation and makes a
@@ -59,7 +48,7 @@ pub fn alpha_boundary_flat(
         .iter()
         .map(|&id| FiltrationOrder::locate_in(&base, id).0 as u8));
     Ok((
-        Boundary {
+        AlphaBoundary {
             base,
             ids,
             dims,
@@ -70,7 +59,14 @@ pub fn alpha_boundary_flat(
     ))
 }
 
-impl FilteredCells for Boundary {
+impl AlphaBoundary {
+    /// Consume the complex so its incidence tables are released before packing pairs.
+    pub fn into_diagram(self, field: i32) -> Result<crate::persistence::Diagram, Error> {
+        crate::persistence::cycle_diagram(&self, field)
+    }
+}
+
+impl FilteredCells for AlphaBoundary {
     fn num_cells(&self) -> u32 {
         self.ids.len() as u32
     }

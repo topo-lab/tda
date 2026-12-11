@@ -35,7 +35,7 @@
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
 mod boundary;
-pub use boundary::alpha_boundary_flat;
+pub use boundary::{alpha_boundary_flat, AlphaBoundary};
 pub mod delaunay_cech;
 pub mod faces;
 pub mod flatten;
@@ -452,8 +452,5 @@ pub fn alpha_persistence(
     coeff_field: i32,
 ) -> Result<(Vec<Pair>, Option<flatten::Flattened>), Error> {
     let (view, flattened) = alpha_boundary_flat(coords, max_squared_radius, flat_tolerance)?;
-    Ok((
-        persistence_diagram(&view, coeff_field)?.to_pairs(),
-        flattened,
-    ))
+    Ok((view.into_diagram(coeff_field)?.to_pairs(), flattened))
 }

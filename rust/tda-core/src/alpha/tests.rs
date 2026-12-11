@@ -818,6 +818,7 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                     assert_eq!(view.value(k).to_bits(), oracle.value(k).to_bits());
                     assert_eq!(view.facets(k, &mut actual), oracle.facets(k, &mut expected));
                 }
+                assert_eq!(view.into_diagram(2).unwrap(), bulk.persistence(2).unwrap());
             }
         }
     }
