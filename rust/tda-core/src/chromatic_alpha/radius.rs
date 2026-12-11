@@ -138,22 +138,25 @@ impl Cloud {
         if key.len() == 1 {
             return 0.;
         }
-        let (reps, mut pairs) = constraints(key, &self.colors);
-        let count = pairs.len();
+        let mut sites = [0; 4];
+        let mut pairs = [(0, 0); 4];
+        let (reps, count) = constraints(key, &self.colors, &mut sites, &mut pairs);
         for mask in 1usize..1 << reps.len() {
             if count + mask.count_ones() as usize - 1 > self.dim {
                 continue;
             }
             let origin = reps[mask.trailing_zeros() as usize];
+            let mut n = count;
             for (i, &r) in reps.iter().enumerate() {
                 if mask & (1 << i) != 0 && r != origin {
-                    pairs.push((origin, r));
+                    pairs[n] = (origin, r);
+                    n += 1;
                 }
             }
-            if let Some(r) = self.candidate(key, &reps, mask, &pairs, !top && count < self.dim) {
+            if let Some(r) = self.candidate(key, reps, mask, &pairs[..n], !top && count < self.dim)
+            {
                 upper = upper.min(r);
             }
-            pairs.truncate(count);
         }
         upper
     }

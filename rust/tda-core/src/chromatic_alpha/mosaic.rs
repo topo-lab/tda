@@ -1,29 +1,36 @@
 //! Gift wrapping on the lower hull of the colour lift. Subtracting one
 //! vertex per colour eliminates the colour coordinates from each determinant.
 //! A facet pivot is a ray along a dual Voronoi edge in the original space.
-use super::arithmetic::{det, diff, dot, Number, Vector};
+use super::arithmetic::{cross, det, diff, dot, Ball, Number, Vector};
 use super::{Cloud, Key, END};
 use crate::geometry::exact_int::Int;
 use crate::Error;
 use std::collections::HashSet;
 
 pub(super) type Pair = (u32, u32);
-type Pairs = Vec<Pair>;
 
-pub(super) fn constraints(key: &[u32], colors: &[usize]) -> (Vec<u32>, Pairs) {
-    let mut reps = Vec::with_capacity(4);
-    let mut rows = Vec::with_capacity(3);
+// At most four colours and three spatial constraints; the power test
+// appends one extra row. Keep the small predicate inputs on the stack.
+pub(super) fn constraints<'a>(
+    key: &[u32],
+    colors: &[usize],
+    reps: &'a mut [u32; 4],
+    rows: &mut [Pair; 4],
+) -> (&'a [u32], usize) {
+    let (mut count, mut n) = (0, 0);
     for &i in key {
-        if let Some(&a) = reps
+        if let Some(&a) = reps[..count]
             .iter()
             .find(|&&a| colors[a as usize] == colors[i as usize])
         {
-            rows.push((a, i));
+            rows[n] = (a, i);
+            n += 1;
         } else {
-            reps.push(i);
+            reps[count] = i;
+            count += 1;
         }
     }
-    (reps, rows)
+    (&reps[..count], n)
 }
 
 // det([R; (q-p)]) and det([R | squared height differences]). In the
@@ -110,29 +117,49 @@ impl Cloud {
     /// Add the first bisector hit in the specified direction. For the same
     /// side of a ridge, a site inside the current stack ends the ray sooner.
     fn pivot(&self, base: &[u32], axes: &[usize], side: i32, all: bool) -> Option<u32> {
-        let (reps, mut pairs) = constraints(base, &self.colors);
+        let mut sites = [0; 4];
+        let mut pairs = [(0, 0); 4];
+        let (reps, n) = constraints(base, &self.colors, &mut sites, &mut pairs);
+        // The first rows are fixed along this ray. Their cofactors give a
+        // common normal for every candidate orientation. An uncertain dot
+        // product falls back to the original certified predicate.
+        let row = |i: usize| diff(&self.approx(pairs[i].1), &self.approx(pairs[i].0));
+        let mut normal = [Ball::default(); 3];
+        match axes {
+            &[x] => normal[x] = Ball::one(),
+            &[x, y] => {
+                let a = row(0);
+                normal[x] = Ball::default().minus(&a[y]);
+                normal[y] = a[x];
+            }
+            &[0, 1, 2] => normal = cross(&row(0), &row(1)),
+            _ => unreachable!("a pivot ray has one through three independent axes"),
+        }
         let mut best = None;
-        for a in reps {
+        for &a in reps {
             let candidates = if all {
                 &self.groups[self.colors[a as usize]]
             } else {
                 self.neighbours(a)
             };
+            let origin = self.approx(a);
             for &b in candidates {
                 if base.contains(&b) {
                     continue;
                 }
-                pairs.push((a, b));
-                let orientation = self.sign(&pairs, axes, false);
-                pairs.pop();
+                let orientation = dot(&normal, &diff(&self.approx(b), &origin))
+                    .sign()
+                    .unwrap_or_else(|| {
+                        pairs[n] = (a, b);
+                        self.sign(&pairs[..=n], axes, false)
+                    });
                 if orientation != side {
                     continue;
                 }
                 if let Some((best_a, best_b)) = best {
-                    pairs.push((best_a, best_b));
-                    pairs.push((a, b));
-                    let inside = self.sign(&pairs, axes, true) * side < 0;
-                    pairs.truncate(pairs.len() - 2);
+                    pairs[n] = (best_a, best_b);
+                    pairs[n + 1] = (a, b);
+                    let inside = self.sign(&pairs[..n + 2], axes, true) * side < 0;
                     if !inside {
                         continue;
                     }
@@ -224,9 +251,10 @@ impl Cloud {
                 if visited_ridges.remove(&ridge) {
                     continue;
                 }
-                let (_, mut pairs) = constraints(base, &self.colors);
-                pairs.push((a, old));
-                let side = -self.sign(&pairs, &axes, false);
+                let mut pairs = [(0, 0); 4];
+                let (_, n) = constraints(base, &self.colors, &mut [0; 4], &mut pairs);
+                pairs[n] = (a, old);
+                let side = -self.sign(&pairs[..=n], &axes, false);
                 if let Some(b) = self.pivot(base, &axes, side, false) {
                     visited_ridges.insert(ridge);
                     ridge[size - 1] = b;
@@ -295,7 +323,10 @@ mod tests {
                     }
                     colors[n] = draw() % c;
                     let key: Vec<u32> = (0..n as u32).collect();
-                    let (reps, mut pairs) = constraints(&key, &colors);
+                    let mut sites = [0; 4];
+                    let mut buf = [(0, 0); 4];
+                    let (reps, nrows) = constraints(&key, &colors, &mut sites, &mut buf);
+                    let mut pairs = buf[..nrows].to_vec();
                     let mut permutation: Vec<_> = pairs.iter().map(|&(_, v)| v).collect();
                     for label in (1..c).chain([0]) {
                         permutation
