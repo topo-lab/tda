@@ -1186,7 +1186,7 @@ fn chromatic_alpha_complex<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, colors) = (owned(&points)?, owned(&colors)?);
     let s = call(py, || {
-        api::coupled_alpha::chromatic_alpha(
+        api::coupled_alpha::chromatic_alpha_flat(
             &points,
             dimension,
             &colors,
@@ -1195,7 +1195,15 @@ fn chromatic_alpha_complex<'py>(
             literal_pair,
         )
     })?;
-    simplices_out(py, &s)
+    Ok(PyTuple::new(
+        py,
+        [
+            vec_out(py, s.vertices),
+            vec_out(py, s.offsets),
+            vec_out(py, s.values),
+        ],
+    )?
+    .into_any())
 }
 
 // ---------------------------------------------------------------------------

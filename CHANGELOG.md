@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Reduce intermediate memory during chromatic alpha construction. Python transfers the resulting vertex, offset and radius buffers directly to NumPy.
+
 - Construct chromatic alpha complexes in 2D and 3D, including colour-induced subcomplexes and nested layers. Coupled alpha uses the same construction for survivors and their complement, with support beyond 24 points. The partition and literal pair encodings use the same chromatic construction. Symbolic height perturbation triangulates ties. Each same-colour duplicate joins its first representative by an edge at zero.
 
 ## [0.4.2] — npm package `@topolab/tda`

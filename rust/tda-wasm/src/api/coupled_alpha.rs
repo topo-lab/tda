@@ -1,5 +1,6 @@
 //! Shared native-Python and WebAssembly entry for chromatic constructions.
 use super::{status, Failure, Out, Simplices};
+use tda_core::alpha::FlatSimplices;
 use tda_core::chromatic_alpha::{chromatic_alpha_complex, coupled_alpha_pair};
 
 /// Construct the requested skeleton in dimension two or three.
@@ -11,6 +12,19 @@ pub fn chromatic_alpha(
     cap: i32,
     literal_pair: bool,
 ) -> Out<Simplices> {
+    chromatic_alpha_flat(coords, dimension, colors, cutoff, cap, literal_pair)
+        .map(Simplices::of_flat)
+}
+
+/// The owned CSR lanes for callers that can transfer the native vectors.
+pub fn chromatic_alpha_flat(
+    coords: &[f64],
+    dimension: u32,
+    colors: &[f64],
+    cutoff: f64,
+    cap: i32,
+    literal_pair: bool,
+) -> Out<FlatSimplices> {
     let colors: Vec<u32> = colors
         .iter()
         .map(|&c| {
@@ -27,7 +41,5 @@ pub fn chromatic_alpha(
     } else {
         chromatic_alpha_complex
     };
-    build(coords, dimension as usize, &colors, cutoff, Some(cap))
-        .map(Simplices::of_flat)
-        .map_err(status)
+    build(coords, dimension as usize, &colors, cutoff, Some(cap)).map_err(status)
 }
