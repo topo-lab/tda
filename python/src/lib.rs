@@ -753,18 +753,52 @@ fn weighted_alpha_pipeline<'py>(
     flat_tolerance: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let coords = owned(&coords)?;
-    let (p, f) = call(py, || {
-        api::alpha::weighted_alpha_pipeline(
+    let (pairs, simplices, flattened) = call(py, || {
+        if !with_simplices {
+            let (diagram, flattened) = api::alpha::alpha_diagram(
+                &coords,
+                max_squared_radius,
+                coeff_field,
+                flat_tolerance,
+            )?;
+            return Ok((diagram.as_ref().map(api::diagram_values), None, flattened));
+        }
+        let fused = api::alpha::alpha_with_complex(
             &coords,
             max_squared_radius,
             coeff_field,
-            with_simplices,
             flat_tolerance,
-        )
+        )?;
+        let n = fused.rows().len();
+        let mut vertices = Vec::with_capacity(fused.vertex_entries() as usize);
+        let mut offsets = Vec::with_capacity(n + 1);
+        let mut values = Vec::with_capacity(n);
+        offsets.push(0u32);
+        for (row, value) in fused.rows() {
+            vertices.extend(row.iter().map(|&v| v as i32));
+            offsets.push(vertices.len() as u32);
+            values.push(value);
+        }
+        Ok((
+            fused.diagram.as_ref().map(api::diagram_values),
+            Some((vertices, offsets, values)),
+            fused.flattened,
+        ))
     })?;
-    let extras = PyDict::new(py);
-    extras.set_item("flattened", flattened_out(py, f)?)?;
-    pipeline_out(py, p, &extras)
+    let result = PyDict::new(py);
+    result.set_item("pairs", pairs.map(|v| vec_out(py, v)))?;
+    result.set_item(
+        "simplices",
+        simplices.map(|(vertices, offsets, values)| {
+            (
+                vec_out(py, vertices),
+                vec_out(py, offsets),
+                vec_out(py, values),
+            )
+        }),
+    )?;
+    result.set_item("flattened", flattened_out(py, flattened)?)?;
+    Ok(result.into_any())
 }
 
 #[pyfunction]

@@ -245,7 +245,7 @@ export function rawCases() {
   const c4 = pad(p3, 3, 4);
   const withW = (coords, i, w) => coords.map((x, k) => (k === 4 * i + 3 ? w : x));
 
-  // weightedAlphaComplexFlat(coords, maxSquaredRadius); weightedAlphaPipeline(coords, cutoff, coeff, withSimplices)
+  // weightedAlphaComplexFlat(coords, maxSquaredRadius); weightedAlphaPipeline(coords, cutoff, coeff, withSimplices, flatTolerance, minPersistence)
   add('alpha flat: empty', 'weightedAlphaComplexFlat', [[], 0], 'refusal');
   add('alpha flat: length 7', 'weightedAlphaComplexFlat', [c4.slice(0, 7), 0], 'refusal');
   add('alpha flat: weight -0.5 at 3', 'weightedAlphaComplexFlat', [withW(c4, 3, -0.5), 0], 'refusal, message with %f');
@@ -265,22 +265,22 @@ export function rawCases() {
   add('alpha flat: coordinates 1e154 cutoff 1', 'weightedAlphaComplexFlat', [c4.map((x, k) => (k % 4 === 3 ? 0 : 1e154 * x)), 1], 'refusal: NaN values with a cutoff');
   add('alpha flat: coordinates 3e153 weighted', 'weightedAlphaComplexFlat', [c4.map((x, k) => (k % 4 === 3 ? 2.7e306 * (k % 3) : 3e153 * x)), 0], 'refusal: NaN values');
   add('alpha flat: coordinates 3e153', 'weightedAlphaComplexFlat', [c4.map((x, k) => (k % 4 === 3 ? 0 : 3e153 * x)), 0], 'near overflow');
-  add('alpha pipeline: coordinates 1e154', 'weightedAlphaPipeline', [c4.map((x, k) => (k % 4 === 3 ? 0 : 1e154 * x)), 0, 2, true], 'refusal: NaN values');
+  add('alpha pipeline: coordinates 1e154', 'weightedAlphaPipeline', [c4.map((x, k) => (k % 4 === 3 ? 0 : 1e154 * x)), 0, 2, true, NaN, 0], 'refusal: NaN values');
   add('alpha flat: coplanar 1e200', 'weightedAlphaComplexFlat', [pad(tilted(8, 3002), 3, 4).map((x, k) => (k % 4 === 3 ? 0 : 1e200 * x)), 0], 'rank 2, overflow');
   add('alpha flat: collinear 1e200', 'weightedAlphaComplexFlat', [pad(line(6, 3003), 3, 4).map((x, k) => (k % 4 === 3 ? 0 : 1e200 * x)), 0], 'rank 1, overflow');
   add('alpha flat: centroid overflows', 'weightedAlphaComplexFlat', [[1.5e308, 0, 0, 0, 1.6e308, 0, 0, 0, 1.7e308, 0, 0, 0, -1e308, 0, 0, 0], 0], 'finite coordinates, overflowing centroid');
   for (const c of [0, -1, NaN, -Infinity, Infinity, 1e-9, 0.02]) add(`alpha flat: cutoff ${c}`, 'weightedAlphaComplexFlat', [c4, c], 'cutoff sentinel');
-  add('alpha pipeline: coeff 2 with simplices', 'weightedAlphaPipeline', [c4, 0, 2, true], 'pipeline');
-  add('alpha pipeline: coeff 3', 'weightedAlphaPipeline', [c4, 0, 3, false], 'pipeline');
-  add('alpha pipeline: coeff 65521 weighted', 'weightedAlphaPipeline', [pad(uniform(40, 3, 3004), 3, 4).map((x, k) => (k % 4 === 3 ? 0.01 * ((k * 7) % 5) : x)), 0, 65521, true], 'pipeline');
-  add('alpha pipeline: coeff 4', 'weightedAlphaPipeline', [c4, 0, 4, false], 'refusal by the reducer');
-  add('alpha pipeline: coeff 1', 'weightedAlphaPipeline', [c4, 0, 1, false], 'refusal by the reducer');
-  add('alpha pipeline: coeff 0', 'weightedAlphaPipeline', [c4, 0, 0, false], 'refusal by the reducer');
-  add('alpha pipeline: weight -2', 'weightedAlphaPipeline', [withW(c4, 1, -2), 0, 2, false], 'refusal');
-  add('alpha pipeline: NaN values', 'weightedAlphaPipeline', [pad(p3, 3, 4).map((x, k) => (k % 4 === 3 ? 1e308 * (1 + (k % 3)) / 3 : x)), 0, 2, false], 'NaN values');
-  add('alpha pipeline: one point', 'weightedAlphaPipeline', [[1, 2, 3, 0.5], 0, 2, true], 'rank 0');
-  add('alpha pipeline: cutoff 1e-9', 'weightedAlphaPipeline', [c4, 1e-9, 2, true], 'cutoff keeps the vertices');
-  add('alpha pipeline: rank 0 cutoff below -w', 'weightedAlphaPipeline', [[1, 2, 3, 0.5, 1, 2, 3, 0.25], 1e-9, 2, true], 'rank 0, negative value');
+  add('alpha pipeline: coeff 2 with simplices', 'weightedAlphaPipeline', [c4, 0, 2, true, NaN, 0], 'pipeline');
+  add('alpha pipeline: coeff 3', 'weightedAlphaPipeline', [c4, 0, 3, false, NaN, 0], 'pipeline');
+  add('alpha pipeline: coeff 65521 weighted', 'weightedAlphaPipeline', [pad(uniform(40, 3, 3004), 3, 4).map((x, k) => (k % 4 === 3 ? 0.01 * ((k * 7) % 5) : x)), 0, 65521, true, NaN, 0], 'pipeline');
+  add('alpha pipeline: coeff 4', 'weightedAlphaPipeline', [c4, 0, 4, false, NaN, 0], 'refusal by the reducer');
+  add('alpha pipeline: coeff 1', 'weightedAlphaPipeline', [c4, 0, 1, false, NaN, 0], 'refusal by the reducer');
+  add('alpha pipeline: coeff 0', 'weightedAlphaPipeline', [c4, 0, 0, false, NaN, 0], 'refusal by the reducer');
+  add('alpha pipeline: weight -2', 'weightedAlphaPipeline', [withW(c4, 1, -2), 0, 2, false, NaN, 0], 'refusal');
+  add('alpha pipeline: NaN values', 'weightedAlphaPipeline', [pad(p3, 3, 4).map((x, k) => (k % 4 === 3 ? 1e308 * (1 + (k % 3)) / 3 : x)), 0, 2, false, NaN, 0], 'NaN values');
+  add('alpha pipeline: one point', 'weightedAlphaPipeline', [[1, 2, 3, 0.5], 0, 2, true, NaN, 0], 'rank 0');
+  add('alpha pipeline: cutoff 1e-9', 'weightedAlphaPipeline', [c4, 1e-9, 2, true, NaN, 0], 'cutoff keeps the vertices');
+  add('alpha pipeline: rank 0 cutoff below -w', 'weightedAlphaPipeline', [[1, 2, 3, 0.5, 1, 2, 3, 0.25], 1e-9, 2, true, NaN, 0], 'rank 0, negative value');
 
   // delaunayCechComplexFlat(points, dim, maxRadius, maxSimplexDim)
   const q2 = uniform(10, 2, 3100);

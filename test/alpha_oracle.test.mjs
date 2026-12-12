@@ -401,7 +401,8 @@ describe('weighted alpha against the recorded oracle', () => {
     const coords = Float64Array.from(coordsOf(c.points));
     for (const sentinel of [0, -5]) {
       assertComplex(raw.weightedAlphaComplexFlat(coords, sentinel), rec.complex, `raw bound ${sentinel}`);
-      assertPairs(raw.weightedAlphaPipeline(coords, sentinel, 2, false).pairs, rec.pairs[2], `raw pipeline bound ${sentinel}`);
+      const { groupedPairs } = raw.weightedAlphaPipeline(coords, sentinel, 2, false, NaN, 0);
+      assertPairs(triplets({ pairs: groupedPairs }), rec.pairs[2], `raw pipeline bound ${sentinel}`);
     }
   });
 
@@ -437,7 +438,7 @@ describe('weighted alpha against the recorded oracle', () => {
       const coords = Float64Array.from(coordsOf(e.points));
       const want = engineText(oracle.errors[name].legacy);
       assert.equal(errorMessage(raw, () => raw.weightedAlphaComplexFlat(coords, 0)), want, `${name} raw`);
-      assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2, false)), want, `${name} raw pipeline`);
+      assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2, false, NaN, 0)), want, `${name} raw pipeline`);
     }
     // Wrong types are TypeErrors.
     assert.throws(() => alphaComplex({ coords: [0, 0, 0], d: 3 }), { name: 'TypeError', message: /^points\.coords must be a Float64Array, got an array; pointCloud\(rows\)/ });
@@ -467,14 +468,14 @@ describe('weighted alpha against the recorded oracle', () => {
         // the raw exports: the reducer's own message (GUDHI's Field_Zp
         // messages, recorded, are gone with GUDHI)
         const message = `coefficient field must be a prime, got ${f}`;
-        assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, f, false)), message, `raw pipeline field ${f}`);
+        assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, f, false, NaN, 0)), message, `raw pipeline field ${f}`);
         assert.equal(errorMessage(raw, () => raw.persistenceFlat(complex.vertices, complex.offsets, complex.filtrations, f)), message, `raw persistence field ${f}`);
       }
     }
     // a fraction is truncated at the raw boundary (ToInt32 in the wasm-bindgen
     // module; recorded: no refusal)
     assert.equal(oracle.fieldErrors['2.5'].rawPipeline, null);
-    assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2.5, false)), null);
+    assert.equal(errorMessage(raw, () => raw.weightedAlphaPipeline(coords, 0, 2.5, false, NaN, 0)), null);
     assert.deepEqual(Object.keys(oracle.fieldErrors).map(Number).filter((f) => INVALID_FIELDS.includes(f)).sort(), [...INVALID_FIELDS].sort());
   });
 

@@ -120,7 +120,7 @@ fn faces_of_one_tetrahedron() {
         hidden: vec![false; 5],
     };
     let mut f = Filtration::default();
-    faces_from_cells(5, &mut tri, &mut f);
+    faces_from_cells(5, &mut tri, &mut f).unwrap();
     assert_eq!(f.dimension, 3);
     // Point 4 is in no cell but not hidden: a vertex.
     assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);
@@ -768,4 +768,136 @@ fn collinear_extreme_finite_weights_and_mixed_scales() {
         [2f64.powi(600); 3],
     ];
     assert_eq!(regular_1d(&rows(&p, &[0.0; 4]), 0), vec![0, 1, 2, 3]);
+}
+
+#[test]
+fn face_builder_rejects_the_reserved_id_before_allocating_buckets() {
+    let mut cells = Cells {
+        rank: 2,
+        ..Cells::default()
+    };
+    let mut f = Filtration::default();
+    assert!(matches!(
+        faces_from_cells(u32::MAX as usize, &mut cells, &mut f),
+        Err(Error::TooLarge(_))
+    ));
+}
+
+#[test]
+fn equal_value_runs_put_facets_first_in_the_radix_sort() {
+    let mut grid = Vec::new();
+    for x in 0..7 {
+        for y in 0..7 {
+            for z in 0..7 {
+                grid.extend_from_slice(&[x as f64, y as f64, z as f64, 0.0]);
+            }
+        }
+    }
+    let (view, _) = alpha_boundary_flat(&grid, 0., None).unwrap();
+    assert!(view.num_cells() > 4096);
+    let mut tied = 0;
+    let mut buf = Vec::new();
+    for k in 0..view.num_cells() {
+        for &face in view.facets(k, &mut buf) {
+            if view.value(face) == view.value(k) {
+                assert!(face < k);
+                tied += 1;
+            }
+        }
+    }
+    assert!(tied > 0);
+}
+
+#[test]
+fn spatial_face_storage_tracks_distinct_edges() {
+    let mut uniform = rng(241);
+    let mut coords = Vec::new();
+    for _ in 0..256 {
+        coords.extend_from_slice(&[uniform(), uniform(), uniform(), 0.0]);
+    }
+    let f = weighted_alpha_filtration(&coords).unwrap();
+    let edges = &f.simplices[1];
+    // Each interior edge can occur in many triangle boundaries. Their
+    // repetitions should not determine the retained vertex-array capacity.
+    assert!(edges.capacity() <= 2 * edges.len());
+    for (vertices, facets) in f.simplices[2]
+        .chunks_exact(3)
+        .zip(f.facets[2].chunks_exact(3))
+    {
+        for (skip, &facet) in facets.iter().enumerate() {
+            let i = 2 * facet as usize;
+            assert_eq!(edges[i], vertices[usize::from(skip == 0)]);
+            assert_eq!(edges[i + 1], vertices[if skip == 2 { 1 } else { 2 }]);
+        }
+    }
+}
+
+#[test]
+fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
+    let mut random = rng(245);
+    let cloud: Vec<_> = (0..100)
+        .flat_map(|_| [random(), random(), random(), random() * 0.1])
+        .collect();
+    let plane = rows(
+        &[[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [1., 1., 0.]],
+        &[],
+    );
+    for coords in [&cloud[..], &plane, &plane[..4]] {
+        for tolerance in [None, Some(1e-10)] {
+            for cutoff in [0., 0.05] {
+                let (bulk, flat) = alpha_bulk_flat(coords, cutoff, tolerance).unwrap();
+                let (view, reduced_flat) = alpha_boundary_flat(coords, cutoff, tolerance).unwrap();
+                assert_eq!(flat, reduced_flat);
+                let fused = alpha_diagram_and_complex(coords, cutoff, tolerance, 2).unwrap();
+                let csr = bulk.flat();
+                assert_eq!(fused.vertex_entries() as usize, csr.vertices.len());
+                assert_eq!(fused.rows().len(), csr.values.len());
+                for (k, (row, value)) in fused.rows().enumerate() {
+                    let expected =
+                        &csr.vertices[csr.offsets[k] as usize..csr.offsets[k + 1] as usize];
+                    assert!(row
+                        .iter()
+                        .copied()
+                        .map(|v| v as i32)
+                        .eq(expected.iter().copied()));
+                    assert_eq!(value.to_bits(), csr.values[k].to_bits());
+                }
+                assert_eq!(fused.flattened, flat);
+                assert_eq!(
+                    fused.diagram.unwrap_or_default(),
+                    bulk.persistence(2).unwrap()
+                );
+                let oracle = RankedView::new(&bulk);
+                assert_eq!(view.num_cells(), oracle.num_cells());
+                let (mut actual, mut expected) = (Vec::new(), Vec::new());
+                for k in 0..view.num_cells() {
+                    assert_eq!(view.dimension(k), oracle.dimension(k));
+                    assert_eq!(view.value(k).to_bits(), oracle.value(k).to_bits());
+                    assert_eq!(view.facets(k, &mut actual), oracle.facets(k, &mut expected));
+                }
+                assert_eq!(view.into_diagram(2).unwrap(), bulk.persistence(2).unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn indirect_value_sort_is_stable_with_signed_zeros_and_sparse_cutoffs() {
+    let mut sample = rng(245);
+    let mut values = (0..80000)
+        .map(|_| (sample() * 1000.).floor() - 500.)
+        .collect::<Vec<_>>();
+    values[4] = -0.;
+    values[6] = 0.;
+    values[5] = f64::INFINITY;
+    for rows in [&values[..12], &values[..5000], &values] {
+        for cutoff in [-1000., 0., f64::INFINITY] {
+            let ids = super::boundary::value_order(rows, cutoff).unwrap();
+            let mut oracle: Vec<_> = (0..rows.len() as u32)
+                .filter(|&i| rows[i as usize] <= cutoff)
+                .collect();
+            oracle.sort_by_key(|&i| super::order::order_key(rows[i as usize]));
+            assert_eq!(ids, oracle);
+        }
+    }
 }

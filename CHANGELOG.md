@@ -6,6 +6,34 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The Rust crate exposes `alpha_boundary_flat` and `AlphaBoundary` for
+  diagram-only reduction, and `alpha_diagram_and_complex` and
+  `AlphaDiagramAndComplex` for reading the filtered simplex rows alongside
+  the diagram.
+
+### Changed
+
+- Diagram-only alpha persistence frees vertex tuples before sorting, translates
+  the facet tables to filtration ranks in place, and uses compact columns for
+  binary coefficients. The WebAssembly binding copies each degree’s endpoints
+  directly into the returned typed array. When the caller requests the complex,
+  it rebuilds vertex tuples in the facet storage and copies them in batches.
+
+- The Rust, WebAssembly and Python alpha builders group triangle edges by
+  their lower vertex and reserve storage for distinct faces.
+
+### Migration
+
+| Previous call or result | Replacement |
+| --- | --- |
+| Raw WebAssembly `weightedAlphaPipeline(coords, cutoff, field, withSimplices, flatTolerance)` | Pass `minPersistence` as the sixth argument. Use zero for the default filter. |
+| Raw `pairs` triples or `empty` | Read `groupedPairs[d]` for alternating birth and death values in dimension `d`. Empty dimensions have zero-length arrays. |
+| Rust `faces_from_cells` and `filtration_from_cells` | Handle the returned `Result` for inputs that exceed the 32-bit index limit. |
+
 ## [0.4.2] — npm package `@topolab/tda`
 
 ### Fixed

@@ -119,11 +119,11 @@ fn lsd<const R: usize>(keys: &mut Vec<u64>, ids: &mut Vec<u32>, varying: u64) {
     }
 }
 
-fn too_many() -> Error {
+pub(super) fn too_many() -> Error {
     Error::TooLarge("weighted alpha complex: too many simplices to index in 32 bits".into())
 }
 
-fn nan_values(nan_count: usize) -> Error {
+pub(super) fn nan_values(nan_count: usize) -> Error {
     Error::InvalidInput(format!(
         "weighted alpha complex: {nan_count} filtration value(s) are NaN (the power-sphere arithmetic overflowed: \
          weights or squared coordinates beyond the range of a double), so the complex has no filtration order"
@@ -132,7 +132,7 @@ fn nan_values(nan_count: usize) -> Error {
 
 /// The id bases: `base[d]` is the id of simplex 0 of dimension `d`,
 /// `base[4]` the number of ids. Refuses 2^32 - 1 ids or more.
-fn bases(f: &Filtration) -> Result<[u32; 5], Error> {
+pub(super) fn bases(f: &Filtration) -> Result<[u32; 5], Error> {
     let mut base = [0u32; 5];
     let mut total = 0u64;
     for d in 0..4 {
@@ -211,13 +211,20 @@ pub fn filtration_order(
         a = b;
     }
 
-    let mut rank = memory_phase::capacity_repeat!(FiltrationOrder::ABSENT, total, (total) as u64);
-    for (r, &id) in ids.iter().enumerate() {
-        rank[id as usize] = r as u32;
-    }
+    drop(keys);
+    let rank = ranks(total, &ids);
     Ok(FiltrationOrder {
         base,
         order: ids,
         rank,
     })
+}
+
+/// Invert a kept permutation, leaving all excluded simplices marked absent.
+pub(super) fn ranks(total: usize, ids: &[u32]) -> Vec<u32> {
+    let mut rank = memory_phase::capacity_repeat!(FiltrationOrder::ABSENT, total, (total) as u64);
+    for (r, &id) in ids.iter().enumerate() {
+        rank[id as usize] = r as u32;
+    }
+    rank
 }

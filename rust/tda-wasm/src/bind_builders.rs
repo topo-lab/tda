@@ -100,6 +100,58 @@ pub fn weighted_alpha_complex_flat(
         .and_then(|(s, f)| with_extras(s, flattened_extras(f)?))
 }
 
+/// Transfer the requested complex to its final JS arrays in bounded batches.
+fn alpha_rows(rows: &tda_core::alpha::AlphaDiagramAndComplex) -> Result<JsValue, JsValue> {
+    let n = rows.rows().len() as u32;
+    let refusal = |bytes: usize| {
+        move |error: JsValue| {
+            if error.is_instance_of::<js_sys::RangeError>() {
+                crate::capacity_failure("output-copy", bytes)
+            } else {
+                error
+            }
+        }
+    };
+    let vertices: js_sys::Int32Array = crate::CaughtI32::with_length(rows.vertex_entries())
+        .map_err(refusal((rows.vertex_entries() as usize).saturating_mul(4)))?
+        .unchecked_into();
+    let offsets: js_sys::Uint32Array = crate::CaughtU32::with_length(n + 1)
+        .map_err(refusal((n as usize + 1).saturating_mul(4)))?
+        .unchecked_into();
+    let values: js_sys::Float64Array = crate::CaughtF64::with_length(n)
+        .map_err(refusal((n as usize).saturating_mul(8)))?
+        .unchecked_into();
+    const BATCH: usize = 1024;
+    let mut vs = Vec::with_capacity(4 * BATCH);
+    let mut ends = Vec::with_capacity(BATCH);
+    let mut fs = Vec::with_capacity(BATCH);
+    let mut vertex_start = 0u32;
+    let mut start = 0u32;
+    let mut rows = rows.rows();
+    while rows.len() != 0 {
+        for (row, value) in rows.by_ref().take(BATCH) {
+            vs.extend(row.iter().map(|&v| v as i32));
+            ends.push(vertex_start + vs.len() as u32);
+            fs.push(value);
+        }
+        let vertex_end = vertex_start + vs.len() as u32;
+        let end = start + fs.len() as u32;
+        vertices.subarray(vertex_start, vertex_end).copy_from(&vs);
+        offsets.subarray(start + 1, end + 1).copy_from(&ends);
+        values.subarray(start, end).copy_from(&fs);
+        vertex_start = vertex_end;
+        start = end;
+        vs.clear();
+        ends.clear();
+        fs.clear();
+    }
+    Ok(object(&[
+        ("vertices", vertices.into()),
+        ("offsets", offsets.into()),
+        ("filtrations", values.into()),
+    ]))
+}
+
 #[wasm_bindgen(js_name = weightedAlphaPipeline)]
 pub fn weighted_alpha_pipeline(
     coords: &[f64],
@@ -107,18 +159,46 @@ pub fn weighted_alpha_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
     flat_tolerance: f64,
+    min_persistence: f64,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(27, 5);
-    alpha::weighted_alpha_pipeline(
-        coords,
-        max_squared_radius,
-        coeff_field,
-        with_simplices.is_truthy(),
-        flat_tolerance,
-    )
-    .map_err(throw)
-    .and_then(|(p, f)| pipeline(flattened_extras(f)?, p))
+    if !min_persistence.is_finite() || min_persistence < 0.0 {
+        return Err(
+            js_sys::RangeError::new("minPersistence must be a finite non-negative number").into(),
+        );
+    }
+    let (diagram, mut entries) = if with_simplices.is_truthy() {
+        let mut fused =
+            alpha::alpha_with_complex(coords, max_squared_radius, coeff_field, flat_tolerance)
+                .map_err(throw)?;
+        #[cfg(target_arch = "wasm32")]
+        memory_phase::set(15);
+        let mut entries = flattened_extras(fused.flattened.take())?;
+        entries.push(("simplices", alpha_rows(&fused)?));
+        (fused.diagram, entries)
+    } else {
+        let (diagram, flattened) =
+            alpha::alpha_diagram(coords, max_squared_radius, coeff_field, flat_tolerance)
+                .map_err(throw)?;
+        (diagram, flattened_extras(flattened)?)
+    };
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    let diagram = diagram.unwrap_or_default();
+    let grouped = js_sys::Array::new();
+    for d in 0..4 {
+        let pairs = diagram.dimension(d);
+        let mut endpoints = memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
+        for p in pairs {
+            if tda_core::min_persistence::is_long(p.birth, p.death, min_persistence) {
+                endpoints.extend_from_slice(&[p.birth, p.death]);
+            }
+        }
+        grouped.push(&copy_f64(&endpoints)?);
+    }
+    entries.push(("groupedPairs", grouped.into()));
+    Ok(object(&entries))
 }
 
 #[wasm_bindgen(js_name = delaunayCechComplexFlat)]

@@ -322,6 +322,88 @@ fn not_a_vertex(edge: u32, vertex: u32) -> Error {
 /// No stored column (an offset no store reaches).
 const NO_COLUMN: usize = usize::MAX;
 
+/// An unchanged tetrahedron already has four rows in the owned boundary.
+/// Arena offsets fit in isize (Vec's byte limit). The top half of usize,
+/// except NO_COLUMN, can refer back to a cell. Larger ids use the arena.
+#[inline]
+fn deferred_tetrahedron(k: u32) -> Option<usize> {
+    ((k as usize) < isize::MAX as usize).then(|| !(k as usize + 1))
+}
+
+#[inline]
+fn z2_rows<'a, const DEFER: bool, C: FilteredCells + ?Sized, E: Copy>(
+    owner: usize,
+    cx: &C,
+    store: &'a ColumnStore<E>,
+    buf: &mut Vec<u32>,
+    four: &'a mut [u32; 4],
+) -> &'a [u32] {
+    if DEFER && owner > isize::MAX as usize {
+        let k = (!owner - 1) as u32;
+        four.copy_from_slice(cx.facets(k, buf));
+        sort_small(four);
+        four
+    } else {
+        let (a, b) = store.range(owner);
+        &store.rows[a..b]
+    }
+}
+
+/// On a 64-bit host most alpha pivots need only one 32-bit word: an
+/// arena offset or a complemented cell id. Widen once if either outgrows
+/// the compact representation. The serial oracle uses native offsets.
+struct PivotTable<const COMPACT: bool, const COMPACT_MAX: usize = { i32::MAX as usize }> {
+    compact: Vec<u32>,
+    wide: Vec<usize>,
+}
+
+impl<const COMPACT: bool, const COMPACT_MAX: usize> PivotTable<COMPACT, COMPACT_MAX> {
+    fn new(n: usize) -> Result<Self, Error> {
+        if COMPACT && usize::BITS > 32 {
+            Ok(Self {
+                compact: alloc(n, u32::MAX)?,
+                wide: Vec::new(),
+            })
+        } else {
+            Ok(Self {
+                compact: Vec::new(),
+                wide: alloc(n, NO_COLUMN)?,
+            })
+        }
+    }
+
+    #[inline]
+    fn get(&self, row: usize) -> usize {
+        if COMPACT && usize::BITS > 32 && self.wide.is_empty() {
+            self.compact[row] as i32 as isize as usize
+        } else {
+            self.wide[row]
+        }
+    }
+
+    #[inline]
+    fn set(&mut self, row: usize, owner: usize) -> Result<(), Error> {
+        if COMPACT && usize::BITS > 32 && self.wide.is_empty() {
+            if owner.min(!owner) <= COMPACT_MAX {
+                self.compact[row] = owner as u32;
+                return Ok(());
+            }
+            self.widen()?;
+        }
+        self.wide[row] = owner;
+        Ok(())
+    }
+
+    #[cold]
+    fn widen(&mut self) -> Result<(), Error> {
+        self.wide = crate::complex::with_capacity(self.compact.len())?;
+        self.wide
+            .extend(self.compact.iter().map(|&x| x as i32 as isize as usize));
+        self.compact = Vec::new();
+        Ok(())
+    }
+}
+
 /// The reduced columns of one dimension, packed one after another, each
 /// after a header entry holding its length, and found by the offset of that
 /// header: the pivot table maps a row straight to its column, two dependent
@@ -530,11 +612,11 @@ fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: 
 /// strictly as its bit cancels, so the search for it crosses each word at
 /// most once. Convert back to the usual sorted column for storage.
 #[cold]
-fn reduce_bitset<E: Copy>(
+fn reduce_bitset<const COMPACT: bool, E: Copy>(
     col: &mut Work<E>,
     words: &mut Vec<u64>,
-    pivot_of: &[usize],
-    store: &ColumnStore<E>,
+    pivot_of: &PivotTable<COMPACT>,
+    mut toggle: impl FnMut(usize, &mut [u64]),
     fill: E,
 ) {
     let mut hi = *col.rows().last().expect("nonempty column") as usize / 64;
@@ -553,12 +635,11 @@ fn reduce_bitset<E: Copy>(
             continue;
         }
         let low = hi * 64 + (63 - bits.leading_zeros()) as usize;
-        let owner = pivot_of[low];
+        let owner = pivot_of.get(low);
         if owner == NO_COLUMN {
             break;
         }
-        let (a, b) = store.range(owner);
-        toggle_rows(words, &store.rows[a..b]);
+        toggle(owner, words);
     }
     // Higher words are already zero. Empty the remaining words for reuse.
     let active = &mut words[..=hi];
@@ -620,14 +701,24 @@ pub fn persistence_diagram<C: FilteredCells + ?Sized>(
 ) -> Result<Diagram, Error> {
     validate_coefficient_field(field)?;
     if field == 2 {
-        homology(cx, || Z2)
+        homology::<false, _, _>(cx, || Z2)
     } else {
-        homology(cx, || Zp::new(field as u32))
+        homology::<false, _, _>(cx, || Zp::new(field as u32))
+    }
+}
+
+/// Serial homology for a builder that guarantees boundaries are cycles.
+/// Over Z/2, project triangle boundaries away from the elder-rule forest.
+pub(crate) fn cycle_diagram<C: FilteredCells>(cx: &C, field: i32) -> Result<Diagram, Error> {
+    if field == 2 {
+        homology::<true, _, _>(cx, || Z2)
+    } else {
+        persistence_diagram(cx, field)
     }
 }
 
 /// [`persistence_diagram`] over the field `make` builds (after dimension 0).
-fn homology<C: FilteredCells + ?Sized, F: Field>(
+fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
 ) -> Result<Diagram, Error> {
@@ -671,9 +762,11 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
     let f = make();
     let one = f.one();
     // Row -> the reduced column holding it as pivot.
-    let mut pivot_of = alloc(n as usize, NO_COLUMN)?;
+    let mut pivot_of = PivotTable::<COMPRESS>::new(n as usize)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
     let mut words = Vec::new();
+    let mut boundary_buf = Vec::new();
+    let mut four = [0; 4];
     let mut entries: Vec<u64> = Vec::new();
     for d in (2..=top).rev() {
         let mut store = ColumnStore::new();
@@ -681,7 +774,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
             if cx.dimension(k) as usize != d {
                 continue;
             }
-            if pivot_of[k as usize] != NO_COLUMN {
+            if pivot_of.get(k as usize) != NO_COLUMN {
                 continue; // cleared: positive, paired one dimension up
             }
             let facets = reader.read(k, d as u32)?;
@@ -690,6 +783,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
             }
             let m = facets.len();
             col.ensure(m, one);
+            let mut original = None;
             if F::IS_Z2 {
                 col.rows[..m].copy_from_slice(facets);
                 sort_small(&mut col.rows[..m]);
@@ -699,9 +793,27 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                         return Err(repeated_facet(k, d as u32, r));
                     }
                 }
+                // A cycle's latest edge cannot be in the prefix spanning
+                // forest: its other edges already join its endpoints. Deleting
+                // forest coordinates thus preserves every nonzero cycle's pivot,
+                // including after addition of previously reduced cycles.
+                if COMPRESS && d == 2 {
+                    let mut kept = 0;
+                    for i in 0..m {
+                        let row = col.rows[i];
+                        if positive[row as usize] {
+                            col.rows[kept] = row;
+                            kept += 1;
+                        }
+                    }
+                    col.len = kept;
+                }
+                if COMPRESS && d == 3 && m == 4 && pivot_of.get(col.rows[3] as usize) == NO_COLUMN {
+                    original = deferred_tetrahedron(k);
+                }
                 let mut long_merge_rows = 0usize;
                 while let Some(&low) = col.rows().last() {
-                    let owner = pivot_of[low as usize];
+                    let owner = pivot_of.get(low as usize);
                     if owner == NO_COLUMN {
                         break;
                     }
@@ -711,12 +823,30 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                     if col.len >= 512 {
                         long_merge_rows += col.len;
                         if long_merge_rows >= 2 * (low as usize / 64 + 1) {
-                            reduce_bitset(&mut col, &mut words, &pivot_of, &store, one);
+                            reduce_bitset(
+                                &mut col,
+                                &mut words,
+                                &pivot_of,
+                                |owner, w| {
+                                    toggle_rows(
+                                        w,
+                                        z2_rows::<COMPRESS, _, _>(
+                                            owner,
+                                            cx,
+                                            &store,
+                                            &mut boundary_buf,
+                                            &mut four,
+                                        ),
+                                    )
+                                },
+                                one,
+                            );
                             break;
                         }
                     }
-                    let (a, b) = store.range(owner);
-                    symmetric_difference(col.rows(), &store.rows[a..b], &mut scratch, one);
+                    let rows =
+                        z2_rows::<COMPRESS, _, _>(owner, cx, &store, &mut boundary_buf, &mut four);
+                    symmetric_difference(col.rows(), rows, &mut scratch, one);
                     core::mem::swap(&mut col, &mut scratch);
                 }
             } else {
@@ -739,7 +869,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 }
                 col.len = m;
                 while let Some(&low) = col.rows().last() {
-                    let owner = pivot_of[low as usize];
+                    let owner = pivot_of.get(low as usize);
                     if owner == NO_COLUMN {
                         break;
                     }
@@ -764,7 +894,10 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
                 continue;
             };
             let coefs: &[F::E] = if F::IS_Z2 { &[] } else { col.coefs() };
-            pivot_of[low as usize] = store.add(col.rows(), coefs);
+            pivot_of.set(
+                low as usize,
+                original.unwrap_or_else(|| store.add(col.rows(), coefs)),
+            )?;
             if cx.value(k) - cx.value(low) > 0.0 {
                 finite[d - 1].push(DiagramPair {
                     dimension: (d - 1) as u32,
@@ -782,7 +915,7 @@ fn homology<C: FilteredCells + ?Sized, F: Field>(
         memory_phase::capacity_repeat!(Vec::new(), top + 1, (top) as u64 + 1u64);
     for k in 0..n {
         let d = cx.dimension(k) as usize;
-        if d >= 1 && positive[k as usize] && pivot_of[k as usize] == NO_COLUMN {
+        if d >= 1 && positive[k as usize] && pivot_of.get(k as usize) == NO_COLUMN {
             essential[d].push(essential_pair(cx, d, k));
         }
     }
@@ -1069,5 +1202,56 @@ pub fn persistence_diagram_auto<C: FilteredCells + ?Sized>(
         persistence_diagram_cohomology(cx, field)
     } else {
         persistence_diagram(cx, field)
+    }
+}
+
+#[cfg(test)]
+mod deferred_tests {
+    use super::*;
+
+    #[test]
+    fn compact_pivots_widen_without_losing_existing_owners() {
+        let mut pivots = PivotTable::<true>::new(4).unwrap();
+        pivots.set(0, 11).unwrap();
+        pivots.set(1, deferred_tetrahedron(19).unwrap()).unwrap();
+        assert_eq!(pivots.get(2), NO_COLUMN);
+        if usize::BITS > 32 {
+            assert!(pivots.wide.is_empty());
+            pivots.set(2, 1usize << 31).unwrap();
+            assert_eq!(pivots.get(2), 1usize << 31);
+            assert_eq!(pivots.compact.capacity(), 0);
+        }
+        assert_eq!(pivots.get(0), 11);
+        assert_eq!(pivots.get(1), deferred_tetrahedron(19).unwrap());
+        assert_eq!(pivots.get(3), NO_COLUMN);
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn growing_column_arena_widens_compact_pivots() {
+        let mut store = ColumnStore::<()>::new();
+        let mut pivots = PivotTable::<true, 7>::new(5).unwrap();
+        pivots.set(0, deferred_tetrahedron(1).unwrap()).unwrap();
+        for row in 1..=3 {
+            let offset = store.add(&[0, 1, 2], &[]);
+            pivots.set(row, offset).unwrap();
+            assert_eq!(pivots.wide.is_empty(), offset <= 7);
+        }
+        assert_eq!(pivots.get(0), deferred_tetrahedron(1).unwrap());
+        assert_eq!((pivots.get(1), pivots.get(2), pivots.get(3)), (0, 4, 8));
+        assert_eq!(pivots.get(4), NO_COLUMN);
+        assert_eq!(pivots.compact.capacity(), 0);
+    }
+
+    #[test]
+    fn deferred_tetrahedra_do_not_overlap_arena_offsets_or_the_empty_slot() {
+        for k in [0, 1, i32::MAX as u32 - 1, i32::MAX as u32, u32::MAX - 1] {
+            if let Some(mark) = deferred_tetrahedron(k) {
+                assert!(mark > isize::MAX as usize && mark != NO_COLUMN);
+                assert_eq!((!mark - 1) as u32, k);
+            } else {
+                assert!(k as u64 >= isize::MAX as u64);
+            }
+        }
     }
 }

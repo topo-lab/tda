@@ -306,7 +306,7 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
+pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Result<Filtration, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let mut f = Filtration::default();
@@ -315,10 +315,10 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
         f.dimension = 0;
         f.simplices[0] = vec![tri.best];
         f.values[0] = vec![-coords[4 * tri.best as usize + 3]];
-        return f;
+        return Ok(f);
     }
     let top = tri.rank as usize;
-    faces_from_cells(n, &mut tri, &mut f);
+    faces_from_cells(n, &mut tri, &mut f)?;
 
     // When simplices are left out, again on what is left, so that no value
     // depends on a simplex left out (it could have attached a face that
@@ -326,7 +326,7 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     if sweep_and_repair(&mut f, coords, top) && leave_out_non_nerve(&mut f, coords, top) {
         sweep_and_repair(&mut f, coords, top);
     }
-    f
+    Ok(f)
 }
 
 /// The sweep, then the ascending repair (rounding-safe monotonicity).
@@ -540,5 +540,5 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
-    Ok(filtration_from_cells(coords, alpha_cells(coords)?))
+    filtration_from_cells(coords, alpha_cells(coords)?)
 }

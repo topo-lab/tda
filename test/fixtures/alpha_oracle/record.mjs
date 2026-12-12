@@ -135,7 +135,7 @@ for (const field of INVALID_FIELDS) {
     pipeline: errorMessage(module, () => g.computeWeightedAlphaPipeline(valid, undefined, field)),
     handle: errorMessage(module, () => handle.persistence(field)),
     twoCall: errorMessage(module, () => g.computePersistence(g.computeWeightedAlphaComplex(valid).simplices, field)),
-    rawPipeline: errorMessage(module, () => module.weightedAlphaPipeline(coordsOf(valid), 0, field, false)),
+    rawPipeline: errorMessage(module, () => module.weightedAlphaPipeline(coordsOf(valid), 0, field, false, NaN, 0)),
     rawHandle: errorMessage(module, () => module.complexHandlePersistence(handle.id, field)),
   };
   handle.dispose();
@@ -143,7 +143,7 @@ for (const field of INVALID_FIELDS) {
 for (const field of [-3, 9, 46338]) {
   const handle = g.buildWeightedAlphaComplexHandle(valid);
   fieldErrors[field] = {
-    rawPipeline: errorMessage(module, () => module.weightedAlphaPipeline(coordsOf(valid), 0, field, false)),
+    rawPipeline: errorMessage(module, () => module.weightedAlphaPipeline(coordsOf(valid), 0, field, false, NaN, 0)),
     rawHandle: errorMessage(module, () => module.complexHandlePersistence(handle.id, field)),
   };
   handle.dispose();

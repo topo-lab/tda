@@ -65,17 +65,32 @@ pub fn weighted_alpha_complex(
     Ok((simplices(&b), f))
 }
 
-/// `weightedAlphaPipeline`.
-pub fn weighted_alpha_pipeline(
+/// Build a diagram without retaining simplex vertex tuples.
+pub(crate) fn alpha_diagram(
     coords: &[f64],
-    max_squared_radius: f64,
-    coeff_field: i32,
-    with_simplices: bool,
-    flat_tolerance: f64,
-) -> Out<(Pipeline, Option<Flattened>)> {
-    let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
-        .map_err(verbatim)?;
-    Ok((pipeline(b, coeff_field, with_simplices)?, f))
+    cutoff: f64,
+    field: i32,
+    flat: f64,
+) -> Out<(Option<tda_core::persistence::Diagram>, Option<Flattened>)> {
+    use tda_core::persistence::FilteredCells;
+    let (view, flattened) =
+        alpha::alpha_boundary_flat(coords, cutoff, tolerance(flat)).map_err(payload)?;
+    let diagram = if view.num_cells() == 0 {
+        None
+    } else {
+        Some(view.into_diagram(field).map_err(payload)?)
+    };
+    Ok((diagram, flattened))
+}
+
+/// Build a diagram and expose the simplex rows to the output adapter.
+pub(crate) fn alpha_with_complex(
+    coords: &[f64],
+    cutoff: f64,
+    field: i32,
+    flat: f64,
+) -> Out<alpha::AlphaDiagramAndComplex> {
+    alpha::alpha_diagram_and_complex(coords, cutoff, tolerance(flat), field).map_err(payload)
 }
 
 /// `delaunayCechComplexFlat`.
@@ -120,25 +135,36 @@ mod tests {
     #[test]
     fn the_crate_s_one_call_is_the_binding() {
         for tolerance in [None, Some(0.5)] {
-            let (p, f) =
-                weighted_alpha_pipeline(&TETRA, 0.0, 2, false, tolerance.unwrap_or(f64::NAN))
-                    .unwrap();
+            let (diagram, f) =
+                alpha_diagram(&TETRA, 0.0, 2, tolerance.unwrap_or(f64::NAN)).unwrap();
             let (one, g) = alpha::alpha_persistence(&TETRA, 0.0, tolerance, 2).unwrap();
-            assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
+            assert_eq!(diagram.unwrap().to_pairs(), one);
             assert_eq!(f, g);
         }
     }
 
     #[test]
-    fn the_pipeline_is_the_complex_and_its_persistence() {
+    fn fused_rows_and_diagram_match_the_separate_calls() {
         let (s, _) = weighted_alpha_complex(&TETRA, 0.0, f64::NAN).unwrap();
-        let (p, _) = weighted_alpha_pipeline(&TETRA, 0.0, 2, true, f64::NAN).unwrap();
-        assert_eq!(p.simplices.as_ref(), Some(&s));
-        let flat =
+        let expected =
             super::super::persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap();
-        assert_eq!(p.pairs, Some(flat));
-        // The field is checked by the reducer, after the build.
-        let e = weighted_alpha_pipeline(&TETRA, 0.0, 4, false, f64::NAN).unwrap_err();
+        let fused = alpha_with_complex(&TETRA, 0.0, 2, f64::NAN).unwrap();
+        assert_eq!(fused.rows().len(), s.len());
+        for (i, (row, value)) in fused.rows().enumerate() {
+            let vertices = &s.vertices()[s.offsets()[i] as usize..s.offsets()[i + 1] as usize];
+            assert!(row.iter().map(|&v| v as i32).eq(vertices.iter().copied()));
+            assert_eq!(value.to_bits(), s.filtrations()[i].to_bits());
+        }
+        assert_eq!(diagram_values(&fused.diagram.unwrap()), expected);
+    }
+
+    #[test]
+    fn invalid_field_is_a_range_error() {
+        let e = alpha_diagram(&TETRA, 0.0, 4, f64::NAN).unwrap_err();
+        assert_eq!(
+            alpha_with_complex(&TETRA, 0.0, 4, f64::NAN).err(),
+            Some(e.clone())
+        );
         assert_eq!(
             e,
             Failure::range("coefficient field must be a prime, got 4")
