@@ -19,7 +19,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const PLOT_W = 340;
 const PLOT_H = 270;
 const BAR_W = 340;
-const DIM_COLORS = { 0: '#2563eb', 1: '#dc2626', 2: '#059669' };
 
 const svgEl = (name, attrs) => {
   const node = document.createElementNS(SVG_NS, name);
@@ -48,7 +47,7 @@ function buildBarcode(pairs, dims, displayMax) {
       stroke: '#e2e8f0', 'stroke-width': 0.5,
     }));
     const label = svgEl('text', {
-      x: 3, y: block.y0 + 10, class: 'dim-label', fill: DIM_COLORS[block.dim],
+      x: 3, y: block.y0 + 10, class: 'dim-label', fill: `var(--h${block.dim})`,
       stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke',
     });
     label.textContent = `H${block.dim}`;
@@ -59,14 +58,14 @@ function buildBarcode(pairs, dims, displayMax) {
     svg.appendChild(svgEl('line', {
       x1: bar.x1.toFixed(1), x2: Math.max(bar.x2, bar.x1 + 1).toFixed(1),
       y1: bar.y.toFixed(1), y2: bar.y.toFixed(1),
-      stroke: DIM_COLORS[bar.dim], 'stroke-width': barW,
+      stroke: `var(--h${bar.dim})`, 'stroke-width': barW,
       class: bar.essential ? 'bar essential' : 'bar',
     }));
     if (bar.essential) {
       // Arrowhead: the class never dies inside the computed range.
       svg.appendChild(svgEl('path', {
         d: `M${BAR_W - 6} ${(bar.y - 3.2).toFixed(1)}L${BAR_W} ${bar.y.toFixed(1)}L${BAR_W - 6} ${(bar.y + 3.2).toFixed(1)}Z`,
-        fill: DIM_COLORS[bar.dim],
+        fill: `var(--h${bar.dim})`,
       }));
     }
   }

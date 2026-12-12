@@ -6,6 +6,12 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The review example uses the shared light palette for barcode labels and intervals.
+
 ## [0.4.2] — npm package `@topolab/tda`
 
 ### Fixed
