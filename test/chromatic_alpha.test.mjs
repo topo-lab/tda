@@ -234,3 +234,35 @@ test('subnormal births, an overflowing edge beyond cutoff, and empty/full surviv
     );
   }
 });
+
+test('the guide builds the three nested rows at the documented squared radii', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const guide = readFileSync(new URL('../docs/CHROMATIC_ALPHA.md', import.meta.url), 'utf8');
+  const [, example] = guide.match(/^```js\n([\s\S]*?)^```$/m);
+  const check = `
+    import assert from 'node:assert/strict';
+    assert.deepEqual(rows.map(row => row.length), [1, 3, 7]);
+    assert.deepEqual(complex, k);
+    assert.equal(complex.filtrations.at(-1), 2);
+    assert.equal(redAndBlue.length, 3);
+  `;
+  execFileSync(process.execPath, ['--input-type=module', '-e', example + check], {
+    cwd: new URL('../', import.meta.url)
+  });
+});
+
+test('nested rows use the same labels that were validated and passed to the builder', () => {
+  let reads = 0;
+  const colors = { length: 2, 0: 0, get 1() { return ++reads === 1 ? 1 : 2; } };
+  const { rows } = nestedAlphaComplex(pointCloud([[0, 0], [1, 0]]), { colors, layerCount: 2 });
+  assert.deepEqual(rows.map(row => row.length), [1, 3]);
+});
+
+test('coupled alpha rejects the former option values', () => {
+  for (const encoding of ['pair', 'partition']) {
+    assert.throws(
+      () => coupledAlphaComplex(pointCloud([[0, 0]]), { colors: [0], encoding }),
+      { message: `encoding must be "survivors-and-complement" or "survivors-and-all-points", got "${encoding}"` }
+    );
+  }
+});

@@ -163,3 +163,9 @@ def test_subnormal_births_finite_cutoff_and_limiting_pairs():
         assert values(pair) == values(
             tda.chromatic_alpha_complex(s + a, colors=[0] * len(s) + [1, 1])
         )
+
+
+@pytest.mark.parametrize("encoding", ["pair", "partition"])
+def test_rejects_former_encoding_values(encoding):
+    with pytest.raises(ValueError, match="encoding must be survivors-and-complement or survivors-and-all-points"):
+        tda.coupled_alpha_complex([[0, 0]], colors=[0], encoding=encoding)
