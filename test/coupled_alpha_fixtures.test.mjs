@@ -1,81 +1,47 @@
-/**
- * coupledAlphaComplex through the built module against recorded binary128
- * results in rust/tda-core/tests/fixtures/coupled_alpha/cases.txt. Every call
- * is repeated
- * here and must give the same arrays, every value bit, or the same refusal
- * (error type and message). rust/tda-core/tests/coupled_alpha.rs checks the
- * same file against the Rust core natively.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import { apiMessage } from './api_messages.mjs';
-import { load, coupledAlphaComplex } from '@topolab/tda';
+import { readFileSync } from 'node:fs';
+import { load, pointCloud, coupledAlphaComplex } from '@topolab/tda';
 
 await load();
 
-const here = dirname(fileURLToPath(import.meta.url));
-const text = readFileSync(join(here, '..', 'rust', 'tda-core', 'tests', 'fixtures', 'coupled_alpha', 'cases.txt'), 'utf8');
-
-const view = new DataView(new ArrayBuffer(8));
-const fromHex = (h) => {
-  view.setBigUint64(0, BigInt(`0x${h}`));
-  return view.getFloat64(0);
-};
-const toHex = (x) => {
-  view.setFloat64(0, x);
-  return view.getBigUint64(0).toString(16).padStart(16, '0');
-};
-
-function parse() {
-  const lines = text.split('\n');
-  assert.equal(lines[0], 'tda-wasm coupled alpha fixtures, format 1');
-  const cases = [];
-  let c = null;
-  for (const line of lines.slice(1)) {
-    if (line === '' || line.startsWith('#')) continue;
-    const space = line.indexOf(' ');
-    const key = space < 0 ? line : line.slice(0, space);
-    const rest = space < 0 ? '' : line.slice(space + 1);
-    const words = () => (rest === '' ? [] : rest.split(' '));
-    if (key === 'case') c = { name: rest };
-    else if (key === 'end') cases.push(c);
-    else if (key === 'points') c.points = words().map(fromHex);
-    else if (key === 'colors') c.colors = words().map(Number);
-    else if (key === 'cutoff') c.cutoff = fromHex(rest);
-    else if (key === 'maxdim') c.maxdim = Number(rest);
-    else if (key === 'vertices') c.vertices = words().map(Number);
-    else if (key === 'offsets') c.offsets = words().map(Number);
-    else if (key === 'values') c.values = words();
-    else if (key === 'error') {
-      const s = rest.indexOf(' ');
-      c.error = { type: rest.slice(0, s), message: rest.slice(s + 1) };
-    } else if (key !== 'how') throw new Error(`unknown key ${key}`);
-  }
-  return cases;
-}
-
-const cases = parse();
-
-test('the recorded calls give the recorded complexes, bit for bit, and the recorded refusals', () => {
-  assert.equal(cases.length, 84);
-  let simplices = 0;
-  for (const c of cases) {
-    const call = () =>
-      coupledAlphaComplex({ coords: Float64Array.from(c.points), d: 2 }, { colors: c.colors, maxSquaredRadius: c.cutoff, maxSimplexDim: c.maxdim });
-    if (c.error) {
-      assert.throws(call, (e) => e.constructor.name === c.error.type && e.message === apiMessage('coupledAlphaComplex', c.error.message), c.name);
-      continue;
+test('coupled alpha matches exact planar enumeration', () => {
+  const path = new URL('./fixtures/chromatic_alpha/planar-rational.json', import.meta.url);
+  for (const { points, colors, simplices } of JSON.parse(readFileSync(path, 'utf8'))) {
+    const k = coupledAlphaComplex(pointCloud(points), { colors });
+    const expected = new Map(simplices.map(([vertices, r]) => [vertices.join(','), r]));
+    assert.equal(k.filtrations.length, expected.size);
+    for (let i = 0; i < k.filtrations.length; i++) {
+      const ids = k.vertices.subarray(k.offsets[i], k.offsets[i + 1]).join(',');
+      const r = expected.get(ids);
+      assert.ok(Math.abs(r - k.filtrations[i]) <= 1e-11 * r, ids);
     }
-    const out = call();
-    assert.equal(out.scale, 'squaredRadius', c.name);
-    assert.deepEqual(Array.from(out.vertices), c.vertices, `${c.name}: vertices`);
-    assert.deepEqual(Array.from(out.offsets), c.offsets, `${c.name}: offsets`);
-    assert.deepEqual(Array.from(out.filtrations, toHex), c.values, `${c.name}: value bits`);
-    simplices += c.values.length;
   }
-  assert.equal(simplices, 5154);
+});
+
+test('an infeasible triangle in a wide-exponent cloud is excluded', () => {
+  const points = [
+    6.732593111228198e+18, 9.078112815041095e+18,
+    2.831647570710629e-17, 4.241094046737999e-17,
+    1.333408709615469e+20, 5.786414258182049e+19,
+    4651333438232.541, 4410713785327.971,
+    1.88374386401847e-11, 7.82913394505158e-11,
+    99297.09925781935, 97724.88228045404,
+    7.912423466332257e+24, 6.059812824241818e+23,
+    5.1247471245005726e-08, 7.458218373358249e-10,
+    60818074969574.81, 864423430291935.8,
+    3.2677046908065674e-12, 8.524700021371245e-13,
+    4.1371992114000026e-10, 9.076280072331429e-10,
+    71974372211.84373, 81451851991.00525,
+    85047.16630559415, 76713.04428949952,
+    2.7069300250150264e+21, 3.44101978931576e+21,
+  ];
+  const colors = [1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1];
+  const k = coupledAlphaComplex({ coords: Float64Array.from(points), d: 2 }, { colors });
+  // On mid(1,7) + t perp(7-1), sites 9 and 10 respectively require
+  // t >= -0.107305 and t <= -0.225993 (outward-rounded rational bounds).
+  for (let i = 0; i < k.filtrations.length; i++) {
+    assert.notEqual(k.vertices.subarray(k.offsets[i], k.offsets[i + 1]).join(','), '1,4,7');
+  }
 });

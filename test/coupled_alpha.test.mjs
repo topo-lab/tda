@@ -1,6 +1,6 @@
 /**
  * The planar coupled alpha complex through the built WASM module
- * (coupledAlphaComplex; rust/tda-core/src/coupled_alpha).
+ * (coupledAlphaComplex; rust/tda-core/src/chromatic_alpha).
  * rust/tda-core/tests/coupled_alpha_properties.rs holds the independent
  * oracles: a disk/halfspace
  * arrangement feasibility oracle for every subset of four small clouds and F2
@@ -83,10 +83,10 @@ test('analytic births and the loop the deleted point fills', () => {
   assert.equal(c.scale, 'squaredRadius');
   const simplices = materialize(c);
   const m = indexed(simplices);
-  assert.deepEqual(stats(c).dimensionCounts, { 0: 5, 1: 10, 2: 10 });
+  assert.deepEqual(stats(c).dimensionCounts, { 0: 5, 1: 9, 2: 7 });
   assertClosedAndMonotone(simplices);
   close(m.get('0,1'), 0.5);
-  close(m.get('0,1,2'), 1);
+  close(m.get('0,1,3'), 1);
   close(m.get('0,4'), 0.25);
   close(m.get('0,1,4'), 0.5);
 
@@ -145,7 +145,7 @@ test('coincident points, the zero cutoff and the skeleton cap', () => {
   const d = coupled(xy(Array.from({ length: 5 }, () => [0, 0])), [0, 0, 0, 0, 0], 0, 2);
   const ds = stats(d);
   assert.equal(ds.vertices, 5);
-  assert.deepEqual(ds.dimensionCounts, { 0: 5, 1: 10, 2: 10 });
+  assert.deepEqual(ds.dimensionCounts, { 0: 5, 1: 4 });
   assert.ok(d.filtrations.every((value) => value === 0));
   assertClosedAndMonotone(materialize(d));
 
@@ -197,7 +197,7 @@ test('invalid input is refused before it reaches the module, and the module surv
     [[0, 0], [0], null, 2, 'TypeError', 'maxSquaredRadius must be a number, got null'],
     [[0, 0], [0], undefined, 4, 'RangeError', 'maxSimplexDim must be an integer from 0 to 3, got 4'],
     [[0, 0], [0], undefined, 1.5, 'RangeError', 'maxSimplexDim must be an integer from 0 to 3, got 1.5'],
-    [new Array(50).fill(0), new Array(25).fill(0), 0, 0, 'RangeError', 'points must hold at most 24 points, got 25']
+
   ];
   for (const [points, colors, cutoff, dimension, name, message] of cases) {
     assert.throws(
@@ -221,20 +221,10 @@ test('invalid input is refused before it reaches the module, and the module surv
   for (const [colors, got] of [[[0, '1'], 'string 1'], [[0, null], 'null'], [[0, undefined], 'undefined'], [[0, true], 'boolean true'], [[0, 1n], 'bigint 1'], [[0, {}], 'an object'], [hole, 'undefined']]) {
     assert.throws(() => coupledAlphaComplex(two, { colors }), { name: 'TypeError', message: `colors[1] must be a number, got ${got}` });
   }
-  assert.throws(() => coupledAlphaComplex({ coords: Float64Array.of(0, 0, 0), d: 3 }, { colors: [0] }),
-    { name: 'RangeError', message: 'points.d must be 2, got 3' });
-  assert.equal(stats(coupled(new Array(48).fill(0), new Array(24).fill(0), 0, 0)).vertices, 24);
-  // A span of 2e308 overflows a 64-bit long double (native arm64) at the
-  // coordinate span and wasm's binary128 long double at the squared birth;
-  // either way it is refused with the engine's message (an Error: the
-  // arithmetic range, not the input's form), never returned as Infinity.
-  for (let i = 0; i < 20; i++) {
-    assert.throws(
-      () => coupled([-1e308, 0, 1e308, 0], [0, 1], undefined, 2),
-      { name: 'Error', message: /^coupledAlphaComplex: .* exceeds (arithmetic|double) range/ }
-    );
-    assert.equal(coupled([0, 0], [0], 0, 0).filtrations.length, 1);
-  }
+  assert.equal(coupledAlphaComplex({ coords: Float64Array.of(0, 0, 0), d: 3 }, { colors: [0] }).filtrations.length, 1);
+  const line = Array.from({ length: 32 }, (_, i) => [i, 0]).flat();
+  assert.equal(stats(coupled(line, new Array(32).fill(0), 0, 0)).vertices, 32);
+  assert.throws(() => coupled([-1e308, 0, 1e308, 0], [0, 1], undefined, 2), /squared radius exceeds/);
 });
 
 test('the two rows form a commutative ladder: the deleted point kills the survivors\' loop', () => {

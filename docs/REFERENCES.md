@@ -56,9 +56,7 @@ Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`):
 
 ### Cultrera di Montesano et al.
 
-S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
-
-Used for: the coupled alpha complex, for its theorems only (Lemmas 3.4–3.5, Theorem 3.8: the nerve and homotopy statements for the subcomplex and complex inclusions).
+[9] S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
 
 ### de Silva and Carlsson 2004
 
@@ -182,9 +180,7 @@ Used for: volume-optimal cycles (`volumeOptimalCycles`): the merge-tree and Alex
 
 ### Reani and Bobrowski 2021
 
-Y. Reani and O. Bobrowski (2021). *A Coupled Alpha Complex*. [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
-
-Used for: the coupled alpha complex (`coupledAlphaComplex`), from Definition 3.1 and the radius function of §4.2, Eq. (7): each point's closed ball cut by its own colour's Voronoi cell, a simplex born at the smallest radius at which its cells meet. The paper's lifted-Delaunay algorithm is not implemented; the builder enumerates every candidate minimiser of the planar convex problem, bounded to 24 points.
+[30] Y. Reani and O. Bobrowski (2021). *A Coupled Alpha Complex*. [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
 
 ### Weng and Zhao 2026
 

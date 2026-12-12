@@ -30,7 +30,7 @@ module.
 | **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of ([reference](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
 | **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of ([reference](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved by exact steepest descent with a closed-form line search |
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (the "Almost Nerve" lemma ([reference](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018))), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
-| **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda/ladder`). A bounded solver: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
+| **Chromatic and coupled alpha (2D and 3D)** | Experimental | Rust (`rust/tda-core/src/chromatic_alpha`) | Squared-radius complexes, colour restrictions and nested layers. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md). |
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only ([reference](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([reference](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
 | **Bottleneck distance** | Stable | Rust (`topolab_tda::distances`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The same values and messages as `@topolab/ot` |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md` |
@@ -82,7 +82,7 @@ npm install @topolab/tda@0.4.2
 The package is ES-module only and has no runtime dependencies. It needs
 Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and
 reference types (see [Requirements](#requirements)). The WebAssembly module,
-`dist/tda.wasm`, about 2.1 MB (about 0.8 MB gzipped), is part of the package;
+`dist/tda.wasm`, about 2.2 MB (about 0.8 MB gzipped), is part of the package;
 see [WASM module size](#wasm-module-size).
 
 The package exports `@topolab/tda`, `@topolab/tda/ladder`,
@@ -433,7 +433,7 @@ quantity has one cutoff name:
 |---|---|---|---|
 | `'edgeLength'` | an edge length, twice a ball radius | `ripsComplex`, `ripsPersistence`, `ellipsoidRipsComplex`, `ellipsoidRipsPersistence` | `maxEdgeLength` |
 | `'radius'` | the radius of a ball | `cechComplex`, `cechPersistence`, `delaunayCechComplex`, `ellipsoidCechComplex`, `ellipsoidCechPersistence` | `maxRadius` |
-| `'squaredRadius'` | a squared radius, negative at weighted vertices | `alphaComplex`, `alphaPersistence`, `coupledAlphaComplex`, `kFoldCoverComplex`, `kFoldCoverPersistence` | `maxSquaredRadius` |
+| `'squaredRadius'` | a squared radius, negative at weighted vertices | `alphaComplex`, `alphaPersistence`, `chromaticAlphaComplex`, `coupledAlphaComplex`, `kFoldCoverComplex`, `kFoldCoverPersistence` | `maxSquaredRadius` |
 | `'squaredRelaxation'` | the witness relaxation, a squared length | `witnessComplex` | `maxSquaredRelaxation` |
 | `'epsilon'` | the wing length ε | `wingComplex`, `wingPersistence` | `maxEpsilon` |
 | `'growthRadius'` | the ℓ∞ radius `j · stepSize` within which the boxes grow | `boxFiltration`, `boxFiltrationPersistence` | `stepSize`, `maxSteps` |
@@ -1026,18 +1026,9 @@ Nearest landmarks come from the kd-tree in `rust/tda-core/src/geometry/kdtree.rs
 more than 64 landmarks) or a scan of all landmarks (otherwise), computed only
 as far as the enumeration reads them.
 
-### Coupled alpha complex (2D)
+### Chromatic and coupled alpha complexes
 
-`coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim })`: the
-nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` for a planar cloud
-whose points are coloured 0 (survivors) or 1 (deleted). The simplices whose
-vertices all have colour 0 form the survivors' own alpha complex, and the
-whole complex has the homotopy type of the union of all the balls, so the two
-rows of a commutative ladder come from one call (see
-[`docs/COUPLED_ALPHA_2D.md`](docs/COUPLED_ALPHA_2D.md)). At most 24 points.
-There is no `coupledAlphaPersistence`: the whole complex has the diagram of
-the alpha complex of all the points, and its use is the inclusion of the
-survivors' subcomplex.
+Construct one filtered chromatic Delaunay triangulation, select subcomplexes by colour, or construct all prefix layers at once. By default, coupled alpha uses survivors and complement, retaining input indices. For survivors and all points, set `encoding: 'survivors-and-all-points'`. The survivor vertices then precede the entire cloud. For nested layers, pass `{ colors, layerCount }` to `nestedAlphaComplex`, with each colour giving the first layer that contains the point. Vertex labels and global simplex indices identify the inclusions. See [Chromatic alpha complexes](docs/CHROMATIC_ALPHA.md).
 
 ```js
 import { load, pointCloud, coupledAlphaComplex, materialize, flatten, persistence } from '@topolab/tda';
@@ -1758,11 +1749,14 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
 | `CechPersistenceOptions` | interface | Options of `cechPersistence`. |
+| `chromaticAlphaComplex` | function | The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al). |
+| `ChromaticAlphaComplexOptions` | interface | Options of the chromatic alpha construction. |
 | `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
 | `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
+| `colorSubcomplex` | function | Global simplex indices induced by the selected colours, in filtration order. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
-| `coupledAlphaComplex` | function | The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells) ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1). |
+| `coupledAlphaComplex` | function | Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021). |
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
 | `cubicalComplex` | function | Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`. |
 | `CubicalComplex` | interface | Every cell of a T-construction cubical complex, in the order (value, then cell dimension, then bitmap position). |
@@ -1817,6 +1811,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `load` | function | Load the module. |
 | `LoadSource` | type | Where `load` reads a module from: a URL (or its string; in Node the string must be an absolute URL, such as a `file:` URL) or request, a fetch `Response` (or a promise of one), the bytes (an `ArrayBuffer`, or any view of one: a typed array, a Node `Buffer` or a `DataView`), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
+| `nestedAlphaComplex` | function | Construct the shared chromatic alpha complex and the simplex indices of each nested layer. |
+| `NestedAlphaComplexOptions` | interface | Options of `nestedAlphaComplex`. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `parseRivetInput` | function | Reads the text of a RIVET input data file into plain data, as `RivetInput`. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
@@ -2003,23 +1999,57 @@ Options (`AlphaComplexOptions`):
 - `maxSquaredRadius?: number` — Drop the simplices valued above this squared radius, positive (`Infinity` keeps all). Default `Infinity`.
 - `flatTolerance?: number` — Opt-in flattening, a finite number `>= 0`; default off. A cloud of full exact affine rank whose least-squares line (tried first) or plane moves no point farther than `flatTolerance` times its extent (the largest distance from the centroid) is projected onto it, and the result is the exact (weighted) alpha complex of the projected points, weights unchanged, with `flattened`. Exactly flat input is never changed.
 
+##### `chromaticAlphaComplex(points, opts)`
+
+```typescript
+chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex
+```
+
+The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al).
+
+Options (`ChromaticAlphaComplexOptions`):
+
+- `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
+- `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
+- `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
+
+##### `colorSubcomplex(complex, colors, subset)`
+
+```typescript
+colorSubcomplex(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array<ArrayBufferLike>
+```
+
+Global simplex indices induced by the selected colours, in filtration order.
+
+##### `nestedAlphaComplex(points, opts)`
+
+```typescript
+nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexOptions): { complex: Complex; rows: Uint32Array<ArrayBufferLike>[]; }
+```
+
+Construct the shared chromatic alpha complex and the simplex indices of each nested layer. Each input label is its first layer, starting at zero. Every row contains indices into the shared complex. Inclusions preserve these indices.
+
+Options (`NestedAlphaComplexOptions`):
+
+- `layerCount: number` — Number of layers, including empty layer differences.
+- `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
+- `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
+- `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
+
 ##### `coupledAlphaComplex(points, opts)`
 
 ```typescript
 coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex
 ```
 
-The coupled alpha complex of a planar two-colour point cloud: the nerve of the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by each colour's own Voronoi cells) ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1). A simplex enters at the smallest squared radius at which its vertices' sets meet (scale `'squaredRadius'`). The simplices whose vertices all have colour 0 form the alpha complex of the survivors, with that complex's values up to rounding, and the whole complex has, at every radius, the homotopy type of the union of all the balls, so the two rows of a commutative ladder come from one call (see https://topolab.ai/tda/docs/guides/coupled-alpha/). Vertex ids are input indices, coincident points included. No flag completion and no perturbation.
-
-Bounded by design: at most 24 points and simplices up to dimension 3, each birth found by enumerating every candidate minimizer of a planar convex problem in IEEE binary128 (quadruple precision, in software). Dimension 3 holds the whole nerve for generic input; dimension 2 suffices for H₀, H₁ and their inclusion maps. Cell membership uses a relative tolerance of 1e-12 after the input is translated and scaled to unit size.
-
-There is no `coupledAlphaPersistence`: the whole complex has the homotopy type of the union of all the balls (the diagram of the planar alpha complex of all the points), and its use is the inclusion of the survivors' subcomplex, which `persistence` of either complex does not give.
+Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021).
 
 Options (`CoupledAlphaComplexOptions`):
 
-- `colors: ArrayLike<number>` — One colour per point: 0 for a survivor, 1 for a deleted point. Required.
-- `maxSquaredRadius?: number` — Inclusive cutoff on the squared radius, non-negative (0 keeps the vertices and the simplices of coincident points). Default `Infinity`.
-- `maxSimplexDim?: number` — Largest simplex dimension, an integer from 0 to 3. Default 3.
+- `encoding?: "survivors-and-complement" | "survivors-and-all-points"` — By default, survivors and complement keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud.
+- `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
+- `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
+- `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
 
 ##### `witnessComplex(points, opts)`
 
@@ -2999,7 +3029,7 @@ has the cause). A test that fails if one returns is in
 ### WASM module size
 
 `dist/tda.wasm`, the module of every function except the commutative ladders,
-is about 2.1 MB (about 0.8 MB gzipped); the ladder engine,
+is about 2.2 MB (about 0.8 MB gzipped); the ladder engine,
 `dist/ladder/tda_ladder_bg.wasm`, is about 0.19 MB. Both are built with Rust
 1.98.1, wasm-bindgen 0.2.129 and Binaryen 132 in release mode.
 
@@ -3067,7 +3097,7 @@ values, the Čech and Delaunay–Čech complexes, farthest-point subsampling, th
 weak witness complex, the Rips-type ellipsoid complex, the ellipsoidal Čech
 complex (the nerve over the same ellipsoids), a 2D wing complex (flag /
 Rips-type, never a nerve), the box filtration (a nerve, by Helly for boxes),
-the k-fold cover and the planar coupled alpha complex. The weighted regular
+the k-fold cover and the chromatic and coupled alpha complexes. The weighted regular
 triangulations, in 3D and in the plane, are the Rust core's
 (`rust/tda-core/src/triangulation`: exact predicates and Simulation of
 Simplicity, Geogram's tie rule in 3D and a consistent one in 2D), and so are the

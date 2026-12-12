@@ -57,12 +57,12 @@ manifest.publishConfig = { access: 'public' };
 if (short !== null) manifest.files = manifest.files.filter((entry) => !dropped(entry));
 writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 if (short !== null) {
-  // Nothing the archive carries may name a file it left out.
+  // Absolute Markdown links resolve on their host. Local paths must resolve in the archive.
   const gone = preview.files.map((f) => f.path).filter(dropped);
   const dangling = [];
   for (const { path } of preview.files) {
     if (dropped(path) || !/\.(md|cff|json|ts|js|map)$/.test(path)) continue;
-    const text = readFileSync(join(stage, path), 'utf8');
+    const text = readFileSync(join(stage, path), 'utf8').replace(/\]\(https?:\/\/[^\s)]+\)/g, ']()');
     for (const name of gone) if (text.includes(name)) dangling.push(`${path} names ${name}`);
   }
   if (dangling.length) throw new Error(`The archive would point at files it does not carry:\n${dangling.join('\n')}`);

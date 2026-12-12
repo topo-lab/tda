@@ -37,3 +37,7 @@ num-traits = "0.2"
 # build.rs out (it is not in `include`), so the cfg is never set there.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tda_repository_tests)"] }
+
+[[example]]
+name = "chromatic_alpha"
+test = true

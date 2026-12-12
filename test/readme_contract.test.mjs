@@ -163,6 +163,7 @@ test('the scales table: each function reports its row\'s scale and checks its ro
     ellipsoidCechPersistence: (o) => tda.ellipsoidCechPersistence(P2, { ...ellipsoid, ...o }),
     alphaComplex: (o) => tda.alphaComplex(P3, o),
     alphaPersistence: (o) => tda.alphaPersistence(P3, o),
+    chromaticAlphaComplex: (o) => tda.chromaticAlphaComplex(P2, { colors: [0, 1, 2, 0, 1, 2, 0, 1], ...o }),
     coupledAlphaComplex: (o) => tda.coupledAlphaComplex(P2, { colors: [0, 1, 0, 1, 0, 1, 0, 1], maxSimplexDim: 2, ...o }),
     kFoldCoverComplex: (o) => tda.kFoldCoverComplex(P3, { k: 2, ...o }),
     kFoldCoverPersistence: (o) => tda.kFoldCoverPersistence(P3, { k: 2, ...o }),

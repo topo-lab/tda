@@ -40,6 +40,7 @@ from ._types import (
     BuilderPersistence,
     Complex,
     CubicalComplex,
+    NestedAlpha,
     DistanceMatrix,
     EllipsoidGeometry,
     FlattenableComplex,
@@ -444,79 +445,107 @@ def alpha_persistence(
     return AlphaPersistence(pairs=p.pairs, scale=p.scale, coeff=p.coeff, complex=p.complex, flattened=fl)
 
 
-def coupled_alpha_complex(
-    points: Any,
-    *,
-    colors: Any,
-    max_squared_radius: float = math.inf,
-    max_simplex_dim: int = 3,
-) -> Complex:
-    """The coupled alpha complex of a planar two-colour point cloud [1],
-    Def. 3.1: the nerve of the sets ``B(p, r) ∩ Vor(p, points of p's
-    colour)`` (closed balls cut by each colour's own Voronoi cells).
+def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled,
+               encoding="survivors-and-complement", layer_count=None):
+    c = check_points(points, "points", dims=(2, 3))
+    if colors is None or isinstance(colors, (str, bytes)) or not hasattr(colors, "__len__"):
+        expected = "0s and 1s" if coupled else "unsigned integers"
+        raise TypeError(f"colors must be an array of {expected}, got {kind(colors)}")
+    sized(len(colors), c.n, "colors", "one colour per point")
+    col = np.empty(c.n, dtype=np.float64)
+    for i, x in enumerate(colors):
+        if not is_number(x):
+            raise TypeError(f"colors[{i}] must be a number, got {kind(x)}")
+        if coupled and x not in (0, 1):
+            from ._check import js_number
+            raise ValueError(f"colors[{i}] must be 0 or 1, got {js_number(x)}")
+        col[i] = int_(x, f"colors[{i}]", 0, 0xffffffff)
+        if layer_count is not None and col[i] >= layer_count:
+            raise ValueError("layer index outside layer count")
+    cutoff = math.inf if max_squared_radius is None else non_negative(max_squared_radius, "max_squared_radius")
+    limit = c.d + 1 if coupled else 5
+    cap = _cap(max_simplex_dim, limit, limit)
+    if encoding not in ("survivors-and-complement", "survivors-and-all-points"):
+        raise ValueError("encoding must be survivors-and-complement or survivors-and-all-points")
+    with engine("coupled_alpha_complex" if coupled else "chromatic_alpha_complex"):
+        raw = _native.chromatic_alpha_complex(
+            c.coords, c.d, col, cutoff, cap, encoding == "survivors-and-all-points"
+        )
+    return _complex_of(raw, "squared_radius"), col
 
-    A simplex enters at the smallest squared radius at which its vertices'
-    sets meet (scale ``'squared_radius'``). The simplices whose vertices all
-    have colour 0 form the alpha complex of the survivors, with that
-    complex's values up to rounding, and the whole complex has, at every
-    radius, the homotopy type of the union of all the balls, so the two rows
-    of a commutative ladder come from one call. Vertex ids are input
-    indices, coincident points included. No flag completion and no
-    perturbation.
 
-    Bounded by design: at most 24 points and simplices up to dimension 3,
-    each birth found by enumerating every candidate minimizer of a planar
-    convex problem in IEEE binary128 (in software). Cell membership uses a
-    relative tolerance of 1e-12 after the input is translated and scaled to
-    unit size.
+def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
+                            max_simplex_dim: Optional[int] = None) -> Complex:
+    """Construct the chromatic Delaunay mosaic with squared empty-stack radii [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al).
+
+    Supply 2D or 3D points and one unsigned integer colour per point.
+    The squared cutoff is inclusive. Omit the skeleton dimension for the full complex.
 
     Parameters
     ----------
-    points
-        A point cloud in two dimensions, at most 24 points.
-    colors
-        One colour per point: 0 for a survivor, 1 for a deleted point.
-    max_squared_radius
-        Inclusive cutoff on the squared radius, non-negative (0 keeps the
-        vertices and the simplices of coincident points).
-    max_simplex_dim
-        The largest simplex dimension, an integer from 0 to 3.
-
-    Returns
-    -------
-    Complex
-
-    Raises
-    ------
-    ValueError
-        Points not in two dimensions, more than 24 points, a colour that is
-        not 0 or 1, or an option out of range.
-
-    References
-    ----------
-    [1] Reani and Bobrowski 2021:
-        https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021
+    points, colors
+        Planar or spatial points and their integer labels.
+    max_squared_radius, max_simplex_dim
+        Inclusive squared cutoff and largest output simplex dimension.
     """
-    c = check_points(points, "points", dims=(2,))
-    if c.n > 24:
-        raise ValueError(f"points must hold at most 24 points, got {c.n}")
-    if colors is None or isinstance(colors, (str, bytes)) or not hasattr(colors, "__len__"):
-        raise TypeError(f"colors must be an array of 0s and 1s, got {kind(colors)}")
-    sized(len(colors), c.n, "colors", "one colour per point")
-    col = np.zeros(c.n)
-    for i in range(c.n):
-        x = colors[i]
-        if not is_number(x):
-            raise TypeError(f"colors[{i}] must be a number, got {kind(x)}")
-        if x != 0 and x != 1:
-            from ._check import js_number
+    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, False)[0]
 
-            raise ValueError(f"colors[{i}] must be 0 or 1, got {js_number(x)}")
-        col[i] = x
-    cutoff = math.inf if max_squared_radius is None else non_negative(max_squared_radius, "max_squared_radius")
-    cap = _cap(max_simplex_dim, 3, 3)
-    with engine("coupled_alpha_complex"):
-        return _complex_of(_native.coupled_alpha_complex(c.coords, col, cutoff, cap), "squared_radius")
+
+def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
+                          max_simplex_dim: Optional[int] = None, encoding: str = "survivors-and-complement") -> Complex:
+    """Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021).
+
+    Parameters
+    ----------
+    points, colors
+        Planar or spatial points labelled 0 for survivors and 1 for their complement.
+    encoding
+        Use ``"survivors-and-complement"`` to keep the input vertices, or
+        ``"survivors-and-all-points"`` to place the survivors before the entire input cloud.
+    max_squared_radius, max_simplex_dim
+        Inclusive squared cutoff and largest output simplex dimension.
+    """
+    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)[0]
+
+
+def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
+    """Global simplex indices on the selected colours, in filtration order.
+
+    Parameters
+    ----------
+    complex, colors, subset
+        The full complex, its input labels, and the selected colours.
+    """
+    labels = np.asarray(colors)
+    if np.any(complex.vertices < 0) or np.any(complex.vertices >= len(labels)):
+        raise ValueError("missing vertex colour")
+    included = np.isin(labels, subset)[complex.vertices]
+    if not len(included):
+        return np.empty(0, dtype=np.uint32)
+    return np.flatnonzero(np.logical_and.reduceat(included, complex.offsets[:-1])).astype(np.uint32)
+
+
+def nested_alpha_complex(points: Any, *, colors: Any, layer_count: int,
+                         max_squared_radius: float = math.inf,
+                         max_simplex_dim: Optional[int] = None) -> NestedAlpha:
+    """Construct prefix filtrations on zero-based first-layer labels.
+
+    Each row lists global simplex indices in filtration order. Every inclusion
+    sends an index to itself in the next row.
+
+    Parameters
+    ----------
+    points, colors
+        Planar or spatial points and their integer labels.
+    max_squared_radius, max_simplex_dim
+        Inclusive squared cutoff and largest output simplex dimension.
+    layer_count
+        Number of rows, including empty layer differences.
+    """
+    count = int_(layer_count, "layer_count", 1, 0xffffffff)
+    complex, labels = _chromatic(points, colors, max_squared_radius, max_simplex_dim, False, layer_count=count)
+    entry = np.maximum.reduceat(labels[complex.vertices], complex.offsets[:-1])
+    return NestedAlpha(complex=complex, rows=[np.flatnonzero(entry <= j).astype(np.uint32) for j in range(count)])
 
 
 # ---------------------------------------------------------------------------

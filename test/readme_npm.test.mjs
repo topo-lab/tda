@@ -134,7 +134,7 @@ test('the publication archive carries the short README, runs its example, and ho
     // Nothing in the archive names a file the archive left out, or a section only the long README has.
     const hits = [];
     for (const f of files.filter((f) => /\.(md|cff|json|ts|js|map)$/.test(f))) {
-      const text = readFileSync(join(unpacked, f), 'utf8');
+      const text = readFileSync(join(unpacked, f), 'utf8').replace(/\]\(https?:\/\/[^\s)]+\)/g, ']()');
       for (const m of text.matchAll(/\bdocs\/[A-Za-z0-9_.-]+\.md\b|\bCONTRIBUTING\.md\b|README\.npm\.md|\bthe README\b|\]\(#/g)) hits.push(`${f}: ${m[0]}`);
     }
     assert.deepEqual(hits, []);

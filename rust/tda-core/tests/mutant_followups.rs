@@ -52,23 +52,16 @@ fn the_mir_stopping_test_includes_equality() {
     assert_eq!((stopped.radius_lower, stopped.radius_upper), (lo, hi));
 }
 
-/// A binary128 product that is subnormal and lies just above a halfway
-/// point: the significand product `a b` is `2^128 + 1` modulo `2^129`, the
-/// result is `a b 2^-129` units of the smallest subnormal, so the one bit
-/// that rounds it up lies 128 places below the rounding bit, with zeros
-/// between (operands found by solving `b = a^-1 (2^128 + 1) mod 2^129` for a
-/// 113-bit `b`; the expected bits are that quotient plus one, computed in
-/// exact integer arithmetic). Taking the sticky bit from the wrong end of the
-/// low word rounds the
-/// tie to even instead.
+/// The squared birth of this two-colour edge is exactly half the least
+/// positive binary64. Moving one coordinate by one ulp crosses the tie.
 #[test]
-fn a_subnormal_binary128_product_keeps_its_sticky_bit() {
-    use topolab_tda::coupled_alpha::binary128::F128;
-    let a = F128::from_bits(0x1a19cb5b5d18ab2b6eef683ca0951);
-    let b = F128::from_bits(0x3feee547e71d8604b812bd7aa392dfb1);
-    let expected = 0x18bd197de366020c81f565a97;
-    assert_eq!((a * b).to_bits(), expected);
-    assert_eq!((b * a).to_bits(), expected);
+fn chromatic_edge_rounds_once_at_the_subnormal_boundary() {
+    use topolab_tda::chromatic_alpha::coupled_alpha_complex;
+    let x = 2f64.powi(-537);
+    for (y, bits) in [(x, 0), (f64::from_bits(x.to_bits() + 1), 1)] {
+        let k = coupled_alpha_complex(&[0., 0., x, y], 2, &[0, 1], f64::INFINITY, None).unwrap();
+        assert_eq!(k.values[2].to_bits(), bits);
+    }
 }
 
 /// The box filtration's growing line search drops a breakpoint at or below

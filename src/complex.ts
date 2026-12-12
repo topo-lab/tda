@@ -17,6 +17,7 @@ import {
   nonNegative,
   num,
   options,
+  oneOf,
   points as checkPoints,
   positive,
   sized,
@@ -414,64 +415,109 @@ export function alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOpti
   });
 }
 
-/** Options of {@link coupledAlphaComplex}. */
-export interface CoupledAlphaComplexOptions {
-  /** One colour per point: 0 for a survivor, 1 for a deleted point. Required. */
+/** Options of the chromatic alpha construction. */
+export interface ChromaticAlphaComplexOptions {
+  /** One unsigned integer colour label per input point. */
   colors: ArrayLike<number>;
-  /** Inclusive cutoff on the squared radius, non-negative (0 keeps the vertices and the simplices of coincident points). Default `Infinity`. */
+  /** Inclusive squared-radius cutoff. Defaults to infinity. */
   maxSquaredRadius?: number;
-  /** Largest simplex dimension, an integer from 0 to 3. Default 3. */
+  /** Largest output simplex dimension. Defaults to the full complex. */
   maxSimplexDim?: number;
 }
 
-const COUPLED_ALPHA_KEYS: Keys<CoupledAlphaComplexOptions> = { colors: true, maxSquaredRadius: true, maxSimplexDim: true };
+/** Options of {@link nestedAlphaComplex}. */
+export interface NestedAlphaComplexOptions extends ChromaticAlphaComplexOptions {
+  /** Number of layers, including empty layer differences. */
+  layerCount: number;
+}
 
-/**
- * The coupled alpha complex of a planar two-colour point cloud: the nerve of
- * the sets `B(p, r) ∩ Vor(p, points of p's colour)` (closed balls cut by
- * each colour's own Voronoi cells) ([reference](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1). A simplex enters at the smallest squared
- * radius at which its vertices' sets meet (scale `'squaredRadius'`). The
- * simplices whose vertices all have colour 0 form the alpha complex of the
- * survivors, with that complex's values up to rounding, and the whole
- * complex has, at every radius, the homotopy type of the union of all the
- * balls, so the two rows of a commutative ladder come from one call (see
- * https://topolab.ai/tda/docs/guides/coupled-alpha/). Vertex ids are input indices, coincident points
- * included. No flag completion and no perturbation.
- *
- * Bounded by design: at most 24 points and simplices up to dimension 3,
- * each birth found by enumerating every candidate minimizer of a planar
- * convex problem in IEEE binary128 (quadruple precision, in software).
- * Dimension 3 holds the whole nerve for generic input; dimension 2
- * suffices for H₀, H₁ and their inclusion maps.
- * Cell membership uses a relative tolerance of 1e-12 after the input is
- * translated and scaled to unit size.
- *
- * There is no `coupledAlphaPersistence`: the whole complex has the
- * homotopy type of the union of all the balls (the diagram of the planar
- * alpha complex of all the points), and its use is the inclusion of the
- * survivors' subcomplex, which {@link persistence} of either complex does
- * not give.
- */
-export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
-  module();
-  const o = options<CoupledAlphaComplexOptions>(opts, 'coupledAlphaComplex', COUPLED_ALPHA_KEYS);
-  const n = checkPoints(points, 'points', { dims: [2] });
-  if (n > 24) throw new RangeError(`points must hold at most 24 points, got ${n}`);
-  const colors = o.colors;
-  if (colors === null || typeof colors !== 'object' || typeof (colors as ArrayLike<number>).length !== 'number') {
-    throw new TypeError(`colors must be an array of 0s and 1s, got ${kind(colors)}`);
+/** Options of {@link coupledAlphaComplex}. Colours are 0 for survivors and 1 for their complement. */
+export interface CoupledAlphaComplexOptions extends ChromaticAlphaComplexOptions {
+  /** By default, survivors and complement keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud. */
+  encoding?: 'survivors-and-complement' | 'survivors-and-all-points';
+}
+
+const CHROMATIC_KEYS: Keys<ChromaticAlphaComplexOptions> = { colors: true, maxSquaredRadius: true, maxSimplexDim: true };
+
+const NESTED_KEYS: Keys<NestedAlphaComplexOptions> = { ...CHROMATIC_KEYS, layerCount: true };
+
+const COUPLED_KEYS: Keys<CoupledAlphaComplexOptions> = { ...CHROMATIC_KEYS, encoding: true };
+
+function buildChromatic(
+  points: PointCloud,
+  o: Partial<CoupledAlphaComplexOptions>,
+  coupled: boolean,
+  layerCount?: number
+): { complex: Complex; colors: Float64Array } {
+  const name = coupled ? 'coupledAlphaComplex' : 'chromaticAlphaComplex';
+  const encoding = !coupled || o.encoding === undefined ? 'survivors-and-complement' : oneOf(o.encoding, 'encoding', ['survivors-and-complement', 'survivors-and-all-points']);
+  const n = checkPoints(points, 'points', { dims: [2, 3] });
+  const labels = o.colors;
+  if (labels === null || typeof labels !== 'object' || typeof labels.length !== 'number') {
+    throw new TypeError(`colors must be an array of ${coupled ? '0s and 1s' : 'unsigned integers'}, got ${kind(labels)}`);
   }
-  sized(colors.length, n, 'colors', 'one colour per point');
+  sized(labels.length, n, 'colors', 'one colour per point');
   const c = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const x = colors[i];
+    const x = labels[i];
     if (typeof x !== 'number') throw new TypeError(`colors[${i}] must be a number, got ${kind(x)}`);
-    if (x !== 0 && x !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${x}`);
-    c[i] = x;
+    if (coupled && x !== 0 && x !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${x}`);
+    c[i] = u32(x, `colors[${i}]`, 0);
+    if (layerCount !== undefined && c[i]! >= layerCount) throw new RangeError('layer index outside layer count');
   }
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
-  const cap = maxSimplexDim(o.maxSimplexDim, 3, 3);
-  return call('coupledAlphaComplex', (m) => complexOf(m.coupledAlphaComplex2DFlat(points.coords, c, cutoff, cap), 'squaredRadius'));
+  const limit = coupled ? points.d + 1 : 5;
+  const cap = maxSimplexDim(o.maxSimplexDim, limit, limit);
+  const complex = call(name, (m) => complexOf(
+    m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap, encoding === 'survivors-and-all-points'),
+    'squaredRadius'
+  ));
+  return { complex, colors: c };
+}
+
+/** The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al). */
+export function chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex {
+  module();
+  return buildChromatic(points, options(opts, 'chromaticAlphaComplex', CHROMATIC_KEYS), false).complex;
+}
+
+/** Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021). */
+export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
+  module();
+  return buildChromatic(points, options(opts, 'coupledAlphaComplex', COUPLED_KEYS), true).complex;
+}
+
+/** Global simplex indices induced by the selected colours, in filtration order. */
+export function colorSubcomplex(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<number>): Uint32Array {
+  const selected = new Set(Array.from(subset, (x) => u32(x, 'subset colour', 0)));
+  const indices: number[] = [];
+  for (let i = 0; i < complex.filtrations.length; i++) {
+    let include = true;
+    for (let j = complex.offsets[i]!; j < complex.offsets[i + 1]!; j++) {
+      const v = complex.vertices[j]!;
+      if (v < 0 || v >= colors.length) throw new RangeError('missing vertex colour');
+      if (!selected.has(u32(colors[v], 'vertex colour', 0))) include = false;
+    }
+    if (include) indices.push(i);
+  }
+  return Uint32Array.from(indices);
+}
+
+/** Construct the shared chromatic alpha complex and the simplex indices of each nested layer.
+ * Each input label is its first layer, starting at zero.
+ * Every row contains indices into the shared complex. Inclusions preserve these indices. */
+export function nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexOptions): { complex: Complex; rows: Uint32Array[] } {
+  module();
+  const o = options(opts, 'nestedAlphaComplex', NESTED_KEYS);
+  const count = u32(o.layerCount, 'layerCount', 1);
+  const { complex, colors } = buildChromatic(points, o, false, count);
+  const rows: number[][] = Array.from({ length: count }, () => []);
+  for (let i = 0; i < complex.filtrations.length; i++) {
+    let first = 0;
+    for (let j = complex.offsets[i]!; j < complex.offsets[i + 1]!; j++) first = Math.max(first, colors[complex.vertices[j]!]!);
+    for (let layer = first; layer < count; layer++) rows[layer]!.push(i);
+  }
+  return { complex, rows: rows.map((ids) => Uint32Array.from(ids)) };
 }
 
 // ---------------------------------------------------------------------------

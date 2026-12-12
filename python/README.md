@@ -60,7 +60,7 @@ print(diagram.pairs[1].tolist()) # [[1.0, 1.4142135623730951]]
 | Wing complex (2D, a flag complex) | `wings`, `wing_complex`, `wing_persistence` | Experimental |
 | Box filtration (2D and 3D) | `box_filtration`, `box_filtration_persistence` | Experimental |
 | k-fold cover complex (multicover, fixed k) | `k_fold_cover_complex`, `k_fold_cover_persistence` | Stable |
-| Coupled alpha complex (2D) | `coupled_alpha_complex` | Experimental |
+| Chromatic and coupled alpha (2D and 3D) | `chromatic_alpha_complex`, `coupled_alpha_complex`, `color_subcomplex`, `nested_alpha_complex` | Experimental |
 | Persistent homology of any explicit complex | `persistence` | Stable |
 | Zigzag persistence | `zigzag_persistence`, `insert_op`, `remove_op` | Stable |
 | Vineyards: the classes of a diagram followed through a homotopy of the values, of images and of moving point clouds | `vineyard`, `cubical_vineyard`, `rips_vineyard` | Stable |

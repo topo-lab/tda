@@ -83,7 +83,7 @@ A class that still persists at the end of the computed filtration has an infinit
 
 ## What it computes
 
-- Complexes of point clouds: alpha (unweighted or weighted), Rips, Čech and Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box and coupled alpha complexes.
+- Complexes of point clouds: alpha (unweighted or weighted), Rips, Čech and Delaunay–Čech, witness, k-fold cover, ellipsoid, wing, box, chromatic and coupled alpha complexes. Colour subsets and nested layers share simplex indices.
 - Cubical complexes of images and volumes.
 - Persistent homology of any filtered complex, over Z/p for every prime p up to 2^31 − 1.
 - Zigzag persistence, and vineyards: the classes of a diagram followed through a homotopy.

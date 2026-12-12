@@ -6,6 +6,14 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Rescale extreme coordinates by powers of two for chromatic alpha predicates and index same-colour sites when the Delaunay graph is unavailable.
+
+- Reduce intermediate memory during chromatic alpha construction. Python transfers the resulting vertex, offset and radius buffers directly to NumPy.
+
+- Construct chromatic alpha complexes in 2D and 3D, including colour-induced subcomplexes and nested layers. Coupled alpha uses the same construction for survivors and their complement, with support beyond 24 points. For survivors and all points, use `encoding: "survivors-and-all-points"`. Symbolic height perturbation triangulates ties. Each same-colour duplicate joins its first representative by an edge at zero.
+
 ## [0.4.2] — npm package `@topolab/tda`
 
 ### Fixed

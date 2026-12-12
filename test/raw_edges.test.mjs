@@ -269,19 +269,19 @@ test('cechComplexFlat, cechPipeline (dimension 4 and up) and euclideanWitnessCom
   }
 });
 
-test('coupledAlphaComplex2DFlat', () => {
+test('chromaticAlphaComplexFlat', () => {
   const pts = F(0, 0, 1, 0, 0, 1, 1, 1, 0.5, 0.5, 2, 0.3);
   const colors = F(0, 1, 0, 1, 0, 1);
   for (const [r2, k] of [[Infinity, 2], [0.3, 2], [1, 3], [0, 1], [-1, 2], [NaN, 2], [1, -1], [1, 0], [1, 4], [1, 40]]) {
-    attempt('coupledAlphaComplex2DFlat', pts, colors, r2, k);
+    attempt('chromaticAlphaComplexFlat', pts, 2, colors, r2, k);
   }
-  attempt('coupledAlphaComplex2DFlat', pts, F(0, 1, 2, 1, 0, 1), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', pts, F(0, 1, 0.5, 1, 0, 1), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', pts, F(0, 1, 0), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', F(0, 0, 1), F(0, 1), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', F(), F(), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', F(0, 0, 0, 0, 1, 1), F(0, 1, 0), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', F(0, NaN, 1, 1), F(0, 1), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', F(0, 0, 1e300, 0, 0, 1e300), F(0, 1, 0), Infinity, 2);
-  attempt('coupledAlphaComplex2DFlat', F(0, 0, 1, 0, 2, 0, 3, 0), F(0, 1, 0, 1), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', pts, 2, F(0, 1, 2, 1, 0, 1), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', pts, 2, F(0, 1, 0.5, 1, 0, 1), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', pts, 2, F(0, 1, 0), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', F(0, 0, 1), 2, F(0, 1), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', F(), 2, F(), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', F(0, 0, 0, 0, 1, 1), 2, F(0, 1, 0), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', F(0, NaN, 1, 1), 2, F(0, 1), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', F(0, 0, 1e300, 0, 0, 1e300), 2, F(0, 1, 0), Infinity, 2);
+  attempt('chromaticAlphaComplexFlat', F(0, 0, 1, 0, 2, 0, 3, 0), 2, F(0, 1, 0, 1), Infinity, 2);
 });
