@@ -121,9 +121,14 @@ fn build(
     // boundary lookup a borrowed slice in the original incidence allocation.
     for d in 1..=3 {
         let below = base[d - 1] as usize;
-        for row in f.facets[d].chunks_exact_mut(d + 1) {
+        for (i, row) in f.facets[d].chunks_exact_mut(d + 1).enumerate() {
             for j in row.iter_mut() {
                 *j = rank[below + *j as usize];
+                // value_order must place even equal-valued facets before their coface.
+                debug_assert!(
+                    rank[base[d] as usize + i] == FiltrationOrder::ABSENT
+                        || *j < rank[base[d] as usize + i]
+                );
             }
             row.reverse();
         }

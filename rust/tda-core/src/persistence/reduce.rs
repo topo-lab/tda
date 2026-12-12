@@ -352,12 +352,12 @@ fn z2_rows<'a, const DEFER: bool, C: FilteredCells + ?Sized, E: Copy>(
 /// On a 64-bit host most alpha pivots need only one 32-bit word: an
 /// arena offset or a complemented cell id. Widen once if either outgrows
 /// the compact representation. The serial oracle uses native offsets.
-struct PivotTable<const COMPACT: bool> {
+struct PivotTable<const COMPACT: bool, const COMPACT_MAX: usize = { i32::MAX as usize }> {
     compact: Vec<u32>,
     wide: Vec<usize>,
 }
 
-impl<const COMPACT: bool> PivotTable<COMPACT> {
+impl<const COMPACT: bool, const COMPACT_MAX: usize> PivotTable<COMPACT, COMPACT_MAX> {
     fn new(n: usize) -> Result<Self, Error> {
         if COMPACT && usize::BITS > 32 {
             Ok(Self {
@@ -384,9 +384,8 @@ impl<const COMPACT: bool> PivotTable<COMPACT> {
     #[inline]
     fn set(&mut self, row: usize, owner: usize) -> Result<(), Error> {
         if COMPACT && usize::BITS > 32 && self.wide.is_empty() {
-            let small = owner as u32;
-            if small as i32 as isize as usize == owner {
-                self.compact[row] = small;
+            if owner.min(!owner) <= COMPACT_MAX {
+                self.compact[row] = owner as u32;
                 return Ok(());
             }
             self.widen()?;
@@ -1225,6 +1224,23 @@ mod deferred_tests {
         assert_eq!(pivots.get(0), 11);
         assert_eq!(pivots.get(1), deferred_tetrahedron(19).unwrap());
         assert_eq!(pivots.get(3), NO_COLUMN);
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn growing_column_arena_widens_compact_pivots() {
+        let mut store = ColumnStore::<()>::new();
+        let mut pivots = PivotTable::<true, 7>::new(5).unwrap();
+        pivots.set(0, deferred_tetrahedron(1).unwrap()).unwrap();
+        for row in 1..=3 {
+            let offset = store.add(&[0, 1, 2], &[]);
+            pivots.set(row, offset).unwrap();
+            assert_eq!(pivots.wide.is_empty(), offset <= 7);
+        }
+        assert_eq!(pivots.get(0), deferred_tetrahedron(1).unwrap());
+        assert_eq!((pivots.get(1), pivots.get(2), pivots.get(3)), (0, 4, 8));
+        assert_eq!(pivots.get(4), NO_COLUMN);
+        assert_eq!(pivots.compact.capacity(), 0);
     }
 
     #[test]

@@ -119,7 +119,7 @@ fn lsd<const R: usize>(keys: &mut Vec<u64>, ids: &mut Vec<u32>, varying: u64) {
     }
 }
 
-fn too_many() -> Error {
+pub(super) fn too_many() -> Error {
     Error::TooLarge("weighted alpha complex: too many simplices to index in 32 bits".into())
 }
 

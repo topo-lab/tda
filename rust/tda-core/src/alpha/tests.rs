@@ -120,7 +120,7 @@ fn faces_of_one_tetrahedron() {
         hidden: vec![false; 5],
     };
     let mut f = Filtration::default();
-    faces_from_cells(5, &mut tri, &mut f);
+    faces_from_cells(5, &mut tri, &mut f).unwrap();
     assert_eq!(f.dimension, 3);
     // Point 4 is in no cell but not hidden: a vertex.
     assert_eq!(f.simplices[0], vec![0, 1, 2, 3, 4]);

@@ -8,7 +8,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The Rust crate exposes `alpha_boundary_flat` and `AlphaBoundary` for
+  diagram-only reduction, and `alpha_diagram_and_complex` and
+  `AlphaDiagramAndComplex` for reading the filtered simplex rows alongside
+  the diagram.
+
 ### Changed
+
+- The raw WebAssembly export `weightedAlphaPipeline` takes a sixth argument,
+  `minPersistence`, and returns `groupedPairs`, one array of alternating
+  birth and death values per dimension. Pass zero for the default filter.
+- The Rust functions `faces_from_cells` and `filtration_from_cells` now
+  return a `Result` so callers can handle a 32-bit index limit.
 
 - Diagram-only alpha persistence frees vertex tuples before sorting, translates
   the facet tables to filtration ranks in place, and uses compact columns for

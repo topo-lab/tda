@@ -159,64 +159,50 @@ pub fn weighted_alpha_pipeline(
     coeff_field: i32,
     with_simplices: JsValue,
     flat_tolerance: f64,
-    grouped_min_persistence: f64,
+    min_persistence: f64,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(27, 5);
-    if with_simplices.is_truthy() {
+    if !min_persistence.is_finite() || min_persistence < 0.0 {
+        return Err(
+            js_sys::RangeError::new("minPersistence must be a finite non-negative number").into(),
+        );
+    }
+    let (diagram, mut entries) = if with_simplices.is_truthy() {
         let mut fused = tda_core::alpha::alpha_diagram_and_complex(
             coords,
             max_squared_radius,
             alpha::tolerance(flat_tolerance),
             coeff_field,
         )
-        .map_err(|e| throw(alpha::verbatim(e)))?;
+        .map_err(|e| throw(crate::api::payload(e)))?;
         #[cfg(target_arch = "wasm32")]
         memory_phase::set(15);
         let mut entries = flattened_extras(fused.flattened.take())?;
         entries.push(("simplices", alpha_rows(&fused)?));
-        let diagram = fused.diagram.take();
-        drop(fused);
-        match diagram {
-            Some(d) => entries.push(("pairs", copy_f64(&crate::api::diagram_values(&d))?)),
-            None => entries.push(("empty", JsValue::TRUE)),
-        }
-        return Ok(object(&entries));
-    }
-    // The public wrapper wants independent [birth, death, ...] arrays. Raw
-    // callers omitting the final argument still receive their flat triples.
-    if grouped_min_persistence >= 0.0 {
+        (fused.diagram, entries)
+    } else {
         let (diagram, flattened) =
             alpha::alpha_diagram(coords, max_squared_radius, coeff_field, flat_tolerance)
                 .map_err(throw)?;
-        let diagram = diagram.unwrap_or_default();
-        #[cfg(target_arch = "wasm32")]
-        memory_phase::set(15);
-        let grouped = js_sys::Array::new();
-        for d in 0..4 {
-            let pairs = diagram.dimension(d);
-            let mut endpoints =
-                memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
-            for p in pairs {
-                if tda_core::min_persistence::is_long(p.birth, p.death, grouped_min_persistence) {
-                    endpoints.extend_from_slice(&[p.birth, p.death]);
-                }
+        (diagram, flattened_extras(flattened)?)
+    };
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(15);
+    let diagram = diagram.unwrap_or_default();
+    let grouped = js_sys::Array::new();
+    for d in 0..4 {
+        let pairs = diagram.dimension(d);
+        let mut endpoints = memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
+        for p in pairs {
+            if tda_core::min_persistence::is_long(p.birth, p.death, min_persistence) {
+                endpoints.extend_from_slice(&[p.birth, p.death]);
             }
-            grouped.push(&copy_f64(&endpoints)?);
         }
-        let mut entries = flattened_extras(flattened)?;
-        entries.push(("groupedPairs", grouped.into()));
-        return Ok(object(&entries));
+        grouped.push(&copy_f64(&endpoints)?);
     }
-    alpha::weighted_alpha_pipeline(
-        coords,
-        max_squared_radius,
-        coeff_field,
-        false,
-        flat_tolerance,
-    )
-    .map_err(throw)
-    .and_then(|(p, f)| pipeline(flattened_extras(f)?, p))
+    entries.push(("groupedPairs", grouped.into()));
+    Ok(object(&entries))
 }
 
 #[wasm_bindgen(js_name = delaunayCechComplexFlat)]

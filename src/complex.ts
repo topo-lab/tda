@@ -406,15 +406,11 @@ export function alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOpti
   const { coords, cutoff, flat } = alphaArgs(points, o);
   const f = fused(o);
   return call('alphaPersistence', (m) => {
-    if (!f.complex) {
-      const raw = m.weightedAlphaPipeline(coords, cutoff, f.coeff, false, flat, f.minPersistence);
-      return { pairs: raw.groupedPairs, scale: 'squaredRadius', coeff: f.coeff, ...flattenedOf(raw) };
-    }
-    const raw = m.weightedAlphaPipeline(coords, cutoff, f.coeff, true, flat);
+    const raw = m.weightedAlphaPipeline(coords, cutoff, f.coeff, f.complex, flat, f.minPersistence);
     const flattened = flattenedOf(raw);
-    const p: AlphaPersistence = persistenceOf(raw, 'squaredRadius', f, 3, f.complex,
-      (r) => ({ ...complexOf(r, 'squaredRadius'), ...flattened }));
-    return { ...p, ...flattened };
+    const result: AlphaPersistence = { pairs: raw.groupedPairs, scale: 'squaredRadius', coeff: f.coeff, ...flattened };
+    if (f.complex) result.complex = { ...complexOf(raw.simplices, 'squaredRadius'), ...flattened };
+    return result;
   });
 }
 

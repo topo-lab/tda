@@ -55,11 +55,23 @@ test('weightedAlphaComplexFlat and weightedAlphaPipeline', () => {
   for (const coords of inputs) {
     for (const r2 of [0, -1, 0.3, 1, Infinity, NaN, 1e-300]) {
       attempt('weightedAlphaComplexFlat', coords, r2);
-      attempt('weightedAlphaPipeline', coords, r2, 2, true);
+      attempt('weightedAlphaPipeline', coords, r2, 2, true, NaN, 0);
     }
-    for (const coeff of FIELDS) attempt('weightedAlphaPipeline', coords, 0, coeff, false);
+    for (const coeff of FIELDS) attempt('weightedAlphaPipeline', coords, 0, coeff, false, NaN, 0);
   }
-  for (const flag of FLAGS) attempt('weightedAlphaPipeline', tetra, 0, 3, flag);
+  for (const flag of FLAGS) attempt('weightedAlphaPipeline', tetra, 0, 3, flag, NaN, 0);
+});
+
+test('weightedAlphaPipeline requires minPersistence and groups both output modes', () => {
+  const points = F(0, 0, 0, 0, 1, 0, 0, 0);
+  for (const withComplex of [false, true]) {
+    const run = (...threshold) => call((m) => m.weightedAlphaPipeline(points, 0, 2, withComplex, NaN, ...threshold));
+    assert.throws(() => run(), /minPersistence/);
+    const result = run(1);
+    assert.deepEqual(Object.keys(result).sort(), withComplex ? ['groupedPairs', 'simplices'] : ['groupedPairs']);
+    assert.deepEqual(result.groupedPairs, [F(-0, Infinity), F(), F(), F()]);
+    assert.equal(run(0).groupedPairs[0].length, 4);
+  }
 });
 
 test('delaunayCechComplexFlat and cechPipeline in dimensions 1 to 3', () => {

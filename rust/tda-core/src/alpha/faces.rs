@@ -2,7 +2,8 @@
 //! as one lexicographically sorted array with its facet table. Integer-only;
 //! the result is unique.
 
-use super::Filtration;
+use super::{order::too_many, Filtration};
+use crate::Error;
 
 /// The triangulation stage: the affine rank, and the cells at that rank.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -119,8 +120,11 @@ fn triangle_edges(
     tetrahedra: usize,
     edges: &mut Vec<u32>,
     facets: &mut Vec<u32>,
-) {
+) -> Result<(), Error> {
     let count = triangles.len() / 3;
+    if count >= u32::MAX as usize {
+        return Err(too_many());
+    }
     let mut starts = memory_phase::capacity_repeat!(0u32, n + 1, n as u64 + 1);
     for t in triangles.chunks_exact(3) {
         starts[t[1] as usize] += 1;
@@ -165,6 +169,9 @@ fn triangle_edges(
         for &i in indirect {
             visit(triangles[3 * i as usize + 2]);
         }
+        if edges.len() / 2 + neighbors.len() >= u32::MAX as usize {
+            return Err(too_many());
+        }
         neighbors.sort_unstable();
         for &w in &neighbors {
             index[w as usize] = (edges.len() / 2) as u32;
@@ -185,6 +192,7 @@ fn triangle_edges(
             index[w as usize] = u32::MAX;
         }
     }
+    Ok(())
 }
 
 /// The simplices of a triangulation of rank >= 1 on points `0..n`, without
@@ -195,7 +203,7 @@ fn triangle_edges(
 ///
 /// Consumes `tri.cells` (sorted in place, then dropped), so the cells are
 /// not copied.
-pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
+pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) -> Result<(), Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let top = tri.rank as usize;
@@ -206,6 +214,9 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
         let m = top + 1;
         let mut cells = core::mem::take(&mut tri.cells);
         let count = cells.len() / m;
+        if count >= u32::MAX as usize || n >= u32::MAX as usize {
+            return Err(too_many());
+        }
         for i in 0..count {
             cells[i * m..i * m + m].sort_unstable();
         }
@@ -227,6 +238,9 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
         let m = d + 1;
         let (lower, upper) = f.simplices.split_at_mut(d);
         let upper = &upper[0];
+        if upper.len() >= u32::MAX as usize {
+            return Err(too_many());
+        }
         sort_unique_rows(
             upper.len(),
             d,
@@ -252,7 +266,7 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
     if top >= 2 {
         let tetrahedra = f.simplices[3].len() / 4;
         let (lower, upper) = f.simplices.split_at_mut(2);
-        triangle_edges(&upper[0], n, tetrahedra, &mut lower[1], &mut f.facets[2]);
+        triangle_edges(&upper[0], n, tetrahedra, &mut lower[1], &mut f.facets[2])?;
     }
 
     // Vertices: every non-hidden point and every edge endpoint.
@@ -280,4 +294,5 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
         facets[2 * e] = vertex_index[edges[2 * e + 1] as usize]; // omits the 1st
         facets[2 * e + 1] = vertex_index[edges[2 * e] as usize]; // omits the 2nd
     }
+    Ok(())
 }

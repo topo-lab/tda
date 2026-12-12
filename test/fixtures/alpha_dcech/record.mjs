@@ -70,6 +70,12 @@ function alphaModuleArgs(c) {
 }
 
 function rawResult(r) {
+  if (r.groupedPairs) {
+    const pairs = triplets({ pairs: r.groupedPairs });
+    const out = pairs.length ? { empty: false, pairs: pairsSummary(pairs) } : { empty: true };
+    if (r.simplices) out.simplices = complexSummary(r.simplices);
+    return out;
+  }
   if (r.pairs !== undefined || r.empty !== undefined) {
     const out = { empty: r.empty === true };
     if (r.pairs) out.pairs = pairsSummary(Float64Array.from(r.pairs));
@@ -98,7 +104,7 @@ export function runCase(api, call, c) {
   out.raw = attempt(() => {
     if (c.fn === 'alpha') {
       const [coords, cutoff] = alphaModuleArgs(c);
-      return rawResult(call((m) => m.weightedAlphaPipeline(coords, cutoff, 2, false)));
+      return rawResult(call((m) => m.weightedAlphaPipeline(coords, cutoff, 2, false, NaN, 0)));
     }
     const cap = c.opts.maxSimplexDim ?? 3;
     return rawResult(call((m) => m.cechPipeline(pc.coords, c.d, c.opts.maxRadius, cap, 2, false)));
