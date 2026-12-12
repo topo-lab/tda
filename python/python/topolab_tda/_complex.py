@@ -445,7 +445,8 @@ def alpha_persistence(
     return AlphaPersistence(pairs=p.pairs, scale=p.scale, coeff=p.coeff, complex=p.complex, flattened=fl)
 
 
-def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled, encoding="survivors-and-complement", layer_count=None):
+def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled,
+               encoding="survivors-and-complement", layer_count=None):
     c = check_points(points, "points", dims=(2, 3))
     if colors is None or isinstance(colors, (str, bytes)) or not hasattr(colors, "__len__"):
         expected = "0s and 1s" if coupled else "unsigned integers"
@@ -467,7 +468,10 @@ def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled, enc
     if encoding not in ("survivors-and-complement", "survivors-and-all-points"):
         raise ValueError("encoding must be survivors-and-complement or survivors-and-all-points")
     with engine("coupled_alpha_complex" if coupled else "chromatic_alpha_complex"):
-        return _complex_of(_native.chromatic_alpha_complex(c.coords, c.d, col, cutoff, cap, encoding == "survivors-and-all-points"), "squared_radius")
+        raw = _native.chromatic_alpha_complex(
+            c.coords, c.d, col, cutoff, cap, encoding == "survivors-and-all-points"
+        )
+    return _complex_of(raw, "squared_radius"), col
 
 
 def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
@@ -483,9 +487,8 @@ def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: flo
         Planar or spatial points and their integer labels.
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
-
     """
-    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, False)
+    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, False)[0]
 
 
 def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
@@ -495,15 +498,14 @@ def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float
     Parameters
     ----------
     points, colors
-        Planar or spatial points and their integer labels.
+        Planar or spatial points labelled 0 for survivors and 1 for their complement.
     encoding
         Use ``"survivors-and-complement"`` to keep the input vertices, or
         ``"survivors-and-all-points"`` to place the survivors before the entire input cloud.
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
-
     """
-    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)
+    return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)[0]
 
 
 def color_subcomplex(complex: Complex, colors: Any, subset: Any) -> np.ndarray:
@@ -541,8 +543,7 @@ def nested_alpha_complex(points: Any, *, colors: Any, layer_count: int,
         Number of rows, including empty layer differences.
     """
     count = int_(layer_count, "layer_count", 1, 0xffffffff)
-    complex = _chromatic(points, colors, max_squared_radius, max_simplex_dim, False, layer_count=count)
-    labels = np.asarray(colors)
+    complex, labels = _chromatic(points, colors, max_squared_radius, max_simplex_dim, False, layer_count=count)
     entry = np.maximum.reduceat(labels[complex.vertices], complex.offsets[:-1])
     return NestedAlpha(complex=complex, rows=[np.flatnonzero(entry <= j).astype(np.uint32) for j in range(count)])
 

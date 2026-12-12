@@ -1756,7 +1756,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `colorSubcomplex` | function | Global simplex indices induced by the selected colours, in filtration order. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
-| `coupledAlphaComplex` | function | Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021). |
+| `coupledAlphaComplex` | function | Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021). |
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
 | `cubicalComplex` | function | Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`. |
 | `CubicalComplex` | interface | Every cell of a T-construction cubical complex, in the order (value, then cell dimension, then bitmap position). |
@@ -2042,11 +2042,11 @@ Options (`NestedAlphaComplexOptions`):
 coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex
 ```
 
-Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021).
+Construct coupled alpha in 2D or 3D for survivors (label 0) and their complement (label 1), or for survivors and all points [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021).
 
 Options (`CoupledAlphaComplexOptions`):
 
-- `encoding?: "survivors-and-complement" | "survivors-and-all-points"` — With survivors and complement, vertices keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud.
+- `encoding?: "survivors-and-complement" | "survivors-and-all-points"` — By default, survivors and complement keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud.
 - `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.

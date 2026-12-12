@@ -1,7 +1,6 @@
 """Generate portable numerical expectations from independent geometry and topology oracles.
 
-Run in Fable's numpy/scipy environment. Supply its oracle directory and a
-Python executable with GUDHI. Neither oracle is a package dependency.
+Run with NumPy and SciPy. Supply the oracle directory and a Python executable with GUDHI.
 """
 
 import argparse

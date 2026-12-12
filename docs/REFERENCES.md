@@ -58,7 +58,6 @@ Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`):
 
 [9] S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
 
-
 ### de Silva and Carlsson 2004
 
 V. de Silva and G. Carlsson (2004). *Topological estimation using witness complexes*. Symposium on Point-Based Graphics 2004.
@@ -182,7 +181,6 @@ Used for: volume-optimal cycles (`volumeOptimalCycles`): the merge-tree and Alex
 ### Reani and Bobrowski 2021
 
 [30] Y. Reani and O. Bobrowski (2021). *A Coupled Alpha Complex*. [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
-
 
 ### Weng and Zhao 2026
 

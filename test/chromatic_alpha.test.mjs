@@ -100,14 +100,14 @@ test('coupled alpha with survivors and all points uses both copies of S and carr
     const survivors = points.filter((_, i) => colors[i] === 0);
     const labels = [...survivors.map(() => 0), ...points.map(() => 1)];
     for (const encoding of ['survivors-and-complement', 'survivors-and-all-points']) {
-      const pair = encoding === 'survivors-and-all-points';
+      const allPoints = encoding === 'survivors-and-all-points';
       const full = coupledAlphaComplex(p, { colors, encoding });
-      const manual = chromaticAlphaComplex(pair ? pointCloud([...survivors, ...points]) : p, {
-        colors: pair ? labels : colors
+      const manual = chromaticAlphaComplex(allPoints ? pointCloud([...survivors, ...points]) : p, {
+        colors: allPoints ? labels : colors
       });
       assert.deepEqual(full, manual);
       const simplices = materialize(full);
-      const row = [...colorSubcomplex(full, pair ? labels : colors, [0])].map((i) => simplices[i]);
+      const row = [...colorSubcomplex(full, allPoints ? labels : colors, [0])].map((i) => simplices[i]);
       for (const [sel, r, R, image, betti] of c.probes.filter(([sel]) => sel.join() === '0')) {
         assert.deepEqual(
           ranks(

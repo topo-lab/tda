@@ -148,7 +148,7 @@ def test_runnable_examples():
     assert json.loads(result) == expected
 
 
-def test_subnormal_births_finite_cutoff_and_limiting_pairs():
+def test_subnormal_births_finite_cutoff_and_empty_or_full_survivors():
     for x, birth in [(2.0**-536, math.ulp(0.0)), (2.0**-539, 0.0)]:
         k = tda.chromatic_alpha_complex([[0, 0], [x, 0]], colors=[0, 1])
         assert k.filtrations.tolist() == [0, 0, birth]
@@ -159,8 +159,8 @@ def test_subnormal_births_finite_cutoff_and_limiting_pairs():
     a = [[0, 0], [1, 2]]
     for colors in ([0, 0], [1, 1]):
         s = [p for p, c in zip(a, colors) if c == 0]
-        pair = tda.coupled_alpha_complex(a, colors=colors, encoding="survivors-and-all-points")
-        assert values(pair) == values(
+        all_points = tda.coupled_alpha_complex(a, colors=colors, encoding="survivors-and-all-points")
+        assert values(all_points) == values(
             tda.chromatic_alpha_complex(s + a, colors=[0] * len(s) + [1, 1])
         )
 
