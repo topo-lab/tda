@@ -1,4 +1,4 @@
-//! Fable's rational geometry, GUDHI single colours, and independent Čech map ranks.
+//! Exact rational geometry, GUDHI single colours, and independent Čech map ranks.
 //! The generator and the identical binding fixtures live under test/fixtures/chromatic_alpha.
 use std::collections::BTreeMap;
 use topolab_tda::alpha::FlatSimplices;
@@ -128,21 +128,22 @@ fn shared_oracle_corpus_and_inclusions() {
                 k,
                 coupled_alpha_complex(&p, d, &colors, f64::INFINITY, None).unwrap()
             );
-            let pair = coupled_alpha_survivors_and_all_points(&p, d, &colors, f64::INFINITY, None)
-                .unwrap();
-            let mut literal: Vec<_> = points
+            let all_points =
+                coupled_alpha_survivors_and_all_points(&p, d, &colors, f64::INFINITY, None)
+                    .unwrap();
+            let mut expanded: Vec<_> = points
                 .iter()
                 .zip(&colors)
                 .filter(|(_, c)| **c == 0)
                 .flat_map(|(point, _)| point.iter().copied())
                 .collect();
-            let mut labels = vec![0; literal.len() / d];
+            let mut labels = vec![0; expanded.len() / d];
             labels.resize(labels.len() + colors.len(), 1);
-            literal.extend_from_slice(&p);
-            assert_eq!(pair, build(&literal, &labels));
-            let source = color_subcomplex(&pair, &labels, &[0]).unwrap();
+            expanded.extend_from_slice(&p);
+            assert_eq!(all_points, build(&expanded, &labels));
+            let source = color_subcomplex(&all_points, &labels, &[0]).unwrap();
             for (_, r, upper, image, betti) in probes.iter().filter(|p| p.0 == [0]) {
-                assert_eq!(ranks(&pair, &source, *r, *upper), (*image, *betti));
+                assert_eq!(ranks(&all_points, &source, *r, *upper), (*image, *betti));
             }
         }
     }

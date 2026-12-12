@@ -108,18 +108,16 @@ impl Cloud {
             if mask & (1 << i) == 0 && side(origin, a) > 0 {
                 return None;
             }
-            if check_empty
-                && self.candidate_blocks(a, false).any(|(sites, bounds)| {
-                    if let Some(bounds) = bounds {
-                        let point = |i| if i == super::END { bounds } else { p(i) };
-                        if c.side(point, origin, a, super::END).sign() == Some(1) {
-                            return false;
-                        }
+            if check_empty {
+                let mut blocks = self.candidates(a, false);
+                while let Some(sites) = blocks.next(|bounds| {
+                    let point = |i| if i == super::END { bounds } else { p(i) };
+                    c.side(point, origin, a, super::END).sign() == Some(1)
+                }) {
+                    if sites.iter().any(|&b| !key.contains(&b) && side(a, b) < 0) {
+                        return None;
                     }
-                    sites.iter().any(|&b| !key.contains(&b) && side(a, b) < 0)
-                })
-            {
-                return None;
+                }
             }
         }
         let r = dot(&c.x, &c.x);
@@ -133,7 +131,7 @@ impl Cloud {
                 return Some(value);
             }
             let original = libm::scalbn(value, 2 * self.unit);
-            if original.is_normal() {
+            if (2. * f64::MIN_POSITIVE..f64::MAX / 2.).contains(&original) {
                 return Some(original);
             }
             // Round once on the original grid at underflow and overflow.

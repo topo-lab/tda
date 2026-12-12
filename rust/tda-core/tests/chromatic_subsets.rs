@@ -22,8 +22,7 @@ fn cloud(n: usize, dim: usize, grid: bool) -> Vec<f64> {
 }
 
 fn close(a: f64, b: f64) -> bool {
-    a == b
-        || (a.is_finite() && b.is_finite() && (a - b).abs() <= 1e-10 * a.abs().max(b.abs()).max(1.))
+    a == b || (a.is_finite() && b.is_finite() && (a - b).abs() <= 2e-13 * a.abs().max(b.abs()))
 }
 
 fn compare(actual: Vec<Pair>, mut expected: Vec<Pair>) {
@@ -111,5 +110,21 @@ fn extreme_scales_preserve_simplices_within_the_time_bound() {
             elapsed < 8 * base + Duration::from_secs(2),
             "{factor}: {elapsed:?}, unit scale {base:?}"
         );
+    }
+}
+
+#[test]
+fn scaling_restores_squared_radii_and_inclusive_cutoffs() {
+    for unit in [-498, 332] {
+        let x = 2f64.powi(unit);
+        let coords = [0., 0., 2. * x, 0., 0., 2. * x];
+        let build = |cutoff| chromatic_alpha_complex(&coords, 2, &[0, 1, 2], cutoff, None).unwrap();
+        let r = x * x;
+        assert_eq!(
+            build(f64::INFINITY).values,
+            [0., 0., 0., r, r, 2. * r, 2. * r]
+        );
+        assert_eq!(build(r).values, [0., 0., 0., r, r]);
+        assert_eq!(build(f64::from_bits(r.to_bits() - 1)).values, [0.; 3]);
     }
 }

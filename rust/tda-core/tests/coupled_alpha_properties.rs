@@ -397,6 +397,7 @@ fn independent_disk_arrangement_birth_oracle() {
                 );
             }
             if let Some(&v) = s {
+                assert!(b.is_finite(), "simplex {m:#b} has no feasible disk");
                 close(v, b, 2e-7 * (1.0 + b));
                 compared += 1;
             }

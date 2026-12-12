@@ -138,21 +138,19 @@ impl Cloud {
         let mut best = None;
         for &a in reps {
             let origin = self.approx(a);
-            for (candidates, bounds) in self.candidate_blocks(a, all) {
-                if let Some(bounds) = bounds {
-                    if dot(&normal, &diff(&bounds, &origin)).sign() == Some(-side) {
-                        continue;
-                    }
-                    if let Some((best_a, best_b)) = best {
-                        pairs[n] = (best_a, best_b);
-                        pairs[n + 1] = (a, END);
-                        let point = |i| if i == END { bounds } else { self.approx(i) };
-                        if polynomial(point, &pairs[..n + 2], axes, true, None).sign() == Some(side)
-                        {
-                            continue;
-                        }
-                    }
+            let mut blocks = self.candidates(a, all);
+            while let Some(candidates) = blocks.next(|bounds| {
+                if dot(&normal, &diff(&bounds, &origin)).sign() == Some(-side) {
+                    return true;
                 }
+                let Some((best_a, best_b)) = best else {
+                    return false;
+                };
+                pairs[n] = (best_a, best_b);
+                pairs[n + 1] = (a, END);
+                let point = |i| if i == END { bounds } else { self.approx(i) };
+                polynomial(point, &pairs[..n + 2], axes, true, None).sign() == Some(side)
+            }) {
                 for &b in candidates {
                     if base.contains(&b) {
                         continue;
@@ -287,13 +285,13 @@ mod tests {
     #[test]
     fn spatial_blocks_preserve_pivots_and_empty_stack_checks() {
         let mut state = 105u64;
-        let points: Vec<_> = (0..3 * 48)
+        let points: Vec<_> = (0..3 * 80)
             .map(|_| {
                 state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
                 (state >> 11) as f64 / (1u64 << 53) as f64
             })
             .collect();
-        let labels: Vec<_> = (0..48).map(|i| i % 2).collect();
+        let labels: Vec<_> = (0..80).map(|i| i % 2).collect();
         let graph = Cloud::new(&points, 3, &labels).unwrap();
         let mut indexed = Cloud::new(&points, 3, &labels).unwrap();
         for row in &mut indexed.neighbors {
@@ -306,6 +304,15 @@ mod tests {
                 &mut indexed.fallback[color],
             );
         }
+        let mut visits = 0;
+        assert!(indexed
+            .candidates(0, false)
+            .next(|_| {
+                visits += 1;
+                true
+            })
+            .is_none());
+        assert_eq!(visits, 1, "rejecting the root skips both subtrees");
         let expected: HashSet<_> = graph.mosaic().unwrap().into_iter().collect();
         assert_eq!(expected, indexed.mosaic().unwrap().into_iter().collect());
         let mut faces = HashSet::new();

@@ -36,6 +36,8 @@ struct Cloud {
 struct SiteBlock {
     sites: Vec<u32>,
     bounds: [Ball; 3],
+    // Nodes are in preorder. A rejected box skips this many nodes, including itself.
+    subtree_len: usize,
 }
 
 impl SiteBlock {
@@ -49,18 +51,21 @@ impl SiteBlock {
                 hi[j] = hi[j].max(x);
             }
         }
+        let bounds = std::array::from_fn(|j| {
+            let v = lo[j] * 0.5 + hi[j] * 0.5;
+            Ball {
+                v,
+                err: libm::nextafter((hi[j] - v).max(v - lo[j]), f64::INFINITY),
+            }
+        });
+        let root = out.len();
+        out.push(Self {
+            sites: Vec::new(),
+            bounds,
+            subtree_len: 1,
+        });
         if ids.len() <= 16 {
-            let bounds = std::array::from_fn(|j| {
-                let v = lo[j] * 0.5 + hi[j] * 0.5;
-                Ball {
-                    v,
-                    err: libm::nextafter((hi[j] - v).max(v - lo[j]), f64::INFINITY),
-                }
-            });
-            out.push(Self {
-                sites: ids.to_vec(),
-                bounds,
-            });
+            out[root].sites = ids.to_vec();
         } else {
             let axis = (0..3)
                 .max_by(|&a, &b| (hi[a] - lo[a]).total_cmp(&(hi[b] - lo[b])))
@@ -72,7 +77,41 @@ impl SiteBlock {
             let (left, right) = ids.split_at_mut(mid);
             Self::index(points, left, out);
             Self::index(points, right, out);
+            out[root].subtree_len = out.len() - root;
         }
+    }
+}
+
+struct Candidates<'a> {
+    direct: &'a [u32],
+    tree: &'a [SiteBlock],
+}
+
+impl<'a> Candidates<'a> {
+    // Recheck the query at each node: the best pivot can change between leaves.
+    fn next(&mut self, reject: impl FnMut([Ball; 3]) -> bool) -> Option<&'a [u32]> {
+        if !self.direct.is_empty() {
+            return Some(std::mem::take(&mut self.direct));
+        }
+        if self.tree.is_empty() {
+            return None;
+        }
+        self.next_leaf(reject)
+    }
+
+    #[cold]
+    fn next_leaf(&mut self, mut reject: impl FnMut([Ball; 3]) -> bool) -> Option<&'a [u32]> {
+        while let Some(node) = self.tree.first() {
+            if reject(node.bounds) {
+                self.tree = &self.tree[node.subtree_len..];
+            } else {
+                self.tree = &self.tree[1..];
+                if !node.sites.is_empty() {
+                    return Some(&node.sites);
+                }
+            }
+        }
+        None
     }
 }
 
@@ -85,26 +124,19 @@ impl Cloud {
     }
     // A certified graph needs just one neighbour list. Otherwise visit the
     // spatial blocks whose bounds can intersect the query.
-    fn candidate_blocks(
-        &self,
-        a: u32,
-        seed: bool,
-    ) -> impl Iterator<Item = (&[u32], Option<[Ball; 3]>)> {
+    fn candidates(&self, a: u32, seed: bool) -> Candidates<'_> {
         let color = self.colors[a as usize];
-        let blocks = &self.fallback[color];
-        let single = if seed {
-            Some(self.groups[color].as_slice())
-        } else if !self.neighbors[a as usize].is_empty() || blocks.is_empty() {
-            Some(self.neighbors[a as usize].as_slice())
+        let direct = if seed {
+            &self.groups[color]
         } else {
-            None
+            &self.neighbors[a as usize]
         };
-        single.into_iter().map(|sites| (sites, None)).chain(
-            blocks
-                .iter()
-                .take(if single.is_some() { 0 } else { blocks.len() })
-                .map(|b| (b.sites.as_slice(), Some(b.bounds))),
-        )
+        let tree = if direct.is_empty() {
+            self.fallback[color].as_slice()
+        } else {
+            &[]
+        };
+        Candidates { direct, tree }
     }
     fn priority(&self, a: u32, b: u32) -> Ordering {
         let p = &self.points[a as usize];
@@ -146,7 +178,7 @@ impl Cloud {
         } else {
             i64::from(high).min(low + 1074) as i32
         };
-        let scale = 2f64.powi(-unit);
+        let scale = f64::from_bits(((1023 - unit) as u64) << 52);
         let points: Vec<_> = coords
             .chunks_exact(dim)
             .map(|p| {

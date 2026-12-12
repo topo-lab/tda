@@ -38,13 +38,15 @@ fn compare_record(case: &serde_json::Value, relative: f64) {
     let points: Vec<Vec<f64>> = serde_json::from_value(case["points"].clone()).unwrap();
     let colors: Vec<u32> = serde_json::from_value(case["colors"].clone()).unwrap();
     let rows: Vec<(Vec<i32>, f64)> = serde_json::from_value(case["simplices"].clone()).unwrap();
-    let expected: BTreeMap<_, _> = rows.into_iter().collect();
+    let mut expected: BTreeMap<_, _> = rows.into_iter().collect();
     let xy: Vec<_> = points.into_iter().flatten().collect();
     let got = coupled_alpha_complex(&xy, 2, &colors, f64::INFINITY, None).unwrap();
     assert_eq!(got.values.len(), expected.len());
     for (w, &r) in got.offsets.windows(2).zip(&got.values) {
         let ids = &got.vertices[w[0] as usize..w[1] as usize];
-        let v = expected[ids];
+        let v = expected
+            .remove(ids)
+            .unwrap_or_else(|| panic!("unexpected or duplicate simplex {ids:?}"));
         assert!((v - r).abs() <= relative * v, "{ids:?}: {r} vs {v}");
     }
 }
@@ -56,16 +58,18 @@ fn agrees_with_the_exhaustive_planar_oracle() {
     ))
     .unwrap();
     for case in cases {
-        compare_record(&case, 1e-11);
+        compare_record(&case, 2f64.powi(-44));
     }
 }
 
 #[test]
 fn agrees_with_chromatic_tda() {
-    let case = serde_json::from_str(include_str!(
+    let case: serde_json::Value = serde_json::from_str(include_str!(
         "../../../test/fixtures/chromatic_alpha/chromatic-tda.json"
     ))
     .unwrap();
+    assert_eq!(case["chromatic_tda"], "1.1.8");
+    // chromatic_tda uses a lift perturbation of 1e-9 by default.
     compare_record(&case, 2e-5);
 }
 
