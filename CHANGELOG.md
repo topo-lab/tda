@@ -17,12 +17,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The raw WebAssembly export `weightedAlphaPipeline` takes a sixth argument,
-  `minPersistence`, and returns `groupedPairs`, one array of alternating
-  birth and death values per dimension. Pass zero for the default filter.
-- The Rust functions `faces_from_cells` and `filtration_from_cells` now
-  return a `Result` so callers can handle a 32-bit index limit.
-
 - Diagram-only alpha persistence frees vertex tuples before sorting, translates
   the facet tables to filtration ranks in place, and uses compact columns for
   binary coefficients. The WebAssembly binding copies each degree’s endpoints
@@ -31,6 +25,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - The Rust, WebAssembly and Python alpha builders group triangle edges by
   their lower vertex and reserve storage for distinct faces.
+
+### Migration
+
+| Previous call or result | Replacement |
+| --- | --- |
+| Raw WebAssembly `weightedAlphaPipeline(coords, cutoff, field, withSimplices, flatTolerance)` | Pass `minPersistence` as the sixth argument. Use zero for the default filter. |
+| Raw `pairs` triples or `empty` | Read `groupedPairs[d]` for alternating birth and death values in dimension `d`. Empty dimensions have zero-length arrays. |
+| Rust `faces_from_cells` and `filtration_from_cells` | Handle the returned `Result` for inputs that exceed the 32-bit index limit. |
 
 ## [0.4.2] — npm package `@topolab/tda`
 

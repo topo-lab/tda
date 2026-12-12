@@ -763,13 +763,12 @@ fn weighted_alpha_pipeline<'py>(
             )?;
             return Ok((diagram.as_ref().map(api::diagram_values), None, flattened));
         }
-        let fused = tda_core::alpha::alpha_diagram_and_complex(
+        let fused = api::alpha::alpha_with_complex(
             &coords,
             max_squared_radius,
-            api::alpha::tolerance(flat_tolerance),
             coeff_field,
-        )
-        .map_err(api::payload)?;
+            flat_tolerance,
+        )?;
         let n = fused.rows().len();
         let mut vertices = Vec::with_capacity(fused.vertex_entries() as usize);
         let mut offsets = Vec::with_capacity(n + 1);

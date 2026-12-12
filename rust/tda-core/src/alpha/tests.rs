@@ -771,6 +771,44 @@ fn collinear_extreme_finite_weights_and_mixed_scales() {
 }
 
 #[test]
+fn face_builder_rejects_the_reserved_id_before_allocating_buckets() {
+    let mut cells = Cells {
+        rank: 2,
+        ..Cells::default()
+    };
+    let mut f = Filtration::default();
+    assert!(matches!(
+        faces_from_cells(u32::MAX as usize, &mut cells, &mut f),
+        Err(Error::TooLarge(_))
+    ));
+}
+
+#[test]
+fn equal_value_runs_put_facets_first_in_the_radix_sort() {
+    let mut grid = Vec::new();
+    for x in 0..7 {
+        for y in 0..7 {
+            for z in 0..7 {
+                grid.extend_from_slice(&[x as f64, y as f64, z as f64, 0.0]);
+            }
+        }
+    }
+    let (view, _) = alpha_boundary_flat(&grid, 0., None).unwrap();
+    assert!(view.num_cells() > 4096);
+    let mut tied = 0;
+    let mut buf = Vec::new();
+    for k in 0..view.num_cells() {
+        for &face in view.facets(k, &mut buf) {
+            if view.value(face) == view.value(k) {
+                assert!(face < k);
+                tied += 1;
+            }
+        }
+    }
+    assert!(tied > 0);
+}
+
+#[test]
 fn spatial_face_storage_tracks_distinct_edges() {
     let mut uniform = rng(241);
     let mut coords = Vec::new();

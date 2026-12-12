@@ -243,6 +243,10 @@ pub(super) fn value_order(values: &[f64], cutoff: f64) -> Result<Vec<u32>, Error
         }
         core::mem::swap(&mut ids, &mut scratch);
     }
+    // IDs increase by dimension, so a stable run puts faces before cofaces.
+    debug_assert!(ids
+        .windows(2)
+        .all(|pair| { values[pair[0] as usize] != values[pair[1] as usize] || pair[0] < pair[1] }));
     Ok(ids)
 }
 

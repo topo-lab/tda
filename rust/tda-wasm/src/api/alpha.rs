@@ -48,7 +48,7 @@ pub(crate) fn pipeline(b: Bulk, coeff_field: i32, with_simplices: bool) -> Out<P
 
 /// The flattening tolerance of the bindings: NaN (an omitted argument) is
 /// off; anything else is checked by the builder (a finite number `>= 0`).
-pub(crate) fn tolerance(flat_tolerance: f64) -> Option<f64> {
+fn tolerance(flat_tolerance: f64) -> Option<f64> {
     (!flat_tolerance.is_nan()).then_some(flat_tolerance)
 }
 
@@ -65,7 +65,7 @@ pub fn weighted_alpha_complex(
     Ok((simplices(&b), f))
 }
 
-/// Build the diagram for the grouped JavaScript result.
+/// Build a diagram without retaining simplex vertex tuples.
 pub(crate) fn alpha_diagram(
     coords: &[f64],
     cutoff: f64,
@@ -81,6 +81,16 @@ pub(crate) fn alpha_diagram(
         Some(view.into_diagram(field).map_err(payload)?)
     };
     Ok((diagram, flattened))
+}
+
+/// Build a diagram and expose the simplex rows to the output adapter.
+pub(crate) fn alpha_with_complex(
+    coords: &[f64],
+    cutoff: f64,
+    field: i32,
+    flat: f64,
+) -> Out<alpha::AlphaDiagramAndComplex> {
+    alpha::alpha_diagram_and_complex(coords, cutoff, tolerance(flat), field).map_err(payload)
 }
 
 /// `delaunayCechComplexFlat`.
@@ -134,8 +144,27 @@ mod tests {
     }
 
     #[test]
+    fn fused_rows_and_diagram_match_the_separate_calls() {
+        let (s, _) = weighted_alpha_complex(&TETRA, 0.0, f64::NAN).unwrap();
+        let expected =
+            super::super::persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap();
+        let fused = alpha_with_complex(&TETRA, 0.0, 2, f64::NAN).unwrap();
+        assert_eq!(fused.rows().len(), s.len());
+        for (i, (row, value)) in fused.rows().enumerate() {
+            let vertices = &s.vertices()[s.offsets()[i] as usize..s.offsets()[i + 1] as usize];
+            assert!(row.iter().map(|&v| v as i32).eq(vertices.iter().copied()));
+            assert_eq!(value.to_bits(), s.filtrations()[i].to_bits());
+        }
+        assert_eq!(diagram_values(&fused.diagram.unwrap()), expected);
+    }
+
+    #[test]
     fn invalid_field_is_a_range_error() {
         let e = alpha_diagram(&TETRA, 0.0, 4, f64::NAN).unwrap_err();
+        assert_eq!(
+            alpha_with_complex(&TETRA, 0.0, 4, f64::NAN).err(),
+            Some(e.clone())
+        );
         assert_eq!(
             e,
             Failure::range("coefficient field must be a prime, got 4")

@@ -67,6 +67,9 @@ test('weightedAlphaPipeline requires minPersistence and groups both output modes
   for (const withComplex of [false, true]) {
     const run = (...threshold) => call((m) => m.weightedAlphaPipeline(points, 0, 2, withComplex, NaN, ...threshold));
     assert.throws(() => run(), /minPersistence/);
+    for (const threshold of [NaN, -1, Infinity]) {
+      assert.throws(() => run(threshold), { name: 'RangeError', message: /minPersistence/ });
+    }
     const result = run(1);
     assert.deepEqual(Object.keys(result).sort(), withComplex ? ['groupedPairs', 'simplices'] : ['groupedPairs']);
     assert.deepEqual(result.groupedPairs, [F(-0, Infinity), F(), F(), F()]);

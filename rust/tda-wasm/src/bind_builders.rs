@@ -169,13 +169,9 @@ pub fn weighted_alpha_pipeline(
         );
     }
     let (diagram, mut entries) = if with_simplices.is_truthy() {
-        let mut fused = tda_core::alpha::alpha_diagram_and_complex(
-            coords,
-            max_squared_radius,
-            alpha::tolerance(flat_tolerance),
-            coeff_field,
-        )
-        .map_err(|e| throw(crate::api::payload(e)))?;
+        let mut fused =
+            alpha::alpha_with_complex(coords, max_squared_radius, coeff_field, flat_tolerance)
+                .map_err(throw)?;
         #[cfg(target_arch = "wasm32")]
         memory_phase::set(15);
         let mut entries = flattened_extras(fused.flattened.take())?;
