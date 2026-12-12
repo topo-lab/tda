@@ -215,7 +215,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
 
   const layerOpts: ChromaticAlphaComplexOptions = { colors: [0, 0, 1, 2] };
   const chromatic: Complex = chromaticAlphaComplex(tetra, layerOpts);
-  const layers = nestedAlphaComplex(tetra, layerOpts, 3);
+  const layers = nestedAlphaComplex(tetra, { ...layerOpts, layerCount: 3 });
   const firstTwo: Uint32Array = colorSubcomplex(chromatic, layerOpts.colors, [0, 1]);
   same(firstTwo, Array.from(layers.rows[1]!), 'the second layer equals the induced two-colour subcomplex');
   same(layers.rows.map((row) => row.length), [3, 7, 15], 'nested subcomplexes of a tetrahedron');

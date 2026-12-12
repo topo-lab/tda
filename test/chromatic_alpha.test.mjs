@@ -54,7 +54,7 @@ for (const c of cases)
     assert.deepEqual(full, chromaticAlphaComplex(p, { colors }));
     // Leave the first layer and every other difference empty.
     const layers = colors.map((c) => 2 * c + 1);
-    const nested = nestedAlphaComplex(p, { colors: layers }, Math.max(...layers) + 2);
+    const nested = nestedAlphaComplex(p, { colors: layers, layerCount: Math.max(...layers) + 2 });
     assert.deepEqual(nested.complex, full);
     nested.rows.forEach((row, j) => {
       assert.deepEqual(
@@ -93,14 +93,14 @@ for (const c of cases)
     }
   });
 
-test('coupled pair uses both copies of S and carries the same inclusion ranks', () => {
+test('coupled alpha with survivors and all points uses both copies of S and carries the same inclusion ranks', () => {
   for (const c of cases.filter((c) => c.kind === 'generic' && Math.max(...c.colors) === 1)) {
     const { points, colors } = c,
       p = pointCloud(points);
     const survivors = points.filter((_, i) => colors[i] === 0);
     const labels = [...survivors.map(() => 0), ...points.map(() => 1)];
-    for (const encoding of ['partition', 'pair']) {
-      const pair = encoding === 'pair';
+    for (const encoding of ['survivors-and-complement', 'survivors-and-all-points']) {
+      const pair = encoding === 'survivors-and-all-points';
       const full = coupledAlphaComplex(p, { colors, encoding });
       const manual = chromaticAlphaComplex(pair ? pointCloud([...survivors, ...points]) : p, {
         colors: pair ? labels : colors
@@ -138,6 +138,13 @@ test('chromatic refuses malformed clouds and unrepresentable squared radii', () 
   assert.throws(
     () => coupledAlphaComplex(pointCloud([[0, 0]]), { colors: [0], encoding: 'bad' }),
     /encoding/
+  );
+});
+
+test('nested alpha validates first-layer labels before constructing the mosaic', () => {
+  assert.throws(
+    () => nestedAlphaComplex(pointCloud([[-1e308, 0], [1e308, 0]]), { colors: [0, 1], layerCount: 1 }),
+    /layer index outside layer count/
   );
 });
 
@@ -222,7 +229,7 @@ test('subnormal births, an overflowing edge beyond cutoff, and empty/full surviv
       ],
       s = a.filter((_, i) => colors[i] === 0);
     assert.deepEqual(
-      coupledAlphaComplex(pointCloud(a), { colors, encoding: 'pair' }),
+      coupledAlphaComplex(pointCloud(a), { colors, encoding: 'survivors-and-all-points' }),
       chromaticAlphaComplex(pointCloud([...s, ...a]), { colors: [...s.map(() => 0), 1, 1] })
     );
   }

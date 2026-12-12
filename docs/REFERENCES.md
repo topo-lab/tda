@@ -56,9 +56,8 @@ Used for: persistence vineyards (`vineyard`, `cubicalVineyard`, `ripsVineyard`):
 
 ### Cultrera di Montesano et al.
 
-S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
+[9] S. Cultrera di Montesano, O. Draganov, H. Edelsbrunner and M. Saghafian. *Chromatic Alpha Complexes*. [arXiv:2212.03128](https://arxiv.org/abs/2212.03128) (v4).
 
-Section 3 gives the lifted Delaunay construction and the radius function used by `chromaticAlphaComplex`. Lemmas 3.3–3.5 and Theorem 3.8 identify the colour subcomplexes and relate their inclusions to those of the corresponding unions of balls.
 
 ### de Silva and Carlsson 2004
 
@@ -182,9 +181,8 @@ Used for: volume-optimal cycles (`volumeOptimalCycles`): the merge-tree and Alex
 
 ### Reani and Bobrowski 2021
 
-Y. Reani and O. Bobrowski (2021). *A Coupled Alpha Complex*. [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
+[30] Y. Reani and O. Bobrowski (2021). *A Coupled Alpha Complex*. [arXiv:2105.08113](https://arxiv.org/abs/2105.08113).
 
-Definition 3.1 gives the two families of Voronoi balls for `coupledAlphaComplex`. Equation (7) in §4.2 gives each simplex’s squared birth radius. The two-colour chromatic construction computes this filtration in the plane and in space. [Construction and migration](CHROMATIC_ALPHA.md#coupled-alpha-and-migration).
 
 ### Weng and Zhao 2026
 

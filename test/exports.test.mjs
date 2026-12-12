@@ -37,7 +37,7 @@ const ROOT_TYPES = [
   'AlphaComplexOptions', 'AlphaPersistence', 'AlphaPersistenceOptions', 'Bifiltration', 'BifiltrationPresentationOptions', 'BigradedBetti',
   'BoxExtent', 'BoxFiltration', 'BoxFiltrationDiagnostics',
   'BoxFiltrationOptions', 'BoxFiltrationPersistenceOptions', 'BuilderPersistence', 'BuilderPersistenceOptions', 'CapacityDetails', 'CapacityError',
-  'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'ChromaticAlphaComplexOptions', 'CoupledAlphaComplexOptions', 'CubicalComplex',
+  'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'ChromaticAlphaComplexOptions', 'NestedAlphaComplexOptions', 'CoupledAlphaComplexOptions', 'CubicalComplex',
   'CubicalPersistenceOptions', 'CoarsenPresentationOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
   'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FiberedBarcode', 'FlattenableComplex', 'Flattened',

@@ -109,10 +109,15 @@ impl Cloud {
                 return None;
             }
             if check_empty
-                && self
-                    .neighbours(a)
-                    .iter()
-                    .any(|&b| !key.contains(&b) && side(a, b) < 0)
+                && self.candidate_blocks(a, false).any(|(sites, bounds)| {
+                    if let Some(bounds) = bounds {
+                        let point = |i| if i == super::END { bounds } else { p(i) };
+                        if c.side(point, origin, a, super::END).sign() == Some(1) {
+                            return false;
+                        }
+                    }
+                    sites.iter().any(|&b| !key.contains(&b) && side(a, b) < 0)
+                })
             {
                 return None;
             }
@@ -124,13 +129,20 @@ impl Cloud {
             && r.err < r.v * 1e-14
             && den.err < den.v * 1e-14
         {
-            return Some(value);
+            if self.unit == 0 {
+                return Some(value);
+            }
+            let original = libm::scalbn(value, 2 * self.unit);
+            if original.is_normal() {
+                return Some(original);
+            }
+            // Round once on the original grid at underflow and overflow.
         }
         let c = exact_c();
         Some(round_quotient(
             &dot(&c.x, &c.x),
             &c.den.mul(&c.den),
-            2 * self.exponent,
+            2 * (self.exponent + i64::from(self.unit)),
         ))
     }
 

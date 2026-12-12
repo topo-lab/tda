@@ -196,7 +196,7 @@ def call(fn: str, args: list[Any]) -> Any:
     if fn == "augmentedArrangement":
         return arrangement_case(*a)
     if fn == "nestedAlphaComplex":
-        return t.nested_alpha_complex(points(a[0]), **kwargs(a[1]), layer_count=a[2])
+        return t.nested_alpha_complex(points(a[0]), **kwargs(a[1]))
     if fn == "colorSubcomplex":
         return t.color_subcomplex(t.Complex(**complex_(a[0])), a[1], a[2])
     if fn == "pointCloud":

@@ -1,5 +1,5 @@
 //! Adapters for [`crate::api::geometry`] (the full Čech and witness
-//! complexes) and [`crate::api::coupled_alpha`].
+//! complexes) and [`crate::api::chromatic_alpha`].
 
 use crate::api::geometry as g;
 use crate::{pipeline, simplices, throw};
@@ -73,17 +73,17 @@ pub fn chromatic_alpha_complex_flat(
     colors: &[f64],
     max_squared_radius: f64,
     max_simplex_dimension: i32,
-    literal_pair: bool,
+    survivors_and_all_points: bool,
 ) -> Result<JsValue, JsValue> {
     #[cfg(target_arch = "wasm32")]
     crate::oom::enter(45, 5);
-    crate::api::coupled_alpha::chromatic_alpha(
+    crate::api::chromatic_alpha::chromatic_alpha(
         points,
         dimension,
         colors,
         max_squared_radius,
         max_simplex_dimension,
-        literal_pair,
+        survivors_and_all_points,
     )
     .map_err(throw)
     .and_then(simplices)

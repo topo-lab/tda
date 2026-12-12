@@ -1749,14 +1749,14 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `CechComplexOptions` | interface | Options of `cechComplex`. |
 | `cechPersistence` | function | The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. |
 | `CechPersistenceOptions` | interface | Options of `cechPersistence`. |
-| `chromaticAlphaComplex` | function | The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [1]. |
+| `chromaticAlphaComplex` | function | The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al). |
 | `ChromaticAlphaComplexOptions` | interface | Options of the chromatic alpha construction. |
 | `coarsenPresentation` | function | The minimal presentation of the module coarsened onto a grid, as RIVET coarsens with `--xbins` and `--ybins`: `xbins` values evenly spaced over `xRange`, the last at its end (`lo + k (hi − lo) / xbins`, `k = 1 … xbins`), the same for `y`, and every grade rounded up to the grid. |
 | `CoarsenPresentationOptions` | interface | Options of `coarsenPresentation`. |
 | `colorSubcomplex` | function | Global simplex indices induced by the selected colours, in filtration order. |
 | `Complex` | interface | A filtered simplicial complex as three typed arrays (CSR): simplex `i` is `vertices[offsets[i] .. offsets[i + 1])`, its vertex ids in increasing order, entered at `filtrations[i]`. |
 | `ComplexLike` | interface | What the functions that take a complex accept: a `Complex`, or the same three arrays as number arrays (converted, with integer checks), with or without `scale`. |
-| `coupledAlphaComplex` | function | Coupled alpha of survivors (colour 0) and their complement (colour 1) in 2D or 3D [2]. |
+| `coupledAlphaComplex` | function | Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021). |
 | `CoupledAlphaComplexOptions` | interface | Options of `coupledAlphaComplex`. |
 | `cubicalComplex` | function | Every cell of the cubical complex of an image or a volume, T-construction (each value on a top-dimensional cell, every lower cell at the smallest value of the top cells containing it), by the Rust core: the cells, values and order of GUDHI's `Bitmap_cubical_complex`. |
 | `CubicalComplex` | interface | Every cell of a T-construction cubical complex, in the order (value, then cell dimension, then bitmap position). |
@@ -1811,7 +1811,8 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 | `load` | function | Load the module. |
 | `LoadSource` | type | Where `load` reads a module from: a URL (or its string; in Node the string must be an absolute URL, such as a `file:` URL) or request, a fetch `Response` (or a promise of one), the bytes (an `ArrayBuffer`, or any view of one: a typed array, a Node `Buffer` or a `DataView`), or a compiled `WebAssembly.Module`. |
 | `materialize` | function | Objects from typed arrays, built only when asked for, for drawing small results: a complex as `{ vertices, filtration }[]` (same order, same vertex order); volume-optimal cycles as `VolumeOptimalCycle`[]; Rips representatives as `RipsRepresentative`[]. |
-| `nestedAlphaComplex` | function | Prefix filtrations. |
+| `nestedAlphaComplex` | function | Construct the shared chromatic alpha complex and the simplex indices of each nested layer. |
+| `NestedAlphaComplexOptions` | interface | Options of `nestedAlphaComplex`. |
 | `PackedZigzag` | interface | Packed zigzag operations, without one JavaScript object per operation. |
 | `parseRivetInput` | function | Reads the text of a RIVET input data file into plain data, as `RivetInput`. |
 | `persistence` | function | The persistence diagram of a filtered simplicial complex: one a builder returned, or one the caller builds as `{ vertices, offsets, filtrations }` (`scale` is read when present, `'value'` otherwise). |
@@ -2004,7 +2005,7 @@ Options (`AlphaComplexOptions`):
 chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex
 ```
 
-The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [1].
+The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al).
 
 Options (`ChromaticAlphaComplexOptions`):
 
@@ -2020,16 +2021,17 @@ colorSubcomplex(complex: Complex, colors: ArrayLike<number>, subset: ArrayLike<n
 
 Global simplex indices induced by the selected colours, in filtration order.
 
-##### `nestedAlphaComplex(points, opts, layerCount)`
+##### `nestedAlphaComplex(points, opts)`
 
 ```typescript
-nestedAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions, layerCount: number): { complex: Complex; rows: Uint32Array<ArrayBufferLike>[]; }
+nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexOptions): { complex: Complex; rows: Uint32Array<ArrayBufferLike>[]; }
 ```
 
-Prefix filtrations. Each input label is its first layer, starting at zero. Every row contains indices into the shared complex. Inclusions preserve these indices.
+Construct the shared chromatic alpha complex and the simplex indices of each nested layer. Each input label is its first layer, starting at zero. Every row contains indices into the shared complex. Inclusions preserve these indices.
 
-Options (`ChromaticAlphaComplexOptions`):
+Options (`NestedAlphaComplexOptions`):
 
+- `layerCount: number` — Number of layers, including empty layer differences.
 - `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.
@@ -2040,11 +2042,11 @@ Options (`ChromaticAlphaComplexOptions`):
 coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex
 ```
 
-Coupled alpha of survivors (colour 0) and their complement (colour 1) in 2D or 3D [2].
+Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021).
 
 Options (`CoupledAlphaComplexOptions`):
 
-- `encoding?: "partition" | "pair"` — The pair indexes the survivors in input order followed by all points.
+- `encoding?: "survivors-and-complement" | "survivors-and-all-points"` — With survivors and complement, vertices keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud.
 - `colors: ArrayLike<number>` — One unsigned integer colour label per input point.
 - `maxSquaredRadius?: number` — Inclusive squared-radius cutoff. Defaults to infinity.
 - `maxSimplexDim?: number` — Largest output simplex dimension. Defaults to the full complex.

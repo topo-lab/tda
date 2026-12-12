@@ -33,42 +33,40 @@ fn coupled_builds_more_than_24_points() {
     assert!(k.values.windows(2).all(|w| w[0] <= w[1]));
 }
 
-#[allow(dead_code)]
-#[path = "support/bounded_coupled_alpha/mod.rs"]
-mod bounded_coupled_alpha;
+fn compare_record(case: &serde_json::Value, relative: f64) {
+    use std::collections::BTreeMap;
+    let points: Vec<Vec<f64>> = serde_json::from_value(case["points"].clone()).unwrap();
+    let colors: Vec<u32> = serde_json::from_value(case["colors"].clone()).unwrap();
+    let rows: Vec<(Vec<i32>, f64)> = serde_json::from_value(case["simplices"].clone()).unwrap();
+    let expected: BTreeMap<_, _> = rows.into_iter().collect();
+    let xy: Vec<_> = points.into_iter().flatten().collect();
+    let got = coupled_alpha_complex(&xy, 2, &colors, f64::INFINITY, None).unwrap();
+    assert_eq!(got.values.len(), expected.len());
+    for (w, &r) in got.offsets.windows(2).zip(&got.values) {
+        let ids = &got.vertices[w[0] as usize..w[1] as usize];
+        let v = expected[ids];
+        assert!((v - r).abs() <= relative * v, "{ids:?}: {r} vs {v}");
+    }
+}
 
 #[test]
 fn agrees_with_the_exhaustive_planar_oracle() {
-    use std::collections::BTreeMap;
-    let mut seed = 125u64;
-    for n in 5..=14 {
-        let xy: Vec<_> = (0..2 * n)
-            .map(|_| {
-                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                (seed >> 11) as f64 / (1u64 << 53) as f64
-            })
-            .collect();
-        let colors: Vec<_> = (0..n).map(|i| i as u32 % 2).collect();
-        let labels: Vec<_> = colors.iter().map(|&i| i as f64).collect();
-        let reference =
-            bounded_coupled_alpha::coupled_alpha_complex_2d(&xy, &labels, f64::INFINITY, 3)
-                .unwrap();
-        let got = coupled_alpha_complex(&xy, 2, &colors, f64::INFINITY, None).unwrap();
-        let values: BTreeMap<_, _> = reference
-            .offsets
-            .windows(2)
-            .zip(&reference.values)
-            .map(|(w, &r)| (&reference.vertices[w[0] as usize..w[1] as usize], r))
-            .collect();
-        assert_eq!(values.len(), got.values.len());
-        for (w, &r) in got.offsets.windows(2).zip(&got.values) {
-            let expected = values[&got.vertices[w[0] as usize..w[1] as usize]];
-            assert!(
-                (expected - r).abs() <= 1e-11 * expected.max(1.),
-                "{expected} vs {r}"
-            );
-        }
+    let cases: Vec<_> = serde_json::from_str(include_str!(
+        "../../../test/fixtures/chromatic_alpha/planar-rational.json"
+    ))
+    .unwrap();
+    for case in cases {
+        compare_record(&case, 1e-11);
     }
+}
+
+#[test]
+fn agrees_with_chromatic_tda() {
+    let case = serde_json::from_str(include_str!(
+        "../../../test/fixtures/chromatic_alpha/chromatic-tda.json"
+    ))
+    .unwrap();
+    compare_record(&case, 2e-5);
 }
 
 #[test]

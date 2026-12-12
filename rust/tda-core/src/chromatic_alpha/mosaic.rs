@@ -137,34 +137,45 @@ impl Cloud {
         }
         let mut best = None;
         for &a in reps {
-            let candidates = if all {
-                &self.groups[self.colors[a as usize]]
-            } else {
-                self.neighbours(a)
-            };
             let origin = self.approx(a);
-            for &b in candidates {
-                if base.contains(&b) {
-                    continue;
-                }
-                let orientation = dot(&normal, &diff(&self.approx(b), &origin))
-                    .sign()
-                    .unwrap_or_else(|| {
-                        pairs[n] = (a, b);
-                        self.sign(&pairs[..=n], axes, false)
-                    });
-                if orientation != side {
-                    continue;
-                }
-                if let Some((best_a, best_b)) = best {
-                    pairs[n] = (best_a, best_b);
-                    pairs[n + 1] = (a, b);
-                    let inside = self.sign(&pairs[..n + 2], axes, true) * side < 0;
-                    if !inside {
+            for (candidates, bounds) in self.candidate_blocks(a, all) {
+                if let Some(bounds) = bounds {
+                    if dot(&normal, &diff(&bounds, &origin)).sign() == Some(-side) {
                         continue;
                     }
+                    if let Some((best_a, best_b)) = best {
+                        pairs[n] = (best_a, best_b);
+                        pairs[n + 1] = (a, END);
+                        let point = |i| if i == END { bounds } else { self.approx(i) };
+                        if polynomial(point, &pairs[..n + 2], axes, true, None).sign() == Some(side)
+                        {
+                            continue;
+                        }
+                    }
                 }
-                best = Some((a, b));
+                for &b in candidates {
+                    if base.contains(&b) {
+                        continue;
+                    }
+                    let orientation = dot(&normal, &diff(&self.approx(b), &origin))
+                        .sign()
+                        .unwrap_or_else(|| {
+                            pairs[n] = (a, b);
+                            self.sign(&pairs[..=n], axes, false)
+                        });
+                    if orientation != side {
+                        continue;
+                    }
+                    if let Some((best_a, best_b)) = best {
+                        pairs[n] = (best_a, best_b);
+                        pairs[n + 1] = (a, b);
+                        let inside = self.sign(&pairs[..n + 2], axes, true) * side < 0;
+                        if !inside {
+                            continue;
+                        }
+                    }
+                    best = Some((a, b));
+                }
             }
         }
         best.map(|(_, b)| b)
@@ -272,6 +283,48 @@ impl Cloud {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spatial_blocks_preserve_pivots_and_empty_stack_checks() {
+        let mut state = 105u64;
+        let points: Vec<_> = (0..3 * 48)
+            .map(|_| {
+                state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                (state >> 11) as f64 / (1u64 << 53) as f64
+            })
+            .collect();
+        let labels: Vec<_> = (0..48).map(|i| i % 2).collect();
+        let graph = Cloud::new(&points, 3, &labels).unwrap();
+        let mut indexed = Cloud::new(&points, 3, &labels).unwrap();
+        for row in &mut indexed.neighbors {
+            row.clear();
+        }
+        for (color, ids) in indexed.groups.iter().enumerate() {
+            super::super::SiteBlock::index(
+                &indexed.points,
+                &mut ids.clone(),
+                &mut indexed.fallback[color],
+            );
+        }
+        let expected: HashSet<_> = graph.mosaic().unwrap().into_iter().collect();
+        assert_eq!(expected, indexed.mosaic().unwrap().into_iter().collect());
+        let mut faces = HashSet::new();
+        for cell in expected {
+            let size = cell.iter().take_while(|&&v| v != END).count();
+            for mask in 1..1 << size {
+                let face: Vec<_> = (0..size)
+                    .filter(|&j| mask & (1 << j) != 0)
+                    .map(|j| cell[j])
+                    .collect();
+                if faces.insert(face.clone()) {
+                    assert_eq!(
+                        graph.birth(&face, f64::INFINITY, false),
+                        indexed.birth(&face, f64::INFINITY, false)
+                    );
+                }
+            }
+        }
+    }
 
     // Direct integer determinant on unreduced lifted coordinates. Sizes are
     // at most seven here; small coordinates keep all minors inside i128.

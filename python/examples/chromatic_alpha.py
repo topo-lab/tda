@@ -49,10 +49,10 @@ def examples():
     circle = p[::2]
     colors = [i % 2 for i in range(len(circle))]
     coupled = {}
-    for mode in ["partition", "pair"]:
+    for mode in ["survivors-and-complement", "survivors-and-all-points"]:
         upper = tda.coupled_alpha_complex(circle, colors=colors, encoding=mode)
         labels = (
-            colors if mode == "partition" else [0] * colors.count(0) + [1] * len(circle)
+            colors if mode == "survivors-and-complement" else [0] * colors.count(0) + [1] * len(circle)
         )
         row = tda.color_subcomplex(upper, labels, [0])
         coupled[mode] = dict(

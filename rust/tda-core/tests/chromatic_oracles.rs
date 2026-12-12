@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use topolab_tda::alpha::FlatSimplices;
 use topolab_tda::chromatic_alpha::{
-    chromatic_alpha_complex, color_subcomplex, coupled_alpha_complex, coupled_alpha_pair,
-    nested_alpha_complex,
+    chromatic_alpha_complex, color_subcomplex, coupled_alpha_complex,
+    coupled_alpha_survivors_and_all_points, nested_alpha_complex,
 };
 use topolab_tda::persistence::complex_persistence;
 
@@ -128,7 +128,8 @@ fn shared_oracle_corpus_and_inclusions() {
                 k,
                 coupled_alpha_complex(&p, d, &colors, f64::INFINITY, None).unwrap()
             );
-            let pair = coupled_alpha_pair(&p, d, &colors, f64::INFINITY, None).unwrap();
+            let pair = coupled_alpha_survivors_and_all_points(&p, d, &colors, f64::INFINITY, None)
+                .unwrap();
             let mut literal: Vec<_> = points
                 .iter()
                 .zip(&colors)

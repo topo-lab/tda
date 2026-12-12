@@ -86,9 +86,9 @@ def test_chromatic_oracles(cloud):
 def test_coupled_encodings(cloud):
     points, colors = np.asarray(cloud["points"]), np.asarray(cloud["colors"])
     survivors = points[colors == 0]
-    for mode in ("pair", "partition"):
-        p = np.vstack((survivors, points)) if mode == "pair" else points
-        labels = [0] * len(survivors) + [1] * len(points) if mode == "pair" else colors
+    for mode in ("survivors-and-all-points", "survivors-and-complement"):
+        p = np.vstack((survivors, points)) if mode == "survivors-and-all-points" else points
+        labels = [0] * len(survivors) + [1] * len(points) if mode == "survivors-and-all-points" else colors
         k = tda.coupled_alpha_complex(points, colors=colors, encoding=mode)
         full = values(k)
         assert full == values(tda.chromatic_alpha_complex(p, colors=labels))
@@ -117,6 +117,11 @@ def test_invalid_chromatic_inputs(d, coords, colors, message):
         tda.chromatic_alpha_complex(
             tda.PointCloud(coords=np.array(coords, dtype=float), d=d), colors=colors
         )
+
+
+def test_nested_labels_are_checked_before_construction():
+    with pytest.raises(ValueError, match="layer index outside layer count"):
+        tda.nested_alpha_complex([[-1e308, 0], [1e308, 0]], colors=[0, 1], layer_count=1)
 
 
 def test_planar_boundary_and_full_tetrahedron():
@@ -154,7 +159,7 @@ def test_subnormal_births_finite_cutoff_and_limiting_pairs():
     a = [[0, 0], [1, 2]]
     for colors in ([0, 0], [1, 1]):
         s = [p for p, c in zip(a, colors) if c == 0]
-        pair = tda.coupled_alpha_complex(a, colors=colors, encoding="pair")
+        pair = tda.coupled_alpha_complex(a, colors=colors, encoding="survivors-and-all-points")
         assert values(pair) == values(
             tda.chromatic_alpha_complex(s + a, colors=[0] * len(s) + [1, 1])
         )

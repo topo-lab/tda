@@ -41,9 +41,3 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tda_repository_tests)"] }
 [[example]]
 name = "chromatic_alpha"
 test = true
-
-# Binary fixture generator for the retired solver. Its source and solver
-# are repository test utilities, excluded from the published crate.
-[[example]]
-name = "coupled_alpha_differential"
-path = "tests/support/coupled_alpha_differential.rs"

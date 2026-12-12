@@ -445,7 +445,7 @@ def alpha_persistence(
     return AlphaPersistence(pairs=p.pairs, scale=p.scale, coeff=p.coeff, complex=p.complex, flattened=fl)
 
 
-def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled, encoding="partition"):
+def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled, encoding="survivors-and-complement", layer_count=None):
     c = check_points(points, "points", dims=(2, 3))
     if colors is None or isinstance(colors, (str, bytes)) or not hasattr(colors, "__len__"):
         expected = "0s and 1s" if coupled else "unsigned integers"
@@ -459,18 +459,20 @@ def _chromatic(points, colors, max_squared_radius, max_simplex_dim, coupled, enc
             from ._check import js_number
             raise ValueError(f"colors[{i}] must be 0 or 1, got {js_number(x)}")
         col[i] = int_(x, f"colors[{i}]", 0, 0xffffffff)
+        if layer_count is not None and col[i] >= layer_count:
+            raise ValueError("layer index outside layer count")
     cutoff = math.inf if max_squared_radius is None else non_negative(max_squared_radius, "max_squared_radius")
     limit = c.d + 1 if coupled else 5
     cap = _cap(max_simplex_dim, limit, limit)
-    if encoding not in ("partition", "pair"):
-        raise ValueError("encoding must be partition or pair")
+    if encoding not in ("survivors-and-complement", "survivors-and-all-points"):
+        raise ValueError("encoding must be survivors-and-complement or survivors-and-all-points")
     with engine("coupled_alpha_complex" if coupled else "chromatic_alpha_complex"):
-        return _complex_of(_native.chromatic_alpha_complex(c.coords, c.d, col, cutoff, cap, encoding == "pair"), "squared_radius")
+        return _complex_of(_native.chromatic_alpha_complex(c.coords, c.d, col, cutoff, cap, encoding == "survivors-and-all-points"), "squared_radius")
 
 
 def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
                             max_simplex_dim: Optional[int] = None) -> Complex:
-    """Construct the chromatic Delaunay mosaic with squared empty-stack radii [1].
+    """Construct the chromatic Delaunay mosaic with squared empty-stack radii [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al).
 
     Supply 2D or 3D points and one unsigned integer colour per point.
     The squared cutoff is inclusive. Omit the skeleton dimension for the full complex.
@@ -482,29 +484,24 @@ def chromatic_alpha_complex(points: Any, *, colors: Any, max_squared_radius: flo
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
 
-    References
-    ----------
-    [1] Cultrera di Montesano et al., Chromatic Alpha Complexes, arXiv:2212.03128.
     """
     return _chromatic(points, colors, max_squared_radius, max_simplex_dim, False)
 
 
 def coupled_alpha_complex(points: Any, *, colors: Any, max_squared_radius: float = math.inf,
-                          max_simplex_dim: Optional[int] = None, encoding: str = "partition") -> Complex:
-    """Construct coupled alpha for survivors (colour zero) and their complement in 2D or 3D [1].
+                          max_simplex_dim: Optional[int] = None, encoding: str = "survivors-and-complement") -> Complex:
+    """Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021).
 
     Parameters
     ----------
     points, colors
         Planar or spatial points and their integer labels.
     encoding
-        Partition uses the input vertices. Pair uses the survivors in input order followed by all points.
+        Use ``"survivors-and-complement"`` to keep the input vertices, or
+        ``"survivors-and-all-points"`` to place the survivors before the entire input cloud.
     max_squared_radius, max_simplex_dim
         Inclusive squared cutoff and largest output simplex dimension.
 
-    References
-    ----------
-    [1] Reani and Bobrowski, A Coupled Alpha Complex, arXiv:2105.08113, Definition 3.1.
     """
     return _chromatic(points, colors, max_squared_radius, max_simplex_dim, True, encoding)
 
@@ -544,11 +541,8 @@ def nested_alpha_complex(points: Any, *, colors: Any, layer_count: int,
         Number of rows, including empty layer differences.
     """
     count = int_(layer_count, "layer_count", 1, 0xffffffff)
-    complex = chromatic_alpha_complex(points, colors=colors, max_squared_radius=max_squared_radius,
-                                      max_simplex_dim=max_simplex_dim)
+    complex = _chromatic(points, colors, max_squared_radius, max_simplex_dim, False, layer_count=count)
     labels = np.asarray(colors)
-    if np.any(labels >= count):
-        raise ValueError("layer index outside layer count")
     entry = np.maximum.reduceat(labels[complex.vertices], complex.offsets[:-1])
     return NestedAlpha(complex=complex, rows=[np.flatnonzero(entry <= j).astype(np.uint32) for j in range(count)])
 

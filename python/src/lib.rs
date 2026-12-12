@@ -1182,17 +1182,17 @@ fn chromatic_alpha_complex<'py>(
     colors: PyReadonlyArray1<'py, f64>,
     max_squared_radius: f64,
     max_simplex_dimension: i32,
-    literal_pair: bool,
+    survivors_and_all_points: bool,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (points, colors) = (owned(&points)?, owned(&colors)?);
     let s = call(py, || {
-        api::coupled_alpha::chromatic_alpha_flat(
+        api::chromatic_alpha::chromatic_alpha_flat(
             &points,
             dimension,
             &colors,
             max_squared_radius,
             max_simplex_dimension,
-            literal_pair,
+            survivors_and_all_points,
         )
     })?;
     Ok(PyTuple::new(

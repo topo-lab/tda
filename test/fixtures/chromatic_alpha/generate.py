@@ -64,7 +64,7 @@ def clouds(seed):
         "copies",
     )
     yield (
-        "literal pair on a triangle",
+        "survivors and all points on a triangle",
         [[0, 0], [1, 0], [0, 0], [0, 2], [1, 0]],
         [0, 0, 1, 1, 1],
         "tie",

@@ -1,6 +1,6 @@
 //! Chromatic Delaunay and alpha complexes in the plane and in space.
 //! The vertices retain their input indices. The filtration parameter is
-//! squared radius. See Cultrera di Montesano et al., arXiv:2212.03128, §3.
+//! squared radius. See [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al), §3.
 mod arithmetic;
 mod mosaic;
 mod output;
@@ -23,9 +23,57 @@ struct Cloud {
     colors: Vec<usize>,
     groups: Vec<Vec<u32>>,
     neighbors: Vec<Vec<u32>>,
+    fallback: Vec<Vec<SiteBlock>>,
     duplicates: Vec<(u32, u32)>,
     dim: usize,
     exponent: i64,
+    // Original coordinates equal the predicate coordinates times 2^unit.
+    unit: i32,
+}
+
+// Spatial blocks for colours outside the ordinary triangulator's predicate range.
+// The interval box encloses every site in the block on all three axes.
+struct SiteBlock {
+    sites: Vec<u32>,
+    bounds: [Ball; 3],
+}
+
+impl SiteBlock {
+    fn index(points: &[[f64; 3]], ids: &mut [u32], out: &mut Vec<Self>) {
+        let mut lo = [f64::INFINITY; 3];
+        let mut hi = [f64::NEG_INFINITY; 3];
+        for &id in ids.iter() {
+            for j in 0..3 {
+                let x = points[id as usize][j];
+                lo[j] = lo[j].min(x);
+                hi[j] = hi[j].max(x);
+            }
+        }
+        if ids.len() <= 16 {
+            let bounds = std::array::from_fn(|j| {
+                let v = lo[j] * 0.5 + hi[j] * 0.5;
+                Ball {
+                    v,
+                    err: libm::nextafter((hi[j] - v).max(v - lo[j]), f64::INFINITY),
+                }
+            });
+            out.push(Self {
+                sites: ids.to_vec(),
+                bounds,
+            });
+        } else {
+            let axis = (0..3)
+                .max_by(|&a, &b| (hi[a] - lo[a]).total_cmp(&(hi[b] - lo[b])))
+                .unwrap();
+            let mid = ids.len() / 2;
+            ids.select_nth_unstable_by(mid, |&a, &b| {
+                points[a as usize][axis].total_cmp(&points[b as usize][axis])
+            });
+            let (left, right) = ids.split_at_mut(mid);
+            Self::index(points, left, out);
+            Self::index(points, right, out);
+        }
+    }
 }
 
 impl Cloud {
@@ -35,15 +83,28 @@ impl Cloud {
     fn exact(&self, i: u32) -> [Int; 3] {
         self.points[i as usize].map(|x| Int::from_f64_at(x, self.exponent))
     }
-    fn neighbours(&self, a: u32) -> &[u32] {
-        let adjacent = &self.neighbors[a as usize];
-        if adjacent.is_empty() {
-            // No certified Delaunay graph for this class. Every site is a
-            // valid candidate for an exact bisector or an emptiness check.
-            &self.groups[self.colors[a as usize]]
+    // A certified graph needs just one neighbour list. Otherwise visit the
+    // spatial blocks whose bounds can intersect the query.
+    fn candidate_blocks(
+        &self,
+        a: u32,
+        seed: bool,
+    ) -> impl Iterator<Item = (&[u32], Option<[Ball; 3]>)> {
+        let color = self.colors[a as usize];
+        let blocks = &self.fallback[color];
+        let single = if seed {
+            Some(self.groups[color].as_slice())
+        } else if !self.neighbors[a as usize].is_empty() || blocks.is_empty() {
+            Some(self.neighbors[a as usize].as_slice())
         } else {
-            adjacent
-        }
+            None
+        };
+        single.into_iter().map(|sites| (sites, None)).chain(
+            blocks
+                .iter()
+                .take(if single.is_some() { 0 } else { blocks.len() })
+                .map(|b| (b.sites.as_slice(), Some(b.bounds))),
+        )
     }
     fn priority(&self, a: u32, b: u32) -> Ordering {
         let p = &self.points[a as usize];
@@ -75,9 +136,26 @@ impl Cloud {
             .iter()
             .map(|c| palette.binary_search(c).unwrap())
             .collect();
+        // Move uniformly tiny or large inputs into the filter's normal range.
+        // The least occupied bit limits downscaling so every coordinate is exact.
+        let largest = coords.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+        let low = coords.iter().map(|&x| low_exponent(x)).min().unwrap();
+        let high = crate::triangulation::exponent(largest).clamp(-1022, 1022);
+        let unit = if largest == 0. || high.abs() <= 24 {
+            0
+        } else {
+            i64::from(high).min(low + 1074) as i32
+        };
+        let scale = 2f64.powi(-unit);
         let points: Vec<_> = coords
             .chunks_exact(dim)
-            .map(|p| [p[0], p[1], *p.get(2).unwrap_or(&0.)])
+            .map(|p| {
+                [
+                    p[0] * scale,
+                    p[1] * scale,
+                    p.get(2).copied().unwrap_or(0.) * scale,
+                ]
+            })
             .collect();
         let mut groups = vec![Vec::new(); palette.len()];
         for (i, &c) in colors.iter().enumerate() {
@@ -85,7 +163,8 @@ impl Cloud {
         }
         let mut neighbors = vec![Vec::new(); labels.len()];
         let mut duplicates = Vec::new();
-        for group in &mut groups {
+        let mut fallback: Vec<Vec<SiteBlock>> = (0..groups.len()).map(|_| Vec::new()).collect();
+        for (color, group) in groups.iter_mut().enumerate() {
             // Equal positions within one colour represent the same set of
             // the cover. Triangulate the first and attach the others at zero.
             group.sort_unstable_by(|&a, &b| {
@@ -114,8 +193,11 @@ impl Cloud {
             let tri = match alpha_cells(&sites) {
                 Ok(tri) => tri,
                 // The accelerator has a narrower predicate range than the
-                // integer-grid mosaic. Keep the exhaustive candidate list.
-                Err(Error::InvalidInput(_)) => continue,
+                // integer-grid mosaic. Index the sites for interval box queries.
+                Err(Error::InvalidInput(_)) => {
+                    SiteBlock::index(&points, &mut group.clone(), &mut fallback[color]);
+                    continue;
+                }
                 Err(e) => return Err(e),
             };
             let width = tri.rank as usize + 1;
@@ -152,6 +234,9 @@ impl Cloud {
                     edge(e[0], e[1]);
                 }
             }
+            if group.iter().any(|&v| neighbors[v as usize].is_empty()) {
+                SiteBlock::index(&points, &mut group.clone(), &mut fallback[color]);
+            }
             // Reproduce the lexicographic edge table's neighbour order in
             // local site ids, then translate them back to input indices.
             for &v in group.iter() {
@@ -164,20 +249,20 @@ impl Cloud {
                 }
             }
         }
-        let exponent = coords
-            .iter()
-            .map(|&x| low_exponent(x))
-            .min()
-            .unwrap()
-            .min(0);
         Ok(Self {
             points,
             colors,
             dim,
             groups,
             neighbors,
+            fallback,
             duplicates,
-            exponent,
+            unit,
+            exponent: if largest == 0. {
+                0
+            } else {
+                (low - i64::from(unit)).min(0)
+            },
         })
     }
 }
@@ -270,7 +355,7 @@ pub fn chromatic_alpha_complex(
     Ok(kept.into_flat())
 }
 
-/// Two-colour construction of Reani and Bobrowski, Definition 3.1.
+/// Two-colour construction of [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021), Definition 3.1.
 /// Colour zero marks the survivors and one their complement.
 pub fn coupled_alpha_complex(
     coords: &[f64],
@@ -296,9 +381,9 @@ pub fn coupled_alpha_complex(
     )
 }
 
-/// Literal ordered pair (S, A). Zero labels select S in the supplied cloud A.
+/// Coupled alpha for survivors and all points (S, A). Zero labels select S in the supplied cloud A.
 /// Vertex order is S in input order followed by all of A in input order.
-pub fn coupled_alpha_pair(
+pub fn coupled_alpha_survivors_and_all_points(
     coords: &[f64],
     dimension: usize,
     colors: &[u32],

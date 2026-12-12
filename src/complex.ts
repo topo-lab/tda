@@ -425,21 +425,29 @@ export interface ChromaticAlphaComplexOptions {
   maxSimplexDim?: number;
 }
 
+/** Options of {@link nestedAlphaComplex}. */
+export interface NestedAlphaComplexOptions extends ChromaticAlphaComplexOptions {
+  /** Number of layers, including empty layer differences. */
+  layerCount: number;
+}
+
 /** Options of {@link coupledAlphaComplex}. Colours are 0 for survivors and 1 for their complement. */
 export interface CoupledAlphaComplexOptions extends ChromaticAlphaComplexOptions {
-  /** The pair indexes the survivors in input order followed by all points. */
-  encoding?: 'partition' | 'pair';
+  /** With survivors and complement, vertices keep their input indices. With survivors and all points, survivor vertices precede the entire input cloud. */
+  encoding?: 'survivors-and-complement' | 'survivors-and-all-points';
 }
 
 const CHROMATIC_KEYS: Keys<ChromaticAlphaComplexOptions> = { colors: true, maxSquaredRadius: true, maxSimplexDim: true };
 
+const NESTED_KEYS: Keys<NestedAlphaComplexOptions> = { ...CHROMATIC_KEYS, layerCount: true };
+
 const COUPLED_KEYS: Keys<CoupledAlphaComplexOptions> = { ...CHROMATIC_KEYS, encoding: true };
 
-function buildChromatic(points: PointCloud, opts: ChromaticAlphaComplexOptions, coupled: boolean): Complex {
+function buildChromatic(points: PointCloud, opts: Partial<ChromaticAlphaComplexOptions>, coupled: boolean, layerCount?: number): Complex {
   module();
   const name = coupled ? 'coupledAlphaComplex' : 'chromaticAlphaComplex';
   const o: Partial<CoupledAlphaComplexOptions> = coupled ? options(opts, name, COUPLED_KEYS) : options(opts, name, CHROMATIC_KEYS);
-  const encoding = o.encoding === undefined ? 'partition' : oneOf(o.encoding, 'encoding', ['partition', 'pair']);
+  const encoding = o.encoding === undefined ? 'survivors-and-complement' : oneOf(o.encoding, 'encoding', ['survivors-and-complement', 'survivors-and-all-points']);
   const n = checkPoints(points, 'points', { dims: [2, 3] });
   const labels = o.colors;
   if (labels === null || typeof labels !== 'object' || typeof labels.length !== 'number') {
@@ -452,19 +460,20 @@ function buildChromatic(points: PointCloud, opts: ChromaticAlphaComplexOptions, 
     if (typeof x !== 'number') throw new TypeError(`colors[${i}] must be a number, got ${kind(x)}`);
     if (coupled && x !== 0 && x !== 1) throw new RangeError(`colors[${i}] must be 0 or 1, got ${x}`);
     c[i] = u32(x, `colors[${i}]`, 0);
+    if (layerCount !== undefined && c[i]! >= layerCount) throw new RangeError('layer index outside layer count');
   }
   const cutoff = o.maxSquaredRadius === undefined ? Infinity : nonNegative(o.maxSquaredRadius, 'maxSquaredRadius');
   const limit = coupled ? points.d + 1 : 5;
   const cap = maxSimplexDim(o.maxSimplexDim, limit, limit);
-  return call(name, (m) => complexOf(m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap, encoding === 'pair'), 'squaredRadius'));
+  return call(name, (m) => complexOf(m.chromaticAlphaComplexFlat(points.coords, points.d, c, cutoff, cap, encoding === 'survivors-and-all-points'), 'squaredRadius'));
 }
 
-/** The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [1]. */
+/** The chromatic Delaunay mosaic in 2D or 3D, filtered by squared empty-stack radius [[9]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#cultrera-di-montesano-et-al). */
 export function chromaticAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions): Complex {
   return buildChromatic(points, opts, false);
 }
 
-/** Coupled alpha of survivors (colour 0) and their complement (colour 1) in 2D or 3D [2]. */
+/** Construct coupled alpha for survivors and complement or survivors and all points in 2D or 3D [[30]](https://github.com/topo-lab/tda/blob/main/docs/REFERENCES.md#reani-and-bobrowski-2021). */
 export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
   return buildChromatic(points, opts, true);
 }
@@ -485,15 +494,14 @@ export function colorSubcomplex(complex: Complex, colors: ArrayLike<number>, sub
   return Uint32Array.from(indices);
 }
 
-/** Prefix filtrations. Each input label is its first layer, starting at zero.
+/** Construct the shared chromatic alpha complex and the simplex indices of each nested layer.
+ * Each input label is its first layer, starting at zero.
  * Every row contains indices into the shared complex. Inclusions preserve these indices. */
-export function nestedAlphaComplex(points: PointCloud, opts: ChromaticAlphaComplexOptions, layerCount: number): { complex: Complex; rows: Uint32Array[] } {
+export function nestedAlphaComplex(points: PointCloud, opts: NestedAlphaComplexOptions): { complex: Complex; rows: Uint32Array[] } {
   module();
+  const { layerCount, ...chromatic } = options(opts, 'nestedAlphaComplex', NESTED_KEYS);
   const count = u32(layerCount, 'layerCount', 1);
-  const complex = chromaticAlphaComplex(points, opts);
-  for (let v = 0; v < opts.colors.length; v++) {
-    if (opts.colors[v]! >= count) throw new RangeError('layer index outside layer count');
-  }
+  const complex = buildChromatic(points, chromatic, false, count);
   const rows: number[][] = Array.from({ length: count }, () => []);
   for (let i = 0; i < complex.filtrations.length; i++) {
     let first = 0;

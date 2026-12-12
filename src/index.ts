@@ -75,6 +75,7 @@ export type {
   FlattenableComplex,
   CoupledAlphaComplexOptions,
   ChromaticAlphaComplexOptions,
+  NestedAlphaComplexOptions,
   WitnessComplexOptions,
   KFoldCoverComplex,
   KFoldCoverComplexOptions,
