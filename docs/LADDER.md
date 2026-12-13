@@ -85,7 +85,7 @@ form), the copies are listed by birth and their cones `w·c` by decreasing
 death, with signed cone boundaries `∂(w·v) = v − w`, `∂(w·c) = c − w·∂c`.
 Pairs are read back by [13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022) Props 15 and 19. The pairs are found by reducing the anti-transposed coboundary
 matrix — persistent cohomology with clearing — which yields the same pairs as
-homology (de Silva, Morozov, Vejdemo-Johansson 2011) with 16–27× fewer column
+homology ([12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011)) with 16–27× fewer column
 additions on the Rips ladders measured; GF(2) has a coefficient-free path. For `H_q` only cells of
 dimension `≤ q+1` enter, and only cone columns of dimensions `q+1`, `q+2` are
 reduced.

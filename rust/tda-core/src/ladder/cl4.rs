@@ -4,7 +4,7 @@
 //! CL(4) is representation-finite ([18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016),
 //! Theorem 3; [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Theorem 2.22): its indecomposables are the 55 interval
 //! modules and 21 non-interval ones, N1 … N21 of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Figure 15 (after
-//! Escolar–Hiraoka Figure 17). By Krull–Schmidt (2.1) a module is the direct
+//! [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016), Figure 17). By Krull–Schmidt (2.1) a module is the direct
 //! sum `⊕_L L^{d(L)}`, and every course function (4.1) is additive, so for the
 //! 76 courses `c` kept by Algorithm 3 ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Appendix A.3)
 //!

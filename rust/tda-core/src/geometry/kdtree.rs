@@ -1,8 +1,7 @@
 //! A kd-tree over flat coordinates: exact k-nearest-neighbour and range
 //! queries by squared Euclidean distance, ties broken by point index.
-//! Follows Bentley (CACM
-//! 18(9), 1975) with bucket leaves as in Friedman, Bentley and Finkel (ACM
-//! TOMS 3(3), 1977).
+// Follows Bentley (CACM 18(9), 1975) with bucket leaves as in
+// Friedman, Bentley and Finkel (ACM TOMS 3(3), 1977).
 //!
 //! * Build: median split on an axis cycling with depth, the median by rank in
 //!   the order (coordinate, index), so the tree's shape is a function of the

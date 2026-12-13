@@ -23,7 +23,7 @@
 //!    anti-transposed coboundary matrix is reduced (persistent cohomology,
 //!    dimension `q` then `q + 1`, with clearing; [12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011): the pairs are those of homology), with a
 //!    coefficient-free path for GF(2); [`Reduction::Homology`] reduces the
-//!    boundary matrix with the twist of Chen and Kerber instead. For `H_q`
+//!    boundary matrix with the twist in [8](https://topolab.ai/tda/docs/references/#chen-and-kerber-2011) instead. For `H_q`
 //!    only cells of dimension `≤ q + 1` enter and only the pairs that can
 //!    carry a `q`-bar are computed.
 //! 4. Read-back. Give `{w}` the value −∞, a copy `c` the value `b(c)` and a

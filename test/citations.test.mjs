@@ -30,6 +30,8 @@ test('citations_follow_founder_rule: rendered links and generated comments', () 
     if (file.endsWith('.rs')) text = text.split('\n').filter(l => /^\s*\/\/[!\/]/.test(l)).map(l => l.replace(/^\s*\/\/[!\/] ?/, '')).join('\n');
     if (/\.(ts|mjs)$/.test(file)) text = [...text.matchAll(/\/\*\*([\s\S]*?)\*\//g)].map(m => m[1].replace(/^\s*\* ?/gm, '')).join('\n\n');
     if (/(?:SoCG|SIAM|ALENEX|JMLR|Discrete Comput\. Geom\.)[^\n]*\b(?:19|20)\d{2}\b|arxiv[:.]|doi(?:\.org\/|:10\.)|\[@[\w-]+\]|\[reference\]\(/i.test(text)) errors.push(file);
+    const prose = text.replace(/https?:\/\/[^\s)]+/g, '');
+    if (/\b(?:de Silva, Morozov|Bubenik 2015|Joldes, Muller|Higham,|Chen and Kerber|Lesnick and Wright|Escolar–Hiraoka|Friedman, Bentley)/u.test(prose)) errors.push(file + ': inline attribution');
     const refs = [...text.matchAll(/https:\/\/topolab\.ai\/tda\/docs\/references\/#([\wÀ-ɏ-]+)/g)];
     if (!refs.length) continue;
     const html = md.render(text);

@@ -3,7 +3,7 @@
 //! A line of non-negative slope is a totally ordered subset of the plane, so
 //! the module restricted to it is a one-parameter persistence module. Its
 //! presentation is the module's with every grade `g` replaced by the first
-//! point of the line that is `>= g` (the push of `g`; Lesnick and Wright,
+//! point of the line that is `>= g` (the push of `g`,
 //! [32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015), section 3.2), and its barcode is the reduction of that
 //! matrix with the relations in the order of the line and the generators
 //! eldest first.

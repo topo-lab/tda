@@ -76,10 +76,9 @@ and are left out (the 2D path's triangulation has them where collinear
 points lie on the border of the hull).
 
 How. Each squared radius is computed in double from the closed forms with an
-a-priori error bound (the absolute-value programs of Higham, *Accuracy and
-Stability of Numerical Algorithms*, Lemma 3.3, plus an absolute term for
+a-priori error bound (the absolute-value programs of [25](https://topolab.ai/tda/docs/references/#higham-2002), Lemma 3.3, plus an absolute term for
 underflow); when the bound does not certify 2^-44, in double-double
-(Joldes, Muller, Popescu, *ACM TOMS* 44 (2017), unit 2^-100); when that does
+([27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017), unit 2^-100); when that does
 not either, in exact integer arithmetic with a correctly rounded quotient
 (`rust/tda-core/src/geometry/exact_int.rs`). Every Gabriel test (the sign of
 a power distance) is a double filter with a proved bound, decided exactly
@@ -201,7 +200,7 @@ vertices all lie on their smallest ball, whose radius is the circumscribed
 radius: `r^2 = N / (4 den)` with `den` the sum of the squared maximal minors
 of the differences `v_i = p_i - p_0` and `N` a sum of squares of minors
 weighted by `|v_i|^2` (Cauchy–Binet; no Gram elimination). It is computed in
-double with an a-priori bound (Higham, Lemma 3.3), then refined once (the
+double with an a-priori bound ([25](https://topolab.ai/tda/docs/references/#higham-2002), Lemma 3.3), then refined once (the
 residual of the centre's equations on the exact differences with error-free
 products and sums, a correction through the same minors, `|x|^2` and its
 square root in double-double, rounded once; the refined radius is certified

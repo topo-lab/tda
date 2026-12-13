@@ -40,7 +40,7 @@
 //!   arrangement, coarsening onto a grid, and RIVET's input files and
 //!   built-in functions.
 //! * [`representations`]: what is read off a diagram: persistence
-//!   landscapes on a grid (Bubenik 2015), persistence images ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)) and Betti numbers and curves.
+//!   landscapes on a grid, persistence images ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)) and Betti numbers and curves.
 //! * [`boxes`]: the box filtration of a 2D or 3D point cloud ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)): boxes grown step by step by an exact
 //!   L-natural-convex solve, the flag complex of their intersection graph
 //!   (by the Helly property of boxes, the nerve).
