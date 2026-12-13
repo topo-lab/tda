@@ -102,7 +102,7 @@ fn expect_refusal(r: &Record<'_>, got: &Error, what: &str) {
 }
 
 #[test]
-fn the_engine_reproduces_the_cpp_oracle() {
+fn the_engine_matches_the_recorded_certificates_and_filtrations() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test/fixtures/ellipsoid_rust/cech_engine.txt");
     let text = fs::read_to_string(&path).unwrap();

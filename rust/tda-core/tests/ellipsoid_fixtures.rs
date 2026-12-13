@@ -133,7 +133,7 @@ fn the_rips_type_complex_reproduces_the_cpp_builder() {
 }
 
 #[test]
-fn the_ellipsoidal_cech_complex_reproduces_the_cpp_builder() {
+fn the_ellipsoidal_cech_complex_matches_the_recorded_filtrations() {
     let cases = load("ellipsoid_rust", "cech.txt");
     let (mut complexes, mut refusals) = (0, 0);
     for case in &cases {
