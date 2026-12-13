@@ -714,6 +714,7 @@ struct MirRule<'a> {
     members: Vec<&'a Ellipsoid>,
     scratch: MirScratch,
     largest_facet: f64,
+    facet_tolerance: f64,
 }
 
 // Every fitted precision matrix is >= I. Hence the maximum squared
@@ -753,6 +754,7 @@ impl NerveRule for MirRule<'_> {
         // The triangle's feasible point and upper bound certify this
         // tetrahedron too. Its lower bound remains valid by inclusion.
         facet.upper.is_finite()
+            && 0.5 * facet.value >= (1.0 - self.facet_tolerance) * facet.upper
             && quad_form(&e.inverse_shape, &delta, self.dim) <= facet.upper * facet.upper
     }
 
@@ -791,18 +793,23 @@ impl NerveRule for MirRule<'_> {
         // A strictly slack constraint can be dropped without changing
         // the minimum. Reuse the stored radius, including the pair
         // solver's rounding, before the nerve applies the cutoff.
-        let supported = self.members.iter().enumerate().any(|(i, e)| {
-            // Equal centres have identical neighbourhoods and fitted shapes.
-            self.members[..i].iter().any(|p| p.center == e.center)
-                || (cert.converged
-                    && covers_contact(
-                        e,
-                        &self.members[0].center,
-                        witness,
-                        cert.radius_lower,
-                        cert.radius_upper,
-                    ))
-        });
+        // A failed or iteration-limited pair solve can leave a much
+        // weaker lower bound. Never replace a certified contact by a
+        // facet value outside the solver's relative error allowance.
+        let compatible = largest >= (1.0 - self.facet_tolerance) * (2.0 * cert.radius_lower);
+        let supported = compatible
+            && self.members.iter().enumerate().any(|(i, e)| {
+                // Equal centres have identical neighbourhoods and fitted shapes.
+                self.members[..i].iter().any(|p| p.center == e.center)
+                    || (cert.converged
+                        && covers_contact(
+                            e,
+                            &self.members[0].center,
+                            witness,
+                            cert.radius_lower,
+                            cert.radius_upper,
+                        ))
+            });
         Certificate {
             value: if supported {
                 largest
@@ -914,6 +921,7 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         ),
         scratch: MirScratch::default(),
         largest_facet: 0.0,
+        facet_tolerance: opts.fit.solver_tolerance.max(opts.mir_tolerance),
     };
     let nerve_opts = NerveOptions {
         max_dimension: opts.max_simplex_dimension as usize,
