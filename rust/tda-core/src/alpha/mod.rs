@@ -46,6 +46,10 @@ use crate::geometry::cpp_to_string;
 use crate::persistence::{persistence_diagram, Diagram, FilteredCells};
 use crate::{Error, Pair};
 
+pub(crate) const UNDERFLOW: &str =
+    "a nonzero squared radius rounds to zero in double precision; rescale the points";
+pub(crate) const OVERFLOW: &str = "a squared radius overflows double precision; rescale the points";
+
 /// A filtration in bulk form. Dimension `d` (`0 <= d <= dimension`) holds
 /// `count(d)` simplices: simplex `i` is `simplices[d][(d + 1) i ..][..d + 1]`,
 /// its vertex ids ascending; the simplices of a dimension are in strict
@@ -250,9 +254,12 @@ impl FilteredCells for RankedView<'_> {
 /// The weighted alpha complex of `coords` (`[x, y, z, weight]` per point)
 /// with checks in this order:
 /// the length, at least one point, non-negative weights (quoting the weight
-/// with C's `%f`), then the builder's own refusals (the triangulation's, NaN
-/// values). `max_squared_radius`: the simplices valued above it are left
-/// out; a non-positive one (or NaN) keeps everything.
+/// with C's `%f`), then the builder's own refusals. A nonzero squared
+/// radius that rounds to zero or infinity gives [`Error::InvalidInput`]
+/// before the cutoff. Rescale the points and scale weights and the cutoff
+/// by the square of the same factor. Simplices valued above
+/// `max_squared_radius` are left out. A non-positive cutoff (or NaN)
+/// keeps everything.
 pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error> {
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(format!(
@@ -322,6 +329,8 @@ pub fn alpha_bulk_flat(
 /// `<= max_radius`. With `cech_checks` (the Čech persistence entry point)
 /// the Čech checks ([`crate::geometry::cech::check`]) come first: at least
 /// two points, `cech_complex:` texts for the radius and the cap.
+/// A nonzero radius that rounds to zero or infinity gives
+/// [`Error::InvalidInput`]. Rescale the points and the cutoff together.
 pub fn delaunay_cech_bulk(
     points: &[f64],
     dimension: i32,

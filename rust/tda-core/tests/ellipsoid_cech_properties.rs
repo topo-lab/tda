@@ -565,7 +565,7 @@ fn mir_of_two_ellipsoids_equals_the_pairwise_touch_radius() {
             let fits = fit_ellipsoids(&pts, dim, &opts(7, q)).unwrap();
             for i in 0..fits.len() {
                 for j in i + 1..fits.len() {
-                    let pair = pair_birth(&fits[i], &fits[j], 1e-13, 256);
+                    let pair = pair_birth(&fits[i], &fits[j], 1e-13, 256).unwrap();
                     let m = mir(&[&fits[i], &fits[j]], 1e-13, 256);
                     assert!(m.radius_lower <= pair.radius_upper * (1.0 + 1e-9) + 1e-14);
                     assert!(pair.radius_lower <= m.radius_upper * (1.0 + 1e-9) + 1e-14);

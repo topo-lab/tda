@@ -77,5 +77,5 @@ test('the recorded calls give the recorded complexes, bit for bit, and the recor
     assert.deepEqual(Array.from(out.filtrations, toHex), c.values, `${c.name}: value bits`);
     simplices += c.values.length;
   }
-  assert.equal(simplices, 5154);
+  assert.equal(simplices, 5152);
 });

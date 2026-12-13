@@ -247,20 +247,22 @@ fn refusals_carry_the_cpp_texts_in_their_order() {
     );
 }
 
-/// Coordinates near 1e154: the power sphere falls back to exact arithmetic,
-/// so every value is computed: the finite ones within its contract, and those
-/// whose squared radius exceeds the double range `+inf`, the nearest double.
 #[test]
-fn values_beyond_the_double_range_are_infinite() {
+fn a_single_overflow_refuses_the_filtration() {
     let mut u = rng(3);
     let pts: Vec<[f64; 3]> = (0..12)
         .map(|_| [1e154 * u(), 1e154 * u(), 1e154 * u()])
         .collect();
-    let b = alpha_bulk(&rows(&pts, &[]), 0.0).unwrap();
-    let values: Vec<f64> = b.filtration.values.iter().flatten().copied().collect();
-    assert!(values.iter().all(|v| !v.is_nan()));
-    assert!(values.contains(&f64::INFINITY));
-    assert!(values.iter().any(|v| v.is_finite() && *v > 1e300));
+    let coords = rows(&pts, &[]);
+    let scaled: Vec<_> = coords.iter().map(|x| x / 4.).collect();
+    let f = weighted_alpha_filtration(&scaled).unwrap();
+    let values = || f.values.iter().flatten();
+    assert!(values().any(|x| (x * 16.).is_infinite()));
+    assert!(values().any(|x| (x * 16.).is_finite() && *x > 1e300));
+    assert_eq!(
+        alpha_bulk(&coords, 0.).unwrap_err(),
+        Error::InvalidInput(OVERFLOW.into())
+    );
 }
 
 #[test]
@@ -515,7 +517,7 @@ fn heavy_input(case: usize, k: i32, scale: f64, s: i32) -> Vec<f64> {
         (&grid4, [1.5, 2.625, 2.625]),
         (&grid4, [2.625, 1.5, 2.25]),
     ][case];
-    let (c, w) = (2f64.powi(-s), 2f64.powi(-2 * s));
+    let c = 2f64.powi(-s);
     let mut out: Vec<f64> = light
         .iter()
         .flat_map(|p| [c * p[0], c * p[1], c * p[2], 0.0])
@@ -524,61 +526,53 @@ fn heavy_input(case: usize, k: i32, scale: f64, s: i32) -> Vec<f64> {
         c * heavy[0],
         c * heavy[1],
         c * heavy[2],
-        w * (scale * 2f64.powi(2 * k)),
+        scale * 2f64.powi(2 * (k - s)),
     ]);
     out
 }
 
 #[test]
 fn huge_weights_give_the_complex_of_the_rescaled_input() {
-    // Scaling every coordinate by 2^-s and every weight by 4^-s is exact in
-    // binary floating point, so it must leave the triangulation alone and
-    // scale every value by 4^-s exactly, as long as nothing overflows. With
-    // heavy weights from 2^64 to 2^1022 the input's own values overflow (a
-    // power sphere's squared radius grows like W^2), so the check is: the
-    // same simplices and facets as the input rescaled to W = 2^64 (or
-    // 3.9 * 2^64), and every value that is finite in both equal, bit for
-    // bit, to the rescaled one times 4^s below 2^1023 (above, see the
-    // comment in the loop); an infinite value only where the rescaled value
-    // times 4^s is not a finite double either, or nearly.
+    // Scaling coordinates by 2^-s and weights by 4^-s is exact.
+    // A result outside the double range after scaling back must be refused.
     for case in 0..5 {
         for scale in [1.0, 3.9] {
             for k in [
                 32, 100, 255, 256, 300, 400, 480, 490, 494, 495, 496, 497, 498, 499, 500, 505, 511,
             ] {
-                let s = k - 32;
-                let a = weighted_alpha_filtration(&heavy_input(case, k, scale, 0)).unwrap();
+                let s = k + 10;
+                let a = weighted_alpha_filtration(&heavy_input(case, k, scale, 0));
                 let b = weighted_alpha_filtration(&heavy_input(case, k, scale, s)).unwrap();
                 let what = format!("case {case} W = {scale} * 2^{}", 2 * k);
+                if b.values
+                    .iter()
+                    .flatten()
+                    .any(|y| !(y * 2f64.powi(s) * 2f64.powi(s)).is_finite())
+                {
+                    assert_eq!(
+                        a.unwrap_err(),
+                        Error::InvalidInput(OVERFLOW.into()),
+                        "{what}"
+                    );
+                    continue;
+                }
+                let a = a.unwrap();
                 assert_eq!(a.dimension, b.dimension, "{what}");
                 assert_eq!(a.simplices, b.simplices, "{what}");
                 assert_eq!(a.facets, b.facets, "{what}");
                 for d in 0..4 {
                     for (i, (&x, &y)) in a.values[d].iter().zip(&b.values[d]).enumerate() {
-                        let want = y * 2f64.powi(2 * s);
-                        // Bit for bit where `want` is in [2^-1021, 2^1023);
-                        // nearer the top of the range the value is rounded
-                        // once from the exact one, so within
-                        // 2^-43 of `want` (both within 2^-44 of it), or
-                        // infinite where `want` is that close to the
-                        // largest double.
-                        let hi = f64::from_bits(0x7FE0_0000_0000_0000);
-                        if want.is_finite() && want.abs() < hi {
+                        let want = y * 2f64.powi(s) * 2f64.powi(s);
+                        if want.abs() < 2f64.powi(1023) {
                             assert_eq!(
                                 x.to_bits(),
                                 want.to_bits(),
                                 "{what}: value {i} of dimension {d}"
                             );
-                        } else if x.is_finite() && want.is_finite() {
+                        } else {
                             assert!(
                                 ((x - want) / want).abs() <= 1.2e-13,
-                                "{what}: value {i} of dimension {d}: {x:e} vs {want:e}"
-                            );
-                        } else if x.is_finite() != want.is_finite() {
-                            let f = if x.is_finite() { x } else { want };
-                            assert!(
-                                f.abs() >= f64::MAX * (1.0 - 1.2e-13),
-                                "{what}: value {i} of dimension {d}: {x:e} vs {want:e}"
+                                "{what}: {x:e} vs {want:e}"
                             );
                         }
                     }
@@ -597,15 +591,15 @@ fn huge_weights_give_the_simplices_of_a_weight_of_2_to_the_64() {
     // triangulation's test on the same inputs).
     for case in 0..5 {
         for scale in [1.0, 3.9] {
-            let want = weighted_alpha_filtration(&heavy_input(case, 32, scale, 0)).unwrap();
+            let want = weighted::alpha_cells(&heavy_input(case, 32, scale, 0)).unwrap();
             for k in [
                 100, 255, 256, 300, 400, 480, 490, 494, 495, 496, 497, 498, 499, 500, 505, 511,
             ] {
-                let got = weighted_alpha_filtration(&heavy_input(case, k, scale, 0)).unwrap();
+                let got = weighted::alpha_cells(&heavy_input(case, k, scale, 0)).unwrap();
                 let what = format!("case {case} W = {scale} * 2^{}", 2 * k);
-                assert_eq!(got.dimension, want.dimension, "{what}");
-                assert_eq!(got.simplices, want.simplices, "{what}");
-                assert_eq!(got.facets, want.facets, "{what}");
+                assert_eq!(got.rank, want.rank, "{what}");
+                assert_eq!(got.cells, want.cells, "{what}");
+                assert_eq!(got.hidden, want.hidden, "{what}");
             }
         }
     }
@@ -724,18 +718,27 @@ fn collinear_extreme_scales_preserve_all_simplices_and_values() {
                     (0..4).map(|i| direction.map(|x| x * i as f64)).collect();
                 let base = weighted_alpha_filtration(&rows(&points, &[base_w; 4])).unwrap();
                 let points: Vec<_> = points.iter().map(|p| p.map(|x| x * 2f64.powi(k))).collect();
-                let got = weighted_alpha_filtration(&rows(&points, &[w; 4])).unwrap();
-                assert_eq!(got.simplices, base.simplices, "k={k}");
-                for d in 0..=1 {
-                    for (&a, &b) in got.values[d].iter().zip(&base.values[d]) {
-                        let e = if b == 0.0 { 0 } else { low_exponent(b) };
-                        let want = round_quotient(
-                            &Int::from_f64_at(b, e),
-                            &Int::from_u64(1),
-                            e + 2 * i64::from(k),
-                        );
-                        assert!(!a.is_nan());
-                        assert_eq!(a, want, "k={k}, d={d}");
+                let got = weighted_alpha_filtration(&rows(&points, &[w; 4]));
+                let round = |b: f64| {
+                    let e = if b == 0.0 { 0 } else { low_exponent(b) };
+                    round_quotient(
+                        &Int::from_f64_at(b, e),
+                        &Int::from_u64(1),
+                        e + 2 * i64::from(k),
+                    )
+                };
+                let edge = base.values[1][0];
+                if !round(edge).is_finite() {
+                    assert_eq!(got.unwrap_err(), Error::InvalidInput(OVERFLOW.into()));
+                } else if edge != 0. && round(edge) == 0. {
+                    assert_eq!(got.unwrap_err(), Error::InvalidInput(UNDERFLOW.into()));
+                } else {
+                    let f = got.unwrap();
+                    assert_eq!(f.simplices, base.simplices, "k={k}");
+                    for d in 0..=1 {
+                        for (&a, &b) in f.values[d].iter().zip(&base.values[d]) {
+                            assert_eq!(a, round(b), "k={k}, d={d}");
+                        }
                     }
                 }
                 let xyz: Vec<_> = points.iter().flatten().copied().collect();
@@ -751,14 +754,16 @@ fn collinear_extreme_finite_weights_and_mixed_scales() {
     for k in [600, -537, -600, -1000] {
         let s = 2f64.powi(k);
         let p: Vec<_> = (0..4).map(|i| [i as f64 * s; 3]).collect();
-        let f = weighted_alpha_filtration(&rows(&p, &[1.0; 4])).unwrap();
+        let result = weighted_alpha_filtration(&rows(&p, &[1.0; 4]));
+        if k == 600 {
+            assert_eq!(result.unwrap_err(), Error::InvalidInput(OVERFLOW.into()));
+            continue;
+        }
+        let f = result.unwrap();
         assert_eq!(f.simplices[0], vec![0, 1, 2, 3]);
         assert_eq!(f.simplices[1], vec![0, 1, 1, 2, 2, 3]);
         assert_eq!(f.values[0], vec![-1.0; 4]);
-        assert_eq!(
-            f.values[1],
-            vec![if k > 0 { f64::INFINITY } else { -1.0 }; 3]
-        );
+        assert_eq!(f.values[1], vec![-1.0; 3]);
     }
     // No single floating normalization can preserve both ends of this grid.
     let p = [

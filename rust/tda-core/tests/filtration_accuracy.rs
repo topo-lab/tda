@@ -357,6 +357,10 @@ fn pairs(b: &Bulk) -> Vec<(u32, u32, Option<u32>)> {
 fn alpha_values_are_the_definitions_within_the_contract() {
     let mut failures = Vec::new();
     for (name, coords) in alpha_corpus() {
+        if name == "uniform 150 times 2^-600" {
+            check_range_error(&coords, &weighted_alpha_filtration(&coords).unwrap_err());
+            continue;
+        }
         let f = weighted_alpha_filtration(&coords).unwrap();
         let cx = complex_of(&f);
         let (exact, attached) = alpha_values(&coords, &cx);

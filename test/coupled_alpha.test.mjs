@@ -224,14 +224,11 @@ test('invalid input is refused before it reaches the module, and the module surv
   assert.throws(() => coupledAlphaComplex({ coords: Float64Array.of(0, 0, 0), d: 3 }, { colors: [0] }),
     { name: 'RangeError', message: 'points.d must be 2, got 3' });
   assert.equal(stats(coupled(new Array(48).fill(0), new Array(24).fill(0), 0, 0)).vertices, 24);
-  // A span of 2e308 overflows a 64-bit long double (native arm64) at the
-  // coordinate span and wasm's binary128 long double at the squared birth;
-  // either way it is refused with the engine's message (an Error: the
-  // arithmetic range, not the input's form), never returned as Infinity.
+  // The edge's squared radius is 1e616. The next call must still work.
   for (let i = 0; i < 20; i++) {
     assert.throws(
       () => coupled([-1e308, 0, 1e308, 0], [0, 1], undefined, 2),
-      { name: 'Error', message: /^coupledAlphaComplex: .* exceeds (arithmetic|double) range/ }
+      { name: 'RangeError', message: /^coupledAlphaComplex: a squared radius overflows.*rescale the points/ }
     );
     assert.equal(coupled([0, 0], [0], 0, 0).filtrations.length, 1);
   }

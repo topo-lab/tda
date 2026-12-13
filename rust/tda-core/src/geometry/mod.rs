@@ -24,6 +24,8 @@
 // `!(a <= b)` is true for NaN.
 #![allow(clippy::needless_range_loop, clippy::neg_cmp_op_on_partial_ord)]
 
+use crate::Error;
+
 pub mod ball;
 pub mod cech;
 pub mod circumball;
@@ -36,6 +38,56 @@ pub mod nerve;
 pub mod power_sphere;
 pub mod sampling;
 pub mod witness;
+
+/// Keep headroom for the quadratic forms in ball and ellipsoid solves.
+/// Lengths scale linearly. Leave ordinary data untouched.
+pub(crate) fn length_exponent(magnitude: f64) -> i32 {
+    // At 2^-508 even a quarter of the square is normal. At 2^450
+    // the square leaves 123 exponent bits for the shape matrices.
+    if magnitude == 0.0 || (2f64.powi(-508)..=2f64.powi(450)).contains(&magnitude) {
+        0
+    } else {
+        crate::triangulation::exponent(magnitude)
+    }
+}
+
+pub(crate) const VALUE_UNDERFLOW: &str =
+    "a nonzero filtration value rounds to zero in double precision; rescale the points";
+pub(crate) const VALUE_OVERFLOW: &str =
+    "a filtration value overflows double precision; rescale the points";
+
+/// Scale exactly or fail if the change of units would lose coordinates.
+pub(crate) fn scaled_points(points: &[f64]) -> Result<Option<(Vec<f64>, i32)>, Error> {
+    let exponent = length_exponent(points.iter().fold(0.0_f64, |m, x| m.max(x.abs())));
+    if exponent == 0 || exponent > 1023 {
+        return Ok(None);
+    }
+    let mut scaled = memory_phase::capacity_vec!(points.len(), points.len() as u64);
+    for &x in points {
+        let y = libm::scalbn(x, -exponent);
+        if libm::scalbn(y, exponent) != x {
+            return Err(Error::InvalidInput(VALUE_UNDERFLOW.into()));
+        }
+        scaled.push(y);
+    }
+    Ok(Some((scaled, exponent)))
+}
+
+pub(crate) fn restore_length(value: f64, exponent: i32) -> Result<f64, Error> {
+    let length = match exponent {
+        -1 => 0.5 * value,
+        0 => value,
+        1 => 2. * value,
+        _ => libm::scalbn(value, exponent),
+    };
+    if !length.is_finite() {
+        Err(Error::InvalidInput(VALUE_OVERFLOW.into()))
+    } else if length == 0.0 && value != 0.0 {
+        Err(Error::InvalidInput(VALUE_UNDERFLOW.into()))
+    } else {
+        Ok(length)
+    }
+}
 
 /// `std::max(a, b)` on doubles: `a < b ? b : a` (NaN in `a` is kept, NaN in
 /// `b` is dropped, and of `-0.0` and `+0.0` the first is returned).

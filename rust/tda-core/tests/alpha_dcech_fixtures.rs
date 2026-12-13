@@ -54,7 +54,7 @@ const RANK_FIXED: [(&str, &[usize]); 2] = [
 ];
 
 /// Every `# before alpha` line of the fixture.
-const DELIBERATE_ALPHA_ROWS: usize = 2010;
+const DELIBERATE_ALPHA_ROWS: usize = 2010 + 90;
 
 /// Every `# before dcech` line of the fixture.
 const DELIBERATE_DCECH_ROWS: usize = 608 + 563 + 378;
@@ -649,6 +649,9 @@ fn alpha_is_the_cpp_builders_output_on_the_recorded_corpus() {
             let order = filtration_order(&filtration, max_value, 3)?;
             Ok((Bulk { filtration, order }, 0, 0))
         });
+        if rest.contains("rescale the points") {
+            exact_reference::check_range_error(&coords, built.as_ref().expect_err("range refusal"));
+        }
         let dimension = built.as_ref().ok().map(|b| b.0.filtration.dimension);
         if let Ok((b, _, _)) = &built {
             let f = &b.filtration;

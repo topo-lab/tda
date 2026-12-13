@@ -44,3 +44,13 @@ def test_radius_range(build, opts):
     assert build([[0, 0], [2*unit, 0]], **opts).filtrations[-1] == unit
     with pytest.raises(ValueError, match="rounds to zero.*rescale the points"):
         build([[0, 0], [unit, 0]], **opts)
+
+
+def test_coupled_mixed_scales():
+    def edge(x):
+        return t.coupled_alpha_complex([[0, 0], [x, 0], [1, 0]], colors=[0, 0, 1])
+
+    assert edge(0).filtrations[3] == 0
+    assert edge(2.0**-536).filtrations[3] == math.ulp(0.0)
+    with pytest.raises(ValueError, match="coupled_alpha_complex: .*rounds to zero.*rescale the points"):
+        edge(2.0**-600)

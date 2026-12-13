@@ -85,7 +85,8 @@ fn cech_uses_the_radius() {
         let mut p = vec![0.; dim * 2];
         for s in [0., 2. * unit, 2f64.powi(-600), 2f64.powi(530)] {
             p[dim] = s;
-            let c = cech_complex_checked(&p, dim as i32, f64::INFINITY, 1).unwrap();
+            let mut c = cech_complex_checked(&p, dim as i32, f64::INFINITY, 1).unwrap();
+            c.prepare(true, false).unwrap();
             assert_eq!(c.values(), [0., 0., s / 2.]);
         }
         p[dim] = unit;
@@ -100,7 +101,9 @@ fn ellipsoid_unit_balls() {
     let unit = f64::from_bits(1);
     let edge = |s| cech::complex(&[0., 0., s, 0.], 2, 2, 1., 1, 0.);
     for s in [0., 2. * unit, 2f64.powi(-600), 2f64.powi(530)] {
-        assert_eq!(edge(s).unwrap().values(), [0., 0., s / 2.]);
+        let mut c = edge(s).unwrap();
+        c.prepare(true, false).unwrap();
+        assert_eq!(c.values(), [0., 0., s / 2.]);
     }
     assert!(
         matches!(edge(unit), Err(ellipsoid::Error::Invalid(m)) if m.contains("rescale the points"))
@@ -108,19 +111,39 @@ fn ellipsoid_unit_balls() {
 }
 
 #[test]
+fn contact_radius_and_rips_edge_use_their_own_units() {
+    let unit = f64::from_bits(1);
+    let opts = Options {
+        axes_ratio: 1.,
+        ..Options::default()
+    };
+    let pair = |a, b| {
+        let balls = ellipsoid::fit_ellipsoids(&[a, 0., b, 0.], 2, &opts).unwrap();
+        ellipsoid::pair_birth(&balls[0], &balls[1], 1e-6, 64)
+    };
+    let edges = |a, b| ellipsoid::rips_edges(&[a, 0., b, 0.], 2, &opts);
+    assert_eq!(pair(0., 0.).unwrap().radius, 0.);
+    assert_eq!(pair(0., 2. * unit).unwrap().radius, unit);
+    assert!(matches!(pair(0., unit), Err(ellipsoid::Error::Invalid(_))));
+    assert_eq!(edges(0., unit).unwrap().edges[0].filtration, unit);
+    assert_eq!(pair(-f64::MAX, f64::MAX).unwrap().radius, f64::MAX);
+    assert!(matches!(
+        edges(-f64::MAX, f64::MAX),
+        Err(ellipsoid::Error::Invalid(_))
+    ));
+}
+
+#[test]
 fn extreme_ellipsoids_match_rescaled_contacts() {
     let text = include_str!("../../../test/fixtures/ellipsoid_rust/cech_engine.txt");
-    let line = text
-        .lines()
+    let mut lines = text.lines();
+    lines
+        .by_ref()
         .filter(|l| l.starts_with("cech ") || l.starts_with("mir "))
         .nth(447)
         .unwrap();
-    let p: Vec<f64> = text
-        .split_once(line)
-        .unwrap()
-        .1
-        .lines()
-        .nth(1)
+    let p: Vec<f64> = lines
+        .next()
         .unwrap()
         .split_whitespace()
         .skip(1)

@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Alpha, weighted alpha and coupled alpha now raise a range error if a nonzero squared radius rounds to zero or infinity. Rescale the points and adjust weights and squared-radius cutoffs by the square of the scale factor.
+- Čech, Delaunay–Čech and the ellipsoid builders check the range of the reported radius or edge length. They rescale extreme inputs internally when computing squared distances would lose a representable value.
+- In Rust, `alpha::weighted::filtration_from_cells` and `ellipsoid::pair_birth` now return `Result`. Use `?` to propagate the error.
+
 ### Fixed
 
 - Ellipsoidal Čech now assigns the same radius to an edge and a triangle when the third ellipsoid already contains the contact point. This removes spurious positive H₁ intervals and includes the triangle at the edge cutoff.

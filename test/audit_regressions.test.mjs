@@ -40,11 +40,11 @@ test('a C++ exception reaches the caller with its own message, not "undefined"',
     name: 'RangeError',
     message: 'kFoldCoverPersistence: input must have full 3D affine rank (got rank 2); the order-k Delaunay mosaic is implemented for 3D only',
   });
-  // Weights beyond the double range are computed as +-Infinity. A negative
+  // An overflowing power radius is refused in the engine. A negative
   // weight is refused by the TypeScript check before reaching the engine.
   const six = cloud([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0.3, 0.6, 0.2], 3);
-  const huge = tda.alphaComplex(six, { weights: [1.7e308, 0, 1.7e308, 0, 1.7e308, 0] }).filtrations;
-  assert.ok(huge.every((v) => !Number.isNaN(v)));
+  assert.throws(() => tda.alphaComplex(six, { weights: [1.7e308, 0, 1.7e308, 0, 1.7e308, 0] }),
+    { name: 'RangeError', message: 'a squared radius overflows double precision; rescale the points' });
   assert.throws(() => tda.alphaComplex(tetra, { weights: [-0.1, 0, 0, 0] }), { name: 'RangeError', message: 'weights[0] must be finite and non-negative, got -0.1' });
 });
 

@@ -146,14 +146,10 @@ fn fixtures_reproduced() {
                 complexes += 1;
                 simplices += values.len();
             }
-            // The engine's own refusal (a JavaScript Error, not an argument check).
-            Some((kind, message)) if kind == "Error" => {
-                let err = ordered(case).expect_err(&case.name);
+            Some((_, message)) if message.starts_with("coupled_alpha_complex_2d:") => {
                 assert_eq!(
-                    err,
-                    CoupledAlphaError::Overflow(message.clone()),
-                    "{}",
-                    case.name
+                    ordered(case).unwrap_err(),
+                    CoupledAlphaError::InvalidArgument(message.clone())
                 );
                 refusals += 1;
             }
@@ -161,7 +157,7 @@ fn fixtures_reproduced() {
             Some(_) => {}
         }
     }
-    assert_eq!((complexes, simplices, refusals), (77, 5154, 1));
+    assert_eq!((complexes, simplices, refusals), (76, 5152, 2));
 }
 
 /// One binary128 operation as the differential driver numbers and encodes it.
@@ -219,7 +215,11 @@ fn differential_sample_matches_the_module() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/coupled_alpha/differential.txt");
     let text = fs::read_to_string(path).unwrap();
     let mut count = 0;
-    for (k, line) in text.lines().enumerate() {
+    for (k, line) in text
+        .lines()
+        .filter(|l| !l.starts_with("# before "))
+        .enumerate()
+    {
         let w: Vec<&str> = line.split(' ').collect();
         let n: usize = w[0].parse().unwrap();
         let max_dim: i32 = w[1].parse().unwrap();

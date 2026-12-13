@@ -41,9 +41,9 @@ const TOLERANCE: F128 = F128::from_bits(0x3fd7_1979_9812_dea1_1197_f27f_0f6e_885
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum CoupledAlphaError {
-    /// A malformed argument.
+    /// An invalid argument or an unrepresentable squared radius.
     InvalidArgument(String),
-    /// Coordinates or a birth beyond the arithmetic's range.
+    /// Coordinate span beyond the arithmetic's range.
     Overflow(String),
 }
 
@@ -304,7 +304,9 @@ fn c_fixed(x: f64) -> String {
 /// Values: a vertex is created at 0; a simplex at its birth in binary128,
 /// rounded to the nearest double and raised to the largest value of its
 /// facets (so the complex is monotone). A simplex whose facet is missing
-/// (empty intersection or cut off) is missing too.
+/// (empty intersection or cut off) is missing too. A nonzero squared
+/// radius that rounds to zero or infinity gives [`CoupledAlphaError::InvalidArgument`].
+/// Rescale the points and multiply the cutoff by the square of the scale factor.
 pub fn coupled_alpha_complex_2d(
     coords: &[f64],
     colors: &[f64],
@@ -373,11 +375,13 @@ pub fn coupled_alpha_complex_2d(
     let divisor = if scale.equals(ZERO) { ONE } else { scale };
     let cx = lo_x + (hi_x - lo_x) / TWO;
     let cy = lo_y + (hi_y - lo_y) / TWO;
-    let points: Vec<Point> = memory_phase::capacity_collect!((0..n).map(|i| Point {
-        x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
-        y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
-    }));
-    let double_max = F128::from_f64(f64::MAX);
+    let normalize = |cx: F128, cy: F128| -> Vec<Point> {
+        memory_phase::capacity_collect!((0..n).map(|i| Point {
+            x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
+            y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
+        }))
+    };
+    let points = normalize(cx, cy);
 
     let mut births: HashMap<u32, f64> = HashMap::new();
     let mut simplex: Vec<usize> = memory_phase::capacity_vec!(4, 4u64);
@@ -402,33 +406,38 @@ pub fn coupled_alpha_complex_2d(
                 }
             }
             if emitted {
-                let normalized = birth(&points, &colors, &simplex);
+                let mut normalized = birth(&points, &colors, &simplex);
+                // A distant point can make the translation erase a short
+                // edge even in binary128. Recompute around one endpoint.
+                if size > 1 && normalized.equals(ZERO) {
+                    let first = 2 * simplex[0];
+                    if simplex[1..]
+                        .iter()
+                        .any(|&i| coords[2 * i..2 * i + 2] != coords[first..first + 2])
+                    {
+                        let local = normalize(
+                            F128::from_f64(coords[first]),
+                            F128::from_f64(coords[first + 1]),
+                        );
+                        normalized = birth(&local, &colors, &simplex);
+                    }
+                }
                 // Not finite: the cells never meet.
                 if normalized.is_finite() {
                     let physical = normalized * divisor * divisor;
-                    // Compare the cutoff with the reported value, after rounding
-                    // and enforcing face monotonicity. An out-of-range birth
-                    // can still be discarded under any finite cutoff.
-                    if !physical.is_finite() || physical.gt(double_max) {
-                        if max_squared_radius.is_infinite() {
-                            return Err(CoupledAlphaError::Overflow(
-                                "coupled_alpha_complex_2d: squared birth exceeds double range"
-                                    .into(),
-                            ));
-                        }
-                    } else {
-                        let rounded = physical.to_f64();
-                        let value = if face_max < rounded {
-                            rounded
-                        } else {
-                            face_max
-                        };
-                        if value <= max_squared_radius {
-                            births.insert(mask, value);
-                            out.vertices.extend(simplex.iter().map(|&i| i as i32));
-                            out.offsets.push(out.vertices.len() as u32);
-                            out.values.push(value);
-                        }
+                    let rounded = physical.to_f64();
+                    if !rounded.is_finite() {
+                        return invalid(crate::alpha::OVERFLOW);
+                    }
+                    if rounded == 0.0 && !normalized.equals(ZERO) {
+                        return invalid(crate::alpha::UNDERFLOW);
+                    }
+                    let value = face_max.max(rounded);
+                    if value <= max_squared_radius {
+                        births.insert(mask, value);
+                        out.vertices.extend(simplex.iter().map(|&i| i as i32));
+                        out.offsets.push(out.vertices.len() as u32);
+                        out.values.push(value);
                     }
                 }
             }

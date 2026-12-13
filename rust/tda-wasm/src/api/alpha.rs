@@ -118,6 +118,20 @@ mod tests {
     }
 
     #[test]
+    fn both_alpha_calls_report_radius_range_errors() {
+        for s in [2f64.powi(-600), 2f64.powi(530)] {
+            let points = [0., 0., 0., 0., s, 0., 0., 0.];
+            let e = weighted_alpha_complex(&points, 1., f64::NAN).unwrap_err();
+            assert!(
+                e.range && e.message.ends_with("rescale the points"),
+                "{e:?}"
+            );
+            let p = weighted_alpha_pipeline(&points, 1., 2, false, f64::NAN).unwrap_err();
+            assert_eq!(e, p);
+        }
+    }
+
+    #[test]
     fn the_crate_s_one_call_is_the_binding() {
         for tolerance in [None, Some(0.5)] {
             let (p, f) =

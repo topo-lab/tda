@@ -233,21 +233,10 @@ fn the_frank_wolfe_fallback_tries_sixty_halvings() {
 /// where this test distinguishes them; on x86-64 LLVM may lower it to
 /// return `+0`).
 ///
-/// A value above dimension 0 is `-0` exactly
-/// when its squared radius is negative and rounds to zero, in [-2^-1075,
-/// 0), and `+0` when the radius is 0 or in (0, 2^-1075]. The cloud: a =
-/// (0, 0, 0), b = (S, 0, 0), c = (-3 S, -S, 0) with `S = 2^-537`, and
-/// weights 3, 1 and 24 times `S^2 = 2^-1074` (subnormal, exact). In units
-/// of `S^2` (all radii scale with it), from the exact reference:
-/// - triangle abc: radius 1/4, so `+0`; it attaches edge ab (power distance
-///   of c to ab's sphere -2) and edge ac (b's: -3/10), which take `+0`;
-/// - edge bc: not attached (a's power distance 7/17), its own radius -8/17,
-///   so `-0`;
-/// - vertex b: attached by ab (`|a - b|^2 + w_b - w_a = -1`), so `+0`; then
-///   edge bc, later in the sweep, lowers it: `min(+0, -0)`. `std::min` keeps `+0`,
-///   `f64::min` gives `-0` on arm64.
+/// In units of 2^-1074 the triangle has squared radius 1/4 and
+/// edge bc has squared radius -8/17. Both round to zero.
 #[test]
-fn a_plus_zero_meets_a_minus_zero_in_the_weighted_sweep() {
+fn the_weighted_sweep_rejects_both_signs_of_underflow() {
     let s = p2(-537);
     let s2 = s * s; // 2^-1074, the smallest subnormal
     let coords = [
@@ -264,33 +253,5 @@ fn a_plus_zero_meets_a_minus_zero_in_the_weighted_sweep() {
         0.0,
         24.0 * s2,
     ];
-    let f = weighted_alpha_filtration(&coords).unwrap();
-    assert_eq!(f.dimension, 2);
-    let value = |d: usize, verts: &[u32]| {
-        let m = d + 1;
-        let i = (0..f.count(d))
-            .find(|&i| f.simplices[d][i * m..i * m + m] == *verts)
-            .unwrap();
-        f.values[d][i].to_bits()
-    };
-    let (pos0, neg0) = (0.0f64.to_bits(), (-0.0f64).to_bits());
-    assert_eq!(value(2, &[0, 1, 2]), pos0);
-    assert_eq!(value(1, &[0, 1]), pos0);
-    assert_eq!(value(1, &[0, 2]), pos0);
-    assert_eq!(value(1, &[1, 2]), neg0);
-    assert_eq!(value(0, &[0]), pos0);
-    assert_eq!(value(0, &[1]), pos0, "b: C++ min(+0, -0) is +0");
-    assert_eq!(value(0, &[2]), (-24.0 * s2).to_bits());
-    // Every value is the definition's (the reference's own rounding).
-    let cx = exact_reference::Complex {
-        top: 2,
-        simplices: [&f.simplices[0], &f.simplices[1], &f.simplices[2], &[]],
-        facets: [&f.facets[0], &f.facets[1], &f.facets[2], &[]],
-    };
-    exact_reference::check_alpha_values(
-        &coords,
-        &cx,
-        [&f.values[0], &f.values[1], &f.values[2], &[]],
-    )
-    .unwrap();
+    exact_reference::check_range_error(&coords, &weighted_alpha_filtration(&coords).unwrap_err());
 }

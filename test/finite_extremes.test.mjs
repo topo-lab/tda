@@ -119,3 +119,10 @@ test('Čech and unit balls distinguish a subnormal radius from zero', () => {
     assert.throws(() => build(pair(u), opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
   }
 });
+
+test('a distant point does not turn a coupled edge into a coincidence', () => {
+  const edge = x => t.coupledAlphaComplex(t.pointCloud([[0,0], [x,0], [1,0]]), { colors: [0,0,1] });
+  assert.equal(edge(0).filtrations[3], 0);
+  assert.equal(edge(2 ** -536).filtrations[3], Number.MIN_VALUE);
+  assert.throws(() => edge(2 ** -600), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+});

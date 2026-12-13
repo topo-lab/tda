@@ -40,13 +40,16 @@
 //! fallback.
 //!
 //! "Unassigned" is NaN; `std::min`/`std::max` keep their NaN semantics
-//! (`cpp_min`, `cpp_max`). No value is NaN: the exact path computes every
-//! radius; beyond the double range it is `+-inf`.
+//! (`cpp_min`, `cpp_max`). The exact path distinguishes a true zero from
+//! underflow. A retained radius that underflows to zero or overflows gives
+//! [`Error::InvalidInput`].
 
 use super::faces::{faces_from_cells, Cells};
 use super::frame::exact_frame;
 use super::Filtration;
-use crate::geometry::power_sphere::{alpha_kernels, has_orthogonal_sphere, WeightedPoint};
+use crate::geometry::power_sphere::{
+    alpha_kernels, has_orthogonal_sphere, zero_radius, WeightedPoint,
+};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::expansion::Expansion;
 use crate::triangulation::{
@@ -306,7 +309,10 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
+/// Returns [`Error::InvalidInput`] if a nonzero squared radius rounds to
+/// zero or infinity. Rescale the points and multiply weights by the
+/// square of the scale factor.
+pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Result<Filtration, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let mut f = Filtration::default();
@@ -315,7 +321,7 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
         f.dimension = 0;
         f.simplices[0] = vec![tri.best];
         f.values[0] = vec![-coords[4 * tri.best as usize + 3]];
-        return f;
+        return Ok(f);
     }
     let top = tri.rank as usize;
     faces_from_cells(n, &mut tri, &mut f);
@@ -323,23 +329,36 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     // When simplices are left out, again on what is left, so that no value
     // depends on a simplex left out (it could have attached a face that
     // stays); the second pass leaves out nothing more.
-    if sweep_and_repair(&mut f, coords, top) && leave_out_non_nerve(&mut f, coords, top) {
-        sweep_and_repair(&mut f, coords, top);
+    let mut range = sweep_and_repair(&mut f, coords, top);
+    if range.infinite && leave_out_non_nerve(&mut f, coords, top) {
+        range = sweep_and_repair(&mut f, coords, top);
     }
-    f
+    // Only a retained infinity is an overflow. A simplex without an
+    // orthogonal sphere used the same sentinel before pruning.
+    if range.infinite {
+        return Err(Error::InvalidInput(super::OVERFLOW.into()));
+    }
+    if range.underflow {
+        return Err(Error::InvalidInput(super::UNDERFLOW.into()));
+    }
+    Ok(f)
+}
+
+#[derive(Default)]
+struct RadiusRange {
+    infinite: bool,
+    underflow: bool,
 }
 
 /// The sweep, then the ascending repair (rounding-safe monotonicity).
-/// Returns whether some simplex's own squared radius was `+inf` (the only
-/// way a simplex without an orthogonal sphere gets its value).
-fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> RadiusRange {
     const UNASSIGNED: f64 = f64::NAN;
     for d in 0..=top {
         let count = f.count(d);
         f.values[d] = memory_phase::capacity_repeat!(UNASSIGNED, count, (count) as u64);
     }
 
-    let own_inf = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
+    let range = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
         sweep::<true>(f, coords, top)
     } else {
         sweep::<false>(f, coords, top)
@@ -357,7 +376,7 @@ fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
             }
         }
     }
-    own_inf
+    range
 }
 
 /// Leaves out the simplices of the triangulation that are not in the alpha
@@ -469,9 +488,9 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
 ///
 /// `W`: whether some weight is nonzero (`false` leaves the weight terms
 /// out).
-fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> RadiusRange {
     let wpoint = |v: u32| point_of(coords, v);
-    let mut own_inf = false;
+    let mut range = RadiusRange::default();
     for d in (0..=top).rev() {
         let m = d + 1;
         let count = f.count(d);
@@ -481,15 +500,13 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
         for i in 0..count {
             let s = &simplices[i * m..i * m + m];
             let mut sides = [1i32; 4];
+            let own = value[i].is_nan();
             if d == 3 {
                 let wps = [wpoint(s[0]), wpoint(s[1]), wpoint(s[2]), wpoint(s[3])];
                 let (r2, sd) = alpha_kernels::tetrahedron::<W>(&wps);
-                if value[i].is_nan() {
-                    value[i] = r2;
-                }
-                own_inf |= r2 == f64::INFINITY;
+                value[i] = r2;
                 sides = sd;
-            } else if value[i].is_nan() {
+            } else if own {
                 value[i] = match d {
                     2 => {
                         alpha_kernels::triangle_r2::<W>(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])])
@@ -498,12 +515,21 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
                     // A vertex's own value is -w (-0 for w = 0).
                     _ => -coords[4 * s[0] as usize + 3],
                 };
-                own_inf |= value[i] == f64::INFINITY;
             }
             if d == 0 {
                 continue;
             }
             let f_i = value[i];
+            range.infinite |= f_i.is_infinite();
+            // A copied zero was checked at its source. Test an own zero
+            // against the exact power-sphere numerator before propagation.
+            if own && f_i == 0.0 {
+                let mut points = [wpoint(s[0]); 4];
+                for j in 1..m {
+                    points[j] = wpoint(s[j]);
+                }
+                range.underflow |= !zero_radius(&points[..m]);
+            }
             let target_values = &mut lower_values[d - 1];
             for skip in 0..m {
                 let fj = f.facets[d][i * m + skip] as usize;
@@ -535,10 +561,11 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
             }
         }
     }
-    own_inf
+    range
 }
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
+/// The same range checks apply as in [`filtration_from_cells`].
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
-    Ok(filtration_from_cells(coords, alpha_cells(coords)?))
+    filtration_from_cells(coords, alpha_cells(coords)?)
 }
