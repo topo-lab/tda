@@ -479,3 +479,31 @@ pub fn coupled_alpha_complex_2d(
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nonfinite_candidates_cannot_supersede_a_feasible_center() {
+        let origin = Point { x: ZERO, y: ZERO };
+        let mut search = Search {
+            points: &[origin],
+            simplex: &[0],
+            cells: Vec::new(),
+            best: F128::INFINITY,
+        };
+        assert!(search.consider(Point { x: ONE, y: ZERO }));
+        assert!(!search.consider(Point {
+            x: F128::INFINITY,
+            y: ZERO
+        }));
+        assert!(!search.consider(Point {
+            x: ZERO,
+            y: F128::INFINITY
+        }));
+        assert!(search.best.equals(ONE));
+        assert!(search.consider(origin));
+        assert!(search.best.equals(ZERO));
+    }
+}

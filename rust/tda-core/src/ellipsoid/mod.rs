@@ -1039,6 +1039,22 @@ pub fn geometry(
 mod tests {
     use super::*;
 
+    #[test]
+    fn pair_stream_handles_coincidences_and_propagates_range_errors() {
+        let opts = Options {
+            axes_ratio: 1.,
+            max_filtration: 1.,
+            ..Options::default()
+        };
+        let out = rips_edges(&[0., 0., 0., 0., 2., 0.], 2, &opts).unwrap();
+        assert_eq!(out.pruned_pairs, 2);
+        assert_eq!(out.edges.len(), 1);
+        assert_eq!(out.edges[0].filtration, 0.);
+
+        let wide = [-f64::MAX, 0., f64::MAX, 0.];
+        assert!(matches!(rips_edges(&wide, 2, &opts), Err(Error::Invalid(m)) if m==VALUE_OVERFLOW));
+    }
+
     fn ball(center: &[f64]) -> Ellipsoid {
         let dim = center.len();
         let mut e = Ellipsoid {

@@ -140,6 +140,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn doubling_and_halving_preserve_representable_lengths() {
+        for length in [f64::from_bits(1), f64::MIN_POSITIVE, 1., f64::MAX / 2.] {
+            let twice = restore_length(length, 1).unwrap();
+            assert_eq!(twice, length * 2.);
+            assert_eq!(restore_length(twice, -1).unwrap(), length);
+        }
+        assert_eq!(
+            restore_length(f64::MAX, 1),
+            Err(Error::InvalidInput(VALUE_OVERFLOW.into()))
+        );
+    }
+
+    #[test]
     fn cpp_max_and_min_keep_cpp_semantics() {
         assert!(cpp_max(f64::NAN, 1.0).is_nan());
         assert_eq!(cpp_max(1.0, f64::NAN), 1.0);
