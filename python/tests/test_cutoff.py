@@ -36,3 +36,18 @@ def test_image_peak_for_tiny_sigma():
 def test_weighted_vertex_outside_own_cell():
     points = [[0, 0, 0], [1, 0, 0]]
     assert t.alpha_complex(points, weights=[2, 0]).filtrations.tolist() == [-2, 0.25, 0.25]
+
+
+def test_ellipse_edge_and_face_tie():
+    # SciPy intersections of all pairs and triples, reduced by GUDHI over F2.
+    points = [[1.03, 0.01], [0.78, 0.61], [0.01, 1.05], [-0.6, 0.8], [-1, 0], [0.01, -0.98], [0.6, -0.8]]
+    opts = dict(neighbors=4, axes=2, max_simplex_dim=2)
+    h1 = t.ellipsoid_cech_persistence(points, **opts).pairs[1]
+    assert len(h1) == 1
+    assert abs(h1[0, 0] - 0.8412099102346904) < 1e-6
+    assert abs(h1[0, 1] - 1.9054046634371795) < 1e-9
+    cut = t.ellipsoid_cech_persistence(points, max_radius=1.8239542, **opts)
+    assert len(cut.pairs[1]) == 1
+    full = t.ellipsoid_cech_complex(points, **opts)
+    values = {tuple(s.vertices): s.filtration for s in t.materialize(full)}
+    assert values[0, 4, 5] == values[0, 4] == values[0, 4, 6]

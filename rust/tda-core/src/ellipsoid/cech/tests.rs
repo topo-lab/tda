@@ -268,3 +268,65 @@ fn a_candidate_is_never_inherited_from_an_edge() {
         "{triangle}"
     );
 }
+
+#[test]
+fn ellipse_edge_and_face_tie() {
+    // Independent NumPy PCA and SciPy intersections of the 21 pairs and
+    // 35 triples give 23 edge contacts and one positive H1 interval in GUDHI.
+    let p = [
+        1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1.0, 0.0, 0.01, -0.98, 0.6, -0.8,
+    ];
+    let bars = persistence(&p, 2, 4, 2.0, 2, f64::INFINITY, 2).unwrap();
+    let loops: Vec<_> = bars
+        .iter()
+        .filter(|b| b.dim == 1 && b.death > b.birth)
+        .collect();
+    assert_eq!(loops.len(), 1, "{loops:?}");
+    assert!((loops[0].birth - 0.8412099102346904).abs() < 1e-6);
+    assert!((loops[0].death - 1.9054046634371795).abs() < 1e-9);
+
+    let mut c = complex(&p, 2, 4, 2.0, 2, f64::INFINITY).unwrap();
+    c.prepare(true, false).unwrap();
+    let values: std::collections::HashMap<_, _> = c
+        .offsets()
+        .windows(2)
+        .zip(c.values())
+        .map(|(w, &r)| (&c.vertices()[w[0] as usize..w[1] as usize], r))
+        .collect();
+    let mut ties = 0;
+    for (&s, &r) in &values {
+        if let &[a, b, c] = s {
+            let longest = values[&[a, b][..]]
+                .max(values[&[a, c][..]])
+                .max(values[&[b, c][..]]);
+            ties += usize::from(r == longest);
+        }
+    }
+    assert_eq!(ties, 23);
+    let edge = values[&[0, 4][..]];
+    assert!((edge - 1.8239544052133159).abs() < 2e-6);
+    let cut = complex(&p, 2, 4, 2.0, 2, edge).unwrap();
+    for face in [[0, 4, 5], [0, 4, 6]] {
+        assert_eq!(values[&face[..]], edge);
+        assert!(cut
+            .offsets()
+            .windows(2)
+            .any(|w| cut.vertices()[w[0] as usize..w[1] as usize] == face));
+    }
+}
+
+#[test]
+fn an_acute_triangle_keeps_its_short_positive_interval() {
+    // Unit disks. An obtuse triangle fills on its longest edge, but even
+    // just above the right-angle case the circumradius is strictly larger.
+    let h = 1.0004_f64;
+    let p = [-1.0, 0.0, 1.0, 0.0, 0.0, h];
+    let bars = persistence(&p, 2, 3, 1.0, 2, f64::INFINITY, 2).unwrap();
+    let loops: Vec<_> = bars
+        .iter()
+        .filter(|b| b.dim == 1 && b.death > b.birth)
+        .collect();
+    assert_eq!(loops.len(), 1);
+    assert!((loops[0].birth - 1.0).abs() < 1e-12);
+    assert!((loops[0].death - (1.0 + h * h) / (2.0 * h)).abs() < 1e-12);
+}

@@ -414,3 +414,21 @@ test('ellipsoidCechComplex - feeds persistence and outlives the flag complex on 
   assert.ok(2 * nerve[0].death > 1.3 * flag[0].death,
     `the nerve must hold the loop longer: died at 2 * ${nerve[0].death.toFixed(3)} vs ${flag[0].death.toFixed(3)} (measured 3.585 vs 2.459)`);
 });
+
+test('ellipseEdgeAndFaceTie', () => {
+  // SciPy intersections of all pairs and triples, reduced by GUDHI over F2.
+  const points = { d: 2, coords: new Float64Array([
+    1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1, 0, 0.01, -0.98, 0.6, -0.8,
+  ]) };
+  const options = { neighbors: 4, axes: 2, maxSimplexDim: 2, coeff: 2 };
+  const h1 = tda.ellipsoidCechPersistence(points, options).pairs[1];
+  assert.strictEqual(h1.length / 2, 1);
+  assert.ok(Math.abs(h1[0] - 0.8412099102346904) < 1e-6);
+  assert.ok(Math.abs(h1[1] - 1.9054046634371795) < 1e-9);
+  const cut = tda.ellipsoidCechPersistence(points, { ...options, maxRadius: 1.8239542 });
+  assert.strictEqual(cut.pairs[1].length / 2, 1);
+  const values = valueMap(tda.ellipsoidCechComplex(points, options));
+  assert.ok(values.has('0,4'));
+  assert.strictEqual(values.get('0,4,5'), values.get('0,4'));
+  assert.strictEqual(values.get('0,4,6'), values.get('0,4'));
+});
