@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Landscapes through level 16 read the pairs directly and skip intervals
+  contained in enough earlier intervals to leave the requested levels unchanged.
+
 - Ellipsoid geometry writes the drawing coordinates as each fit completes
   and uses a k-d tree for small neighbourhoods in large clouds.
 

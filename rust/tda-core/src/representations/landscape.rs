@@ -21,7 +21,8 @@
 //! - The grid is sorted once (a permutation, only when it is not already in
 //!   ascending order), so each pair's tent covers one contiguous run of grid
 //!   points, found by two binary searches.
-//! - Up to [`TOP_K`] levels: each pair's run is walked and every grid point
+//! - Up to [`TOP_K`] levels: skip tents dominated by enough earlier ones.
+//!   For the remaining pairs each run is walked and every grid point
 //!   keeps its `last` largest tents in a small descending buffer (levels 1
 //!   and 2 in plain arrays): `O(n log g + s k)` time for `n` pairs, `g` grid
 //!   points, `s` (pair, grid point) incidences and `k = last`, `O(g k)`
@@ -97,11 +98,19 @@ pub fn landscape(
             ))
         })?;
     let mut out = memory_phase::capacity_repeat!(0.0, total, (total) as u64);
-    let tents: Vec<f64> = memory_phase::capacity_collect!(pairs
-        .chunks_exact(2)
-        .filter(|p| p[0] < p[1] && p[1] != f64::INFINITY)
-        .flatten()
-        .copied());
+    // Small levels stream over the input. The sweep indexes the live
+    // pairs, so compact them first when we need higher levels.
+    let finite: Vec<f64>;
+    let tents = if last <= TOP_K {
+        pairs
+    } else {
+        finite = memory_phase::capacity_collect!(pairs
+            .chunks_exact(2)
+            .filter(|p| p[0] < p[1] && p[1] != f64::INFINITY)
+            .flatten()
+            .copied());
+        &finite[..]
+    };
     let n = tents.len() / 2;
     if g == 0 || first > n {
         return Ok(out);
@@ -110,14 +119,14 @@ pub fn landscape(
     let top = last.min(n);
     let rows = top - first + 1;
     if grid.windows(2).all(|w| !(w[1] < w[0])) {
-        levels(&tents, first, top, grid, &mut out[..rows * g]);
+        levels(tents, first, top, grid, &mut out[..rows * g]);
     } else {
         let mut keyed: Vec<(f64, u32)> =
             memory_phase::capacity_collect!(grid.iter().enumerate().map(|(i, &x)| (x, i as u32)));
         keyed.sort_unstable_by(|p, q| p.0.total_cmp(&q.0));
         let xs: Vec<f64> = memory_phase::capacity_collect!(keyed.iter().map(|p| p.0));
         let mut sorted = memory_phase::capacity_repeat!(0.0, rows * g, (rows) as u64 * (g) as u64);
-        levels(&tents, first, top, &xs, &mut sorted);
+        levels(tents, first, top, &xs, &mut sorted);
         for r in 0..rows {
             let (src, dst) = (&sorted[r * g..(r + 1) * g], &mut out[r * g..(r + 1) * g]);
             for (v, &(_, i)) in src.iter().zip(&keyed) {
@@ -128,8 +137,7 @@ pub fn landscape(
     Ok(out)
 }
 
-/// Levels `first..=top` (`top <= n`) of the tents `[b, d, ...]` (finite,
-/// `b < d`) at the ascending points `xs`, into `out` (`(top - first + 1) *
+/// Levels `first..=top` on ascending points `xs`, into `out` (`(top - first + 1) *
 /// xs.len()`, zeros on entry), level-major.
 fn levels(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]) {
     if top <= TOP_K {
@@ -139,16 +147,44 @@ fn levels(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]) 
     }
 }
 
-/// The runs of grid points strictly inside each pair: `(b, d, lo, hi)`.
+/// Grid points strictly inside each finite pair. A tent cannot enter the
+/// top k if k previously seen intervals contain its interval. Group births
+/// by the first grid point above them. Every birth in an earlier group is
+/// smaller, so the k-th largest death there certifies containment. Missing
+/// a containment only costs work.
 fn runs<'a>(
     tents: &'a [f64],
     xs: &'a [f64],
+    k: usize,
 ) -> impl Iterator<Item = (f64, f64, usize, usize)> + 'a {
-    tents.chunks_exact(2).map(move |p| {
+    const GROUPS: usize = 16;
+    let mut deaths = [[f64::NEG_INFINITY; TOP_K]; GROUPS];
+    let width = xs.len().div_ceil(GROUPS);
+    tents.chunks_exact(2).filter_map(move |p| {
         let (b, d) = (p[0], p[1]);
-        let hi = xs.partition_point(|&x| x < d);
-        let lo = xs[..hi].partition_point(|&x| x <= b);
-        (b, d, lo, hi)
+        if b == d || d == f64::INFINITY {
+            return None;
+        }
+        let lo = xs.partition_point(|&x| x <= b);
+        if lo == xs.len() || xs[lo] >= d {
+            return None;
+        }
+        let group = lo / width;
+        let covered = group > 0 && deaths[group - 1][k - 1] >= d;
+        let row = &mut deaths[group];
+        if d > row[k - 1] {
+            let mut j = k - 1;
+            while j > 0 && row[j - 1] < d {
+                row[j] = row[j - 1];
+                j -= 1;
+            }
+            row[j] = d;
+        }
+        if covered {
+            return None;
+        }
+        let hi = lo + xs[lo..].partition_point(|&x| x < d);
+        Some((b, d, lo, hi))
     })
 }
 
@@ -158,7 +194,7 @@ fn buffered(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]
     match top {
         1 => {
             let best = &mut out[..g];
-            for (b, d, lo, hi) in runs(tents, xs) {
+            for (b, d, lo, hi) in runs(tents, xs, top) {
                 for (x, o) in xs[lo..hi].iter().zip(&mut best[lo..hi]) {
                     let v = tent(*x, b, d);
                     if v > *o {
@@ -170,7 +206,7 @@ fn buffered(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]
         2 => {
             let mut first_buf = memory_phase::capacity_repeat!(0.0, g, (g) as u64);
             let mut second = memory_phase::capacity_repeat!(0.0, g, (g) as u64);
-            for (b, d, lo, hi) in runs(tents, xs) {
+            for (b, d, lo, hi) in runs(tents, xs, top) {
                 for i in lo..hi {
                     let v = tent(xs[i], b, d);
                     if v > second[i] {
@@ -194,7 +230,7 @@ fn buffered(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]
             // buf[i * k ..]: the k largest tents at point i, descending; zeros
             // until filled (a tent is positive, so it beats an empty slot).
             let mut buf = memory_phase::capacity_repeat!(0.0, g * k, (g) as u64 * (k) as u64);
-            for (b, d, lo, hi) in runs(tents, xs) {
+            for (b, d, lo, hi) in runs(tents, xs, top) {
                 for i in lo..hi {
                     let v = tent(xs[i], b, d);
                     let slot = &mut buf[i * k..(i + 1) * k];
@@ -310,6 +346,30 @@ fn sweep(tents: &[f64], first: usize, top: usize, xs: &[f64], out: &mut [f64]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contained_and_repeated_tents_match_pointwise_ranks() {
+        let mut pairs = vec![1., f64::INFINITY, 2., 2.];
+        for i in 0..256 {
+            let b = f64::from(i % 35);
+            pairs.extend([b, 99. - b]);
+        }
+        let grid: Vec<_> = (0..192).rev().map(|i| f64::from(i / 2)).collect();
+        for top in [1, 2, 3, 16, 17] {
+            let got = landscape(&pairs, 1, top, &grid).unwrap();
+            for (i, &x) in grid.iter().enumerate() {
+                let mut values: Vec<_> = pairs
+                    .chunks_exact(2)
+                    .filter(|p| p[1].is_finite())
+                    .map(|p| tent(x, p[0], p[1]).max(0.))
+                    .collect();
+                values.sort_unstable_by(descending);
+                for j in 0..top {
+                    assert_eq!(got[j * grid.len() + i].to_bits(), values[j].to_bits());
+                }
+            }
+        }
+    }
 
     /// The definition, point by point.
     fn definition(pairs: &[f64], level: usize, grid: &[f64]) -> Vec<f64> {
