@@ -14,6 +14,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Rips persistence for H₀ alone without a cutoff now computes a minimum
+  spanning tree directly from the points or distance matrix. Its working
+  memory grows linearly with the number of points.
+
 - The review example uses the shared light palette for barcode labels and intervals.
 
 ## [0.4.2] — npm package `@topolab/tda`

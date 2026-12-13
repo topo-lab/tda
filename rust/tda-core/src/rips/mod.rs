@@ -1,6 +1,7 @@
 //! Vietoris–Rips persistence.
 //!
-//! Pipeline:
+//! For H₀ alone without a diameter cutoff, Prim's algorithm computes the
+//! merge values directly from distances. For all other requests:
 //!
 //! 1. Edges of length `<= min(threshold, enclosing radius)`, distances in
 //!    GUDHI's double-precision order (`graph.rs`), sorted by
@@ -109,7 +110,12 @@ pub fn rips_from_points(
     opts: &RipsOptions,
 ) -> Result<Vec<Pair>, Error> {
     check_options(opts)?;
-    graph::check_points(points, dim)?;
+    let n = graph::check_points(points, dim)?;
+    if opts.max_dim == 0 && opts.threshold == f64::INFINITY {
+        return Ok(dense_h0(n, |i, j| {
+            graph::euclidean(graph::point(points, dim, j), graph::point(points, dim, i))
+        }));
+    }
     let (edges, _) = graph::edges_from_points(points, dim, opts.threshold);
     run(edges, opts)
 }
@@ -123,8 +129,54 @@ pub fn rips_from_distance_matrix(
 ) -> Result<Vec<Pair>, Error> {
     check_options(opts)?;
     graph::check_matrix(matrix, n)?;
+    if opts.max_dim == 0 && opts.threshold == f64::INFINITY {
+        return Ok(dense_h0(n, |i, j| matrix[i * n + j]));
+    }
     let (edges, _) = graph::edges_from_matrix(matrix, n, opts.threshold);
     run(edges, opts)
+}
+
+/// Prim's algorithm on the complete graph, calling distance with i > j.
+/// At each radius a minimum spanning tree connects precisely the components
+/// of the threshold graph, so its positive edge lengths give the H₀ deaths
+/// with multiplicity, even for ties. The graph is already connected by the
+/// enclosing radius when that is finite. Each infinite edge starts another
+/// component of the finite graph, hence another essential interval.
+fn dense_h0(n: usize, distance: impl Fn(usize, usize) -> f64) -> Vec<Pair> {
+    #[cfg(target_arch = "wasm32")]
+    memory_phase::set(1);
+    let mut pairs = memory_phase::capacity_vec!(n, n as u64);
+    let mut pending: Vec<_> = memory_phase::capacity_collect!((1..n).map(|i| (i, f64::INFINITY)));
+    let mut vertex = 0;
+    while !pending.is_empty() {
+        let mut next = 0;
+        let mut death = f64::INFINITY;
+        for (pos, (other, best)) in pending.iter_mut().enumerate() {
+            let d = distance(vertex.max(*other), vertex.min(*other));
+            if d < *best {
+                *best = d;
+            }
+            if *best < death {
+                next = pos;
+                death = *best;
+            }
+        }
+        vertex = pending.swap_remove(next).0;
+        if death > 0.0 {
+            pairs.push(Pair {
+                dim: 0,
+                birth: 0.0,
+                death,
+            });
+        }
+    }
+    pairs.sort_unstable_by(|p, q| p.death.total_cmp(&q.death));
+    pairs.push(Pair {
+        dim: 0,
+        birth: 0.0,
+        death: f64::INFINITY,
+    });
+    pairs
 }
 
 /// Rips persistence of a point cloud with representatives of the pairs of the
@@ -447,6 +499,73 @@ fn higher_with<A: Adj, F: Field>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_dimensional_pairs_match_the_sorted_edges() {
+        let mut state = 296_u32;
+        let mut draw = || {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            f64::from(state) / 4294967296.
+        };
+        let same = |got: Vec<Pair>, want: Vec<Pair>| {
+            assert_eq!(got.len(), want.len());
+            for (p, q) in got.iter().zip(want) {
+                assert_eq!(p.dim, q.dim);
+                assert_eq!(p.birth.to_bits(), q.birth.to_bits());
+                assert_eq!(p.death.to_bits(), q.death.to_bits());
+            }
+        };
+        for (n, dim) in [(1, 2), (31, 1), (128, 3), (257, 2), (320, 5)] {
+            for ties in [true, false] {
+                let points: Vec<_> = (0..n * dim)
+                    .map(|_| {
+                        let x = draw();
+                        if ties {
+                            (x * 3.).floor()
+                        } else {
+                            x
+                        }
+                    })
+                    .collect();
+                let mut matrix = vec![f64::NAN; n * n];
+                for i in 1..n {
+                    for j in 0..i {
+                        // Two disconnected components and asymmetric storage.
+                        matrix[i * n + j] = if (i ^ j) & 1 != 0 {
+                            f64::INFINITY
+                        } else if ties {
+                            -0.0_f64 + (draw() * 8.).floor()
+                        } else {
+                            draw()
+                        };
+                    }
+                }
+                for threshold in [f64::INFINITY, 0.5] {
+                    let opts = RipsOptions {
+                        max_dim: 0,
+                        threshold,
+                        modulus: 3,
+                        ..Default::default()
+                    };
+                    let want =
+                        run(graph::edges_from_points(&points, dim, threshold).0, &opts).unwrap();
+                    same(rips_from_points(&points, dim, &opts).unwrap(), want);
+                    let want =
+                        run(graph::edges_from_matrix(&matrix, n, threshold).0, &opts).unwrap();
+                    same(rips_from_distance_matrix(&matrix, n, &opts).unwrap(), want);
+                }
+            }
+        }
+        let opts = RipsOptions {
+            max_dim: 0,
+            ..Default::default()
+        };
+        for scale in [0., f64::from_bits(1), f64::MAX] {
+            let x: Vec<_> = (0..192).map(|i| (f64::from(i % 3) - 1.) * scale).collect();
+            let want = run(graph::edges_from_points(&x, 1, opts.threshold).0, &opts).unwrap();
+            same(rips_from_points(&x, 1, &opts).unwrap(), want);
+        }
+    }
 
     /// The list-based sweeps (used past `bitset_limit`) against the bitset
     /// sweeps, in every dimension up to 3, with ties and both fields.
