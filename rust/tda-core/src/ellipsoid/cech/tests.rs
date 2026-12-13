@@ -305,7 +305,8 @@ fn ellipse_edge_and_face_tie() {
     assert_eq!(ties, 23);
     let edge = values[&[0, 4][..]];
     assert!((edge - 1.8239544052133159).abs() < 2e-6);
-    let cut = complex(&p, 2, 4, 2.0, 2, edge).unwrap();
+    let mut cut = complex(&p, 2, 4, 2.0, 2, edge).unwrap();
+    cut.prepare(true, false).unwrap();
     for face in [[0, 4, 5], [0, 4, 6]] {
         assert_eq!(values[&face[..]], edge);
         assert!(cut
@@ -329,4 +330,68 @@ fn an_acute_triangle_keeps_its_short_positive_interval() {
     assert_eq!(loops.len(), 1);
     assert!((loops[0].birth - 1.0).abs() < 1e-12);
     assert!((loops[0].death - (1.0 + h * h) / (2.0 * h)).abs() < 1e-12);
+}
+
+#[test]
+fn tetrahedron_supported_by_a_face_or_by_all_four_points() {
+    // The base has circumcentre (0, 7/8, 0) and radius 25/8. Moving
+    // the apex just outside this ball creates a short H2 interval.
+    let r = 25.0 / 8.0;
+    for h in [r - 0.001, r + 0.001] {
+        for apex_first in [true, false] {
+            let mut points = [
+                [-3.0, 0.0, 0.0],
+                [3.0, 0.0, 0.0],
+                [0.0, 4.0, 0.0],
+                [0.0, 0.875, h],
+            ];
+            if apex_first {
+                points.rotate_right(1);
+            }
+            let bars = persistence(points.as_flattened(), 3, 4, 1.0, 3, f64::INFINITY, 2).unwrap();
+            let h2: Vec<_> = bars
+                .iter()
+                .filter(|b| b.dim == 2 && b.death > b.birth)
+                .collect();
+            if h < r {
+                assert!(h2.is_empty(), "{h2:?}");
+            } else {
+                assert_eq!(h2.len(), 1);
+                assert!((h2[0].birth - r).abs() < 1e-12);
+                assert!((h2[0].death - (r * r + h * h) / (2.0 * h)).abs() < 1e-12);
+            }
+        }
+    }
+}
+
+#[test]
+fn ellipsoid_contact_is_unchanged_by_a_duplicate_or_an_interior_point() {
+    // Adding a duplicate cannot change a pair contact. All points lie
+    // on a line, so the same endpoints also support every tetrahedron.
+    for dim in [2, 3] {
+        let mut points = vec![0.0; 4 * dim];
+        for (i, t) in [0.0, 0.25, 1.0, 1.0].iter().enumerate() {
+            points[dim * i] = *t;
+            points[dim * i + 1] = 0.75 * t;
+        }
+        let s = simplices(
+            &points,
+            dim,
+            &CechOptions {
+                fit: Options {
+                    neighborhood_size: 4,
+                    axes_ratio: 2.0,
+                    ..Options::default()
+                },
+                max_simplex_dimension: 3,
+                ..CechOptions::default()
+            },
+        )
+        .unwrap();
+        let edge = s.values[5]; // (0, 2)
+        assert!((edge - 1.25).abs() < 1e-12);
+        assert_eq!(s.values[10], edge); // (0, 1, 2)
+        assert_eq!(s.values[12], edge); // (0, 2, 3)
+        assert_eq!(s.values[14], edge);
+    }
 }

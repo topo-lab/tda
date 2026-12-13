@@ -24,9 +24,8 @@
 //!
 //! * **closure**: a candidate with a facet that is not in the complex (its
 //!   value was above the cutoff) is dropped, either before its value is
-//!   computed ([`Closure::BeforeValue`], the Čech complex) or after
-//!   ([`Closure::AfterValue`], the ellipsoidal Čech complex, which counts
-//!   the solves of such candidates);
+//!   computed ([`Closure::BeforeValue`], used by both Čech builders) or
+//!   after ([`Closure::AfterValue`]);
 //! * **monotonicity repair against every facet**: the value is raised to the
 //!   largest facet value, `faces = max(0, f_0, ..., f_d)` in facet order
 //!   with `std::max` semantics, and `value = faces` when

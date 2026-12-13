@@ -420,7 +420,7 @@ test('ellipseEdgeAndFaceTie', () => {
   const points = { d: 2, coords: new Float64Array([
     1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1, 0, 0.01, -0.98, 0.6, -0.8,
   ]) };
-  const options = { neighbors: 4, axes: 2, maxSimplexDim: 2, coeff: 2 };
+  const options = { neighbors: 4, axes: 2, maxSimplexDim: 2 };
   const h1 = tda.ellipsoidCechPersistence(points, options).pairs[1];
   assert.strictEqual(h1.length / 2, 1);
   assert.ok(Math.abs(h1[0] - 0.8412099102346904) < 1e-6);

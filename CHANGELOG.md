@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Ellipsoidal Čech now assigns the same radius to an edge and a triangle when the third ellipsoid already contains the contact point. This removes spurious positive H₁ intervals and includes the triangle at the edge cutoff.
+
 ### Changed
 
 - The review example uses the shared light palette for barcode labels and intervals.

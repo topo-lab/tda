@@ -771,7 +771,7 @@ This one **is a nerve**, and the argument is short enough to state rather than c
 
 So the persistence of this filtration is the persistence of the growing union of ellipsoids, a guarantee the flag complex does not have, because pairwise intersection does not imply a common point. (The source paper's Fig. 1 is exactly three ellipses that meet pairwise long before they meet as a triple.)
 
-Values are **the radius** (scale `'radius'`, cutoff `maxRadius`), the scale of every Čech complex: half the value the Rips-type builder gives a simplex.
+Values are **the radius** (scale `'radius'`, cutoff `maxRadius`). Each edge enters at half its Rips-type value. A higher simplex can enter later than its last edge.
 
 ```js
 import { load, pointCloud, ellipsoidCechComplex, ellipsoidCechPersistence, ellipsoidRipsPersistence } from '@topolab/tda';
@@ -798,7 +798,7 @@ const flag = ellipsoidRipsPersistence(points, { neighbors: 4, axes: 2, maxSimple
 console.log(longest(nerve.pairs[1]));           // [0.6787444638669136, 2.1124389665719403]
 // The same loop in the flag complex, on the edge-length scale: created at twice the radius, destroyed at 3.67 (radius 1.83).
 console.log(longest(flag.pairs[1]));            // [1.3574889277338271, 3.668906486762351]
-console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 50, 1
+console.log(nerve.pairs[1].length / 2, flag.pairs[1].length / 2); // 2, 1
 ```
 
 Two things you can check, and which the test suite does:
@@ -808,7 +808,9 @@ Two things you can check, and which the test suite does:
 
 What the difference buys is a property of the cloud, not a constant. On the `noisy_circle_2d` fixture (60 points, `neighbors: 8`, `axes: 2`) the H1 loop is created at the same scale in both (radius 0.139, edge length 0.278) and destroyed at radius 1.792 in the nerve against edge length 2.459 (radius 1.229) in the flag complex: a length of 1.653 against 1.090 on the radius scale. Over all 34,220 triangles the nerve/flag birth ratio on a common scale has median 1.000000, p99 1.3428 and maximum 1.5219, so the max-of-edges shortcut is exact for the typical triple and badly optimistic for a fifth of them. On the `ellipse_2d` fixture the same comparison gains only 1.2%. Both are pinned in `test/canonical_datasets.test.mjs`.
 
-The nerve's H1 also holds short bars, 49 in the example above, of relative lengths 2e-8 to 4e-3: where three ellipses meet pairwise before all three share a point, the triangle enters after its edges, and the cycle of those edges persists in between; the flag complex, which adds the triangle with its last edge, has none. Such a bar can be a few ulps long, where a triangle's radius equals its edges' to within the solver's certified relative tolerance (1e-10); the example has none (evenly spaced, its twelve points gave four). Birth times come from a solver with a **two-sided certificate**: any point bounds the radius above (it is a common point at that radius), and any weight vector in the probability simplex bounds it below through convex duality. Both bounds are valid at every iterate, so the enclosure is correct whatever the iteration does and the tolerance is a certified relative error. See `rust/tda-core/src/ellipsoid/cech.rs`.
+The second H₁ interval in the nerve is short, about [1.960216, 1.967157). Three ellipses intersect pairwise before they share a common point. The flag complex adds the triangle with the last edge, so it has only the longer interval.
+
+The solver bounds the intersection radius from above with a common point and from below by convex duality. The default relative tolerances are 1e-6 for pairs and 1e-10 for larger families. When a face determines the contact, the simplex takes the stored face value, including its rounding. See `rust/tda-core/src/ellipsoid/cech.rs`.
 
 Cost: without `maxRadius` every family eventually shares a point, so the complex is the same *set* of simplices as the uncapped flag complex and every triple costs a solve rather than a max of three numbers (measured on 60 points with a full 2-skeleton: 94–115 ms against 40–46 ms). Pass a cutoff.
 

@@ -12,19 +12,12 @@
 //!   ridge retries, a Frank-Wolfe fallback and backtracking, with a
 //!   certified two-sided enclosure (`sqrt(h(lambda))` below, a feasible
 //!   point's worst Mahalanobis norm above);
-//! * families of more than `d + 1` ellipsoids are reduced to their
-//!   `(d + 1)`-subsets (the LP-type bound, Prop. 2.18), in lexicographic
-//!   order;
-//! * candidates are the cliques of the pairwise graph, expanded level by
-//!   level; a candidate inherits its parent's enclosure when the parent's
-//!   witness point lies in the new ellipsoid, is dropped when a facet is
-//!   missing, and is raised to its largest facet value (a filtration has
-//!   no face above a coface).
+//! * a simplex supported on a proper face takes the largest facet value
+//!   so that the same contact has one filtration value. Above dimension
+//!   `d` this always holds by Helly's theorem.
 //!
-//! The clique expansion is the shared nerve enumerator
-//! ([`crate::geometry::nerve`]) with this
-//! builder's choices: inheritance from the parent only (edges carry no
-//! witness), closure checked after the value, the cutoff `not above`.
+//! The shared nerve enumerator ([`crate::geometry::nerve`]) expands the
+//! cliques of the pairwise graph, checking closure and the radius cutoff.
 
 use super::linalg::{cholesky, cholesky_solve, dot, mat_vec, quad_form, MAX_DIM};
 use super::{
@@ -297,11 +290,27 @@ fn mir_solve_direct(
     max_iterations: i32,
     scratch: &mut MirScratch,
 ) -> MirCertificate {
+    let mut out = mir_solve_local(members, count, dim, tolerance, max_iterations, scratch);
+    for a in 0..dim {
+        out.witness[a] += members[0].center[a];
+    }
+    out
+}
+
+// Keep the witness relative to the first centre until all containment
+// tests are done. Adding a large common translation can lose the contact.
+fn mir_solve_local(
+    members: &[&Ellipsoid],
+    count: usize,
+    dim: usize,
+    tolerance: f64,
+    max_iterations: i32,
+    scratch: &mut MirScratch,
+) -> MirCertificate {
     let mut out = MirCertificate {
         family_size: count,
         ..MirCertificate::default()
     };
-    out.witness[..dim].copy_from_slice(&members[0].center[..dim]);
     if count == 1 {
         out.weights[0] = 1.0;
         return out;
@@ -365,9 +374,7 @@ fn mir_solve_direct(
         }
         if e_in.q_max < *best_q {
             *best_q = e_in.q_max;
-            for a in 0..dim {
-                out.witness[a] = members[0].center[a] + e_in.m[a];
-            }
+            out.witness = e_in.m;
         }
     };
     record(&ev, &lambda, &mut best_h, &mut best_q, &mut out);
@@ -697,10 +704,8 @@ pub struct CechSimplices {
     pub values: Vec<f64>,
 }
 
-/// The value rule of the nerve: the MIR certificate of a candidate, or its
-/// parent's when the parent's witness point lies in the new ellipsoid at the
-/// parent's upper radius (LP-type locality, Thm. 2.17). Values are on the
-/// `2 * radius` scale; the witness is a point (`dim` doubles).
+/// The nerve stores twice the radius. The witness is relative to the
+/// first centre of a triangle, the only facet needed for a 3D solve.
 struct MirRule<'a> {
     ellipsoids: &'a [Ellipsoid],
     dim: usize,
@@ -708,8 +713,23 @@ struct MirRule<'a> {
     max_iterations: i32,
     members: Vec<&'a Ellipsoid>,
     scratch: MirScratch,
-    /// A refusal of the MIR solver (unreachable after the builder's checks).
-    error: Option<Error>,
+    largest_facet: f64,
+}
+
+// Every fitted precision matrix is >= I. Hence the maximum squared
+// norm F is 2-strongly convex: F(x) >= min F + |x - argmin F|².
+// For a feasible witness at hi and a lower bound lo, the minimizer is
+// within sqrt(hi² - lo²). An ellipsoid containing that whole ball at lo
+// is slack at the optimum. Its norm is 1 / shortest_axis Lipschitz.
+fn covers_contact(e: &Ellipsoid, origin: &[f64], witness: &[f64], lo: f64, hi: f64) -> bool {
+    let mut delta = [0.0; MAX_DIM];
+    for a in 0..e.dim {
+        delta[a] = (e.center[a] - origin[a]) - witness[a];
+    }
+    let norm = quad_form(&e.inverse_shape, &delta, e.dim).sqrt();
+    // Allow for roundoff even when both squared bounds round to the same value.
+    let uncertainty = ((hi - lo) * (hi + lo)).sqrt() + 32.0 * f64::EPSILON.sqrt() * hi;
+    norm + uncertainty / e.semi_axes[e.dim - 1] < lo
 }
 
 impl NerveRule for MirRule<'_> {
@@ -718,51 +738,78 @@ impl NerveRule for MirRule<'_> {
     }
 
     fn covers(&mut self, facet: &Facet<'_>, opposite: u32) -> bool {
-        // An edge carries no witness: its value is the pair solver's.
-        if facet.vertices.len() < 3 {
+        self.largest_facet = self.largest_facet.max(facet.value);
+        // Edges have no witness. Only a tetrahedron in 3D can need
+        // a triangle's witness. Check all four possible supporting faces.
+        if self.dim != 3 || facet.vertices.len() != 3 {
             return false;
         }
-        let e_new = &self.ellipsoids[opposite as usize];
-        let mut t = [0.0; MAX_DIM];
+        let e = &self.ellipsoids[opposite as usize];
+        let origin = &self.ellipsoids[facet.vertices[0] as usize].center;
+        let mut delta = [0.0; MAX_DIM];
         for a in 0..self.dim {
-            t[a] = facet.witness[a] - e_new.center[a];
+            delta[a] = (e.center[a] - origin[a]) - facet.witness[a];
         }
-        quad_form(&e_new.inverse_shape, &t, self.dim) <= facet.upper * facet.upper
+        // The triangle's feasible point and upper bound certify this
+        // tetrahedron too. Its lower bound remains valid by inclusion.
+        facet.upper.is_finite()
+            && quad_form(&e.inverse_shape, &delta, self.dim) <= facet.upper * facet.upper
     }
 
-    fn inherit(&mut self, facet: &Facet<'_>, witness: &mut [f64]) -> Certificate {
-        witness.copy_from_slice(facet.witness);
+    fn inherit(&mut self, facet: &Facet<'_>, _witness: &mut [f64]) -> Certificate {
+        self.largest_facet = 0.0;
         Certificate {
-            value: 2.0 * (0.5 * facet.value),
+            value: facet.value,
             upper: facet.upper,
         }
     }
 
     fn solve(&mut self, simplex: &[u32], witness: &mut [f64]) -> Certificate {
+        let largest = core::mem::take(&mut self.largest_facet);
+        if simplex.len() > self.dim + 1 {
+            // Helly: every (d + 1)-subset already lies in a facet.
+            // No larger simplex reads a witness.
+            return Certificate {
+                value: largest,
+                upper: f64::INFINITY,
+            };
+        }
+
         self.members.clear();
         for &u in simplex {
             self.members.push(&self.ellipsoids[u as usize]);
         }
-        match mir_with(
+        let cert = mir_solve_local(
             &self.members,
+            simplex.len(),
+            self.dim,
             self.tolerance,
             self.max_iterations,
             &mut self.scratch,
-        ) {
-            Ok(cert) => {
-                witness.copy_from_slice(&cert.witness[..self.dim]);
-                Certificate {
-                    value: 2.0 * cert.radius_lower,
-                    upper: cert.radius_upper,
-                }
-            }
-            Err(e) => {
-                self.error.get_or_insert(e);
-                Certificate {
-                    value: f64::NAN,
-                    upper: f64::NAN,
-                }
-            }
+        );
+        witness.copy_from_slice(&cert.witness[..self.dim]);
+        // A strictly slack constraint can be dropped without changing
+        // the minimum. Reuse the stored radius, including the pair
+        // solver's rounding, before the nerve applies the cutoff.
+        let supported = self.members.iter().enumerate().any(|(i, e)| {
+            // Equal centres have identical neighbourhoods and fitted shapes.
+            self.members[..i].iter().any(|p| p.center == e.center)
+                || (cert.converged
+                    && covers_contact(
+                        e,
+                        &self.members[0].center,
+                        witness,
+                        cert.radius_lower,
+                        cert.radius_upper,
+                    ))
+        });
+        Certificate {
+            value: if supported {
+                largest
+            } else {
+                2.0 * cert.radius_lower
+            },
+            upper: cert.radius_upper,
         }
     }
 }
@@ -866,19 +913,16 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
             (opts.max_simplex_dimension as usize) as u64 + 1u64
         ),
         scratch: MirScratch::default(),
-        error: None,
+        largest_facet: 0.0,
     };
     let nerve_opts = NerveOptions {
         max_dimension: opts.max_simplex_dimension as usize,
         max_simplices: opts.max_simplices,
-        inherit_from: InheritFrom::Parent,
-        closure: Closure::AfterValue,
+        inherit_from: InheritFrom::Facets,
+        closure: Closure::BeforeValue,
         cutoff: Cutoff::NotAbove(opts.fit.max_filtration),
     };
     let nerve = nerve::expand(n, &edges, &mut rule, &nerve_opts).map_err(|b| budget(b.limit))?;
-    if let Some(e) = rule.error {
-        return Err(e);
-    }
     // Vertices, edges, then each level in the order found: the header's
     // emission order.
     let total = nerve.len();
