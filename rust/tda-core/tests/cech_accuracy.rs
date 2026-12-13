@@ -676,7 +676,41 @@ fn measure(points: &[f64], dim: usize, cx: &Valued, exact: &HashMap<Vec<u32>, Q>
     rep
 }
 
+// A distinct pair with a radius rounding to zero must be refused.
+// Use the independent rational ball reference on the original points.
+fn has_underflowing_edge(c: &Cloud) -> bool {
+    let n = (c.points.len() / c.dim) as u32;
+    (0..n).any(|i| {
+        (0..i).any(|j| {
+            let q = simplex_r2(&c.points, c.dim, &[j, i]);
+            q.cmp(&Q::zero()) == Ordering::Greater && round_sqrt(&q) == 0.
+        })
+    })
+}
+
 fn measure_full(c: &Cloud) -> Report {
+    let rescaled;
+    let c = if c.radius.is_subnormal() && has_underflowing_edge(c) {
+        let result = cech_complex(&c.points, c.dim, c.radius, c.max_dim, usize::MAX);
+        assert!(
+            matches!(result, Err(topolab_tda::Error::InvalidInput(m))
+            if m.contains("rounds to zero") && m.contains("rescale the points")),
+            "{}",
+            c.name
+        );
+        // Still check every simplex and the diagram on the same cloud
+        // just above the subnormal range.
+        rescaled = Cloud {
+            name: format!("{} times 2^64", c.name),
+            dim: c.dim,
+            points: scaled(&c.points, 64),
+            radius: c.radius * pow2(64),
+            max_dim: c.max_dim,
+        };
+        &rescaled
+    } else {
+        c
+    };
     let cx = full_cech(c);
     let exact = exact_full_cech(c);
     let mut rep = measure(&c.points, c.dim, &cx, &exact);
@@ -810,6 +844,13 @@ fn delaunay_cech_values_are_within_the_contract() {
     for c in corpus() {
         match dcech_checked(&c) {
             Ok(None) => {}
+            Err(m) if m.contains("rescale the points") => {
+                assert!(
+                    m.contains("rounds to zero") && has_underflowing_edge(&c),
+                    "{}: {m}",
+                    c.name
+                );
+            }
             // The triangulation's own refusals are not this contract's; a
             // refusal for a NaN radius is.
             Err(m) if !m.contains("NaN") => {}
