@@ -526,6 +526,22 @@ mod generic {
         ball
     }
 
+    // The direct recursion is faster for small point sets. Only the
+    // top-level call can choose it, with a bounded number of frames.
+    fn short<'a>(pts: &[&'a [f64]], n: usize, support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
+        if n == 0 || support.len() == dim + 1 {
+            return ball_of_support(support, dim);
+        }
+        let ball = short(pts, n - 1, support, dim);
+        if contains(&ball, pts[n - 1]) {
+            return ball;
+        }
+        support.push(pts[n - 1]);
+        let with_pt = short(pts, n - 1, support, dim);
+        support.pop();
+        with_pt
+    }
+
     // Same prefix order as welzl_f above.
     fn welzl<'a>(pts: &[&'a [f64]], support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
         let mut ball = ball_of_support(support, dim);
@@ -550,7 +566,11 @@ mod generic {
         }
         let ptrs: Vec<&[f64]> = memory_phase::capacity_collect!(local.chunks_exact(dim));
         let mut support: Vec<&[f64]> = memory_phase::capacity_vec!(dim + 1, (dim) as u64 + 1u64);
-        let ball = welzl(&ptrs, &mut support, dim);
+        let ball = if ptrs.len() < 512 {
+            short(&ptrs, ptrs.len(), &mut support, dim)
+        } else {
+            welzl(&ptrs, &mut support, dim)
+        };
         for d in 0..dim {
             center[d] = ball.center[d] + points[d];
         }
@@ -561,6 +581,21 @@ mod generic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_prefix_orders_agree_across_the_cutoff() {
+        for n in [511, 512, 513] {
+            let pts: Vec<_> = (0..n * 3)
+                .map(|i| f64::from((i * i + 3 * i) % 101))
+                .collect();
+            let mut expected = [0.; 3];
+            let mut got = [0.; 3];
+            let a = min_enclosing_ball(&pts, 3, &mut expected);
+            let b = min_enclosing_ball_generic(&pts, 3, &mut got);
+            assert_eq!(a.to_bits(), b.to_bits());
+            assert_eq!(expected.map(f64::to_bits), got.map(f64::to_bits));
+        }
+    }
 
     #[test]
     fn a_large_cloud_uses_only_the_support_stack() {
