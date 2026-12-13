@@ -126,3 +126,10 @@ test('a distant point does not turn a coupled edge into a coincidence', () => {
   assert.equal(edge(2 ** -536).filtrations[3], Number.MIN_VALUE);
   assert.throws(() => edge(2 ** -600), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
 });
+
+test('the coupled midpoint tie at half a subnormal rounds to zero', () => {
+  const s = 2 ** -537;
+  const p = t.pointCloud([[0, 0], [s, s], [1e-140, 0]]);
+  assert.throws(() => t.coupledAlphaComplex(p, { colors: [0, 1, 1] }),
+    { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+});

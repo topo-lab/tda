@@ -71,7 +71,9 @@ Alpha checks each squared radius before applying the cutoff. If a nonzero
 value rounds to zero or infinity, the call fails with a range error.
 This includes negative weighted values. Exact zeros, including cancellation
 against a weight, are valid. Coupled alpha applies the same check when it
-rounds a birth from binary128. The k-fold cover retains its rounding to
+rounds a birth from binary128. At the limits of the double range, if the
+edge midpoint lies in both cells, it rounds the squared half-length once
+from the original coordinates. The k-fold cover retains its rounding to
 signed zero or infinity outside the double range.
 
 The smallest positive double is 2^-1074. With rounding to nearest, ties to

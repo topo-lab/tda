@@ -174,33 +174,35 @@ struct Search<'a> {
 
 impl Search<'_> {
     /// Takes `p` if it lies in every cell (within the tolerance) and lowers
-    /// the best value found.
-    fn consider(&mut self, p: Point) {
+    /// the best value found. Returns whether the candidate was feasible.
+    fn consider(&mut self, p: Point) -> bool {
         if !p.x.is_finite() || !p.y.is_finite() {
-            return;
+            return false;
         }
         for h in &self.cells {
             let ax = h.x * p.x;
             let ay = h.y * p.y;
             let tolerance = TOLERANCE * (ONE + h.b.abs() + ax.abs() + ay.abs());
             if (ax + ay).gt(h.b + tolerance) {
-                return;
+                return false;
             }
         }
         let mut value = ZERO;
         for &i in self.simplex {
             value = max128(value, distance2(p, self.points[i]));
             if value.ge(self.best) {
-                return;
+                return true;
             }
         }
         self.best = value;
+        true
     }
 }
 
 /// The squared radius (normalized units) at which the cells of `simplex`
-/// meet, or +∞ if they never do.
-fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
+/// meet, or +∞ if they never do. For an edge also report whether its
+/// midpoint lies in both cells. In that case it is a minimizer.
+fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> (F128, bool) {
     let mut cells = Vec::new();
     for &i in simplex {
         for (j, &q) in points.iter().enumerate() {
@@ -217,6 +219,7 @@ fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
         best: F128::INFINITY,
     };
 
+    let mut midpoint = false;
     // Unconstrained minima: a planar minimal enclosing ball has at most three
     // support points.
     for &i in simplex {
@@ -226,10 +229,11 @@ fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
         let a = points[simplex[i]];
         for j in i + 1..simplex.len() {
             let b = points[simplex[j]];
-            s.consider(Point {
+            let feasible = s.consider(Point {
                 x: (a.x + b.x) / TWO,
                 y: (a.y + b.y) / TWO,
             });
+            midpoint |= simplex.len() == 2 && feasible;
             for &k in &simplex[j + 1..] {
                 let c = points[k];
                 let bx = b.x - a.x;
@@ -282,7 +286,19 @@ fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
             }
         }
     }
-    s.best
+    (s.best, midpoint)
+}
+
+/// A halfway value can move to the wrong side of a rounding boundary
+/// when divided by the span and multiplied back, even in binary128.
+/// Round the squared half-length once from the original coordinates.
+fn midpoint_radius_squared(coords: &[f64], edge: &[usize]) -> f64 {
+    use crate::geometry::power_sphere::{squared_radius_scaled, WeightedPoint};
+    let site = |i: usize| WeightedPoint {
+        p: [coords[2 * i], coords[2 * i + 1], 0.],
+        w: 0.,
+    };
+    squared_radius_scaled(&[site(edge[0]), site(edge[1])], 0)
 }
 
 /// `std::to_string(double)`: C's `%f`.
@@ -306,7 +322,9 @@ fn c_fixed(x: f64) -> String {
 /// facets (so the complex is monotone). A simplex whose facet is missing
 /// (empty intersection or cut off) is missing too. A nonzero squared
 /// radius that rounds to zero or infinity gives [`CoupledAlphaError::InvalidArgument`].
-/// Rescale the points and multiply the cutoff by the square of the scale factor.
+/// At the limits of the double range a feasible edge midpoint uses
+/// the exact squared half-length. Rescale the points and multiply the
+/// cutoff by the square of the scale factor on a range error.
 pub fn coupled_alpha_complex_2d(
     coords: &[f64],
     colors: &[f64],
@@ -406,7 +424,7 @@ pub fn coupled_alpha_complex_2d(
                 }
             }
             if emitted {
-                let mut normalized = birth(&points, &colors, &simplex);
+                let (mut normalized, mut midpoint) = birth(&points, &colors, &simplex);
                 // A distant point can make the translation erase a short
                 // edge even in binary128. Recompute around one endpoint.
                 if size > 1 && normalized.equals(ZERO) {
@@ -419,13 +437,16 @@ pub fn coupled_alpha_complex_2d(
                             F128::from_f64(coords[first]),
                             F128::from_f64(coords[first + 1]),
                         );
-                        normalized = birth(&local, &colors, &simplex);
+                        (normalized, midpoint) = birth(&local, &colors, &simplex);
                     }
                 }
                 // Not finite: the cells never meet.
                 if normalized.is_finite() {
                     let physical = normalized * divisor * divisor;
-                    let rounded = physical.to_f64();
+                    let mut rounded = physical.to_f64();
+                    if midpoint && (rounded <= f64::MIN_POSITIVE || rounded >= f64::MAX) {
+                        rounded = midpoint_radius_squared(coords, &simplex);
+                    }
                     if !rounded.is_finite() {
                         return invalid(crate::alpha::OVERFLOW);
                     }

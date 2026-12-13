@@ -54,3 +54,11 @@ def test_coupled_mixed_scales():
     assert edge(2.0**-536).filtrations[3] == math.ulp(0.0)
     with pytest.raises(ValueError, match="coupled_alpha_complex: .*rounds to zero.*rescale the points"):
         edge(2.0**-600)
+
+
+@pytest.mark.parametrize("d", [1.0, 1e-140, 1e-159])
+def test_coupled_halfway(d):
+    s = 2.0**-537
+    # Squared half-length (s² + s²) / 4 = 2^-1075, a tie to zero.
+    with pytest.raises(ValueError, match="rounds to zero.*rescale the points"):
+        t.coupled_alpha_complex([[0, 0], [s, s], [d, 0]], colors=[0, 1, 1])

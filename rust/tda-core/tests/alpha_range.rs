@@ -169,3 +169,22 @@ fn extreme_ellipsoids_match_rescaled_contacts() {
     assert!(reference.iter().all(|x| *x > 0. && x.is_finite()));
     assert_eq!(contacts(1.), reference);
 }
+
+#[test]
+fn coupled_midpoint_rounds_once() {
+    let s = 2f64.powi(-537);
+    // 2 s² / 4 is exactly halfway between zero and the least subnormal.
+    for d in [1., 1e-140, 1e-159] {
+        let result =
+            coupled_alpha_complex_2d(&[0., 0., s, s, d, 0.], &[0., 1., 1.], f64::INFINITY, 1);
+        assert_eq!(
+            result.unwrap_err(),
+            CoupledAlphaError::InvalidArgument(format!("coupled_alpha_complex_2d: {SMALL}"))
+        );
+    }
+    // (13² + 15²) s² / 4 is 98.5 subnormal units, a tie to 98.
+    let result =
+        coupled_alpha_complex_2d(&[0., 0., -13. * s, 15. * s], &[0., 1.], f64::INFINITY, 1)
+            .unwrap();
+    assert_eq!(result.values[2], f64::from_bits(98));
+}
