@@ -254,12 +254,12 @@ impl FilteredCells for RankedView<'_> {
 /// The weighted alpha complex of `coords` (`[x, y, z, weight]` per point)
 /// with checks in this order:
 /// the length, at least one point, non-negative weights (quoting the weight
-/// with C's `%f`), then the builder's own refusals. A nonzero squared
-/// radius that rounds to zero or infinity gives [`Error::InvalidInput`]
-/// before the cutoff. Rescale the points and scale weights and the cutoff
-/// by the square of the same factor. Simplices valued above
-/// `max_squared_radius` are left out. A non-positive cutoff (or NaN)
-/// keeps everything.
+/// with C's `%f`), then the builder's own refusals before the cutoff.
+/// If a nonzero squared radius rounds to zero or a squared radius overflows,
+/// an [`Error::InvalidInput`] is raised. Rescale the points by a factor and
+/// the weights and cutoff by its square.
+/// Simplices valued above `max_squared_radius` are left out. A non-positive
+/// cutoff (or NaN) keeps everything.
 pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error> {
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(format!(
@@ -329,8 +329,9 @@ pub fn alpha_bulk_flat(
 /// `<= max_radius`. With `cech_checks` (the Čech persistence entry point)
 /// the Čech checks ([`crate::geometry::cech::check`]) come first: at least
 /// two points, `cech_complex:` texts for the radius and the cap.
-/// A nonzero radius that rounds to zero or infinity gives
-/// [`Error::InvalidInput`]. Rescale the points and the cutoff together.
+/// If a nonzero radius rounds to zero or a radius overflows, an
+/// [`Error::InvalidInput`] is raised. Rescale the points and the cutoff by
+/// the same factor.
 pub fn delaunay_cech_bulk(
     points: &[f64],
     dimension: i32,

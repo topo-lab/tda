@@ -200,8 +200,9 @@ def cech_complex(points: Any, *, max_radius: float, max_simplex_dim: int = 3) ->
     ValueError
         Fewer than 2 points, non-finite coordinates, an option out of range,
         or a complex above the size limit (``input too large:``).
-        A nonzero radius rounds to zero or infinity.
-        Rescale the points and the cutoff by the same factor.
+        If a nonzero radius rounds to zero or a radius overflows, a
+        ``ValueError`` is raised. Rescale the points and the cutoff by the
+        same factor.
     """
     c = check_points(points, "points", min=2)
     r = positive(max_radius, "max_radius")
@@ -317,8 +318,9 @@ def delaunay_cech_complex(
     ValueError
         Points not in dimension 1 to 3, non-finite coordinates, or an option
         out of range.
-        A nonzero radius rounds to zero or infinity.
-        Rescale the points and the cutoff by the same factor.
+        If a nonzero radius rounds to zero or a radius overflows, a
+        ``ValueError`` is raised. Rescale the points and the cutoff by the
+        same factor.
     """
     c = check_points(points, "points", dims=(1, 2, 3))
     r = positive(max_radius, "max_radius")
@@ -399,9 +401,9 @@ def alpha_complex(
     ValueError
         Points not in three dimensions, non-finite coordinates, a weight
         that is negative or not finite, or an option out of range.
-        A nonzero squared radius rounds to zero or infinity.
-        Rescale the points and multiply weights and the cutoff by the
-        square of the scale factor.
+        If a nonzero squared radius rounds to zero or a squared radius
+        overflows, a ``ValueError`` is raised. Rescale the points by a factor
+        and the weights and cutoff by its square.
     """
     coords, cutoff, flat = _alpha_args(points, weights, max_squared_radius, flat_tolerance)
     with engine("alpha_complex"):
@@ -420,8 +422,9 @@ def alpha_persistence(
     complex: bool = False,
     min_persistence: float = 0,
 ) -> AlphaPersistence:
-    """The persistence of ``alpha_complex``, built and reduced in one call:
-    homology up to dimension 3.
+    """Builds and reduces the alpha complex in one call to compute persistent
+    homology up to dimension 3, with the same squared-radius range check as
+    ``alpha_complex``.
 
     Parameters
     ----------
@@ -496,9 +499,9 @@ def coupled_alpha_complex(
     ValueError
         Points not in two dimensions, more than 24 points, a colour that is
         not 0 or 1, or an option out of range.
-        A nonzero squared radius rounds to zero or infinity.
-        Rescale the points and multiply the cutoff by the square of
-        the scale factor.
+        If a nonzero squared radius rounds to zero or a squared radius
+        overflows, a ``ValueError`` is raised. Rescale the points by a factor
+        and the cutoff by its square.
 
     References
     ----------
@@ -816,8 +819,9 @@ def ellipsoid_rips_complex(
     ValueError
         As ``ellipsoids``, or a complex above the size limit (``input too
         large:``).
-        A nonzero edge length rounds to zero or infinity.
-        Rescale the points and the cutoff by the same factor.
+        If a nonzero edge length rounds to zero or an edge length overflows, a
+        ``ValueError`` is raised. Rescale the points and the cutoff by the
+        same factor.
 
     References
     ----------
@@ -917,8 +921,9 @@ def ellipsoid_cech_complex(
     ValueError
         As ``ellipsoids``, or a complex above the size limit (``input too
         large:``).
-        A nonzero radius rounds to zero or infinity.
-        Rescale the points and the cutoff by the same factor.
+        If a nonzero radius rounds to zero or a radius overflows, a
+        ``ValueError`` is raised. Rescale the points and the cutoff by the
+        same factor.
 
     References
     ----------

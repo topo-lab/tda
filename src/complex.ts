@@ -207,8 +207,8 @@ const CECH_COMPLEX_KEYS: Keys<CechComplexOptions> = { maxRadius: true, maxSimple
  * keeps the smallest enclosing ball of every simplex below `maxSimplexDim`
  * for its cofaces, so memory can run out first (`TOO_LARGE`).
  *
- * A nonzero radius that rounds to zero or infinity raises a
- * `RangeError`. Rescale the points and the cutoff by the same factor.
+ * If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is
+ * raised. Rescale the points and the cutoff by the same factor.
  */
 export function cechComplex(points: PointCloud, opts: CechComplexOptions): Complex {
   module();
@@ -312,8 +312,8 @@ const DELAUNAY_CECH_KEYS: Keys<DelaunayCechComplexOptions> = { maxRadius: true, 
  * with a symbolic perturbation of fixed priority, so the complex is a pure
  * function of the input.
  *
- * A nonzero radius that rounds to zero or infinity raises a
- * `RangeError`. Rescale the points and the cutoff by the same factor.
+ * If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is
+ * raised. Rescale the points and the cutoff by the same factor.
  */
 export function delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex {
   module();
@@ -390,9 +390,9 @@ function alphaArgs(points: PointCloud, o: Partial<AlphaComplexOptions>): { coord
  * values but rarely wanted; the filtration is monotone, so a cutoff leaves a
  * closed complex.
  *
- * A nonzero squared radius that rounds to zero or infinity raises a
- * `RangeError`. Rescale the points and multiply weights and the cutoff
- * by the square of the scale factor.
+ * If a nonzero squared radius rounds to zero or a squared radius overflows, a
+ * `RangeError` is raised. Rescale the points by a factor and the weights and
+ * cutoff by its square.
  */
 export function alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex {
   module();
@@ -409,8 +409,9 @@ export interface AlphaPersistenceOptions extends AlphaComplexOptions, BuilderPer
 const ALPHA_PERSISTENCE_KEYS: Keys<AlphaPersistenceOptions> = { ...ALPHA_COMPLEX_KEYS, ...FUSED_KEYS };
 
 /**
- * The persistence of {@link alphaComplex}, built and reduced in one call
- * for homology up to dimension 3, with the same squared-radius range check.
+ * Builds and reduces the alpha complex in one call to compute persistent
+ * homology up to dimension 3, with the same squared-radius range check as
+ * {@link alphaComplex}.
  */
 export function alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence {
   module();
@@ -464,9 +465,9 @@ const COUPLED_ALPHA_KEYS: Keys<CoupledAlphaComplexOptions> = { colors: true, max
  * survivors' subcomplex, which {@link persistence} of either complex does
  * not give.
  *
- * A nonzero squared radius that rounds to zero or infinity raises a
- * `RangeError`. Rescale the points and multiply the cutoff by the
- * square of the scale factor.
+ * If a nonzero squared radius rounds to zero or a squared radius overflows, a
+ * `RangeError` is raised. Rescale the points by a factor and the cutoff by
+ * its square.
  */
 export function coupledAlphaComplex(points: PointCloud, opts: CoupledAlphaComplexOptions): Complex {
   module();
@@ -761,8 +762,9 @@ const ELLIPSOID_RIPS_COMPLEX_KEYS: Keys<EllipsoidRipsComplexOptions> = { ...ELLI
  * stop at the first edge past it; when only the higher cliques do, they
  * are refused while they are enumerated.
  *
- * A nonzero edge length that rounds to zero or infinity raises a
- * `RangeError`. Rescale the points and the cutoff by the same factor.
+ * If a nonzero edge length rounds to zero or an edge length overflows, a
+ * `RangeError` is raised. Rescale the points and the cutoff by the same
+ * factor.
  */
 export function ellipsoidRipsComplex(points: PointCloud, opts: EllipsoidRipsComplexOptions): Complex {
   module();
@@ -822,8 +824,8 @@ const ELLIPSOID_CECH_COMPLEX_KEYS: Keys<EllipsoidCechComplexOptions> = { ...ELLI
  * every ellipsoid, the complex is every set of at most `maxSimplexDim + 1`
  * points, and that count is checked before anything is solved.
  *
- * A nonzero radius that rounds to zero or infinity raises a
- * `RangeError`. Rescale the points and the cutoff by the same factor.
+ * If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is
+ * raised. Rescale the points and the cutoff by the same factor.
  */
 export function ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Complex {
   module();

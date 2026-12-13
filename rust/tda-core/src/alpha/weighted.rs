@@ -309,9 +309,9 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-/// Returns [`Error::InvalidInput`] if a nonzero squared radius rounds to
-/// zero or infinity. Rescale the points and multiply weights by the
-/// square of the scale factor.
+/// If a nonzero squared radius rounds to zero or a squared radius overflows,
+/// an [`Error::InvalidInput`] is raised. Rescale the points by a factor and
+/// the weights by its square.
 pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Result<Filtration, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);

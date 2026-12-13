@@ -320,11 +320,12 @@ fn c_fixed(x: f64) -> String {
 /// Values: a vertex is created at 0; a simplex at its birth in binary128,
 /// rounded to the nearest double and raised to the largest value of its
 /// facets (so the complex is monotone). A simplex whose facet is missing
-/// (empty intersection or cut off) is missing too. A nonzero squared
-/// radius that rounds to zero or infinity gives [`CoupledAlphaError::InvalidArgument`].
+/// (empty intersection or cut off) is missing too.
+/// If a nonzero squared radius rounds to zero or a squared radius overflows,
+/// a [`CoupledAlphaError::InvalidArgument`] is raised. Rescale the points by
+/// a factor and the cutoff by its square.
 /// At the limits of the double range a feasible edge midpoint uses
-/// the exact squared half-length. Rescale the points and multiply the
-/// cutoff by the square of the scale factor on a range error.
+/// the exact squared half-length.
 pub fn coupled_alpha_complex_2d(
     coords: &[f64],
     colors: &[f64],

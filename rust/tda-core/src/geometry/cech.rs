@@ -361,9 +361,10 @@ const EDGE_CERTIFIED_HI: f64 = 1.0715086071862673e301;
 /// Refusals, in order: `dim` 0, a points
 /// length not a multiple of `dim`, `max_radius <= 0` (a NaN passes and keeps
 /// no edge), a negative `max_simplex_dimension`; more than `max_simplices`
-/// simplices is [`Error::TooLarge`]. A nonzero radius that rounds to
-/// zero or infinity gives [`Error::InvalidInput`]. Rescale the points and
-/// the cutoff together.
+/// simplices is [`Error::TooLarge`].
+/// If a nonzero radius rounds to zero or a radius overflows, an
+/// [`Error::InvalidInput`] is raised. Rescale the points and the cutoff by
+/// the same factor.
 pub fn cech_complex(
     points: &[f64],
     dim: usize,
