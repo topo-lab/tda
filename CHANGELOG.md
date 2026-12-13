@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Landscapes through level 16 read the pairs directly and skip intervals
   contained in enough earlier intervals to leave the requested levels unchanged.
 
-- Ellipsoid geometry writes the drawing coordinates as each fit completes
-  and uses a k-d tree for small neighbourhoods in large clouds.
+- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry
+  uses a k-d tree and writes drawing coordinates as each fit completes.
 
 - Betti numbers and curves on ordered grids no longer need sorted copies
   of the births and deaths.

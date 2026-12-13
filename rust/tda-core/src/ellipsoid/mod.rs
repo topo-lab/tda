@@ -974,31 +974,36 @@ pub fn geometry(
 ) -> Result<Vec<f64>, Error> {
     let options = entry_options(points, dimension, neighborhood_size, axes_ratio, 0.0)?;
     let dim = dimension as usize;
-    validate(points, dim, &options)?;
     let n = points.len() / dim;
+    let k = neighborhood_size as usize;
+    // For small clouds and broad neighborhoods keep the batch scan.
+    if n < 1024 || k > 32 {
+        let fits = fit_ellipsoids(points, dim, &options)?;
+        let mut out = memory_phase::capacity_vec!(
+            fits.len() * (2 * dim + dim * dim),
+            (fits.len()) as u64 * (2u64 * (dim) as u64 + (dim) as u64 * (dim) as u64)
+        );
+        for fit in &fits {
+            out.extend_from_slice(&fit.center);
+            out.extend_from_slice(&fit.frame);
+            out.extend_from_slice(&fit.semi_axes);
+        }
+        return Ok(out);
+    }
+    validate(points, dim, &options)?;
     let mut out = memory_phase::capacity_vec!(
         n * (2 * dim + dim * dim),
         (n) as u64 * (2u64 * (dim) as u64 + (dim) as u64 * (dim) as u64)
     );
     // Drawing needs only the centre, frame and axes of each fit. Write
     // them immediately so the full ellipsoids never coexist in memory.
-    let k = neighborhood_size as usize;
-    let tree = if n >= 1024 && k <= 32 {
-        Some(KdTree::new(points, n, dim)?)
-    } else {
-        None
-    };
+    let tree = KdTree::new(points, n, dim)?;
     let mut hits = Vec::new();
-    let mut scratch = Vec::new();
     let mut nbr = Vec::new();
     for (i, q) in points.chunks_exact(dim).enumerate() {
-        if let Some(tree) = &tree {
-            tree.knn_into(q, k, &mut hits)?;
-            nbr.clear();
-            nbr.extend(hits.iter().map(|p| p.index));
-        } else {
-            knn_indices(points, dim, i, k, &mut nbr, &mut scratch);
-        }
+        tree.knn_into(q, k, &mut hits)?;
+        nbr.clear();
+        nbr.extend(hits.iter().map(|p| p.index));
         let fit = fit_one(points, dim, &options, i, &nbr)?;
         out.extend_from_slice(&fit.center);
         out.extend_from_slice(&fit.frame);
@@ -1016,6 +1021,7 @@ mod tests {
         let mut state = 296_u32;
         for (n, dim, k, ratio) in [
             (17, 2, 20, 2.),
+            (1023, 2, 5, 0.),
             (1024, 2, 5, 0.),
             (1100, 3, 7, 2.),
             (1025, 3, 33, 0.),
