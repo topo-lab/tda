@@ -35,7 +35,7 @@ module.
 | **Bottleneck distance** | Stable | Rust (`topolab_tda::distances`) | `diagramBottleneck(D, E)`: the exact bottleneck distance between the pairs of one homology dimension, with an optimal matching (augmenting paths over a k-d tree). The same values and messages as `@topolab/ot` |
 | **Rips complex** | Experimental | Rust core | `ripsComplex(points or { distances }, { maxEdgeLength, maxSimplexDim })` builds the complex in the Rust core by clique enumeration over a sorted neighbour graph (no simplex tree): GUDHI's `Rips_complex` simplices, every value bit, as typed arrays. `ripsPersistence(points or { distances }, { maxDim, maxEdgeLength, coeff })` computes the diagram directly, without the complex, with GUDHI's values; with the `representatives` option it also returns a representative of every pair: a **cycle** (homology, finite pairs) or a **cocycle** (cohomology, every pair). See `docs/RIPS_REPRESENTATIVES.md` |
 | **Wasserstein distance** | Stable | Rust (`topolab_tda::distances`) | `diagramWasserstein(D, E, { order, internalP })`: the **exact** q-Wasserstein distance (network simplex on the diagonal-augmented transport problem, `L_internalP` ground metric, `L∞` by default) between the pairs of one homology dimension, with the matching. No greedy fallback and no limit on transport arcs |
-| **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: read off a diagram, by binary search in each dimension's sorted births and deaths |
+| **Betti numbers and curves** | Experimental | Rust core | `bettiNumbers(diagram, t)`, `bettiCurve(diagram, grid)`: count the intervals alive at each query value |
 | **Persistence landscapes** | Experimental | Rust core | `persistenceLandscape(pairs, { grid, layers })`: the landscapes λ₁ … λ_layers sampled at the points you give (not the exact piecewise-linear functions): each pair's tent laid on its run of the sorted points, the k largest kept per point for every level in one pass (selected in one sweep above k = 16). The values of the definition, bit for bit |
 | **Persistence images** | Experimental | Rust core | `persistenceImage(pairs, { resolution, bounds, sigma, weightPower })`: Gaussian kernels of the pairs on a `[rows, columns]` grid of (persistence, birth) pixels, each pixel's terms added in the input order of the pairs |
 | **Rips representatives** | Experimental | Rust core | `ripsPersistence(points, { representatives })`: `{ kind: 'cycles' }` (default) gives drawable homology cycles for the finite pairs; `{ kind: 'cocycles' }` cohomology cocycles for every pair, as ripser.py's `do_cocycles`. Every representative is checked against the input in `test/rips_representatives.test.mjs`. Not shortest cycles. See `docs/RIPS_REPRESENTATIVES.md` |
@@ -2447,7 +2447,7 @@ Functions of one diagram, or of one homology dimension's pairs (`D.pairs[k]`), a
 bettiNumbers(diagram: Diagram, t: number): Uint32Array<ArrayBufferLike>
 ```
 
-The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. One entry per dimension of the diagram. Computed by the Rust core, by binary search in each dimension's sorted births and finite deaths.
+The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs of Hₖ with `birth <= t < death`, an essential class (death `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the rank of Hₖ of the complex of the simplices valued `<= t`. One entry per dimension of the diagram. The Rust core counts these intervals in one pass per dimension.
 
 ##### `bettiCurve(diagram, grid)`
 
@@ -2455,7 +2455,7 @@ The Betti numbers at `t`, read off the diagram: entry `k` is the number of pairs
 bettiCurve(diagram: Diagram, grid: Vec): Uint32Array<ArrayBufferLike>[]
 ```
 
-The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the diagram, by binary search in the sorted births and deaths (the Rust core, as `bettiNumbers`).
+The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the diagram. On an ordered grid the Rust core marks the first and last indices of each interval's range and sums the changes.
 
 ##### `persistenceLandscape(pairs, opts)`
 

@@ -78,8 +78,8 @@ function cut<T>(out: Float64Array, rows: number, length: number, as: (part: Floa
  * pairs of Hₖ with `birth <= t < death`, an essential class (death
  * `Infinity`) counted at every `t >= birth`, `t = Infinity` included: the
  * rank of Hₖ of the complex of the simplices valued `<= t`. One entry per
- * dimension of the diagram. Computed by the Rust core, by binary search in each
- * dimension's sorted births and finite deaths.
+ * dimension of the diagram. The Rust core counts these intervals in one
+ * pass per dimension.
  */
 export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
   module();
@@ -93,8 +93,8 @@ export function bettiNumbers(diagram: Diagram, t: number): Uint32Array {
 /**
  * The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is
  * `bettiNumbers(diagram, grid[i])[k]`. One curve per dimension of the
- * diagram, by binary search in the sorted births and deaths (the Rust core,
- * as {@link bettiNumbers}).
+ * diagram. On an ordered grid the Rust core marks the first and last
+ * indices of each interval's range and sums the changes.
  */
 export function bettiCurve(diagram: Diagram, grid: Vec): Uint32Array[] {
   module();

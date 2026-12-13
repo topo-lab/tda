@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Betti numbers and curves on ordered grids no longer need sorted copies
+  of the births and deaths.
+
 - Function-Rips presentations of sparse point clouds in degrees zero and
   one can now use grid neighbors and store ranks only for retained edges.
 
