@@ -82,9 +82,40 @@ test('scale_sweep', () => {
 });
 
 for (const exponent of [-600, 530]) {
-  test(`scale_sweep: reject unrepresentable squared radii at 2^${exponent}`, {
-    todo: 'The alpha numerical contract currently rounds to zero or infinity outside binary64 range.'
-  }, () => {
-    assert.throws(() => t.alphaPersistence(square(2 ** exponent)), RangeError);
+  test(`scale_sweep: reject unrepresentable squared radii at 2^${exponent}`, () => {
+    const s = 2 ** exponent;
+    const message = exponent < 0
+      ? 'a nonzero squared radius rounds to zero in double precision; rescale the points'
+      : 'a squared radius overflows double precision; rescale the points';
+    for (const build of [t.alphaPersistence, t.alphaComplex]) {
+      assert.throws(() => build(square(s)), { name: 'RangeError', message });
+    }
+    assert.throws(() => t.coupledAlphaComplex(t.pointCloud([[0,0], [s,0]]), { colors: [0,1] }),
+      { name: 'RangeError', message: `coupledAlphaComplex: ${message}` });
   });
 }
+
+test('weighted alpha distinguishes exact cancellation from underflow', () => {
+  const u = Number.MIN_VALUE;
+  const edge = (x, y, z) => t.pointCloud([[0,0,0], [x,y,z].map(v => v * 2 ** -537)]);
+  const opts = { weights: [u,u] };
+  assert.deepEqual([...t.alphaComplex(edge(2,0,0), opts).filtrations], [-u,-u,0]);
+  for (const build of [t.alphaComplex, t.alphaPersistence]) {
+    // In units of u the exact values are -1/4 and +1/4.
+    for (const p of [edge(1,1,1), edge(2,1,0)]) {
+      assert.throws(() => build(p, opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+    }
+  }
+});
+
+test('Čech and unit balls distinguish a subnormal radius from zero', () => {
+  const pair = x => t.pointCloud([[0,0], [x,0]]);
+  const u = Number.MIN_VALUE;
+  for (const [build, opts] of [
+    [t.cechComplex, { maxRadius: Infinity }], [t.delaunayCechComplex, { maxRadius: Infinity }],
+    [t.ellipsoidCechComplex, { neighbors: 2, axes: 1 }]
+  ]) {
+    assert.equal(build(pair(2*u), opts).filtrations.at(-1), u);
+    assert.throws(() => build(pair(u), opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+  }
+});
