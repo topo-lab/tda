@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Ellipsoid geometry writes the drawing coordinates as each fit completes
+  and uses a k-d tree for small neighbourhoods in large clouds.
+
 - Betti numbers and curves on ordered grids no longer need sorted copies
   of the births and deaths.
 
