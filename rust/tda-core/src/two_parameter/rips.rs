@@ -7,7 +7,7 @@
 
 use super::{minimal_presentation, Bifiltration, Firep, GradedMatrix, Presentation};
 use crate::complex::Complex;
-use crate::rips::graph::{check_matrix, check_points, euclidean, point};
+use crate::rips::graph::{check_matrix, check_points, euclidean, grid_pairs, point};
 use crate::Error;
 
 fn with_function(mut complex: Complex, function: &[f64]) -> Result<Bifiltration, Error> {
@@ -93,7 +93,8 @@ struct Graph {
     /// Edges `(a, b, length)` with `a < b`, by length, then by `(a, b)`.
     edges: Vec<(u32, u32, f64)>,
     /// `rank[a * n + b]`: the position of the edge `ab` in `edges`, or
-    /// `u32::MAX`.
+    /// `u32::MAX`. Empty when the low-degree reduction can index just
+    /// the retained edges.
     rank: Vec<u32>,
 }
 
@@ -102,6 +103,7 @@ impl Graph {
     fn new(
         function: &[f64],
         threshold: f64,
+        cloud: Option<(&[f64], usize)>,
         dist: impl Fn(usize, usize) -> f64,
     ) -> Result<Graph, Error> {
         let n = function.len();
@@ -118,21 +120,45 @@ impl Graph {
                 .then(p.cmp(&q))
         });
         let mut edges = Vec::new();
-        for b in 1..n {
-            for a in 0..b {
-                let (i, j) = (order[a] as usize, order[b] as usize);
-                let d = dist(i.max(j), i.min(j));
+        // The grid emits input labels (i > j). Evaluate distances in
+        // that order, then restore the labels used to break length ties.
+        let gridded = if let Some((points, dim)) = cloud {
+            let mut label = memory_phase::capacity_repeat!(0u32, n, n as u64);
+            for (i, &v) in order.iter().enumerate() {
+                label[v as usize] = i as u32;
+            }
+            grid_pairs(points, dim, n, threshold, &mut |i, j| {
+                let d = dist(i, j);
                 if d <= threshold {
-                    edges.push((a as u32, b as u32, d));
+                    let (a, b) = (label[i], label[j]);
+                    edges.push((a.min(b), a.max(b), d));
+                }
+            })
+        } else {
+            false
+        };
+        if !gridded {
+            for b in 1..n {
+                for a in 0..b {
+                    let (i, j) = (order[a] as usize, order[b] as usize);
+                    let d = dist(i.max(j), i.min(j));
+                    if d <= threshold {
+                        edges.push((a as u32, b as u32, d));
+                    }
                 }
             }
         }
         edges.sort_unstable_by(|p, q| p.2.total_cmp(&q.2).then((p.0, p.1).cmp(&(q.0, q.1))));
-        let mut rank = crate::complex::alloc(n * n, u32::MAX)?;
-        for (r, e) in edges.iter().enumerate() {
-            rank[e.0 as usize * n + e.1 as usize] = r as u32;
-            rank[e.1 as usize * n + e.0 as usize] = r as u32;
-        }
+        let rank = if cloud.is_some() && edges.len() < n * n / 16 {
+            Vec::new()
+        } else {
+            let mut rank = crate::complex::alloc(n * n, u32::MAX)?;
+            for (r, e) in edges.iter().enumerate() {
+                rank[e.0 as usize * n + e.1 as usize] = r as u32;
+                rank[e.1 as usize * n + e.0 as usize] = r as u32;
+            }
+            rank
+        };
         Ok(Graph {
             n,
             function: order.iter().map(|&i| function[i as usize] + 0.0).collect(),
@@ -218,6 +244,30 @@ fn xor_into(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
 fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
     let n = g.n;
     let f = &g.function;
+    // For a sparse graph store ab only at its smaller endpoint. All
+    // lookups below are edges already found in the common neighborhood.
+    // H₀ needs no rank lookups at all.
+    let mut sparse = Vec::new();
+    if degree == 1 && g.rank.is_empty() {
+        sparse = memory_phase::capacity_repeat!(Vec::new(), n, n as u64);
+        for (r, &(a, b, _)) in g.edges.iter().enumerate() {
+            sparse[a as usize].push((b, r as u32));
+        }
+        for row in &mut sparse {
+            row.sort_unstable_by_key(|p| p.0);
+        }
+    }
+    let rank = |u: usize, v: usize| {
+        if sparse.is_empty() {
+            g.rank[u * n + v]
+        } else {
+            let row = &sparse[u.min(v)];
+            let pos = row
+                .binary_search_by_key(&(u.max(v) as u32), |p| p.0)
+                .expect("edge in the common neighborhood");
+            row[pos].1
+        }
+    };
     let words = n.div_ceil(64);
     let empty = || GradedMatrix {
         offsets: vec![0],
@@ -262,7 +312,7 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
         }
         if degree == 1 {
             source.push(match local {
-                Some(c) => Source::Triangle(g.rank[a * n + c], g.rank[b * n + c]),
+                Some(c) => Source::Triangle(rank(a, c), rank(b, c)),
                 None => Source::Kept(kept_edges.len() as u32 - 1),
             });
             // The apexes still to look at, in increasing order.
@@ -387,10 +437,7 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
                         continue;
                     }
                 }
-                kept_triangles.push((
-                    [top.max(f[c]), e.2],
-                    [r as u32, g.rank[a * n + c], g.rank[b * n + c]],
-                ));
+                kept_triangles.push(([top.max(f[c]), e.2], [r as u32, rank(a, c), rank(b, c)]));
             }
         }
         adjacency[a * words + b / 64] |= 1 << (b % 64);
@@ -522,7 +569,9 @@ pub fn function_rips_presentation_points(
     let n = check_points(points, dim)?;
     check_threshold(threshold)?;
     check_function(function, n)?;
-    let g = Graph::new(function, threshold, |i, j| {
+    let cloud =
+        (degree <= 1 && n >= 512 && dim <= 3 && threshold.is_finite()).then_some((points, dim));
+    let g = Graph::new(function, threshold, cloud, |i, j| {
         euclidean(point(points, dim, j), point(points, dim, i))
     })?;
     if degree == 2 {
@@ -547,7 +596,7 @@ pub fn function_rips_presentation_matrix(
     check_matrix(matrix, n)?;
     check_threshold(threshold)?;
     check_function(function, n)?;
-    let g = Graph::new(function, threshold, |i, j| matrix[i * n + j])?;
+    let g = Graph::new(function, threshold, None, |i, j| matrix[i * n + j])?;
     if degree == 2 {
         return minimal_presentation(&pruned_firep_degree_2(&g)?);
     }
@@ -778,4 +827,39 @@ fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
         low: kept_triangles,
         low_rank: g.edges.len(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sparse_presentation_matches_full_rank_table() {
+        let n = 640;
+        let mut state = 296_u32;
+        let mut draw = || {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            f64::from(state) / 4294967296.
+        };
+        for dim in [2, 3] {
+            let points: Vec<_> = (0..n * dim).map(|_| (draw() * 32.).floor() / 32.).collect();
+            let values: Vec<_> = (0..n).map(|_| (draw() * 4.).floor()).collect();
+            for t in [0., 0.075] {
+                let dist = |i, j| euclidean(point(&points, dim, j), point(&points, dim, i));
+                let dense = Graph::new(&values, t, None, dist).unwrap();
+                let sparse = Graph::new(&values, t, Some((&points, dim)), dist).unwrap();
+                assert!(sparse.rank.is_empty());
+                assert_eq!(dense.edges, sparse.edges);
+                for degree in [0, 1] {
+                    let want =
+                        minimal_presentation(&pruned_firep(&dense, degree).unwrap()).unwrap();
+                    assert_eq!(
+                        function_rips_presentation_points(&points, dim, &values, t, degree)
+                            .unwrap(),
+                        want
+                    );
+                }
+            }
+        }
+    }
 }

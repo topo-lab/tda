@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Function-Rips presentations of sparse point clouds in degrees zero and
+  one can now use grid neighbors and store ranks only for retained edges.
+
 - Rips persistence for H₀ alone without a cutoff now computes a minimum
   spanning tree directly from the points or distance matrix. Its working
   memory grows linearly with the number of points.
