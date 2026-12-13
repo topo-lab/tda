@@ -490,7 +490,12 @@ mod tests {
         let mut search = Search {
             points: &[origin],
             simplex: &[0],
-            cells: Vec::new(),
+            // The origin lies on the feasible side of x <= 1.
+            cells: vec![Halfspace {
+                x: ONE,
+                y: ZERO,
+                b: ONE,
+            }],
             best: F128::INFINITY,
         };
         assert!(search.consider(Point { x: ONE, y: ZERO }));
@@ -502,6 +507,10 @@ mod tests {
             x: ZERO,
             y: F128::INFINITY
         }));
+        // An equal-distance witness is still feasible. A point
+        // outside the cell cannot replace the current minimum.
+        assert!(search.consider(Point { x: ZERO, y: ONE }));
+        assert!(!search.consider(Point { x: TWO, y: ZERO }));
         assert!(search.best.equals(ONE));
         assert!(search.consider(origin));
         assert!(search.best.equals(ZERO));

@@ -147,6 +147,11 @@ mod tests {
             assert_eq!(restore_length(twice, -1).unwrap(), length);
         }
         assert_eq!(
+            restore_length(f64::from_bits(1), -2),
+            Err(Error::InvalidInput(VALUE_UNDERFLOW.into()))
+        );
+        assert_eq!(restore_length(2f64.powi(600), -600).unwrap(), 1.);
+        assert_eq!(
             restore_length(f64::MAX, 1),
             Err(Error::InvalidInput(VALUE_OVERFLOW.into()))
         );

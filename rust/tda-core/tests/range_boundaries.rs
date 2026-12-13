@@ -79,6 +79,9 @@ fn finite_edges_do_not_guarantee_a_representable_circumradius() {
     // The acute triangle has half base 0.9 and altitude 1.55 in units
     // of MAX. Its circumradius is (1.55^2 + 0.9^2) / (2 * 1.55) > 1.
     let p = [1., 0., -0.55, 0.9, -0.55, -0.9].map(|x| x * f64::MAX);
+    let embedded = [p[0], p[1], 0., p[2], p[3], 0., p[4], p[5], 0.];
+    assert!(matches!(cech_complex(&embedded,3,f64::INFINITY,2,7),
+                     Err(Error::InvalidInput(m)) if m.contains("overflows")));
     let edges = cech_complex(&p, 2, f64::INFINITY, 1, 7).unwrap();
     assert_eq!(edges.levels[1].values.len(), 3);
     assert!(edges.levels[1].values.iter().all(|v| v.is_finite()));
@@ -125,4 +128,27 @@ fn ellipsoid_constructors_propagate_range_errors() {
     assert!(
         matches!(cech::complex(&wide,2,1,1.,1,0.), Err(ellipsoid::Error::Invalid(m)) if m.contains("neighborhood_size"))
     );
+}
+
+#[test]
+fn vertex_only_nerve_needs_no_change_of_units() {
+    // An edge solve could not scale these coordinates without losing one.
+    // Radius-zero vertices need neither distances nor a change of units.
+    let mut points = [0.; 10];
+    points[5] = f64::MAX;
+    points[6] = f64::from_bits(1);
+    let vertices = cech_complex(&points, 5, 1., 0, 2).unwrap();
+    assert_eq!(vertices.levels[0].values, [0., 0.]);
+    assert_eq!(vertices.len(), 2);
+}
+
+#[test]
+fn scaled_ball_solve_does_not_report_a_spurious_zero() {
+    let mut points = [0.; 10];
+    points[0] = 2f64.powi(451);
+    points[5] = points[0];
+    points[6] = 2f64.powi(-600);
+    // The coordinates survive scaling but the normalized squared
+    // distance does not. A returned zero would identify distinct points.
+    assert!(matches!(edge(&points,5), Err(Error::InvalidInput(m)) if m.contains("rounds to zero")));
 }
