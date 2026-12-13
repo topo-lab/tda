@@ -445,7 +445,7 @@ fn circle_point(t: f64) -> (f64, f64) {
 const BUDGET: usize = 3_000_000;
 
 #[test]
-fn c_cech_complex_same_simplices_and_bits_as_the_cpp() {
+fn c_cech_complex_matches_recorded_and_rescaled_values() {
     let lines = read("differential.txt");
     let rec = section(&lines, "C");
     let mut r = Recorder::new();
@@ -544,6 +544,23 @@ fn c_cech_complex_same_simplices_and_bits_as_the_cpp() {
         let sc = big_scale(&mut u);
         let huge: Vec<f64> = (0..n * dim).map(|_| sc * u.u()).collect();
         r.cech(&huge, dim as i32, inf, 4, BUDGET);
+        if dim == 5 {
+            // In the Welzl path the squared distances can overflow even
+            // though the actual radii fit. Check the whole filtration.
+            let small: Vec<_> = huge.iter().map(|x| x * pow2(-510)).collect();
+            let mut reference = cech::cech_complex(&small, dim, inf, 4, BUDGET).unwrap();
+            for level in &mut reference.levels {
+                for v in &mut level.values {
+                    *v *= pow2(510);
+                    assert!(v.is_finite() && (level.width == 1 || *v > 0.));
+                }
+            }
+            let expected = complex_record(Ok(reference
+                .levels
+                .iter()
+                .map(|l| (l.width, l.vertices.as_slice(), l.values.as_slice()))));
+            assert_eq!(r.got.last().unwrap(), &expected);
+        }
     }
     let size = cech::cech_complex(&grid3, 3, 0.12, 3, usize::MAX)
         .unwrap()
