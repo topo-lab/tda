@@ -395,3 +395,34 @@ fn ellipsoid_contact_is_unchanged_by_a_duplicate_or_an_interior_point() {
         assert_eq!(s.values[14], edge);
     }
 }
+
+#[test]
+fn an_unconverged_pair_cannot_replace_a_tighter_intersection_bound() {
+    // The same SciPy contact as in ellipse_edge_and_face_tie. Stop the
+    // pair solve before its lower bound is accurate enough to reuse.
+    let p = [
+        1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1.0, 0.0, 0.01, -0.98, 0.6, -0.8,
+    ];
+    let opts = CechOptions {
+        fit: Options {
+            neighborhood_size: 4,
+            axes_ratio: 2.0,
+            solver_tolerance: 1e-12,
+            solver_max_iterations: 1,
+            ..Options::default()
+        },
+        ..CechOptions::default()
+    };
+    let s = simplices(&p, 2, &opts).unwrap();
+    let radius = |vertices: &[u32]| {
+        let i = s
+            .offsets
+            .windows(2)
+            .position(|w| &s.vertices[w[0] as usize..w[1] as usize] == vertices)
+            .unwrap();
+        0.5 * s.values[i]
+    };
+    let reference = 1.8239544052133159;
+    assert!(radius(&[0, 4]) < reference - 1e-6);
+    assert!((radius(&[0, 4, 5]) - reference).abs() < 1e-9);
+}
