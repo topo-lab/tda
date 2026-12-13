@@ -24,11 +24,11 @@ module.
 | **Vertex cubical persistence** | Experimental | Rust core | `cubicalPersistence(image, { construction: 'V' })`: 2D V-construction (values on vertices, lower star), H0 and H1 by union-find on the primal grid and its planar dual. No 3D |
 | **Zigzag persistence** | Stable | Rust core | `zigzagPersistence(ops)` with `insertOp` and `removeOp`: bars on operation indices, and on the operations' values when every operation has one. One engine, the FastZigzag conversion ([13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022)): the zigzag becomes one ordinary filtration of a cone complex, reduced over Z/2 by the Rust core's persistent cohomology. Input that is not a zigzag of cell complexes (a face missing, a cell inserted twice, a face removed before its coface; values that are not monotone or are NaN) is refused with a `RangeError` naming the operation. Pinned bar for bar against barcodes recorded from GUDHI's `Zigzag_persistence`, and against Dionysus 2 on 24 sequences with true removals and reinsertions. |
 | **Persistence vineyards** | Stable | Rust core (`rust/tda-core/src/vineyard`) | `vineyard(complex, frames)`: every class of the diagram followed through a straight-line homotopy of the values on one complex over `Z/coeff` ([9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006)). The decomposition D = RU of the boundary matrix is computed once and repaired in linear time at each transposition of two simplices adjacent in the filtration order, every case of the paper; the vines come back as their knots (time, birth, death and the simplices that carry the class), and `representatives: { times, dims? }` extracts representative cycles at chosen times. Checked against GUDHI 3.12 on 30 seeded simplicial, cubical and Rips homotopies over Z/2 and Z/3 at frames and interpolated times, and against the from-scratch reducer after every transposition in the Rust tests. `cubicalVineyard(images)`: the same for a sequence of images or volumes of one shape (the T-construction complex, cells as bitmap positions). `ripsVineyard(clouds)`: for moving points, on one flag complex valued by each cloud's longest edges, exact below `maxEdgeLength` |
-| **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from minimal enclosing balls ([38](https://topolab.ai/tda/docs/references/#welzl-1991)). `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)) (bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision) from a far smaller complex. Above dimension 3 it computes on the full complex. |
+| **Čech complex** | Stable | Rust (`rust/tda-core/src/geometry`, `rust/tda-core/src/alpha`) | `cechComplex`: the full Čech complex in any dimension, radii from minimal enclosing balls ([38](https://topolab.ai/tda/docs/references/#welzl-1991)). `cechPersistence` computes, for points in dimension 1 to 3, on the **Delaunay–Čech complex** (`delaunayCechComplex`): the same diagram in homology dimensions below `maxSimplexDim` ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)) (bit for bit against the full complex in general position, within a few ulps where the input's ties are not exact in double precision). Above dimension 3 it computes on the full complex. |
 | **Ellipsoid complex (Rips-type)** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidRipsComplex`, `ellipsoidRipsPersistence`, `ellipsoids`: a **flag complex** (Rips-type), not a nerve, which is what the source paper builds and says it builds. Anisotropic ellipsoids from local PCA ([7](https://topolab.ai/tda/docs/references/#canova-et-al)). 2D and 3D only. Values on the edge-length scale. The nerve over the same ellipsoids is the next row |
 | **Ellipsoidal Čech complex** | Experimental | Rust (`rust/tda-core/src/ellipsoid`) | `ellipsoidCechComplex`, `ellipsoidCechPersistence`: a **true nerve** (ellipsoidal Čech). Ellipsoids are convex, so every subfamily intersection is convex, the cover is good at every radius and the nerve lemma applies: this complex is homotopy equivalent to the union of the growing ellipsoids at every scale. Per-simplex minimal intersection radius ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)). Same ellipsoids as the row above; 2D and 3D only. Values on the radius scale (half the Rips-type values), cutoff `maxRadius` |
-| **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Implementation in this repository of ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)). Analytic pair births. `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
-| **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Implementation in this repository of ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)). Bar endpoints are multiples of the step size: a resolution you choose, not noise. No LP solver: the paper's growth program is solved by exact steepest descent with a closed-form line search |
+| **Wing complex** | Experimental | `rust/tda-core/src/wing` | `wingComplex`, `wingPersistence`, `wings`: a 2D **flag complex (Rips-type)**, never a nerve. Edge entry values are computed analytically [39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026). `wings` returns the wings themselves, including the normals the builder estimated, so a renderer never re-estimates them. 3D is open research and is not implemented |
+| **Box filtration** | Experimental | Rust (`rust/tda-core/src/boxes.rs`) | `boxFiltration`, `boxFiltrationPersistence`: the 2D/3D **nerve (= flag, by Helly for boxes)** of a cover by grown axis-aligned boxes; step-quantized filtration. Bar endpoints are multiples of the chosen step size [2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy). No LP solver: the paper's growth program is solved by exact steepest descent with a closed-form line search |
 | **k-fold cover complex** | Stable | Rust (`rust/tda-core/src/kfold`, on the Rust triangulation and predicates) | `kFoldCoverComplex`, `kFoldCoverPersistence`: **exact (order-k Delaunay nerve).** The order-k Delaunay mosaic filtered by the squared radius function; its persistence equals the multicover persistence of `{x : \|B(x,r) ∩ X\| ≥ k}` exactly (the "Almost Nerve" lemma ([16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018))), so no approximation tag applies. 3D, unweighted points only; coincident and exactly cospherical input (unjittered lattices from k = 2 on) is refused, not degraded. Input cospherical only to within double precision (the Explorer's 100-point sphere at k ≥ 4) is answered by an exact O(n⁵) fallback, at most 128 points, reported as `diagnostics.usedExactFallback` |
 | **Coupled alpha complex (2D)** | Experimental | Rust (`rust/tda-core/src/coupled_alpha`) | `coupledAlphaComplex`: the **true nerve** of a planar two-colour cloud ([37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Def. 3.1): each point's closed ball cut by its own colour's Voronoi cell, squared-radius values. The colour-0 subcomplex is the survivors' own alpha complex and the whole complex has the homotopy type of the union of all the balls, so one call gives both rows of a survivor-to-original commutative ladder (`@topolab/tda/ladder`). A bounded solver: at most 24 points, simplices up to dimension 3, floating point with a 1e-12 relative tolerance. See `docs/COUPLED_ALPHA_2D.md` |
 | **Euclidean witness complex** | Experimental | Rust (`rust/tda-core/src/geometry`) | `witnessComplex`: the *weak* (relaxed) witness complex only ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004)), relaxed as in ([6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)): GUDHI `Euclidean_witness_complex` semantics, the same complex wherever the landmarks agree; the strong variant is not implemented. Landmarks by deterministic farthest-point sampling (fixed starting index, an exact tie to the smallest index), not random |
@@ -190,7 +190,7 @@ comments.
 |---|---|---|
 | points, and want the Rips diagram | `ripsPersistence` | `maxDim`, `maxEdgeLength`, `coeff` |
 | points in 3D (a planar cloud with z = 0), and want the alpha diagram | `alphaPersistence` | unweighted or weighted |
-| points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, which has the same diagram as the full Čech complex with far fewer simplices. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
+| points, and want the **Čech** diagram | **`cechPersistence`** | one call; pass `maxRadius`. For points in dimension 1 to 3 it works on the Delaunay–Čech complex, whose diagram agrees with the full Čech diagram below `maxSimplexDim`. Do not build `cechComplex` and pass it to `persistence` for a diagram: `cechComplex` is the full Čech complex and grows combinatorially |
 | an image or a volume | `cubicalPersistence` | `{ values, shape }`, NumPy axis order |
 | a complex you built or got from a `…Complex` function | `persistence` | |
 | one complex with time-varying values (a time series), and want to follow each class | `vineyard` | `coeff` (default 2); values at time 0 and one array per later frame |
@@ -626,8 +626,7 @@ radius. It grows combinatorially with the radius and `maxSimplexDim`. For its
 **persistence** use `cechPersistence`: for
 points in dimension 1 to 3 it computes on the Delaunay–Čech complex
 (`delaunayCechComplex`), the faces of the Delaunay triangulation valued by the
-same enclosing-ball radii, whose diagram is the Čech diagram ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)). It has at most the faces of one triangulation,
-so `cechPersistence` is also the call that fits in memory.
+same enclosing-ball radii. The diagrams agree below `maxSimplexDim` ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)).
 
 ```js
 import { load, pointCloud, cechComplex, cechPersistence, delaunayCechComplex, persistence } from '@topolab/tda';
@@ -648,20 +647,19 @@ console.log(full.filtrations.length, dc.filtrations.length); // 92, 27
 console.log(Array.from(persistence(full).pairs[1])); // [0.38268343236508984, 1]
 ```
 
-These points lie on one circle up to rounding: every triangle's exact radius
-rounds to 1, and both complexes value those triangles at 1 (a value is within
-2^-44 of its exact radius, and within an ulp of it in the common case;
+The points lie on one circle up to rounding. For each non-obtuse triangle,
+the smallest enclosing circle is the circumcircle of radius 1. For an
+obtuse triangle its diameter is the longest side. Both builders use the same
+radius. The relative error is at most 2^-44 and the typical error is within one ulp (see
 [docs/NUMERICAL_CONTRACTS.md](docs/NUMERICAL_CONTRACTS.md), "Čech and
 Delaunay–Čech filtration values"). On input in general position the two
 diagrams agree bit for bit below `maxSimplexDim`; on input whose ties are not
 exact in double precision (grids at 0.1 spacing, points on a circle) they
 agree to within a few ulps.
 
-In dimension `maxSimplexDim` itself a truncated full Čech complex has classes
-only the truncation creates (cycles the missing simplices would fill), and
-`cechPersistence` reports them: set `maxSimplexDim` at least one above the
-homology dimension you need. It reports nothing in dimensions at
-or above the dimension of the points, where the Čech diagram is empty. With
+For Hₖ, set `maxSimplexDim` to at least k + 1. In the highest dimension
+retained, missing simplices can leave cycles unfilled. The full Čech and
+Delaunay–Čech complexes can then give different diagrams. With
 `complex: true` it returns the Delaunay–Čech complex for points in dimension 1
 to 3; for the full complex call `cechComplex`. Above dimension 3
 `cechPersistence` computes on the full complex, whose values are monotone as
@@ -1968,7 +1966,7 @@ Options (`RipsComplexOptions`):
 cechComplex(points: PointCloud, opts: CechComplexOptions): Complex
 ```
 
-The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram from the far smaller Delaunay–Čech complex for points in dimension 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered).
+The Čech complex of a point cloud (at least 2 points): every vertex set whose smallest enclosing ball has radius `<= maxRadius`, up to `maxSimplexDim`, valued by that radius (exact geometry; scale `'radius'`). It grows combinatorially; `cechPersistence` computes its diagram below `maxSimplexDim` on the Delaunay–Čech complex for points in dimensions 1 to 3. The output is a filtration `persistence` accepts: where the input's ties are not exact in double precision, rounding can put a face a few ulps above a coface, and the builder raises such a coface to its faces' values (a face is never lowered).
 
 Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). The builder keeps the smallest enclosing ball of every simplex below `maxSimplexDim` for its cofaces, so memory can run out first (`TOO_LARGE`).
 
@@ -1983,7 +1981,7 @@ Options (`CechComplexOptions`):
 delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): FlattenableComplex
 ```
 
-The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram is the Čech complex's, from a far smaller complex. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
+The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram agrees with the full Čech diagram below `maxSimplexDim`. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
 
 Options (`DelaunayCechComplexOptions`):
 
@@ -2203,7 +2201,7 @@ Options (`RipsPersistenceOptions`):
 cechPersistence(points: PointCloud, opts: CechPersistenceOptions): BuilderPersistence<Complex>
 ```
 
-The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. For points in dimension 1 to 3 it is computed on the Delaunay–Čech complex, whose diagram is the Čech complex's ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)), and `complex: true` returns that complex; above dimension 3 on the full Čech complex, whose values are monotone as built (see `cechComplex`). Homology up to `maxSimplexDim`; in that top dimension a truncated full Čech complex has classes only the truncation creates, the Delaunay–Čech complex none once `maxSimplexDim` reaches the point dimension.
+The persistence of the Čech complex of a point cloud (`cechComplex`), built and reduced in one call. In dimensions 1 to 3 it uses the Delaunay–Čech complex. Its diagram agrees with the full Čech diagram in homology dimensions below `maxSimplexDim` ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)). Above dimension 3 it uses the full Čech complex (see `cechComplex`). Set `complex: true` to return the complex used in the computation. For Hₖ, set `maxSimplexDim` to at least k + 1. Missing simplices can leave cycles unfilled in the highest dimension retained.
 
 Options (`CechPersistenceOptions`):
 

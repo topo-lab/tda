@@ -172,8 +172,8 @@ def cech_complex(points: Any, *, max_radius: float, max_simplex_dim: int = 3) ->
     Every vertex set whose smallest enclosing ball has radius ``<=
     max_radius``, up to ``max_simplex_dim``, valued by that radius (exact
     geometry; scale ``'radius'``). It grows combinatorially;
-    ``cech_persistence`` computes its diagram from the far smaller
-    Delaunay–Čech complex for points in dimension 1 to 3. Where the input's
+    ``cech_persistence`` computes its diagram below ``max_simplex_dim``
+    on the Delaunay–Čech complex for points in dimensions 1 to 3. Where the input's
     ties are not exact in double precision, rounding can put a face a few
     ulps above a coface, and the builder raises such a coface to its faces'
     values (a face is never lowered), so the result is a filtration
@@ -221,13 +221,12 @@ def cech_persistence(
     """The persistence of the Čech complex of a point cloud
     (``cech_complex``), built and reduced in one call.
 
-    For points in dimension 1 to 3 it is computed on the Delaunay–Čech
-    complex, whose diagram is the Čech complex's [1], and ``complex=True``
-    returns that complex; above dimension 3 on the full Čech complex.
-    Homology up to ``max_simplex_dim``; in that top dimension a truncated
-    full Čech complex has classes only the truncation creates, the
-    Delaunay–Čech complex none once ``max_simplex_dim`` reaches the point
-    dimension.
+    In dimensions 1 to 3 it uses the Delaunay–Čech complex. Its diagram
+    agrees with the full Čech diagram in homology dimensions below
+    ``max_simplex_dim`` [1]. Above dimension 3 it uses the full Čech complex.
+    Set ``complex=True`` to return the complex used in the computation.
+    For Hₖ, set ``max_simplex_dim`` to at least k + 1. Missing simplices
+    can leave cycles unfilled in the highest dimension retained.
 
     Parameters
     ----------
@@ -284,8 +283,8 @@ def delaunay_cech_complex(
     Every face of the Delaunay triangulation, valued by the radius of the
     smallest ball enclosing its vertices (for a simplex of both complexes
     the value ``cech_complex`` gives it, bit for bit; scale ``'radius'``).
-    Its diagram is the Čech complex's, from a far smaller complex. Repeated
-    points keep their first copy. Cospherical points are triangulated by
+    Its diagram agrees with the full Čech diagram below ``max_simplex_dim``.
+    Repeated points keep their first copy. Cospherical points are triangulated by
     exact predicates with a symbolic perturbation of fixed priority, so the
     complex is a pure function of the input.
 

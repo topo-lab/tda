@@ -105,7 +105,7 @@ Decisions closer than that to a tie are not certified exact. The solver uses
 software binary128 arithmetic in Rust and WebAssembly. The inclusive
 cutoff applies to the reported binary64 values. Non-finite input and
 arithmetic overflow are refused with a message. Near-degenerate input
-can produce huge births. A finite cutoff bounds them.
+can give very large squared radii. Set `maxSquaredRadius` to limit them.
 
 ## Tests
 

@@ -179,7 +179,7 @@ Do **not** claim bit-identical HomCloud compatibility in product copy.
 
 ## Which pairs get a volume
 
-Only pairs of strictly positive lifetime. A merge whose (n-1)-face and absorbed
+Only pairs of strictly positive persistence. A merge whose (n-1)-face and absorbed
 n-cell carry the same filtration value is a zero-persistence pair: the cavity is
 created and destroyed at one instant, so it is not a feature and the persistence
 diagram does not contain it. The merge stays in the tree — a longer-lived pair's

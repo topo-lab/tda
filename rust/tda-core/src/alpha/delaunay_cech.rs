@@ -5,7 +5,9 @@
 //! [4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017): for a finite point set in
 //! general position the Čech, Delaunay–Čech and alpha filtrations have
 //! homotopy-equivalent sublevel sets, compatibly with the inclusions, so the
-//! three persistence diagrams are the same.
+//! three persistence diagrams agree after converting alpha squared radii
+//! to radii. With a simplex dimension cap the guarantee holds strictly
+//! below that dimension.
 //!
 //! Triangulation: the alpha builder's affine rank detection, then the 3D or
 //! 2D regular triangulation with equal weights, or the 1D path for collinear

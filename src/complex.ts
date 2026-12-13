@@ -196,8 +196,8 @@ const CECH_COMPLEX_KEYS: Keys<CechComplexOptions> = { maxRadius: true, maxSimple
  * whose smallest enclosing ball has radius `<= maxRadius`, up to
  * `maxSimplexDim`, valued by that radius (exact geometry; scale
  * `'radius'`). It grows combinatorially; {@link cechPersistence} computes
- * its diagram from the far smaller Delaunay–Čech complex for points in
- * dimension 1 to 3. The output is a filtration {@link persistence} accepts:
+ * its diagram below `maxSimplexDim` on the Delaunay–Čech complex for
+ * points in dimensions 1 to 3. The output is a filtration {@link persistence} accepts:
  * where the input's ties are not exact in double precision, rounding can put
  * a face a few ulps above a coface, and the builder raises such a coface to
  * its faces' values (a face is never lowered).
@@ -224,14 +224,13 @@ const CECH_PERSISTENCE_KEYS: Keys<CechPersistenceOptions> = { ...CECH_COMPLEX_KE
 
 /**
  * The persistence of the Čech complex of a point cloud ({@link cechComplex}),
- * built and reduced in one call. For points in dimension 1 to 3 it is
- * computed on the Delaunay–Čech complex, whose diagram is the Čech
- * complex's ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)), and `complex: true`
- * returns that complex; above dimension 3 on the full Čech complex, whose
- * values are monotone as built (see {@link cechComplex}).
- * Homology up to `maxSimplexDim`; in that top dimension a truncated full
- * Čech complex has classes only the truncation creates, the Delaunay–Čech
- * complex none once `maxSimplexDim` reaches the point dimension.
+ * built and reduced in one call. In dimensions 1 to 3 it uses the
+ * Delaunay–Čech complex. Its diagram agrees with the full Čech diagram
+ * in homology dimensions below `maxSimplexDim` ([4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017)).
+ * Above dimension 3 it uses the full Čech complex (see {@link cechComplex}).
+ * Set `complex: true` to return the complex used in the computation.
+ * For Hₖ, set `maxSimplexDim` to at least k + 1. Missing simplices can
+ * leave cycles unfilled in the highest dimension retained.
  */
 export function cechPersistence(points: PointCloud, opts: CechPersistenceOptions): BuilderPersistence {
   module();
@@ -305,7 +304,7 @@ const DELAUNAY_CECH_KEYS: Keys<DelaunayCechComplexOptions> = { maxRadius: true, 
  * the Delaunay triangulation, valued by the radius of the smallest ball
  * enclosing its vertices (for a simplex of both complexes the value
  * {@link cechComplex} gives it, bit for bit; scale `'radius'`). Its diagram
- * is the Čech complex's, from a far smaller complex. Repeated points keep
+ * agrees with the full Čech diagram below `maxSimplexDim`. Repeated points keep
  * their first copy. Cospherical points are triangulated by exact predicates
  * with a symbolic perturbation of fixed priority, so the complex is a pure
  * function of the input.

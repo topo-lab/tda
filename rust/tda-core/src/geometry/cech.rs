@@ -41,8 +41,8 @@
 //!
 //! [`cech_persistence`] is the persistence of the Čech complex in one call,
 //! as the npm package's `cechPersistence`: for points in dimension 1 to 3 on
-//! the Delaunay–Čech complex, whose diagram is the Čech complex's
-//! ([`persistence_complex`]).
+//! the Delaunay–Čech complex. Its diagram agrees with the full Čech diagram
+//! below `max_simplex_dimension` ([`persistence_complex`]).
 
 use super::circumball::{self, Ball};
 use super::nerve::{
@@ -654,8 +654,8 @@ fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
 #[derive(Clone, Debug)]
 pub enum PersistenceComplex {
     /// Points in dimension 1 to 3: the Delaunay–Čech complex
-    /// ([`delaunay_cech_bulk`] with the Čech checks), whose persistence is
-    /// the Čech complex's, from a far smaller complex.
+    /// ([`delaunay_cech_bulk`] with the Čech checks), whose persistence
+    /// agrees with that of the full Čech complex below `max_simplex_dimension`.
     DelaunayCech(Bulk),
     /// Points in any other dimension: the full Čech complex
     /// ([`cech_complex_checked`]).
@@ -707,10 +707,8 @@ pub fn persistence_complex(
 /// The persistence of the Čech complex of `points` in one call, as the npm
 /// package's `cechPersistence(points, { maxRadius, maxSimplexDim, coeff })`:
 /// [`persistence_complex`], then [`PersistenceComplex::persistence`].
-/// Homology up to `max_simplex_dimension`; in that top dimension a truncated
-/// full Čech complex has classes only the truncation creates, the
-/// Delaunay–Čech complex none once `max_simplex_dimension` reaches the point
-/// dimension.
+/// For Hₖ, set `max_simplex_dimension` to at least k + 1. Missing simplices
+/// can leave cycles unfilled in the highest dimension retained.
 ///
 /// The npm options: `maxRadius` is `max_radius` (positive, `f64::INFINITY`
 /// allowed; required); `maxSimplexDim` is `max_simplex_dimension` (default

@@ -267,7 +267,7 @@ simplices of the pairing of the documented index filtration (value, dimension, l
 the elder rule), computed by this package's reducer. A death with infinite filtration has no death
 simplex. Returned vertices are sorted. Pairing can depend on the simplex
 ordering when filtrations tie; it does not identify a unique representative
-cycle. The test corpus compares dimensions and lifetimes against
+cycle. The test corpus compares dimensions and bar lengths against
 `gudhi.SimplexTree.persistence_pairs()` on 72 cases over fields 2, 3 and 11,
 including ties, implicit faces, empty input and nearby filtration values, and
 the simplex identities against a plain column reduction of the same index

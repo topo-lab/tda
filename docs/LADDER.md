@@ -159,7 +159,7 @@ have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
   arrow and says the function is unchanged; from data the engine evaluates the
   fork's three checkpoints `(d2,2) ← (b1,1) → (d1,1)` directly.
 - **One-index classes.** A point `(b, b+1)` (present at one column) is kept in
-  the record; the Explorer's `/cpd` has a lifetime filter.
+  the record; the Explorer's `/cpd` has a persistence filter.
 - **Field.** The papers fix an arbitrary field; the engine takes any GF(p),
   `p < 2^31`; results can depend on `p` (they do for the record's N1 over GF(2)).
 
