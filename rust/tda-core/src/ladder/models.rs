@@ -1,12 +1,12 @@
 //! Ladder filtrations from data and from random models.
 //!
-//! - [`rips_ladder`]: the thinning model of [HNOX] §5.2 with Vietoris–Rips
+//! - [`rips_ladder`]: the thinning model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2 with Vietoris–Rips
 //!   complexes: the upper row is the Rips filtration of a point cloud `P`, the
 //!   lower row that of a subset `P' ⊆ P`, at `n` thresholds. Because
 //!   `Rips(P', r)` is exactly the full subcomplex of `Rips(P, r)` on `P'`, the
 //!   two rows are the general model (5.1) with `K = Rips(P, r_n)`,
 //!   `f_2 = diameter` and `f_1 = diameter on simplices of P'`, `+∞` elsewhere.
-//! - [`clique_ladder`]: the clique complex model of [HNOX] §5.3.1 (random
+//! - [`clique_ladder`]: the clique complex model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.3.1 (random
 //!   edge values `t_e`, `t_e·t̃_e`).
 //! - [`random_ladder`]: random complexes with random monotone entry columns,
 //!   for property tests.
@@ -144,7 +144,7 @@ pub fn rips_ladder(
     LadderFiltration::from_simplices(n, &simplices, &lower, &upper)
 }
 
-/// The clique complex model of [HNOX] §5.3.1 on `m` vertices: each edge `e`
+/// The clique complex model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.3.1 on `m` vertices: each edge `e`
 /// gets independent uniform `t_e`, `t̃_e`; the lower row is the clique complex
 /// of `{e : t_e ≤ t_i}` and the upper row that of `{e : t_e·t̃_e ≤ t_i}`, at
 /// the thresholds `t_i = i / n`. Simplices up to `max_dim`.
@@ -286,9 +286,9 @@ pub fn random_ladder_dim(
 /// whose matrices have entries in {0, 1}.
 ///
 /// The module is presented by generators and relations: a generator for
-/// every basis vector `e` of every `M_v`, born at `v`; and for every arrow
+/// every basis vector `e` of every `M_v`, created at `v`; and for every arrow
 /// `u → v` and basis vector `e` of `M_u` the relation
-/// `gen(u, e) − Σ_i M(u→v)_{ie} gen(v, i)`, born at `v`. Modulo these
+/// `gen(u, e) − Σ_i M(u→v)_{ie} gen(v, i)`, created at `v`. Modulo these
 /// relations every generator pushed forward is a combination of the
 /// generators at the target, so the quotient at `w` is spanned by the
 /// generators at `w` and maps isomorphically onto `M_w`. Geometrically a

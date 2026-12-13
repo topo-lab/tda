@@ -1,9 +1,8 @@
+// Bauer, Kerber, Reininghaus and Wagner, "PHAT: Persistent Homology Algorithms Toolbox", J. Symbolic Comput. 78, 2017.
 //! A set of indices with constant-depth toggle and maximum: the working
 //! column of the reductions over Z/2.
 //!
-//! A 64-ary tree of bit masks (the structure of PHAT's `bit_tree_column`,
-//! Bauer, Kerber, Reininghaus and Wagner, "PHAT: Persistent Homology
-//! Algorithms Toolbox", J. Symbolic Comput. 78, 2017): level 0
+//! A 64-ary tree of bit masks (the structure of PHAT's `bit_tree_column`): level 0
 //! holds one bit per index, and a bit of level `l + 1` says whether a word of
 //! level `l` is non-zero. Adding a column toggles its indices; the pivot is
 //! the largest index, found by one leading-zero count per level.

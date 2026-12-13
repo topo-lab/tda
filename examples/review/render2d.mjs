@@ -131,7 +131,7 @@ export function createSvgPanel(computed, width, height) {
     }
   }
 
-  // Points (2D vertices are all born at filtration 0, but filter anyway).
+  // Points (2D vertices are all created at filtration 0, but filter anyway).
   const ptsG = el('g', { class: 'pts', fill: '#0f172a' });
   svg.appendChild(ptsG);
   const ptEls = byDim[0].map((s) => {

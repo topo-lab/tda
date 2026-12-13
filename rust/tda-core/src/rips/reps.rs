@@ -21,10 +21,9 @@
 //!   and of every final component for the essential classes.
 //! * **Cycles.** A second, homology-side reduction over the boundary columns
 //!   of the death simplices `τ` found by the cohomology pass, in increasing
-//!   filtration order (de Silva, Morozov, Vejdemo-Johansson, "Dualities in
-//!   persistent (co)homology", 2011: the pairs are the same, so only those
+//!   filtration order ([12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011): the pairs are the same, so only those
 //!   columns are needed). The reduced column of `τ` is a cycle whose latest
-//!   simplex is `σ` and which is the boundary of a chain born by `τ`. A low
+//!   simplex is `σ` and which is the boundary of a chain created by `τ`. A low
 //!   that is the facet of an apparent pair (never a column, see `sweep.rs`)
 //!   is cancelled with the boundary of its apparent cofacet. Past the pivot
 //!   the reduction goes on ("exhaustive", as in Ripser's

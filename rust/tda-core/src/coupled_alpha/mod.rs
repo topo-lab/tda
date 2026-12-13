@@ -1,6 +1,4 @@
-//! The planar coupled alpha complex of a two-colour cloud (Reani and
-//! Bobrowski, "A Coupled Alpha Complex", 2021, Definition 3.1 and Section
-//! 4.2, equation (7): <https://arxiv.org/html/2105.08113>): the nerve of the
+//! The planar coupled alpha complex of a two-colour cloud ([37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Definition 3.1 and Section 4.2, equation (7)): the nerve of the
 //! sets `B(p, r) ∩ Vor(p, points of p's colour)`, each simplex valued by the
 //! smallest squared radius at which they meet.
 //!
@@ -9,7 +7,7 @@
 //! `tests/fixtures/coupled_alpha/`.
 //!
 //! For each site p, its closed ball is cut by its own colour's Voronoi cell.
-//! A simplex is born at `min_x max_{p in simplex} |x − p|²` over the
+//! A simplex is created at `min_x max_{p in simplex} |x − p|²` over the
 //! intersection of its vertices' cells. The planar convex minimizer is an
 //! unconstrained minimal enclosing ball centre, a minimum on one cell
 //! boundary (a projected site or a switch of the active distance), or the
@@ -303,7 +301,7 @@ fn c_fixed(x: f64) -> String {
 /// radius at most `max_squared_radius` (inclusive; 0 is a real cutoff,
 /// +∞ keeps everything) up to dimension `max_simplex_dimension` (0 to 3).
 ///
-/// Values: a vertex is born at 0; a simplex at its birth in binary128,
+/// Values: a vertex is created at 0; a simplex at its birth in binary128,
 /// rounded to the nearest double and raised to the largest value of its
 /// facets (so the complex is monotone). A simplex whose facet is missing
 /// (empty intersection or cut off) is missing too.
@@ -379,7 +377,6 @@ pub fn coupled_alpha_complex_2d(
         x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
         y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
     }));
-    let cutoff = F128::from_f64(max_squared_radius);
     let double_max = F128::from_f64(f64::MAX);
 
     let mut births: HashMap<u32, f64> = HashMap::new();
@@ -409,13 +406,17 @@ pub fn coupled_alpha_complex_2d(
                 // Not finite: the cells never meet.
                 if normalized.is_finite() {
                     let physical = normalized * divisor * divisor;
-                    if !physical.gt(cutoff) {
-                        if !physical.is_finite() || physical.gt(double_max) {
+                    // Compare the cutoff with the reported value, after rounding
+                    // and enforcing face monotonicity. An out-of-range birth
+                    // can still be discarded under any finite cutoff.
+                    if !physical.is_finite() || physical.gt(double_max) {
+                        if max_squared_radius.is_infinite() {
                             return Err(CoupledAlphaError::Overflow(
                                 "coupled_alpha_complex_2d: squared birth exceeds double range"
                                     .into(),
                             ));
                         }
+                    } else {
                         let rounded = physical.to_f64();
                         let value = if face_max < rounded {
                             rounded

@@ -1,5 +1,5 @@
 //! Coarsening a presented module onto a grid, as RIVET does to keep its
-//! augmented arrangement small (Lesnick and Wright, arXiv:1512.00180,
+//! augmented arrangement small ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015),
 //! section 8.2).
 //!
 //! For a grid `G = X x Y` whose largest point is above every grade, the

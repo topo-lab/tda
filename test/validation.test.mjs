@@ -4,7 +4,7 @@
  *
  * Expected from GUDHI's weighted 3D example (not the 4D unweighted one):
  * dimension 3, 29 simplices, 5 vertices (5, 10, 10 and 4 simplices of
- * dimensions 0 to 3). A vertex's value is minus its weight (here -4 for four
+ * dimensions 0 to 3). Each site here lies in its own power cell, so the value is minus its weight (here -4 for four
  * of them), not 0.
  */
 

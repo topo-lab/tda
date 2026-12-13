@@ -54,8 +54,7 @@ GUDHI's order; a distance matrix is read on its strict lower triangle,
 
 ## Cycles and cocycles
 
-The Rust core computes Rips persistence by cohomology (Bauer, "Ripser",
-2021): coboundary columns of the `d`-simplices in decreasing filtration
+The Rust core computes Rips persistence by cohomology [3](https://topolab.ai/tda/docs/references/#bauer-2021): coboundary columns of the `d`-simplices in decreasing filtration
 order, clearing, apparent and emergent pairs, over a filtration refined by
 edge rank. For a pair `(σ, τ)` — birth simplex `σ`, death simplex `τ` — that
 reduction holds the column `V` of simplices whose coboundaries it added to
@@ -72,8 +71,7 @@ before `τ`.
   subset of the cloud: an H1 cocycle sits on the edges that *cut* a loop.
 - **A cycle** is the homology-side object, a chain with zero boundary: for H1
   the edges of a loop, for H2 the triangles of a closed surface. The pairs are
-  the same in homology and cohomology (de Silva, Morozov, Vejdemo-Johansson,
-  "Dualities in persistent (co)homology", 2011), so a second reduction over
+  the same in homology and cohomology [12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011), so a second reduction over
   the boundary columns of the death simplices `τ` alone suffices, in
   increasing filtration order. The reduced column of `τ` is a cycle whose
   latest simplex is `σ` and which is the boundary of a chain whose latest
@@ -131,7 +129,7 @@ the simplices of diameter `<= t`, `K_<t` those below `t`:
 | closed | `∂z = 0` over Z/p (H0: coefficients sum to 0) | `δf = 0` on every `(k+1)`-simplex of diameter `< d` (for an essential bar, inside the complex) |
 | at the birth | every simplex has diameter `<= b`, one exactly `b` | every simplex has diameter in `[b, d]`, one exactly `b` |
 | at the death | `z ∈ Z(K_<b) + B(K_d)` (linear algebra) | `δf ≠ 0` on some simplex of diameter exactly `d` |
-| alive in between | `z ∉ Z(K_<b) + B(K_<d)` (linear algebra) | via the pairing below |
+| persists in between | `z ∉ Z(K_<b) + B(K_<d)` (linear algebra) | via the pairing below |
 
 The linear algebra runs over Z/p after projecting away the simplices below
 `b`, on every bar whose value range holds at most 200,000 `(k+1)`-simplices:
@@ -164,7 +162,7 @@ cocycles pass the checker on its float32 filtration (a check of the
 checker), its diagram is the float32 rounding of ours, its cocycles pair
 invertibly with our cycles, and 205 of them are cohomologous to ours at the
 birth complex `K_b`, the one place the two are determined to agree: two
-representatives of a bar differ by cocycles of bars born at or after `b` and
+representatives of a bar differ by cocycles of bars created at or after `b` and
 dying at or after `d`, which vanish on `K_b` unless such a bar shares the
 birth value. The remaining group, the lattice's nine bars of one value, is
 not determined.
@@ -190,7 +188,7 @@ invertibly with the uncollapsed cocycles, bar value by bar value.
   back to the collapse); `ripsPersistence` without `representatives` still
   gives the diagram.
 - The pairing of a cocycle and a cycle of different bars is not zero in
-  general; it is zero when the cycle's bar is born strictly earlier (the
+  general; it is zero when the cycle's bar is created strictly earlier (the
   cycle lies below the cocycle's support).
 
 ## Cost

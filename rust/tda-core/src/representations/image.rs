@@ -1,6 +1,4 @@
-//! Persistence images (Adams, Emerson, Kirby, Neville, Peterson, Shipman,
-//! Chepushtanova, Hanson, Motta and Ziegelmeier, "Persistence images: a
-//! stable vector representation of persistent homology", JMLR 18, 2017),
+//! Persistence images ([1](https://topolab.ai/tda/docs/references/#adams-et-al-2017)),
 //! sampled at pixel centres.
 //!
 //! Every finite pair `(b, d)` with `d > b` adds `(d - b)^weight_power` times
@@ -156,6 +154,17 @@ pub fn image(
     let dx = (birth_max - birth_min) / cols as f64;
     let dy = (pers_max - pers_min) / rows as f64;
     let gaussian_factor = 1.0 / (2.0 * sigma * sigma);
+    // Scale offsets first when the inverse variance or the squared
+    // offsets near the peak would overflow or lose precision.
+    // exp(-x) rounds to zero before x reaches 1024. If even that
+    // exponent could require an unrepresentable distance squared,
+    // divide by sigma first.
+    let scale_first = !gaussian_factor.is_normal() || gaussian_factor < 1024.0 / f64::MAX;
+    let squared_offset = |d: f64| {
+        let d = if scale_first { d / sigma } else { d };
+        d * d
+    };
+    let gaussian_factor = if scale_first { 0.5 } else { gaussian_factor };
     let pixel_x: Vec<f64> =
         memory_phase::capacity_collect!((0..cols).map(|ix| birth_min + (ix as f64 + 0.5) * dx));
     let pixel_y: Vec<f64> =
@@ -177,11 +186,11 @@ pub fn image(
         let weight = musl_math::pow(persistence, weight_power);
         for (d2, &x) in dist_x2.iter_mut().zip(&pixel_x) {
             let dist_x = x - birth;
-            *d2 = dist_x * dist_x;
+            *d2 = squared_offset(dist_x);
         }
         for (row, &y) in image.chunks_exact_mut(cols).zip(&pixel_y) {
             let dist_y = y - persistence;
-            let dy2 = dist_y * dist_y;
+            let dy2 = squared_offset(dist_y);
             for (v, &d2) in row.iter_mut().zip(&dist_x2) {
                 *v += weight * e.eval(-(d2 + dy2) * gaussian_factor);
             }

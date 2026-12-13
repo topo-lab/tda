@@ -4,12 +4,9 @@
 //! For a finite X in R^3, r >= 0 and k >= 1, `Cover_k(X, r)` is the region
 //! covered by at least k balls of radius r. The order-k Delaunay mosaic
 //! `Del_k(X)` filtered by the squared radius function `R_k` has the
-//! persistent homology of `r -> Cover_k(X, r)` exactly: Edelsbrunner and
-//! Osang, "The Multi-cover Persistence of Euclidean Balls", SoCG 2018 (Almost
-//! Nerve lemma) [EO'18]. The naive k-wise Čech complex is not such a model.
+//! persistent homology of `r -> Cover_k(X, r)` exactly: [16](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-2018), Almost Nerve lemma. The naive k-wise Čech complex is not such a model.
 //!
-//! The construction follows Edelsbrunner and Osang, "A Simple Algorithm for
-//! Higher-order Delaunay Mosaics and Alpha Shapes", arXiv:2011.03617 [EO'20].
+//! The construction follows [17](https://topolab.ai/tda/docs/references/#edelsbrunner-and-osang-higher-order-delaunay-mosaics).
 //! `tests/fixtures/kfold/rhomboidtiling.txt` records an external oracle.
 //!
 //! * **Combinatorics** (EO'20 Algorithm 1). `Del_1, ..., Del_k` level by

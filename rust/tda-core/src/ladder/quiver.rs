@@ -1,8 +1,6 @@
 //! The equi-oriented commutative ladder CL(n) and its intervals.
 //!
-//! All definitions are from Hiraoka, Nakashima, Obayashi and Xu, "Refinement
-//! of Interval Approximations for Fully Commutative Quivers", arXiv:2310.03649
-//! (v2), cited below as [HNOX]:
+//! All definitions are from [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023):
 //!
 //! - Definition 2.21: CL(n) is the commutative grid G_{n,2}. A vertex is
 //!   `(column, row)` with column `1..=n` and row 1 (lower) or 2 (upper);

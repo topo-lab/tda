@@ -1,5 +1,5 @@
 //! The source-sink interval approximation of a CL(n) module and its connected
-//! persistence diagram ([HNOX] = arXiv:2310.03649, §3.2 and §4.2).
+//! persistence diagram ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §3.2 and §4.2).
 //!
 //! 1. ξss-compressed multiplicities (Definition 3.16 with the source-sink
 //!    essential assignment of Example 3.14 / Remark 4.9):
@@ -568,7 +568,7 @@ mod tests {
         }
     }
 
-    /// The two filtrations of [HNOX] Example 4.10 (Figure 14), columns
+    /// The two filtrations of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Example 4.10 (Figure 14), columns
     /// r = 0, 1, √3, 2. In X_a the lower cycle ABC is the upper row's only
     /// H_1 class; in X_b it bounds the subdivided triangle ABC upstairs, and
     /// the upper class is the cycle ACE.

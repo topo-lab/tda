@@ -62,15 +62,13 @@
 //! 1. Double, on the differences scaled by a power of two (largest in
 //!    [1, 2)), with an a-priori bound: a straight-line program of `+`, `-`,
 //!    `*` whose monomials see at most `k` roundings is within `gamma_k =
-//!    k u / (1 - k u)` of its absolute-value program (N. J. Higham,
-//!    *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM 2002,
+//!    k u / (1 - k u)` of its absolute-value program ([25](https://topolab.ai/tda/docs/references/#higham-2002),
 //!    §3.1 and Lemma 3.3), plus an absolute term for underflow; a sum of
 //!    squares of quantities each known within `e` is within `sum e (2 |y| +
 //!    e)` plus its own roundings. If `r^2` is certified within 1.5 2^-44,
 //!    the radius `sqrt(r^2)` is within 2^-44.
 //! 2. The same formulas in double-double on the exact differences (unit
-//!    2^-100 per operation; M. Joldes, J.-M. Muller and V. Popescu, ACM TOMS
-//!    44(2), 2017), the same kind of bound.
+//!    2^-100 per operation; [27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017)), the same kind of bound.
 //! 3. Exact integers ([`super::exact_int`]): every coordinate is an integer
 //!    on the grid `2^e` of the lowest set bit among the simplex's
 //!    coordinates; `M`, `adj M`, `N` and `det M` are integers; `r^2` is

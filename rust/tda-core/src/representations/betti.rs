@@ -14,7 +14,7 @@ use crate::Error;
 /// The Betti curves of a diagram on `grid` (no NaN, any order): the
 /// diagram's dimension `k` holds the `sizes[k]` values of `pairs` after the
 /// dimensions before it, `[birth, death, ...]` with `birth <= death` and no
-/// NaN (a class born at `+inf` is a pair). Returns `sizes.len() * grid.len()`
+/// NaN (a class created at `+inf` is a pair). Returns `sizes.len() * grid.len()`
 /// counts, dimension-major: `out[k * grid.len() + i]` is the Betti number of
 /// dimension `k` at `grid[i]`.
 ///

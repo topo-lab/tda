@@ -1,19 +1,19 @@
 //! Exact indecomposable decomposition of CL(4) modules — and of CL(1), CL(2),
 //! CL(3) modules through their extension by zero into CL(4).
 //!
-//! CL(4) is representation-finite (Escolar and Hiraoka, arXiv:1404.7588,
-//! Theorem 3; [HNOX] Theorem 2.22): its indecomposables are the 55 interval
-//! modules and 21 non-interval ones, N1 … N21 of [HNOX] Figure 15 (after
+//! CL(4) is representation-finite ([18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016),
+//! Theorem 3; [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Theorem 2.22): its indecomposables are the 55 interval
+//! modules and 21 non-interval ones, N1 … N21 of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Figure 15 (after
 //! Escolar–Hiraoka Figure 17). By Krull–Schmidt (2.1) a module is the direct
 //! sum `⊕_L L^{d(L)}`, and every course function (4.1) is additive, so for the
-//! 76 courses `c` kept by Algorithm 3 ([HNOX] Appendix A.3)
+//! 76 courses `c` kept by Algorithm 3 ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Appendix A.3)
 //!
 //! ```text
 //! f_c(M) = Σ_L f_c(L) · d(L),   i.e.   r = A d
 //! ```
 //!
 //! with `A` the 76 × 76 integer matrix of course functions on the
-//! indecomposables. `A` is invertible, so `d = A⁻¹ r` ([HNOX] §4.1). The
+//! indecomposables. `A` is invertible, so `d = A⁻¹ r` ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §4.1). The
 //! course ranks `r` of `H_q(X)` come from 76 zigzag persistence computations
 //! and never need the representation `M` itself.
 //!
@@ -235,7 +235,7 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
 /// the same multiplicities. On a filtration `E` is a shift of every entry
 /// column by `4 − n` ([`LadderFiltration::extended_by_zero`]): the padded
 /// columns hold the empty complex, whose homology is 0. Under this embedding
-/// CL(3)'s two non-intervals are N1 and N9 ([HNOX] Remark 6.1).
+/// CL(3)'s two non-intervals are N1 and N9 ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Remark 6.1).
 pub fn padding(n: u32) -> u32 {
     assert!((1..=N).contains(&n), "CL({n}) is not a ladder inside CL(4)");
     N - n
@@ -751,7 +751,7 @@ mod tests {
         }
     }
 
-    /// [HNOX] Example 4.1 on CL(3) (29 indecomposables; the two non-intervals
+    /// [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Example 4.1 on CL(3) (29 indecomposables; the two non-intervals
     /// are N13 and N21 of CL(4) with column 4 dropped, Remark 6.1): adding
     /// all A3 courses (`f_{x,y,z}`: `x → y ← z`, and `g_{x,y,z}`:
     /// `x ← y → z`, in alternating form `y → x ← y → z`, Example 4.3) brings
@@ -841,7 +841,7 @@ mod tests {
     /// CL(n) as `n` grows: 3, 11, 29 and 76 indecomposables; the intervals of
     /// CL(n) are exactly the shifted CL(4) intervals on the last n columns;
     /// CL(1) and CL(2) have no non-interval, CL(3) has two — N1 and N9 under
-    /// this embedding, with the dimension vectors of [HNOX] Remark 6.1 — and
+    /// this embedding, with the dimension vectors of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Remark 6.1 — and
     /// every restriction is a brick (fully faithful embedding).
     #[test]
     fn cln_catalogue_counts_and_remark_6_1() {

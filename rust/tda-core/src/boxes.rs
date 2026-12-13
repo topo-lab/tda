@@ -1,5 +1,4 @@
-//! The box filtration of a point cover in R^2 or R^3 (E. Alvarado,
-//! P. Gupta, B. Krishnamoorthy, "Box Filtration", arXiv:2404.05859).
+//! The box filtration of a point cover in R^2 or R^3 ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)).
 //!
 //! The construction follows the paper:
 //!
@@ -9,7 +8,7 @@
 //!   minimiser of an L-natural-convex function: steepest descent over the
 //!   `2^(2d) - 1` directions `+-1_S` with a closed-form line search, then
 //!   zero-cost widening moves;
-//! * an edge is born at the first step where two boxes meet (exact interval
+//! * an edge is created at the first step where two boxes meet (exact interval
 //!   comparisons), a simplex when its edges have (Lemma 2.24, Helly for
 //!   boxes: the flag complex of the intersection graph is the nerve);
 //! * every value is a multiple of `pi`.
@@ -420,7 +419,7 @@ pub struct BoxFiltration {
     pub alpha: f64,
     /// Edges of the 1-skeleton, before the dimension cap.
     pub num_edges: usize,
-    /// The last step at which an edge was born.
+    /// The last step at which an edge was created.
     pub max_birth_step: i32,
     /// Growth subproblems solved (`num_boxes * num_steps`).
     pub num_expansions: usize,

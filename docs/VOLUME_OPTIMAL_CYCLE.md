@@ -1,11 +1,6 @@
 # Volume-optimal cycles (experimental MVP)
 
-Inverse persistent homology for **volume-optimal cycles**, following
-the mathematics in:
-
-- Ippei Obayashi, *Volume Optimal Cycle: Tightest representative cycle of a
-  generator on persistent homology*, SIAM J. Appl. Algebra Geometry (2018);
-  [arXiv:1712.05103](https://arxiv.org/abs/1712.05103).
+Inverse persistent homology for **volume-optimal cycles**, following [35](https://topolab.ai/tda/docs/references/#obayashi-2018).
 
 ## Sources
 
@@ -18,7 +13,7 @@ solver.
 For a finite birth–death pair \((b,d)\) in \(D_q\), a **persistent volume** is
 a \((q+1)\)-chain that contains the death simplex, whose boundary vanishes on
 all \(q\)-simplices strictly between birth and death, and whose boundary is
-nonzero on the birth simplex (Obayashi Def. 2). The **optimal volume**
+nonzero on the birth simplex ([35](https://topolab.ai/tda/docs/references/#obayashi-2018) Def. 2). The **optimal volume**
 minimizes the \(\ell^0\) size of that chain; the **volume-optimal cycle** is
 its boundary \(\partial\hat{z}\). Intuitively: fill the feature with the
 tightest internal volume, then take that volume’s boundary as the cycle.
@@ -29,7 +24,7 @@ For **\((n-1)\)-homology** of a triangulation of a convex set in \(\mathbb{R}^n\
 (Condition 6: every lower simplex is a face of an \(n\)-simplex; \(|X|\) convex
 — alpha / Delaunay subcomplexes qualify), Alexander duality identifies
 \(D_{n-1}\) with the 0th persistent cohomology of the dual filtration.
-Obayashi Algorithm 3 builds a **merge-tree** on \(n\)-cells (plus an exterior
+[35](https://topolab.ai/tda/docs/references/#obayashi-2018) Algorithm 3 builds a **merge-tree** on \(n\)-cells (plus an exterior
 cell \(\sigma_\infty\)) by walking the filtration backwards:
 
 1. Register each \(n\)-simplex as a dual 0-cell.
@@ -127,8 +122,8 @@ fields in a filtration-record schema; that schema is out of scope for this MVP.
 | Merge-tree / Alexander duality for \(D_{n-1}\) in \(\mathbb{R}^n\) | **Implemented** |
 | Cycle vertex list + volume \(n\)-simplices + cycle \((n-1)\)-simplices | **Implemented** |
 | WASM + TypeScript function + native/Node tests | **Implemented** |
-| General-\(q\) \(\ell^1\) LP volume-optimal cycles (Obayashi §4) | Not implemented |
-| Stable volumes (arXiv:2109.11711) | Not implemented |
+| General-\(q\) \(\ell^1\) LP volume-optimal cycles ([35](https://topolab.ai/tda/docs/references/#obayashi-2018) §4) | Not implemented |
+| Stable volumes ([36](https://topolab.ai/tda/docs/references/#obayashi-2023)) | Not implemented |
 | Infinite-death pairs | **Unsupported** (no volume; API rejects non-finite death) |
 
 ## Notes for callers
@@ -186,7 +181,7 @@ Do **not** claim bit-identical HomCloud compatibility in product copy.
 
 Only pairs of strictly positive lifetime. A merge whose (n-1)-face and absorbed
 n-cell carry the same filtration value is a zero-persistence pair: the cavity is
-born and closed at one instant, so it is not a feature and the persistence
+created and destroyed at one instant, so it is not a feature and the persistence
 diagram does not contain it. The merge stays in the tree — a longer-lived pair's
 optimal volume may descend through it — but it emits no volume-optimal cycle.
 

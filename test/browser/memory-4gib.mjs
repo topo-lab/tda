@@ -2,7 +2,7 @@
 const GiB = 1024 ** 3;
 const check = (value, message) => { if (!value) throw new Error(message); };
 
-export async function highAddresses(bytes, source) {
+async function factory(bytes, source) {
   // Expose every generated view/copy helper in this test's private factory.
   const names = [...source.matchAll(/^function (getArray\w+FromWasm0|passArray\w+ToWasm0|getStringFromWasm0)\(/gm)].map(m => m[1]);
   check(names.length >= 7, 'generated view helper inventory changed');
@@ -16,6 +16,46 @@ export async function highAddresses(bytes, source) {
   glue.finalize(instance, compiled);
   const memory = instance.exports.memory;
   const helpers = glue.testHelpers;
+  return { __tda_create, compiled, memory, helpers, names };
+}
+
+export function copyType(name) {
+  const kind = /^passArray(\w+)ToWasm0$/.exec(name)?.[1];
+  const Type = { 8: Uint8Array, 32: Uint32Array, F32: Float32Array, F64: Float64Array }[kind];
+  check(Type?.BYTES_PER_ELEMENT, `unreviewed copy ${name}`);
+  return Type;
+}
+
+function checkCopies({ memory, helpers, names }, pointer) {
+  const checked = [];
+  for (const name of names.filter(n => n.startsWith('passArray'))) {
+    const Type = copyType(name);
+    const input = Type.of(13, 29);
+    const bytes = new Uint8Array(memory.buffer, pointer - 1, input.byteLength + 2);
+    bytes.fill(0xa5);
+    const returned = helpers[name](input, (size, alignment) => {
+      check(size === input.byteLength && alignment === Type.BYTES_PER_ELEMENT, `${name}: allocation ${size}, alignment ${alignment}`);
+      return pointer | 0;
+    });
+    check(returned === pointer, `${name}: malloc pointer is signed`);
+    check(bytes[0] === 0xa5 && bytes.at(-1) === 0xa5, `${name}: overwritten sentinel`);
+    check(new Type(memory.buffer, pointer, 2).every((v, i) => v === input[i]), `${name}: copy failed`);
+    checked.push(name);
+  }
+  check(checked.length > 0, 'no generated copies');
+  return checked;
+}
+
+export async function copyHelperWidths(bytes, source) {
+  const state = await factory(bytes, source);
+  const pointer = state.memory.buffer.byteLength;
+  state.memory.grow(1);
+  return checkCopies(state, pointer + 8);
+}
+
+export async function highAddresses(bytes, source) {
+  const state = await factory(bytes, source);
+  const { __tda_create, compiled, memory, helpers, names } = state;
   // Cache views before growth; the same helpers must refresh detached views.
   for (const name of names.filter(n => n.startsWith('getArray'))) helpers[name](0, 1);
   memory.grow(65536 - memory.buffer.byteLength / 65536);
@@ -37,15 +77,7 @@ export async function highAddresses(bytes, source) {
     }
     checked.push(name);
   }
-  for (const name of names.filter(n => n.startsWith('passArray'))) {
-    const Type = name.includes('F64') ? Float64Array : name.includes('F32') ? Float32Array : Uint32Array;
-    const input = Type.of(13, 29);
-    const pointer = 0x80002000;
-    const returned = helpers[name](input, () => pointer | 0);
-    check(returned === pointer, `${name}: malloc pointer is signed`);
-    check(new Type(memory.buffer, pointer, 2).every((v, i) => v === input[i]), `${name}: high copy failed`);
-    checked.push(name);
-  }
+  checked.push(...checkCopies(state, 0x80002000));
   new Uint8Array(memory.buffer, 0x80003000, 3).set([97, 98, 99]);
   check(helpers.getStringFromWasm0(0x80003000 | 0, 3) === 'abc', 'string pointer is signed');
   // Use a fresh instance for allocator pressure: external memory.grow() pages
@@ -64,6 +96,7 @@ export async function highAddresses(bytes, source) {
   const raw = allocatedGlue.exports;
   const result = raw.ripsPersistenceFlat(Float64Array.of(0, 0, 1, 0), 2, 1, Infinity, 2);
   check(result.length > 0, 'real high-address input/output call failed');
+  const saved = Array.from(result);
   // Exhaust the 4 GiB allocator, then require the allocator diagnostics and recovery.
   for (const size of [64*1024*1024, 1048576, 65536, 1024, 16, 1]) while (allocatedInstance.exports.oom_reserve(size, 1)) {}
   let error;
@@ -71,6 +104,10 @@ export async function highAddresses(bytes, source) {
   check(error instanceof RangeError && error.code === 'TOO_LARGE', 'missing TOO_LARGE at 4 GiB');
   check(error.details.limitBytes === 4 * GiB && error.details.memoryBytes === 4 * GiB, 'incorrect actual limit in OOM diagnostics');
   check(raw.version() && raw.__oom_status().memory !== allocatedMemory, 'next call did not recover');
+  const fresh = raw.ripsPersistenceFlat(Float64Array.of(0, 0, 1, 0), 2, 1, Infinity, 2);
+  for (const output of [result, fresh]) {
+    check(output.length === saved.length && saved.every((x,i) => x === output[i]), 'Rips result changed after recovery');
+  }
   return { bytes: 4 * GiB, checked, highPointer: held.at(-1), limitBytes: error.details.limitBytes, recovered: true };
 }
 

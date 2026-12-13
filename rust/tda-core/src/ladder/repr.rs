@@ -3,7 +3,7 @@
 //!
 //! This is the representation-theoretic side of the crate: a module is a
 //! vector space at each of the 2n vertices and a matrix on each of the 3n − 2
-//! arrows (Definition 2.12 of [HNOX] = arXiv:2310.03649). The data path of the
+//! arrows (Definition 2.12 of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)). The data path of the
 //! engine never builds one of these; it computes the same course functions by
 //! zigzag persistence of subcomplexes instead. Here they serve as
 //! (a) the independent oracle the tests compare the zigzag path against, and
@@ -339,7 +339,7 @@ impl Module {
     /// (Definitions 3.10 and 4.2: `F(1) → F(2) ← F(3) → …`).
     ///
     /// For a zigzag module that multiplicity is the rank of the canonical map
-    /// from its limit to its colimit (Dey, Kim, Mémoli, arXiv:2111.15058,
+    /// from its limit to its colimit ([14](https://topolab.ai/tda/docs/references/#dey-kim-and-mémoli-2022),
     /// Definition 2.5 and Theorem 2.6, after Chambers and Letscher). The limit
     /// is the space of compatible tuples on the sources; the colimit is the
     /// direct sum of the sinks modulo the relations from two-sided sources;
@@ -419,7 +419,7 @@ impl Module {
 
 /// The multiplicity of the full interval in a zigzag module of any
 /// orientation, as the rank of the canonical map from its limit to its
-/// colimit (Dey–Kim–Mémoli, arXiv:2111.15058, Definition 2.5 and Theorem 2.6).
+/// colimit ([14](https://topolab.ai/tda/docs/references/#dey-kim-and-mémoli-2022), Definition 2.5 and Theorem 2.6).
 ///
 /// `dims[k]` is the dimension at position `k`; `arrows[k]` joins positions
 /// `k` and `k+1` and is `(true, f)` for `f: V_k → V_{k+1}` or `(false, g)` for

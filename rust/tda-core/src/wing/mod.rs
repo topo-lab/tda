@@ -1,7 +1,5 @@
 //! The curvature-adaptive (q, theta)-wing complex of a planar point cloud
-//! (Zishan Weng and Minghui Zhao, "Persistent homology via curvature-adaptive
-//! wing complexes", AIMS Mathematics 11(1):785-809, 2026,
-//! doi:10.3934/math.2026034), a flag complex, not a nerve.
+//! ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)), a flag complex, not a nerve.
 //!
 //! The construction follows the paper:
 //!

@@ -1,6 +1,4 @@
-//! The augmented arrangement of a presented module (Lesnick and Wright,
-//! "Interactive visualization of 2-D persistence modules",
-//! arXiv:1512.00180: anchors and the arrangement in section 3.1, barcode
+//! The augmented arrangement of a presented module ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015): anchors and the arrangement in section 3.1, barcode
 //! templates in 3.3, the query theorem in 4.2, the templates by vineyard
 //! updates in 6, reductions from scratch in 8.1): the lines of non-negative
 //! slope cut into cells, each with a barcode template, so that the barcode

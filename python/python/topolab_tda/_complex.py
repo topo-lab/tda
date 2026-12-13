@@ -361,8 +361,7 @@ def alpha_complex(
     """The (weighted) alpha complex of points in three dimensions, over
     their exact regular triangulation.
 
-    Values are squared radii (scale ``'squared_radius'``), a vertex at minus
-    its weight. Of the points at one position the heaviest is the vertex
+    Values are squared radii (scale ``'squared_radius'``). A vertex enters at minus its weight only when the site lies in its own power cell. Of the points at one position the heaviest is the vertex
     (the smallest index on a tie); the others are hidden, as are points
     whose power cell is empty. Without a cutoff, near-degenerate input can
     end with astronomically large values for the last tetrahedra, genuine

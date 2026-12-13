@@ -5,10 +5,8 @@
 //! Fixture comparisons: `tests/alpha_dcech_fixtures.rs`,
 //! `tests/alpha_native_recorded.rs`, `tests/cech_dcech_recorded.rs`.
 
-//! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
-//!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;
-//!   Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans.
-//!   Graph. 13, 1994): a simplex that is not attached (Gabriel) enters at the
+// H. Edelsbrunner, "The union of balls and its dual shape", Discrete Comput. Geom. 13, 1995; Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans. Graph. 13, 1994.
+//! * [`weighted`]: the weighted alpha filtration: a simplex that is not attached (Gabriel) enters at the
 //!   squared radius of its orthogonal sphere, an attached one with its first
 //!   coface that attaches it. Lower affine rank (exact, [`frame`]):
 //!   coplanar clouds are triangulated in 2D in two of their own coordinates,

@@ -1,6 +1,4 @@
-//! Local-PCA ellipsoids and the Rips-type ellipsoid complex of Canova,
-//! Kališnik, Moser, Rieck and Žegarac, "Persistent Homology via Ellipsoids"
-//! (arXiv:2408.11450).
+//! Local-PCA ellipsoids and the Rips-type ellipsoid complex [7](https://topolab.ai/tda/docs/references/#canova-et-al).
 //!
 //! The construction follows the paper:
 //!
@@ -119,7 +117,7 @@ pub struct Options {
     pub tangent_dimension: i32,
     /// Floor on the normalised semi-axes.
     pub min_semi_axis: f64,
-    /// Cutoff on the emitted value `2 r*`; pairs certified to be born later
+    /// Cutoff on the emitted value `2 r*`; pairs certified to be created later
     /// are dropped without running the solver.
     pub max_filtration: f64,
     /// Certified relative tolerance on `r*`.
@@ -674,7 +672,7 @@ pub struct Edge {
 pub struct RipsEdges {
     /// The fitted ellipsoids, one per point.
     pub ellipsoids: Vec<Ellipsoid>,
-    /// Edges `(i, j)`, `i < j`, in that order, born at or below the cutoff.
+    /// Edges `(i, j)`, `i < j`, in that order, created at or below the cutoff.
     pub edges: Vec<Edge>,
     /// Pairs the cheap lower bound skipped without the solver.
     pub pruned_pairs: usize,

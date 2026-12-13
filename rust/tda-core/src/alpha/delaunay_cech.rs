@@ -2,8 +2,7 @@
 //! every face of the Delaunay triangulation, each valued by the radius of the
 //! smallest ball enclosing its vertices.
 //!
-//! Bauer and Edelsbrunner ("The Morse theory of Čech and Delaunay
-//! complexes", Trans. AMS 369 (2017) 3741-3762): for a finite point set in
+//! [4](https://topolab.ai/tda/docs/references/#bauer-and-edelsbrunner-2017): for a finite point set in
 //! general position the Čech, Delaunay–Čech and alpha filtrations have
 //! homotopy-equivalent sublevel sets, compatibly with the inclusions, so the
 //! three persistence diagrams are the same.

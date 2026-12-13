@@ -13,8 +13,7 @@ use crate::Error;
 /// coordinate). With the cubical boundary
 /// `d(Q) = sum over the open axes a_0 < a_1 < ... of (-1)^i (Q_i^+ - Q_i^-)`,
 /// `Q_i^+` and `Q_i^-` the faces at the upper and the lower end of axis
-/// `a_i` (Kaczynski, Mischaikow and Mrozek, "Computational Homology",
-/// Springer 2004, section 2.2), listing `Q_i^+, Q_i^-` for even `i` and
+/// `a_i` ([28](https://topolab.ai/tda/docs/references/#kaczynski-mischaikow-and-mrozek-2004), section 2.2), listing `Q_i^+, Q_i^-` for even `i` and
 /// `Q_i^-, Q_i^+` for odd `i` gives the reducer's alternating signs (facet
 /// `j` carries `(-1)^j`).
 #[derive(Clone, Debug)]

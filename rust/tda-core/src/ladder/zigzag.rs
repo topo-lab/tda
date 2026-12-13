@@ -1,7 +1,6 @@
 //! Zigzag persistence over GF(p) by conversion to one standard filtration.
 //!
-//! This is the FastZigzag conversion of Dey and Hou, "Fast Computation of
-//! Zigzag Persistence", ESA 2022, arXiv:2204.11080 (§3), extended to GF(p)
+//! This is the FastZigzag conversion [13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022) (§3), extended to GF(p)
 //! by carrying orientation signs. The read-back follows Dionysus 2's
 //! `zigzag-cone.h` (BSD-3) value convention.
 //!
@@ -22,8 +21,7 @@
 //!    otherwise, so `∂∂ = 0` over every field.
 //! 3. Persistence pairs of that filtration over GF(p). By default the
 //!    anti-transposed coboundary matrix is reduced (persistent cohomology,
-//!    dimension `q` then `q + 1`, with clearing; de Silva, Morozov and
-//!    Vejdemo-Johansson 2011: the pairs are those of homology), with a
+//!    dimension `q` then `q + 1`, with clearing; [12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011): the pairs are those of homology), with a
 //!    coefficient-free path for GF(2); [`Reduction::Homology`] reduces the
 //!    boundary matrix with the twist of Chen and Kerber instead. For `H_q`
 //!    only cells of dimension `≤ q + 1` enter and only the pairs that can
@@ -42,8 +40,8 @@
 //! extended-persistence correspondence hold over any field). The tests check
 //! the result against dense linear algebra over several primes.
 //!
-//! Output convention: a bar `(birth, death)` in OPERATION indices is alive in
-//! the complexes `K_{birth+1}, …, K_{death}`; `death == NEVER` means alive up
+//! Output convention: a bar `(birth, death)` in OPERATION indices persists in
+//! the complexes `K_{birth+1}, …, K_{death}`; `death == NEVER` means it persists up
 //! to and including `K_m`.
 
 use crate::ladder::error::LadderError;
@@ -79,8 +77,8 @@ pub enum Op {
 /// "Never destroyed".
 pub const NEVER: u32 = u32::MAX;
 
-/// A bar of the zigzag barcode, in operation indices: alive in
-/// `K_{birth+1} ..= K_{death}` (`death == NEVER`: alive through the end).
+/// A bar of the zigzag barcode, in operation indices: persisting in
+/// `K_{birth+1} ..= K_{death}` (`death == NEVER`: persisting through the end).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Bar {
     pub dim: u8,
@@ -89,7 +87,7 @@ pub struct Bar {
 }
 
 impl Bar {
-    /// Alive in the complex `K_t` (t = number of operations applied).
+    /// Persists in the complex `K_t` (t = number of operations applied).
     #[inline]
     pub fn alive_at(&self, t: u32) -> bool {
         self.birth < t && (self.death == NEVER || t <= self.death)
@@ -546,8 +544,7 @@ fn pairs_by_homology(cone: &Cone, field: Field, q: u8) -> Vec<(u32, u32)> {
 
 /// The same pairs by reducing the anti-transposed coboundary matrix
 /// (cohomology, columns of dimension `q` then `q + 1`, with clearing). The
-/// pairs are those of homology (de Silva, Morozov and Vejdemo-Johansson,
-/// "Dualities in persistent (co)homology", Inverse Problems 2011); in
+/// pairs are those of homology ([12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011)); in
 /// practice far fewer column additions are needed, as for Ripser.
 fn pairs_by_cohomology(cone: &Cone, field: Field, q: u8) -> Vec<(u32, u32)> {
     let size = cone.size();
@@ -655,8 +652,8 @@ pub fn barcode_with<C: CellComplex>(
     Ok(bars)
 }
 
-/// For each bar, the contiguous range `[lo, hi]` of checkpoints it is alive
-/// at, given checkpoint complex indices in non-decreasing order; bars alive at
+/// For each bar, the contiguous range `[lo, hi]` of checkpoints it persists
+/// at, given checkpoint complex indices in non-decreasing order; bars that persist at
 /// no checkpoint are omitted.
 pub fn checkpoint_ranges(bars: &[Bar], checkpoints: &[u32]) -> Vec<(usize, usize)> {
     let mut out = Vec::with_capacity(bars.len());
@@ -750,7 +747,7 @@ mod tests {
         ops
     }
 
-    /// For every window `[i, j]` of complexes, the number of bars alive at both
+    /// For every window `[i, j]` of complexes, the number of bars that persist at both
     /// ends equals the multiplicity of the full interval of the zigzag module
     /// restricted to the window, computed densely as rank(lim → colim).
     #[test]

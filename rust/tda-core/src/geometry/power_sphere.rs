@@ -33,17 +33,14 @@
 //!    two (largest magnitude in [1, 2)), with an a-priori bound: a
 //!    straight-line program of `+`, `-`, `*` whose monomials see at most `k`
 //!    roundings is within `gamma_k = k u / (1 - k u)` times its
-//!    absolute-value program (N. J. Higham, *Accuracy and Stability of
-//!    Numerical Algorithms*, 2nd ed., SIAM 2002, §3.1 and Lemma 3.3), plus
+//!    absolute-value program ([25](https://topolab.ai/tda/docs/references/#higham-2002), §3.1 and Lemma 3.3), plus
 //!    a term for underflow. A difference counts one rounding, none when it
 //!    is exact (checked). The bounds on `N` and `den` give one on
 //!    `N / (4 den) - w_0`.
 //! 2. The same formulas in double-double arithmetic on the exact
 //!    differences, with the same kind of bound for operations within 2^-100
 //!    of their exact results (accurate addition, products and quotient
-//!    after M. Joldes, J.-M. Muller and V. Popescu, "Tight and rigorous
-//!    error bounds for basic building blocks of double-word arithmetic",
-//!    ACM Trans. Math. Softw. 44(2), 2017: at most 3u^2, 7u^2 and 15u^2
+//!    after [27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017): at most 3u^2, 7u^2 and 15u^2
 //!    plus higher-order terms).
 //! 3. Exact integer arithmetic ([`super::exact_int`]): every coordinate is
 //!    an integer on the grid `2^e` of the lowest set bit among the points

@@ -4,8 +4,7 @@
 //!
 //! Definitions (squared distances `d(w, l)`; landmarks `L`, witnesses the
 //! whole cloud): `s` is a-witnessed by `w` when `d(w, l) <= d(w, l') + a` for
-//! every `l` in `s` and `l'` not in `s` (de Silva and Carlsson 2004; relaxed
-//! as in Boissonnat, Guibas and Oudot 2009). The complex at `a` holds every
+//! every `l` in `s` and `l'` not in `s` ([11](https://topolab.ai/tda/docs/references/#de-silva-and-carlsson-2004), relaxed as in [6](https://topolab.ai/tda/docs/references/#boissonnat-guibas-and-oudot-2009)). The complex at `a` holds every
 //! a-witnessed simplex whose faces all are; a simplex's value is the
 //! smallest such `a`: `max(min over w of rel_w(s), max over facets)`, with
 //! `rel_w(s) = D - m` for `D > m` (`D` the farthest landmark of `s` from `w`,

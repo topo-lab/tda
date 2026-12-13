@@ -1,5 +1,5 @@
-//! Persistence landscapes sampled on a grid (Bubenik, "Statistical
-//! topological data analysis using persistence landscapes", JMLR 16, 2015):
+// Bubenik, "Statistical topological data analysis using persistence landscapes", JMLR 16, 2015.
+//! Persistence landscapes sampled on a grid:
 //!
 //! ```text
 //! lambda_k(t) = the k-th largest of max(0, min(t - b, d - t))

@@ -1,8 +1,7 @@
 //! The reduction of a presentation matrix along an order of its generators
 //! and an order of its relations, kept up to date while two adjacent
 //! generators or two adjacent relations trade places: the vineyard updates
-//! of Cohen-Steiner, Edelsbrunner and Morozov ("Vines and vineyards by
-//! updating persistence in linear time", SoCG 2006), for a matrix whose rows
+//! in [9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006), for a matrix whose rows
 //! (generators) and columns (relations) are ordered separately.
 //!
 //! Along a line, a presented module is the one-parameter module of the same

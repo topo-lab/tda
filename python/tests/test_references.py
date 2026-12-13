@@ -117,3 +117,12 @@ def test_landscapes_and_images_against_gudhi() -> None:
             d, resolution=(4, 6), bounds={"birth_min": -2, "birth_max": 2, "pers_min": 0, "pers_max": 4}, sigma=0.3, weight_power=job["power"]
         )
         np.testing.assert_allclose(image.values.reshape(-1), results[j]["image"], rtol=0, atol=1e-12)
+
+
+def test_alpha_power_cell():
+    for shift in (0, 32):
+        points = [[shift, shift, shift], [shift + 1, shift, shift]]
+        ref, = reference([{"kind": "power_cell", "points": points, "weights": [2, 0]}])
+        actual = t.materialize(t.alpha_complex(points, weights=[2, 0]))
+        assert [(list(s.vertices), s.filtration) for s in actual] == [(v, f) for v, f in ref]
+        assert [f for v, f in ref] == [-2, 0.25, 0.25]

@@ -1,6 +1,4 @@
-//! Edge collapse of a flag filtration (Boissonnat–Pritam, SoCG 2020;
-//! Glisse–Pritam, "Swap, Shift and Trim to Edge Collapse a Filtration",
-//! SoCG 2022), written from the papers.
+//! Edge collapse of a flag filtration ([5](https://topolab.ai/tda/docs/references/#boissonnat-and-pritam-2020), [23](https://topolab.ai/tda/docs/references/#glisse-and-pritam-2022)), written from the papers.
 //!
 //! An edge `e = {u, v}` of a graph `G` is *dominated* by a vertex `w` if
 //! every common neighbour of `u` and `v` other than `w` is a neighbour of

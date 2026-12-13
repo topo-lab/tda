@@ -535,3 +535,30 @@ fn validation_and_bounded_enumeration() {
     );
     assert!(raw(&[-1e308, 0.0, 1e308, 0.0], &[0.0, 1.0], inf, 2).is_err());
 }
+
+#[test]
+fn coupled_cutoff_equals_sublevel() {
+    let points = [[0., 0.], [1., 0.], [5., 0.]];
+    let build = |cap| coupled(&points, &[0, 0, 1], 3, cap);
+    let full = build(f64::INFINITY);
+    // The closed cells meet at x=1/2. The third site is four units away.
+    assert_eq!(full[&0b011], 0.25);
+    for (cap, components) in [
+        (0.25_f64.next_down(), 3),
+        (0.25, 2),
+        (0.25_f64.next_up(), 2),
+    ] {
+        let cut = build(cap);
+        let expected: Complex = full
+            .clone()
+            .into_iter()
+            .filter(|(_, v)| *v <= cap)
+            .collect();
+        assert_eq!(cut, expected);
+        // At these cutoffs the graph is a forest.
+        assert_eq!(
+            3 - cut.keys().filter(|m| m.count_ones() == 2).count(),
+            components
+        );
+    }
+}

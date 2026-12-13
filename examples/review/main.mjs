@@ -18,7 +18,8 @@ import { createCanvasPanel } from './render3d.mjs';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PLOT_W = 340;
 const PLOT_H = 270;
-const BAR_W = 340;
+const BAR_LABEL = 24;
+const BAR_W = 340 - BAR_LABEL;
 
 const svgEl = (name, attrs) => {
   const node = document.createElementNS(SVG_NS, name);
@@ -35,7 +36,7 @@ const htmlEl = (name, cls, text) => {
 function buildBarcode(pairs, dims, displayMax) {
   const height = dims.length * 40;
   const svg = svgEl('svg', {
-    viewBox: `0 0 ${BAR_W} ${height + 14}`,
+    viewBox: `-${BAR_LABEL} 0 ${BAR_LABEL + BAR_W} ${height + 14}`,
     class: 'barcode',
     'data-role': 'barcode',
   });
@@ -47,7 +48,7 @@ function buildBarcode(pairs, dims, displayMax) {
       stroke: '#e2e8f0', 'stroke-width': 0.5,
     }));
     const label = svgEl('text', {
-      x: 3, y: block.y0 + 10, class: 'dim-label', fill: `var(--h${block.dim})`,
+      x: 3 - BAR_LABEL, y: block.y0 + 10, class: 'dim-label', fill: `var(--h${block.dim})`,
       stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke',
     });
     label.textContent = `H${block.dim}`;
@@ -62,7 +63,7 @@ function buildBarcode(pairs, dims, displayMax) {
       class: bar.essential ? 'bar essential' : 'bar',
     }));
     if (bar.essential) {
-      // Arrowhead: the class never dies inside the computed range.
+      // Arrowhead: the class is never destroyed inside the computed range.
       svg.appendChild(svgEl('path', {
         d: `M${BAR_W - 6} ${(bar.y - 3.2).toFixed(1)}L${BAR_W} ${bar.y.toFixed(1)}L${BAR_W - 6} ${(bar.y + 3.2).toFixed(1)}Z`,
         fill: `var(--h${bar.dim})`,

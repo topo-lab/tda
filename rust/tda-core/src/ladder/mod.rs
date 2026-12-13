@@ -6,16 +6,13 @@
 //! which it enters the upper row of CL(n). From it this module computes, for
 //! the homology module `H_q` over GF(p):
 //!
-//! - [`interval_approximation`]: the source-sink interval approximation of
-//!   Hiraoka, Nakashima, Obayashi and Xu, "Refinement of Interval
-//!   Approximations for Fully Commutative Quivers" (arXiv:2310.03649,
+//! - [`interval_approximation`]: the source-sink interval approximation ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023),
 //!   Definitions 3.16 and 3.25), with `δ̃` (Definition 4.5); its
 //!   [`Approximation::diagram`] is the connected persistence diagram
 //!   (Definition 4.7). Any ladder length.
 //! - [`decompose_cl4`]: for `n ≤ 4`, the exact decomposition into
 //!   indecomposables. CL(4) has 76 of them, 55 intervals and the 21
-//!   non-intervals N1 … N21 (Escolar and Hiraoka, "Persistence modules on
-//!   commutative ladders of finite type", arXiv:1404.7588; arXiv:2310.03649
+//!   non-intervals N1 … N21 ([18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016), [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023)
 //!   Figure 15); their multiplicities are solved from the ranks of 76
 //!   alternating zigzag courses ([`course_rank`]). CL(1) to CL(3) are
 //!   extended by zero into CL(4) and reported on CL(n).
@@ -23,16 +20,14 @@
 //!   courses those results are indexed by.
 //! - [`rips_thinning_ladder`]: the ladder filtration of a point cloud and a
 //!   subset of it, Vietoris–Rips complexes in both rows (the thinning model
-//!   of arXiv:2310.03649 §5.2).
+//!   of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2).
 //!
 //! Every rank comes from zigzag persistence of subcomplexes of the input
-//! (Dey and Hou, "Fast computation of zigzag persistence", arXiv:2204.11080,
-//! over GF(p)), as in Dey, Kim and Mémoli, "Computing generalized rank
-//! invariants for 2-parameter persistence modules via zigzag persistence and
-//! its applications" (arXiv:2111.15058); the representation of CL(n) is never
+//! ([13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022),
+//! over GF(p)), as in [14](https://topolab.ai/tda/docs/references/#dey-kim-and-mémoli-2022); the representation of CL(n) is never
 //! formed on that path. The read-back of the bars follows Dionysus 2's
 //! `zigzag-cone.h` value convention. Interval ends are inclusive, as in
-//! arXiv:2310.03649 (4.2).
+//! [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) (4.2).
 //!
 //! ```
 //! use topolab_tda::ladder::{decompose_cl4, interval_approximation, Field, LadderFiltration};
@@ -109,7 +104,7 @@ pub fn decompose_cl4(
     cl4::decompose(f, q, field)
 }
 
-/// The course function (arXiv:2310.03649 (4.1)) of `H_q` of `f` along
+/// The course function ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) (4.1)) of `H_q` of `f` along
 /// `labels`, an alternating zigzag course of CL(n) (Definition 4.2), by one
 /// zigzag persistence computation.
 pub fn course_rank(
@@ -187,7 +182,7 @@ pub fn cln_catalogue(n: u32) -> Result<Vec<ClnIndecomposable>, LadderError> {
     Ok(cl4::cln_catalogue(n))
 }
 
-/// The Rips thinning ladder of arXiv:2310.03649 §5.2, with Vietoris–Rips
+/// The Rips thinning ladder of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2, with Vietoris–Rips
 /// complexes: `points` is `count × dim` row-major, `in_lower[i]` says whether
 /// point `i` is in the lower row's subset, `thresholds` are the strictly
 /// increasing edge lengths of columns 1 to n (a simplex enters at the first

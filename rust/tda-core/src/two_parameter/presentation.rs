@@ -296,8 +296,7 @@ fn row_lists_only() -> bool {
     }
 }
 
-/// The chunk reduction of Fugacci and Kerber ("Chunk reduction for
-/// multi-parameter persistent homology", SoCG 2019, section 3), between the
+/// The chunk reduction ([21](https://topolab.ai/tda/docs/references/#fugacci-and-kerber-2019), section 3), between the
 /// high and the middle module. A column of the high map whose largest row has
 /// the column's grade, after the columns of that grade before it are
 /// subtracted, is a local pair with that row: the two generators cancel. The

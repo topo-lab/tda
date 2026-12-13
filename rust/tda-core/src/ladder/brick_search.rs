@@ -346,7 +346,7 @@ mod tests {
     }
 
     /// `cl4_universal.rs` is what this search finds: for each non-interval
-    /// dimension vector of CL(4) (arXiv:2310.03649 Figure 15), the first
+    /// dimension vector of CL(4) ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Figure 15), the first
     /// {0,1} representation in the Explorer's search order that is a brick
     /// over every field. `TDA_WRITE_UNIVERSAL_BRICKS=1` rewrites the file.
     #[test]

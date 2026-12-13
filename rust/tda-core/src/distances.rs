@@ -3,9 +3,7 @@
 //! - [`wasserstein`]: the Wasserstein distance `W_q` with ground metric
 //!   `L_p` (`internal_p`): the smallest `(Σ ‖x − σ(x)‖_p^q)^{1/q}` over
 //!   partial matchings `σ`, an unmatched point paying its distance to the
-//!   diagonal (Mileyko, Mukherjee and Harer, "Probability measures on the
-//!   space of persistence diagrams", Inverse Problems 27, 2011; Edelsbrunner
-//!   and Harer, "Computational Topology", 2010, VIII.2). The finite points
+//!   diagonal ([15](https://topolab.ai/tda/docs/references/#edelsbrunner-and-harer-2010), VIII.2). The finite points
 //!   are a transportation problem with the diagonal as one extra node on
 //!   each side, solved exactly by a network simplex whose pivot rule is
 //!   derived from LEMON 1.3.1 (Boost Software License 1.0; the crate's
@@ -13,10 +11,7 @@
 //! - [`bottleneck`]: the bottleneck distance, the smallest `r` with a
 //!   matching whose edges are all at most `r` in `L_∞`, unmatched points
 //!   within `r` of the diagonal: a search over the candidate values with a
-//!   bipartite matching test at each (Efrat, Itai and Katz, "Geometry helps
-//!   in bottleneck matching and related problems", Algorithmica 31, 2001;
-//!   Kerber, Morozov and Nigmetov, "Geometry helps to compare persistence
-//!   diagrams", ACM J. Exp. Algorithmics 22, 2017, arXiv:1606.03357).
+//!   bipartite matching test at each ([30](https://topolab.ai/tda/docs/references/#kerber-morozov-and-nigmetov-2017)).
 //!
 //! A diagram is a flat slice `[birth, death, birth, death, ...]`; points on
 //! the diagonal cost nothing, and essential points (`death = +∞`,

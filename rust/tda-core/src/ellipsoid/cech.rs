@@ -1,6 +1,4 @@
-//! The ellipsoidal Čech complex, a true nerve (Giunti, Hill and Ye,
-//! "Minimal intersection radius for n growing, non-homogeneous ellipsoids
-//! in R^d", arXiv:2606.01548): a simplex enters at the smallest radius at
+//! The ellipsoidal Čech complex, a true nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): a simplex enters at the smallest radius at
 //! which the ellipsoids of ALL its vertices share a point, its minimal
 //! intersection radius (MIR).
 //!

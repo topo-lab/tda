@@ -43,7 +43,7 @@ export interface AugmentedArrangement {
 
 /**
  * **Experimental.** The augmented arrangement of a presented module
- * (Lesnick and Wright, [reference](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)):
+ * ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)):
  * the lines of non-negative slope cut into cells, each with a barcode
  * template, so that the barcode along any line costs locating its cell
  * and one push per grade. Building it costs about one vineyard update per

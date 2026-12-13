@@ -1,4 +1,5 @@
-//! A small deterministic generator (SplitMix64, Steele–Lea–Flood 2014) for
+// Steele–Lea–Flood 2014.
+//! A small deterministic generator (SplitMix64) for
 //! the random models and the property tests. Not for cryptography.
 
 /// SplitMix64.

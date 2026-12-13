@@ -1,50 +1,46 @@
-/**
- * Citation form in the README files and the TypeScript doc comments. Text read outside the documentation site
- * (GitHub, npm, editors) carries no citation number, only a link to the entry of the site's References page:
- * ([reference](https://topolab.ai/tda/docs/references/#slug)). The bibliography and the per-page numbers are
- * the site's; its repository checks that every slug linked here is an entry of it.
- */
-
 import { readdirSync, readFileSync } from 'node:fs';
-import { relative } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
+import MarkdownIt from 'markdown-it';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-
-const CITE = /\[@([\wÀ-ɏ-]+(?:\s*;\s*@[\wÀ-ɏ-]+)*)(?:,\s*([^\]]+))?\]/g;
-const REF_LINK = /\[([^\][()]+)\]\(https:\/\/topolab\.ai\/tda\/docs\/references\/#([^)\s]+)\)/g;
-
-function walk(dir, filter) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) out.push(...walk(full, filter));
-    else if (filter(entry.name, full)) out.push(full);
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const bibliography = read('docs/REFERENCES.md');
+const slugs = [...bibliography.matchAll(/^### (.+)$/gm)].map(([,title]) =>
+  title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replaceAll(' ', '-'));
+const md = new MarkdownIt();
+const files = ['README.md', 'README.npm.md', 'MANUAL.md', 'python/README.md', 'rust/tda-core/README.md'];
+for (const dir of ['docs', 'src', 'dist', 'examples', 'rust/tda-core/src']) {
+  for (const path of readdirSync(new URL('../' + dir, import.meta.url), { recursive: true })) {
+    if (path === 'REFERENCES.md' || path.startsWith('distances/')) continue; // mirrored OT sources
+    if (/\.(?:md|ts|mjs|rs)$/.test(path)) files.push(dir + '/' + path);
   }
-  return out.sort();
 }
 
-const externalFiles = [
-  `${root}/README.md`,
-  `${root}/MANUAL.md`,
-  `${root}/README.npm.md`,
-  ...walk(`${root}/src`, (name) => name.endsWith('.ts')),
-];
+test('citations_follow_founder_rule: bibliography', () => {
+  assert.doesNotMatch(bibliography, /Used for:/i);
+  assert.equal(slugs.length, new Set(slugs).size);
+  assert.ok(slugs.includes('reani-and-bobrowski-2021'));
+});
 
-test('README.md, MANUAL.md, README.npm.md and src/*.ts cite without numbers, by links reading "reference"', () => {
-  let checked = 0;
-  for (const file of externalFiles) {
-    const rel = relative(root, file);
-    const text = readFileSync(file, 'utf8');
-    for (const match of text.matchAll(REF_LINK)) {
-      const [, label, slug] = match;
-      assert.match(slug, /^[\wÀ-ɏ-]+$/, `${rel}: a reference slug is one word: ${match[0]}`);
-      assert.equal(label, 'reference', `${rel}: a reference link reads "reference", not "${label}": ${match[0]}`);
-      checked++;
+test('citations_follow_founder_rule: rendered links and generated comments', () => {
+  const errors = [];
+  const linked = new Set();
+  for (const file of files) {
+    let text = read(file);
+    if (file.endsWith('.rs')) text = text.split('\n').filter(l => /^\s*\/\/[!\/]/.test(l)).map(l => l.replace(/^\s*\/\/[!\/] ?/, '')).join('\n');
+    if (/\.(ts|mjs)$/.test(file)) text = [...text.matchAll(/\/\*\*([\s\S]*?)\*\//g)].map(m => m[1].replace(/^\s*\* ?/gm, '')).join('\n\n');
+    if (/(?:SoCG|SIAM|ALENEX|JMLR|Discrete Comput\. Geom\.)[^\n]*\b(?:19|20)\d{2}\b|arxiv[:.]|doi(?:\.org\/|:10\.)|\[@[\w-]+\]|\[reference\]\(/i.test(text)) errors.push(file);
+    const refs = [...text.matchAll(/https:\/\/topolab\.ai\/tda\/docs\/references\/#([\wÀ-ɏ-]+)/g)];
+    if (!refs.length) continue;
+    const html = md.render(text);
+    const links = [...html.matchAll(/<a href="https:\/\/topolab\.ai\/tda\/docs\/references\/#([^"]+)">([^<]+)<\/a>/g)];
+    if (links.length !== refs.length) errors.push(file + ': unlinked reference');
+    for (const [,fragment,label] of links) {
+      const slug = decodeURIComponent(fragment);
+      if (slugs[Number(label) - 1] !== slug || !/^[1-9]\d*$/.test(label)) errors.push(file + ': ' + slug);
+      linked.add(file);
     }
-    assert.doesNotMatch(text, CITE, `${rel}: a [@slug] citation is the site's form; link the entry instead`);
   }
-  assert.ok(checked > 0, 'expected reference links in the README files and doc comments');
+  assert.deepEqual([...new Set(errors)], []);
+  for (const file of ['MANUAL.md','docs/COUPLED_ALPHA_2D.md','src/complex.ts','dist/complex.d.ts']) assert.ok(linked.has(file), file);
 });

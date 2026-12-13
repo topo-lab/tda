@@ -9,8 +9,7 @@
 //! ([`Bifiltration`]). The cells of grade `<= (x, y)` form a complex
 //! `K(x, y)`, and `H_k(K(x, y); Z/2)` with the maps of the inclusions is the
 //! persistence module `M`: a bigraded module over `Z/2[x, y]`. What is read
-//! off it here is what RIVET reads off it (Lesnick and Wright, "Interactive
-//! visualization of 2-D persistence modules", arXiv:1512.00180):
+//! off it here is what RIVET reads off it ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)):
 //!
 //! * a minimal presentation ([`Presentation`]): generators and relations
 //!   with their grades and the matrix of the relations in the generators,
@@ -172,15 +171,12 @@
 //! `C_{k+1} -> C_k -> C_{k-1}` ([`Firep`]; a bifiltration gives one per
 //! degree). A basis of the kernel of the second map and a minimal set of
 //! generators of the image of the first are found by the bigraded reduction
-//! of Lesnick and Wright ("Computing minimal presentations and bigraded
-//! Betti numbers of 2-parameter persistent homology", SIAM J. Appl. Algebra
-//! Geom. 6, 2022), with the lazy column queue of Kerber and Rolle ("Fast
-//! minimal presentations of bi-graded persistence modules", ALENEX 2021).
+//! in [33](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2022), with the lazy column queue in [29](https://topolab.ai/tda/docs/references/#kerber-and-rolle-2021).
 //! The generators of the image written in the basis of the kernel are a
 //! presentation; it is made minimal by cancelling every relation against a
 //! generator of the same grade. The barcode on a line is the one-parameter
 //! barcode of the presentation with every grade pushed onto the line
-//! (arXiv:1512.00180, section 3.2).
+//! ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015), section 3.2).
 //!
 //! Coefficients are Z/2. Grades must be finite. Cells with several minimal
 //! grades ([`MulticriticalBifiltration`], [`degree_rips`]) are first

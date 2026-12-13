@@ -1,13 +1,12 @@
 //! Volume-optimal cycles of (n-1)-homology on filtrations that triangulate a
-//! convex body in R^n, by the merge tree of the dual filtration (Obayashi,
-//! SIAM J. Appl. Algebra Geometry 2018, arXiv:1712.05103, Section 5:
+//! convex body in R^n, by the merge tree of the dual filtration ([35](https://topolab.ai/tda/docs/references/#obayashi-2018), Section 5:
 //! Algorithm 3 and Theorem 9). Written from the paper.
 //!
 //! The (n-1)-pairs are read off the merge tree of the dual graph, whose
 //! nodes are the n-simplices and one exterior node and whose edges are the
 //! (n-1)-faces, walked from the end of the filtration. For each pair of
 //! positive persistence the optimal volume is the set of descendants of the
-//! cell that dies, and the cycle is the Z/2 boundary of that volume. There is
+//! cell that is destroyed, and the cycle is the Z/2 boundary of that volume. There is
 //! no linear algebra: union-find, a child list and a depth-first walk.
 //!
 //! Output orders:
@@ -698,7 +697,7 @@ impl MergeTree {
     }
 
     /// The merges of positive persistence (a merge whose face and absorbed
-    /// cell have the same value is born and closed at one instant: it stays
+    /// cell have the same value is created and destroyed at one instant: it stays
     /// in the tree but gives no result), sorted by (birth, death), stably.
     fn sorted_pairs(&self) -> Vec<PairRef> {
         let mut pairs: Vec<PairRef> = memory_phase::capacity_collect!(self

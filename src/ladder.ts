@@ -6,7 +6,7 @@
  * column at which it enters the UPPER row (0 = never). The complex at vertex
  * `(c, r)` of CL(n) holds the simplices that entered row `r` at a column
  * `≤ c`; the upper row must contain the lower one and faces must enter no
- * later than their cofaces. This is the general model ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), (5.1)).
+ * later than their cofaces. This is the general model ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), (5.1)).
  *
  * Two computations, both over GF(p) and both by zigzag persistence of
  * subcomplexes (the representation itself is never formed):
@@ -129,7 +129,7 @@ const raw = rawModule as unknown as RawLadder;
 
 /** The load in progress or done, `null` when none is. */
 let ready: Promise<void> | null = null;
-/** The `source` the load in {@link ready} was given (`undefined` for the default). */
+/** Only needed to share identical sources while a load is pending. */
 let readySource: LoadSource | undefined;
 /** Settles when the last load started has settled: a new load waits for it. */
 let settled: Promise<unknown> = Promise.resolve();
@@ -191,10 +191,14 @@ export function load(source?: LoadSource): Promise<void> {
             raw.__ladder_unload();
             throw new Error('@topolab/tda/ladder: unload() was called while load() was in progress');
           }
+          readySource = undefined;
           loaded = true;
         },
         (e: unknown) => {
-          if (mine === generation) ready = null;
+          if (mine === generation) {
+            readySource = undefined;
+            ready = null;
+          }
           throw e;
         }
       );
@@ -211,6 +215,7 @@ export function load(source?: LoadSource): Promise<void> {
  */
 export function unload(): void {
   generation++;
+  readySource = undefined;
   ready = null;
   if (!loaded) return;
   loaded = false;
@@ -650,7 +655,7 @@ export function connectedPersistenceDiagram(a: IntervalApproximation, meta: CpdR
 
 /** One of the 76 indecomposables of CL(4). */
 export interface CL4Indecomposable {
-  /** `[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`, or `N1` … `N21` ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Fig. 15). */
+  /** `[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`, or `N1` … `N21` ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Fig. 15). */
   readonly name: string;
   /** The interval, or null for a non-interval N_k. */
   readonly interval: LadderInterval | null;
@@ -703,7 +708,7 @@ export interface CLnIndecomposable {
    * The name on CL(n): an interval in CL(n) columns (`[b,d]_1`, `[b,d]_2`,
    * `[b2,d2]_2 ⊔ [b1,d1]_1`); a non-interval is `N1` … `N21` on CL(4) and, for
    * n < 4, `N[upper row/lower row]` by its CL(n) dimension vector — CL(3) has
-   * two, `N[121/011]` and `N[110/121]` ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Remark 6.1); CL(1) and
+   * two, `N[121/011]` and `N[110/121]` ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Remark 6.1); CL(1) and
    * CL(2) have none.
    */
   readonly name: string;
@@ -851,7 +856,7 @@ export interface RipsThinningOptions {
 const RIPS_THINNING_KEYS: Keys<RipsThinningOptions> = { keep: true, edgeLengths: true, maxSimplexDim: true };
 
 /**
- * The thinning model ([reference](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §5.2) with Vietoris–Rips complexes:
+ * The thinning model ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §5.2) with Vietoris–Rips complexes:
  * the upper row is the Rips filtration of the cloud, the lower row the Rips
  * filtration of the points kept, both at the given edge lengths. Rips of a
  * subset is the full subcomplex of Rips of the whole cloud, so the rows

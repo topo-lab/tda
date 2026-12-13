@@ -1,9 +1,9 @@
+// Carlsson and Zomorodian, "The theory of multidimensional persistence", Discrete Comput. Geom. 42, 2009.
 //! The function-Rips bifiltration: the Vietoris–Rips complex of a point
 //! cloud or a distance matrix with a function on the points. A simplex is
 //! present at `(a, r)` when its vertices have function value `<= a` and
 //! pairwise distance `<= r`: its grade is `[largest function value,
-//! diameter]` (Carlsson and Zomorodian, "The theory of multidimensional
-//! persistence", Discrete Comput. Geom. 42, 2009).
+//! diameter]`.
 
 use super::{minimal_presentation, Bifiltration, Firep, GradedMatrix, Presentation};
 use crate::complex::Complex;
@@ -208,8 +208,7 @@ fn xor_into(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
 ///   the edge's function value, cancels against that triangle: both are
 ///   removed, and `e` is replaced by the two other edges of the triangle
 ///   wherever it occurs. This is a local pair of the chunk algorithm
-///   (Fugacci and Kerber, "Chunk reduction for multi-parameter persistent
-///   homology", SoCG 2019, section 3: the largest row of the triangle's
+///   ([21](https://topolab.ai/tda/docs/references/#fugacci-and-kerber-2019), section 3: the largest row of the triangle's
 ///   column is `e`, of the column's grade), and the first case is the same
 ///   pair one dimension up. The complex that is left has the same homology.
 ///

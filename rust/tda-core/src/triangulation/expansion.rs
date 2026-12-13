@@ -1,10 +1,8 @@
+// J. R. Shewchuk, "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates", Discrete Comput. Geom. 18 (1997) 305-363; the algorithms below are the paper's, which the author placed in the public domain.
 //! Exact floating-point expansion arithmetic.
 //!
 //! An expansion is a sum of doubles, nonoverlapping and sorted by increasing
-//! magnitude, that represents a real number exactly (J. R. Shewchuk,
-//! "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric
-//! Predicates", Discrete Comput. Geom. 18 (1997) 305-363; the algorithms
-//! below are the paper's, which the author placed in the public domain).
+//! magnitude, that represents a real number exactly.
 //!
 //! Exactness holds as long as no intermediate result overflows or underflows
 //! (no subnormal products). The predicates in `predicates.rs` send inputs

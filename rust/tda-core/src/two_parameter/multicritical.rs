@@ -5,9 +5,7 @@
 //! second decreasing) is present at `z` when some `g_i <= z`. The chains of
 //! such a bifiltration are not free modules, so the complex is first replaced
 //! by a chain complex of free modules with the same homology in one degree
-//! `k`, the free implicit representation of Lesnick and Wright
-//! (arXiv:1512.00180, section 5.2, the multi-critical case, after
-//! Chacholski, Scolamiero and Vaccarino): one generator of the middle module per `k`-cell and grade;
+//! `k`, the free implicit representation ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015), section 5.2, the multi-critical case): one generator of the middle module per `k`-cell and grade;
 //! in the high module, one relation per `k`-cell and pair of consecutive
 //! grades, at their join, identifying the two copies, and one generator per
 //! `(k + 1)`-cell and grade, whose boundary takes for each facet a copy
@@ -253,9 +251,8 @@ impl MulticriticalBifiltration {
     }
 }
 
-/// The degree-Rips bifiltration of a filtered flag complex (Blumberg and
-/// Lesnick, "Stability of 2-parameter persistent homology", Found. Comput.
-/// Math., 2022; the default bifiltration of a point cloud in RIVET): at
+// Blumberg and Lesnick, "Stability of 2-parameter persistent homology", Found. Comput. Math., 2022.
+/// The degree-Rips bifiltration of a filtered flag complex (the default bifiltration of a point cloud in RIVET): at
 /// `(-k, r)`, the Rips complex at scale `r` on the vertices with at least `k`
 /// neighbours within `r`. The first coordinate is minus the degree, so that
 /// the complex grows with both coordinates. A simplex of diameter `d` has

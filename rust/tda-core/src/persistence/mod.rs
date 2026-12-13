@@ -1,3 +1,4 @@
+// Edelsbrunner, Letscher and Zomorodian, "Topological persistence and simplification", Discrete Comput. Geom. 28, 2002; Zomorodian and Carlsson, "Computing persistent homology", Discrete Comput. Geom. 33, 2005, for an arbitrary field.
 //! Persistence of an explicit filtered cell complex by boundary-matrix
 //! reduction over Z/p. Recorded diagrams are in `tests/fixtures/persistence/`
 //! and GUDHI's in `tests/fixtures/persistence_gudhi/`.
@@ -43,39 +44,30 @@
 //! The pairs are those of the index filtration (the cells in the input
 //! order, one at a time). For a fixed order that pairing is unique: each
 //! cell either creates a class or destroys one, and which class it destroys
-//! is determined (Edelsbrunner, Letscher and Zomorodian, "Topological
-//! persistence and simplification", Discrete Comput. Geom. 28, 2002;
-//! Zomorodian and Carlsson, "Computing persistent homology", Discrete
-//! Comput. Geom. 33, 2005, for an arbitrary field). The diagram of the value
+//! is determined. The diagram of the value
 //! filtration is that pairing read through the values, with the pairs of
 //! length zero left out; it does not depend on how ties among equal values
 //! are ordered, the pairing itself does.
 //!
 //! # Method
 //!
-//! * Dimension 0: the elder rule (Edelsbrunner and Harer, "Computational
-//!   Topology: An Introduction", AMS 2010, section VII.1), by union-find
+//! * Dimension 0: the elder rule ([15](https://topolab.ai/tda/docs/references/#edelsbrunner-and-harer-2010), section VII.1), by union-find
 //!   over the vertices. A vertex creates a component. An edge whose
 //!   endpoints are in different components merges them, and the YOUNGER of
-//!   the two dies: the one whose oldest vertex comes later in the
+//!   the two is destroyed: the one whose oldest vertex comes later in the
 //!   filtration order; its class is the pair (that oldest vertex, the edge).
 //!   An edge whose endpoints are already connected creates a 1-cycle. The
 //!   components left at the end are the essential classes of dimension 0,
-//!   born at their oldest vertices.
+//!   created at their oldest vertices.
 //! * Dimensions `>= 1`, [`persistence_diagram`]: the standard column
-//!   reduction with the twist (clearing) optimisation of Chao Chen and
-//!   Michael Kerber, "Persistent homology computation with a twist", 27th
-//!   European Workshop on Computational Geometry (EuroCG), 2011, pp. 197-200:
+//!   reduction with the twist (clearing) optimisation [8](https://topolab.ai/tda/docs/references/#chen-and-kerber-2011):
 //!   columns are reduced by decreasing dimension, and a column whose cell is
 //!   already the pivot of a reduced column one dimension up is zero and is
 //!   skipped.
 //! * Dimensions `>= 1`, [`persistence_diagram_cohomology`]: the coboundary
 //!   matrices, by increasing dimension, with clearing from below and the
-//!   columns taken youngest first (Bauer, "Ripser: efficient computation of
-//!   Vietoris–Rips persistence barcodes", J. Appl. Comput. Topology 2021);
-//!   the same pairing by the duality of de Silva, Morozov and
-//!   Vejdemo-Johansson ("Dualities in persistent (co)homology", Inverse
-//!   Problems 27, 2011).
+//!   columns taken youngest first ([3](https://topolab.ai/tda/docs/references/#bauer-2021));
+//!   the same pairing by the duality [12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011).
 //! * [`persistence_diagram_auto`] picks cohomology when the top dimension
 //!   has more cells than the one below ([`top_outnumbers_below`]), homology
 //!   otherwise; all three give the same pairs in the same order.

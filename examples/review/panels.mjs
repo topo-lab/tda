@@ -6,7 +6,7 @@
  * only re-filter the precomputed simplices (see main.mjs). maxSimplexDim is 2
  * for the 2D panels. The 3D panels compute tetrahedra as well (they are
  * cheap here — measured < 300 ms for the worst panel) because H2 classes can
- * only die on a tetrahedron insertion: capping 3D at dimension 2 would render
+ * only be destroyed on a tetrahedron insertion: capping 3D at dimension 2 would render
  * every H2 bar essential and make the H2 strip wrong. Tetrahedra are never
  * rendered.
  */

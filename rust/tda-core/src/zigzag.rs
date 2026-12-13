@@ -2,9 +2,7 @@
 //! Recorded outputs are in `tests/fixtures/zigzag/`; the binding is `zigzag`
 //! in `rust/tda-wasm/src/api.rs`.
 //!
-//! The conversion is that of Tamal K. Dey and Tao Hou, "Fast Computation of
-//! Zigzag Persistence", ESA 2022, LIPIcs vol. 244, 43:1-43:15,
-//! arXiv:2204.11080 (the paper is CC BY 4.0).
+//! The conversion is from [13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022).
 //!
 //! # The conversion
 //!
@@ -44,7 +42,7 @@
 //! dimension in the cone, the finite pairs by death cell), each `(dimension,
 //! birth, death)`: `birth` the operation after which the class exists,
 //! `death` the operation after which it no longer does, none (-1 in the flat
-//! output) for a class alive after the last operation. With values, every
+//! output) for a class that persists after the last operation. With values, every
 //! bar of nonzero length on the operations' values: each endpoint the value
 //! of its operation, copied through, +infinity for none, the two swapped
 //! when the values decrease.
@@ -688,7 +686,7 @@ impl FilteredCells for ConeView {
 // ---- the bars --------------------------------------------------------------------------
 
 /// One bar of a zigzag, on operation indices: the class exists after
-/// operation `birth` and no longer after operation `death` (`None`: alive
+/// operation `birth` and no longer after operation `death` (`None`: persisting
 /// after the last operation).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ZigzagBar {
@@ -746,7 +744,7 @@ pub fn zigzag_bars(ops: &ZigzagOps) -> Result<Vec<ZigzagBar>, Error> {
 }
 
 /// What the module's `zigzagPersistenceFlat` returns: the bars as
-/// `[dimension, birth, death (-1: alive at the end)]` per bar, and, when
+/// `[dimension, birth, death (-1: persisting at the end)]` per bar, and, when
 /// values were asked for, `[dimension, birth, death]` on the values per bar
 /// of nonzero length.
 #[derive(Clone, Debug, PartialEq)]
@@ -761,7 +759,7 @@ pub struct ZigzagOutput {
 /// the module's `zigzagPersistenceFlat` computes it: the records read, the
 /// values checked when asked for ([`ZigzagOps::check_monotone`]), the bars
 /// ([`zigzag_bars`]), and with values each bar's endpoints the values of its
-/// operations, copied through (+infinity for a bar alive at the end),
+/// operations, copied through (+infinity for a bar that persists at the end),
 /// swapped so that birth <= death, a bar of length zero left out (the
 /// difference `death - birth > 0` decides).
 pub fn zigzag_persistence(records: &[f64], with_values: bool) -> Result<ZigzagOutput, Error> {

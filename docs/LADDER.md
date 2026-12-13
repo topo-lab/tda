@@ -21,22 +21,7 @@ The engine is the module `ladder` of the crate `topolab-tda`
 (its binary as `@topolab/tda/ladder.wasm`), a module of its own beside
 the package root's.
 
-The mathematics is from
-
-- **[HNOX]** Y. Hiraoka, K. Nakashima, I. Obayashi, C. Xu, *Refinement of
-  Interval Approximations for Fully Commutative Quivers*,
-  [arXiv:2310.03649](https://arxiv.org/abs/2310.03649) (v2) — numbering below
-  is v2's;
-- **[EH]** E. G. Escolar, Y. Hiraoka, *Persistence modules on commutative
-  ladders of finite type*, Discrete Comput. Geom. 55 (2016),
-  [arXiv:1404.7588](https://arxiv.org/abs/1404.7588);
-- **[DKM]** T. K. Dey, W. Kim, F. Mémoli, *Computing generalized rank
-  invariants for 2-parameter persistence modules via zigzag persistence and
-  its applications*, SoCG 2022, [arXiv:2111.15058](https://arxiv.org/abs/2111.15058);
-- **[DH]** T. K. Dey, T. Hou, *Fast Computation of Zigzag Persistence*, ESA
-  2022, [arXiv:2204.11080](https://arxiv.org/abs/2204.11080).
-
-The zigzag conversion follows [DH]; its read-back follows the value
+The zigzag conversion follows [13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022); its read-back follows the value
 convention of Dionysus 2's `zigzag-cone.h` (BSD-3). The tests are described
 in *Validation*. A comparison of the CL(4) decomposition with commutazzio
 is in *Comparison with commutazzio*.
@@ -49,7 +34,7 @@ Z/2 boundaries and reduces every dimension in one cone.
 
 ## Input: a ladder filtration
 
-The general model (5.1) of [HNOX]: one simplicial complex `K`; for every
+The general model (5.1) of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023): one simplicial complex `K`; for every
 simplex `σ`, the column `lower(σ) ∈ 1..n` at which it enters the **lower** row
 and the column `upper(σ)` at which it enters the **upper** row, `0` meaning
 never. The complex at vertex `(c, r)` of CL(n) is
@@ -77,12 +62,12 @@ the Explorer records. Interval ends are **inclusive** inside the engine;
 
 | object | where | code |
 |---|---|---|
-| CL(n) = G_{n,2}, paths ⇔ `u ≤ v` | [HNOX] Def 2.21, Thm 2.22 | `ladder.rs` |
+| CL(n) = G_{n,2}, paths ⇔ `u ≤ v` | [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Def 2.21, Thm 2.22 | `ladder.rs` |
 | intervals `[b,d]_1`, `[b,d]_2`, `[b2,d2]_2 ⊔ [b1,d1]_1`, `b2 ≤ b1 ≤ d2 ≤ d1` | (2.2), (4.2) | `ladder::intervals` (Explorer order) |
 | essential vertices | Def 3.3 | `Interval::essential_vertices` |
 | Hasse quiver, source-sink assignment ξss; fork `t ← s → t'` as `s → t ← s → t'` | Def 3.12, Ex 3.14, Ex 4.3, Rem 4.9, Fig 13 | `Interval::ss_course` |
 | tour, course function `f_(C,F)(M)` = multiplicity of the longest interval | Def 3.10, Def 4.2, (4.1) | `courses.rs` (data), `Module::tour_rank` (matrices) |
-| full-interval multiplicity = rank(lim → colim) | [DKM] Def 2.5, Thm 2.6 | `repr::zigzag_rank`, `Module::tour_rank` |
+| full-interval multiplicity = rank(lim → colim) | [14](https://topolab.ai/tda/docs/references/#dey-kim-and-mémoli-2022) Def 2.5, Thm 2.6 | `repr::zigzag_rank`, `Module::tour_rank` |
 | ξss-compressed multiplicity `c(I)` | Def 3.16 | `approx::ss_compressed_multiplicities` |
 | cover `Cov I`, join `⋁S` | Def 3.23 | `ladder::cover`, `ladder::join` |
 | interval approximation `δ`: `c(I) = Σ_{J≥I} δ(J)` | Def 3.25, (3.1) | `approx::mobius` |
@@ -90,15 +75,15 @@ the Explorer records. Interval ends are **inclusive** inside the engine;
 | `δ̃` (rows absorb their couplings) | Def 4.5 | `approx::delta_tilde` |
 | cPD on `T_1 ⊔ T_2 ⊔ T_{2/1}`, exclusive deaths | Def 4.7, Rem 4.8 | `src/ladder.ts` `connectedPersistenceDiagram` |
 | CL(4): `r = A d`, `d = A⁻¹ r` over 76 courses | §4.1, App. A.3 Alg 3 | `cl4.rs` |
-| the 21 non-interval dimension vectors | [HNOX] Fig 15 (after [EH] Fig 17) | `cl4_data.rs` |
+| the 21 non-interval dimension vectors | [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Fig 15 (after [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016) Fig 17) | `cl4_data.rs` |
 
 ## How it is computed
 
 **Zigzag persistence over GF(p)** (`zigzag.rs`). The FastZigzag conversion of
-[DH] §3, extended to GF(p): every insertion creates a *copy* (non-repetitive
+[13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022) §3, extended to GF(p): every insertion creates a *copy* (non-repetitive
 form), the copies are listed by birth and their cones `w·c` by decreasing
 death, with signed cone boundaries `∂(w·v) = v − w`, `∂(w·c) = c − w·∂c`.
-Pairs are read back by [DH] Props 15 and 19. The pairs are found by reducing the anti-transposed coboundary
+Pairs are read back by [13](https://topolab.ai/tda/docs/references/#dey-and-hou-2022) Props 15 and 19. The pairs are found by reducing the anti-transposed coboundary
 matrix — persistent cohomology with clearing — which yields the same pairs as
 homology (de Silva, Morozov, Vejdemo-Johansson 2011) with 16–27× fewer column
 additions on the Rips ladders measured; GF(2) has a coefficient-free path. For `H_q` only cells of
@@ -145,7 +130,7 @@ whose homology is 0. `decomposeCL4` does exactly that, decomposes on CL(4),
 bug, never data), and maps each summand back by dropping those columns:
 intervals in CL(n) coordinates, non-intervals named `N[upper row/lower row]`
 by their CL(n) dimension vector — CL(3)'s two are `N[121/011]` and
-`N[110/121]`, the extensions N1 and N9 ([HNOX] Remark 6.1); CL(1) and CL(2)
+`N[110/121]`, the extensions N1 and N9 ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Remark 6.1); CL(1) and CL(2)
 have none. The CL(4) names stay available (`cl4Name`, `cl4Index`).
 
 ## Choices where the papers leave room
@@ -221,7 +206,7 @@ Rust (`cd rust && cargo test --release -p topolab-tda -p tda-ladder-wasm`: 57 te
   cohomology reducers give identical bars.
 - **course ranks and every `c^ξss` from data** equal the dense values of the
   explicit representation `H_q(X)` on random ladder filtrations (random
-  complexes, the clique model of [HNOX] §5.3.1), n = 1…6, over GF(2, 3, 5, 7).
+  complexes, the clique model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.3.1), n = 1…6, over GF(2, 3, 5, 7).
 - **CL(4) decomposition, two independent ways**: the zigzag decomposition of
   random filtrations equals the decomposition of the explicit module by
   **Hom dimensions** (`d = H⁻¹ (dim Hom(L, M))_L`, Auslander), which uses no
@@ -234,7 +219,7 @@ Rust (`cd rust && cargo test --release -p topolab-tda -p tda-ladder-wasm`: 57 te
   every path (Thm 3.29); `δ̃` on each row is that row's diagram (Prop 4.6); a
   negative `δ` only with a non-interval summand (Prop 6.2); additivity over the
   exact CL(4) decomposition; realized CL(n) modules with bricks at random
-  columns (negative couplings occur); [HNOX] **Example 4.10** (`X_a`: coupling
+  columns (negative couplings occur); [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) **Example 4.10** (`X_a`: coupling
   of multiplicity 1, `X_b`: none).
 - **CL(1)…CL(3)** (`cl4::tests::cln_*`): the catalogue has 3, 11, 29
   indecomposables, its intervals are exactly the intervals of CL(n), every
@@ -247,7 +232,7 @@ Rust (`cd rust && cargo test --release -p topolab-tda -p tda-ladder-wasm`: 57 te
   crafted summand on a padded column.
 - **the record**: Algorithm 3 reproduces its 76 courses; the Explorer's brick
   search, ported, reproduces its 21 bricks over GF(32749).
-- **[HNOX] Example 4.1 (CL(3), 29 indecomposables)**: all A3 courses (`f` and
+- **[26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Example 4.1 (CL(3), 29 indecomposables)**: all A3 courses (`f` and
   `g`) reach rank 26 and the footnote's three A4 courses reach 29, as stated.
   For A1 + A2 alone the paper states 16; the engine gets **18**, which is
   forced — the 18 functions are `J ↦ [Conv{x,y} ≤ J]` on interval modules for
@@ -270,7 +255,7 @@ cloud (66 points: two lobes and a neck) and every other point of it, Rips
 complexes at 8 edge lengths, H_1 over GF(2) →
 `examples/ladder/cpd_dogbone_thinning.json`.
 Upper row: the neck loop `(1,3)` and the two lobe loops `(2,6)×2`; lower row:
-`(2,6)`, `(2,7)`; couplings join each lobe to a lower class, one of which dies
+`(2,6)`, `(2,7)`; couplings join each lobe to a lower class, one of which is destroyed
 a column later in the thinned cloud; the neck loop has no partner. The same
 cloud at 4 edge lengths decomposes over CL(4) as `[1,1]_2 ⊕ [1,2]_2⊔[1,2]_1 ⊕
 [1,2]_2⊔[1,3]_1` (interval-decomposable).

@@ -1,7 +1,6 @@
 //! Ladder filtrations: the input of the engine.
 //!
-//! A ladder filtration is the general model (5.1) of [HNOX]
-//! (arXiv:2310.03649 §5.1): one simplicial complex `K` and, for every simplex
+//! A ladder filtration is the general model (5.1) of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.1: one simplicial complex `K` and, for every simplex
 //! `σ`, the column `lower(σ)` at which it enters the lower row and the column
 //! `upper(σ)` at which it enters the upper row. The complex at vertex
 //! `(c, r)` of CL(n) is

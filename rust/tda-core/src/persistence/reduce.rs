@@ -260,7 +260,7 @@ impl ElderRule {
         true
     }
 
-    /// One essential class per component left, born at its oldest vertex,
+    /// One essential class per component left, created at its oldest vertex,
     /// in the order of those vertices.
     fn essential<C: FilteredCells + ?Sized>(&mut self, cx: &C, out: &mut Vec<DiagramPair>) {
         for i in 0..self.vertices.len() {
