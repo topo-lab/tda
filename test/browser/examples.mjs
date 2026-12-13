@@ -38,6 +38,15 @@ test('validation_results_fit_card', () => example('/demos/wasm_validation_demo.h
       const box = table.closest('.card').getBoundingClientRect();
       const out = [...table.querySelectorAll('th,td')].filter(cell => {
         const r = cell.getBoundingClientRect();
+        const text = cell.firstChild;
+        if (text?.nodeType === Node.TEXT_NODE) {
+          for (const word of text.data.matchAll(/[a-z]+/gi)) {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            if (range.getClientRects().length > 1) return true;
+          }
+        }
         return r.left < box.left || r.right > box.right || cell.scrollWidth > cell.clientWidth;
       });
       return out.map(cell => cell.textContent);
