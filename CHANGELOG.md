@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Rust minimum enclosing ball routine now bounds stack depth by the
+  dimension, so a large point cloud no longer exhausts the stack.
+
 - Ellipsoidal Čech now assigns the same radius to an edge and a triangle when the third ellipsoid already contains the contact point. This removes spurious positive H₁ intervals and includes the triangle at the edge cutoff.
 
 ### Changed

@@ -312,25 +312,24 @@ fn ball_of_support_f<const D: usize>(support: &[&[f64; D]]) -> Ball<D> {
     ball
 }
 
-/// `detail_nd::welzl` on the first `n` points.
+/// With the support fixed, the ball of prefix i is the first recursive
+/// result for prefix i+1. Visit prefixes in that order, recurring only
+/// when a point joins the support. This bounds the depth by D+2.
 fn welzl_f<'a, const D: usize>(
     pts: &'a [[f64; D]],
-    n: usize,
     support: &mut [&'a [f64; D]; SUPPORT_CAP],
-    count: &mut usize,
+    count: usize,
 ) -> Ball<D> {
-    if n == 0 || *count == D + 1 {
-        return ball_of_support_f(&support[..*count]);
+    let mut ball = ball_of_support_f(&support[..count]);
+    if count <= D {
+        for (i, p) in pts.iter().enumerate() {
+            if !contains_f(&ball, p) {
+                support[count] = p;
+                ball = welzl_f(&pts[..i], support, count + 1);
+            }
+        }
     }
-    let ball = welzl_f(pts, n - 1, support, count);
-    if contains_f(&ball, &pts[n - 1]) {
-        return ball;
-    }
-    support[*count] = &pts[n - 1];
-    *count += 1;
-    let with_pt = welzl_f(pts, n - 1, support, count);
-    *count -= 1;
-    with_pt
+    ball
 }
 
 fn fixed<const D: usize>(points: &[f64], center: &mut [f64]) -> f64 {
@@ -350,8 +349,7 @@ fn fixed<const D: usize>(points: &[f64], center: &mut [f64]) -> f64 {
     }
     let local: &[[f64; D]] = local;
     let mut support: [&[f64; D]; SUPPORT_CAP] = [&local[0]; SUPPORT_CAP];
-    let mut count = 0usize;
-    let ball = welzl_f(local, n, &mut support, &mut count);
+    let ball = welzl_f(local, &mut support, 0);
     for d in 0..D {
         center[d] = ball.center[d] + points[d];
     }
@@ -528,31 +526,31 @@ mod generic {
         ball
     }
 
-    fn welzl<'a>(pts: &[&'a [f64]], n: usize, support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
-        if n == 0 || support.len() == dim + 1 {
-            return ball_of_support(support, dim);
+    // Same prefix order as welzl_f above.
+    fn welzl<'a>(pts: &[&'a [f64]], support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
+        let mut ball = ball_of_support(support, dim);
+        if support.len() <= dim {
+            for (i, &p) in pts.iter().enumerate() {
+                if !contains(&ball, p) {
+                    support.push(p);
+                    ball = welzl(&pts[..i], support, dim);
+                    support.pop();
+                }
+            }
         }
-        let ball = welzl(pts, n - 1, support, dim);
-        if contains(&ball, pts[n - 1]) {
-            return ball;
-        }
-        support.push(pts[n - 1]);
-        let with_pt = welzl(pts, n - 1, support, dim);
-        support.pop();
-        with_pt
+        ball
     }
 
     pub(super) fn min_enclosing_ball(points: &[f64], dim: usize, center: &mut [f64]) -> f64 {
-        let n = points.len() / dim;
         let mut local = memory_phase::capacity_repeat!(0.0f64, points.len(), (points.len()) as u64);
-        for i in 0..n {
+        for i in 0..points.len() / dim {
             for d in 0..dim {
                 local[i * dim + d] = points[i * dim + d] - points[d];
             }
         }
         let ptrs: Vec<&[f64]> = memory_phase::capacity_collect!(local.chunks_exact(dim));
         let mut support: Vec<&[f64]> = memory_phase::capacity_vec!(dim + 1, (dim) as u64 + 1u64);
-        let ball = welzl(&ptrs, n, &mut support, dim);
+        let ball = welzl(&ptrs, &mut support, dim);
         for d in 0..dim {
             center[d] = ball.center[d] + points[d];
         }
@@ -563,6 +561,19 @@ mod generic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_large_cloud_uses_only_the_support_stack() {
+        for dim in [3, 5] {
+            let n = 100_000;
+            let mut cloud = vec![0.; n * dim];
+            cloud[0] = -1.;
+            cloud[(n - 1) * dim] = 1.;
+            let mut center = vec![0.; dim];
+            assert_eq!(min_enclosing_ball(&cloud, dim, &mut center), 1.);
+            assert_eq!(center, vec![0.; dim]);
+        }
+    }
 
     fn xorshift(seed: u64) -> impl FnMut() -> f64 {
         let mut s = seed;
