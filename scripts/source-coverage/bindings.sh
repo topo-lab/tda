@@ -45,6 +45,7 @@ cargo llvm-cov report --json --output-path "$out/extension.json"
  "$LLVM/llvm-profdata" merge -sparse "$out"/core-*.profraw -o "$out/core.profdata"
  "$LLVM/llvm-cov" export "$bin" -instr-profile "$out/core.profdata" > "$out/core.json"
 )
+export PYTHONPATH=$("$PYO3_PYTHON" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
 export PYTHONHOME=$("$PYO3_PYTHON" -c 'import sys; print(sys.base_prefix)')
 lib=$("$PYO3_PYTHON" -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR")+"/libpython3.14.dylib")')
 test -f "$lib"

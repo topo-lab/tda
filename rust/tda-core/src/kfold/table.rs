@@ -213,3 +213,17 @@ impl Index {
         }
     }
 }
+
+#[cfg(test)]
+mod records_contracts {
+    use super::*;
+    #[test]
+    fn zero_width_does_not_create_an_empty_record() {
+        let mut keys = vec![2, 3];
+        sort_unique(&mut keys, 0);
+        sort_unique_by_records(&mut keys, 0);
+        assert_eq!(keys, [2, 3]);
+        assert_eq!(find(&keys, 0, &[]), None);
+        assert_eq!(difference(&[0, 1, 2, 4, 5], &[1, 3, 4]), [0, 2, 5]);
+    }
+}

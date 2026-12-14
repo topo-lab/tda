@@ -1817,6 +1817,65 @@ mod tests {
     use std::panic::panic_any;
     use tda_core::ladder::LadderError;
 
+    fn poison<T>(lock: &std::sync::Mutex<T>) {
+        let failure = catch_unwind(AssertUnwindSafe(|| {
+            let _guard = lock.lock().unwrap();
+            panic_any("interrupted while holding a handle");
+        }));
+        assert!(failure.is_err());
+        assert!(lock.is_poisoned());
+    }
+
+    #[test]
+    fn poisoned_handles_keep_the_snapshot_and_dispose_once() {
+        Python::initialize();
+        Python::attach(|py| {
+            // One isolated vertex has a single essential H0 interval.
+            let data = api::Prepared::new(&[0], &[0, 1], &[2.]).unwrap();
+            let prepared = PreparedComplex(std::sync::Mutex::new(Some(data)));
+            poison(&prepared.0);
+            assert!(!prepared.disposed());
+            for field in [2, 5] {
+                let pairs = prepared.persistence(py, field).unwrap();
+                assert_eq!(
+                    pairs.extract::<Vec<f64>>().unwrap(),
+                    [0., 2., f64::INFINITY]
+                );
+            }
+            prepared.dispose(py);
+            prepared.dispose(py);
+            assert!(prepared.disposed());
+            let err = prepared.persistence(py, 2).unwrap_err();
+            assert!(err.is_instance_of::<pyo3::exceptions::PyRuntimeError>(py));
+            assert_eq!(
+                err.value(py).str().unwrap().to_str().unwrap(),
+                "prepared complex has been disposed"
+            );
+
+            // One generator born at (0,0), no relations.
+            let handle =
+                two::ArrangementHandle::new(&[0.], &[0.], &[0, 0], &[], &[0], &[]).unwrap();
+            let anchors = handle.anchors();
+            let arrangement = TwoParameterArrangement(std::sync::Mutex::new(Some(handle)));
+            poison(&arrangement.0);
+            assert!(!arrangement.disposed());
+            assert_eq!(arrangement.with(|a| Ok(a.anchors())).unwrap(), anchors);
+            arrangement.dispose(py);
+            arrangement.dispose(py);
+            assert!(arrangement.disposed());
+            for err in [
+                arrangement.anchors(py).unwrap_err(),
+                arrangement.stats(py).unwrap_err(),
+            ] {
+                assert!(err.is_instance_of::<pyo3::exceptions::PyRuntimeError>(py));
+                assert_eq!(
+                    err.value(py).str().unwrap().to_str().unwrap(),
+                    "augmented arrangement has been disposed"
+                );
+            }
+        });
+    }
+
     #[test]
     fn engine_failures_recover_after_reattaching_to_python() {
         Python::initialize();

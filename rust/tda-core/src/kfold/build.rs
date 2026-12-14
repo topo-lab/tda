@@ -281,6 +281,32 @@ pub(super) fn from_top_rhomboids(
         }
     }
 
+    repair_values(
+        &t,
+        &mut value,
+        &mut diag,
+        &mut scratch_in,
+        &mut scratch_on,
+        &mut member_key,
+    );
+    emit_mosaic(
+        &t,
+        &value,
+        diag,
+        max_squared_radius,
+        max_simplex_dim,
+        value_exp,
+    )
+}
+
+fn repair_values(
+    t: &Tables,
+    value: &mut [Vec<f64>; 5],
+    diag: &mut Diagnostics,
+    scratch_in: &mut Vec<i32>,
+    scratch_on: &mut Vec<i32>,
+    member_key: &mut Vec<i32>,
+) {
     // Unassigned rhomboids are an anomaly (not in general position): they
     // take the smallest value among their cofaces, the count is reported.
     //
@@ -322,14 +348,14 @@ pub(super) fn from_top_rhomboids(
                         scratch_in.clear();
                         scratch_in.extend_from_slice(inside);
                         if variant == 1 {
-                            insert_sorted(&mut scratch_in, on[drop]);
+                            insert_sorted(scratch_in, on[drop]);
                         }
                         if !t.keep(scratch_in.len(), m - 1) {
                             continue;
                         }
                         member_key.clear();
-                        t.write_key(&mut member_key, &scratch_in, &scratch_on);
-                        let Some(at) = t.find(m - 1, &member_key) else {
+                        t.write_key(member_key, scratch_in, scratch_on);
+                        let Some(at) = t.find(m - 1, member_key) else {
                             continue;
                         };
                         let target = &mut value[m - 1][at];
@@ -362,14 +388,14 @@ pub(super) fn from_top_rhomboids(
                     scratch_in.clear();
                     scratch_in.extend_from_slice(inside);
                     if variant == 1 {
-                        insert_sorted(&mut scratch_in, on[drop]);
+                        insert_sorted(scratch_in, on[drop]);
                     }
                     if !t.keep(scratch_in.len(), m - 1) {
                         continue;
                     }
                     member_key.clear();
-                    t.write_key(&mut member_key, &scratch_in, &scratch_on);
-                    let Some(at) = t.find(m - 1, &member_key) else {
+                    t.write_key(member_key, scratch_in, scratch_on);
+                    let Some(at) = t.find(m - 1, member_key) else {
                         continue;
                     };
                     value[m][i] = cpp_max(value[m][i], value[m - 1][at]);
@@ -377,7 +403,18 @@ pub(super) fn from_top_rhomboids(
             }
         }
     }
+}
 
+fn emit_mosaic(
+    t: &Tables,
+    value: &[Vec<f64>; 5],
+    mut diag: Diagnostics,
+    max_squared_radius: f64,
+    max_simplex_dim: i32,
+    value_exp: i32,
+) -> KFoldCover {
+    let k = t.k;
+    let unscale = |v: f64| scalbn(v, value_exp);
     // --- mosaic vertices --------------------------------------------------
     let num_vertices = t.count(0);
     let mosaic_vertices = t.keys[0].clone();
@@ -483,6 +520,14 @@ pub(super) fn from_top_rhomboids(
     }
     diag.num_mosaic_cells = cells;
 
+    finish(emitted, mosaic_vertices, diag)
+}
+
+fn finish(
+    mut emitted: [Vec<(u128, f64)>; 4],
+    mosaic_vertices: Vec<i32>,
+    mut diag: Diagnostics,
+) -> KFoldCover {
     // --- deduplicate (smallest value) and sort ----------------------------
     // By size, then lexicographically; equal vertex lists are duplicates
     // (none occur), kept once at the smaller value.
@@ -551,5 +596,97 @@ pub(super) fn interval_maximum_radius(
 pub(super) fn lower_to_coface(target: &mut f64, coface: f64) {
     if target.is_nan() || coface < *target {
         *target = coface;
+    }
+}
+
+#[cfg(test)]
+mod mosaic_contracts {
+    use super::*;
+
+    #[test]
+    fn partial_poset_recovers_smallest_known_coface() {
+        // At depth 1 the two contacts {0,1} and {1,2} have squared
+        // radii 4 and 1 (positions 0,4,6). The isolated contact {3}
+        // has no witness. Omit vertex 2 to exercise incomplete emission.
+        let mut t = Tables {
+            k: 1,
+            keys: Default::default(),
+            index: Vec::new(),
+        };
+        t.keys[0] = vec![0, 1, 3];
+        t.keys[1] = vec![-1, 0, -1, 1, -1, 2, -1, 3];
+        t.keys[2] = vec![-1, 0, 1, -1, 1, 2];
+        t.index = (0..5)
+            .map(|m| Index::new(&t.keys[m], t.stride(m)))
+            .collect();
+        let mut values = [
+            vec![f64::NAN; 3],
+            vec![f64::NAN; 4],
+            vec![4., 1.],
+            vec![],
+            vec![],
+        ];
+        let mut diag = Diagnostics::default();
+        repair_values(
+            &t,
+            &mut values,
+            &mut diag,
+            &mut vec![],
+            &mut vec![],
+            &mut vec![],
+        );
+        assert_eq!(diag.interval_anomalies, 7);
+        assert_eq!(values[0], [4., 1., f64::INFINITY]);
+        assert_eq!(values[1], [4., 1., 1., f64::INFINITY]);
+        assert_eq!(values[2], [4., 1.]);
+        let out = emit_mosaic(&t, &values, diag, 4., 1, 0);
+        assert_eq!(out.diagnostics.interval_anomalies, 8);
+        assert_eq!(out.diagnostics.clamped_cells, 1);
+        assert_eq!(out.vertices, [0, 1, 0, 1]);
+        assert_eq!(out.offsets, [0, 1, 2, 4]);
+        assert_eq!(out.values, [4., 1., 4.]);
+    }
+
+    #[test]
+    fn duplicate_keys_have_one_birth_at_the_earliest_radius() {
+        let v = |i: u32| u128::from(i ^ 0x8000_0000);
+        let edge = (v(0) << 32) | v(1);
+        let out = finish(
+            [
+                vec![(v(1), 0.), (v(0), 0.)],
+                vec![(edge, 4.), (edge, 1.), (edge, 2.)],
+                vec![],
+                vec![],
+            ],
+            vec![0, 1],
+            Diagnostics::default(),
+        );
+        assert_eq!(out.diagnostics.duplicate_simplices, 2);
+        assert_eq!(out.vertices, [0, 1, 0, 1]);
+        assert_eq!(out.offsets, [0, 1, 2, 4]);
+        assert_eq!(out.values, [0., 0., 1.]);
+    }
+
+    #[test]
+    fn zero_diameter_and_no_depth_one_intersection() {
+        let top = TopRhomboid {
+            inside: vec![0],
+            on: [1, 2, 3, 4],
+        };
+        let out = from_top_rhomboids(
+            &[0.; 15],
+            &[0.; 15],
+            5,
+            1,
+            &[top],
+            f64::INFINITY,
+            3,
+            Diagnostics::default(),
+            Ties::INCLUDE,
+            0,
+        );
+        assert!(out.values.is_empty());
+        assert_eq!(out.offsets, [0]);
+        assert_eq!(out.diagnostics.squared_radius_bound, f64::INFINITY);
     }
 }

@@ -1998,3 +1998,54 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod sphere_contracts {
+    use super::*;
+    #[test]
+    fn zero_support_and_equal_power_on_orthogonal_axes() {
+        let mut sites = [WeightedPoint::default(); 4];
+        for n in 1..=4 {
+            let s = power_sphere_exact(&sites[..n]);
+            assert_eq!(s.center, [0.; 3]);
+            assert_eq!(s.r2, 0.);
+            assert_eq!(squared_radius_scaled(&sites[..n], -1024), 0.);
+        }
+        for i in 1..4 {
+            sites[i].p[i - 1] = 2.;
+        }
+        // The intersection of the perpendicular bisectors has 1 in
+        // each support direction and zero in the orthogonal complement.
+        for (k, s) in [
+            (1, fast::<1>(&sites)),
+            (2, fast::<2>(&sites)),
+            (3, fast::<3>(&sites)),
+        ] {
+            assert_eq!(s.r2, k as f64);
+            for q in &sites[..=k] {
+                let distance: f64 =
+                    q.p.iter()
+                        .zip(s.center)
+                        .map(|(x, y)| (x - y) * (x - y))
+                        .sum();
+                assert_eq!(distance, s.r2);
+            }
+            assert_eq!(squared_radius_scaled(&sites[..=k], 1024), f64::INFINITY);
+        }
+        let edge = &sites[..2];
+        let mut q = sites[1];
+        for (x, sign) in [(2f64.next_down(), -1), (2., 0), (2f64.next_up(), 1)] {
+            q.p[0] = x;
+            assert_eq!(power_side(edge, &q), sign);
+        }
+        // A weight of one subtracts exactly the unit squared radius.
+        sites[0].w = 1.;
+        sites[1].w = 1.;
+        assert_eq!(power_sphere_exact(&sites[..2]).r2, 0.);
+    }
+    #[test]
+    #[should_panic(expected = "power_side: need 1 to 3 points, got 0")]
+    fn empty_facet_has_no_bisector() {
+        power_side(&[], &WeightedPoint::default());
+    }
+}
