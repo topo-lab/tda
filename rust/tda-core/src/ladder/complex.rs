@@ -428,3 +428,20 @@ mod tests {
         assert!(LadderFiltration::from_simplices(3, &s, &l, &u8).is_err());
     }
 }
+
+#[test]
+fn incidence_contracts() {
+    let build = |l: &[u32], u: &[u32]| LadderFiltration::new(2, &[0, 1, 2, 4], &[0, 1, 0, 1], l, u);
+    assert!(build(&[], &[1; 3])
+        .unwrap_err()
+        .to_string()
+        .contains("3 simplices but 0 lower"));
+    assert!(build(&[1, 2, 1], &[1; 3])
+        .unwrap_err()
+        .to_string()
+        .contains("lower row at column 2"));
+    assert!(build(&[2; 3], &[1, 2, 1])
+        .unwrap_err()
+        .to_string()
+        .contains("upper row at column 2"));
+}

@@ -496,8 +496,10 @@ mod tests {
                         v
                     }
                     (Some((b, d)), None) => vec![Vertex::new(b, 2), Vertex::new(d, 2)],
-                    (None, Some((b, d))) => vec![Vertex::new(b, 1), Vertex::new(d, 1)],
-                    _ => unreachable!(),
+                    (None, lower) => {
+                        let (b, d) = lower.expect("nonempty interval");
+                        vec![Vertex::new(b, 1), Vertex::new(d, 1)]
+                    }
                 };
                 want.sort_by_key(|v| (v.row, v.col));
                 want.dedup();

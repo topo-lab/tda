@@ -532,6 +532,16 @@ fn key(vertices: &[u64]) -> String {
     s
 }
 
+fn csr_end(count: usize, what: &str) -> Result<u32, RivetError> {
+    u32::try_from(count).map_err(|_| {
+        Error::TooLarge(match what {
+            "facets" | "grades" => format!("bifiltration: 2^32 {what} or more"),
+            _ => format!("firep: 2^32 rows or more in {what}"),
+        })
+        .into()
+    })
+}
+
 /// The bifiltration of the simplex lines, `vertices ; bigrades`, one
 /// simplex per line with as many bigrades as it has grades. The cells keep
 /// the file's order and their facets are cell indices; every facet must
@@ -600,9 +610,7 @@ fn bifiltration_of(
                 key(&vertices)
             ));
         }
-        if simplices.len() >= u32::MAX as usize {
-            return Err(Error::TooLarge(format!("bifiltration: {} cells", simplices.len())).into());
-        }
+        super::check_cell_count(simplices.len())?;
         index_of.insert(vertices.clone(), simplices.len() as u32);
         simplices.push(SimplexLine {
             n: line.n,
@@ -640,10 +648,7 @@ fn bifiltration_of(
                 facets.push(f);
             }
         }
-        if facets.len() > u32::MAX as usize {
-            return Err(Error::TooLarge("bifiltration: 2^32 facets or more".into()).into());
-        }
-        offsets.push(facets.len() as u32);
+        offsets.push(csr_end(facets.len(), "facets")?);
     }
     let multicritical = simplices.iter().any(|s| s.grades.len() > 2);
     let mut grades = Vec::new();
@@ -660,10 +665,7 @@ fn bifiltration_of(
             grades.push([x, y]);
         }
         if let Some(o) = grade_offsets.as_mut() {
-            if grades.len() > u32::MAX as usize {
-                return Err(Error::TooLarge("bifiltration: 2^32 grades or more".into()).into());
-            }
-            o.push(grades.len() as u32);
+            o.push(csr_end(grades.len(), "grades")?);
         }
     }
     Ok(RivetBifiltration {
@@ -715,10 +717,7 @@ fn firep_matrix(lines: &[DataLine<'_>], rank: u64, what: &str) -> Result<GradedM
             // Below a rank of at most 2^32 - 1 (firep_of).
             m.rows.push(row as u32);
         }
-        if m.rows.len() > u32::MAX as usize {
-            return Err(Error::TooLarge(format!("firep: 2^32 rows or more in {what}")).into());
-        }
-        m.offsets.push(m.rows.len() as u32);
+        m.offsets.push(csr_end(m.rows.len(), what)?);
     }
     Ok(m)
 }
@@ -1429,6 +1428,30 @@ mod tests {
     use crate::two_parameter::{
         degree_rips_presentation_points, function_rips_presentation_points,
     };
+
+    #[test]
+    fn rivet_datatype_contracts() {
+        for (text, kind) in [
+            (METRIC_FN, RivetDatatype::MetricFn),
+            (BIFILTRATION, RivetDatatype::Bifiltration),
+            (FIREP, RivetDatatype::Firep),
+        ] {
+            assert_eq!(parse(text).datatype(), kind);
+        }
+        assert_eq!(csr_end(u32::MAX as usize, "facets").unwrap(), u32::MAX);
+        if let Some(too_many) = (u32::MAX as usize).checked_add(1) {
+            for what in ["facets", "grades", "high"] {
+                let m = csr_end(too_many, what).unwrap_err().to_string();
+                assert!(m.contains("2^32") && m.contains(what));
+            }
+        }
+        let input = parse("--datatype points\n--function eccentricity[]\n0 0\n1 0\n");
+        let explicit = parse("--datatype points\n--function eccentricity[1]\n0 0\n1 0\n");
+        assert_eq!(
+            rivet_presentation(&input, Some(0)).unwrap(),
+            rivet_presentation(&explicit, Some(0)).unwrap()
+        );
+    }
 
     fn parse(text: &str) -> RivetInput {
         parse_rivet_input(text).unwrap_or_else(|e| panic!("{e}"))
