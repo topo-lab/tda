@@ -1454,17 +1454,39 @@ mod tests {
     }
 
     fn parse(text: &str) -> RivetInput {
-        parse_rivet_input(text).unwrap_or_else(|e| panic!("{e}"))
+        parse_rivet_input(text).expect("RIVET fixture should parse")
     }
 
     /// The refusal of `text`: whether it is of the wrong kind, and its
     /// message.
     fn refusal(text: &str) -> (bool, String) {
-        match parse_rivet_input(text) {
-            Ok(_) => panic!("{text:?} was read"),
-            Err(RivetError::WrongKind(m)) => (true, m),
-            Err(RivetError::Invalid(Error::InvalidInput(m))) => (false, m),
-            Err(e) => panic!("{text:?}: {e}"),
+        let e = parse_rivet_input(text).expect_err("a malformed RIVET fixture was accepted");
+        refusal_message(&e).expect("expected an invalid input or a syntax error")
+    }
+
+    // Do not conflate capacity refusals with malformed files, even
+    // though both are RangeError in the JavaScript package.
+    fn refusal_message(e: &RivetError) -> Option<(bool, String)> {
+        match e {
+            RivetError::WrongKind(m) => Some((true, m.clone())),
+            RivetError::Invalid(Error::InvalidInput(m)) => Some((false, m.clone())),
+            RivetError::Invalid(Error::TooLarge(_)) => None,
+        }
+    }
+
+    fn bifiltration_data(r: &RivetInput) -> Option<&RivetBifiltration> {
+        if let RivetData::Bifiltration(b) = r.data() {
+            Some(b)
+        } else {
+            None
+        }
+    }
+
+    fn firep_data(r: &RivetInput) -> Option<&Firep> {
+        if let RivetData::Firep(f) = r.data() {
+            Some(f)
+        } else {
+            None
         }
     }
 
@@ -1574,9 +1596,8 @@ mod tests {
     #[test]
     fn the_bifiltration_example() {
         let r = parse(BIFILTRATION);
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!("{:?}", r.data())
-        };
+        assert!(firep_data(&r).is_none());
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.dims, [0, 0, 0, 0, 1, 1, 1, 2, 1, 1]);
         assert_eq!(b.offsets, [0, 0, 0, 0, 0, 2, 4, 6, 9, 11, 13]);
         assert_eq!(b.facets, [1, 0, 2, 0, 2, 1, 6, 5, 4, 3, 1, 3, 2]);
@@ -1589,22 +1610,16 @@ mod tests {
         assert_eq!(b.grades, grades);
         // One grade a simplex: no grade offsets.
         let r = parse("--datatype bifiltration\n0 ; 1 2\n1 ; 1 2\n1 0 ; 1 2\n");
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!()
-        };
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.grade_offsets, None);
         assert_eq!(b.facets, [1, 0]);
         // --xreverse negates every x, a zero staying zero; -0 stays -0.
         let r = parse("--datatype bifiltration\n--xreverse\n0 ; -0 0 1 2\n");
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!()
-        };
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.grades, [[0.0, 0.0], [-1.0, 2.0]]);
         assert!(b.grades[0][0].is_sign_negative());
         let r = parse(&BIFILTRATION.replace("bifiltration\n", "bifiltration\n--yreverse\n"));
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!()
-        };
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.grades[8], [1.0, 0.0]);
         assert_eq!(b.grades[7], [0.0, -1.0]);
         assert!(b.grades.iter().all(|g| !g[0].is_sign_negative()));
@@ -1613,9 +1628,8 @@ mod tests {
     #[test]
     fn the_firep_example() {
         let r = parse(FIREP);
-        let RivetData::Firep(f) = r.data() else {
-            panic!()
-        };
+        assert!(bifiltration_data(&r).is_none());
+        let f = firep_data(&r).expect("FIRep data");
         assert_eq!(f.high.grades, [[1.0, 0.0], [0.0, 1.0]]);
         assert_eq!(f.high.offsets, [0, 3, 6]);
         assert_eq!(f.high.rows, [0, 1, 2, 0, 1, 2]);
@@ -1769,10 +1783,14 @@ mod tests {
             refusal(&format!("--datatype bifiltration\n{many} ; 0 0\n")).1,
             "line 2: a simplex must have at most 256 vertices, got 257"
         );
-        assert!(matches!(
-            parse_rivet_input("--datatype firep\n0 0 4294967296\n"),
-            Err(RivetError::Invalid(Error::TooLarge(_)))
-        ));
+        let problem = parse_rivet_input("--datatype firep\n0 0 4294967296\n").unwrap_err();
+        assert_eq!(
+            problem,
+            RivetError::Invalid(Error::TooLarge(
+                "line 2: the rank of C0 is 4294967296; at most 4294967295 is supported".into()
+            ))
+        );
+        assert_eq!(refusal_message(&problem), None);
         assert!(parse_rivet_input("--datatype firep\n0 0 4294967295\n").is_ok());
     }
 
@@ -1786,15 +1804,15 @@ mod tests {
     }
 
     fn presentation(text: &str, degree: u32) -> Presentation {
-        rivet_presentation(&parse(text), Some(degree)).unwrap_or_else(|e| panic!("{text:?}: {e}"))
+        rivet_presentation(&parse(text), Some(degree)).expect("presentation of valid RIVET fixture")
     }
 
     fn refused(text: &str, degree: u32) -> String {
-        match rivet_presentation(&parse(text), Some(degree)) {
-            Ok(_) => panic!("{text:?} gave a presentation"),
-            Err(RivetError::Invalid(Error::InvalidInput(m))) => m,
-            Err(e) => panic!("{text:?}: {e}"),
-        }
+        let e = rivet_presentation(&parse(text), Some(degree))
+            .expect_err("invalid RIVET presentation accepted");
+        let (syntax, message) = refusal_message(&e).expect("unexpected capacity refusal");
+        assert!(!syntax, "unexpected syntax error: {e}");
+        message
     }
 
     const CLOUD: [f64; 14] = [
@@ -2027,7 +2045,7 @@ mod tests {
     /// ξ₀, ξ₁ and ξ₂ of the module of `text`, each sorted.
     fn xi(text: &str, degree: Option<u32>) -> [Vec<[f64; 2]>; 3] {
         let b = rivet_presentation(&parse(text), degree)
-            .unwrap_or_else(|e| panic!("{text:?}: {e}"))
+            .expect("presentation of valid RIVET fixture")
             .betti();
         [b.b0, b.b1, b.b2].map(|mut v| {
             v.sort_by(|p, q| p.partial_cmp(q).unwrap());
@@ -2043,14 +2061,14 @@ mod tests {
             let mut w = want[k].to_vec();
             w.sort_by(|p, q| p.partial_cmp(q).unwrap());
             let near = |a: f64, b: f64| (a - b).abs() <= 1e-12 * b.abs().max(1.0);
+            let observed = &got[k];
             assert!(
-                got[k].len() == w.len()
-                    && got[k]
+                observed.len() == w.len()
+                    && observed
                         .iter()
                         .zip(&w)
                         .all(|(g, w)| near(g[0], w[0]) && near(g[1], w[1])),
-                "{text:?}, xi_{k}: {:?}, expected {w:?}",
-                got[k]
+                "{text:?}, xi_{k}: {observed:?}, expected {w:?}"
             );
         }
     }

@@ -105,3 +105,10 @@ fn divzero(sign: u32) -> f64 {
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 pub struct ReadmeDoctests;
+
+#[cfg(test)]
+#[test]
+fn division_by_zero_retains_the_numerator_sign() {
+    assert_eq!(divzero(0), f64::INFINITY);
+    assert_eq!(divzero(1), f64::NEG_INFINITY);
+}

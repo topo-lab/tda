@@ -25,7 +25,7 @@
 //! dimension 2 and 3 with more than 64 landmarks, a scan otherwise, read
 //! lazily (eight entries per row first, doubled on demand).
 
-use super::kdtree::{KdTree, Neighbor};
+use super::kdtree::{compare_key, KdTree, Neighbor};
 use super::sampling::choose_n_farthest_points;
 use super::{cpp_to_string, dist2};
 use crate::complex::{too_many, Complex, Monotonicity, MAX_SIMPLICES};
@@ -129,14 +129,14 @@ impl<'a> Rows<'a> {
 
     /// Whether witness `w`'s row has an entry `i`; materializes it.
     #[inline(always)]
-    fn has(&mut self, w: usize, i: usize) -> Result<bool, Error> {
+    fn has(&mut self, w: usize, i: usize) -> bool {
         if i >= self.num_landmarks {
-            return Ok(false);
+            return false;
         }
         if i >= self.size[w] as usize {
-            self.grow(w, i + 1)?;
+            self.grow(w, i + 1);
         }
-        Ok(true)
+        true
     }
 
     #[inline(always)]
@@ -149,10 +149,11 @@ impl<'a> Rows<'a> {
         self.row(w)[i].1
     }
 
-    fn grow(&mut self, w: usize, need: usize) -> Result<(), Error> {
+    fn grow(&mut self, w: usize, need: usize) {
         let count = need.max(2 * self.size[w] as usize).min(self.num_landmarks);
         let mut out = memory_phase::capacity_repeat!((0, 0.0), count, (count) as u64);
-        self.fill(w, count, &mut out)?;
+        self.fill(w, count, &mut out)
+            .expect("the same query was validated on the initial fill");
         let o = self.overflow_of[w];
         if o < 0 {
             self.overflow_of[w] = self.overflow.len() as i32;
@@ -161,7 +162,6 @@ impl<'a> Rows<'a> {
             self.overflow[o as usize] = out;
         }
         self.size[w] = count as u32;
-        Ok(())
     }
 
     /// The `count` nearest landmarks of witness `w`, ascending (dist2, id).
@@ -183,15 +183,8 @@ impl<'a> Rows<'a> {
                 let l = &self.landmark_coords[k * dim..(k + 1) * dim];
                 self.all.push((k as u32, dist2(q, l)));
             }
-            self.all.sort_unstable_by(|a, b| {
-                if a.1 < b.1 || (a.1 == b.1 && a.0 < b.0) {
-                    core::cmp::Ordering::Less
-                } else if a.1 == b.1 && a.0 == b.0 {
-                    core::cmp::Ordering::Equal
-                } else {
-                    core::cmp::Ordering::Greater
-                }
-            });
+            self.all
+                .sort_unstable_by(|a, b| compare_key(a.1, a.0 as usize, b.1, b.0 as usize));
             out.copy_from_slice(&self.all[..count]);
             return Ok(());
         }
@@ -458,7 +451,7 @@ impl Round<'_, '_> {
         let mut taken = 0usize;
         let mut prefix_present = true;
         for g in 0..size {
-            if !self.rows.has(w, g)? {
+            if !self.rows.has(w, g) {
                 break;
             }
             if g > 0 {
@@ -477,7 +470,7 @@ impl Round<'_, '_> {
         // a is NaN: D - NaN <= +inf is false).
         if prefix_present
             && taken + 1 == size
-            && self.rows.has(w, size - 1)?
+            && self.rows.has(w, size - 1)
             && self.rows.dist2(w, size - 1) - self.alpha2 <= f64::INFINITY
         {
             let last = self.rows.id(w, size - 1);
@@ -496,7 +489,7 @@ impl Round<'_, '_> {
     /// relaxation of `m` (the distance at the first skipped position).
     fn extend(&mut self, start: usize, remaining: usize, m: f64) -> Result<(), Error> {
         let mut p = start;
-        while self.rows.has(self.w, p)? {
+        while self.rows.has(self.w, p) {
             let d = self.rows.dist2(self.w, p);
             if !(d - self.alpha2 <= m) {
                 break; // and so is every later position
@@ -609,7 +602,8 @@ pub fn witness_complex(
     if points.iter().any(|x| !x.is_finite()) {
         return invalid("euclidean_weak_witness_complex: coordinates must be finite");
     }
-    let landmarks = choose_n_farthest_points(points, dim, num_landmarks as usize, 0)?;
+    let landmarks = choose_n_farthest_points(points, dim, num_landmarks as usize, 0)
+        .expect("validated point array contains point zero");
     if let Some(count) = full_skeleton_size(
         points,
         dim,
@@ -629,7 +623,8 @@ pub fn witness_complex(
     }
     // Eight entries per row cover what the enumeration reads up to dimension
     // 3 on typical clouds; rows that need more grow on demand.
-    let mut rows = Rows::new(points, dim, &landmarks, 8)?;
+    let mut rows = Rows::new(points, dim, &landmarks, 8)
+        .expect("landmarks and queries come from the validated finite points");
     let mut round = Round {
         rows: &mut rows,
         store: Store::new(landmarks.len(), max_simplices),
@@ -846,6 +841,11 @@ mod tests {
             Ok(_) => "ok".into(),
         };
         let p = [0.0, 1.0, 2.0, 3.0];
+        assert_eq!(msg(witness_complex_checked(&p, 1, 1, 0., 0)), "ok");
+        assert_eq!(
+            msg(witness_complex_checked(&[0.; 26], 1, 26, 0., 25)),
+            too_many("the witness complex", (1 << 26) - 1).to_string()
+        );
         assert_eq!(
             msg(witness_complex_checked(&p, 0, 1, 0.0, 1)),
             "Dimension must be positive, got 0"
@@ -913,7 +913,7 @@ mod tests {
         let pts: Vec<f64> = (0..60).map(|_| u()).collect();
         let all = witness_complex(&pts, 2, 8, f64::INFINITY, 3, usize::MAX).unwrap();
         let e = witness_complex(&pts, 2, 8, f64::INFINITY, 3, all.len() - 1).unwrap_err();
-        assert!(matches!(e, Error::TooLarge(_)), "{e}");
+        assert_eq!(e, too_many("the witness complex", all.len()));
         assert_eq!(
             witness_complex(&pts, 2, 8, f64::INFINITY, 3, all.len()).unwrap(),
             all
@@ -965,9 +965,9 @@ mod tests {
             let table = nearest_landmark_table(pts, *dim, &landmarks).unwrap();
             let mut rows = Rows::new(pts, *dim, &landmarks, 1).unwrap();
             for (w, want) in table.iter().enumerate() {
-                assert!(!rows.has(w, want.len() + 3).unwrap());
+                assert!(!rows.has(w, want.len() + 3));
                 for i in (0..want.len()).rev() {
-                    assert!(rows.has(w, i).unwrap());
+                    assert!(rows.has(w, i));
                     assert_eq!(rows.id(w, i), want[i].0, "witness {w} entry {i}");
                     assert_eq!(rows.dist2(w, i).to_bits(), want[i].1.to_bits());
                 }
@@ -981,18 +981,33 @@ mod store_contracts {
     use super::*;
 
     #[test]
+    fn removing_an_absent_id_keeps_the_sorted_simplex() {
+        let mut work = Working::default();
+        work.push(4);
+        work.push(2);
+        work.pop(3);
+        assert_eq!(work.sorted, [2, 4]);
+    }
+
+    #[test]
     fn a_refused_insert_does_not_leave_a_partial_simplex() {
         let mut store = Store::new(2, 2);
         assert_eq!(store.find(&[0, 1]), None);
         store.insert(&[0], 0.).unwrap();
         store.insert(&[1], 0.).unwrap();
-        assert!(matches!(store.insert(&[0, 1], 1.), Err(Error::TooLarge(_))));
+        assert_eq!(
+            store.insert(&[0, 1], 1.),
+            Err(too_many("the witness complex", 3))
+        );
         assert_eq!(store.find(&[0, 1]), None);
         let out = store.take();
         assert_eq!(out.vertices, [vec![0, 1]]);
         assert_eq!(out.values, [vec![0., 0.]]);
         let mut empty = Store::new(1, 0);
-        assert!(matches!(empty.insert(&[0], 0.), Err(Error::TooLarge(_))));
+        assert_eq!(
+            empty.insert(&[0], 0.),
+            Err(too_many("the witness complex", 1))
+        );
         assert!(empty.take().values.is_empty());
     }
 
@@ -1001,10 +1016,10 @@ mod store_contracts {
         // With squared diameter one and relaxation one every nonempty subset qualifies.
         let pts = [0., 0.25, 0.75, 1.];
         for budget in 0..15 {
-            assert!(matches!(
+            assert_eq!(
                 witness_complex(&pts, 1, 4, 1., 3, budget),
-                Err(Error::TooLarge(_))
-            ));
+                Err(too_many("the witness complex", budget + 1))
+            );
         }
         assert_eq!(witness_complex(&pts, 1, 4, 1., 3, 15).unwrap().len(), 15);
     }

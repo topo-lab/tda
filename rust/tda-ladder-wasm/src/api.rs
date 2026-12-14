@@ -54,7 +54,11 @@ pub fn interval_approximation(
     p: u32,
 ) -> Result<Approx, LadderError> {
     let lf = filtration(n, offsets, vertices, lower, upper)?;
-    let a = ladder::interval_approximation(&lf, dim_arg(q)?, Field::new(p)?)?;
+    ladder::interval_approximation(&lf, dim_arg(q)?, Field::new(p)?).and_then(flat_approximation)
+}
+
+fn flat_approximation(a: ladder::Approximation) -> Result<Approx, LadderError> {
+    let n = a.n;
     let mut iv = Vec::with_capacity(4 * a.delta.len());
     for i in intervals(n) {
         let (b2, d2) = i.upper.unwrap_or((0, 0));
@@ -99,7 +103,10 @@ pub fn cl4_decompose(
         )));
     }
     let lf = filtration(n, offsets, vertices, lower, upper)?;
-    let d = ladder::decompose_cl4(&lf, dim_arg(q)?, Field::new(p)?)?;
+    ladder::decompose_cl4(&lf, dim_arg(q)?, Field::new(p)?).and_then(flat_decomposition)
+}
+
+fn flat_decomposition(d: ladder::Decomposition) -> Result<(Vec<u32>, Vec<u32>), LadderError> {
     let ranks = d
         .course_ranks
         .iter()
@@ -345,5 +352,72 @@ mod tests {
         assert_eq!(m1[c1.cl4_indices[2] as usize], 1);
         assert!(cl4_decompose(5, &offsets, &verts, &lower, &upper, 1, 2).is_err());
         assert_eq!(cat.course_offsets.len(), 77);
+    }
+}
+
+#[cfg(test)]
+mod narrowing_contracts {
+    use super::*;
+    #[test]
+    fn rejects_only_values_outside_the_abi() {
+        let wide = u64::from(u32::MAX) + 1;
+        let pos = i64::from(i32::MAX) + 1;
+        let neg = i64::from(i32::MIN) - 1;
+        let approx = |c, d, t| {
+            flat_approximation(ladder::Approximation {
+                n: 1,
+                compressed: vec![c, 1, 0],
+                delta: vec![0, d, 1],
+                delta_tilde: vec![0, 1, t],
+            })
+        };
+        let a = approx(wide - 1, pos - 1, neg + 1).unwrap();
+        assert_eq!(a.compressed, [u32::MAX, 1, 0]);
+        assert_eq!(a.delta, [0, i32::MAX, 1]);
+        assert_eq!(a.delta_tilde, [0, 1, i32::MIN]);
+        let bad = |s: &str| {
+            Some(LadderError::Inconsistent(format!(
+                "{s} does not fit in 32 bits"
+            )))
+        };
+        assert_eq!(
+            approx(wide, 0, 0).err(),
+            bad("compressed multiplicity 4294967296")
+        );
+        assert_eq!(approx(0, pos, 0).err(), bad("multiplicity 2147483648"));
+        assert_eq!(approx(0, 0, neg).err(), bad("multiplicity -2147483649"));
+        let exact = |r, m| {
+            flat_decomposition(ladder::Decomposition {
+                n: 4,
+                course_ranks: vec![r; CL4_COUNT],
+                multiplicities: vec![m; CL4_COUNT],
+            })
+        };
+        assert_eq!(exact(wide, 0).err(), bad("course rank 4294967296"));
+        assert_eq!(exact(0, wide).err(), bad("multiplicity 4294967296"));
+        let (r, m) = exact(wide - 1, wide - 1).unwrap();
+        assert_eq!(r, [u32::MAX; CL4_COUNT]);
+        assert_eq!(m, [u32::MAX; CL4_COUNT]);
+    }
+
+    #[test]
+    fn malformed_ladder_arguments_keep_their_priority() {
+        let fail = |q, p| cl4_decompose(1, &[0], &[], &[], &[], q, p).unwrap_err();
+        assert_eq!(
+            fail(62, 4),
+            LadderError::InvalidInput("homology dimension 62 is out of range".into())
+        );
+        assert_eq!(fail(0, 4), Field::new(4).unwrap_err());
+        assert_eq!(
+            cl4_decompose(1, &[], &[], &[], &[], 0, 2).unwrap_err(),
+            LadderError::InvalidInput("offsets must have length (number of simplices + 1)".into())
+        );
+        let run = |q, p| course_function(1, &[0], &[], &[], &[], &[1, 1], q, p);
+        assert_eq!(run(62, 4).unwrap_err(), fail(62, 4));
+        assert_eq!(run(0, 4).unwrap_err(), fail(0, 4));
+        assert_eq!(
+            course_function(1, &[], &[], &[], &[], &[], 0, 2).unwrap_err(),
+            LadderError::InvalidInput("offsets must have length (number of simplices + 1)".into())
+        );
     }
 }
