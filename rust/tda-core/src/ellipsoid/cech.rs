@@ -1040,3 +1040,64 @@ pub fn persistence(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod mir_contracts {
+    use super::*;
+
+    #[test]
+    fn singular_forms_return_only_the_feasible_upper_bound() {
+        let a = Ellipsoid {
+            dim: 2,
+            center: vec![0., 0.],
+            inverse_shape: vec![1., 0., 0., 0.],
+            ..Default::default()
+        };
+        let b = Ellipsoid {
+            center: vec![3., 1.],
+            ..a.clone()
+        };
+        let mut scratch = MirScratch::default();
+        let cert = mir_solve_local(&[&a, &b], 2, 2, 1e-9, 64, &mut scratch);
+        assert!(!cert.converged);
+        assert_eq!(
+            (cert.radius_lower, cert.radius, cert.radius_upper),
+            (0., 0., 3.)
+        );
+        let mut v = [1.];
+        assert!(!mir_newton_direction(
+            &[&a],
+            1,
+            2,
+            &[0.; 2],
+            &MirEval::default(),
+            &[0],
+            1,
+            &mut v,
+            &mut scratch
+        ));
+        assert_eq!(v, [0.]);
+    }
+
+    #[test]
+    fn budgets_for_edges_and_higher_cells_after_pruning() {
+        let pts = [0., 0., 1., 0., 0., 1., 20., 0.];
+        let mut opts = CechOptions {
+            fit: Options {
+                axes_ratio: 1.,
+                max_filtration: 1.5,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        // Three nearby unit balls and an isolated fourth. The face is born
+        // at the same radius as the hypotenuse.
+        assert_eq!(simplices(&pts, 2, &opts).unwrap().values.len(), 8);
+        for budget in [6, 7] {
+            opts.max_simplices = budget;
+            assert!(matches!(simplices(&pts, 2, &opts), Err(Error::TooLarge(_))));
+        }
+        assert!(persistence(&pts, 0, 3, 1., 2, 1., 2).is_err());
+        assert!(persistence(&pts, 2, 3, 1., 2, 1., 4).is_err());
+    }
+}

@@ -101,11 +101,8 @@ pub(super) fn top_rhomboids_by_levels(
                 diag.hidden_level_vertices
             ))));
         }
-        if rt.tets.is_empty() {
-            return Err(Error::InvalidInput(format!(
-                "kfold_cover_complex_3d: the order-{j} mosaic produced no cells (degenerate input?)"
-            )));
-        }
+        // Both triangulators mark every site outside the tetrahedra
+        // hidden. An empty triangulation therefore returned above.
 
         // First-generation cells by facet (three level sites), for the
         // cospherical-neighbour test; only below level k.
@@ -128,10 +125,9 @@ pub(super) fn top_rhomboids_by_levels(
                 uni = union(&uni, verts[tet[t] as usize]);
             }
             let on = difference(&uni, &inter);
-            if on.len() != 4 {
-                continue; // cannot happen for distinct vertices
-            }
-            let on = [on[0], on[1], on[2], on[3]];
+            // Four distinct j-sets, each extending the same (j-1)-set
+            // by one distinct point.
+            let on: [i32; 4] = on.try_into().expect("four first-generation sites");
 
             // Exact degeneracy (k >= 2; at k = 1 the mosaic is one
             // triangulation). The first reason is kept and the sweep goes
@@ -375,4 +371,23 @@ pub(super) fn top_rhomboids_brute_force(
         }
     }
     Some(tops)
+}
+
+#[test]
+fn sweep_contracts() {
+    let p = [
+        0., 0., 0., 1., 0., 0., 0., 1., 0., 1., 1., 0., 0., 0., 1., 2., 2., 2., 0.5, 0.5, 0.5,
+    ];
+    assert!(
+        matches!(top_rhomboids_by_levels(&p[..9],3,1,&mut Diagnostics::default()),Err(Error::InvalidInput(m)) if m.contains("only 3 vertices"))
+    );
+    assert!(not_a_rhomboid(&p, &[], &[0, 1, 2, 3])
+        .unwrap()
+        .contains("exactly coplanar"));
+    let on = [0, 1, 2, 4];
+    assert!(not_a_rhomboid(&p, &[3], &on)
+        .unwrap()
+        .contains("exactly on"));
+    assert!(not_a_rhomboid(&p, &[5], &on).unwrap().contains("outside"));
+    assert!(not_a_rhomboid(&p, &[6], &on).is_none());
 }

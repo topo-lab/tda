@@ -412,41 +412,16 @@ fn reduce_h1<F: Field>(g: &Grid<'_>, f: &F, cols: &[u64], vals: &[f64], out: &mu
             c: f.sign(neg),
         }));
         cof.sort_unstable_by_key(|x| x.key);
-        let Some(&first) = cof.first() else {
-            out.push(Pair {
-                dim: 1,
-                birth: birth_v,
-                death: f64::INFINITY,
-            });
-            continue;
-        };
-        if !pivots.contains(first.key) && g.apparent_edge(first.key).is_none() {
-            pivots.insert(first.key, piv_coef.len() as u32);
-            piv_coef.push(first.c);
-            r_store.extend_from_slice(&cof[1..]);
-            r_off.push(r_store.len() as u32);
-            if value(first.key) > birth_v {
-                out.push(Pair {
-                    dim: 1,
-                    birth: birth_v,
-                    death: value(first.key),
-                });
-            }
-            continue;
-        }
+        // The owner supplies two faces. For every retained edge the first
+        // is already apparent with a later edge (see the table test below).
         heap.clear();
         for &x in &cof {
             heap.push(x);
         }
         loop {
-            let Some(p) = heap.pop_pivot(f) else {
-                out.push(Pair {
-                    dim: 1,
-                    birth: birth_v,
-                    death: f64::INFINITY,
-                });
-                break;
-            };
+            // The full rectangular grid is contractible. After clearing
+            // the spanning tree, the remaining edge coboundaries are independent.
+            let p = heap.pop_pivot(f).expect("positive edge has a killing face");
             if let Some(slot) = pivots.get(p.key) {
                 let factor = f.neg(f.mul(p.c, f.inv(piv_coef[slot as usize])));
                 let (s, t) = (
@@ -589,5 +564,21 @@ mod tests {
             }
         }
         assert!(checked > 50);
+    }
+}
+
+#[test]
+fn voxel_incidence_contracts() {
+    let t = Tables::new();
+    // A later edge of the earlier face takes that face first too.
+    // This remains true when earlier voxels own some of the edges.
+    for &e in &t.edges {
+        let [first, second] = t.edge_faces[e];
+        assert!(first < second);
+        for &later in &t.face_edges[first] {
+            if later > e {
+                assert_eq!(t.edge_faces[later][0], first);
+            }
+        }
     }
 }

@@ -500,16 +500,21 @@ pub fn cech_complex_checked(
     complex_of(&nerve)
 }
 
-/// A builder's nerve as an explicit complex (simplices in the order found;
-/// [`Monotonicity::Keep`]), with the explicit path's own refusal prefixes.
-pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
-    let count = nerve.len();
-    let total: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
+fn check_entries(total: usize) -> Result<(), Error> {
     if total >= u32::MAX as usize {
         return Err(Error::TooLarge(
             "the complex has more than 2^32 - 1 vertex entries".into(),
         ));
     }
+    Ok(())
+}
+
+/// A builder's nerve as an explicit complex (simplices in the order found;
+/// [`Monotonicity::Keep`]), with the explicit path's own refusal prefixes.
+pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
+    let count = nerve.len();
+    let total: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
+    check_entries(total)?;
     let mut vertices = memory_phase::capacity_vec!(total, (total) as u64);
     let mut offsets = memory_phase::capacity_vec!(count + 1, (count) as u64 + 1u64);
     let mut values = memory_phase::capacity_vec!(count, (count) as u64);
@@ -521,10 +526,8 @@ pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
             values.push(value);
         }
     }
-    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep).map_err(|e| match e {
-        Error::InvalidInput(m) => Error::InvalidInput(format!("invalid input: {m}")),
-        e => e,
-    })
+    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep)
+        .map_err(super::explicit_error)
 }
 
 /// One dimension of a complex whose values [`ball_values`] computes:
@@ -883,6 +886,49 @@ mod tests {
                 assert!(levels[k].2[i] <= want);
                 assert!(want - levels[k].2[i] <= 1e-15);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod cech_contracts {
+    use super::*;
+
+    #[test]
+    fn simplex_edge_and_vertex_limits_in_dimension_five() {
+        // Three coincident points have three edges and a triangle even at tiny radius.
+        for budget in [2, 5, 6] {
+            assert!(
+                matches!(cech_complex(&[0.;15],5,0.01,2,budget), Err(Error::TooLarge(m)) if m.contains(&format!("more than {budget}")))
+            );
+        }
+        assert_eq!(cech_complex(&[0.; 15], 5, 0.01, 2, 7).unwrap().len(), 7);
+        assert!(
+            matches!(cech_complex_checked(&vec![0.; MAX_SIMPLICES+1],1,1.,1),Err(Error::TooLarge(m)) if m.contains("Čech complex"))
+        );
+        check_entries(u32::MAX as usize - 1).unwrap();
+        assert!(
+            matches!(check_entries(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("vertex entries"))
+        );
+    }
+
+    #[test]
+    fn malformed_nerve_and_bad_coefficient_field() {
+        let mut n = cech_complex(&[0., 2.], 1, 1., 1, 3).unwrap();
+        n.levels[0].values[1] = f64::NAN;
+        assert!(
+            matches!(complex_of(&n),Err(Error::InvalidInput(m)) if m.starts_with("invalid input: ") && m.contains("NaN"))
+        );
+        assert!(
+            matches!(super::super::explicit_error(Error::TooLarge("limit".into())),Error::TooLarge(m) if m=="limit")
+        );
+        assert!(cech_persistence(&[], 1, 1., 1, 2).is_err());
+        assert!(cech_persistence(&[0., 2.], 1, 1., 1, 4).is_err());
+        for p in [2, 5] {
+            let bars = cech_persistence(&[0., 2.], 1, 1., 1, p).unwrap();
+            assert!(bars
+                .iter()
+                .any(|b| b.dim == 0 && b.birth == 0. && b.death == 1.));
         }
     }
 }
