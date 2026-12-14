@@ -69,6 +69,10 @@ use crate::Error;
 /// Most pairs of comparable anchors the sweep accepts: each can be a vertex
 /// of the arrangement, and the arrangement keeps a template per face.
 const MAX_PAIRS: usize = 1 << 25;
+const ANCHOR_LIMIT: usize = NONE as usize / 2;
+// There are k + 1 initial faces. Each vertex adds one fewer than its
+// distinct endpoints. Each pair contributes only two such endpoints.
+const _: () = assert!(ANCHOR_LIMIT + 2 * MAX_PAIRS < NONE as usize);
 
 /// Elements (generators or relations) by grid row and by grid column.
 struct Blocks {
@@ -215,6 +219,10 @@ impl Presentation {
 impl Arrangement {
     /// Builds the arrangement and the template of every cell.
     pub fn new(p: &Presentation) -> Result<Arrangement, Error> {
+        Self::bounded(p, ANCHOR_LIMIT)
+    }
+
+    fn bounded(p: &Presentation, anchor_limit: usize) -> Result<Arrangement, Error> {
         let nx = p.xs.len();
         let ny = p.ys.len();
         let mut grades: Vec<(u32, u32)> =
@@ -243,7 +251,7 @@ impl Arrangement {
             }
         }
         let k = anchors.len();
-        if k >= NONE as usize / 2 {
+        if k >= anchor_limit {
             return Err(Error::TooLarge(format!("arrangement: {k} anchors")));
         }
 
@@ -341,12 +349,6 @@ impl Arrangement {
                 *slot = faces as u32;
                 faces += 1;
             }
-            if faces >= NONE as usize {
-                return Err(Error::TooLarge(format!(
-                    "arrangement: more than {} faces",
-                    NONE - 1
-                )));
-            }
         }
         for q in 0..k {
             push_edge(order[q], NONE, gap[q], gap[q + 1]);
@@ -383,8 +385,9 @@ impl Arrangement {
                 ..ArrangementStats::default()
             },
         };
-        arrangement.fill_templates(p, &gen_grade, &rel_grade, &gens, &rels, &cost, &edge_line)?;
-        Ok(arrangement)
+        arrangement
+            .fill_templates(p, &gen_grade, &rel_grade, &gens, &rels, &cost, &edge_line)
+            .map(|()| arrangement)
     }
 
     /// Visits every face along a minimum spanning tree of their adjacency
@@ -478,7 +481,9 @@ impl Arrangement {
         let mut stack: Vec<(u32, u32, u32)> = vec![(0, adj_offsets[0], NONE)];
         while let Some(top) = stack.last_mut() {
             let f = top.0;
-            if top.1 < adj_offsets[f as usize + 1] {
+            // Both descent and backtracking cross an edge from face f.
+            // A child receives its template on descent only.
+            let (e, child) = if top.1 < adj_offsets[f as usize + 1] {
                 let e = adj[top.1 as usize];
                 top.1 += 1;
                 let (below, above) = (self.edge_below[e as usize], self.edge_above[e as usize]);
@@ -486,27 +491,28 @@ impl Arrangement {
                 if self.face_template[g as usize] != NONE {
                     continue;
                 }
-                let u = self.anchors[edge_line[e as usize] as usize];
-                if cross_anchor(&mut vine, gens, rels, u, below == f, reset_at)? {
-                    reductions += 1;
+                (e, Some(g))
+            } else {
+                let (_, _, e) = stack.pop().expect("the top of the stack");
+                if e == NONE {
+                    break;
                 }
+                (e, None)
+            };
+            let u = self.anchors[edge_line[e as usize] as usize];
+            if cross_anchor(
+                &mut vine,
+                gens,
+                rels,
+                u,
+                self.edge_below[e as usize] == f,
+                reset_at,
+            )? {
+                reductions += 1;
+            }
+            if let Some(g) = child {
                 self.face_template[g as usize] = template_of(&vine, self);
                 stack.push((g, adj_offsets[g as usize], e));
-            } else {
-                let (f, _, e) = stack.pop().expect("the top of the stack");
-                if e != NONE && !stack.is_empty() {
-                    let u = self.anchors[edge_line[e as usize] as usize];
-                    if cross_anchor(
-                        &mut vine,
-                        gens,
-                        rels,
-                        u,
-                        self.edge_below[e as usize] == f,
-                        reset_at,
-                    )? {
-                        reductions += 1;
-                    }
-                }
             }
         }
         if let Some(f) = self.face_template.iter().position(|&t| t == NONE) {
@@ -969,6 +975,63 @@ mod arrangement_contracts {
     }
 
     #[test]
+    fn an_inverted_axis_breaks_vertex_contiguity() {
+        // Deliberately corrupt a private grid after indexing. The declared
+        // order of lines no longer agrees with the order of their crossings.
+        let axis = vec![0., 1., 2., 3., 4.];
+        let mut p = generators(
+            axis.clone(),
+            axis,
+            (1..=4).flat_map(|i| [(0, i), (i, 0)]).collect(),
+        );
+        assert_eq!(p.arrangement().unwrap().anchors().len(), 16);
+        p.xs.swap(1, 2);
+        assert_eq!(
+            p.arrangement().unwrap_err(),
+            Error::InvalidInput(
+                "arrangement: the sweep found the segments of a vertex apart (internal error)"
+                    .into()
+            )
+        );
+    }
+
+    #[test]
+    fn anchor_limit_and_walk_invariants() {
+        let p = generators(vec![0., 1.], vec![0., 1.], vec![(0, 1), (1, 0)]);
+        assert_eq!(
+            Arrangement::bounded(&p, 1).unwrap_err(),
+            Error::TooLarge("arrangement: 1 anchors".into())
+        );
+        let mut a = Arrangement::bounded(&p, 2).unwrap();
+        assert_eq!(a.stats().faces, 2);
+        assert_eq!(a.edge_below, [0]);
+        assert_eq!(a.edge_above, [1]);
+        let generators = Blocks::new(&p.row_grades, 2, 2);
+        let relations = Blocks::new(&[], 2, 2);
+        let walk = |a: &mut Arrangement| {
+            a.face_template = vec![NONE; a.stats.faces];
+            a.fill_templates(&p, &[0, 1], &[], &generators, &relations, &[1], &[0])
+        };
+        a.edge_below[0] = 1;
+        a.edge_above[0] = 0;
+        assert_eq!(
+            walk(&mut a),
+            Err(Error::InvalidInput(
+                "arrangement: the blocks of an anchor are not adjacent (internal error)".into()
+            ))
+        );
+        a.edge_below[0] = 0;
+        a.edge_above[0] = 1;
+        a.stats.faces = 3;
+        assert_eq!(
+            walk(&mut a),
+            Err(Error::InvalidInput(
+                "arrangement: face 2 was not reached (internal error)".into()
+            ))
+        );
+    }
+
+    #[test]
     fn exact_range_and_individual_queries() {
         let axis = vec![0., f64::from_bits(1), f64::MAX];
         let p = generators(axis.clone(), axis, vec![(1, 0), (2, 0), (0, 1), (0, 2)]);
@@ -1033,6 +1096,16 @@ mod arrangement_contracts {
                 assert_eq!(v.col_at, perm);
             }
         }
+    }
+
+    #[test]
+    fn products_of_incomparable_axis_generators_exceed_the_pair_limit() {
+        let axis: Vec<_> = (0..=110).map(f64::from).collect();
+        let row_grades = (1..=110).flat_map(|i| [(0, i), (i, 0)]).collect();
+        let p = generators(axis.clone(), axis, row_grades);
+        let per_axis = 110usize * 109 / 2;
+        assert!(per_axis * per_axis > MAX_PAIRS);
+        assert_eq!(p.arrangement().unwrap_err(),Error::TooLarge(format!("arrangement: more than {MAX_PAIRS} pairs of comparable anchors; coarsen the presentation")));
     }
 
     #[test]
