@@ -917,6 +917,21 @@ mod cech_contracts {
         );
     }
 
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn packed_nerve_contracts_refuse_the_vertex_sentinel_before_copying() {
+        let mut n = cech_complex(&[0., 2.], 1, 1., 1, 3).unwrap();
+        // Only the lengths should be read. Together the two levels
+        // reach u32::MAX exactly, including the edge's two entries.
+        n.levels[0].vertices = vec![0; u32::MAX as usize - 2];
+        assert_eq!(n.levels[1].vertices.len(), 2);
+        assert_eq!(
+            complex_of(&n).err(),
+            crate::complex::check_vertex_entries(u32::MAX as usize).err()
+        );
+        assert!(matches!(complex_of(&n),Err(Error::TooLarge(m)) if m.contains("vertex entries")));
+    }
+
     #[test]
     fn malformed_nerve_and_bad_coefficient_field() {
         let mut n = cech_complex(&[0., 2.], 1, 1., 1, 3).unwrap();
