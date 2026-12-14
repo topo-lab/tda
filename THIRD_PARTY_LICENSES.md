@@ -223,7 +223,7 @@ branch. The licence texts are in "Notice texts" at the end of this file.
 | libm | 0.2.16 | **MIT** | Copyright (c) 2018 Jorge Aparicio; portions of musl libc (Copyright (c) 2005-2020 Rich Felker, et al.), the CORE-MATH project, and the Sun, FreeBSD and Arm notices listed in its file | yes | no |
 | `topolab-memory-phase` (this package, `rust/memory-phase`) | 0.1.2 | MIT | topolab | yes | yes |
 | `topolab-musl-math` (this package, `rust/musl-math`; derived from musl, see "Ported code" below) | 0.1.2 | MIT; MIT-licensed musl and Arm optimized-routines parts | see "Ported code" | yes | no |
-| `topolab-tda` (this package, `rust/tda-core`; its module `distances` derived from LEMON, see "LEMON") | 0.1.2 | MIT AND BSL-1.0 | topolab; see "LEMON" | yes | yes |
+| `topolab-tda` (this package, `rust/tda-core`; its module `distances` derived from LEMON, see "LEMON") | 0.2.0 | MIT AND BSL-1.0 | topolab; see "LEMON" | yes | yes |
 | `tda-wasm`, `tda-ladder-wasm` (this package) | | MIT | topolab | yes | yes (ladder module) |
 
 **The Rust standard library** (`core`, `alloc`, `std`; toolchain 1.98.1,

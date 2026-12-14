@@ -8,37 +8,46 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] — npm package `@topolab/tda`
+
 ### Breaking changes
 
-- Alpha, weighted alpha and coupled alpha now raise a range error if a nonzero squared radius rounds to zero or infinity. Rescale the points and adjust weights and squared-radius cutoffs by the square of the scale factor.
-- Čech, Delaunay–Čech and the ellipsoid builders check the range of the reported radius or edge length. They rescale extreme inputs internally when computing squared distances would lose a representable value.
-- In Rust, `alpha::weighted::filtration_from_cells` and `ellipsoid::pair_birth` now return `Result`. Use `?` to propagate the error.
+- Alpha, weighted alpha and coupled alpha report a range error if a nonzero squared radius would round to zero or overflow. Exact zeros and representable subnormal values still work. When rescaling points, multiply weights and squared-radius cutoffs by the square of the scale factor.
+- Čech, Delaunay–Čech and ellipsoid builders rescale intermediate calculations when needed. They report a range error if the requested radius or edge length itself is outside the representable range.
 
 ### Fixed
 
-- For large point clouds the Rust minimum enclosing ball routine bounds
-  stack depth by the dimension, so adding points no longer exhausts the stack.
-- Rust vineyard decomposition now cancels repeated vertex incidences in pairs over the binary field when a custom view supplies more than two entries for an edge. Ordinary edges and self-loops keep their previous boundaries.
-
-- Ellipsoidal Čech now assigns the same radius to an edge and a triangle when the third ellipsoid already contains the contact point. This removes spurious positive H₁ intervals and includes the triangle at the edge cutoff.
+- Coupled alpha includes edges exactly at the cutoff.
+- When a third ellipsoid contains the contact point of two others, ellipsoidal Čech gives their edge and the triangle the same radius. This removes spurious positive H₁ intervals.
+- Both WebAssembly loaders release the input source after loading and allow recovery after a trap.
 
 ### Changed
 
-- Landscapes through level 16 read the pairs directly and skip intervals
-  contained in enough earlier intervals to leave the requested levels unchanged.
+- For H₀ alone without a cutoff, Rips persistence computes a minimum spanning tree directly from the points or distance matrix. Working memory grows linearly with the number of points.
+- Sparse function-Rips presentations in degrees zero and one store ranks only for retained edges. Betti curves on ordered grids avoid creating sorted copies of births and deaths. Landscapes through level 16 skip intervals that cannot change the requested levels.
+- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry uses a k-d tree and writes drawing coordinates as each fit completes.
 
-- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry
-  uses a k-d tree and writes drawing coordinates as each fit completes.
+## [0.2.0] — Python package `topolab-tda` and Rust crate `topolab-tda`
 
-- Betti numbers and curves on ordered grids no longer need sorted copies
-  of the births and deaths.
+### Breaking changes
 
-- Function-Rips presentations of sparse point clouds in degrees zero and
-  one can now use grid neighbors and store ranks only for retained edges.
+- Alpha, weighted alpha and coupled alpha report a range error if a nonzero squared radius would round to zero or overflow. Exact zeros and representable subnormal values still work. When rescaling points, multiply weights and squared-radius cutoffs by the square of the scale factor.
+- Čech, Delaunay–Čech and ellipsoid builders rescale intermediate calculations when needed. They report a range error if the requested radius or edge length itself is outside the representable range.
+- In Rust, `alpha::weighted::filtration_from_cells` and `ellipsoid::pair_birth` now return `Result`. Handle the error or propagate it with `?`.
 
-- Rips persistence for H₀ alone without a cutoff now computes a minimum
-  spanning tree directly from the points or distance matrix. Its working
-  memory grows linearly with the number of points.
+### Fixed
+
+- Coupled alpha includes edges exactly at the cutoff.
+- When a third ellipsoid contains the contact point of two others, ellipsoidal Čech gives their edge and the triangle the same radius. This removes spurious positive H₁ intervals.
+- In Rust, the minimum enclosing ball routine bounds recursion depth by dimension. Large point clouds no longer exhaust the stack.
+- In Rust, vineyard decomposition cancels repeated vertex incidences in pairs over the binary field when a custom view supplies more than two entries for an edge.
+- The Python package checks for pending interrupts before locking a handle, so an already pending interrupt leaves the handle intact.
+
+### Changed
+
+- For H₀ alone without a cutoff, Rips persistence computes a minimum spanning tree directly from the points or distance matrix. Working memory grows linearly with the number of points.
+- Sparse function-Rips presentations in degrees zero and one store ranks only for retained edges. Betti curves on ordered grids avoid creating sorted copies of births and deaths. Landscapes through level 16 skip intervals that cannot change the requested levels.
+- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry uses a k-d tree and writes drawing coordinates as each fit completes.
 
 ## [0.4.2] — npm package `@topolab/tda`
 

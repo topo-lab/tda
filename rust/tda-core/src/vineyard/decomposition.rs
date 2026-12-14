@@ -2123,6 +2123,16 @@ mod matrix_contracts {
             assert_eq!(Decomp::position(&d, 0), 1);
             assert_eq!(Decomp::position(&d, 1), 0);
             assert_eq!([d.cell_at(0), d.cell_at(1)], [1, 0]);
+            // The vineyard driver looks up both directions through the
+            // trait. Track its permutation independently of the reduction.
+            let mut expected = [0, 1, 2, 3];
+            expected.swap(0, 1);
+            for (i, &cell) in expected.iter().enumerate() {
+                assert_eq!(Decomp::cell_at(&d, i as u32), cell);
+                assert_eq!(Decomp::position(&d, cell), i as u32);
+            }
+            #[cfg(debug_assertions)]
+            assert_eq!(Decomp::order(&d), expected);
             assert_eq!(d.role(3), Role::Destroyer { birth: 2 });
             assert_eq!(
                 Decomp::extract_cycles(&d, &[(1, NONE)]).unwrap(),
