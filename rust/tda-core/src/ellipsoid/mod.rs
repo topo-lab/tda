@@ -1057,15 +1057,19 @@ pub fn geometry(
     );
     // Drawing needs only the centre, frame and axes of each fit. Write
     // them immediately so the full ellipsoids never coexist in memory.
-    let tree = KdTree::new(points, n, dim)?;
+    // The tree and the covariance must see the same scale as the batch
+    // fit. Only the centres in the drawing use the original units.
+    let scaled = scaled_points(points)?;
+    let work = scaled.as_ref().map_or(points, |(p, _)| p.as_slice());
+    let tree = KdTree::new(work, n, dim)?;
     let mut hits = Vec::new();
     let mut nbr = Vec::new();
-    for (i, q) in points.chunks_exact(dim).enumerate() {
+    for (i, q) in work.chunks_exact(dim).enumerate() {
         tree.knn_into(q, k, &mut hits)?;
         nbr.clear();
         nbr.extend(hits.iter().map(|p| p.index));
-        let fit = fit_one(points, dim, &options, i, &nbr)?;
-        out.extend_from_slice(&fit.center);
+        let fit = fit_one(work, dim, &options, i, &nbr)?;
+        out.extend_from_slice(&points[i * dim..(i + 1) * dim]);
         out.extend_from_slice(&fit.frame);
         out.extend_from_slice(&fit.semi_axes);
     }
