@@ -410,6 +410,8 @@ struct Slot {
 }
 
 fn boundary_end(entries: usize) -> Result<u32, Error> {
+    #[cfg(test)]
+    let entries = crate::packed_tests::count("vineyard", entries);
     if entries >= NONE as usize {
         return Err(Error::TooLarge(
             "vineyard: the boundary matrix has 2^32 - 1 entries or more".into(),
@@ -2079,6 +2081,25 @@ mod matrix_contracts {
         assert!(buf.as_slice().is_empty());
         assert!(buf.as_mut_slice().is_empty());
         assert_eq!(std::mem::size_of_val(&buf), 0);
+    }
+
+    #[test]
+    fn boundary_packing_contracts() {
+        use crate::packed_tests::with_prefix;
+        for p in [2, 5] {
+            let graph = Graph(&[&[0, 1]]);
+            let run = || Decomposition::new(&graph, p);
+            let end = NONE as usize;
+            assert_eq!(
+                with_prefix("vineyard", end - 2, run).err(),
+                Some(Error::TooLarge(
+                    "vineyard: the boundary matrix has 2^32 - 1 entries or more".into()
+                ))
+            );
+            let d = run().unwrap();
+            assert_eq!(d.boundary(3), [0, 1]);
+            d.validate().unwrap();
+        }
     }
 
     #[test]

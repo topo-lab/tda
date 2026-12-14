@@ -82,6 +82,8 @@ pub fn function_rips_matrix(
 }
 
 fn check_boundary_size(stored: usize, extra: usize) -> Result<(), Error> {
+    #[cfg(test)]
+    let stored = crate::packed_tests::count("triangles", stored);
     if stored.saturating_add(extra) >= u32::MAX as usize {
         return Err(Error::TooLarge(
             "function-Rips: the reduced boundary matrix has 2^32 entries or more".into(),
@@ -816,7 +818,17 @@ mod lens_contracts {
                 matrix[j * n + i] = d;
             }
         }
-        let p = function_rips_presentation_matrix(&matrix, n, &vec![0.; n], 2., 1).unwrap();
+        let f = vec![0.; n];
+        let run = || function_rips_presentation_matrix(&matrix, n, &f, 2., 1);
+        let err =
+            crate::packed_tests::with_prefix("triangles", u32::MAX as usize - 1, run).unwrap_err();
+        assert_eq!(
+            err,
+            Error::TooLarge(
+                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into()
+            )
+        );
+        let p = run().unwrap();
         assert_eq!(p.generator_grades(), [[0., 1.]]);
         assert_eq!(p.relation_grades(), [[0., 2.]]);
         assert_eq!(p.relation(0), [0]);

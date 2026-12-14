@@ -533,6 +533,8 @@ fn key(vertices: &[u64]) -> String {
 }
 
 fn csr_end(count: usize, what: &str) -> Result<u32, RivetError> {
+    #[cfg(test)]
+    let count = crate::packed_tests::count(what, count);
     u32::try_from(count).map_err(|_| {
         Error::TooLarge(match what {
             "facets" | "grades" => format!("bifiltration: 2^32 {what} or more"),
@@ -1473,6 +1475,41 @@ mod tests {
                     matches!(rivet_presentation(&points,Some(d)),Err(RivetError::Invalid(Error::InvalidInput(m))) if m.contains("not finite"))
                 );
             }
+        }
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn rivet_packing_contracts() {
+        use crate::packed_tests::with_prefix;
+        for (text, table, entries, diagnostic) in [
+            (BIFILTRATION, "cells", 10, "bifiltration: 4294967295 cells"),
+            (
+                BIFILTRATION,
+                "facets",
+                13,
+                "bifiltration: 2^32 facets or more",
+            ),
+            (
+                BIFILTRATION,
+                "grades",
+                11,
+                "bifiltration: 2^32 grades or more",
+            ),
+            (FIREP, "C1", 6, "firep: 2^32 rows or more in C1"),
+            (FIREP, "C0", 6, "firep: 2^32 rows or more in C0"),
+        ] {
+            let end = u32::MAX as usize;
+            // A cell's index is checked before insertion. All the other
+            // checks are on the end offset just after the append.
+            let run = || parse_rivet_input(text);
+            with_prefix(table, end - entries, run).unwrap();
+            let refusal = with_prefix(table, end - entries + 1, run).unwrap_err();
+            assert_eq!(
+                refusal.to_string(),
+                RivetError::Invalid(Error::TooLarge(diagnostic.into())).to_string()
+            );
+            run().unwrap();
         }
     }
 

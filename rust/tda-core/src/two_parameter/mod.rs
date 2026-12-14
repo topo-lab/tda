@@ -309,6 +309,8 @@ pub struct Bifiltration {
 }
 
 fn check_cell_count(n: usize) -> Result<(), Error> {
+    #[cfg(test)]
+    let n = crate::packed_tests::count("cells", n);
     if n >= u32::MAX as usize {
         return Err(Error::TooLarge(format!("bifiltration: {n} cells")));
     }
