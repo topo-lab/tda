@@ -389,34 +389,40 @@ mod tests {
 
     #[test]
     fn refusals() {
-        assert!(matches!(
-            landscape(&[0.0], 1, 1, &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            landscape(&[1.0, 0.0], 1, 1, &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            landscape(&[f64::NAN, 1.0], 1, 1, &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            landscape(&[0.0, 1.0], 1, 1, &[f64::NAN]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            landscape(&[0.0, 1.0], 0, 1, &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            landscape(&[0.0, 1.0], 2, 1, &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            landscape(&[0.0, 1.0], 1, MAX_VALUES, &[0.0, 1.0]),
-            Err(Error::TooLarge(_))
-        ));
+        assert_eq!(
+            landscape(&[0.0], 1, 1, &[0.0]).unwrap_err(),
+            Error::InvalidInput(
+                "pairs must hold [birth, death] pairs (an even length), got length 1".into()
+            )
+        );
+        assert_eq!(
+            landscape(&[1.0, 0.0], 1, 1, &[0.0]).unwrap_err(),
+            Error::InvalidInput(
+                "pair 0 = (1, 0) needs a finite birth and death >= birth or +inf".into()
+            )
+        );
+        assert_eq!(
+            landscape(&[f64::NAN, 1.0], 1, 1, &[0.0]).unwrap_err(),
+            Error::InvalidInput(
+                "pair 0 = (NaN, 1) needs a finite birth and death >= birth or +inf".into()
+            )
+        );
+        assert_eq!(
+            landscape(&[0.0, 1.0], 1, 1, &[f64::NAN]).unwrap_err(),
+            Error::InvalidInput("grid[0] = NaN is not finite".into())
+        );
+        assert_eq!(
+            landscape(&[0.0, 1.0], 0, 1, &[0.0]).unwrap_err(),
+            Error::InvalidInput("levels must satisfy 1 <= first <= last, got 0 and 1".into())
+        );
+        assert_eq!(
+            landscape(&[0.0, 1.0], 2, 1, &[0.0]).unwrap_err(),
+            Error::InvalidInput("levels must satisfy 1 <= first <= last, got 2 and 1".into())
+        );
+        assert_eq!(
+            landscape(&[0.0, 1.0], 1, MAX_VALUES, &[0.0, 1.0]).unwrap_err(),
+            Error::TooLarge("134217728 levels at 2 points exceed 134217728 values".into())
+        );
         // A level far above the pairs: zeros, nothing allocated per level.
         assert_eq!(
             landscape(&[0.0, 1.0], 2_147_483_647, 2_147_483_647, &[0.5]).unwrap(),
