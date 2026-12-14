@@ -802,6 +802,53 @@ mod lens_contracts {
     use super::*;
 
     #[test]
+    fn an_octahedral_shell_dies_at_the_first_diagonal() {
+        // Put the shell across a word boundary. The first 61 points
+        // are isolated. At radius one the six remaining points give
+        // the join S^0 * S^0 * S^0. Adding one diagonal cones it off.
+        let n = 67;
+        let mut matrix = vec![3.; n * n];
+        for i in 0..n {
+            matrix[i * n + i] = 0.;
+        }
+        for i in 0..6 {
+            for j in 0..i {
+                let d = if i / 2 != j / 2 {
+                    1.
+                } else if j == 0 {
+                    2.
+                } else {
+                    3.
+                };
+                matrix[(61 + i) * n + 61 + j] = d;
+                matrix[(61 + j) * n + 61 + i] = d;
+            }
+        }
+        let f = vec![0.; n];
+        let run = || function_rips_presentation_matrix(&matrix, n, &f, 2., 2);
+        let p = run().unwrap();
+        assert_eq!(p.generator_grades(), [[0., 1.]]);
+        assert_eq!(p.relation_grades(), [[0., 2.]]);
+        assert_eq!(p.relation(0), [0]);
+        let full = function_rips_matrix(&matrix, n, &f, 2., 3)
+            .unwrap()
+            .minimal_presentation(2)
+            .unwrap();
+        assert_eq!(p.generator_grades(), full.generator_grades());
+        assert_eq!(p.relation_grades(), full.relation_grades());
+        assert_eq!(full.relation(0), [0]);
+        let err =
+            crate::packed_tests::with_prefix("triangles", u32::MAX as usize - 1, run).unwrap_err();
+        assert_eq!(
+            err,
+            Error::TooLarge(
+                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into()
+            )
+        );
+        assert_eq!(run().unwrap(), p);
+    }
+
+    #[test]
     fn distinct_lens_components_can_give_the_same_chain() {
         // At edge 25 the lens is {1,4}, without edge 14. Both paths
         // 215 and 245 reduce to 21 + 15 over Z/2. The remaining
