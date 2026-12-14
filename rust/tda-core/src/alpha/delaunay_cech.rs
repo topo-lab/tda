@@ -63,12 +63,16 @@ pub struct DelaunayCechFiltration {
 /// [`exact_frame_x_axis`], the same with less work), and a coplanar
 /// (collinear) cloud is triangulated in two (one) of its own coordinates.
 pub fn delaunay_cells(coords: &[f64], dim: usize) -> Result<Cells, Error> {
-    let n = coords.len() / 4;
     let frame = if dim == 1 {
         exact_frame_x_axis(coords)
     } else {
         exact_frame(coords)
     };
+    delaunay_in_frame(coords, frame)
+}
+
+fn delaunay_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cells, Error> {
+    let n = coords.len() / 4;
     let mut out = Cells {
         rank: frame.rank,
         ..Cells::default()
@@ -214,7 +218,8 @@ pub fn delaunay_cech_filtration(
                 facets: if k == 0 { &[] } else { &f.facets[k + 1] },
                 values: v,
             }));
-        ball_values(points, dim, &mut levels)?;
+        ball_values(points, dim, &mut levels)
+            .expect("the Delaunay face tables reference the validated points and preceding level");
     }
 
     // The ascending monotonicity sweep (no value is NaN: see above).
@@ -251,4 +256,47 @@ pub fn validate_cutoff(max_radius: f64, max_simplex_dimension: i32) -> Result<()
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod frame_contracts {
+    use super::super::{frame::ExactFrame, weighted::alpha_cells};
+    use super::*;
+    #[test]
+    fn an_overstated_rank_cannot_produce_the_required_top_cells() {
+        let line = [
+            0., 0., 0., 0., 1., 0., 0., 0., 2., 0., 0., 0., 3., 0., 0., 0.,
+        ];
+        assert_eq!(exact_frame(&line).rank, 1);
+        for (rank, why) in [
+            (2, "planar input produced no triangles"),
+            (3, "full-rank input produced no tetrahedra"),
+        ] {
+            let frame = ExactFrame { rank, axes: [0, 1] };
+            assert_eq!(
+                delaunay_in_frame(&line, frame).err(),
+                Some(Error::TooLarge(format!(
+                    "delaunay_cech: {why} (unexpected)"
+                )))
+            );
+        }
+    }
+    #[test]
+    fn scaling_would_erase_a_nonzero_coordinate() {
+        let tiny = f64::from_bits(1);
+        let sites = [
+            [0., 0., 0., 0.],
+            [2., 0., 0., 0.],
+            [0., tiny, 0., 0.],
+            [0., 0., 1., 0.],
+        ];
+        for dim in [2, 3] {
+            let rows = &sites[..=dim];
+            let pts: Vec<_> = rows.iter().flat_map(|v| v[..dim].iter().copied()).collect();
+            assert_eq!(exact_frame(rows.as_flattened()).rank, dim as u32);
+            let error=Error::InvalidInput(format!("regular_triangulation_{dim}d: input outside the range of the exact predicates: scaling the coordinates into the range of the predicates would round them (their lowest bits lie more than 2^1074 below the scale the weights allow, or weights with bits below 2^-1074 times the squared scale)"));
+            assert_eq!(delaunay_cech_filtration(&pts, dim).unwrap_err(), error);
+            assert_eq!(alpha_cells(rows.as_flattened()).err(), Some(error));
+        }
+    }
 }
