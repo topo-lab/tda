@@ -722,16 +722,20 @@ mod tests {
     /// repair leaves it NaN (`std::max(NaN, f)` is NaN).
     #[test]
     fn nan_values_and_the_cutoffs() {
-        struct NanRule;
+        struct NanRule(bool);
         impl NerveRule for NanRule {
             fn witness_len(&self) -> usize {
                 0
             }
             fn covers(&mut self, _: &Facet<'_>, _: u32) -> bool {
-                false
+                self.0
             }
             fn inherit(&mut self, _: &Facet<'_>, _: &mut [f64]) -> Certificate {
-                unreachable!()
+                assert!(self.0);
+                Certificate {
+                    value: f64::NAN,
+                    upper: f64::NAN,
+                }
             }
             fn solve(&mut self, _: &[u32], _: &mut [f64]) -> Certificate {
                 Certificate {
@@ -749,7 +753,7 @@ mod tests {
             witnesses: &[],
         };
         let mut o = opts(InheritFrom::Facets);
-        let dropped = expand(3, &edges, &mut NanRule, &o).unwrap();
+        let dropped = expand(3, &edges, &mut NanRule(false), &o).unwrap();
         assert_eq!(
             (
                 dropped.levels.len(),
@@ -759,8 +763,12 @@ mod tests {
             (2, 1, 0)
         );
         o.cutoff = Cutoff::NotAbove(10.0);
-        let kept = expand(3, &edges, &mut NanRule, &o).unwrap();
+        let kept = expand(3, &edges, &mut NanRule(false), &o).unwrap();
         assert!(kept.levels[2].values[0].is_nan());
+        assert_eq!((kept.stats.solved, kept.stats.inherited), (1, 0));
+        let inherited = expand(3, &edges, &mut NanRule(true), &o).unwrap();
+        assert_eq!((inherited.stats.solved, inherited.stats.inherited), (0, 1));
+        assert!(inherited.levels[2].values[0].is_nan());
     }
 
     /// Edges given out of lexicographic order: found and emitted in the

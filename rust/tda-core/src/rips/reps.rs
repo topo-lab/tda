@@ -859,10 +859,96 @@ mod tests {
             let r = rips_representatives_from_points(&pts, 2, &opts, kind, &[1]);
             LIMIT_OVERRIDE.with(|c| c.set(None));
             reduce::COMPACT_OVERRIDE.with(|c| c.set(None));
-            match r {
-                Err(Error::TooLarge(m)) => assert!(m.contains("outgrew"), "{m}"),
-                other => panic!("{kind:?}: expected TooLarge, got {other:?}"),
+            let error = r.expect_err("the working set exceeds eight entries");
+            assert!(
+                matches!(&error, Error::TooLarge(m) if m.contains("outgrew")),
+                "{kind:?}: {error}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod graph_contracts {
+    use super::*;
+    use crate::rips::{self, rips_representatives_from_points as compute, Collapse};
+    #[test]
+    fn square_and_isolated_points() {
+        let mut pts = vec![0., 0., 0., 1., 1., 0., 1., 1.];
+        for i in 1..=40 {
+            pts.extend([5. * f64::from(i), 0.]);
+        }
+        for modulus in [2, 5] {
+            let opts = RipsOptions {
+                threshold: 1.1,
+                max_dim: 2,
+                modulus,
+                collapse: Collapse::Auto,
+            };
+            for kind in [RepresentativeKind::Cycles, RepresentativeKind::Cocycles] {
+                let reference = compute(&pts, 2, &opts, kind, &[1, 2]).unwrap();
+                let holes: Vec<_> = reference
+                    .pairs
+                    .iter()
+                    .filter(|p| p.dim > 0)
+                    .map(|p| (p.dim, p.birth, p.death))
+                    .collect();
+                assert_eq!(holes, [(1, 1., f64::INFINITY)]);
+                rips::BITSET_OVERRIDE.with(|c| c.set(Some(0)));
+                let sparse = compute(&pts, 2, &opts, kind, &[1, 2]);
+                rips::BITSET_OVERRIDE.with(|c| c.set(None));
+                assert_eq!(sparse.unwrap(), reference);
+                FORCE_COLLAPSE.with(|c| c.set(true));
+                let collapsed = compute(&pts, 2, &opts, kind, &[1, 2]);
+                FORCE_COLLAPSE.with(|c| c.set(false));
+                if kind == RepresentativeKind::Cycles {
+                    assert_eq!(collapsed.unwrap(), reference);
+                } else {
+                    assert_eq!(collapsed.unwrap_err(), Error::TooLarge("forced".into()));
+                }
             }
+            let large = RipsOptions { max_dim: 9, ..opts };
+            // C(60,9) = 14,783,142,660 does not fit the low word.
+            let v = vec![0.; 60];
+            assert_eq!(
+                compute(&v, 1, &large, RepresentativeKind::Cycles, &[1]).unwrap_err(),
+                rips::colex_too_large(60, 9)
+            );
+        }
+    }
+    #[test]
+    fn square_cycle_storage_limits() {
+        let pts = [0., 0., 0., 1., 1., 0., 1., 1.];
+        let (e, _) = rips::graph::edges_from_points(&pts, 2, f64::INFINITY);
+        let adj = DenseAdj::new(&e);
+        let mst = rips::h0(&e, &mut Vec::new());
+        let (lens_min, cols) = sweep::sweep_edges(&e, &mst);
+        let binom = Binom::new(4, 3);
+        let ctx = Ctx {
+            adj: &adj,
+            e: &e,
+            binom: &binom,
+            lens_min: &lens_min,
+        };
+        let mut rec = Record::new(true, false, true);
+        let mut pairs = Vec::new();
+        reduce::reduce(&ctx, &Z2, 1, &cols, 100, &mut pairs, &mut rec).unwrap();
+        assert_eq!(pairs.len(), 1);
+        assert_eq!((pairs[0].birth, pairs[0].death), (1., 2f64.sqrt()));
+        for (limit, what) in [
+            (1, "working column"),
+            (2, "working column"),
+            (3, "working column"),
+        ] {
+            LIMIT_OVERRIDE.with(|c| c.set(Some(limit)));
+            reduce::COMPACT_OVERRIDE.with(|c| c.set(Some(1)));
+            let result = cycles(&ctx, &Z2, 1, &mut rec.deaths, &mut Builder::new());
+            reduce::COMPACT_OVERRIDE.with(|c| c.set(None));
+            LIMIT_OVERRIDE.with(|c| c.set(None));
+            assert_eq!(
+                result,
+                Err(too_large(1, &format!("{what} of the cycle pass")))
+            );
         }
     }
 }

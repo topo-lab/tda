@@ -398,3 +398,29 @@ impl Complex {
         Ok(Complex::from_blocks(Ids::Table(ids), None, blocks))
     }
 }
+
+#[cfg(test)]
+#[test]
+fn width_contracts() {
+    let width = MAX_DIMENSION + 2;
+    let vertices: Vec<_> = (0..width as i32).collect();
+    assert_eq!(
+        Complex::from_flat(&vertices, &[0, width as u32], &[0.])
+            .err()
+            .unwrap(),
+        invalid("simplex 0 has 256 vertices; at most 255 are supported".into())
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn count_contracts() {
+    // Only the endpoint offsets can be inspected before the size refusal.
+    let n = MAX_SIMPLICES + 1;
+    let values = vec![0.; n];
+    let offsets = vec![0; n + 1];
+    assert_eq!(
+        Complex::from_flat(&[], &offsets, &values).err().unwrap(),
+        too_many("the complex", n)
+    );
+}

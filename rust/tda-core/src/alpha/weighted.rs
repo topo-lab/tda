@@ -586,3 +586,43 @@ fn lower_hull_contracts() {
     assert_eq!(regular_1d_integer(&cloud, 0), [0, 3, 4]);
     assert_eq!(regular_1d(&cloud, 0), [0, 3, 4]);
 }
+
+#[cfg(test)]
+mod line_contracts {
+    use super::*;
+    #[test]
+    fn exact_lift_with_duplicate_and_hidden_vertices() {
+        assert_eq!(sort_key(-0.), sort_key(0.));
+        assert!(sort_key(f64::NAN) > sort_key(f64::INFINITY));
+        // In units of t^2 the lower hull has heights 0,4,9.
+        // At t the height 2 lies exactly on the first chord.
+        let t = 2f64.powi(410);
+        let mut points = [
+            0.,
+            0.,
+            0.,
+            0.,
+            t,
+            0.,
+            0.,
+            -t * t,
+            2. * t,
+            0.,
+            0.,
+            0.,
+            2. * t,
+            0.,
+            0.,
+            -t * t,
+            3. * t,
+            0.,
+            0.,
+            0.,
+        ];
+        assert_eq!(regular_1d(&points, 0), [0, 2, 4]);
+        points[7] = -2. * t * t;
+        assert_eq!(regular_1d(&points, 0), [0, 2, 4]);
+        points[7] = 0.;
+        assert_eq!(regular_1d(&points, 0), [0, 1, 2, 4]);
+    }
+}
