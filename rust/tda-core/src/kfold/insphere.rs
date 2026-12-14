@@ -218,3 +218,16 @@ pub(super) fn side4(q: [&[f64; 3]; 4], x: &[f64; 3], cache: &mut Option<Quadrupl
         .get_or_insert_with(|| Quadruple::new(q))
         .exact_side(q, x)
 }
+
+#[test]
+fn overflowing_difference_contracts() {
+    let mut big = 0.;
+    let mut grain = i32::MAX;
+    assert!(!fold_differences(
+        &[f64::MAX; 3],
+        &[-f64::MAX; 3],
+        &mut big,
+        &mut grain
+    ));
+    assert_eq!((big, grain), (0., i32::MAX));
+}
