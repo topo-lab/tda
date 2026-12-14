@@ -677,7 +677,10 @@ fn cascade(
     for &k in &order {
         // Lowered heights: the coefficient of eps^(rank+1) in r(eps) is
         // -dr/dh_k; raised heights: +dr/dh_k.
-        let s = if k == 4 { -s4 } else { minus_dr(k) };
+        if k == 4 {
+            break;
+        }
+        let s = minus_dr(k);
         if s != 0 {
             return match tie {
                 Tie::Lower => s4 * s,
@@ -685,7 +688,11 @@ fn cascade(
             };
         }
     }
-    unreachable!("the term of p4 always decides")
+    // The final coefficient gives -s4*s4 for lowered heights.
+    match tie {
+        Tie::Lower => -1,
+        Tie::Raise => 1,
+    }
 }
 
 /// Decreasing lexicographic order of points (x, then y, then z; -0 = +0).
@@ -1089,6 +1096,54 @@ mod tests {
         }
     }
 
+    #[test]
+    fn flat_and_tiny_contracts() {
+        let origin = [0.; 3];
+        let p = [&origin; 5];
+        let mut stats = PredicateStats::default();
+        assert_eq!(
+            side4h_exact_with(
+                p,
+                [&[0.]; 4],
+                [0, 1, 2, 3, 4],
+                Tie::Lower,
+                &mut stats,
+                &mut Vec::new()
+            ),
+            1
+        );
+        assert_eq!(
+            side4h_exact_int(
+                p,
+                [0.; 5],
+                [0, 1, 2, 3, 4],
+                lift(false, Tie::Lower, false),
+                &mut stats
+            ),
+            1
+        );
+        // The centre of this weighted orthosphere is the origin. Squaring
+        // the tiny displacement of the query in doubles would underflow.
+        let q = [
+            &origin,
+            &[1., 0., 0.],
+            &[0., 1., 0.],
+            &[0., 0., 1.],
+            &[1e-200, 0., 0.],
+        ];
+        assert_eq!(side4h_orthocentre(q, [0., 1., 1., 1., 0.], true), None);
+        assert_ne!(
+            side4h_exact_int(
+                q,
+                [0., 1., 1., 1., 0.],
+                [0, 1, 2, 3, 4],
+                lift(true, Tie::Lower, false),
+                &mut stats
+            ),
+            0
+        );
+    }
+
     /// The answers of every stage that can decide this input: the whole
     /// predicate, the exact stage on expansion heights, on the double
     /// heights of a frame where they are exact, in integers, and the
@@ -1189,7 +1244,7 @@ mod tests {
         let mut stats = PredicateStats::default();
         let mut scratch = Vec::new();
         let (mut certified, mut orthocentre) = (0, 0);
-        for i in 0..200_000 {
+        for i in 0..=200_000 {
             let mut p = [[0.0f64; 3]; 5];
             let mut w = [0.0f64; 5];
             let off = [0.0, 1.0, 1e3][i % 3];
@@ -1200,6 +1255,9 @@ mod tests {
                 if i % 2 == 0 {
                     w[k] = (rng.next() - 0.5) * 4e-16;
                 }
+            }
+            if i == 200_000 {
+                p[3] = p[2];
             }
             let weighted = w.iter().any(|&x| x != w[0]);
             let refs = [&p[0], &p[1], &p[2], &p[3], &p[4]];
@@ -1301,19 +1359,31 @@ mod tests {
         let mut rng = Rng(4242);
         let mut differ = 0;
         let (mut st, mut sc) = (PredicateStats::default(), Vec::new());
-        for _ in 0..20_000 {
+        for i in 0..20_002 {
             let mut p = [[0.0f64; 3]; 5];
             for q in &mut p {
                 let v: [f64; 3] = std::array::from_fn(|_| 2.0 * rng.next() - 1.0);
                 let s = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(0.1);
                 *q = [v[0] / s, v[1] / s, v[2] / s];
             }
+            // Also check the two cases where a rounded-height comparison
+            // would be meaningless: a flat base and an exact tie.
+            if i == 20_000 {
+                p[3] = p[2];
+            } else if i == 20_001 {
+                p[4] = p[0];
+            }
             let r = [&p[0], &p[1], &p[2], &p[3], &p[4]];
             if reference::orient3d(r[0], r[1], r[2], r[3]) == 0 {
+                assert_eq!(orient3d_exact(r[0], r[1], r[2], r[3]), 0);
                 continue;
             }
             let exact = reference::side4h(r, [0.0; 5]);
             if exact == 0 {
+                assert_ne!(
+                    reference::side4h_sos(r, [0.; 5], [0, 1, 2, 3, 4], Tie::Lower),
+                    0
+                );
                 continue;
             }
             // The old heights: rounded to doubles, then exact on those.

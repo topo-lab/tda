@@ -192,13 +192,14 @@ pub fn side4_3d_sos(p: [&[f64; 3]; 5], idx: [u32; 5]) -> i32 {
             1 => d[0].sign(),
             2 => -d[1].sign(),
             3 => d[2].sign(),
-            _ => return -1,
+            _ => break,
         };
         if s != 0 {
             return s4 * s;
         }
     }
-    unreachable!("the term of p4 always decides")
+    // Site 4 is in the permutation and decides with sign -1.
+    -1
 }
 
 /// Geogram's `PCK::in_sphere_3d_SOS(p0, .., p4)` = -[`side4_3d_sos`]:
@@ -609,4 +610,9 @@ mod tests {
         assert!(check_exact_range(&flat(&p)).is_err());
         assert!(check_exact_range(&[0.0, f64::NAN, 0.0]).is_err());
     }
+}
+
+#[test]
+fn coplanar_base_contracts() {
+    assert_eq!(side4_3d_sos([&[0.; 3]; 5], [0, 1, 2, 3, 4]), 0);
 }

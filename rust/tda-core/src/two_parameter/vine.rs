@@ -404,3 +404,25 @@ impl<'a> Vine<'a> {
         }
     }
 }
+
+#[test]
+fn rotation_contracts() {
+    let p = Presentation::from_parts(
+        vec![0., 1., 2.],
+        vec![0.],
+        vec![(0, 0), (1, 0)],
+        vec![(1, 0), (2, 0)],
+        vec![0, 1, 2],
+        vec![0, 1],
+    )
+    .unwrap();
+    let mut v = Vine::new(&p, &[0, 1], &[1, 2], vec![0, 1], vec![0, 1]);
+    let expected = v.template();
+    assert_eq!(v.pair_hash(1, 0), [0, 0]);
+    v.rotate_rows(0, 1, 1);
+    v.rotate_cols(0, 1, 1);
+    assert_eq!(v.row_at, [1, 0]);
+    assert_eq!(v.col_at, [1, 0]);
+    v.reduce();
+    assert_eq!(v.template(), expected);
+}

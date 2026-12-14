@@ -222,3 +222,17 @@ impl Adj for SparseAdj {
         }
     }
 }
+
+#[test]
+fn sparse_neighbour_contracts() {
+    let edges = Edges {
+        n: 4,
+        u: vec![0, 1],
+        v: vec![1, 2],
+        d: vec![1., 1.],
+    };
+    let adj = SparseAdj::new(&edges);
+    assert_eq!(adj.rank(1, 2), 1);
+    assert_eq!(adj.rank(0, 2), NONE);
+    assert_eq!(adj.rank(1, 3), NONE);
+}

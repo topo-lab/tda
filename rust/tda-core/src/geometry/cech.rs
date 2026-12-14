@@ -500,21 +500,12 @@ pub fn cech_complex_checked(
     complex_of(&nerve)
 }
 
-fn check_entries(total: usize) -> Result<(), Error> {
-    if total >= u32::MAX as usize {
-        return Err(Error::TooLarge(
-            "the complex has more than 2^32 - 1 vertex entries".into(),
-        ));
-    }
-    Ok(())
-}
-
 /// A builder's nerve as an explicit complex (simplices in the order found;
 /// [`Monotonicity::Keep`]), with the explicit path's own refusal prefixes.
 pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
     let count = nerve.len();
     let total: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
-    check_entries(total)?;
+    crate::complex::check_vertex_entries(total)?;
     let mut vertices = memory_phase::capacity_vec!(total, (total) as u64);
     let mut offsets = memory_phase::capacity_vec!(count + 1, (count) as u64 + 1u64);
     let mut values = memory_phase::capacity_vec!(count, (count) as u64);
@@ -906,9 +897,9 @@ mod cech_contracts {
         assert!(
             matches!(cech_complex_checked(&vec![0.; MAX_SIMPLICES+1],1,1.,1),Err(Error::TooLarge(m)) if m.contains("Čech complex"))
         );
-        check_entries(u32::MAX as usize - 1).unwrap();
+        crate::complex::check_vertex_entries(u32::MAX as usize - 1).unwrap();
         assert!(
-            matches!(check_entries(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("vertex entries"))
+            matches!(crate::complex::check_vertex_entries(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("vertex entries"))
         );
     }
 

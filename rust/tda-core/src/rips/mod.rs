@@ -220,6 +220,13 @@ fn use_dense(e: &Edges) -> bool {
     cells <= 16 << 20 && 16 * e.len() as u64 >= cells
 }
 
+fn check_edge_count(count: usize) -> Result<(), Error> {
+    if count >= NONE_RANK as usize {
+        return Err(too_many_edges(count));
+    }
+    Ok(())
+}
+
 /// The refusal of more edges than a 32-bit edge rank numbers.
 pub(crate) fn too_many_edges(count: usize) -> Error {
     Error::TooLarge(format!(
@@ -249,9 +256,7 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
     // Keys hold the max-edge rank in 32 bits and colex(S) in 32 bits; the
     // largest S is that of a (max_dim + 1)-simplex: C(n, max_dim) values.
     let binom = Binom::new(n, opts.max_dim + 2);
-    if edges.len() >= NONE_RANK as usize {
-        return Err(too_many_edges(edges.len()));
-    }
+    check_edge_count(edges.len())?;
     if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
         return Err(colex_too_large(n, opts.max_dim));
     }
@@ -564,4 +569,12 @@ mod tests {
         }
         assert!(low_dimensional(&[0.0, 0.0, 0.0, 0.0, 1.0]));
     }
+}
+
+#[test]
+fn edge_count_contracts() {
+    check_edge_count(u32::MAX as usize - 1).unwrap();
+    assert!(
+        matches!(check_edge_count(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("edge ranks"))
+    );
 }

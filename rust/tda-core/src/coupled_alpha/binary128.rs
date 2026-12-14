@@ -798,3 +798,12 @@ mod tests {
         assert!(q(-2.0).lt(q(-1.0)) && q(-1.0).lt(q(0.0)) && q(0.0).lt(q(1.0)));
     }
 }
+
+#[test]
+fn nonfinite_contracts() {
+    let inf = F128::INFINITY;
+    assert_eq!(F128::ZERO.product(inf).to_bits(), QNAN);
+    assert_eq!(inf.quotient(inf).to_bits(), QNAN);
+    assert_eq!(F128::ONE.quotient(F128(SIGN | INF)).to_bits(), SIGN);
+    assert_eq!(F128(QNAN).hypot(inf).to_bits(), INF);
+}
