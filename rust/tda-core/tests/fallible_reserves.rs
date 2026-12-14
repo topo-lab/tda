@@ -305,6 +305,14 @@ fn one_call_paths_propagate_preparation_and_reducer_refusals() {
     let ids: Vec<i32> = (0..13).collect();
     let offsets: Vec<_> = (0..=13).collect();
     let f = [0.; 13];
+    // The two ids span 101 consecutive integers. Only conversion of
+    // the closed list into a Complex needs this dense ordinal table.
+    let sparse_ids = || persistent_pairs(&[42, 142], &[0, 1, 2], &[1., 2.], 3);
+    assert_eq!(
+        denied(101 * 4, 4, 1, sparse_ids),
+        "out of memory allocating 101 elements"
+    );
+    assert_eq!(sparse_ids().unwrap().diagram.len(), 2);
     let ordinary = || complex_persistence(&ids, &offsets, &f, 2);
     let with_ids = || persistent_pairs(&ids, &offsets, &f, 3);
     for nth in [1, 2] {

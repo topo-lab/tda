@@ -445,7 +445,14 @@ mod tests {
                 .map(|_| [rng.next(), rng.next(), rng.next()])
                 .collect::<Vec<_>>()
         });
-        for q in random.chain([tie]) {
+        // The equatorial face contains the centre of the unit sphere.
+        // The determinant is nonzero, but the exact side sign is zero.
+        let equator = vec![[0., 0., 1.], [1., 0., 0.], [0., 1., 0.], [-1., 0., 0.]];
+        assert_eq!(
+            circumcentre_side_sign(&equator[0], &equator[1], &equator[2], &equator[3]),
+            0
+        );
+        for q in random.chain([tie, equator]) {
             let s = circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]);
             // The double evaluation of the circumcentre side test.
             let u: Vec<[f64; 3]> = (1..4)

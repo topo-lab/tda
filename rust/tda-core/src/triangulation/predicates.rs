@@ -1261,7 +1261,7 @@ mod tests {
         let mut stats = PredicateStats::default();
         let mut scratch = Vec::new();
         let (mut certified, mut orthocentre) = (0, 0);
-        for i in 0..=200_000 {
+        for i in 0..=200_001 {
             let mut p = [[0.0f64; 3]; 5];
             let mut w = [0.0f64; 5];
             let off = [0.0, 1.0, 1e3][i % 3];
@@ -1276,6 +1276,17 @@ mod tests {
             if i == 200_000 {
                 p[3] = p[2];
             }
+            if i == 200_001 {
+                // Five cube corners share the sphere centred at (1/2,1/2,1/2).
+                p = [
+                    [0., 0., 0.],
+                    [1., 0., 0.],
+                    [0., 1., 0.],
+                    [0., 0., 1.],
+                    [1., 1., 1.],
+                ];
+                assert_eq!(w, [0.; 5]);
+            }
             let weighted = w.iter().any(|&x| x != w[0]);
             let refs = [&p[0], &p[1], &p[2], &p[3], &p[4]];
             if reference::orient3d(refs[0], refs[1], refs[2], refs[3]) == 0 {
@@ -1287,7 +1298,12 @@ mod tests {
                 certified += 1;
                 assert_eq!(s, reference::side4h(refs, w), "case {i}");
             }
-            if let Some(s) = side4h_orthocentre(refs, w, weighted) {
+            let filtered = side4h_orthocentre(refs, w, weighted);
+            if i == 200_001 {
+                assert_eq!(filtered, None);
+                assert_eq!(reference::side4h(refs, w), 0);
+            }
+            if let Some(s) = filtered {
                 orthocentre += 1;
                 assert_eq!(s, reference::side4h(refs, w), "case {i}");
             }
