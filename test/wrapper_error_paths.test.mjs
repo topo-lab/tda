@@ -62,13 +62,11 @@ const REFUSED = [
     'zigzag: operation 1 removes cell 3, which is not in the complex'],
 ];
 
-// The weighted alpha builder computes weights beyond the double range
-// (+-Infinity beyond the range), checked as results here.
-test('E1: huge alpha weights are computed, not refused', () => {
-  const values = tda.alphaComplex(sixPoints, { weights: hugeWeights }).filtrations;
-  assert.ok(values.length > 0 && values.every((v) => !Number.isNaN(v)));
-  assert.ok(values.includes(Infinity));
-  assert.ok(tda.alphaPersistence(sixPoints, { weights: hugeWeights }).pairs.length > 0);
+test('E1: huge alpha weights can overflow a squared radius', () => {
+  for (const build of [tda.alphaComplex, tda.alphaPersistence]) {
+    assert.throws(() => build(sixPoints, { weights: hugeWeights }),
+      { name: 'RangeError', message: 'a squared radius overflows double precision; rescale the points' });
+  }
 });
 
 test('E1: an input the engine refuses is a RangeError with the engine\'s own message, no prefix', () => {

@@ -173,8 +173,7 @@ export function oracleCases() {
   add('uniform_unweighted_3000_cut', cube(3000, 3000), { maxSquaredRadius: 0.0015, covers: 'F6 F24' });
   add('cut_exactly_at_a_value', grid(5), { maxSquaredRadius: 0.25, covers: 'F6' });
 
-  // --- non-finite filtration values from finite input (F16). Infinity orders
-  // like any other value; NaN does not (see nanValueCases below).
+  // Finite inputs with unrepresentable squared radii (F16).
   add('huge_weights_inf_values_30', cube(30, 30, 1e200), { covers: 'F16' });
 
   // --- exact duplicate points (F11). Not reproducible today: Geogram breaks

@@ -876,3 +876,37 @@ pub fn check_regular_in(
     }
     Ok(())
 }
+
+/// Reconstruct the faces without computing floating-point alpha values.
+/// Confirm every range refusal against rational arithmetic, including
+/// cancellation and the distinction between a missing sphere and overflow.
+pub fn check_range_error(
+    coords: &[f64],
+    err: &topolab_tda::Error,
+) -> topolab_tda::alpha::Filtration {
+    use topolab_tda::alpha::{faces::faces_from_cells, weighted::alpha_cells, Filtration};
+    let mut cells = alpha_cells(coords).unwrap();
+    assert_ne!(cells.rank, 0);
+    let mut f = Filtration::default();
+    faces_from_cells(coords.len() / 4, &mut cells, &mut f);
+    let cx = Complex {
+        top: f.dimension as usize,
+        simplices: std::array::from_fn(|d| f.simplices[d].as_slice()),
+        facets: std::array::from_fn(|d| f.facets[d].as_slice()),
+    };
+    let (values, _) = alpha_values(coords, &cx);
+    let finite = || {
+        values
+            .iter()
+            .flatten()
+            .filter(|x| matches!(x, Val::Fin(_, _)))
+    };
+    let msg = if finite().any(|x| x.round().is_infinite()) {
+        "a squared radius overflows double precision; rescale the points"
+    } else {
+        assert!(finite().any(|x| !x.is_zero() && x.round() == 0.), "{err:?}");
+        "a nonzero squared radius rounds to zero in double precision; rescale the points"
+    };
+    assert_eq!(*err, topolab_tda::Error::InvalidInput(msg.into()));
+    f
+}

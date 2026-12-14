@@ -82,9 +82,26 @@ test('scale_sweep', () => {
 });
 
 for (const exponent of [-600, 530]) {
-  test(`scale_sweep: reject unrepresentable squared radii at 2^${exponent}`, {
-    todo: 'The alpha numerical contract currently rounds to zero or infinity outside binary64 range.'
-  }, () => {
-    assert.throws(() => t.alphaPersistence(square(2 ** exponent)), RangeError);
+  test(`scale_sweep: reject unrepresentable squared radii at 2^${exponent}`, () => {
+    const s = 2 ** exponent;
+    const message = exponent < 0
+      ? 'a nonzero squared radius rounds to zero in double precision; rescale the points'
+      : 'a squared radius overflows double precision; rescale the points';
+    for (const build of [t.alphaPersistence, t.alphaComplex]) {
+      assert.throws(() => build(square(s)), { name: 'RangeError', message });
+    }
   });
 }
+
+test('weighted alpha distinguishes exact cancellation from underflow', () => {
+  const u = Number.MIN_VALUE;
+  const edge = (x, y, z) => t.pointCloud([[0,0,0], [x,y,z].map(v => v * 2 ** -537)]);
+  const opts = { weights: [u,u] };
+  assert.deepEqual([...t.alphaComplex(edge(2,0,0), opts).filtrations], [-u,-u,0]);
+  for (const build of [t.alphaComplex, t.alphaPersistence]) {
+    // In units of u the exact values are -1/4 and +1/4.
+    for (const p of [edge(1,1,1), edge(2,1,0)]) {
+      assert.throws(() => build(p, opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+    }
+  }
+});

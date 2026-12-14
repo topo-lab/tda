@@ -28300,45 +28300,48 @@
    }
   },
   "huge_weights_inf_values_30": {
-   "fields": {
-    "2": {
-     "count": 1,
-     "ordered": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
-     "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
-     "byDim": {
-      "0": {
-       "count": 1,
-       "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
-      }
-     },
-     "pairs": [
-      [
-       0,
-       "e9739efdc89800a0",
-       "7ff0000000000000"
+   "rangeError": "a squared radius overflows double precision; rescale the points",
+   "before": {
+    "fields": {
+     "2": {
+      "count": 1,
+      "ordered": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+      "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+      "byDim": {
+       "0": {
+        "count": 1,
+        "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
+       }
+      },
+      "pairs": [
+       [
+        0,
+        "e9739efdc89800a0",
+        "7ff0000000000000"
+       ]
       ]
-     ]
+     },
+     "3": {
+      "count": 1,
+      "ordered": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+      "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
+      "byDim": {
+       "0": {
+        "count": 1,
+        "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
+       }
+      },
+      "pairs": [
+       [
+        0,
+        "e9739efdc89800a0",
+        "7ff0000000000000"
+       ]
+      ]
+     }
     },
-    "3": {
-     "count": 1,
-     "ordered": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
-     "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370",
-     "byDim": {
-      "0": {
-       "count": 1,
-       "multiset": "bdee03b57df9f20c6ee9a1bdc636e9d0004adb5b3241e0ff95c032998da7a370"
-      }
-     },
-     "pairs": [
-      [
-       0,
-       "e9739efdc89800a0",
-       "7ff0000000000000"
-      ]
-     ]
-    }
-   },
-   "complex": "bf7610cdcb68fa238b101333293f35b4e6ca004ac8f238daedd669fcbf033e24"
+    "complex": "bf7610cdcb68fa238b101333293f35b4e6ca004ac8f238daedd669fcbf033e24"
+   }
   },
   "error:nan_coordinate": {
    "error": "points[1].x must be a finite number, got NaN"

@@ -46,6 +46,10 @@ use crate::geometry::cpp_to_string;
 use crate::persistence::{persistence_diagram, Diagram, FilteredCells};
 use crate::{Error, Pair};
 
+pub(crate) const UNDERFLOW: &str =
+    "a nonzero squared radius rounds to zero in double precision; rescale the points";
+pub(crate) const OVERFLOW: &str = "a squared radius overflows double precision; rescale the points";
+
 /// A filtration in bulk form. Dimension `d` (`0 <= d <= dimension`) holds
 /// `count(d)` simplices: simplex `i` is `simplices[d][(d + 1) i ..][..d + 1]`,
 /// its vertex ids ascending; the simplices of a dimension are in strict
@@ -280,7 +284,7 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
     } else {
         f64::INFINITY
     };
-    let filtration = weighted::weighted_alpha_filtration(coords)?;
+    let filtration = weighted::checked_filtration(coords)?;
     let order = order::filtration_order(&filtration, threshold, 3)?;
     Ok(Bulk { filtration, order })
 }

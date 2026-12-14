@@ -635,6 +635,10 @@ describe('routed engines against the recorded oracle', () => {
       const rec = recorded[c.name];
       if (!rec) continue;
       const { points, weights } = alphaInput(c.points);
+      if (rec.rangeError) {
+        assert.throws(() => tda.alphaPersistence(points, { weights, complex: true }), { name: 'RangeError', message: rec.rangeError });
+        continue;
+      }
       const complex = tda.alphaComplex(points, { weights });
       for (const p of [2, 3]) {
         const r = tda.alphaPersistence(points, { weights, coeff: p, complex: true });

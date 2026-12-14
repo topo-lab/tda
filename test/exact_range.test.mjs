@@ -9,13 +9,8 @@
  *   complex refuses them first, because its power-sphere values overflow
  *   (weights of 2^960 to 2^1022 on lattices of spacing 2^-100 to 2^-300 were
  *   tried). The Rust tests cover that window.
- * - Delaunay–Čech and alpha: coordinates near 2^1020, whose centroid
- *   overflows. No centring is performed and the simplices are those of the
- *   unit cloud.
- * - Delaunay–Čech and alpha at 2^600 and 2^-600: squared norms can
- *   overflow (from about 2^512) or underflow (below about 2^-537).
- *   The simplices must be those of the unit cloud (the
- *   values may overflow; a refusal is allowed, a wrong complex is not).
+ * - Delaunay–Čech uses radii and alpha uses squared radii. Test
+ *   coordinates where only the squared radii are out of range.
  * - k-fold cover: a coordinate whose lowest set bit lies 600 binary orders
  *   below the extent, beyond the bound within which its degree-6 exact
  *   signs are guaranteed not to underflow (the bound is sufficient, not
@@ -36,12 +31,15 @@ const simplices = (c) => {
   return out.sort();
 };
 
-test('coordinates whose centroid overflows give the complex of the unit cloud', () => {
+const overflow = { name: 'RangeError', message: /squared radius overflows.*rescale the points/ };
+const underflow = { name: 'RangeError', message: /squared radius rounds to zero.*rescale the points/ };
+
+test('coordinates whose centroid overflows have unrepresentable alpha values', () => {
   const s = 2 ** 1020;
   const unit = [];
   for (let i = 0; i < 40; i++) unit.push([((i * 37) % 41) / 41, ((i * 13) % 43) / 43, ((i * 29) % 47) / 47]);
   const points = unit.map((p) => p.map((x) => x * s));
-  assert.deepEqual(simplices(alphaComplex(cloud(points))), simplices(alphaComplex(cloud(unit))));
+  assert.throws(() => alphaComplex(cloud(points)), overflow);
   assert.deepEqual(
     simplices(delaunayCechComplex(cloud(points), { maxRadius: Infinity })),
     simplices(delaunayCechComplex(cloud(unit), { maxRadius: Infinity })),
@@ -51,25 +49,11 @@ test('coordinates whose centroid overflows give the complex of the unit cloud', 
 test('the affine rank does not depend on the scale: 2^600 and 2^-600', () => {
   const unit = [];
   for (let i = 0; i < 30; i++) unit.push([((i * 37) % 41) / 41, ((i * 13) % 43) / 43, ((i * 29) % 47) / 47]);
-  const want = {
-    dcech: simplices(delaunayCechComplex(cloud(unit), { maxRadius: Infinity })),
-    alpha: simplices(alphaComplex(cloud(unit))),
-  };
+  const want = simplices(delaunayCechComplex(cloud(unit), { maxRadius: Infinity }));
   for (const k of [600, -600]) {
-    const points = unit.map((p) => p.map((x) => x * 2 ** k));
-    for (const [name, f] of [
-      ['dcech', () => delaunayCechComplex(cloud(points), { maxRadius: Infinity })],
-      ['alpha', () => alphaComplex(cloud(points))],
-    ]) {
-      let got;
-      try {
-        got = simplices(f());
-      } catch (e) {
-        assert.equal(e.name, 'RangeError', `${name} 2^${k}: ${e.message}`);
-        continue;
-      }
-      assert.deepEqual(got, want[name], `${name} 2^${k}: another complex`);
-    }
+    const points = cloud(unit.map((p) => p.map((x) => x * 2 ** k)));
+    assert.deepEqual(simplices(delaunayCechComplex(points, { maxRadius: Infinity })), want);
+    assert.throws(() => alphaComplex(points), k > 0 ? overflow : underflow);
   }
 });
 
@@ -88,13 +72,16 @@ for (const k of [600, -537, -600, -1000]) {
       const bw = !weighted || k <= -600 ? 0 : k === 600 ? 2 ** -300 : 1;
       const w = !weighted || k <= -600 ? 0 : k === 600 ? 2 ** 900 : Number.MIN_VALUE;
       const base = alphaComplex(cloud(points), { weights: points.map(() => bw) });
-      const got = alphaComplex(cloud(points.map((p) => p.map((x) => x * 2 ** k))), { weights: points.map(() => w) });
-      assert.deepEqual(got.vertices, base.vertices);
-      assert.deepEqual(got.offsets, base.offsets);
-      const scaled = (v) => k === 600 ? v * 2 ** 600 * 2 ** 600
-        : k <= -600 ? v * 0 : v * 2 ** -1022 * 2 ** -52;
-      assert.deepEqual(Array.from(got.filtrations), Array.from(base.filtrations, scaled));
-      assert.ok(Array.from(got.filtrations).every((v) => !Number.isNaN(v)));
+      const build = () => alphaComplex(cloud(points.map((p) => p.map((x) => x * 2 ** k))), { weights: points.map(() => w) });
+      // In units of 2^(2k) the edge is 3/4 minus the scaled weight.
+      if (k === -537 && !weighted) {
+        const got = build();
+        assert.deepEqual(got.vertices, base.vertices);
+        assert.deepEqual(got.offsets, base.offsets);
+        assert.deepEqual(Array.from(got.filtrations), Array.from(base.filtrations, x => x * Number.MIN_VALUE));
+      } else {
+        assert.throws(build, k > 0 ? overflow : underflow);
+      }
     });
   }
 }
@@ -102,11 +89,15 @@ for (const k of [600, -537, -600, -1000]) {
 for (const k of [600, -537, -600, -1000]) {
   test(`collinear finite equal weights at 2^${k}`, () => {
     const points = [0, 1, 2, 3].map((i) => [i, i, i].map((x) => x * 2 ** k));
-    const got = alphaComplex(cloud(points), { weights: [1, 1, 1, 1] });
-    assert.deepEqual(Array.from(got.vertices), [0, 1, 2, 3, 0, 1, 1, 2, 2, 3]);
-    assert.deepEqual(Array.from(got.filtrations), [-1, -1, -1, -1, ...Array(3).fill(k > 0 ? Infinity : -1)]);
+    const build = () => alphaComplex(cloud(points), { weights: [1, 1, 1, 1] });
     const dc = delaunayCechComplex(cloud(points), { maxRadius: Infinity });
-    assert.deepEqual(Array.from(dc.vertices), Array.from(got.vertices));
+    assert.deepEqual(Array.from(dc.vertices), [0, 1, 2, 3, 0, 1, 1, 2, 2, 3]);
+    if (k > 0) assert.throws(build, overflow);
+    else {
+      const got = build();
+      assert.deepEqual(got.vertices, dc.vertices);
+      assert.deepEqual(Array.from(got.filtrations), Array(7).fill(-1));
+    }
     assert.deepEqual(Array.from(dc.filtrations), [0, 0, 0, 0, ...Array(3).fill(Math.sqrt(3) / 2 * 2 ** k)]);
   });
 }
