@@ -31,7 +31,7 @@
 //! `(b1, d2) = (1, n)` also covers both rows, i.e. the one-row intervals.
 
 use crate::ladder::complex::LadderFiltration;
-use crate::ladder::courses::{walk_ops, Buckets};
+use crate::ladder::courses::{walk_barcode, Buckets};
 use crate::ladder::error::LadderError;
 use crate::ladder::field::Field;
 use crate::ladder::quiver::{
@@ -39,7 +39,7 @@ use crate::ladder::quiver::{
 };
 #[cfg(test)]
 use crate::ladder::repr::Module;
-use crate::ladder::zigzag::{barcode, checkpoint_ranges, cover_counts};
+use crate::ladder::zigzag::{checkpoint_ranges, cover_counts};
 
 /// `c^ξss_M(I)` for every interval of CL(n), in the order of
 /// [`crate::ladder::quiver::intervals`], for `M = H_q(X)`, by zigzag persistence.
@@ -66,8 +66,7 @@ pub fn ss_compressed_multiplicities(
             path.clear();
             path.extend((1..=d2).map(|col| Vertex::new(col, 2)));
             path.extend((b1..=n).map(|col| Vertex::new(col, 1)));
-            let (ops, checkpoints) = walk_ops(&lf, &buckets, &path)?;
-            let bars = barcode(&lf, &ops, field, q)?;
+            let (bars, checkpoints) = walk_barcode(&lf, &buckets, &path, q, field)?;
             let k = path.len();
             let cnt = cover_counts(&checkpoint_ranges(&bars, &checkpoints), k);
             let at = |x: usize, y: usize| cnt[x * k + y];
@@ -536,9 +535,8 @@ mod tests {
                     }
                 }
                 assert_eq!(zz.delta, sum);
-                if zz.has_negative() {
-                    negative_seen += 1;
-                }
+                assert_eq!(zz.has_negative(), sum.iter().any(|&x| x < 0));
+                negative_seen += usize::from(zz.has_negative());
             }
         }
         assert!(

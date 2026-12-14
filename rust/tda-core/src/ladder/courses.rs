@@ -169,6 +169,19 @@ pub fn course_rank(
     course_rank_prepared(&lf, &buckets, labels, q, field)
 }
 
+/// The same walk and checkpoints drive single-course ranks and
+/// whole batches of source-sink intervals.
+pub(crate) fn walk_barcode(
+    lf: &LadderFiltration,
+    buckets: &Buckets,
+    labels: &[Vertex],
+    q: u8,
+    field: Field,
+) -> Result<(Vec<zigzag::Bar>, Vec<u32>), LadderError> {
+    let (ops, checkpoints) = walk_ops(lf, buckets, labels)?;
+    zigzag::barcode(lf, &ops, field, q).map(|bars| (bars, checkpoints))
+}
+
 pub(crate) fn course_rank_prepared(
     lf: &LadderFiltration,
     buckets: &Buckets,
@@ -178,8 +191,7 @@ pub(crate) fn course_rank_prepared(
 ) -> Result<u64, LadderError> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(21);
-    let (ops, checkpoints) = walk_ops(lf, buckets, labels)?;
-    let bars = zigzag::barcode(lf, &ops, field, q)?;
+    let (bars, checkpoints) = walk_barcode(lf, buckets, labels, q, field)?;
     let (first, last) = (checkpoints[0], *checkpoints.last().unwrap());
     Ok(bars
         .iter()
