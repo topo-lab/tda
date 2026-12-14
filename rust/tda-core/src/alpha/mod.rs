@@ -534,3 +534,36 @@ mod projection_contracts {
         assert!(flatten::project(&corners, 2, 1.).is_none());
     }
 }
+
+#[test]
+fn projected_alpha_contracts_keep_the_range_refusals() {
+    // This flat but full-rank tetrahedron projects onto a plane with
+    // noncoincident vertices. All positive squared distances on that
+    // plane lie outside f64 at these two scales.
+    for (scale, message) in [(2f64.powi(-600), UNDERFLOW), (2f64.powi(600), OVERFLOW)] {
+        let rows = [
+            0.,
+            0.,
+            0.,
+            0.,
+            scale,
+            0.,
+            0.,
+            0.,
+            0.,
+            scale,
+            0.,
+            0.,
+            scale,
+            scale,
+            scale / 1024.,
+            0.,
+        ];
+        let projection = flatten::project(&rows, 3, 0.01).unwrap();
+        assert_eq!(projection.rank, 2);
+        assert_eq!(
+            alpha_bulk_flat(&rows, f64::INFINITY, Some(0.01)).unwrap_err(),
+            Error::InvalidInput(message.into())
+        );
+    }
+}
