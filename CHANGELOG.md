@@ -16,9 +16,29 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- For large point clouds the Rust minimum enclosing ball routine bounds
+  stack depth by the dimension, so adding points no longer exhausts the stack.
 - Rust vineyard decomposition now cancels repeated vertex incidences in pairs over the binary field when a custom view supplies more than two entries for an edge. Ordinary edges and self-loops keep their previous boundaries.
 
 - Ellipsoidal Čech now assigns the same radius to an edge and a triangle when the third ellipsoid already contains the contact point. This removes spurious positive H₁ intervals and includes the triangle at the edge cutoff.
+
+### Changed
+
+- Landscapes through level 16 read the pairs directly and skip intervals
+  contained in enough earlier intervals to leave the requested levels unchanged.
+
+- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry
+  uses a k-d tree and writes drawing coordinates as each fit completes.
+
+- Betti numbers and curves on ordered grids no longer need sorted copies
+  of the births and deaths.
+
+- Function-Rips presentations of sparse point clouds in degrees zero and
+  one can now use grid neighbors and store ranks only for retained edges.
+
+- Rips persistence for H₀ alone without a cutoff now computes a minimum
+  spanning tree directly from the points or distance matrix. Its working
+  memory grows linearly with the number of points.
 
 ## [0.4.2] — npm package `@topolab/tda`
 

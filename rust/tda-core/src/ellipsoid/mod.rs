@@ -21,6 +21,7 @@ mod linalg;
 use core::fmt;
 
 use crate::complex::{too_many, Complex, MAX_DIMENSION, MAX_SIMPLICES};
+use crate::geometry::kdtree::KdTree;
 use crate::geometry::{
     length_exponent, restore_length, scaled_points, VALUE_OVERFLOW, VALUE_UNDERFLOW,
 };
@@ -396,11 +397,6 @@ pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ell
         return Ok(fits);
     }
     let n = points.len() / dim;
-    let m = if o.tangent_dimension < 0 {
-        dim - 1
-    } else {
-        o.tangent_dimension as usize
-    };
     let mut fits = memory_phase::capacity_vec!(n, (n) as u64);
     let mut nbr = Vec::new();
     let mut scratch = Vec::new();
@@ -413,69 +409,85 @@ pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ell
             &mut nbr,
             &mut scratch,
         );
-        let k = nbr.len();
-        let mut mean = [0.0; MAX_DIM];
-        for &j in &nbr {
-            for d in 0..dim {
-                mean[d] += points[j * dim + d];
-            }
-        }
-        for v in &mut mean[..dim] {
-            *v /= k as f64;
-        }
-        let mut cov = [0.0; MAX_DIM * MAX_DIM];
-        for &j in &nbr {
-            let mut c = [0.0; MAX_DIM];
-            for d in 0..dim {
-                c[d] = points[j * dim + d] - mean[d];
-            }
-            for a in 0..dim {
-                for b in 0..dim {
-                    cov[a * dim + b] += c[a] * c[b];
-                }
-            }
-        }
-        for v in &mut cov[..dim * dim] {
-            *v /= k as f64;
-        }
-        let mut e = Ellipsoid {
-            dim,
-            center: points[i * dim..(i + 1) * dim].to_vec(),
-            frame: memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64),
-            semi_axes: memory_phase::capacity_repeat!(1.0, dim, (dim) as u64),
-            ..Ellipsoid::default()
-        };
-        let mut values = [0.0; MAX_DIM];
-        eigen_symmetric(&cov, dim, &mut values, &mut e.frame);
-        if o.axes_mode == AxesMode::FixedRatio {
-            for a in m..dim {
-                e.semi_axes[a] = 1.0 / o.axes_ratio;
-            }
-        } else {
-            let lead = values[0];
-            if !(lead > 0.0) || !lead.is_finite() {
-                // Degenerate neighbourhood: a plain ball, as the reference.
-                for a in 0..dim {
-                    e.semi_axes[a] = 1.0;
-                }
-            } else {
-                for a in 0..dim {
-                    let ratio = if values[a] > 0.0 {
-                        values[a] / lead
-                    } else {
-                        0.0
-                    };
-                    // sort_and_flip put the largest positive value first.
-                    // With a finite positive lead, ratio is in [0, 1].
-                    e.semi_axes[a] = cmax(ratio.sqrt(), o.min_semi_axis);
-                }
-                e.semi_axes[0] = 1.0; // exact, not sqrt(1.0)
-            }
-        }
-        finalize_ellipsoid(&mut e)?;
-        fits.push(e);
+        fits.push(fit_one(points, dim, o, i, &nbr)?);
     }
     Ok(fits)
+}
+
+/// Accumulate in (squared distance, point index) order for both searches.
+fn fit_one(
+    points: &[f64],
+    dim: usize,
+    o: &Options,
+    i: usize,
+    nbr: &[usize],
+) -> Result<Ellipsoid, Error> {
+    let m = if o.tangent_dimension < 0 {
+        dim - 1
+    } else {
+        o.tangent_dimension as usize
+    };
+    let k = nbr.len();
+    let mut mean = [0.0; MAX_DIM];
+    for &j in nbr {
+        for d in 0..dim {
+            mean[d] += points[j * dim + d];
+        }
+    }
+    for v in &mut mean[..dim] {
+        *v /= k as f64;
+    }
+    let mut cov = [0.0; MAX_DIM * MAX_DIM];
+    for &j in nbr {
+        let mut c = [0.0; MAX_DIM];
+        for d in 0..dim {
+            c[d] = points[j * dim + d] - mean[d];
+        }
+        for a in 0..dim {
+            for b in 0..dim {
+                cov[a * dim + b] += c[a] * c[b];
+            }
+        }
+    }
+    for v in &mut cov[..dim * dim] {
+        *v /= k as f64;
+    }
+    let mut e = Ellipsoid {
+        dim,
+        center: points[i * dim..(i + 1) * dim].to_vec(),
+        frame: memory_phase::capacity_repeat!(0.0, dim * dim, (dim) as u64 * (dim) as u64),
+        semi_axes: memory_phase::capacity_repeat!(1.0, dim, (dim) as u64),
+        ..Ellipsoid::default()
+    };
+    let mut values = [0.0; MAX_DIM];
+    eigen_symmetric(&cov, dim, &mut values, &mut e.frame);
+    if o.axes_mode == AxesMode::FixedRatio {
+        for a in m..dim {
+            e.semi_axes[a] = 1.0 / o.axes_ratio;
+        }
+    } else {
+        let lead = values[0];
+        if !(lead > 0.0) || !lead.is_finite() {
+            // Degenerate neighbourhood: a plain ball, as the reference.
+            for a in 0..dim {
+                e.semi_axes[a] = 1.0;
+            }
+        } else {
+            for a in 0..dim {
+                let ratio = if values[a] > 0.0 {
+                    values[a] / lead
+                } else {
+                    0.0
+                };
+                // sort_and_flip put the largest positive value first.
+                // With a finite positive lead, ratio is in [0, 1].
+                e.semi_axes[a] = cmax(ratio.sqrt(), o.min_semi_axis);
+            }
+            e.semi_axes[0] = 1.0; // exact, not sqrt(1.0)
+        }
+    }
+    finalize_ellipsoid(&mut e)?;
+    Ok(e)
 }
 
 /// The touch radius of two ellipsoids with its certified enclosure.
@@ -1039,13 +1051,45 @@ pub fn geometry(
 ) -> Result<Vec<f64>, Error> {
     let options = entry_options(points, dimension, neighborhood_size, axes_ratio, 0.0)?;
     let dim = dimension as usize;
-    let fits = fit_ellipsoids(points, dim, &options)?;
+    let n = points.len() / dim;
+    let k = neighborhood_size as usize;
+    // For small clouds and broad neighborhoods keep the batch scan.
+    if n < 1024 || k > 32 {
+        let fits = fit_ellipsoids(points, dim, &options)?;
+        let mut out = memory_phase::capacity_vec!(
+            fits.len() * (2 * dim + dim * dim),
+            (fits.len()) as u64 * (2u64 * (dim) as u64 + (dim) as u64 * (dim) as u64)
+        );
+        for fit in &fits {
+            out.extend_from_slice(&fit.center);
+            out.extend_from_slice(&fit.frame);
+            out.extend_from_slice(&fit.semi_axes);
+        }
+        return Ok(out);
+    }
+    validate(points, dim, &options)?;
     let mut out = memory_phase::capacity_vec!(
-        fits.len() * (2 * dim + dim * dim),
-        (fits.len()) as u64 * (2u64 * (dim) as u64 + (dim) as u64 * (dim) as u64)
+        n * (2 * dim + dim * dim),
+        (n) as u64 * (2u64 * (dim) as u64 + (dim) as u64 * (dim) as u64)
     );
-    for fit in &fits {
-        out.extend_from_slice(&fit.center);
+    // Drawing needs only the centre, frame and axes of each fit. Write
+    // them immediately so the full ellipsoids never coexist in memory.
+    // The tree and the covariance must see the same scale as the batch
+    // fit. Only the centres in the drawing use the original units.
+    let scaled = scaled_points(points)?;
+    let work = scaled.as_ref().map_or(points, |(p, _)| p.as_slice());
+    // Validation requires dim 2 or 3 and finite coordinates.
+    // Scaling also requires an exact round trip back to each input.
+    let tree = KdTree::new(work, n, dim).expect("finite points of validated dimension");
+    let mut hits = Vec::new();
+    let mut nbr = Vec::new();
+    for (i, q) in work.chunks_exact(dim).enumerate() {
+        tree.knn_into(q, k, &mut hits)
+            .expect("query is a row of the same finite cloud");
+        nbr.clear();
+        nbr.extend(hits.iter().map(|p| p.index));
+        let fit = fit_one(work, dim, &options, i, &nbr)?;
+        out.extend_from_slice(&points[i * dim..(i + 1) * dim]);
         out.extend_from_slice(&fit.frame);
         out.extend_from_slice(&fit.semi_axes);
     }
@@ -1070,6 +1114,59 @@ mod tests {
 
         let wide = [-f64::MAX, 0., f64::MAX, 0.];
         assert!(matches!(rips_edges(&wide, 2, &opts), Err(Error::Invalid(m)) if m==VALUE_OVERFLOW));
+    }
+
+    #[test]
+    fn drawing_checks_the_cloud_before_streaming_neighbours() {
+        let mut points = vec![0.; 2048];
+        points[0] = f64::MAX;
+        points[1] = f64::MIN_POSITIVE;
+        assert_eq!(
+            geometry(&points, 2, 5, 2.),
+            Err(Error::Invalid(VALUE_UNDERFLOW.into()))
+        );
+        points[0] = f64::INFINITY;
+        assert_eq!(
+            geometry(&points, 2, 5, 2.),
+            Err(Error::Invalid(
+                "ellipsoid_complex: point coordinates must be finite".into()
+            ))
+        );
+        points[0] = 2.0_f64.powi(-650);
+        points[1] = 0.;
+        let result = geometry(&points, 2, 5, 2.).unwrap();
+        assert_eq!(result.len(), 1024 * 8);
+        assert_eq!(&result[..2], &points[..2]);
+        assert!(result.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn drawing_matches_the_full_fits_including_ties() {
+        let mut state = 296_u32;
+        for (n, dim, k, ratio) in [
+            (17, 2, 20, 2.),
+            (1023, 2, 5, 0.),
+            (1024, 2, 5, 0.),
+            (1100, 3, 7, 2.),
+            (1025, 3, 33, 0.),
+        ] {
+            let points: Vec<_> = (0..n * dim)
+                .map(|_| {
+                    state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                    f64::from(state >> 28)
+                })
+                .collect();
+            let opts = entry_options(&points, dim as i32, k, ratio, 0.).unwrap();
+            let want = fit_ellipsoids(&points, dim, &opts).unwrap();
+            let got = geometry(&points, dim as i32, k, ratio).unwrap();
+            let values = want
+                .iter()
+                .flat_map(|e| e.center.iter().chain(&e.frame).chain(&e.semi_axes));
+            assert!(got
+                .iter()
+                .map(|x| x.to_bits())
+                .eq(values.map(|x| x.to_bits())));
+        }
     }
 
     fn ball(center: &[f64]) -> Ellipsoid {
