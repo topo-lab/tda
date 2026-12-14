@@ -377,3 +377,18 @@ mod tests {
         assert_eq!(got, keys);
     }
 }
+
+#[test]
+fn heap_contracts() {
+    let mut h = MinHeap::new();
+    let mut radix = RadixHeap::new();
+    for key in [0, 0, 0, 3, 3, 5] {
+        h.push(Entry { key, c: () });
+        radix.push(Entry { key, c: () });
+    }
+    assert_eq!(h.len(), 6);
+    for expected in [Some(0), Some(5), None] {
+        assert_eq!(h.pop_pivot(&crate::field::Z2).map(|v| v.key), expected);
+        assert_eq!(radix.pop_pivot(&crate::field::Z2).map(|v| v.key), expected);
+    }
+}

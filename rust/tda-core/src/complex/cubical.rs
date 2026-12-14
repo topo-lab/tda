@@ -63,8 +63,9 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
             )
         })?;
         mult.push(total);
-        total = total
-            .checked_mul(2 * s as u64 + 1)
+        // Each axis contributes two faces per pixel and an end face.
+        total = (s as u64).checked_mul(2)
+            .and_then(|twice| total.checked_mul(twice + 1))
             .ok_or_else(|| Error::TooLarge("the cubical complex has more cells than a size can count; use a smaller image or volume".into()))?;
     }
     if pixels != values.len() {
@@ -86,12 +87,8 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
 
     // Closure offsets: every vector in {-1, 0, 1}^D, with the dimension of
     // the cell it reaches (the number of zero entries).
-    let mut count = 1usize;
-    for _ in 0..d {
-        count = count
-            .checked_mul(3)
-            .ok_or_else(|| Error::TooLarge("the grid has too many axes; use at most 16".into()))?;
-    }
+    // Every extent is positive, so 3^d <= total <= u32::MAX.
+    let count = 3usize.pow(d as u32);
     let mut deltas: Vec<i64> = with_capacity(count)?;
     let mut delta_dims: Vec<u8> = with_capacity(count)?;
     let mut digit = memory_phase::capacity_repeat!(0u8, d, (d) as u64);
@@ -173,4 +170,24 @@ pub fn cubical_cells(shape: &[usize], values: &[f64]) -> Result<CubicalCells, Er
     }
     debug_assert_eq!(out.cells.len(), total);
     Ok(out)
+}
+
+#[test]
+fn bitmap_size_contracts() {
+    assert!(
+        matches!(cubical_cells(&[2,usize::MAX],&[]), Err(Error::TooLarge(m)) if m.starts_with("the grid"))
+    );
+    assert!(
+        matches!(cubical_cells(&[1;21],&[0.]), Err(Error::TooLarge(m)) if m.contains("32-bit"))
+    );
+    assert!(
+        matches!(cubical_cells(&[1;41],&[0.]), Err(Error::TooLarge(m)) if m.contains("more cells"))
+    );
+    assert!(
+        matches!(cubical_cells(&[1,1],&[f64::NAN]),Err(Error::InvalidInput(m)) if m.contains("NaN"))
+    );
+    #[cfg(target_pointer_width = "64")]
+    assert!(
+        matches!(cubical_cells(&[usize::MAX],&[]),Err(Error::TooLarge(m)) if m.contains("more cells"))
+    );
 }

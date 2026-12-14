@@ -401,3 +401,13 @@ mod tests {
         }
     }
 }
+
+#[test]
+fn smith_contracts() {
+    assert!(invariant_factors(&[]).is_empty());
+    assert_eq!(invariant_factors(&[vec![2, 0], vec![0, 3]]), [1, 6]);
+    assert!(find_universal_brick([0; 8]).is_none());
+    let mut maps = vec![vec![1]; 10];
+    maps[1][0] = 0;
+    assert!(!is_universal_brick([1; 8], &maps));
+}

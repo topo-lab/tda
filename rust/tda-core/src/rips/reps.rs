@@ -556,9 +556,7 @@ pub(crate) fn run(
     if opts.max_dim > 0 && edges.len() > 0 {
         let n = edges.n;
         let binom = Binom::new(n, opts.max_dim + 2);
-        if edges.len() >= NONE as usize {
-            return Err(super::too_many_edges(edges.len()));
-        }
+        super::check_edge_count(edges.len())?;
         if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
             return Err(super::colex_too_large(n, opts.max_dim));
         }
@@ -669,12 +667,28 @@ mod tests {
     #[allow(clippy::type_complexity, clippy::needless_range_loop)] // test bookkeeping
     fn collapsed_cycles_represent_the_bars() {
         let mut checked = 0;
-        for case in 0..60u64 {
+        for case in 0..63u64 {
             let n = 8 + (case % 20) as usize;
             let dim = 2 + (case % 2) as usize;
-            let pts = cloud(100 + case, n, dim);
+            // Add two unit squares with identical bars. The pairing
+            // matrix then has a second row in all three characteristics.
+            let pts = if case < 60 {
+                cloud(100 + case, n, dim)
+            } else {
+                [0., 5.]
+                    .into_iter()
+                    .flat_map(|x| [[x, 0., 0.], [x, 1., 0.], [x + 1., 0., 0.], [x + 1., 1., 0.]])
+                    .flat_map(|p| p.into_iter().take(dim))
+                    .collect()
+            };
             let opts = RipsOptions {
-                threshold: if case % 3 == 0 { 0.5 } else { f64::INFINITY },
+                threshold: if case >= 60 {
+                    1.1
+                } else if case % 3 == 0 {
+                    0.5
+                } else {
+                    f64::INFINITY
+                },
                 max_dim: 1 + (case % 2) as usize,
                 modulus: [2, 3, 7][(case % 3) as usize],
                 collapse: Collapse::Auto,
@@ -796,6 +810,9 @@ mod tests {
                     })
                     .collect();
                 let r = m.len();
+                if case >= 60 {
+                    assert_eq!(r, 2);
+                }
                 for col in 0..r {
                     let row = (col..r)
                         .find(|&x| m[x][col] != 0)

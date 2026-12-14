@@ -222,3 +222,60 @@ impl Adj for SparseAdj {
         }
     }
 }
+
+#[test]
+fn sparse_neighbour_contracts() {
+    let edges = Edges {
+        n: 4,
+        u: vec![0, 1],
+        v: vec![1, 2],
+        d: vec![1., 1.],
+    };
+    let adj = SparseAdj::new(&edges);
+    assert_eq!(adj.rank(1, 2), 1);
+    assert_eq!(adj.rank(0, 2), NONE);
+    assert_eq!(adj.rank(1, 3), NONE);
+}
+
+#[test]
+fn intersection_contracts() {
+    let mut e = Edges {
+        n: 9,
+        ..Default::default()
+    };
+    // Only vertices 5 and 7 meet all three lists. Other heads straddle
+    // each target, and the last list runs out before the others.
+    for (i, js) in [(0, &[3, 5, 7, 8][..]), (1, &[4, 5, 6, 7]), (2, &[3, 5, 7])] {
+        for &j in js {
+            e.u.push(i);
+            e.v.push(j);
+            e.d.push(1.);
+        }
+    }
+    fn collect(adj: &impl Adj, vs: &[u32], limit: usize) -> Vec<(u32, Vec<u32>)> {
+        let mut result = Vec::new();
+        adj.for_common(vs, |v, ranks| {
+            result.push((v, ranks.to_vec()));
+            result.len() < limit
+        });
+        result
+    }
+    let sparse = SparseAdj::new(&e);
+    let dense = DenseAdj::new(&e);
+    let mut expected = vec![(5, vec![1, 5, 9]), (7, vec![2, 7, 10])];
+    for limit in [3, 1] {
+        expected.truncate(limit);
+        assert_eq!(collect(&sparse, &[0, 1, 2], limit), expected);
+        assert_eq!(collect(&dense, &[0, 1, 2], limit), expected);
+    }
+    for a in 0..9 {
+        for b in 0..a {
+            for c in 0..b {
+                assert_eq!(
+                    collect(&sparse, &[a, b, c], 9),
+                    collect(&dense, &[a, b, c], 9)
+                );
+            }
+        }
+    }
+}

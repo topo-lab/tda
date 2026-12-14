@@ -204,3 +204,41 @@ fn function_rips_tables_have_fallible_reservations() {
         assert_eq!(matrix().unwrap().num_generators(), 0);
     }
 }
+
+#[test]
+fn cubical_closure_sort_and_cell_buffers() {
+    use topolab_tda::complex::cubical_cells;
+    // A 4 by 5 image has 20 pixels, 9 neighbours and 9 * 11 cells.
+    let grid = || cubical_cells(&[4, 5], &[0.; 20]);
+    assert_eq!(grid().unwrap().cells.len(), 99);
+    for (size, align, nth, len) in [
+        (72, 8, 1, 9),
+        (9, 1, 1, 9),
+        (160, 8, 1, 20),
+        (80, 4, 1, 20),
+        (16, 8, 2, 2),
+        (396, 4, 1, 99),
+        (99, 1, 1, 99),
+        (792, 8, 1, 99),
+    ] {
+        assert_eq!(
+            denied(size, align, nth, grid),
+            format!("out of memory allocating {len} elements")
+        );
+    }
+}
+
+#[test]
+fn box_extent_allocation_fails_before_writing_coordinates() {
+    use topolab_tda::boxes;
+    for keep in [false, true] {
+        let count = 32 + if keep { boxes::EXTRA_CAPACITY } else { 0 };
+        REQUEST.set((count * 8, 8, 1));
+        let b = boxes::box_filtration(&[0., 0., 1., 0.], 2, 0.5, 0.5, 3, 1, keep);
+        let (_, _, left) = REQUEST.replace((0, 0, 0));
+        assert_eq!(left, 0);
+        assert!(
+            matches!(b,Err(boxes::Error::TooLarge(m)) if m.contains("2 points at 4 steps do not fit"))
+        );
+    }
+}

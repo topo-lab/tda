@@ -176,7 +176,10 @@ pub(crate) fn check_points(points: &[f64], dim: usize) -> Result<usize, Error> {
             points[i]
         )));
     }
-    let n = points.len() / dim;
+    point_count(points.len() / dim)
+}
+
+fn point_count(n: usize) -> Result<usize, Error> {
     if n > u32::MAX as usize / 2 {
         return Err(Error::TooLarge(format!("{n} points")));
     }
@@ -398,4 +401,11 @@ mod tests {
             assert!(enclosing_radius_lower_bound(&pts, dim, n) <= want);
         }
     }
+}
+
+#[test]
+fn point_count_contracts() {
+    let last = u32::MAX as usize / 2;
+    assert_eq!(point_count(last).unwrap(), last);
+    assert!(matches!(point_count(last+1),Err(Error::TooLarge(m)) if m.contains("points")));
 }

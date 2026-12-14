@@ -409,6 +409,15 @@ struct Slot {
     sig: u64,
 }
 
+fn boundary_end(entries: usize) -> Result<u32, Error> {
+    if entries >= NONE as usize {
+        return Err(Error::TooLarge(
+            "vineyard: the boundary matrix has 2^32 - 1 entries or more".into(),
+        ));
+    }
+    Ok(entries as u32)
+}
+
 /// Checks that appending `add` representative cells to `cur_len` stays
 /// strictly below `NONE` (`2^32 - 1`), so `u32` CSR offsets can never wrap or
 /// truncate.
@@ -602,12 +611,7 @@ impl<F: VineyardField> Core<F> {
                     }
                 }
             }
-            if d_rows.len() >= NONE as usize {
-                return Err(Error::TooLarge(
-                    "vineyard: the boundary matrix has 2^32 - 1 entries or more".into(),
-                ));
-            }
-            d_offsets.push(d_rows.len() as u32);
+            d_offsets.push(boundary_end(d_rows.len())?);
         }
 
         let mut r = Lists::new(n);
@@ -1366,23 +1370,16 @@ impl<F: VineyardField> Core<F> {
                 }
                 for &y in self.u.get(x) {
                     if y != x {
-                        col_offsets[y as usize + 1] =
-                            col_offsets[y as usize + 1].checked_add(1).ok_or_else(|| {
-                                Error::TooLarge(
-                                    "vineyard: U transpose exceeds address space".into(),
-                                )
-                            })?;
+                        // The active slices in U occupy disjoint ranges
+                        // of one Vec<u32>. Even the grand total fits usize.
+                        col_offsets[y as usize + 1] += 1;
                     }
                 }
             }
             for y in 0..n {
-                col_offsets[y + 1] =
-                    col_offsets[y + 1]
-                        .checked_add(col_offsets[y])
-                        .ok_or_else(|| {
-                            Error::TooLarge("vineyard: U transpose exceeds address space".into())
-                        })?;
+                col_offsets[y + 1] += col_offsets[y];
             }
+            debug_assert!(col_offsets[n] <= self.u.data.len());
             let nnz = col_offsets[n];
             col_rows = memory_phase::capacity_repeat!(0u32, nnz, (nnz) as u64);
             let mut write = memory_phase::capacity_collect!(col_offsets[..n].iter().copied());
@@ -2022,24 +2019,28 @@ mod tests {
         let limit = NONE as usize;
         assert!(check_rep_cells(0, 0).is_ok());
         assert!(check_rep_cells(limit - 2, 1).is_ok());
-        assert!(matches!(
-            check_rep_cells(limit - 1, 1),
-            Err(Error::TooLarge(_))
-        ));
-        assert!(matches!(
-            check_rep_cells(limit - 2, 2),
-            Err(Error::TooLarge(_))
-        ));
-        assert!(matches!(
-            check_rep_cells(10, limit - 10),
-            Err(Error::TooLarge(_))
-        ));
+        for (offset, size) in [
+            (limit - 1, 1),
+            (limit - 2, 2),
+            (10, limit - 10),
+            (limit - 1, usize::MAX),
+            (limit, 0),
+        ] {
+            assert_eq!(
+                check_rep_cells(offset, size),
+                Err(Error::TooLarge(
+                    "vineyard: representatives have 2^32 - 1 cells or more".into()
+                ))
+            );
+        }
         assert!(check_rep_cells(10, limit - 11).is_ok());
-        assert!(matches!(
-            check_rep_cells(limit - 1, usize::MAX),
-            Err(Error::TooLarge(_))
-        ));
-        assert!(matches!(check_rep_cells(limit, 0), Err(Error::TooLarge(_))));
+        assert_eq!(boundary_end(limit - 1).unwrap(), NONE - 1);
+        assert_eq!(
+            boundary_end(limit),
+            Err(Error::TooLarge(
+                "vineyard: the boundary matrix has 2^32 - 1 entries or more".into()
+            ))
+        );
     }
 }
 
@@ -2082,6 +2083,8 @@ mod matrix_contracts {
         // +v0 - v1 + v0 - v2 is 2v0 - v1 - v2, even over F2.
         for field in [2, 3, 7] {
             let g = Graph(&[&[0, 1, 0, 2]]);
+            assert!(g.is_cell_complex());
+            assert_eq!(g.value(3), 3.);
             let mut d = Decomposition::new(&g, field).unwrap();
             let mut dense = [0; 3];
             for (j, &i) in d.boundary(3).iter().enumerate() {
@@ -2095,6 +2098,7 @@ mod matrix_contracts {
             assert_eq!(Decomp::transpose_valid(&mut d, 0), Transposition::Unchanged);
             assert_eq!(Decomp::position(&d, 0), 1);
             assert_eq!(Decomp::position(&d, 1), 0);
+            assert_eq!([d.cell_at(0), d.cell_at(1)], [1, 0]);
             assert_eq!(d.role(3), Role::Destroyer { birth: 2 });
             assert_eq!(
                 Decomp::extract_cycles(&d, &[(1, NONE)]).unwrap(),
