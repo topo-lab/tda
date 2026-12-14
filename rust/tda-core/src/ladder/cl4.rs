@@ -1,19 +1,19 @@
 //! Exact indecomposable decomposition of CL(4) modules — and of CL(1), CL(2),
 //! CL(3) modules through their extension by zero into CL(4).
 //!
-//! CL(4) is representation-finite (Escolar and Hiraoka, arXiv:1404.7588,
-//! Theorem 3; [HNOX] Theorem 2.22): its indecomposables are the 55 interval
-//! modules and 21 non-interval ones, N1 … N21 of [HNOX] Figure 15 (after
-//! Escolar–Hiraoka Figure 17). By Krull–Schmidt (2.1) a module is the direct
+//! CL(4) is representation-finite ([18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016),
+//! Theorem 3; [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Theorem 2.22): its indecomposables are the 55 interval
+//! modules and 21 non-interval ones, N1 … N21 of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Figure 15 (after
+//! [18](https://topolab.ai/tda/docs/references/#escolar-and-hiraoka-2016), Figure 17). By Krull–Schmidt (2.1) a module is the direct
 //! sum `⊕_L L^{d(L)}`, and every course function (4.1) is additive, so for the
-//! 76 courses `c` kept by Algorithm 3 ([HNOX] Appendix A.3)
+//! 76 courses `c` kept by Algorithm 3 ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Appendix A.3)
 //!
 //! ```text
 //! f_c(M) = Σ_L f_c(L) · d(L),   i.e.   r = A d
 //! ```
 //!
 //! with `A` the 76 × 76 integer matrix of course functions on the
-//! indecomposables. `A` is invertible, so `d = A⁻¹ r` ([HNOX] §4.1). The
+//! indecomposables. `A` is invertible, so `d = A⁻¹ r` ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §4.1). The
 //! course ranks `r` of `H_q(X)` come from 76 zigzag persistence computations
 //! and never need the representation `M` itself.
 //!
@@ -158,12 +158,25 @@ fn course_on_interval(labels: &[Vertex], iv: &Interval) -> i64 {
 
 type MatrixCache = Mutex<HashMap<u32, Arc<Vec<Vec<i64>>>>>;
 
+static COURSE_CACHE: OnceLock<MatrixCache> = OnceLock::new();
+
 /// The course-function matrix `A` over GF(p): `A[c][L] = f_c(L)` for the 76
 /// courses `c` and the 76 indecomposables `L`, after checking that every
 /// embedded brick is indecomposable over GF(p) (`dim End = 1`) and commutes.
 pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
-    static CACHE: OnceLock<MatrixCache> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let cache = COURSE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    cached_courses(cache, field, || {
+        let mods = indecomposables(field);
+        validated_courses(field, &mods, &courses())
+    })
+}
+
+// Never hold the cache lock while constructing and checking a basis.
+fn cached_courses(
+    cache: &MatrixCache,
+    field: Field,
+    compute: impl FnOnce() -> Result<Vec<Vec<i64>>, LadderError>,
+) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
     if let Some(a) = cache
         .lock()
         .map_err(|_| LadderError::inconsistent("cache poisoned"))?
@@ -171,7 +184,19 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
     {
         return Ok(a.clone());
     }
-    let mods = indecomposables(field);
+    let a = Arc::new(compute()?);
+    cache
+        .lock()
+        .map_err(|_| LadderError::inconsistent("cache poisoned"))?
+        .insert(field.p(), a.clone());
+    Ok(a)
+}
+
+fn validated_courses(
+    field: Field,
+    mods: &[Module],
+    labels: &[Vec<Vertex>],
+) -> Result<Vec<Vec<i64>>, LadderError> {
     for (k, m) in mods.iter().enumerate().skip(INTERVALS) {
         if !m.is_commutative(field) || end_dim(field, m) != 1 {
             return Err(LadderError::inconsistent(format!(
@@ -182,7 +207,7 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
         }
     }
     let ivs = intervals(N);
-    let a: Vec<Vec<i64>> = courses()
+    let a: Vec<Vec<i64>> = labels
         .iter()
         .map(|labels| {
             (0..COUNT)
@@ -202,11 +227,6 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
             field.p()
         )));
     }
-    let a = Arc::new(a);
-    cache
-        .lock()
-        .map_err(|_| LadderError::inconsistent("cache poisoned"))?
-        .insert(field.p(), a.clone());
     Ok(a)
 }
 
@@ -235,7 +255,7 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
 /// the same multiplicities. On a filtration `E` is a shift of every entry
 /// column by `4 − n` ([`LadderFiltration::extended_by_zero`]): the padded
 /// columns hold the empty complex, whose homology is 0. Under this embedding
-/// CL(3)'s two non-intervals are N1 and N9 ([HNOX] Remark 6.1).
+/// CL(3)'s two non-intervals are N1 and N9 ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Remark 6.1).
 pub fn padding(n: u32) -> u32 {
     assert!((1..=N).contains(&n), "CL({n}) is not a ladder inside CL(4)");
     N - n
@@ -408,7 +428,11 @@ pub fn solve_course_ranks(field: Field, ranks: &[u64]) -> Result<Vec<u64>, Ladde
     }
     let a = course_matrix(field)?;
     let r: Vec<i64> = ranks.iter().map(|&x| x as i64).collect();
-    let d = solve_integer_system(&a, &r).map_err(|e| match e {
+    solve_multiplicities(&a, &r)
+}
+
+fn solve_multiplicities(a: &[Vec<i64>], r: &[i64]) -> Result<Vec<u64>, LadderError> {
+    let d = solve_integer_system(a, r).map_err(|e| match e {
         SolveError::Singular => LadderError::inconsistent("the course matrix is singular"),
         SolveError::NotIntegral => LadderError::inconsistent(
             "the course ranks are not those of any CL(4) module: A⁻¹r is not an integer vector",
@@ -494,7 +518,12 @@ pub fn decompose_module_by_hom(m: &Module, field: Field) -> Result<Vec<u64>, Lad
         .collect();
     let v: Vec<i64> = mods.iter().map(|l| hom_dim(field, l, m) as i64).collect();
     // dim Hom(L, M) = Σ_{L'} dim Hom(L, L') d(L'): rows of H are L, columns L'.
-    let d = solve_integer_system(&h, &v)
+    solve_hom(&h, &v)
+}
+
+#[cfg(test)]
+fn solve_hom(h: &[Vec<i64>], v: &[i64]) -> Result<Vec<u64>, LadderError> {
+    let d = solve_integer_system(h, v)
         .map_err(|e| LadderError::inconsistent(format!("Hom-dimension system failed: {e:?}")))?;
     if d.iter().any(|&x| x < 0) {
         return Err(LadderError::inconsistent(
@@ -531,21 +560,19 @@ mod tests {
     /// universal representatives (so they are isomorphic to them).
     #[test]
     fn record_bricks_agree_with_universal_ones() {
+        let labels = names();
+        assert_eq!(labels.len(), COUNT);
         let f = Field::new(32749).unwrap();
         let rec = record_indecomposables(f);
         let uni = indecomposables(f);
         for k in INTERVALS..COUNT {
-            assert_eq!(end_dim(f, &rec[k]), 1, "{}", names()[k]);
+            let name = &labels[k];
+            assert_eq!(end_dim(f, &rec[k]), 1, "{}", name);
             let found = crate::ladder::brick_search::find_brick(f, dimension_vector(k)).unwrap();
-            assert_eq!(
-                found,
-                rec[k],
-                "the search reproduces the record's {}",
-                names()[k]
-            );
+            assert_eq!(found, rec[k], "the search reproduces the record's {}", name);
             // Isomorphic bricks: Hom both ways is one-dimensional.
-            assert_eq!(hom_dim(f, &rec[k], &uni[k]), 1, "{}", names()[k]);
-            assert_eq!(hom_dim(f, &uni[k], &rec[k]), 1, "{}", names()[k]);
+            assert_eq!(hom_dim(f, &rec[k], &uni[k]), 1, "{}", name);
+            assert_eq!(hom_dim(f, &uni[k], &rec[k]), 1, "{}", name);
         }
         for labels in courses() {
             for k in INTERVALS..COUNT {
@@ -581,11 +608,14 @@ mod tests {
 
     #[test]
     fn bricks_are_bricks_over_many_fields() {
+        let labels = names();
+        assert_eq!(labels.len(), COUNT);
         for p in [2u32, 3, 5, 7, 11, 13, 101, 32749, 2_147_483_647] {
             let f = Field::new(p).unwrap();
             for (k, m) in indecomposables(f).iter().enumerate() {
+                let name = &labels[k];
                 assert!(m.is_commutative(f), "p={p} k={k}");
-                assert_eq!(end_dim(f, m), 1, "p={p} {}", names()[k]);
+                assert_eq!(end_dim(f, m), 1, "p={p} {}", name);
             }
         }
     }
@@ -594,17 +624,16 @@ mod tests {
     fn dimension_vectors_match_figure_15_and_duality() {
         // N(11−i) is dual to N(11+i): flip the ladder and swap rows.
         for i in 0..=10usize {
-            let a = BRICKS[10 - i].dims;
-            let b = BRICKS[10 + i].dims;
+            let (left, right) = (11 - i, 11 + i);
+            let a = BRICKS[left - 1].dims;
+            let b = BRICKS[right - 1].dims;
             for c in 1..=4u32 {
                 for r in 1..=2u8 {
                     let flipped = Vertex::new(5 - c, 3 - r);
                     assert_eq!(
                         a[Vertex::new(c, r).index(N)],
                         b[flipped.index(N)],
-                        "N{} vs N{}",
-                        11 - i,
-                        11 + i
+                        "N{left} vs N{right}"
                     );
                 }
             }
@@ -721,16 +750,18 @@ mod tests {
     /// and random sums, over several fields.
     #[test]
     fn realized_filtrations_decompose_exactly() {
+        let labels = names();
+        assert_eq!(labels.len(), COUNT);
         use crate::ladder::models::realize_module;
         let mut rng = SplitMix64::new(76);
         for p in [2u32, 3, 5, 32749] {
             let f = Field::new(p).unwrap();
-            for k in 0..COUNT {
+            for (k, name) in labels.iter().enumerate() {
                 let mut mult = vec![0u64; COUNT];
                 mult[k] = 1;
                 let lf = realize_module(&module_from_multiplicities(f, &mult)).unwrap();
                 let d = decompose(&lf, 1, f).unwrap();
-                assert_eq!(d.multiplicities, mult, "p={p} {}", names()[k]);
+                assert_eq!(d.multiplicities, mult, "p={p} {}", name);
             }
             for _ in 0..6 {
                 let mut mult = vec![0u64; COUNT];
@@ -751,7 +782,7 @@ mod tests {
         }
     }
 
-    /// [HNOX] Example 4.1 on CL(3) (29 indecomposables; the two non-intervals
+    /// [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Example 4.1 on CL(3) (29 indecomposables; the two non-intervals
     /// are N13 and N21 of CL(4) with column 4 dropped, Remark 6.1): adding
     /// all A3 courses (`f_{x,y,z}`: `x → y ← z`, and `g_{x,y,z}`:
     /// `x ← y → z`, in alternating form `y → x ← y → z`, Example 4.3) brings
@@ -841,7 +872,7 @@ mod tests {
     /// CL(n) as `n` grows: 3, 11, 29 and 76 indecomposables; the intervals of
     /// CL(n) are exactly the shifted CL(4) intervals on the last n columns;
     /// CL(1) and CL(2) have no non-interval, CL(3) has two — N1 and N9 under
-    /// this embedding, with the dimension vectors of [HNOX] Remark 6.1 — and
+    /// this embedding, with the dimension vectors of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Remark 6.1 — and
     /// every restriction is a brick (fully faithful embedding).
     #[test]
     fn cln_catalogue_counts_and_remark_6_1() {
@@ -913,8 +944,16 @@ mod tests {
         let mut rng = SplitMix64::new(1234);
         let large = 2_147_483_647u32;
         for n in 1..=3u32 {
-            for trial in 0..24 {
-                let lf = if trial % 2 == 0 {
+            for trial in 0..(24 + usize::from(n == 3)) {
+                let lf = if trial == 24 {
+                    // A CL(3) non-interval module, compared with the same
+                    // three independent computations as the random data.
+                    let (_, m) = cln_modules(Field::new(2).unwrap(), 3)
+                        .into_iter()
+                        .find(|(i, _)| i.cl4_index >= INTERVALS)
+                        .unwrap();
+                    crate::ladder::models::realize_module(&m).unwrap()
+                } else if trial % 2 == 0 {
                     random_ladder(&mut rng, n, 7, 0.6, 0.4)
                 } else {
                     clique_ladder(&mut rng, 7, n, 2)
@@ -1077,5 +1116,150 @@ pub(crate) mod tests_support {
                 }
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod catalogue_contracts {
+    use super::*;
+    #[test]
+    fn poisoned_basis_contracts_reach_both_decompositions() {
+        // A poisoned process-wide cache must not leak to any other test.
+        const CHILD: &str = "TDA_CHILD_POISONED_COURSE_BASIS";
+        if std::env::var_os(CHILD).is_none() {
+            let result=std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact","ladder::cl4::catalogue_contracts::poisoned_basis_contracts_reach_both_decompositions"])
+                .env(CHILD,"1").output().unwrap();
+            let stdout = String::from_utf8_lossy(&result.stdout);
+            assert!(
+                result.status.success() && stdout.contains("1 passed"),
+                "{stdout}"
+            );
+            return;
+        }
+        let f = Field::new(3).unwrap();
+        let lf = LadderFiltration::new(4, &[0], &[], &[], &[]).unwrap();
+        let m = Module::zero(4);
+        let clean = decompose(&lf, 0, f).unwrap();
+        assert_eq!(clean.multiplicities, [0; COUNT]);
+        assert_eq!(decompose_module(&m, f).unwrap(), clean);
+        assert!(std::panic::catch_unwind(|| {
+            let _lock = COURSE_CACHE.get().unwrap().lock().unwrap();
+            panic!("interrupted course-cache update");
+        })
+        .is_err());
+        let e = LadderError::inconsistent("cache poisoned");
+        assert_eq!(decompose(&lf, 0, f).unwrap_err(), e);
+        assert_eq!(decompose_module(&m, f).unwrap_err(), e);
+    }
+
+    #[test]
+    fn poisoned_matrix_cache_and_failed_computation_do_not_supply_a_basis() {
+        let poison = |cache: &MatrixCache| {
+            assert!(std::panic::catch_unwind(|| {
+                let _lock = cache.lock().unwrap();
+                panic!("interrupted while inserting");
+            })
+            .is_err());
+        };
+        let f = Field::new(5).unwrap();
+        let cache = MatrixCache::default();
+        let failure = LadderError::inconsistent("not a basis");
+        assert_eq!(
+            cached_courses(&cache, f, || Err(failure.clone())).unwrap_err(),
+            failure
+        );
+        assert!(cache.lock().unwrap().is_empty());
+        let basis = validated_courses(f, &indecomposables(f), &courses()).unwrap();
+        let result = cached_courses(&cache, f, || {
+            poison(&cache);
+            Ok(basis)
+        });
+        assert_eq!(
+            result.unwrap_err(),
+            LadderError::inconsistent("cache poisoned")
+        );
+        let ran = std::cell::Cell::new(false);
+        let compute = || {
+            ran.set(true);
+            Ok(Vec::new())
+        };
+        let result = cached_courses(&cache, f, compute);
+        assert_eq!(
+            result.unwrap_err(),
+            LadderError::inconsistent("cache poisoned")
+        );
+        assert!(!ran.get());
+        let healthy = Mutex::new(Default::default());
+        assert!(cached_courses(&healthy, f, compute).unwrap().is_empty());
+        assert!(ran.get());
+        ran.set(false);
+        assert!(cached_courses(&healthy, f, compute).unwrap().is_empty());
+        assert!(!ran.get());
+    }
+    #[test]
+    fn a_duplicate_course_or_reducible_representative_is_not_a_basis() {
+        for p in [2, 5] {
+            let f = Field::new(p).unwrap();
+            let mut mods = indecomposables(f);
+            let mut labels = courses();
+            labels[1] = labels[0].clone();
+            assert_eq!(
+                validated_courses(f, &mods, &labels).unwrap_err(),
+                LadderError::inconsistent(format!("the course matrix over GF({p}) is singular"))
+            );
+            mods[INTERVALS] = mods[0].direct_sum(&mods[0]);
+            let err = validated_courses(f, &mods, &courses())
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("is not a brick"));
+            assert!(solve_course_ranks(f, &[0; 75])
+                .unwrap_err()
+                .to_string()
+                .contains("expected 76 course ranks, got 75"));
+            assert!(decompose_module(&Module::zero(5), f).is_err());
+            let d = decompose_module(
+                &Module::interval(1, &Interval::two_row(1, 1, 1, 1)).power(3),
+                f,
+            )
+            .unwrap();
+            let mult = d.cln_multiplicities();
+            assert_eq!(mult.len(), 3);
+            assert_eq!(mult.iter().sum::<u64>(), 3);
+            let index = cln_catalogue(1)
+                .iter()
+                .position(|x| x.dims == [1, 1])
+                .unwrap();
+            assert_eq!(mult[index], 3);
+        }
+        assert!(Decomposition::new(1, vec![0; COUNT], vec![1; COUNT]).is_err());
+    }
+
+    #[test]
+    fn exact_systems_reject_singular_nonintegral_or_negative_multiplicity() {
+        // The two rows of the first system coincide, the second requires
+        // 2x=1 and the third x+y=0 with y=1.
+        let singular = [vec![1, 1], vec![1, 1]];
+        let negative = [vec![1, 1], vec![0, 1]];
+        assert_eq!(
+            solve_multiplicities(&singular, &[1, 1]).unwrap_err(),
+            LadderError::inconsistent("the course matrix is singular")
+        );
+        assert!(solve_multiplicities(&[vec![2]], &[1])
+            .unwrap_err()
+            .to_string()
+            .contains("not an integer"));
+        assert!(solve_multiplicities(&negative, &[0, 1])
+            .unwrap_err()
+            .to_string()
+            .contains("would be -1"));
+        assert_eq!(
+            solve_hom(&negative, &[0, 1]).unwrap_err(),
+            LadderError::inconsistent("negative multiplicity from Hom dimensions")
+        );
+        assert!(solve_hom(&singular, &[1, 1])
+            .unwrap_err()
+            .to_string()
+            .contains("Singular"));
     }
 }

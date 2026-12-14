@@ -25,6 +25,52 @@ fn cloud(seed: u32, n: usize, dim: usize) -> Vec<f64> {
 }
 
 #[test]
+fn local_dual_bounds_at_the_limits_of_squaring() {
+    let ball = |x| precision([1., 0., 0., 1.], [x, 0.]);
+    let a = ball(0.);
+    let mut scratch = MirScratch::default();
+    // The exact optimum of two identical disks is half their separation.
+    // At the midpoint each squared norm is the least subnormal, but
+    // the two half-weighted terms round to zero. The Newton slope
+    // vanishes although the rounded certificate gap is still positive.
+    let radius = 2.0f64.powi(-537);
+    let b = ball(2. * radius);
+    let ev = mir_eval(&[&a, &b], 2, 2, &[0., 0., 2. * radius, 0.], &[0.5, 0.5]);
+    assert_eq!(
+        (ev.q[0], ev.q[1], ev.h),
+        (f64::from_bits(1), f64::from_bits(1), 0.)
+    );
+    let raw = solve_offsets(
+        &[&a, &b],
+        2,
+        &[0., 0., 2. * radius, 0.],
+        1e-9,
+        1,
+        &mut scratch,
+    );
+    assert!(!raw.converged);
+    // Both squared norms overflow in the original units. A nonfinite
+    // Newton solution cannot certify a finite radius.
+    let c = ball(f64::MAX);
+    let raw = solve_offsets(&[&a, &c], 2, &[0., 0., f64::MAX, 0.], 1e-9, 8, &mut scratch);
+    assert!(!raw.converged);
+    assert_eq!(raw.iterations, 1);
+    assert_eq!(raw.radius_upper, f64::INFINITY);
+    for (second, expected) in [(&b, radius), (&c, f64::MAX * 0.5)] {
+        let cert = mir(&[&a, second], 1e-9, 1).unwrap();
+        assert!(cert.converged);
+        assert_eq!(cert.radius, expected);
+        assert_eq!((cert.radius_lower, cert.radius_upper), (expected, expected));
+        assert_eq!(cert.witness[..2], [expected, 0.]);
+        assert_eq!(cert.weights[..2], [0.5, 0.5]);
+    }
+    let left = ball(-f64::MAX);
+    let opposite = mir(&[&left, &c], 1e-9, 1).unwrap();
+    assert_eq!(opposite.radius, f64::MAX);
+    assert_eq!(opposite.witness[..2], [0., 0.]);
+}
+
+#[test]
 fn the_published_counterexample_has_mir_4_87() {
     // arXiv:2606.01548 Section 2.4: the MIR is about 4.87, while the minimal
     // enclosing ellipse of the centres has radius 1.
@@ -267,4 +313,162 @@ fn a_candidate_is_never_inherited_from_an_edge() {
         (triangle - 2.0 * 0.612_825_877_028_341_1).abs() < 1e-8,
         "{triangle}"
     );
+}
+
+#[test]
+fn ellipse_edge_and_face_tie() {
+    // Independent NumPy PCA and SciPy intersections of the 21 pairs and
+    // 35 triples give 23 edge contacts and one positive H1 interval in GUDHI.
+    let p = [
+        1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1.0, 0.0, 0.01, -0.98, 0.6, -0.8,
+    ];
+    let bars = persistence(&p, 2, 4, 2.0, 2, f64::INFINITY, 2).unwrap();
+    let loops: Vec<_> = bars
+        .iter()
+        .filter(|b| b.dim == 1 && b.death > b.birth)
+        .collect();
+    assert_eq!(loops.len(), 1, "{loops:?}");
+    assert!((loops[0].birth - 0.8412099102346904).abs() < 1e-6);
+    assert!((loops[0].death - 1.9054046634371795).abs() < 1e-9);
+
+    let mut c = complex(&p, 2, 4, 2.0, 2, f64::INFINITY).unwrap();
+    c.prepare(true, false).unwrap();
+    let values: std::collections::HashMap<_, _> = c
+        .offsets()
+        .windows(2)
+        .zip(c.values())
+        .map(|(w, &r)| (&c.vertices()[w[0] as usize..w[1] as usize], r))
+        .collect();
+    let mut ties = 0;
+    for (&s, &r) in &values {
+        if let &[a, b, c] = s {
+            let longest = values[&[a, b][..]]
+                .max(values[&[a, c][..]])
+                .max(values[&[b, c][..]]);
+            ties += usize::from(r == longest);
+        }
+    }
+    assert_eq!(ties, 23);
+    let edge = values[&[0, 4][..]];
+    assert!((edge - 1.8239544052133159).abs() < 2e-6);
+    let mut cut = complex(&p, 2, 4, 2.0, 2, edge).unwrap();
+    cut.prepare(true, false).unwrap();
+    for face in [[0, 4, 5], [0, 4, 6]] {
+        assert_eq!(values[&face[..]], edge);
+        assert!(cut
+            .offsets()
+            .windows(2)
+            .any(|w| cut.vertices()[w[0] as usize..w[1] as usize] == face));
+    }
+}
+
+#[test]
+fn an_acute_triangle_keeps_its_short_positive_interval() {
+    // Unit disks. An obtuse triangle fills on its longest edge, but even
+    // just above the right-angle case the circumradius is strictly larger.
+    let h = 1.0004_f64;
+    let p = [-1.0, 0.0, 1.0, 0.0, 0.0, h];
+    let bars = persistence(&p, 2, 3, 1.0, 2, f64::INFINITY, 2).unwrap();
+    let loops: Vec<_> = bars
+        .iter()
+        .filter(|b| b.dim == 1 && b.death > b.birth)
+        .collect();
+    assert_eq!(loops.len(), 1);
+    assert!((loops[0].birth - 1.0).abs() < 1e-12);
+    assert!((loops[0].death - (1.0 + h * h) / (2.0 * h)).abs() < 1e-12);
+}
+
+#[test]
+fn tetrahedron_supported_by_a_face_or_by_all_four_points() {
+    // The base has circumcentre (0, 7/8, 0) and radius 25/8. Moving
+    // the apex just outside this ball creates a short H2 interval.
+    let r = 25.0 / 8.0;
+    for h in [r - 0.001, r + 0.001] {
+        for apex_first in [true, false] {
+            let mut points = [
+                [-3.0, 0.0, 0.0],
+                [3.0, 0.0, 0.0],
+                [0.0, 4.0, 0.0],
+                [0.0, 0.875, h],
+            ];
+            if apex_first {
+                points.rotate_right(1);
+            }
+            let bars = persistence(points.as_flattened(), 3, 4, 1.0, 3, f64::INFINITY, 2).unwrap();
+            let h2: Vec<_> = bars
+                .iter()
+                .filter(|b| b.dim == 2 && b.death > b.birth)
+                .collect();
+            if h < r {
+                assert!(h2.is_empty(), "{h2:?}");
+            } else {
+                assert_eq!(h2.len(), 1);
+                assert!((h2[0].birth - r).abs() < 1e-12);
+                assert!((h2[0].death - (r * r + h * h) / (2.0 * h)).abs() < 1e-12);
+            }
+        }
+    }
+}
+
+#[test]
+fn ellipsoid_contact_is_unchanged_by_a_duplicate_or_an_interior_point() {
+    // Adding a duplicate cannot change a pair contact. All points lie
+    // on a line, so the same endpoints also support every tetrahedron.
+    for dim in [2, 3] {
+        let mut points = vec![0.0; 4 * dim];
+        for (i, t) in [0.0, 0.25, 1.0, 1.0].iter().enumerate() {
+            points[dim * i] = *t;
+            points[dim * i + 1] = 0.75 * t;
+        }
+        let s = simplices(
+            &points,
+            dim,
+            &CechOptions {
+                fit: Options {
+                    neighborhood_size: 4,
+                    axes_ratio: 2.0,
+                    ..Options::default()
+                },
+                max_simplex_dimension: 3,
+                ..CechOptions::default()
+            },
+        )
+        .unwrap();
+        let edge = s.values[5]; // (0, 2)
+        assert!((edge - 1.25).abs() < 1e-12);
+        assert_eq!(s.values[10], edge); // (0, 1, 2)
+        assert_eq!(s.values[12], edge); // (0, 2, 3)
+        assert_eq!(s.values[14], edge);
+    }
+}
+
+#[test]
+fn an_unconverged_pair_cannot_replace_a_tighter_intersection_bound() {
+    // The same SciPy contact as in ellipse_edge_and_face_tie. Stop the
+    // pair solve before its lower bound is accurate enough to reuse.
+    let p = [
+        1.03, 0.01, 0.78, 0.61, 0.01, 1.05, -0.6, 0.8, -1.0, 0.0, 0.01, -0.98, 0.6, -0.8,
+    ];
+    let opts = CechOptions {
+        fit: Options {
+            neighborhood_size: 4,
+            axes_ratio: 2.0,
+            solver_tolerance: 1e-12,
+            solver_max_iterations: 1,
+            ..Options::default()
+        },
+        ..CechOptions::default()
+    };
+    let s = simplices(&p, 2, &opts).unwrap();
+    let radius = |vertices: &[u32]| {
+        let i = s
+            .offsets
+            .windows(2)
+            .position(|w| &s.vertices[w[0] as usize..w[1] as usize] == vertices)
+            .unwrap();
+        0.5 * s.values[i]
+    };
+    let reference = 1.8239544052133159;
+    assert!(radius(&[0, 4]) < reference - 1e-6);
+    assert!((radius(&[0, 4, 5]) - reference).abs() < 1e-9);
 }

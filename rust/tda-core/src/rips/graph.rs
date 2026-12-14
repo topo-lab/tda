@@ -1,6 +1,6 @@
 //! The filtered 1-skeleton: edges sorted by length, then by colex index.
 //!
-//! Distances are computed exactly like GUDHI's `Euclidean_distance`: `diff = a - b; sum += diff * diff` in
+//! For normal squared lengths, distances are computed like GUDHI's `Euclidean_distance`: `diff = a - b; sum += diff * diff` in
 //! coordinate order starting from `0.0`, then `sqrt`. Rust never contracts
 //! `a * b + c` into a fused multiply-add, so the doubles are identical to the
 //! wasm build of the GUDHI path.
@@ -32,7 +32,13 @@ pub(crate) fn euclidean(a: &[f64], b: &[f64]) -> f64 {
         let diff = x - y;
         sum += diff * diff;
     }
-    sum.sqrt()
+    if sum.is_normal() {
+        return sum.sqrt();
+    }
+    // The length may be representable even if its square is not.
+    a.iter()
+        .zip(b)
+        .fold(0., |length, (x, y)| musl_math::hypot(length, x - y))
 }
 
 pub(crate) fn point(points: &[f64], dim: usize, i: usize) -> &[f64] {
@@ -170,7 +176,10 @@ pub(crate) fn check_points(points: &[f64], dim: usize) -> Result<usize, Error> {
             points[i]
         )));
     }
-    let n = points.len() / dim;
+    point_count(points.len() / dim)
+}
+
+fn point_count(n: usize) -> Result<usize, Error> {
     if n > u32::MAX as usize / 2 {
         return Err(Error::TooLarge(format!("{n} points")));
     }
@@ -392,4 +401,11 @@ mod tests {
             assert!(enclosing_radius_lower_bound(&pts, dim, n) <= want);
         }
     }
+}
+
+#[test]
+fn point_count_contracts() {
+    let last = u32::MAX as usize / 2;
+    assert_eq!(point_count(last).unwrap(), last);
+    assert!(matches!(point_count(last+1),Err(Error::TooLarge(m)) if m.contains("points")));
 }

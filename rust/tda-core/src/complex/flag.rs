@@ -171,8 +171,11 @@ impl Sink for Builder {
     fn vertex(&mut self, u: u32) -> Result<(), Error> {
         self.total += 1;
         let b = &mut self.blocks[0];
-        push(&mut b.verts, u)?;
-        push(&mut b.ranks, self.zero)
+        // build has already reserved g.n slots for each of these
+        // arrays. enumerate emits every vertex once.
+        b.verts.push(u);
+        b.ranks.push(self.zero);
+        Ok(())
     }
     #[inline]
     fn simplex(&mut self, clique: &[u32], rank: u32) -> Result<(), Error> {
@@ -355,6 +358,25 @@ fn check_threshold(threshold: f64) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_rips_vertices(n: usize) -> Result<(), Error> {
+    if n > MAX_SIMPLICES {
+        return Err(too_many("the Rips complex", n));
+    }
+    Ok(())
+}
+
+fn check_matrix_shape(n: usize, entries: usize) -> Result<(), Error> {
+    if n == 0 {
+        return Err(Error::InvalidInput("need at least one point".into()));
+    }
+    if n.checked_mul(n) != Some(entries) {
+        return Err(Error::InvalidInput(format!(
+            "distance matrix has {entries} entries, expected {n}^2"
+        )));
+    }
+    check_rips_vertices(n)
+}
+
 impl Complex {
     /// The Vietoris–Rips complex of a point cloud (`points` row-major, `dim`
     /// coordinates per point): every vertex at 0, every edge of length
@@ -385,9 +407,7 @@ impl Complex {
             )));
         }
         let n = points.len() / dim;
-        if n > MAX_SIMPLICES {
-            return Err(too_many("the Rips complex", n));
-        }
+        check_rips_vertices(n)?;
         let mut edges: Vec<(u32, u32, f64)> = Vec::new();
         let overflow = core::cell::Cell::new(false);
         {
@@ -435,18 +455,7 @@ impl Complex {
         max_dim: usize,
     ) -> Result<Complex, Error> {
         check_threshold(threshold)?;
-        if n == 0 {
-            return Err(Error::InvalidInput("need at least one point".into()));
-        }
-        if n.checked_mul(n) != Some(matrix.len()) {
-            return Err(Error::InvalidInput(format!(
-                "distance matrix has {} entries, expected {n}^2",
-                matrix.len()
-            )));
-        }
-        if n > MAX_SIMPLICES {
-            return Err(too_many("the Rips complex", n));
-        }
+        check_matrix_shape(n, matrix.len())?;
         let mut edges: Vec<(u32, u32, f64)> = Vec::new();
         for u in 1..n {
             for v in 0..u {
@@ -476,7 +485,7 @@ impl Complex {
         max_dim: usize,
     ) -> Result<Complex, Error> {
         if n > MAX_SIMPLICES || edges.len() > MAX_SIMPLICES {
-            return Err(too_many("the flag complex", n + edges.len()));
+            return Err(too_many("the flag complex", n.saturating_add(edges.len())));
         }
         let mut lower = with_capacity(if max_dim >= 1 { edges.len() } else { 0 })?;
         for (k, &(a, b, w)) in edges.iter().enumerate() {
@@ -498,4 +507,90 @@ impl Complex {
         }
         build(LowerGraph::from_edges(n, &lower)?, max_dim)
     }
+}
+
+#[cfg(test)]
+mod flag_contracts {
+    use super::*;
+    #[test]
+    fn edge_order_and_dimension_zero_contracts() {
+        // The larger of two parallel weights must not replace the first.
+        let edges = [(0, 1, 1.), (1, 0, 2.)];
+        for dim in [0, 1] {
+            let mut c = Complex::flag_from_edges(2, &edges, dim).unwrap();
+            c.prepare(true, true).unwrap();
+            assert_eq!(c.values(), &[0., 0., 1.][..2 + dim]);
+            assert_eq!(c.vertices(), &[0, 1, 0, 1][..2 + 2 * dim]);
+        }
+    }
+
+    #[test]
+    fn checked_vertex_and_simplex_counts() {
+        for order in [MAX_SIMPLICES + 1, usize::MAX] {
+            let shape = check_matrix_shape(order, order.saturating_mul(order));
+            if order.checked_mul(order).is_some() {
+                assert_eq!(shape, Err(too_many("the Rips complex", order)));
+            } else {
+                assert_eq!(
+                    shape,
+                    Err(Error::InvalidInput(format!(
+                        "distance matrix has {} entries, expected {order}^2",
+                        usize::MAX
+                    )))
+                );
+            }
+        }
+        let n = MAX_SIMPLICES + 1;
+        assert_eq!(
+            Complex::flag_from_edges(n, &[], 1).err(),
+            Some(too_many("the flag complex", n))
+        );
+        assert_eq!(
+            Complex::flag_from_edges(usize::MAX, &[(0, 1, 1.)], 1).err(),
+            Some(too_many("the flag complex", usize::MAX))
+        );
+        let mut b = Builder {
+            blocks: Vec::new(),
+            total: MAX_SIMPLICES,
+            zero: 0,
+        };
+        assert_eq!(
+            b.simplex(&[0, 1], 1).unwrap_err(),
+            too_many("the flag complex", n)
+        );
+        let g = LowerGraph::from_edges(1, &[]).unwrap();
+        let mut count = Counter {
+            total: MAX_SIMPLICES,
+        };
+        assert_eq!(
+            enumerate(&g, 0, &mut count).unwrap_err(),
+            too_many("the flag complex", n)
+        );
+    }
+
+    #[test]
+    fn the_edge_budget_is_independent_of_the_distance_source() {
+        // 8192 choose two is 4096 short of the reserved limit. The
+        // next row crosses it, with more candidates still to visit.
+        let n = 8193;
+        assert!((n - 1) * (n - 2) / 2 < MAX_SIMPLICES && n * (n - 1) / 2 > MAX_SIMPLICES);
+        let expected = too_many("the Rips complex", MAX_SIMPLICES + n);
+        let from_points = Complex::flag_from_points(&vec![0.; n], 1, f64::INFINITY, 1);
+        assert_eq!(from_points.err(), Some(expected.clone()));
+        let from_table = Complex::flag_from_matrix(&vec![0.; n * n], n, f64::INFINITY, 1);
+        assert_eq!(from_table.err(), Some(expected));
+        let too_many_vertices = Complex::flag_from_points(&vec![0.; MAX_SIMPLICES + 1], 1, 0., 0);
+        assert_eq!(
+            too_many_vertices.err(),
+            Some(too_many("the Rips complex", MAX_SIMPLICES + 1))
+        );
+    }
+}
+
+#[test]
+fn matrix_contracts() {
+    let bad = Complex::flag_from_matrix(&[], 0, -1., 1).err().unwrap();
+    assert!(bad.to_string().contains("threshold"));
+    let empty = Complex::flag_from_matrix(&[], 0, 1., 1).err().unwrap();
+    assert!(empty.to_string().contains("at least one point"));
 }

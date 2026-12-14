@@ -1,5 +1,4 @@
-//! The box filtration of a point cover in R^2 or R^3 (E. Alvarado,
-//! P. Gupta, B. Krishnamoorthy, "Box Filtration", arXiv:2404.05859).
+//! The box filtration of a point cover in R^2 or R^3 ([2](https://topolab.ai/tda/docs/references/#alvarado-gupta-and-krishnamoorthy)).
 //!
 //! The construction follows the paper:
 //!
@@ -9,7 +8,7 @@
 //!   minimiser of an L-natural-convex function: steepest descent over the
 //!   `2^(2d) - 1` directions `+-1_S` with a closed-form line search, then
 //!   zero-cost widening moves;
-//! * an edge is born at the first step where two boxes meet (exact interval
+//! * an edge is created at the first step where two boxes meet (exact interval
 //!   comparisons), a simplex when its edges have (Lemma 2.24, Helly for
 //!   boxes: the flag complex of the intersection graph is the nerve);
 //! * every value is a multiple of `pi`.
@@ -69,6 +68,16 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<Error> for crate::Error {
+    /// Preserve the builder's message, including any existing prefix.
+    fn from(error: Error) -> Self {
+        match error {
+            Error::Invalid(m) => Self::InvalidInput(m),
+            Error::TooLarge(m) => Self::TooLarge(m),
+        }
+    }
+}
 
 impl From<crate::Error> for Error {
     /// The flag builder's errors with the core's prefix (an invalid edge cannot
@@ -420,7 +429,7 @@ pub struct BoxFiltration {
     pub alpha: f64,
     /// Edges of the 1-skeleton, before the dimension cap.
     pub num_edges: usize,
-    /// The last step at which an edge was born.
+    /// The last step at which an edge was created.
     pub max_birth_step: i32,
     /// Growth subproblems solved (`num_boxes * num_steps`).
     pub num_expansions: usize,
@@ -437,6 +446,26 @@ fn extents_fit(steps: usize, per_step: usize) -> bool {
 }
 
 const STEP_TOO_SMALL: &str = "box_filtration: step size too small for this point cloud";
+
+fn box_count(count: usize) -> Result<i32, Error> {
+    i32::try_from(count)
+        .map_err(|_| Error::Invalid(format!("box_filtration: {count} points are too many")))
+}
+
+fn validate_cloud(points: &[f64], dim: usize) -> Result<i32, Error> {
+    if points.len() % dim != 0 {
+        return Err(Error::Invalid(
+            "box_filtration: coordinate count is not a multiple of the dimension".into(),
+        ));
+    }
+    if points.iter().any(|c| !c.is_finite()) {
+        return Err(Error::Invalid(
+            "box_filtration: coordinates must be finite".into(),
+        ));
+    }
+
+    box_count(points.len() / dim)
+}
 
 /// Smallest `j` with the whole cloud inside `B(V, j * pi)` for some pivot
 /// box `V` (the paper's m), capped by `max_steps` when that is positive
@@ -520,20 +549,8 @@ pub fn box_filtration(
         ));
     }
     let dim = dimension as usize;
-    if points.len() % dim != 0 {
-        return Err(Error::Invalid(
-            "box_filtration: coordinate count is not a multiple of the dimension".into(),
-        ));
-    }
-    if points.iter().any(|c| !c.is_finite()) {
-        return Err(Error::Invalid(
-            "box_filtration: coordinates must be finite".into(),
-        ));
-    }
-
-    let count = points.len() / dim;
-    let num_boxes = i32::try_from(count)
-        .map_err(|_| Error::Invalid(format!("box_filtration: {count} points are too many")))?;
+    let num_boxes = validate_cloud(points, dim)?;
+    let count = num_boxes as usize;
     let mut out = BoxFiltration {
         complex: Complex::flag_from_edges(0, &[], 0)?,
         box_extents: Vec::new(),
@@ -772,6 +789,58 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn expansion_roundoff_contracts() {
+        let problem = Problem {
+            num_vars: 1,
+            cap: [100.; MAX_VARS],
+            excess: vec![],
+        };
+        // Slope is inside the tie guard, but the total cost of the
+        // proposed 100-unit move exceeds the tolerance at the origin.
+        let alpha = 1. - 5e-13;
+        let mut scratch = Scratch::default();
+        let start = [0.; MAX_VARS];
+        let c = line_search(&problem, alpha, &start, 1, 1, &mut scratch);
+        assert_eq!(c.step, 100.);
+        assert_eq!(c.delta, 100. * (1. - alpha));
+        assert_eq!(solve_expansion(&problem, alpha, &mut scratch).growth, start);
+        // Unit growth is smaller than an ulp on either side of this site.
+        let b = box_filtration(&[1e100, -1e100, 2e100, -1e100], 2, 1., 1., 1, 0, true).unwrap();
+        assert_eq!(b.num_expansions, 2);
+        assert_eq!(b.box_extents.len(), 16);
+        assert_eq!(b.box_extents[..8], b.box_extents[8..]);
+    }
+
+    #[test]
+    fn expansion_contracts() {
+        let problem = Problem {
+            num_vars: 0,
+            cap: [0.; MAX_VARS],
+            excess: vec![],
+        };
+        let s = solve_expansion(&problem, 0.5, &mut Scratch::default());
+        assert_eq!(s.growth, [0.; MAX_VARS]);
+        assert_eq!(s.descent_steps, 0);
+        assert!(!s.hit_iteration_cap);
+        assert_eq!(box_count(i32::MAX as usize).unwrap(), i32::MAX);
+        assert!(
+            matches!(box_count(i32::MAX as usize+1),Err(Error::Invalid(m)) if m.contains("too many"))
+        );
+        for err in [
+            crate::Error::InvalidInput("point".into()),
+            crate::Error::TooLarge("edge".into()),
+        ] {
+            let expected = err.to_string();
+            let actual = Error::from(err);
+            assert_eq!(actual.to_string(), expected);
+        }
+        assert!(box_filtration_persistence(&PAIR, 0, 0.5, 0.5, 3, 1, 2).is_err());
+        assert!(
+            matches!(box_filtration_persistence(&PAIR,2,0.5,0.5,3,1,4),Err(Error::Invalid(m)) if m.contains("prime"))
+        );
+    }
 
     const PAIR: [f64; 4] = [0.0, 0.0, 1.0, 0.0];
 

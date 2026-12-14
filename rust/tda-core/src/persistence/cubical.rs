@@ -13,8 +13,7 @@ use crate::Error;
 /// coordinate). With the cubical boundary
 /// `d(Q) = sum over the open axes a_0 < a_1 < ... of (-1)^i (Q_i^+ - Q_i^-)`,
 /// `Q_i^+` and `Q_i^-` the faces at the upper and the lower end of axis
-/// `a_i` (Kaczynski, Mischaikow and Mrozek, "Computational Homology",
-/// Springer 2004, section 2.2), listing `Q_i^+, Q_i^-` for even `i` and
+/// `a_i` ([28](https://topolab.ai/tda/docs/references/#kaczynski-mischaikow-and-mrozek-2004), section 2.2), listing `Q_i^+, Q_i^-` for even `i` and
 /// `Q_i^-, Q_i^+` for odd `i` gives the reducer's alternating signs (facet
 /// `j` carries `(-1)^j`).
 #[derive(Clone, Debug)]
@@ -165,5 +164,15 @@ impl FilteredCells for CubicalView<'_> {
     /// every cell's facets are its distinct faces one dimension down.
     fn is_trusted(&self) -> bool {
         true
+    }
+}
+
+#[test]
+fn bitmap_contracts() {
+    let cells = crate::complex::cubical_cells(&[1], &[0.]).unwrap();
+    for shape in [&[usize::MAX][..], &[1; 21]] {
+        assert!(
+            matches!(CubicalView::new(shape,&cells),Err(Error::TooLarge(m)) if m.contains("32-bit"))
+        );
     }
 }

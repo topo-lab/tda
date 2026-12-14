@@ -1,13 +1,12 @@
 //! Volume-optimal cycles of (n-1)-homology on filtrations that triangulate a
-//! convex body in R^n, by the merge tree of the dual filtration (Obayashi,
-//! SIAM J. Appl. Algebra Geometry 2018, arXiv:1712.05103, Section 5:
+//! convex body in R^n, by the merge tree of the dual filtration ([35](https://topolab.ai/tda/docs/references/#obayashi-2018), Section 5:
 //! Algorithm 3 and Theorem 9). Written from the paper.
 //!
 //! The (n-1)-pairs are read off the merge tree of the dual graph, whose
 //! nodes are the n-simplices and one exterior node and whose edges are the
 //! (n-1)-faces, walked from the end of the filtration. For each pair of
 //! positive persistence the optimal volume is the set of descendants of the
-//! cell that dies, and the cycle is the Z/2 boundary of that volume. There is
+//! cell that is destroyed, and the cycle is the Z/2 boundary of that volume. There is
 //! no linear algebra: union-find, a child list and a depth-first walk.
 //!
 //! Output orders:
@@ -626,13 +625,13 @@ impl MergeTree {
             r
         };
         // Infinity sorts above every finite cell.
-        let inf_order = self.kept.len() as u32 + 1;
+        let inf_order = self.kept.len() + 1;
         let position_of_cell = &self.position_of_cell;
-        let order_of_node = |node: u32| -> u32 {
+        let order_of_node = |node: u32| -> usize {
             if node == infinity {
                 inf_order
             } else {
-                position_of_cell[node as usize]
+                position_of_cell[node as usize] as usize
             }
         };
         let target = self.n as i32 - 1;
@@ -665,10 +664,8 @@ impl MergeTree {
                 (ra, rb)
             };
             parent[child as usize] = par;
-            // Infinite-death pairs have no volume (Obayashi, Section 6).
-            if child == infinity {
-                continue;
-            }
+            // Only the older root survives. Infinity has strictly
+            // greater order than any finite cell, so the child is finite.
             self.edges.push(Edge {
                 child,
                 parent: par,
@@ -698,7 +695,7 @@ impl MergeTree {
     }
 
     /// The merges of positive persistence (a merge whose face and absorbed
-    /// cell have the same value is born and closed at one instant: it stays
+    /// cell have the same value is created and destroyed at one instant: it stays
     /// in the tree but gives no result), sorted by (birth, death), stably.
     fn sorted_pairs(&self) -> Vec<PairRef> {
         let mut pairs: Vec<PairRef> = memory_phase::capacity_collect!(self
@@ -794,5 +791,37 @@ impl MergeTree {
         out.cycle_vertex_offsets
             .push(out.cycle_vertices.len() as u32);
         out.found.push(u8::from(!self.cycle.is_empty()));
+    }
+}
+
+#[cfg(test)]
+mod dual_contracts {
+    use super::*;
+
+    #[test]
+    fn the_index_retains_the_first_payload_across_rehashes() {
+        let mut tuples = TupleIndex::new(2);
+        assert_eq!(tuples.find(&[0, 0]), None);
+        for i in 0..1024 {
+            assert!(tuples.insert_if_absent(&[i, -i], i as u32));
+            assert!(!tuples.insert_if_absent(&[i, -i], u32::MAX));
+        }
+        for i in 0..1024 {
+            assert_eq!(tuples.find(&[i, -i]), Some(i as u32));
+        }
+    }
+
+    #[test]
+    fn dangling_faces_and_duplicate_vertices() {
+        assert!(Simplices::new(&[], &[0], &[]).unwrap().is_empty());
+        // An isolated vertex and an edge. Only one finite zero-dimensional pair.
+        let input = Simplices::new(&[0, 1, 2, 0, 1], &[0, 1, 2, 3, 5], &[0., 0., 0., 1.]).unwrap();
+        let cycles = volume_optimal_cycles(input, 1, 0.).unwrap();
+        assert_eq!(cycles.birth, [0.]);
+        assert_eq!(cycles.death, [1.]);
+        let repeated = Simplices::new(&[7, 6, 5, 4, 3, 2, 1, 0, 7], &[0, 9], &[0.]).unwrap();
+        assert!(
+            matches!(volume_optimal_cycles(repeated,8,0.),Err(Error::InvalidInput(m)) if m.contains("duplicate vertices"))
+        );
     }
 }

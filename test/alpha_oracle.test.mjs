@@ -46,9 +46,8 @@
  * 100,000 in the benchmark; memory ...... oracle, benchmark F15
  * NaN/Infinity/missing input refused at the boundary, with a RangeError
  * naming the parameter ................................ this file F16
- * non-finite VALUES from finite input: +Infinity orders like any value; NaN
- * has no order. The power sphere computes every value, so no value is
- * NaN and those inputs are computed ........ oracle (inf), this file (NaN) F17 builder errors
+ * unrepresentable squared radii from finite input give a RangeError
+ * F17 builder errors
  * (an empty triangulation) keep the engine's text on every path
  * ........................................... oracle, native
  * Emission (rust/tda-wasm/src/api/alpha.rs) F18
@@ -316,6 +315,13 @@ describe('weighted alpha against the recorded oracle', () => {
       const opts = optionsOf(c.points, r);
       const row = (report.cases[c.name] = { n: c.points.length, maxSquaredRadius: r ?? null });
 
+      if (rec.rangeError) {
+        const expected = { name: 'RangeError', message: rec.rangeError };
+        assert.throws(() => alphaComplex(cloud, opts), expected);
+        assert.throws(() => alphaPersistence(cloud, opts), expected);
+        row.error = rec.rangeError;
+        return;
+      }
       if (rec.error) {
         // F17: every path recorded the same message; the engine's text now
         // comes through as an Error without the wrapper's prefix.
@@ -478,19 +484,12 @@ describe('weighted alpha against the recorded oracle', () => {
     assert.deepEqual(Object.keys(oracle.fieldErrors).map(Number).filter((f) => INVALID_FIELDS.includes(f)).sort(), [...INVALID_FIELDS].sort());
   });
 
-  test('F16: the inputs whose values were NaN are computed (since 2026-10-17)', () => {
-    // The power sphere falls back to exact arithmetic: no value is NaN,
-    // a squared radius beyond the double range is +-Infinity (the nearest
-    // double), and the complex is returned.
+  test('F16: huge weights on a tiny cloud overflow the squared radius', () => {
     for (const c of nanValueCases()) {
       const opts = optionsOf(c.points);
-      const cx = alphaComplex(cloudOf(c.points), opts);
-      assert.ok(cx.filtrations.length > 0, c.name);
-      assert.ok(cx.filtrations.every((v) => !Number.isNaN(v)), `${c.name}: no NaN`);
-      assertDocumentedOrder(cx, c.name);
-      const p = alphaPersistence(cloudOf(c.points), { ...opts, complex: true });
-      assert.ok(p.complex.filtrations.every((v) => !Number.isNaN(v)), `${c.name}: no NaN in alphaPersistence's complex`);
-      report.cases[c.name] = { computed: cx.filtrations.length };
+      for (const build of [alphaComplex, alphaPersistence]) {
+        assert.throws(() => build(cloudOf(c.points), opts), { name: 'RangeError', message: /squared radius overflows.*rescale the points/ });
+      }
     }
   });
 
@@ -500,7 +499,7 @@ describe('weighted alpha against the recorded oracle', () => {
     let checked = 0;
     for (const c of oracleCases()) {
       const rec = oracle.cases[c.name];
-      if (rec.error || rec.deterministic === false || c.points.length > 3000) continue;
+      if (rec.rangeError || rec.error || rec.deterministic === false || c.points.length > 3000) continue;
       const opts = optionsOf(c.points, c.maxSquaredRadius);
       assertDocumentedOrder(alphaComplex(cloudOf(c.points), opts), c.name);
       assertDocumentedOrder(alphaPersistence(cloudOf(c.points), { ...opts, complex: true }).complex, `${c.name} (alphaPersistence)`);

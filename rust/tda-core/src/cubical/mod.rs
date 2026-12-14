@@ -108,12 +108,15 @@ fn validate(values: &[f64], dims: &[usize]) -> Result<usize, Error> {
                     .into(),
             )
         })?;
-        padded = padded.checked_mul(d + 2).ok_or_else(|| {
-            Error::TooLarge(
-                "the grid has more cells than a size can count; use a smaller image or volume"
-                    .into(),
-            )
-        })?;
+        padded = d
+            .checked_add(2)
+            .and_then(|extent| padded.checked_mul(extent))
+            .ok_or_else(|| {
+                Error::TooLarge(
+                    "the grid has more cells than a size can count; use a smaller image or volume"
+                        .into(),
+                )
+            })?;
     }
     if padded >= u32::MAX as usize {
         return Err(Error::TooLarge(format!("{n} cells")));
@@ -524,4 +527,59 @@ pub fn cubical_persistence(
         }
         (Construction::T, _) => Ok(cubical_nd(shape, values, coeff_field)?.to_pairs()),
     }
+}
+
+#[test]
+fn shape_contracts() {
+    let row = |values: &[f64]| cubical_persistence(&[3], values, Construction::T, 3);
+    assert_eq!(
+        row(&[0., 2.]).unwrap_err(),
+        Error::InvalidInput("2 values for a grid of 3 cells".into())
+    );
+    let mut intervals = row(&[0., 2., 1.]).unwrap();
+    intervals.sort_by(|a, b| a.birth.total_cmp(&b.birth));
+    assert_eq!(
+        intervals
+            .iter()
+            .map(|p| (p.dim, p.birth, p.death))
+            .collect::<Vec<_>>(),
+        [(0, 0., f64::INFINITY), (0, 1., 2.)]
+    );
+    // Count the padding in wider arithmetic. Depending on the
+    // pointer width the same shape can exceed usize or only u32.
+    for [w, h] in [
+        [2, usize::MAX],
+        [1, usize::MAX],
+        [2, usize::MAX / 2],
+        [u32::MAX as usize / 2, 2],
+        [1, u32::MAX as usize / 3 - 2],
+    ] {
+        let padded = (w as u128 + 2) * (h as u128 + 2);
+        assert!(padded >= u128::from(u32::MAX));
+        let message = if padded > usize::MAX as u128 {
+            "the grid has more cells than a size can count; use a smaller image or volume"
+                .to_owned()
+        } else {
+            format!("{} cells", w as u128 * h as u128)
+        };
+        assert_eq!(validate(&[], &[w, h]), Err(Error::TooLarge(message)));
+    }
+    assert_eq!(
+        cubical_nd(&[1], &[0.], 4).err(),
+        Some(Error::InvalidInput(
+            "coefficient field must be a prime, got 4".into()
+        ))
+    );
+    assert!(
+        matches!(cubical_3d(&[],1,1,1,3),Err(Error::InvalidInput(m)) if m.contains("expected 1"))
+    );
+    assert!(
+        matches!(cubical_nd(&[1;MAX_AXES+1],&[0.],3),Err(Error::InvalidInput(m)) if m.contains("axes"))
+    );
+    assert!(
+        matches!(cubical_persistence(&[1],&[0.],Construction::V,2),Err(Error::InvalidInput(m)) if m.contains("2D"))
+    );
+    assert!(
+        matches!(cubical_persistence(&[1],&[0.],Construction::V,4),Err(Error::InvalidInput(m)) if m.contains("prime"))
+    );
 }

@@ -83,6 +83,14 @@ pub fn cpp_to_string(x: f64) -> String {
     format!("{x:.6}")
 }
 
+// The explicit-complex boundary has the same diagnostic in both builders.
+fn explicit_error(e: crate::Error) -> crate::Error {
+    match e {
+        crate::Error::InvalidInput(m) => crate::Error::InvalidInput(format!("invalid input: {m}")),
+        e => e,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +108,8 @@ mod tests {
 
     #[test]
     fn to_string_is_printf_f() {
+        assert_eq!(cpp_to_string(-f64::NAN), "-nan");
+        assert_eq!(cpp_to_string(f64::NAN), "nan");
         assert_eq!(cpp_to_string(-0.5), "-0.500000");
         assert_eq!(cpp_to_string(-1e-300), "-0.000000");
         assert_eq!(cpp_to_string(f64::NEG_INFINITY), "-inf");

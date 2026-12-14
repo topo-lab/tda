@@ -76,10 +76,9 @@ and are left out (the 2D path's triangulation has them where collinear
 points lie on the border of the hull).
 
 How. Each squared radius is computed in double from the closed forms with an
-a-priori error bound (the absolute-value programs of Higham, *Accuracy and
-Stability of Numerical Algorithms*, Lemma 3.3, plus an absolute term for
+a-priori error bound (the absolute-value programs of [25](https://topolab.ai/tda/docs/references/#higham-2002), Lemma 3.3, plus an absolute term for
 underflow); when the bound does not certify 2^-44, in double-double
-(Joldes, Muller, Popescu, *ACM TOMS* 44 (2017), unit 2^-100); when that does
+([27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017), unit 2^-100); when that does
 not either, in exact integer arithmetic with a correctly rounded quotient
 (`rust/tda-core/src/geometry/exact_int.rs`). Every Gabriel test (the sign of
 a power distance) is a double filter with a proved bound, decided exactly
@@ -201,7 +200,7 @@ vertices all lie on their smallest ball, whose radius is the circumscribed
 radius: `r^2 = N / (4 den)` with `den` the sum of the squared maximal minors
 of the differences `v_i = p_i - p_0` and `N` a sum of squares of minors
 weighted by `|v_i|^2` (Cauchy–Binet; no Gram elimination). It is computed in
-double with an a-priori bound (Higham, Lemma 3.3), then refined once (the
+double with an a-priori bound ([25](https://topolab.ai/tda/docs/references/#higham-2002), Lemma 3.3), then refined once (the
 residual of the centre's equations on the exact differences with error-free
 products and sums, a correction through the same minors, `|x|^2` and its
 square root in double-double, rounded once; the refined radius is certified
@@ -268,7 +267,7 @@ simplices of the pairing of the documented index filtration (value, dimension, l
 the elder rule), computed by this package's reducer. A death with infinite filtration has no death
 simplex. Returned vertices are sorted. Pairing can depend on the simplex
 ordering when filtrations tie; it does not identify a unique representative
-cycle. The test corpus compares dimensions and lifetimes against
+cycle. The test corpus compares dimensions and bar lengths against
 `gudhi.SimplexTree.persistence_pairs()` on 72 cases over fields 2, 3 and 11,
 including ties, implicit faces, empty input and nearby filtration values, and
 the simplex identities against a plain column reduction of the same index
@@ -337,7 +336,7 @@ both functions.
 | Wing flag complex | GEOS/Shapely polygon intersections for 60 pairs, bisection births and exhaustive flag expansion for 224 simplices in four complexes | Supplied normals, 2D; these comparisons do not validate a normal estimator or a nerve lemma |
 | Delaunay–Čech, and Čech persistence for points in dimension 1-3 | The full Čech complex of the same points: the same diagram below `maxSimplexDim`, value bits included, on 213 seeded runs and 54 exactly degenerate ones (lattices, repeated, collinear and coplanar points); GUDHI 3.12 `DelaunayCechComplex` (`exact` and `fast`) on 18 inputs: the same pairs per dimension, values within an **absolute** 1e-13 times the cloud's extent (the largest coordinate range; 8.4e-15 measured) | Radii, not squared; inputs whose ties double precision cannot represent agree to a few ulps (4 measured), not bit for bit; on lattices the triangulation may differ from CGAL's and keeps flat hull cells |
 | Fixed-k cover | 12 fresh cases, n=7/8, k=1/2/3, every simplex mapped to an independently computed rhomboidtiling cell and filtration | Unweighted 3D fixed-k slice; existing degeneracy and enumeration limits remain |
-| Volume-optimal merge tree | Fresh HomCloud 5.4.0 LP results for four fixtures; exhaustive F2 filling-chain minimization on 12 convex polygon triangulations; closure and invalid-input tests | Obayashi's codimension-one merge tree on convex triangulations; not general-dimensional LP optimization |
+| Volume-optimal merge tree | Fresh HomCloud 5.4.0 LP results for four fixtures; exhaustive F2 filling-chain minimization on 12 convex polygon triangulations; closure and invalid-input tests | Codimension-one merge tree [35](https://topolab.ai/tda/docs/references/#obayashi-2018) on convex triangulations; not general-dimensional LP optimization |
 
 The ellipsoid reference accepts a SciPy iterate only when its finite primal
 upper bound and independent dual lower bound close to the stated tolerance.

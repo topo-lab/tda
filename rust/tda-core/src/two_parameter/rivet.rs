@@ -532,6 +532,18 @@ fn key(vertices: &[u64]) -> String {
     s
 }
 
+fn csr_end(count: usize, what: &str) -> Result<u32, RivetError> {
+    #[cfg(test)]
+    let count = crate::packed_tests::count(what, count);
+    u32::try_from(count).map_err(|_| {
+        Error::TooLarge(match what {
+            "facets" | "grades" => format!("bifiltration: 2^32 {what} or more"),
+            _ => format!("firep: 2^32 rows or more in {what}"),
+        })
+        .into()
+    })
+}
+
 /// The bifiltration of the simplex lines, `vertices ; bigrades`, one
 /// simplex per line with as many bigrades as it has grades. The cells keep
 /// the file's order and their facets are cell indices; every facet must
@@ -600,9 +612,7 @@ fn bifiltration_of(
                 key(&vertices)
             ));
         }
-        if simplices.len() >= u32::MAX as usize {
-            return Err(Error::TooLarge(format!("bifiltration: {} cells", simplices.len())).into());
-        }
+        super::check_cell_count(simplices.len())?;
         index_of.insert(vertices.clone(), simplices.len() as u32);
         simplices.push(SimplexLine {
             n: line.n,
@@ -640,10 +650,7 @@ fn bifiltration_of(
                 facets.push(f);
             }
         }
-        if facets.len() > u32::MAX as usize {
-            return Err(Error::TooLarge("bifiltration: 2^32 facets or more".into()).into());
-        }
-        offsets.push(facets.len() as u32);
+        offsets.push(csr_end(facets.len(), "facets")?);
     }
     let multicritical = simplices.iter().any(|s| s.grades.len() > 2);
     let mut grades = Vec::new();
@@ -660,10 +667,7 @@ fn bifiltration_of(
             grades.push([x, y]);
         }
         if let Some(o) = grade_offsets.as_mut() {
-            if grades.len() > u32::MAX as usize {
-                return Err(Error::TooLarge("bifiltration: 2^32 grades or more".into()).into());
-            }
-            o.push(grades.len() as u32);
+            o.push(csr_end(grades.len(), "grades")?);
         }
     }
     Ok(RivetBifiltration {
@@ -715,10 +719,7 @@ fn firep_matrix(lines: &[DataLine<'_>], rank: u64, what: &str) -> Result<GradedM
             // Below a rank of at most 2^32 - 1 (firep_of).
             m.rows.push(row as u32);
         }
-        if m.rows.len() > u32::MAX as usize {
-            return Err(Error::TooLarge(format!("firep: 2^32 rows or more in {what}")).into());
-        }
-        m.offsets.push(m.rows.len() as u32);
+        m.offsets.push(csr_end(m.rows.len(), what)?);
     }
     Ok(m)
 }
@@ -1361,7 +1362,9 @@ pub fn rivet_presentation(
                 )?
                 .minimal_presentation(degree)?,
             };
-            return Ok(p.coarsen_uniform(x.grid(), y.grid())?);
+            return p
+                .coarsen_uniform(x.grid(), y.grid())
+                .map_err(RivetError::from);
         }
         RivetData::Firep(f) => {
             for g in f.high.grades.iter().chain(&f.low.grades) {
@@ -1369,7 +1372,9 @@ pub fn rivet_presentation(
                 y.add(g[1]);
             }
             let p = minimal_presentation(f)?;
-            return Ok(p.coarsen_uniform(x.grid(), y.grid())?);
+            return p
+                .coarsen_uniform(x.grid(), y.grid())
+                .map_err(RivetError::from);
         }
     };
     let function = function_flag(input.flag("function"))?;
@@ -1420,7 +1425,8 @@ pub fn rivet_presentation(
         return Ok(p);
     }
     space.axes(function.as_deref(), threshold, &mut x, &mut y);
-    Ok(p.coarsen_uniform(x.grid(), y.grid())?)
+    p.coarsen_uniform(x.grid(), y.grid())
+        .map_err(RivetError::from)
 }
 
 #[cfg(test)]
@@ -1430,18 +1436,145 @@ mod tests {
         degree_rips_presentation_points, function_rips_presentation_points,
     };
 
+    #[test]
+    fn rivet_contracts_propagate_chain_and_builder_refusals() {
+        let mut input = parse_rivet_input(BIFILTRATION).unwrap();
+        // One cell in each of dimensions 0,1,2. Each differential
+        // is the identity, so their composite is nonzero over F2.
+        for (grade_offsets, cause) in [
+            (Some(vec![]), "grade offsets"),
+            (Some(vec![0, 1, 2, 3]), "composition"),
+            (None, "composition"),
+        ] {
+            input.data = RivetData::Bifiltration(RivetBifiltration {
+                dims: vec![0, 1, 2],
+                grades: vec![[0., 0.]; 3],
+                grade_offsets,
+                offsets: vec![0, 0, 1, 2],
+                facets: vec![0, 1],
+            });
+            assert!(
+                matches!(rivet_presentation(&input,Some(1)),Err(RivetError::Invalid(Error::InvalidInput(m))) if m.contains(cause))
+            );
+        }
+        let mut points = parse_rivet_input(POINTS).unwrap();
+        for data in [
+            RivetData::Points {
+                coords: vec![0., f64::NAN],
+                dim: 1,
+            },
+            RivetData::PointsFn {
+                coords: vec![0., f64::NAN],
+                dim: 1,
+                values: vec![0., 1.],
+            },
+        ] {
+            points.data = data;
+            for d in [0, 3] {
+                assert!(
+                    matches!(rivet_presentation(&points,Some(d)),Err(RivetError::Invalid(Error::InvalidInput(m))) if m.contains("not finite"))
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn rivet_packing_contracts() {
+        use crate::packed_tests::with_prefix;
+        for (text, table, entries, diagnostic) in [
+            (BIFILTRATION, "cells", 10, "bifiltration: 4294967295 cells"),
+            (
+                BIFILTRATION,
+                "facets",
+                13,
+                "bifiltration: 2^32 facets or more",
+            ),
+            (
+                BIFILTRATION,
+                "grades",
+                11,
+                "bifiltration: 2^32 grades or more",
+            ),
+            (FIREP, "C1", 6, "firep: 2^32 rows or more in C1"),
+            (FIREP, "C0", 6, "firep: 2^32 rows or more in C0"),
+        ] {
+            let end = u32::MAX as usize;
+            // A cell's index is checked before insertion. All the other
+            // checks are on the end offset just after the append.
+            let run = || parse_rivet_input(text);
+            with_prefix(table, end - entries, run).unwrap();
+            let refusal = with_prefix(table, end - entries + 1, run).unwrap_err();
+            assert_eq!(
+                refusal.to_string(),
+                RivetError::Invalid(Error::TooLarge(diagnostic.into())).to_string()
+            );
+            run().unwrap();
+        }
+    }
+
+    #[test]
+    fn rivet_datatype_contracts() {
+        for (text, kind) in [
+            (METRIC_FN, RivetDatatype::MetricFn),
+            (BIFILTRATION, RivetDatatype::Bifiltration),
+            (FIREP, RivetDatatype::Firep),
+        ] {
+            assert_eq!(parse(text).datatype(), kind);
+        }
+        assert_eq!(csr_end(u32::MAX as usize, "facets").unwrap(), u32::MAX);
+        for max in [u32::MAX as usize, usize::MAX] {
+            let Some(too_many) = max.checked_add(1) else {
+                assert_eq!(max, usize::MAX);
+                continue;
+            };
+            for what in ["facets", "grades", "high"] {
+                let m = csr_end(too_many, what).unwrap_err().to_string();
+                assert!(m.contains("2^32") && m.contains(what));
+            }
+        }
+        let input = parse("--datatype points\n--function eccentricity[]\n0 0\n1 0\n");
+        let explicit = parse("--datatype points\n--function eccentricity[1]\n0 0\n1 0\n");
+        assert_eq!(
+            rivet_presentation(&input, Some(0)).unwrap(),
+            rivet_presentation(&explicit, Some(0)).unwrap()
+        );
+    }
+
     fn parse(text: &str) -> RivetInput {
-        parse_rivet_input(text).unwrap_or_else(|e| panic!("{e}"))
+        parse_rivet_input(text).expect("RIVET fixture should parse")
     }
 
     /// The refusal of `text`: whether it is of the wrong kind, and its
     /// message.
     fn refusal(text: &str) -> (bool, String) {
-        match parse_rivet_input(text) {
-            Ok(_) => panic!("{text:?} was read"),
-            Err(RivetError::WrongKind(m)) => (true, m),
-            Err(RivetError::Invalid(Error::InvalidInput(m))) => (false, m),
-            Err(e) => panic!("{text:?}: {e}"),
+        let e = parse_rivet_input(text).expect_err("a malformed RIVET fixture was accepted");
+        refusal_message(&e).expect("expected an invalid input or a syntax error")
+    }
+
+    // Do not conflate capacity refusals with malformed files, even
+    // though both are RangeError in the JavaScript package.
+    fn refusal_message(e: &RivetError) -> Option<(bool, String)> {
+        match e {
+            RivetError::WrongKind(m) => Some((true, m.clone())),
+            RivetError::Invalid(Error::InvalidInput(m)) => Some((false, m.clone())),
+            RivetError::Invalid(Error::TooLarge(_)) => None,
+        }
+    }
+
+    fn bifiltration_data(r: &RivetInput) -> Option<&RivetBifiltration> {
+        if let RivetData::Bifiltration(b) = r.data() {
+            Some(b)
+        } else {
+            None
+        }
+    }
+
+    fn firep_data(r: &RivetInput) -> Option<&Firep> {
+        if let RivetData::Firep(f) = r.data() {
+            Some(f)
+        } else {
+            None
         }
     }
 
@@ -1551,9 +1684,8 @@ mod tests {
     #[test]
     fn the_bifiltration_example() {
         let r = parse(BIFILTRATION);
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!("{:?}", r.data())
-        };
+        assert!(firep_data(&r).is_none());
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.dims, [0, 0, 0, 0, 1, 1, 1, 2, 1, 1]);
         assert_eq!(b.offsets, [0, 0, 0, 0, 0, 2, 4, 6, 9, 11, 13]);
         assert_eq!(b.facets, [1, 0, 2, 0, 2, 1, 6, 5, 4, 3, 1, 3, 2]);
@@ -1566,22 +1698,16 @@ mod tests {
         assert_eq!(b.grades, grades);
         // One grade a simplex: no grade offsets.
         let r = parse("--datatype bifiltration\n0 ; 1 2\n1 ; 1 2\n1 0 ; 1 2\n");
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!()
-        };
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.grade_offsets, None);
         assert_eq!(b.facets, [1, 0]);
         // --xreverse negates every x, a zero staying zero; -0 stays -0.
         let r = parse("--datatype bifiltration\n--xreverse\n0 ; -0 0 1 2\n");
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!()
-        };
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.grades, [[0.0, 0.0], [-1.0, 2.0]]);
         assert!(b.grades[0][0].is_sign_negative());
         let r = parse(&BIFILTRATION.replace("bifiltration\n", "bifiltration\n--yreverse\n"));
-        let RivetData::Bifiltration(b) = r.data() else {
-            panic!()
-        };
+        let b = bifiltration_data(&r).expect("bifiltration data");
         assert_eq!(b.grades[8], [1.0, 0.0]);
         assert_eq!(b.grades[7], [0.0, -1.0]);
         assert!(b.grades.iter().all(|g| !g[0].is_sign_negative()));
@@ -1590,9 +1716,8 @@ mod tests {
     #[test]
     fn the_firep_example() {
         let r = parse(FIREP);
-        let RivetData::Firep(f) = r.data() else {
-            panic!()
-        };
+        assert!(bifiltration_data(&r).is_none());
+        let f = firep_data(&r).expect("FIRep data");
         assert_eq!(f.high.grades, [[1.0, 0.0], [0.0, 1.0]]);
         assert_eq!(f.high.offsets, [0, 3, 6]);
         assert_eq!(f.high.rows, [0, 1, 2, 0, 1, 2]);
@@ -1746,10 +1871,14 @@ mod tests {
             refusal(&format!("--datatype bifiltration\n{many} ; 0 0\n")).1,
             "line 2: a simplex must have at most 256 vertices, got 257"
         );
-        assert!(matches!(
-            parse_rivet_input("--datatype firep\n0 0 4294967296\n"),
-            Err(RivetError::Invalid(Error::TooLarge(_)))
-        ));
+        let problem = parse_rivet_input("--datatype firep\n0 0 4294967296\n").unwrap_err();
+        assert_eq!(
+            problem,
+            RivetError::Invalid(Error::TooLarge(
+                "line 2: the rank of C0 is 4294967296; at most 4294967295 is supported".into()
+            ))
+        );
+        assert_eq!(refusal_message(&problem), None);
         assert!(parse_rivet_input("--datatype firep\n0 0 4294967295\n").is_ok());
     }
 
@@ -1763,15 +1892,15 @@ mod tests {
     }
 
     fn presentation(text: &str, degree: u32) -> Presentation {
-        rivet_presentation(&parse(text), Some(degree)).unwrap_or_else(|e| panic!("{text:?}: {e}"))
+        rivet_presentation(&parse(text), Some(degree)).expect("presentation of valid RIVET fixture")
     }
 
     fn refused(text: &str, degree: u32) -> String {
-        match rivet_presentation(&parse(text), Some(degree)) {
-            Ok(_) => panic!("{text:?} gave a presentation"),
-            Err(RivetError::Invalid(Error::InvalidInput(m))) => m,
-            Err(e) => panic!("{text:?}: {e}"),
-        }
+        let e = rivet_presentation(&parse(text), Some(degree))
+            .expect_err("invalid RIVET presentation accepted");
+        let (syntax, message) = refusal_message(&e).expect("unexpected capacity refusal");
+        assert!(!syntax, "unexpected syntax error: {e}");
+        message
     }
 
     const CLOUD: [f64; 14] = [
@@ -2004,7 +2133,7 @@ mod tests {
     /// ξ₀, ξ₁ and ξ₂ of the module of `text`, each sorted.
     fn xi(text: &str, degree: Option<u32>) -> [Vec<[f64; 2]>; 3] {
         let b = rivet_presentation(&parse(text), degree)
-            .unwrap_or_else(|e| panic!("{text:?}: {e}"))
+            .expect("presentation of valid RIVET fixture")
             .betti();
         [b.b0, b.b1, b.b2].map(|mut v| {
             v.sort_by(|p, q| p.partial_cmp(q).unwrap());
@@ -2020,14 +2149,14 @@ mod tests {
             let mut w = want[k].to_vec();
             w.sort_by(|p, q| p.partial_cmp(q).unwrap());
             let near = |a: f64, b: f64| (a - b).abs() <= 1e-12 * b.abs().max(1.0);
+            let observed = &got[k];
             assert!(
-                got[k].len() == w.len()
-                    && got[k]
+                observed.len() == w.len()
+                    && observed
                         .iter()
                         .zip(&w)
                         .all(|(g, w)| near(g[0], w[0]) && near(g[1], w[1])),
-                "{text:?}, xi_{k}: {:?}, expected {w:?}",
-                got[k]
+                "{text:?}, xi_{k}: {observed:?}, expected {w:?}"
             );
         }
     }
@@ -2459,6 +2588,52 @@ mod tests {
                 ..RivetBifiltration::default()
             })
         );
+    }
+
+    #[test]
+    fn rivet_contracts_malformed_numbers_keep_the_source_position() {
+        for (header, body, line, label) in [
+            ("points_fn", "1e+\n1 2", 2, "function value"),
+            ("points_fn", "1\n1 1e+", 3, "coordinate"),
+            ("metric_fn", "1e+\n0", 2, "function value"),
+            ("metric_fn", "0\n1e+", 3, "distance"),
+            ("metric", "1e+", 2, "distance"),
+            ("firep", "0 1e+ 0", 2, "rank"),
+            ("firep", "0 0 1e+", 2, "rank"),
+            ("firep", "1 0 0\n1e+ 0 ;", 3, "bigrade"),
+            ("firep", "1 0 0\n0 1e+ ;", 3, "bigrade"),
+        ] {
+            let text = format!("--datatype {header}\n{body}\n");
+            let (wrong, message) = refusal(&text);
+            assert!(wrong);
+            assert_eq!(
+                message,
+                format!(
+                    "line {line}: {label} must be a {}, got \"1e+\"",
+                    if label == "rank" {
+                        "non-negative integer"
+                    } else {
+                        "decimal number"
+                    }
+                )
+            );
+        }
+        for (text, expected) in [
+            ("1\n1 2", "line 2: matrix row must have 2 entries, got 1"),
+            (
+                "0 1 2 3\n1 2\n1 2\n1",
+                "line 3: matrix row must have 3 entries, got 2",
+            ),
+            (
+                "0 1 2\n1 2\n1 2",
+                "line 4: matrix row must have 1 entry, got 2",
+            ),
+        ] {
+            let e = parse_rivet_input(&format!("--datatype metric\n{text}\n")).unwrap_err();
+            assert_eq!(Error::from(e), Error::InvalidInput(expected.into()));
+        }
+        assert_eq!(key(&[0, 2, 35]), "0 2 35");
+        assert!(refused("--function gaussian[1\n0 0\n1 1\n", 0).contains("--function must be"));
     }
 
     #[test]

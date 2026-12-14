@@ -56,8 +56,8 @@ pub fn point_function_points(
     let n = points.len() / dim;
     // The smaller index is the first operand, as in the Rips complex.
     let d = |u: usize, v: usize| {
-        let (a, b) = if u < v { (u, v) } else { (v, u) };
-        euclidean(point(points, dim, a), point(points, dim, b))
+        // Every pair loop below visits v in 0..u.
+        euclidean(point(points, dim, v), point(points, dim, u))
     };
     values(n, &d, function, parameter)
 }
@@ -74,7 +74,7 @@ pub fn point_function_matrix(
     if n == 0 {
         return Err(Error::InvalidInput("need at least one point".into()));
     }
-    if matrix.len() != n * n {
+    if n.checked_mul(n) != Some(matrix.len()) {
         return Err(Error::InvalidInput(format!(
             "matrix must hold {n} x {n} entries, got {}",
             matrix.len()
@@ -90,10 +90,8 @@ pub fn point_function_matrix(
             }
         }
     }
-    let d = |u: usize, v: usize| {
-        let (a, b) = if u > v { (u, v) } else { (v, u) };
-        matrix[a * n + b]
-    };
+    // The same lower triangle as the validation loop.
+    let d = |u: usize, v: usize| matrix[u * n + v];
     values(n, &d, function, parameter)
 }
 
@@ -286,6 +284,31 @@ mod tests {
         assert!(
             point_function_matrix(&[0.0, -1.0, -1.0, 0.0], 2, PointFunction::Gaussian, None)
                 .is_err()
+        );
+    }
+}
+
+#[test]
+fn point_function_contracts() {
+    let f = PointFunction::BallDensity;
+    for (pts, d, reason) in [
+        (&[0.][..], 0, "positive"),
+        (&[], 1, "multiple"),
+        (&[0.], 2, "multiple"),
+        (&[0., f64::INFINITY], 2, "coordinate 1"),
+    ] {
+        assert!(
+            matches!(point_function_points(pts,d,f,None), Err(Error::InvalidInput(m)) if m.contains(reason))
+        );
+    }
+    for (n, reason) in [(0, "at least one"), (2, "2 x 2"), (usize::MAX, "entries")] {
+        assert!(
+            matches!(point_function_matrix(&[],n,f,None),Err(Error::InvalidInput(m)) if m.contains(reason))
+        );
+    }
+    for bad in [-1., f64::NAN, f64::INFINITY] {
+        assert!(
+            matches!(point_function_matrix(&[0.,0.,bad,0.],2,f,None),Err(Error::InvalidInput(m)) if m.contains("(1, 0)"))
         );
     }
 }

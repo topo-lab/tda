@@ -1,6 +1,4 @@
-//! Local-PCA ellipsoids and the Rips-type ellipsoid complex of Canova,
-//! Kališnik, Moser, Rieck and Žegarac, "Persistent Homology via Ellipsoids"
-//! (arXiv:2408.11450).
+//! Local-PCA ellipsoids and the Rips-type ellipsoid complex [7](https://topolab.ai/tda/docs/references/#canova-et-al).
 //!
 //! The construction follows the paper:
 //!
@@ -119,7 +117,7 @@ pub struct Options {
     pub tangent_dimension: i32,
     /// Floor on the normalised semi-axes.
     pub min_semi_axis: f64,
-    /// Cutoff on the emitted value `2 r*`; pairs certified to be born later
+    /// Cutoff on the emitted value `2 r*`; pairs certified to be created later
     /// are dropped without running the solver.
     pub max_filtration: f64,
     /// Certified relative tolerance on `r*`.
@@ -285,6 +283,16 @@ fn nearer(a: (f64, u32), b: (f64, u32)) -> bool {
     a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
 }
 
+fn neighbour_order(a: (f64, u32), b: (f64, u32)) -> core::cmp::Ordering {
+    if nearer(a, b) {
+        core::cmp::Ordering::Less
+    } else if nearer(b, a) {
+        core::cmp::Ordering::Greater
+    } else {
+        core::cmp::Ordering::Equal
+    }
+}
+
 /// The k points nearest to `query` (itself included), ascending by (squared
 /// distance, index). The
 /// pairs are distinct, so the answer is unique, and a bounded max-heap gives
@@ -367,15 +375,7 @@ fn knn_indices_in(
             }
         }
     }
-    heap.sort_unstable_by(|a, b| {
-        if nearer(*a, *b) {
-            core::cmp::Ordering::Less
-        } else if nearer(*b, *a) {
-            core::cmp::Ordering::Greater
-        } else {
-            core::cmp::Ordering::Equal
-        }
-    });
+    heap.sort_unstable_by(|a, b| neighbour_order(*a, *b));
     out.clear();
     out.extend(heap.iter().map(|p| p.1 as usize));
 }
@@ -454,8 +454,9 @@ pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ell
                     } else {
                         0.0
                     };
-                    let len = ratio.sqrt();
-                    e.semi_axes[a] = cmax(if len.is_finite() { len } else { 0.0 }, o.min_semi_axis);
+                    // sort_and_flip put the largest positive value first.
+                    // With a finite positive lead, ratio is in [0, 1].
+                    e.semi_axes[a] = cmax(ratio.sqrt(), o.min_semi_axis);
                 }
                 e.semi_axes[0] = 1.0; // exact, not sqrt(1.0)
             }
@@ -509,6 +510,20 @@ fn dual_eval(sa: &[f64], sb: &[f64], diff: &[f64], v: &[f64], dim: usize, mu: f6
         gp: (1.0 - 2.0 * mu) * vu - mu * (1.0 - mu) * quad_form(diff, &u, dim),
         ok: true,
     }
+}
+
+// Certified enclosure of max g from the bracket (concavity).
+fn enclose(e_lo: &DualEval, e_hi: &DualEval, lo: f64, hi: f64) -> (f64, f64) {
+    let mut g_lo = cmax(e_lo.g, e_hi.g);
+    let w = hi - lo;
+    let mut g_hi = cmin(e_lo.g + e_lo.gp * w, e_hi.g - e_hi.gp * w);
+    if g_hi < g_lo {
+        g_hi = g_lo;
+    }
+    if g_lo < 0.0 {
+        g_lo = 0.0;
+    }
+    (g_lo, g_hi)
 }
 
 /// The smallest `r` at which `E_r(a)` and `E_r(b)` meet
@@ -596,19 +611,6 @@ fn pair_birth_in(
             e_hi = e0;
         }
     }
-    // Certified enclosure of max g from the bracket (concavity).
-    let enclose = |e_lo: &DualEval, e_hi: &DualEval, lo: f64, hi: f64| -> (f64, f64) {
-        let mut g_lo = cmax(e_lo.g, e_hi.g);
-        let w = hi - lo;
-        let mut g_hi = cmin(e_lo.g + e_lo.gp * w, e_hi.g - e_hi.gp * w);
-        if g_hi < g_lo {
-            g_hi = g_lo;
-        }
-        if g_lo < 0.0 {
-            g_lo = 0.0;
-        }
-        (g_lo, g_hi)
-    };
     let (mut g_lo, mut g_hi) = enclose(&e_lo, &e_hi, lo, hi);
     out.converged = false;
 
@@ -674,7 +676,7 @@ pub struct Edge {
 pub struct RipsEdges {
     /// The fitted ellipsoids, one per point.
     pub ellipsoids: Vec<Ellipsoid>,
-    /// Edges `(i, j)`, `i < j`, in that order, born at or below the cutoff.
+    /// Edges `(i, j)`, `i < j`, in that order, created at or below the cutoff.
     pub edges: Vec<Edge>,
     /// Pairs the cheap lower bound skipped without the solver.
     pub pruned_pairs: usize,
@@ -685,8 +687,8 @@ pub struct RipsEdges {
 /// Fits the ellipsoids and emits the edges of the Rips-type complex.
 pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, Error> {
     let ellipsoids = fit_ellipsoids(points, dim, o)?;
-    pair_edges(ellipsoids, dim, o, usize::MAX)
-        .ok_or_else(|| Error::TooLarge("ellipsoid_rips_edges: too many edges".into()))
+    Ok(pair_edges(ellipsoids, dim, o, usize::MAX)
+        .expect("a vector of nonzero-sized edges cannot reach usize::MAX"))
 }
 
 /// The edges of the Rips-type complex of fitted `ellipsoids`, or `None` as
@@ -875,7 +877,22 @@ pub fn rips_complex(
         axes_ratio,
         max_filtration,
     )?;
-    let dim = dimension as usize;
+    flag_with_budget(
+        points,
+        dimension as usize,
+        options,
+        max_simplex_dim,
+        MAX_SIMPLICES,
+    )
+}
+
+fn flag_with_budget(
+    points: &[f64],
+    dim: usize,
+    options: Options,
+    max_simplex_dim: i32,
+    limit: usize,
+) -> Result<Complex, Error> {
     let n = points.len() / dim;
     let mut edges: Vec<(u32, u32, f64)> = Vec::new();
     if max_simplex_dim >= 1 {
@@ -883,18 +900,16 @@ pub fn rips_complex(
         // pairs that would pass it are solved: at once when every pair is
         // an edge (the complex is then every set of at most
         // `max_simplex_dim + 1` points), else at the first edge past it.
-        let over = || Error::from(too_many("the flag complex", MAX_SIMPLICES + 1));
-        if n > MAX_SIMPLICES {
+        let over = || Error::from(too_many("the flag complex", limit + 1));
+        if n > limit {
             return Err(over());
         }
         let ellipsoids = fit_ellipsoids(points, dim, &options)?;
         let top = (max_simplex_dim as usize).min(MAX_DIMENSION);
-        if all_kept(&ellipsoids, dim, options.max_filtration)
-            && all_sets_exceed(n, top, MAX_SIMPLICES)
-        {
+        if all_kept(&ellipsoids, dim, options.max_filtration) && all_sets_exceed(n, top, limit) {
             return Err(over());
         }
-        let Some(stream) = pair_edges(ellipsoids, dim, &options, MAX_SIMPLICES - n) else {
+        let Some(stream) = pair_edges(ellipsoids, dim, &options, limit - n) else {
             return Err(over());
         };
         memory_phase::capacity_reserve!(
@@ -1098,5 +1113,123 @@ mod tests {
         // Below the limit the complex is every set of points.
         let c = rips_complex(&square(20), 2, 4, 2.0, 3, 0.0).unwrap();
         assert_eq!(c.len(), 20 + 190 + 1140 + 4845);
+    }
+}
+
+#[cfg(test)]
+mod fit_contracts {
+    use super::*;
+
+    #[test]
+    fn empty_neighbourhood_and_refusals() {
+        let mut ids = vec![99];
+        let mut heap = vec![(9., 9)];
+        knn_indices_in(&[1., 2.], 2, 0, 0, &mut ids, &mut heap);
+        assert!(heap.is_empty() && ids.is_empty());
+        assert_eq!(libm_hypot(-3., 4.), 5.);
+        for (e, m) in [
+            (
+                crate::Error::TooLarge("edges".into()),
+                "input too large: edges",
+            ),
+            (
+                crate::Error::InvalidInput("points".into()),
+                "invalid input: points",
+            ),
+        ] {
+            let error = Error::from(e);
+            assert_eq!(error.message(), m);
+            assert_eq!(error.to_string(), m);
+        }
+        assert!(rips_edges(&[1.], 2, &Options::default()).is_err());
+    }
+
+    #[test]
+    fn two_disks_meet_at_half_the_distance() {
+        let pts = [0., 0., 3., 4.];
+        let run = |dim, p| rips_persistence(&pts, dim, 2, 1., 1, 5., p);
+        assert!(run(0, 2).is_err());
+        assert!(run(2, 4).is_err());
+        for p in [2, 7] {
+            let mut pairs = run(2, p).unwrap();
+            pairs.sort_by(|a, b| a.death.total_cmp(&b.death));
+            assert_eq!(pairs.len(), 2);
+            assert!(pairs.iter().all(|v| v.dim == 0 && v.birth == 0.));
+            assert_eq!(pairs[0].death, 5.);
+            assert_eq!(pairs[1].death, f64::INFINITY);
+        }
+    }
+
+    #[test]
+    fn a_singular_dual_cannot_certify_a_radius() {
+        let z = [0.; 4];
+        assert!(!dual_eval(&z, &z, &z, &[1., 0.], 2, 0.5).ok);
+        let mut a = Ellipsoid {
+            dim: 2,
+            center: vec![0.; 2],
+            shape: z.to_vec(),
+            inverse_shape: vec![1., 0., 0., 1.],
+            ..Ellipsoid::default()
+        };
+        let mut b = a.clone();
+        b.center[0] = 1.;
+        let failed = pair_birth(&a, &b, 1e-8, 30);
+        assert!(!failed.converged);
+        assert_eq!(failed.radius_lower, 0.);
+        assert!(failed.radius_upper > failed.radius_lower);
+        // The support ratio 1/(1+1e-20) rounds to one. For two
+        // axis-aligned ellipses this same ratio is the true contact
+        // radius. It must remain in the solver's enclosure.
+        a.shape = vec![1e-40, 0., 0., 1.];
+        a.inverse_shape[0] = 1e40;
+        b.shape = vec![1., 0., 0., 1.];
+        let contact = pair_birth(&a, &b, 1e-8, 100);
+        assert!(contact.radius_lower <= 1. && contact.radius_upper >= 1.);
+    }
+}
+
+#[cfg(test)]
+mod contact_contracts {
+    use super::*;
+    #[test]
+    fn nested_chords_and_roundoff() {
+        assert_eq!(neighbour_order((1., 7), (1., 7)), std::cmp::Ordering::Equal);
+        // Roundoff just below zero on both sides of a concave maximum.
+        let a = DualEval {
+            g: -f64::EPSILON,
+            gp: 1.,
+            ok: true,
+        };
+        let b = DualEval { gp: -1., ..a };
+        assert_eq!(enclose(&a, &b, 0., 1.), (0., 1. - f64::EPSILON));
+        let disk = |r: f64, x| Ellipsoid {
+            dim: 2,
+            shape: vec![r * r, 0., 0., r * r],
+            inverse_shape: vec![1. / (r * r), 0., 0., 1. / (r * r)],
+            center: vec![x, 0.],
+            ..Default::default()
+        };
+        // A negative tolerance disables early exit by interval width.
+        // The stationary point still terminates the iteration.
+        let contact = pair_birth(&disk(1., 0.), &disk(2., 1.), -1., 100);
+        assert!(contact.converged && contact.iterations > 0);
+        assert_eq!(contact.radius_lower, contact.radius_upper);
+        assert!((contact.mu - 2. / 3.).abs() <= f64::EPSILON);
+        assert!((contact.radius - 1. / 3.).abs() <= f64::EPSILON);
+    }
+    #[test]
+    fn pruned_star_exhausts_the_edge_budget() {
+        let points = [0., 0., 1., 0., 0., 1., 20., 0.];
+        let options = || entry_options(&points, 2, 3, 1., 1.5).unwrap();
+        for limit in [3, 6] {
+            assert_eq!(
+                flag_with_budget(&points, 2, options(), 1, limit).unwrap_err(),
+                Error::from(too_many("the flag complex", limit + 1))
+            );
+        }
+        assert_eq!(
+            flag_with_budget(&points, 2, options(), 1, 7).unwrap().len(),
+            7
+        );
     }
 }

@@ -1,8 +1,7 @@
 # Planar coupled alpha complex
 
 `coupledAlphaComplex(points, { colors, maxSquaredRadius, maxSimplexDim = 3 })`
-builds the coupled alpha complex of a planar two-colour point cloud, following [Reani–Bobrowski, Definition 3.1 and §4.2,
-Eq. (7)](https://arxiv.org/abs/2105.08113). It is a
+builds the coupled alpha complex of a planar two-colour point cloud, following [37](https://topolab.ai/tda/docs/references/#reani-and-bobrowski-2021), Definition 3.1 and §4.2, Eq. (7). It is a
 bounded solver of the convex problem that defines each birth, not the
 paper's scalable lifted-Delaunay algorithm.
 
@@ -28,7 +27,7 @@ included. The result is a complex `{ vertices, offsets, filtrations, scale:
 lexicographic on the increasing vertex lists; `Complex` in `src/types.ts`).
 
 At radius `r`, point `p` stands for the convex set
-`B(p, r) ∩ Vor(p, points of p's colour)`. A simplex is born at the minimum,
+`B(p, r) ∩ Vor(p, points of p's colour)`. A simplex is created at the minimum,
 over the common part of its vertices' own-colour Voronoi cells, of the
 largest squared distance to its vertices. The solver
 (`rust/tda-core/src/coupled_alpha`) enumerates every candidate minimizer of
@@ -51,7 +50,7 @@ complex of the whole cloud to the survivors does not give these values. The
 whole complex has, at every radius, the homotopy type of the union of all
 the balls, and the inclusion of the colour-0 sub-complex models the
 inclusion of the survivors' union into it. See
-[Chromatic Alpha Complexes, Lemmas 3.4–3.5 and Theorem 3.8](https://arxiv.org/abs/2212.03128)
+[10](https://topolab.ai/tda/docs/references/#cultrera-di-montesano-et-al), Lemmas 3.4–3.5 and Theorem 3.8,
 for the compatible nerve and homotopy statements. The function emits the
 complex; it does not compute the maps itself. Those come from persistence
 of the two sub-complexes, or from the commutative-ladder engine below.
@@ -102,21 +101,16 @@ dimension-2 skeleton is not H2 of the nerve.
 
 Geometry is floating point. The input is translated and scaled to unit size
 first, and cell membership uses a relative residual tolerance of `1e-12`.
-Decisions closer than that to a tie are not certified exact. Arithmetic is
-in `long double`: 64-bit on Apple arm64, 80-bit on x86-64 Linux and
-binary128 (in software) in WebAssembly, so the native tests and the module
-can differ in the last bits. The tests compare with tolerances, not bit for
-bit. Non-finite input and arithmetic overflow are refused with a message.
-Near degenerate input can produce huge births; a finite cutoff bounds them.
-
-Cost, measured on 2026-10-10 (Apple M2 Ultra, Node 24.4, release build,
-median of 5): one call at the 24-point cap with dimension 3 takes 360 ms
-for a random two-colour cloud and 515 ms for a one-colour cloud in the
-module, and under 10 ms in a native `-O2` build of the header.
+Decisions closer than that to a tie are not certified exact. The solver uses
+software binary128 arithmetic in Rust and WebAssembly. The inclusive
+cutoff applies to the reported binary64 values. Non-finite input and
+arithmetic overflow are refused with a message. Near-degenerate input
+can create classes at huge squared radii. A finite squared-radius cutoff
+bounds the retained scales.
 
 ## Tests
 
-`rust/tda-core/tests/coupled_alpha_properties.rs` (7 tests) checks all 131 subsets of dimension at most 3 in four small clouds against a separate
+`rust/tda-core/tests/coupled_alpha_properties.rs` checks all 131 subsets of dimension at most 3 in four small clouds against a separate
 disk/halfspace arrangement feasibility oracle. It checks 180 two-degree
 comparisons of homology image ranks against the Čech backend (the minimum
 enclosing ball values): vertical survivor maps, horizontal maps and their

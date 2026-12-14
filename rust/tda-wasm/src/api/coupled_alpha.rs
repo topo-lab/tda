@@ -17,10 +17,13 @@ pub fn coupled_alpha_complex(
     let s = coupled_alpha_complex_2d(coords, colors, max_squared_radius, max_simplex_dimension)
         .map_err(|e| match e {
             CoupledAlphaError::InvalidArgument(_) => Failure::range(e.to_string()),
-            CoupledAlphaError::Overflow(_) => Failure::error(e.to_string()),
-            // A refusal this binding does not know yet: an engine failure.
+            // An overflow or any future engine failure.
             _ => Failure::error(e.to_string()),
         })?;
+    unpack(s)
+}
+
+fn unpack(s: tda_core::coupled_alpha::CoupledAlphaSimplices) -> Out<Simplices> {
     let c = s.complex().map_err(status)?;
     simplices_of(c)
 }
@@ -46,4 +49,22 @@ mod tests {
         .unwrap();
         assert_eq!(s.offsets().len(), s.filtrations().len() + 1);
     }
+}
+
+#[test]
+fn coupled_contracts_preserve_the_overflow_and_complex_error_kinds() {
+    let points = [-f64::MAX, 0., f64::MAX, 0.];
+    let run = |limit| coupled_alpha_complex(&points, &[0., 1.], limit, 1);
+    assert_eq!(
+        run(f64::INFINITY).unwrap_err(),
+        Failure::error("coupled_alpha_complex_2d: squared birth exceeds double range")
+    );
+    assert_eq!(run(f64::MAX).unwrap().filtrations(), [0., 0.]);
+    let bad = tda_core::coupled_alpha::CoupledAlphaSimplices {
+        vertices: vec![0, 1],
+        offsets: vec![0, 2],
+        values: vec![1.],
+    };
+    let failure = unpack(bad).unwrap_err();
+    assert!(failure.range && failure.message.contains("not closed"));
 }

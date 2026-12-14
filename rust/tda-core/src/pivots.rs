@@ -106,5 +106,9 @@ mod tests {
             assert_eq!(m.get(i * 0x1_0000_0001), Some(i as u32));
         }
         assert_eq!(m.get(3), None);
+        assert!(m.contains(0));
+        m.insert(0, 17);
+        assert_eq!(m.get(0), Some(17));
+        assert_eq!(m.len, 10_000);
     }
 }

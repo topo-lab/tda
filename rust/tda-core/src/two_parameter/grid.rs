@@ -5,19 +5,16 @@
 //! `(x, y)` on the grid, the columns in colexicographic order of their grades
 //! (by `y`, then by `x`). For a grade `z`, the columns of grade `<= z` are
 //! the map at `z`; reducing that sub-matrix from left to right, for every
-//! `z`, is what Lesnick and Wright's algorithm does ("Computing minimal
-//! presentations and bigraded Betti numbers of 2-parameter persistent
-//! homology", SIAM J. Appl. Algebra Geom. 6, 2022, the algorithm KerBasis and its
+//! `z`, is the procedure in [33](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2022) (the algorithm KerBasis and its
 //! variant for minimal generating sets). In
 //! colexicographic order the sub-matrix at `(x, y)` is a prefix of rows of
 //! `y`, each cut at `x`, so the reduced sub-matrix at `(x, y - 1)` is kept
 //! and only the columns of the last `y` are reduced again; a column that
-//! becomes zero at `(x, y)` is a generator of the kernel born there, and a
+//! becomes zero at `(x, y)` is a generator of the kernel created there, and a
 //! column that is not zero the first time it is reduced (at its own grade)
 //! is a minimal generator of the image.
 //!
-//! Columns are visited lazily, as in Kerber and Rolle, "Fast minimal
-//! presentations of bi-graded persistence modules", ALENEX 2021, section 4:
+//! Columns are visited lazily, as in [29](https://topolab.ai/tda/docs/references/#kerber-and-rolle-2021), section 4:
 //! for each `x` in increasing order, a priority queue of column indices
 //! starts with the columns of that `x`; when a column takes the pivot of a
 //! later column, the later column enters the queue. A column is reduced
@@ -34,7 +31,7 @@ pub(super) const NONE: u32 = u32::MAX;
 #[derive(Debug, Default)]
 pub(super) struct Reduced {
     /// The kernel's basis, in the order found: `(x, column)`. The element is
-    /// born at `(x, y of the column)`; `column` is the largest index of its
+    /// created at `(x, y of the column)`; `column` is the largest index of its
     /// vector.
     pub(super) kernel: Vec<(u32, u32)>,
     /// With `track`, the kernel vectors, by column (columns increasing);

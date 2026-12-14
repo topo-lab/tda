@@ -3,10 +3,7 @@
 //! in linear time each, and the vines of a straight-line homotopy between
 //! filtrations of one complex.
 //!
-//! After David Cohen-Steiner, Herbert Edelsbrunner and Dmitriy
-//! Morozov, "Vines and vineyards by updating persistence in linear time",
-//! Proc. 22nd Annual Symposium on Computational Geometry (SoCG), 2006,
-//! pp. 119-126, doi:10.1145/1137856.1137877 (Section 3 for the update,
+//! After [9](https://topolab.ai/tda/docs/references/#cohen-steiner-edelsbrunner-and-morozov-2006) (Section 3 for the update,
 //! Section 4 for the homotopy).
 //!
 //! # The decomposition
@@ -143,6 +140,13 @@ use crate::grow;
 use crate::persistence::{validate_coefficient_field, FilteredCells, FlatComplex};
 use crate::Error;
 use decomposition::{check_rep_cells, Core, Decomp, NONE};
+
+#[cfg(test)]
+thread_local! {
+    // Stand in for a prefix of packed cells and knots already emitted,
+    // so overflow tests need only allocate the final small chunk.
+    static PACKED_PREFIX: std::cell::Cell<(usize,usize)> = const { std::cell::Cell::new((0,0)) };
+}
 
 fn invalid(m: String) -> Error {
     Error::InvalidInput(m)
@@ -359,11 +363,10 @@ fn crossing_time(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
         // The differences or their sum overflowed: scale first.
         let (lead, fall) = (b0 * 0.25 - a0 * 0.25, a1 * 0.25 - b1 * 0.25);
         let sum = lead + fall;
-        if sum.is_finite() && sum > 0.0 {
-            lead / sum
-        } else {
-            0.5
-        }
+        // Each scaled gap is at most MAX/2. At least one was large
+        // enough for the original addition or subtraction to overflow.
+        debug_assert!(sum.is_finite() && sum > 0.0);
+        lead / sum
     };
     t.clamp(0.0, 1.0)
 }
@@ -373,6 +376,11 @@ fn lerp(a: f64, b: f64, s: f64) -> f64 {
     let v = (1.0 - s) * a + s * b;
     if v.is_finite() {
         return v;
+    }
+    // A constant segment stays constant even when an overshoot makes
+    // one of the two products overflow. Rescaling can lose one ulp.
+    if a == b {
+        return a;
     }
     // When |a| or |b| exceeds f64::MAX / 2, `(1 - s) * a + s * b` can round
     // to ±Infinity; scale by 0.5, interpolate, then scale back, clamping to
@@ -389,6 +397,27 @@ struct Knot {
     time: f64,
     birth: f64,
     death: f64,
+}
+
+fn group_knots(count: usize, knots: &[Knot]) -> (Vec<usize>, Vec<Knot>) {
+    // Raw knots can outnumber those kept after the persistence filter.
+    // Use full-width ends until filtering. Fill backwards for stability,
+    // leaving the starts in the same buffer and the final sentinel intact.
+    let mut start = memory_phase::capacity_repeat!(0usize, count + 1, (count) as u64 + 1u64);
+    for k in knots {
+        start[k.vine as usize] += 1;
+    }
+    for v in 1..count {
+        start[v] += start[v - 1];
+    }
+    start[count] = knots.len();
+    let mut sorted: Vec<Knot> = knots.to_vec();
+    for k in knots.iter().rev() {
+        let at = &mut start[k.vine as usize];
+        *at -= 1;
+        sorted[*at] = *k;
+    }
+    (start, sorted)
 }
 
 /// The birth and death cells of the class `cell` is in.
@@ -795,20 +824,7 @@ where
     }
 
     // Knots by vine (they were recorded in time order), then the filter.
-    let mut start = memory_phase::capacity_repeat!(0u32, count + 1, (count) as u64 + 1u64);
-    for k in &knots {
-        start[k.vine as usize + 1] += 1;
-    }
-    for v in 0..count {
-        start[v + 1] += start[v];
-    }
-    let mut slot = start.clone();
-    let mut sorted: Vec<Knot> = knots.clone();
-    for k in &knots {
-        let at = &mut slot[k.vine as usize];
-        sorted[*at as usize] = *k;
-        *at += 1;
-    }
+    let (start, sorted) = group_knots(count, &knots);
     drop(knots);
     let mut out = Vineyard {
         offsets: vec![0],
@@ -822,7 +838,7 @@ where
         Vec::new()
     };
     for v in 0..count {
-        let ks = &sorted[start[v] as usize..start[v + 1] as usize];
+        let ks = &sorted[start[v]..start[v + 1]];
         if !ks.iter().any(|k| k.death - k.birth > min_persistence) {
             continue;
         }
@@ -837,7 +853,10 @@ where
             out.birth_cells.push(k.birth_cell);
             out.death_cells.push(k.death_cell);
         }
-        if out.times.len() >= NONE as usize {
+        let written = out.times.len();
+        #[cfg(test)]
+        let written = written.saturating_add(PACKED_PREFIX.with(|p| p.get().1));
+        if written >= NONE as usize {
             return Err(Error::TooLarge(
                 "vineyard: the vines have 2^32 - 1 knots or more".into(),
             ));
@@ -1060,7 +1079,8 @@ pub fn simplicial_vineyard(
         .map(|f| order.iter().map(|&i| f[i as usize]).collect())
         .collect();
     let later: Vec<&[f64]> = later.iter().map(Vec::as_slice).collect();
-    let view = FlatComplex::simplicial(&o_dims, &o_values, &o_offsets, &o_facets)?;
+    let view = FlatComplex::simplicial(&o_dims, &o_values, &o_offsets, &o_facets)
+        .expect("the permutation preserves the prepared complex's facet counts");
     let mut out = vineyard(&view, &later, min_persistence, coeff, representatives)?;
     for c in out.birth_cells.iter_mut() {
         *c = order[*c as usize];
@@ -1109,25 +1129,197 @@ mod tests {
             1.0 - 2.0f64.powi(-53),
             1.0,
         ];
+        let check = |a, b, s| {
+            let got = lerp(a, b, s);
+            assert!(got.is_finite(), "lerp({a}, {b}, {s}) = {got}");
+            let old = (1.0 - s) * a + s * b;
+            if old.is_finite() {
+                assert_eq!(
+                    got.to_bits(),
+                    old.to_bits(),
+                    "bit mismatch for lerp({a}, {b}, {s})"
+                );
+            }
+            got
+        };
         for &a in &vals {
             for &b in &vals {
                 for &s in &ts {
-                    let got = lerp(a, b, s);
-                    assert!(got.is_finite(), "lerp({a}, {b}, {s}) = {got}");
-                    let old = (1.0 - s) * a + s * b;
-                    if old.is_finite() {
-                        assert_eq!(
-                            got.to_bits(),
-                            old.to_bits(),
-                            "bit mismatch for lerp({a}, {b}, {s})"
-                        );
-                    }
+                    check(a, b, s);
                 }
             }
         }
         // Even if a slight overshoot pushes `(1 - s) * a + s * b` to ±Infinity,
         // `lerp` falls back to scaled interpolation and stays finite.
-        assert!(lerp(f64::MAX, f64::MAX, 1.0 + 1e-12).is_finite());
-        assert!(lerp(-f64::MAX, -f64::MAX, 1.0 + 1e-12).is_finite());
+        assert_eq!(check(f64::MAX, f64::MAX, 1.0 + 1e-12), f64::MAX);
+        assert_eq!(check(-f64::MAX, -f64::MAX, 1.0 + 1e-12), -f64::MAX);
+        for sign in [-1., 1.] {
+            let end = sign * f64::MAX;
+            assert_eq!(check(end * 0.5, end, 1. + 1e-12), end);
+        }
+    }
+}
+
+#[test]
+fn frame_contracts() {
+    let cx = FlatComplex::simplicial(&[0], &[0.], &[0, 0], &[]).unwrap();
+    assert!(Vineyard::default().is_empty());
+    for p in [2, 3] {
+        assert!(!vineyard(&cx, &[&[1.]], 0., p, None).unwrap().is_empty());
+        assert!(
+            matches!(vineyard(&cx,&[&[0.],&[f64::NEG_INFINITY]],0.,p,None),Err(Error::InvalidInput(m)) if m.contains("frame 2") && m.contains("cell 0"))
+        );
+    }
+    assert_eq!(crossing_time(-f64::MAX, f64::MAX, f64::MAX, -f64::MAX), 0.5);
+}
+
+#[cfg(test)]
+mod packing_contracts {
+    use super::*;
+
+    fn prefix<T>(
+        cells: usize,
+        knots: usize,
+        run: impl FnOnce() -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        PACKED_PREFIX.with(|p| p.set((cells, knots)));
+        let result = run();
+        PACKED_PREFIX.with(|p| p.set((0, 0)));
+        result
+    }
+    fn cells_error() -> Error {
+        Error::TooLarge("vineyard: representatives have 2^32 - 1 cells or more".into())
+    }
+
+    #[test]
+    fn knot_grouping_preserves_even_the_order_of_equal_times() {
+        let knots: Vec<_> = [3, 0, 3, 2, 0, 3, 2, 3]
+            .into_iter()
+            .enumerate()
+            .map(|(i, vine)| Knot {
+                vine,
+                birth_cell: i as u32,
+                death_cell: NONE,
+                time: (i / 4) as f64,
+                birth: 0.,
+                death: f64::INFINITY,
+            })
+            .collect();
+        let (starts, sorted) = group_knots(5, &knots);
+        assert_eq!(starts, [0, 2, 2, 4, 8, 8]);
+        let mut reference = knots.clone();
+        reference.sort_by_key(|k| k.vine);
+        let keys = |items: &[Knot]| {
+            items
+                .iter()
+                .map(|k| (k.vine, k.time, k.birth_cell))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(keys(&sorted), keys(&reference));
+        assert_eq!(group_knots(0, &[]).0, [0]);
+    }
+    #[test]
+    fn finite_and_essential_cycles_stop_before_the_sentinel() {
+        // A triangle graph. Two edges kill components and the last creates
+        // a hole with the three edges as its unique nonzero binary cycle.
+        let graph = FlatComplex::simplicial(
+            &[0, 0, 0, 1, 1, 1],
+            &[0., 0., 0., 1., 2., 3.],
+            &[0, 0, 0, 0, 2, 4, 6],
+            &[0, 1, 1, 2, 0, 2],
+        )
+        .unwrap();
+        let end = NONE as usize;
+        for p in [2, 5] {
+            let dec = Decomposition::new(&graph, p).unwrap();
+            assert_eq!(dec.role(5), Role::Creator { death: None });
+            for (request, want) in [
+                ((0, NONE), vec![0]),
+                ((1, 3), vec![0, 1]),
+                ((5, NONE), vec![3, 4, 5]),
+            ] {
+                let run = || dec.extract_cycles(&[request]);
+                let good = run().unwrap();
+                assert_eq!(good.0, [0, want.len() as u32]);
+                assert_eq!(good.1, want);
+                assert_eq!(good.2.len(), want.len());
+                if request.0 == 5 {
+                    let c = &good.2;
+                    assert_eq!((c[0] - c[1]).rem_euclid(p), 0);
+                    assert_eq!((c[0] + c[2]).rem_euclid(p), 0);
+                    assert_eq!(c[2], 1);
+                }
+                for room in 0..want.len() {
+                    assert_eq!(prefix(end - 1 - room, 0, run).unwrap_err(), cells_error());
+                }
+                assert_eq!(prefix(end - 1 - want.len(), 0, run).unwrap(), good);
+            }
+        }
+    }
+    #[test]
+    fn snapshot_failures_reach_each_driver_and_the_combined_output() {
+        let end = NONE as usize;
+        let cx = FlatComplex::simplicial(&[0, 0], &[0., 2.], &[0, 0, 0], &[]).unwrap();
+        for p in [2, 5] {
+            // A query before the crossing, between the crossing and frame
+            // end, and on the final frame take three distinct drain paths.
+            for time in [0.25, 0.75, 1.] {
+                let req = Some(RepresentativesRequest {
+                    times: &[time],
+                    dims: None,
+                });
+                let run = || vineyard(&cx, &[&[2., 0.]], 0., p, req);
+                assert_eq!(prefix(end - 2, 0, run).unwrap_err(), cells_error());
+                let got = run().unwrap();
+                assert_eq!(got.transpositions, 1);
+                let reps = got.representatives.unwrap();
+                assert_eq!(reps.offsets, [0, 1, 2]);
+                assert_eq!(reps.times, [time, time]);
+                assert_eq!(reps.coefficients, [1, 1]);
+                assert_eq!(reps.births, [0., 2.].map(|v| lerp(v, 2. - v, time)));
+            }
+            // Each snapshot fits on its own. Only copying the second
+            // occurrence to the final flattened buffer exhausts the room.
+            let req = Some(RepresentativesRequest {
+                times: &[0., 0.],
+                dims: None,
+            });
+            let run = || vineyard_with(&cx, &[], 0., p, req, no_observe);
+            assert_eq!(prefix(end - 4, 0, run).unwrap_err(), cells_error());
+            assert_eq!(
+                prefix(end - 5, 0, run)
+                    .unwrap()
+                    .representatives
+                    .unwrap()
+                    .cells,
+                [0, 1, 0, 1]
+            );
+            let err = Error::TooLarge("vineyard: the vines have 2^32 - 1 knots or more".into());
+            let points = || rips_vineyard(&[&[0., 2.]], 1, 0., 0, 0., p, None);
+            assert_eq!(prefix(0, end - 2, points).unwrap_err(), err);
+            assert!(prefix(0, end - 3, points).is_ok());
+            let image = || cubical_vineyard(&[1], &[&[0.]], 0., p, None);
+            assert_eq!(prefix(0, end - 1, image).unwrap_err(), err);
+            assert_eq!(image().unwrap().dims, [0]);
+        }
+    }
+
+    #[test]
+    fn malformed_boundaries_and_frames_are_refused_before_observation() {
+        let cx = FlatComplex::simplicial(&[1], &[0.], &[0, 0], &[]).unwrap();
+        for p in [2, 5] {
+            let mut observations = 0;
+            let mut watch = |frames: &[&[f64]]| {
+                vineyard_with(&cx, frames, 0., p, None, |_, _, _, _| observations += 1)
+            };
+            assert_eq!(
+                watch(&[&[]]).unwrap_err(),
+                invalid("frame 1 has 0 values for 1 cells".into())
+            );
+            let bad = invalid("filtered complex: cell 0 of dimension 1 lists 0 facets".into());
+            assert_eq!(watch(&[]).unwrap_err(), bad);
+            assert_eq!(vineyard(&cx, &[], 0., p, None).unwrap_err(), bad);
+            assert_eq!(observations, 0);
+        }
     }
 }

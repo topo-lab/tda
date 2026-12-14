@@ -140,9 +140,8 @@ fn brute_force_expansion(p: &Problem, alpha: f64) -> (Growth, f64) {
     let mut best = [0.0; MAX_VARS];
     let mut best_cost = oracle_cost(p, alpha, &best);
     let mut best_width = 0.0;
-    if total < vars {
-        return (best, best_cost);
-    }
+    // Each variable contributes both a lower and an upper plane.
+    assert!(total >= 2 * vars);
     let mut pick: Vec<usize> = memory_phase::capacity_collect!(0..vars);
     loop {
         let mut m = [[0.0; MAX_VARS]; MAX_VARS];

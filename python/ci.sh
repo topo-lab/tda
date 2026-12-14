@@ -4,8 +4,8 @@
 # by maturin, each installed into fresh virtual environments for Python 3.10
 # and 3.14, a smoke test of each, and the full pytest suite (the oracle
 # against the npm package in ../dist, the refusals, the GIL) against the
-# installed wheel. The comparisons with GUDHI, ripser and POT are not part of
-# it (tests/test_references.py, with TDA_REFERENCE_PYTHON set).
+# installed wheel. Set TDA_REFERENCE_PYTHON to include the comparisons
+# with GUDHI, ripser and POT (tests/test_references.py).
 #
 #   python/ci.sh <work directory>
 #
@@ -18,7 +18,7 @@ mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
 OUT=$WORK/dist
 rm -rf "$OUT" "$WORK"/venv-*
-unset CONDA_PREFIX VIRTUAL_ENV TDA_REFERENCE_PYTHON
+unset CONDA_PREFIX VIRTUAL_ENV
 
 MATURIN=maturin@1.16.0
 PYTEST=pytest==9.2.0

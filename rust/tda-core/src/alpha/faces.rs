@@ -192,3 +192,20 @@ pub fn faces_from_cells(n: usize, tri: &mut Cells, f: &mut Filtration) {
         facets[2 * e + 1] = vertex_index[edges[2 * e] as usize]; // omits the 2nd
     }
 }
+
+#[test]
+fn single_vertex_rows_group_by_id_alone() {
+    let mut rows = vec![];
+    let mut ranks = vec![];
+    let ids = [4, 2, 4, 1, 1];
+    sort_unique_rows(
+        ids.len(),
+        1,
+        5,
+        |i, row| row[0] = ids[i],
+        &mut rows,
+        &mut ranks,
+    );
+    assert_eq!(rows, [1, 2, 4]);
+    assert_eq!(ranks, [2, 1, 2, 0, 0]);
+}

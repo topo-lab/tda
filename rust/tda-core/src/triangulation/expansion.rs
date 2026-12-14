@@ -1,10 +1,8 @@
+// J. R. Shewchuk, "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates", Discrete Comput. Geom. 18 (1997) 305-363; the algorithms below are the paper's, which the author placed in the public domain.
 //! Exact floating-point expansion arithmetic.
 //!
 //! An expansion is a sum of doubles, nonoverlapping and sorted by increasing
-//! magnitude, that represents a real number exactly (J. R. Shewchuk,
-//! "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric
-//! Predicates", Discrete Comput. Geom. 18 (1997) 305-363; the algorithms
-//! below are the paper's, which the author placed in the public domain).
+//! magnitude, that represents a real number exactly.
 //!
 //! Exactness holds as long as no intermediate result overflows or underflows
 //! (no subnormal products). The predicates in `predicates.rs` send inputs
@@ -573,4 +571,25 @@ mod tests {
         assert_eq!(Expansion::diff(0.5, 0.5).sign(), 0);
         assert_eq!(Expansion::zero().mul(&d).sign(), 0);
     }
+}
+
+#[test]
+fn scaling_contracts() {
+    let x = Expansion::from_f64(2f64.powi(-1001));
+    let large = x.times_pow2(2002);
+    assert_eq!(large.components(), [2f64.powi(1001)]);
+    assert_eq!(large.times_pow2(-2002).components(), x.components());
+}
+
+#[test]
+fn compression_contracts_merge_a_carry_that_becomes_exact_on_the_second_pass() {
+    // At 2^52 the ulp is 1. The disjoint low bits sum to
+    // 1 - 2^-54. First .5 ties down to the even high part, then
+    // .5 + prev(.5) ties up to 1. That carry adds to 2^52 exactly.
+    let high = 2f64.powi(52);
+    let prev = f64::from_bits(0.5f64.to_bits() - 1);
+    let mut out = [0.; 3];
+    assert_eq!(fixed::compress(&[prev, 0.5, high], &mut out), 2);
+    assert_eq!(&out[..2], &[-2f64.powi(-54), high + 1.]);
+    assert_eq!(fixed::compress(&[-0.], &mut out), 0);
 }

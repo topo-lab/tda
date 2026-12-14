@@ -1,8 +1,6 @@
 //! The equi-oriented commutative ladder CL(n) and its intervals.
 //!
-//! All definitions are from Hiraoka, Nakashima, Obayashi and Xu, "Refinement
-//! of Interval Approximations for Fully Commutative Quivers", arXiv:2310.03649
-//! (v2), cited below as [HNOX]:
+//! All definitions are from [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023):
 //!
 //! - Definition 2.21: CL(n) is the commutative grid G_{n,2}. A vertex is
 //!   `(column, row)` with column `1..=n` and row 1 (lower) or 2 (upper);
@@ -498,8 +496,10 @@ mod tests {
                         v
                     }
                     (Some((b, d)), None) => vec![Vertex::new(b, 2), Vertex::new(d, 2)],
-                    (None, Some((b, d))) => vec![Vertex::new(b, 1), Vertex::new(d, 1)],
-                    _ => unreachable!(),
+                    (None, lower) => {
+                        let (b, d) = lower.expect("nonempty interval");
+                        vec![Vertex::new(b, 1), Vertex::new(d, 1)]
+                    }
                 };
                 want.sort_by_key(|v| (v.row, v.col));
                 want.dedup();
@@ -576,4 +576,19 @@ mod tests {
             }
         }
     }
+}
+
+#[test]
+fn hasse_contracts_omit_transitive_arrows() {
+    let [a, b, c, d] = [
+        Vertex::new(1, 1),
+        Vertex::new(1, 2),
+        Vertex::new(2, 1),
+        Vertex::new(2, 2),
+    ];
+    assert_eq!(
+        hasse_arrows(&[a, b, c, d]),
+        [(a, b), (a, c), (b, d), (c, d)]
+    );
+    assert_eq!(hasse_arrows(&[a, d]), [(a, d)]);
 }

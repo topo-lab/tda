@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { copyHelperWidths, copyType } from "./browser/memory-4gib.mjs";
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import * as tda from '../dist/index.js';
@@ -10,4 +12,11 @@ test('all generated views and copies use unsigned high pointers; 4 GiB OOM recov
   console.log(JSON.stringify(await highAddresses(
     await readFile(new URL('../dist/tda.wasm', import.meta.url)),
     await readFile(new URL('../dist/pkg/tda_wasm.js', import.meta.url), 'utf8'))));
+});
+
+test('copy_helper_widths', async () => {
+  await copyHelperWidths(
+    await readFile(new URL('../dist/tda.wasm', import.meta.url)),
+    await readFile(new URL('../dist/pkg/tda_wasm.js', import.meta.url), 'utf8'));
+  assert.throws(() => copyType('passArrayUnknownToWasm0'), /unreviewed/);
 });

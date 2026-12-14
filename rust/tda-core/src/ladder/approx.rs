@@ -1,5 +1,5 @@
 //! The source-sink interval approximation of a CL(n) module and its connected
-//! persistence diagram ([HNOX] = arXiv:2310.03649, §3.2 and §4.2).
+//! persistence diagram ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), §3.2 and §4.2).
 //!
 //! 1. ξss-compressed multiplicities (Definition 3.16 with the source-sink
 //!    essential assignment of Example 3.14 / Remark 4.9):
@@ -31,7 +31,7 @@
 //! `(b1, d2) = (1, n)` also covers both rows, i.e. the one-row intervals.
 
 use crate::ladder::complex::LadderFiltration;
-use crate::ladder::courses::{walk_ops, Buckets};
+use crate::ladder::courses::{walk_barcode, Buckets};
 use crate::ladder::error::LadderError;
 use crate::ladder::field::Field;
 use crate::ladder::quiver::{
@@ -39,7 +39,7 @@ use crate::ladder::quiver::{
 };
 #[cfg(test)]
 use crate::ladder::repr::Module;
-use crate::ladder::zigzag::{barcode, checkpoint_ranges, cover_counts};
+use crate::ladder::zigzag::{checkpoint_ranges, cover_counts};
 
 /// `c^ξss_M(I)` for every interval of CL(n), in the order of
 /// [`crate::ladder::quiver::intervals`], for `M = H_q(X)`, by zigzag persistence.
@@ -66,8 +66,7 @@ pub fn ss_compressed_multiplicities(
             path.clear();
             path.extend((1..=d2).map(|col| Vertex::new(col, 2)));
             path.extend((b1..=n).map(|col| Vertex::new(col, 1)));
-            let (ops, checkpoints) = walk_ops(&lf, &buckets, &path)?;
-            let bars = barcode(&lf, &ops, field, q)?;
+            let (bars, checkpoints) = walk_barcode(&lf, &buckets, &path, q, field)?;
             let k = path.len();
             let cnt = cover_counts(&checkpoint_ranges(&bars, &checkpoints), k);
             let at = |x: usize, y: usize| cnt[x * k + y];
@@ -254,17 +253,19 @@ impl Approximation {
                     last: l,
                     multiplicity: m,
                 }),
-                (None, Some((b, l))) => d.lower.push(RowPoint {
-                    birth: b,
-                    last: l,
-                    multiplicity: m,
-                }),
+                (None, lower) => {
+                    let (b, l) = lower.expect("intervals always have a nonempty row");
+                    d.lower.push(RowPoint {
+                        birth: b,
+                        last: l,
+                        multiplicity: m,
+                    });
+                }
                 (Some(u), Some(l)) => d.couplings.push(Coupling {
                     upper: u,
                     lower: l,
                     multiplicity: m,
                 }),
-                (None, None) => unreachable!(),
             }
         }
         d
@@ -360,8 +361,17 @@ mod tests {
         let idx = IntervalIndex::new(n);
         let all = intervals(n);
         // Theorem 3.29: rank M(u → v) = Σ_I δ(I) [u, v ∈ I].
-        for u in all.iter().flat_map(|iv| iv.vertices()) {
-            for v in all.iter().flat_map(|iv| iv.vertices()) {
+        // The rank depends on (u,v), not on which intervals we used
+        // to enumerate either endpoint. Check the enumeration too.
+        let mut observed: Vec<_> = all.iter().flat_map(|iv| iv.vertices()).collect();
+        observed.sort_unstable();
+        observed.dedup();
+        let vertices: Vec<_> = (1..=n)
+            .flat_map(|col| [Vertex::new(col, 1), Vertex::new(col, 2)])
+            .collect();
+        assert_eq!(observed, vertices);
+        for &u in &vertices {
+            for &v in &vertices {
                 if !u.leq(v) {
                     continue;
                 }
@@ -459,8 +469,12 @@ mod tests {
             .map(|l| approximate_module(l, f))
             .collect();
         let (mut negatives, mut non_interval) = (0, 0);
-        for _ in 0..150 {
-            let lf = clique_ladder(&mut rng, 8, 4, 2);
+        let bricks = cl4::indecomposables(f);
+        let cliques = (0..150).map(|_| clique_ladder(&mut rng, 8, 4, 2));
+        let nonintervals = bricks[cl4::INTERVALS..]
+            .iter()
+            .map(|m| crate::ladder::models::realize_module(m).unwrap());
+        for lf in cliques.chain(nonintervals) {
             let a = approximate(&lf, 1, f).unwrap();
             let d = cl4::decompose(&lf, 1, f).unwrap();
             let mut sum = vec![0i64; a.delta.len()];
@@ -484,7 +498,9 @@ mod tests {
                 non_interval += 1;
             }
         }
-        eprintln!("CL(4) clique model: {non_interval} non-interval-decomposable, {negatives} with a negative δ");
+        assert!(non_interval >= bricks.len() - cl4::INTERVALS);
+        assert!(negatives > 0);
+        eprintln!("CL(4) cliques and bricks: {non_interval} non-interval-decomposable, {negatives} with a negative δ");
     }
 
     /// CL(n) modules with non-interval summands (CL(4) bricks placed at
@@ -528,9 +544,8 @@ mod tests {
                     }
                 }
                 assert_eq!(zz.delta, sum);
-                if zz.has_negative() {
-                    negative_seen += 1;
-                }
+                assert_eq!(zz.has_negative(), sum.iter().any(|&x| x < 0));
+                negative_seen += usize::from(zz.has_negative());
             }
         }
         assert!(
@@ -568,7 +583,7 @@ mod tests {
         }
     }
 
-    /// The two filtrations of [HNOX] Example 4.10 (Figure 14), columns
+    /// The two filtrations of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Example 4.10 (Figure 14), columns
     /// r = 0, 1, √3, 2. In X_a the lower cycle ABC is the upper row's only
     /// H_1 class; in X_b it bounds the subdivided triangle ABC upstairs, and
     /// the upper class is the cycle ACE.

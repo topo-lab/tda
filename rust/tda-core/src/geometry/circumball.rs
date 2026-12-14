@@ -62,15 +62,13 @@
 //! 1. Double, on the differences scaled by a power of two (largest in
 //!    [1, 2)), with an a-priori bound: a straight-line program of `+`, `-`,
 //!    `*` whose monomials see at most `k` roundings is within `gamma_k =
-//!    k u / (1 - k u)` of its absolute-value program (N. J. Higham,
-//!    *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM 2002,
+//!    k u / (1 - k u)` of its absolute-value program ([25](https://topolab.ai/tda/docs/references/#higham-2002),
 //!    §3.1 and Lemma 3.3), plus an absolute term for underflow; a sum of
 //!    squares of quantities each known within `e` is within `sum e (2 |y| +
 //!    e)` plus its own roundings. If `r^2` is certified within 1.5 2^-44,
 //!    the radius `sqrt(r^2)` is within 2^-44.
 //! 2. The same formulas in double-double on the exact differences (unit
-//!    2^-100 per operation; M. Joldes, J.-M. Muller and V. Popescu, ACM TOMS
-//!    44(2), 2017), the same kind of bound.
+//!    2^-100 per operation; [27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017)), the same kind of bound.
 //! 3. Exact integers ([`super::exact_int`]): every coordinate is an integer
 //!    on the grid `2^e` of the lowest set bit among the simplex's
 //!    coordinates; `M`, `adj M`, `N` and `det M` are integers; `r^2` is
@@ -482,12 +480,12 @@ pub fn circumball<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
         ids[j] = v;
     }
     let s = &ids[..=k];
-    // The guards are constants: no code for k > D.
+    // The early returns leave 2 <= k <= D. The support buffer
+    // holds at most five points, so the remaining rank is four.
     match k {
-        2 if D >= 2 => tiered::<D, 2>(points, s),
-        3 if D >= 3 => tiered::<D, 3>(points, s),
-        4 if D >= 4 => tiered::<D, 4>(points, s),
-        _ => exact_meb::<D>(points, s),
+        2 => tiered::<D, 2>(points, s),
+        3 => tiered::<D, 3>(points, s),
+        _ => tiered::<D, 4>(points, s),
     }
 }
 
@@ -894,6 +892,19 @@ struct Scaled {
     ex: [f64; MAX_DIM],
 }
 
+impl Scaled {
+    // A candidate can replace the certified radius only if the old
+    // interval and its displacement still prove the relative bound.
+    #[inline]
+    fn consider_radius(&mut self, rad: f64) {
+        let erad = ((rad - self.rad).abs() + self.erad) * INFLATE;
+        if rad.is_finite() && erad <= RADIUS_RELATIVE_BOUND * (rad - erad) {
+            self.rad = rad;
+            self.erad = erad;
+        }
+    }
+}
+
 /// Tier 1 on the scaled differences `v` (`None` when it certifies
 /// nothing).
 ///
@@ -976,14 +987,7 @@ fn tier1<const D: usize, const K: usize>(
     };
     if let Some(lo) = lo {
         let rad = refine::<D, K>(v, lo, &t, den, &x);
-        let erad = ((rad - rad0).abs() + erad0) * INFLATE;
-        // Keep the refined radius when the contract still holds for it (its
-        // distance to the certified one is a few ulps where that one's
-        // bound is near 2^-44 at most 1.5 2^-45, so it nearly always does).
-        if rad.is_finite() && erad <= RADIUS_RELATIVE_BOUND * (rad - erad) {
-            sc.rad = rad;
-            sc.erad = erad;
-        }
+        sc.consider_radius(rad);
     }
     Some(sc)
 }
@@ -1404,11 +1408,7 @@ fn q_terms<N: Num>(v: &[[N; MAX_DIM]; MAX_DIM], u: &[N; MAX_DIM], d: usize, k: u
         }
         cross = cross.add(ya.mul(yb));
         // D_T for T = S + c, c above every column of S (each T once).
-        let top = if smask == 0 {
-            0
-        } else {
-            8 - smask.leading_zeros() as usize
-        };
+        let top = 8 - smask.leading_zeros() as usize;
         for c in top..d {
             let mut w = v[0][c].mul(m[0]);
             for i in 1..k {
@@ -1684,7 +1684,10 @@ fn wide_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> Option<bo
             }
         }
     }
-    let qv = q_terms::<Wide>(&v, &u, d, k);
+    wide_sign_test(q_terms::<Wide>(&v, &u, d, k))
+}
+
+fn wide_sign_test(qv: Wide) -> Option<bool> {
     if qv.over {
         return None;
     }
@@ -1980,3 +1983,162 @@ fn exact_meb_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod circumball_contracts {
+    use super::*;
+
+    #[test]
+    fn more_vertices_than_an_independent_support_in_each_dimension() {
+        fn check<const D: usize>() {
+            // A diameter from -3 to 5 on the last axis forces centre
+            // 1 and radius 4. All D copies of the origin are interior.
+            let mut points = vec![0.; D * (D + 2)];
+            points[D - 1] = -3.;
+            points[2 * D - 1] = 5.;
+            let mut expected = [0.; D];
+            expected[D - 1] = 1.;
+            let mut order: Vec<_> = (0..D as u32 + 2).collect();
+            let single = circumball::<D>(&points, &order[1..2]);
+            assert_eq!(single.center[D - 1], 5.);
+            assert_eq!(single.radius, 0.);
+            for _ in 0..2 {
+                let b = circumball::<D>(&points, &order);
+                assert_eq!((b.center, b.radius, b.len), (expected, 4., 2));
+                for &i in &order {
+                    assert!(contains(&points, &b, i));
+                }
+                order.reverse();
+            }
+            let mut center = [0.; D];
+            assert_eq!(
+                crate::geometry::ball::min_enclosing_ball(&points, D, &mut center),
+                16.
+            );
+            assert_eq!(center, expected);
+            assert_eq!(
+                crate::geometry::ball::min_enclosing_ball_generic(&points, D, &mut center),
+                16.
+            );
+            assert_eq!(center, expected);
+        }
+        check::<1>();
+        check::<2>();
+        check::<3>();
+        check::<4>();
+    }
+
+    #[test]
+    fn closed_simplex_balls_and_empty_determinants() {
+        let pts = [0., 0., 6., 8.];
+        let point = circumball::<2>(&pts, &[1]);
+        assert_eq!((point.center, point.radius), ([6., 8.], 0.));
+        let diameter = circumball::<2>(&pts, &[1, 0]);
+        assert_eq!((diameter.center, diameter.radius), ([3., 4.], 5.));
+        assert!(exact_contains_in(&pts, 2, &[0], 0));
+        assert!(!exact_contains_in(&pts, 2, &[0], 1));
+        assert_eq!(small_contains(&[1.; 6], 2, &[0, 1], 2), Some(true));
+        assert_eq!(subsets(4, 0), [0]);
+        assert!(subsets(2, 3).is_empty());
+        assert_eq!(idet(&[]).sub(&Int::from_u64(1)).signum(), 0);
+    }
+
+    #[test]
+    fn subnormal_differences_and_exact_rounding() {
+        let tiny = f64::from_bits(1);
+        for triangle in [[0., 0., tiny, 1., 1., 0.], [-tiny, 0., 0., 1., 1., 0.]] {
+            let b = circumball::<2>(&triangle, &[0, 1, 2]);
+            assert_eq!(b.center, [0.5; 2]);
+            assert!((b.radius - 0.5f64.sqrt()).abs() <= b.erad + f64::EPSILON);
+        }
+        let d = f64::MIN_POSITIVE;
+        let b = circumball::<2>(&[0., 0., d, 0., 0., d], &[0, 1, 2]);
+        assert_eq!(b.center, [d / 2.; 2]);
+        assert_eq!(b.radius, 0.5f64.sqrt() * d);
+        let one = Int::from_u64(1);
+        assert_eq!(round_sqrt_quotient(&Int::zero(), &one, 0), 0.);
+        // Each root is halfway between successive binary64 numbers.
+        // The even endpoint alternates as the lower significand changes.
+        for i in 0..8u64 {
+            let n = Int::from_u64((1 << 53) + 2 * i + 1);
+            let r = round_sqrt_quotient(&n.mul(&n), &one, -106);
+            assert_eq!(r.to_bits(), 1f64.to_bits() + i + i % 2);
+        }
+    }
+
+    #[test]
+    fn radius_contracts_require_a_certificate_after_refinement() {
+        // A right triangle with hypotenuse sqrt(2) has R^2 = 1/2.
+        let mut s = tier1::<2, 2>(&[[1., 0.], [0., 1.]], None).unwrap();
+        assert_eq!(s.r2, 0.5);
+        let before = (s.rad, s.erad);
+        for r in [f64::NAN, f64::INFINITY, 0.5, 1.] {
+            s.consider_radius(r);
+            assert_eq!((s.rad, s.erad), before);
+        }
+        let adjacent = f64::from_bits(s.rad.to_bits() + 1);
+        s.consider_radius(adjacent);
+        assert_eq!(s.rad, adjacent);
+        assert!(s.erad >= before.1 + (adjacent - before.0));
+        assert!(s.erad <= RADIUS_RELATIVE_BOUND * (s.rad - s.erad));
+    }
+
+    #[test]
+    fn an_unresolved_gap_still_needs_a_certified_radius() {
+        let original = circumball::<1>(&[0., 2.], &[0, 1]);
+        let facet = f64::from_bits(1f64.to_bits() - 1);
+        let mut ball = original;
+        ball.erad = f64::EPSILON;
+        snap_to_facet(&mut ball, facet, RADIUS_RELATIVE_BOUND);
+        assert_eq!((ball.radius, ball.erad), (1., f64::EPSILON));
+        snap_to_facet(&mut ball, facet, f64::EPSILON);
+        assert_eq!(ball.radius, facet);
+        assert!((ball.radius - 1.).abs() <= ball.erad);
+    }
+
+    #[test]
+    fn an_ill_conditioned_triangle_can_exceed_the_double_radius_range() {
+        // For (0,0), (s,s), (2s,(2+d)s) twice the area is d*s^2.
+        // The three lengths are at least s,s,2s, so R >= s/d.
+        let s = 2f64.powi(1019);
+        let d = 2f64.powi(-10);
+        let rows = [[0.5, 0.5], [1., 1. + d / 2.]];
+        assert!(tier1::<2, 2>(&rows, Some(&[[0.; 2]; 2])).is_none());
+        let mut hi = [[0.; MAX_DIM]; MAX_DIM];
+        hi[0][..2].copy_from_slice(&rows[0]);
+        hi[1][..2].copy_from_slice(&rows[1]);
+        let sc = tier2(&hi, &[[0.; MAX_DIM]; MAX_DIM], 2, 2).unwrap();
+        assert!(finish(&sc, 1020, &[0.; 2], &[0, 1, 2]).is_none());
+        let b = circumball::<2>(&[0., 0., s, s, 2. * s, (2. + d) * s], &[0, 1, 2]);
+        assert_eq!(b.radius, f64::INFINITY);
+
+        // Leave a subnormal component after scaling. A nonexact split
+        // rules out the double-double pass, even for a normal radius.
+        let points = [0., 0., 0., 1., 1., f64::from_bits(8), 2., 2. + d, 0.];
+        let b = circumball::<3>(&points, &[0, 1, 2]);
+        let reference = exact_ball::<3>(&points, &[0, 1, 2]);
+        assert_eq!(b.radius, reference.radius);
+        assert!(b.radius >= 1. / d && b.radius.is_finite());
+    }
+
+    #[test]
+    fn overflow_does_not_decide_a_closed_ball_predicate() {
+        let max = Wide {
+            neg: false,
+            over: false,
+            n: WIDE_LIMBS,
+            mag: [u64::MAX; WIDE_LIMBS],
+        };
+        let low = Wide::from_i128(i128::MIN);
+        let high = Wide::from_i128(i128::MAX);
+        assert_eq!((low.n, low.mag[0], low.mag[1]), (2, 0, 1 << 63));
+        assert_eq!(low.add(high).signum(), -1);
+        let one = Wide::from_i128(1);
+        assert_eq!(low.add(high).add(one).signum(), 0);
+        assert_eq!(wide_sign_test(max.add(one)), None);
+        assert_eq!(wide_sign_test(max.mul(Wide::from_i128(2))), None);
+        assert_eq!(wide_sign_test(one), Some(false));
+        assert_eq!(wide_sign_test(Wide::zero()), Some(true));
+        assert_eq!(wide_sign_test(Wide::from_i128(-1)), Some(true));
+    }
+}

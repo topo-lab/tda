@@ -9,8 +9,7 @@
 //! ([`Bifiltration`]). The cells of grade `<= (x, y)` form a complex
 //! `K(x, y)`, and `H_k(K(x, y); Z/2)` with the maps of the inclusions is the
 //! persistence module `M`: a bigraded module over `Z/2[x, y]`. What is read
-//! off it here is what RIVET reads off it (Lesnick and Wright, "Interactive
-//! visualization of 2-D persistence modules", arXiv:1512.00180):
+//! off it here is what RIVET reads off it ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015)):
 //!
 //! * a minimal presentation ([`Presentation`]): generators and relations
 //!   with their grades and the matrix of the relations in the generators,
@@ -172,15 +171,12 @@
 //! `C_{k+1} -> C_k -> C_{k-1}` ([`Firep`]; a bifiltration gives one per
 //! degree). A basis of the kernel of the second map and a minimal set of
 //! generators of the image of the first are found by the bigraded reduction
-//! of Lesnick and Wright ("Computing minimal presentations and bigraded
-//! Betti numbers of 2-parameter persistent homology", SIAM J. Appl. Algebra
-//! Geom. 6, 2022), with the lazy column queue of Kerber and Rolle ("Fast
-//! minimal presentations of bi-graded persistence modules", ALENEX 2021).
+//! in [33](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2022), with the lazy column queue in [29](https://topolab.ai/tda/docs/references/#kerber-and-rolle-2021).
 //! The generators of the image written in the basis of the kernel are a
 //! presentation; it is made minimal by cancelling every relation against a
 //! generator of the same grade. The barcode on a line is the one-parameter
 //! barcode of the presentation with every grade pushed onto the line
-//! (arXiv:1512.00180, section 3.2).
+//! ([32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015), section 3.2).
 //!
 //! Coefficients are Z/2. Grades must be finite. Cells with several minimal
 //! grades ([`MulticriticalBifiltration`], [`degree_rips`]) are first
@@ -312,6 +308,15 @@ pub struct Bifiltration {
     facets: Vec<u32>,
 }
 
+fn check_cell_count(n: usize) -> Result<(), Error> {
+    #[cfg(test)]
+    let n = crate::packed_tests::count("cells", n);
+    if n >= u32::MAX as usize {
+        return Err(Error::TooLarge(format!("bifiltration: {n} cells")));
+    }
+    Ok(())
+}
+
 impl Bifiltration {
     /// Checks and wraps the arrays: lengths, finite grades, facets one
     /// dimension down, distinct, each of grade at most the cell's in both
@@ -323,9 +328,7 @@ impl Bifiltration {
         facets: Vec<u32>,
     ) -> Result<Bifiltration, Error> {
         let n = dims.len();
-        if n >= u32::MAX as usize {
-            return Err(Error::TooLarge(format!("bifiltration: {n} cells")));
-        }
+        check_cell_count(n)?;
         if grades.len() != n || offsets.len() != n + 1 || offsets[0] != 0 {
             return Err(Error::InvalidInput(format!(
                 "bifiltration: {n} dimensions need {n} grades and {} offsets starting at 0",
@@ -357,7 +360,7 @@ impl Bifiltration {
             }
             for &f in fs {
                 let fu = f as usize;
-                if fu >= n || dims[fu] + 1 != dims[k] {
+                if fu >= n || dims[fu] != dims[k] - 1 {
                     return Err(Error::InvalidInput(format!(
                         "bifiltration: cell {k} of dimension {} lists {f}, which is not a cell \
                          of dimension {}, as a facet",
@@ -481,9 +484,11 @@ impl Bifiltration {
             m
         };
         Firep {
-            high: matrix(degree + 1, true),
+            // Dimensions are bytes. Saturation keeps an out-of-range
+            // target outside that domain even for u32::MAX.
+            high: matrix(degree.saturating_add(1), true),
             low: matrix(degree, degree > 0),
-            low_rank: if degree == 0 || degree > 255 {
+            low_rank: if degree == 0 || degree > 256 {
                 0
             } else {
                 counts[degree as usize - 1] as usize
@@ -494,5 +499,135 @@ impl Bifiltration {
     /// The minimal presentation of `H_degree`.
     pub fn minimal_presentation(&self, degree: u32) -> Result<Presentation, Error> {
         minimal_presentation(&self.firep(degree))
+    }
+}
+
+#[test]
+fn presentation_contracts() {
+    let mut complex = Complex::flag_from_edges(2, &[], 0).unwrap();
+    assert!(
+        matches!(Bifiltration::from_complex(&mut complex,&[0.]),Err(Error::InvalidInput(m)) if m.contains("2 simplices"))
+    );
+    assert!(
+        matches!(check_cell_count(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("bifiltration"))
+    );
+    let line = Line::new([1., 2.], [3., 4.]).unwrap();
+    assert_eq!(line.at(5.), [4., 6.]);
+    let relation = |g, r, offsets, rows| {
+        Presentation::from_parts(vec![0., 1.], vec![0., 1.], g, r, offsets, rows)
+    };
+    assert!(
+        matches!(relation(vec![],vec![(0,1),(1,0)],vec![0,0,0],vec![]),Err(Error::InvalidInput(m)) if m.contains("ordered"))
+    );
+    assert!(
+        matches!(relation(vec![(0,0)],vec![(1,1)],vec![0,2],vec![0,0]),Err(Error::InvalidInput(m)) if m.contains("strictly increasing"))
+    );
+    assert!(
+        matches!(relation(vec![(1,0)],vec![(0,1)],vec![0,1],vec![0]),Err(Error::InvalidInput(m)) if m.contains("larger grade"))
+    );
+    // A one-by-one identity followed by the identity has nonzero composite.
+    let id = GradedMatrix {
+        grades: vec![[0., 0.]],
+        offsets: vec![0, 1],
+        rows: vec![0],
+    };
+    let mut maps = Firep {
+        high: id.clone(),
+        low: id,
+        low_rank: 1,
+    };
+    assert!(
+        matches!(minimal_presentation(&maps),Err(Error::InvalidInput(m)) if m.contains("composition"))
+    );
+    maps.high.rows[0] = 1;
+    assert_eq!(
+        minimal_presentation(&maps).err(),
+        Some(Error::InvalidInput(
+            "high matrix: row 1 is out of range (1 rows)".into()
+        ))
+    );
+}
+
+#[cfg(all(test, target_pointer_width = "64"))]
+#[test]
+fn cell_count_contracts_refuse_reserved_index_before_reading_grades() {
+    // Only the length is needed. Zero-filled storage allows demand paging.
+    let n = u32::MAX as usize;
+    assert_eq!(
+        Bifiltration::new(vec![0; n], vec![], vec![], vec![]).unwrap_err(),
+        Error::TooLarge(format!("bifiltration: {n} cells"))
+    );
+    assert_eq!(
+        MulticriticalBifiltration::new(vec![0; n], vec![], vec![], vec![], vec![]).unwrap_err(),
+        Error::TooLarge(format!("multicritical bifiltration: {n} cells"))
+    );
+}
+
+#[cfg(test)]
+mod degree_limit_contracts {
+    use super::*;
+    fn one_cell(d: u8) -> (Bifiltration, MulticriticalBifiltration) {
+        let b = Bifiltration::new(vec![d], vec![[0., 0.]], vec![0, 0], vec![]).unwrap();
+        let m =
+            MulticriticalBifiltration::new(vec![d], vec![0, 1], vec![[0., 0.]], vec![0, 0], vec![])
+                .unwrap();
+        (b, m)
+    }
+
+    #[test]
+    fn the_last_chain_group_is_still_the_target_in_the_next_degree() {
+        let (b, m) = one_cell(u8::MAX);
+        for c in [b.firep(256), m.firep(256)] {
+            assert_eq!(c.low_rank, 1);
+            assert!(c.low.grades.is_empty() && c.high.grades.is_empty());
+        }
+    }
+
+    #[test]
+    fn ordinary_degree_cannot_wrap_to_zero() {
+        let (b, _) = one_cell(0);
+        let c = b.firep(u32::MAX);
+        assert_eq!(c.low_rank, 0);
+        assert!(c.low.grades.is_empty() && c.high.grades.is_empty());
+    }
+
+    #[test]
+    fn multicritical_degree_cannot_wrap_to_zero() {
+        let (_, m) = one_cell(0);
+        let c = m.firep(u32::MAX);
+        assert_eq!(c.low_rank, 0);
+        assert!(c.low.grades.is_empty() && c.high.grades.is_empty());
+    }
+
+    #[test]
+    fn rips_presentations_have_no_generators_above_the_cell_dimensions() {
+        let top = u32::MAX;
+        for result in [
+            function_rips_presentation_points(&[0.], 1, &[1.], 1., top),
+            function_rips_presentation_matrix(&[0.], 1, &[1.], 1., top),
+            degree_rips_presentation_points(&[0.], 1, 1., top),
+            degree_rips_presentation_matrix(&[0.], 1, 1., top),
+        ] {
+            let p = result.unwrap();
+            assert_eq!((p.num_generators(), p.num_relations()), (0, 0));
+        }
+    }
+
+    #[test]
+    fn sparse_degree_bounds_do_not_reject_a_star() {
+        // At radius one the centre has degree k and the leaves degree
+        // one. Even though the rectangle of possible grades is huge,
+        // there are just 5k+1 entries before Pareto reduction.
+        let k = 46_341u32;
+        assert!(u64::from(2 * k + 1) * u64::from(k + 1) > u64::from(u32::MAX));
+        let edges: Vec<_> = (1..=k).map(|v| (0, v, 1.)).collect();
+        let mut c = Complex::flag_from_edges(k as usize + 1, &edges, 1).unwrap();
+        let b = degree_rips(&mut c).unwrap();
+        assert_eq!(b.len(), (2 * k + 1) as usize);
+        assert_eq!(b.grades_of(0), &[[-f64::from(k), 1.], [0., 0.]]);
+        for i in 1..=k as usize {
+            assert_eq!(b.grades_of(i), &[[-1., 1.], [0., 0.]]);
+            assert_eq!(b.grades_of(k as usize + i), &[[-1., 1.]]);
+        }
     }
 }

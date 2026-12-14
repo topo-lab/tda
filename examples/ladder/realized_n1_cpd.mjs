@@ -2,7 +2,7 @@
 /**
  * A computed connected persistence diagram with a negative coupling.
  *
- * Point clouds rarely produce non-interval summands (arXiv:2310.03649 §6.1.1
+ * Point clouds rarely produce non-interval summands ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §6.1.1
  * measures 0.03–0.1 % on CL(4)), so this example builds a filtration on
  * purpose: `realizeModule` (test/fixtures/ladder_filtrations.mjs) turns the
  * Explorer record's representative of N1 — the non-interval indecomposable of

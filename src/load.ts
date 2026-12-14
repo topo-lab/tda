@@ -15,7 +15,7 @@ type Engine = any;
 
 /** The load in progress or done, `null` when none is. */
 let ready: Promise<void> | null = null;
-/** The `source` the load in {@link ready} was given (`undefined` for the default). */
+/** Only needed to share identical sources while a load is pending. */
 let readySource: LoadSource | undefined;
 /** Settles when the last load started has settled: a new load waits for it, so two never instantiate at once. */
 let settled: Promise<unknown> = Promise.resolve();
@@ -108,11 +108,15 @@ export function load(source?: LoadSource): Promise<void> {
             // unload() ran while this load was in flight: it wins
             throw new Error('@topolab/tda: unload() was called while load() was in progress');
           }
+          readySource = undefined;
           engine = m;
           engineVersion = m.version() as string;
         },
         (e: unknown) => {
-          if (mine === generation) ready = null;
+          if (mine === generation) {
+            readySource = undefined;
+            ready = null;
+          }
           throw e;
         }
       );
@@ -141,6 +145,7 @@ export function unload(): void {
  */
 function drop(trapped: boolean): void {
   generation++;
+  readySource = undefined;
   ready = null;
   engine = undefined;
   const cleanups = [...unloadCleanups];

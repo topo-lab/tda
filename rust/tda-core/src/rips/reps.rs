@@ -21,10 +21,9 @@
 //!   and of every final component for the essential classes.
 //! * **Cycles.** A second, homology-side reduction over the boundary columns
 //!   of the death simplices `τ` found by the cohomology pass, in increasing
-//!   filtration order (de Silva, Morozov, Vejdemo-Johansson, "Dualities in
-//!   persistent (co)homology", 2011: the pairs are the same, so only those
+//!   filtration order ([12](https://topolab.ai/tda/docs/references/#de-silva-morozov-and-vejdemo-johansson-2011): the pairs are the same, so only those
 //!   columns are needed). The reduced column of `τ` is a cycle whose latest
-//!   simplex is `σ` and which is the boundary of a chain born by `τ`. A low
+//!   simplex is `σ` and which is the boundary of a chain created by `τ`. A low
 //!   that is the facet of an apparent pair (never a column, see `sweep.rs`)
 //!   is cancelled with the boundary of its apparent cofacet. Past the pivot
 //!   the reduction goes on ("exhaustive", as in Ripser's
@@ -67,13 +66,13 @@ fn entry_limit<F: Field>() -> usize {
     WORKING_BYTES / core::mem::size_of::<Entry<F::E>>().max(1)
 }
 
-fn too_large(d: usize, what: &str) -> Error {
-    Error::TooLarge(format!(
+fn too_large(d: usize, what: &str) -> String {
+    format!(
         "the {what} of dimension {d} outgrew {} MiB: representatives are computed without the edge collapse; \
          use a maxEdgeLength below the enclosing radius, or fewer points (ripsPersistence without \
          representatives gives the diagram alone)",
         WORKING_BYTES >> 20
-    ))
+    )
 }
 
 /// Which representatives to compute.
@@ -367,7 +366,7 @@ fn cycles<A: Adj, F: Field>(
     d: usize,
     deaths: &mut [(u64, u64, u32)],
     reps: &mut Builder,
-) -> Result<(), Error> {
+) -> Result<(), String> {
     deaths.sort_unstable_by_key(|x| x.0);
     // Columns after the last reported pair are never needed.
     let Some(last) = deaths.iter().rposition(|x| x.2 != NONE) else {
@@ -394,7 +393,7 @@ fn cycles<A: Adj, F: Field>(
         });
         let start = compact_from(limit);
         let mut heap_at = start;
-        let mut bound = |heap: &mut RadixHeap<F::E>| -> Result<(), Error> {
+        let mut bound = |heap: &mut RadixHeap<F::E>| -> Result<(), String> {
             if heap.len() > heap_at.min(limit) {
                 heap.compact(f, &mut scratch);
                 heap_at = start.max(2 * heap.len());
@@ -405,26 +404,22 @@ fn cycles<A: Adj, F: Field>(
             Ok(())
         };
         // Reduce until the latest entry is the birth σ.
-        let mut low = None;
-        while let Some(e) = heap.pop_pivot(f) {
+        // The dual pass recorded (sigma,tau). Earlier columns must
+        // cancel every higher pivot and cannot cancel sigma itself.
+        let c = loop {
+            let e = heap
+                .pop_pivot(f)
+                .expect("paired death column cannot vanish before its recorded birth");
             let k = !e.key;
             if k == sigma {
-                low = Some(e.c);
-                break;
+                break e.c;
             }
-            if !cancel(ctx, f, d, &lows, &off, &store, &mut heap, k, e.c) {
-                break;
-            }
-            bound(&mut heap)?;
-        }
-        let Some(c) = low else {
-            // The cohomology pass paired σ with τ, so the homology reduction
-            // of τ ends at σ; anything else is a bug.
-            debug_assert!(
-                false,
-                "death {tau:#x} does not reduce to its birth {sigma:#x}"
+            let eliminated = cancel(ctx, f, d, &lows, &off, &store, &mut heap, k, e.c);
+            assert!(
+                eliminated,
+                "death {tau:#x} does not reduce to its birth {sigma:#x}, unexpected pivot {k:#x}"
             );
-            continue;
+            bound(&mut heap)?;
         };
         column.clear();
         column.push(Entry { key: sigma, c });
@@ -479,7 +474,7 @@ fn higher_with<A: Adj, F: Field>(
     job: &Job<'_>,
     out: &mut Vec<Pair>,
     reps: &mut Builder,
-) -> Result<(), Error> {
+) -> Result<(), String> {
     let Job {
         e,
         is_mst,
@@ -556,13 +551,7 @@ pub(crate) fn run(
     let is_mst = h0(&edges, &mut pairs, kind, want[0], opts.modulus, &mut reps);
     if opts.max_dim > 0 && edges.len() > 0 {
         let n = edges.n;
-        let binom = Binom::new(n, opts.max_dim + 2);
-        if edges.len() >= NONE as usize {
-            return Err(super::too_many_edges(edges.len()));
-        }
-        if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
-            return Err(super::colex_too_large(n, opts.max_dim));
-        }
+        let binom = super::key_table(n, opts.max_dim, edges.len())?;
         let z = Zp::new(opts.modulus);
         let higher = |e: &Edges, is_mst: &[bool], out: &mut Vec<Pair>, r: &mut Builder| {
             let job = Job {
@@ -583,36 +572,33 @@ pub(crate) fn run(
         let first = {
             #[cfg(test)]
             if FORCE_COLLAPSE.with(|c| c.get()) {
-                Err(Error::TooLarge("forced".into()))
+                Err("forced".to_string())
             } else {
                 higher(&edges, &is_mst, &mut pairs, &mut reps)
             }
             #[cfg(not(test))]
             higher(&edges, &is_mst, &mut pairs, &mut reps)
         };
-        match first {
-            Err(Error::TooLarge(m)) => {
-                // Cycles of the collapsed filtration are cycles of the Rips
-                // complex representing the same bars (its complexes are
-                // subcomplexes, homotopy equivalent through the inclusions),
-                // so when no cocycle of dimension >= 1 is asked for, the
-                // collapse is a way out. Cocycles of the collapsed complex
-                // are not cocycles of the Rips complex.
-                let no_cocycles = kind == RepresentativeKind::Cycles || !want[1..].contains(&true);
-                if !no_cocycles || edges.n > bitset_limit() {
-                    return Err(Error::TooLarge(m));
-                }
-                pairs.truncate(h0_pairs);
-                reps.rollback(h0_reps);
-                let c = if use_dense(&edges) {
-                    collapse::collapse(&edges, &DenseAdj::new(&edges))
-                } else {
-                    collapse::collapse(&edges, &SparseAdj::new(&edges))
-                };
-                let mst = super::h0(&c, &mut Vec::new());
-                higher(&c, &mst, &mut pairs, &mut reps)?;
+        if let Err(m) = first {
+            // Cycles of the collapsed filtration are cycles of the Rips
+            // complex representing the same bars (its complexes are
+            // subcomplexes, homotopy equivalent through the inclusions),
+            // so when no cocycle of dimension >= 1 is asked for, the
+            // collapse is a way out. Cocycles of the collapsed complex
+            // are not cocycles of the Rips complex.
+            let no_cocycles = kind == RepresentativeKind::Cycles || !want[1..].contains(&true);
+            if !no_cocycles || edges.n > bitset_limit() {
+                return Err(Error::TooLarge(m));
             }
-            other => other?,
+            pairs.truncate(h0_pairs);
+            reps.rollback(h0_reps);
+            let c = if use_dense(&edges) {
+                collapse::collapse(&edges, &DenseAdj::new(&edges))
+            } else {
+                collapse::collapse(&edges, &SparseAdj::new(&edges))
+            };
+            let mst = super::h0(&c, &mut Vec::new());
+            higher(&c, &mst, &mut pairs, &mut reps).map_err(Error::TooLarge)?;
         }
     }
     Ok(RipsRepresentatives {
@@ -636,6 +622,189 @@ mod tests {
                 (s >> 11) as f64 / (1u64 << 53) as f64
             })
             .collect()
+    }
+
+    // Small inputs found by varying the budget, compaction point and
+    // seed. Refusals happen in the reduced-column store, the compacted
+    // heap, and the compacted change of basis, respectively.
+    #[test]
+    fn cocycle_budget_contracts() {
+        use crate::rips::{
+            rips_from_distance_matrix, rips_from_points, rips_representatives_from_distance_matrix,
+        };
+        for modulus in [2, 5] {
+            let opts = RipsOptions {
+                threshold: f64::INFINITY,
+                max_dim: 1,
+                modulus,
+                collapse: Collapse::Never,
+            };
+            let kind = RepresentativeKind::Cocycles;
+            for (seed, n, dim, limit) in [(14, 6, 2, 1), (3, 14, 3, 12)] {
+                let pts = cloud(seed, n, dim);
+                LIMIT_OVERRIDE.set(Some(limit));
+                reduce::COMPACT_OVERRIDE.set(Some(1));
+                let refused = rips_representatives_from_points(&pts, dim, &opts, kind, &[1]);
+                LIMIT_OVERRIDE.set(None);
+                reduce::COMPACT_OVERRIDE.set(None);
+                assert_eq!(
+                    refused.unwrap_err(),
+                    Error::TooLarge(too_large(1, "cohomology reduction"))
+                );
+                let retry = rips_representatives_from_points(&pts, dim, &opts, kind, &[1]).unwrap();
+                assert_eq!(retry.pairs, rips_from_points(&pts, dim, &opts).unwrap());
+            }
+            let opts = RipsOptions {
+                threshold: 0.65,
+                ..opts
+            };
+            let m = cloud(4, 7, 7);
+            let run = || rips_representatives_from_distance_matrix(&m, 7, &opts, kind, &[1]);
+            LIMIT_OVERRIDE.set(Some(1));
+            reduce::COMPACT_OVERRIDE.set(Some(1));
+            let refused = run();
+            LIMIT_OVERRIDE.set(None);
+            reduce::COMPACT_OVERRIDE.set(None);
+            assert_eq!(
+                refused.unwrap_err(),
+                Error::TooLarge(too_large(1, "cohomology reduction"))
+            );
+            assert_eq!(
+                run().unwrap().pairs,
+                rips_from_distance_matrix(&m, 7, &opts).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn higher_budget_contracts_for_second_degree_and_cycle_restoration() {
+        use crate::{
+            complex::Complex,
+            rips::{self, graph},
+        };
+        let sorted = |pairs: Vec<Pair>| {
+            let mut ids: Vec<_> = pairs
+                .into_iter()
+                .filter(|p| p.dim > 0 && p.dim <= 2 && p.death > p.birth)
+                .map(|p| (p.dim, p.birth.to_bits(), p.death.to_bits()))
+                .collect();
+            ids.sort_unstable();
+            ids
+        };
+        for modulus in [2, 5] {
+            let opts = RipsOptions {
+                modulus,
+                max_dim: 2,
+                threshold: f64::INFINITY,
+                collapse: Collapse::Never,
+            };
+            let pts = cloud(38, 9, 3);
+            let (e, _) = graph::edges_from_points(&pts, 3, opts.threshold);
+            let mst = rips::h0(&e, &mut Vec::new());
+            let binom = Binom::new(9, 4);
+            let run = |limit, max_dim, target: &mut Vec<Pair>| {
+                rips::higher(
+                    &e,
+                    &mst,
+                    &binom,
+                    &RipsOptions { max_dim, ..opts },
+                    limit,
+                    target,
+                )
+            };
+            // The same one-entry column budget succeeds in H1, then
+            // fails in H2. Retry against the explicit chain complex.
+            assert!(run(1, 1, &mut Vec::new()));
+            assert!(!run(1, 2, &mut Vec::new()));
+            let mut pairs = Vec::new();
+            assert!(run(usize::MAX, 2, &mut pairs));
+            let mut full = Complex::flag_from_points(&pts, 3, opts.threshold, 3).unwrap();
+            let reference = full.persistence(modulus as i32).unwrap().to_pairs();
+            assert_eq!(sorted(pairs), sorted(reference));
+
+            let pts = cloud(6, 5, 3);
+            let (e, _) = graph::edges_from_points(&pts, 3, opts.threshold);
+            let mst = rips::h0(&e, &mut Vec::new());
+            let adj = DenseAdj::new(&e);
+            let binom = Binom::new(5, 3);
+            let job = Job {
+                e: &e,
+                is_mst: &mst,
+                binom: &binom,
+                kind: RepresentativeKind::Cycles,
+                want: &[false, true],
+            };
+            let restore = |pairs: &mut Vec<Pair>, target: &mut Builder| {
+                if modulus == 2 {
+                    higher_with(&adj, &Z2, &job, pairs, target)
+                } else {
+                    higher_with(&adj, &Zp::new(modulus), &job, pairs, target)
+                }
+            };
+            LIMIT_OVERRIDE.set(Some(1));
+            reduce::COMPACT_OVERRIDE.set(Some(1));
+            let refused = restore(&mut Vec::new(), &mut Builder::new());
+            LIMIT_OVERRIDE.set(None);
+            reduce::COMPACT_OVERRIDE.set(None);
+            assert_eq!(
+                refused,
+                Err(too_large(1, "working column of the cycle pass"))
+            );
+            let mut builder = Builder::new();
+            let mut pairs = Vec::new();
+            restore(&mut pairs, &mut builder).unwrap();
+            let reps = builder.finish();
+            assert!(!pairs.is_empty());
+            assert_eq!(reps.pair.len(), pairs.len());
+            for span in reps.simplex_start.windows(2) {
+                let mut boundary = [0i32; 5];
+                for j in span[0] as usize..span[1] as usize {
+                    boundary[reps.vertices[2 * j] as usize] -= reps.coefficients[j];
+                    boundary[reps.vertices[2 * j + 1] as usize] += reps.coefficients[j];
+                }
+                assert!(boundary.iter().all(|x| x.rem_euclid(modulus as i32) == 0));
+            }
+        }
+    }
+    #[test]
+    fn cycle_budget_contracts() {
+        use crate::rips::{self, graph};
+        // The bound can trigger above the pivot, below it during
+        // exhaustive reduction, or on retaining a complete column.
+        for (seed, n, dim, limit, what) in [
+            (2, 5, 2, 1, "working column"),
+            (7, 7, 3, 5, "working column"),
+            (1, 14, 3, 6, "stored columns"),
+        ] {
+            let pts = cloud(seed, n, dim);
+            let (e, _) = graph::edges_from_points(&pts, dim, f64::INFINITY);
+            let adj = DenseAdj::new(&e);
+            let mst = rips::h0(&e, &mut Vec::new());
+            let (lens_min, cols) = sweep::sweep_edges(&e, &mst);
+            let binom = Binom::new(n, 3);
+            let ctx = Ctx {
+                e: &e,
+                adj: &adj,
+                binom: &binom,
+                lens_min: &lens_min,
+            };
+            let mut rec = Record::new(true, false, true);
+            let mut pairs = Vec::new();
+            reduce::reduce(&ctx, &Z2, 1, &cols, 4096, &mut pairs, &mut rec).unwrap();
+            assert!(!pairs.is_empty());
+            LIMIT_OVERRIDE.set(Some(limit));
+            reduce::COMPACT_OVERRIDE.set(Some(limit));
+            let refused = cycles(&ctx, &Z2, 1, &mut rec.deaths, &mut Builder::new());
+            LIMIT_OVERRIDE.set(None);
+            reduce::COMPACT_OVERRIDE.set(None);
+            assert_eq!(
+                refused,
+                Err(too_large(1, &format!("{what} of the cycle pass")))
+            );
+            let mut builder = Builder::new();
+            cycles(&ctx, &Z2, 1, &mut rec.deaths, &mut builder).unwrap();
+            assert_eq!(builder.finish().pair.len(), pairs.len());
+        }
     }
 
     /// Compacting the working columns at every step changes no output: it
@@ -670,12 +839,30 @@ mod tests {
     #[allow(clippy::type_complexity, clippy::needless_range_loop)] // test bookkeeping
     fn collapsed_cycles_represent_the_bars() {
         let mut checked = 0;
-        for case in 0..60u64 {
+        for case in 0..66u64 {
             let n = 8 + (case % 20) as usize;
             let dim = 2 + (case % 2) as usize;
-            let pts = cloud(100 + case, n, dim);
+            // Add two unit squares with identical bars. The pairing
+            // matrix then has a second row in all three characteristics.
+            let pts = if case < 60 {
+                cloud(100 + case, n, dim)
+            } else {
+                [0., 5.]
+                    .into_iter()
+                    .flat_map(|x| [[x, 0., 0.], [x, 1., 0.], [x + 1., 0., 0.], [x + 1., 1., 0.]])
+                    .flat_map(|p| p.into_iter().take(dim))
+                    .collect()
+            };
             let opts = RipsOptions {
-                threshold: if case % 3 == 0 { 0.5 } else { f64::INFINITY },
+                threshold: if case >= 63 {
+                    1.5
+                } else if case >= 60 {
+                    1.1
+                } else if case % 3 == 0 {
+                    0.5
+                } else {
+                    f64::INFINITY
+                },
                 max_dim: 1 + (case % 2) as usize,
                 modulus: [2, 3, 7][(case % 3) as usize],
                 collapse: Collapse::Auto,
@@ -750,6 +937,13 @@ mod tests {
                     g.1.push(i);
                 }
             }
+            if case >= 63 {
+                assert_eq!(groups.len(), 1);
+                assert_eq!(
+                    groups[&(1, 1f64.to_bits(), 2f64.sqrt().to_bits())].0.len(),
+                    2
+                );
+            }
             for ((k, b, _), (zs, fs)) in groups {
                 assert_eq!(zs.len(), fs.len(), "case {case}");
                 let zs: Vec<_> = zs.iter().map(|&i| rep(&cyc, i).1).collect();
@@ -797,6 +991,9 @@ mod tests {
                     })
                     .collect();
                 let r = m.len();
+                if case >= 60 {
+                    assert_eq!(r, 2);
+                }
                 for col in 0..r {
                     let row = (col..r)
                         .find(|&x| m[x][col] != 0)
@@ -843,10 +1040,96 @@ mod tests {
             let r = rips_representatives_from_points(&pts, 2, &opts, kind, &[1]);
             LIMIT_OVERRIDE.with(|c| c.set(None));
             reduce::COMPACT_OVERRIDE.with(|c| c.set(None));
-            match r {
-                Err(Error::TooLarge(m)) => assert!(m.contains("outgrew"), "{m}"),
-                other => panic!("{kind:?}: expected TooLarge, got {other:?}"),
+            let error = r.expect_err("the working set exceeds eight entries");
+            assert!(
+                matches!(&error, Error::TooLarge(m) if m.contains("outgrew")),
+                "{kind:?}: {error}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod graph_contracts {
+    use super::*;
+    use crate::rips::{self, rips_representatives_from_points as compute, Collapse};
+    #[test]
+    fn square_and_isolated_points() {
+        let mut pts = vec![0., 0., 0., 1., 1., 0., 1., 1.];
+        for i in 1..=40 {
+            pts.extend([5. * f64::from(i), 0.]);
+        }
+        for modulus in [2, 5] {
+            let opts = RipsOptions {
+                threshold: 1.1,
+                max_dim: 2,
+                modulus,
+                collapse: Collapse::Auto,
+            };
+            for kind in [RepresentativeKind::Cycles, RepresentativeKind::Cocycles] {
+                let reference = compute(&pts, 2, &opts, kind, &[1, 2]).unwrap();
+                let holes: Vec<_> = reference
+                    .pairs
+                    .iter()
+                    .filter(|p| p.dim > 0)
+                    .map(|p| (p.dim, p.birth, p.death))
+                    .collect();
+                assert_eq!(holes, [(1, 1., f64::INFINITY)]);
+                rips::BITSET_OVERRIDE.with(|c| c.set(Some(0)));
+                let sparse = compute(&pts, 2, &opts, kind, &[1, 2]);
+                rips::BITSET_OVERRIDE.with(|c| c.set(None));
+                assert_eq!(sparse.unwrap(), reference);
+                FORCE_COLLAPSE.with(|c| c.set(true));
+                let collapsed = compute(&pts, 2, &opts, kind, &[1, 2]);
+                FORCE_COLLAPSE.with(|c| c.set(false));
+                if kind == RepresentativeKind::Cycles {
+                    assert_eq!(collapsed.unwrap(), reference);
+                } else {
+                    assert_eq!(collapsed.unwrap_err(), Error::TooLarge("forced".into()));
+                }
             }
+            let large = RipsOptions { max_dim: 9, ..opts };
+            // C(60,9) = 14,783,142,660 does not fit the low word.
+            let v = vec![0.; 60];
+            assert_eq!(
+                compute(&v, 1, &large, RepresentativeKind::Cycles, &[1]).unwrap_err(),
+                rips::colex_too_large(60, 9)
+            );
+        }
+    }
+    #[test]
+    fn square_cycle_storage_limits() {
+        let pts = [0., 0., 0., 1., 1., 0., 1., 1.];
+        let (e, _) = rips::graph::edges_from_points(&pts, 2, f64::INFINITY);
+        let adj = DenseAdj::new(&e);
+        let mst = rips::h0(&e, &mut Vec::new());
+        let (lens_min, cols) = sweep::sweep_edges(&e, &mst);
+        let binom = Binom::new(4, 3);
+        let ctx = Ctx {
+            adj: &adj,
+            e: &e,
+            binom: &binom,
+            lens_min: &lens_min,
+        };
+        let mut rec = Record::new(true, false, true);
+        let mut pairs = Vec::new();
+        reduce::reduce(&ctx, &Z2, 1, &cols, 100, &mut pairs, &mut rec).unwrap();
+        assert_eq!(pairs.len(), 1);
+        assert_eq!((pairs[0].birth, pairs[0].death), (1., 2f64.sqrt()));
+        for (limit, what) in [
+            (1, "working column"),
+            (2, "working column"),
+            (3, "working column"),
+        ] {
+            LIMIT_OVERRIDE.with(|c| c.set(Some(limit)));
+            reduce::COMPACT_OVERRIDE.with(|c| c.set(Some(1)));
+            let result = cycles(&ctx, &Z2, 1, &mut rec.deaths, &mut Builder::new());
+            reduce::COMPACT_OVERRIDE.with(|c| c.set(None));
+            LIMIT_OVERRIDE.with(|c| c.set(None));
+            assert_eq!(
+                result,
+                Err(too_large(1, &format!("{what} of the cycle pass")))
+            );
         }
     }
 }

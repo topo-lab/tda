@@ -3,7 +3,7 @@
  * Worked example: the connected persistence diagram of a Rips thinning
  * ladder, end to end, written as a `topolab.cpd.v1` record.
  *
- * The thinning model of arXiv:2310.03649 §5.2 with Vietoris–Rips complexes:
+ * The thinning model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2 with Vietoris–Rips complexes:
  * the upper row of CL(n) is the Rips filtration of a point cloud P, the lower
  * row the Rips filtration of a thinned cloud P' ⊆ P, both at the same n
  * edge lengths; Rips(P', ℓ) is the full subcomplex of Rips(P, ℓ) on P', so

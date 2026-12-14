@@ -241,6 +241,24 @@ export async function runChecks(tda, experimental, ladder, env) {
   exact.ladderFromBytes = { version: ladder.version(), approx: ladder.intervalApproximation(HOLLOW, { dim: 1 }) };
   ladder.unload();
 
+  // retry_after_wrong_module: both modules compile, neither implements the API.
+  const empty = Uint8Array.of(0,97,115,109,1,0,0,0);
+  const memoryOnly = Uint8Array.of(...empty,5,3,1,0,1,7,10,1,6,109,101,109,111,114,121,2,0);
+  for (const [name, api, good, version, probe] of [
+    ['root', tda, bytes, exact.afterLoad.version,
+      () => tda.ripsPersistence(tda.pointCloud([[0],[2]])).pairs[0][1] === 2],
+    ['ladder', ladder, await env.ladderBytes(), exact.ladder.version,
+      () => ladder.cl4Catalogue().indecomposables.length === 76]
+  ]) {
+    for (const [kind, bad] of Object.entries({empty, memoryOnly})) {
+      const error = await rejected(api.load(bad));
+      const refused = error instanceof TypeError && !api.isLoaded();
+      await api.load(good);
+      flags[`retry_after_wrong_module_${name}_${kind}`] = refused && api.isLoaded() && api.version() === version && probe();
+      api.unload();
+    }
+  }
+
   // A real instance constrained to 64 MiB, followed by a small call with no load().
   env.stage = '8 memory capacity';
   await tda.load(smallMemory(new Uint8Array(bytes)));

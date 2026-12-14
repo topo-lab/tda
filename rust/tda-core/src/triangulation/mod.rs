@@ -98,6 +98,36 @@ pub struct Options3 {
 /// at infinity).
 pub const MAX_SITES: usize = u32::MAX as usize - 2;
 
+fn check_site_count(n: usize, dim: usize) -> Result<(), Error> {
+    if n > MAX_SITES {
+        return Err(Error::TooLarge(format!(
+            "regular_triangulation_{dim}d: at most {MAX_SITES} points"
+        )));
+    }
+    Ok(())
+}
+
+// The last coordinate is the weight in all three storage layouts.
+// Reject a negative weight before reporting a nonfinite coordinate, and
+// apply the site-id bound last, in the documented order.
+fn validate_sites<const STRIDE: usize>(
+    coords: &[f64],
+    dim: usize,
+    nonnegative: bool,
+) -> Result<(), Error> {
+    if nonnegative && coords.chunks_exact(STRIDE).any(|r| r[STRIDE - 1] < 0.) {
+        return Err(Error::InvalidInput(format!(
+            "regular_triangulation_{dim}d: weights must be non-negative"
+        )));
+    }
+    if coords.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidInput(format!(
+            "regular_triangulation_{dim}d: coordinates and weights must be finite"
+        )));
+    }
+    check_site_count(coords.len() / STRIDE, dim)
+}
+
 /// The 3D regular triangulation of `coords`, `[x, y, z, w]` per site (see
 /// the module documentation for what it is exactly).
 ///
@@ -135,24 +165,7 @@ pub(crate) fn regular_triangulation_3d_with_order(
     if n < 4 {
         return Ok(out);
     }
-    for i in 0..n {
-        let w = coords[4 * i + 3];
-        if opts.require_non_negative_weights && w < 0.0 {
-            return Err(Error::InvalidInput(
-                "regular_triangulation_3d: weights must be non-negative".into(),
-            ));
-        }
-    }
-    if coords.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidInput(
-            "regular_triangulation_3d: coordinates and weights must be finite".into(),
-        ));
-    }
-    if n > MAX_SITES {
-        return Err(Error::TooLarge(format!(
-            "regular_triangulation_3d: at most {MAX_SITES} points"
-        )));
-    }
+    validate_sites::<4>(coords, 3, opts.require_non_negative_weights)?;
     let Some(prep) = prepare(coords, &[0, 1, 2], n, opts.deterministic_order, insertion)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
@@ -248,24 +261,7 @@ pub(crate) fn regular_triangulation_2d_with_order(
     if n < 3 {
         return Ok(out);
     }
-    for i in 0..n {
-        let w = coords[3 * i + 2];
-        if w < 0.0 {
-            return Err(Error::InvalidInput(
-                "regular_triangulation_2d: weights must be non-negative".into(),
-            ));
-        }
-    }
-    if coords.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidInput(
-            "regular_triangulation_2d: coordinates and weights must be finite".into(),
-        ));
-    }
-    if n > MAX_SITES {
-        return Err(Error::TooLarge(format!(
-            "regular_triangulation_2d: at most {MAX_SITES} points"
-        )));
-    }
+    validate_sites::<3>(coords, 2, true)?;
     let rows: Vec<f64> = memory_phase::capacity_collect!(coords
         .chunks_exact(3)
         .flat_map(|r| [r[0], r[1], 0.0, r[2]]));
@@ -306,23 +302,7 @@ pub(crate) fn regular_triangulation_coplanar(
     if n < 3 {
         return Ok(out);
     }
-    for i in 0..n {
-        if coords[4 * i + 3] < 0.0 {
-            return Err(Error::InvalidInput(
-                "regular_triangulation_2d: weights must be non-negative".into(),
-            ));
-        }
-    }
-    if coords.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidInput(
-            "regular_triangulation_2d: coordinates and weights must be finite".into(),
-        ));
-    }
-    if n > MAX_SITES {
-        return Err(Error::TooLarge(format!(
-            "regular_triangulation_2d: at most {MAX_SITES} points"
-        )));
-    }
+    validate_sites::<4>(coords, 2, true)?;
     triangulate_plane(coords, axes, opts, InsertionOrder::Brio, out)
 }
 
@@ -791,4 +771,53 @@ pub(crate) fn triangulate_subsets(
         })
     }));
     Ok(RegularTriangulation3 { tets, hidden })
+}
+
+#[cfg(test)]
+mod range_contracts {
+    use super::*;
+
+    #[test]
+    fn projection_validation_and_visibility() {
+        let project =
+            |rows: &[f64]| regular_triangulation_coplanar(rows, [0, 2], Options2::default());
+        assert!(matches!(project(&[0.]),Err(Error::InvalidInput(m)) if m.contains("[x,y,z,w]")));
+        assert_eq!(project(&[0.; 8]).unwrap().hidden, [false; 2]);
+        assert_eq!(project(&[0.; 12]).unwrap().hidden, [true; 3]);
+        let mut rows = [0.; 12];
+        rows[11] = -1.;
+        assert!(matches!(project(&rows),Err(Error::InvalidInput(m)) if m.contains("non-negative")));
+        rows[11] = f64::NAN;
+        assert!(matches!(project(&rows),Err(Error::InvalidInput(m)) if m.contains("finite")));
+        assert!(
+            matches!(regular_triangulation_2d(&[f64::INFINITY;9], Options2::default()),Err(Error::InvalidInput(m)) if m.contains("finite"))
+        );
+    }
+
+    #[test]
+    fn index_and_dyadic_limits() {
+        for d in [2, 3] {
+            check_site_count(MAX_SITES, d).unwrap();
+            assert!(
+                matches!(check_site_count(MAX_SITES+1,d),Err(Error::TooLarge(m)) if m.contains(&format!("{d}d: at most {MAX_SITES}")))
+            );
+        }
+        assert_eq!(exact_range_scale(&[0.; 4]), 0);
+        let tiny = [f64::from_bits(1), 0., 0., 0.];
+        assert!(lowest_bits_after_scaling(&tiny, &[0, 1], 0).is_ok());
+        assert!(lowest_bits_after_scaling(&tiny, &[0, 1], -1).is_err());
+        let weighted = [0., 0., 0., 0., 1., 0., 0., f64::from_bits(2)];
+        assert!(lowest_bits_after_scaling(&weighted, &[0, 1], -1).is_err());
+    }
+    #[test]
+    fn singleton_subsets_in_a_plane_cannot_span_a_tetrahedron() {
+        let sites = subset::SubsetSites::new(
+            &[0., 0., 0., 1., 0., 0., 0., 1., 0., 1., 1., 0.],
+            &[&[0], &[1], &[2], &[3]],
+            1,
+        );
+        assert!(
+            matches!(triangulate_subsets(&sites),Err(Error::InvalidInput(m)) if m.contains("affine rank below 3"))
+        );
+    }
 }

@@ -11,11 +11,11 @@
  * Checks (the case groups of record.mjs):
  *  C1  the 1-skeleton: the Rips-type edges verbatim, halved to radii
  *  C2  clique candidates: common neighbours above the last vertex, in order
- *  C3  witness inheritance from the parent (not for edges), 0.5 * value
+ *  C3  shared edge contacts and witness inheritance from triangle facets
  *  C4  the MIR solve: translation to the first centre, mir_eval, the
  *      support, Newton with the purge and ridge retries, the projection snap,
- *      the backtracking, Frank-Wolfe, the enclosure; the LP-type reduction
- *      over (d+1)-subsets for larger families (dimension 4 and 5 caps)
+ *      the backtracking, Frank-Wolfe, the enclosure and the largest facet
+ *      value above the ambient dimension (dimension 4 and 5 caps)
  *  C5  closure, repair against every facet, the cutoff at 2 * maxRadius
  *  C6  the order of the explicit complex
  *  C7  the persistence entry point; the Cholesky refusal; TypeScript refusals

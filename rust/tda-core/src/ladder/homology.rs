@@ -140,6 +140,16 @@ pub fn homology_module(lf: &LadderFiltration, q: u8, field: Field) -> Result<Mod
     let vertical = (1..=n)
         .map(|c| induced(field, h(Vertex::new(c, 1)), h(Vertex::new(c, 2))))
         .collect();
+    checked_module(field, n, dims, horizontal, vertical)
+}
+
+fn checked_module(
+    field: Field,
+    n: u32,
+    dims: Vec<usize>,
+    horizontal: [Vec<Mat>; 2],
+    vertical: Vec<Mat>,
+) -> Result<Module, LadderError> {
     let m = Module::new(n, dims, horizontal, vertical).map_err(LadderError::inconsistent)?;
     if !m.is_commutative(field) {
         return Err(LadderError::inconsistent(
@@ -176,5 +186,30 @@ mod tests {
         // The lower cycle at column 2 maps to the upper cycle at column 2.
         assert_eq!(m.vertical(2).rank(f), 1);
         assert_eq!(m.horizontal(2, 1).rank(f), 1);
+    }
+}
+
+#[test]
+fn homology_contracts_require_compatible_maps_and_commuting_squares() {
+    for p in [2, 3] {
+        let f = Field::new(p).unwrap();
+        let square = |right: Mat| {
+            checked_module(
+                f,
+                2,
+                vec![1; 4],
+                [vec![Mat::identity(1)], vec![Mat::identity(1)]],
+                vec![Mat::identity(1), right],
+            )
+        };
+        square(Mat::identity(1)).unwrap();
+        assert_eq!(
+            square(Mat::identity(2)).unwrap_err(),
+            LadderError::inconsistent("arrow (2,1)→(2,2) is 2×2, expected 1×1")
+        );
+        assert_eq!(
+            square(Mat::zeros(1, 1)).unwrap_err(),
+            LadderError::inconsistent("the induced homology maps do not commute")
+        );
     }
 }

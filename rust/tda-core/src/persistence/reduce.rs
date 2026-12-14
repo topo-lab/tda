@@ -260,7 +260,7 @@ impl ElderRule {
         true
     }
 
-    /// One essential class per component left, born at its oldest vertex,
+    /// One essential class per component left, created at its oldest vertex,
     /// in the order of those vertices.
     fn essential<C: FilteredCells + ?Sized>(&mut self, cx: &C, out: &mut Vec<DiagramPair>) {
         for i in 0..self.vertices.len() {
@@ -1069,5 +1069,32 @@ pub fn persistence_diagram_auto<C: FilteredCells + ?Sized>(
         persistence_diagram_cohomology(cx, field)
     } else {
         persistence_diagram(cx, field)
+    }
+}
+
+#[cfg(test)]
+mod bitset_contracts {
+    use super::*;
+    #[test]
+    fn a_repeated_boundary_cancels_across_word_boundaries() {
+        let support = [0, 63, 64, 129];
+        let mut store = ColumnStore::<()>::new();
+        let mut pivots = vec![NO_COLUMN; 130];
+        pivots[129] = store.add(&support, &[]);
+        let mut column = Work::new();
+        column.rows.extend_from_slice(&support);
+        column.len = support.len();
+        let mut words = Vec::new();
+        reduce_bitset(&mut column, &mut words, &pivots, &store, ());
+        assert!(column.rows().is_empty());
+        assert_eq!(words, [0, 0, 0]);
+        // Reuse the existing three words. The upper pair cancels
+        // while row 17 remains below the cancelled pivot.
+        let mut second = Work::new();
+        second.rows.extend_from_slice(&[0, 17, 63, 64, 129]);
+        second.len = 5;
+        reduce_bitset(&mut second, &mut words, &pivots, &store, ());
+        assert_eq!(second.rows(), [17]);
+        assert_eq!(words, [0, 0, 0]);
     }
 }

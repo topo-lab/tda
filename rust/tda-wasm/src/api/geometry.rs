@@ -3,21 +3,9 @@
 //! fused result shape every builder shares: the bindings `cechComplexFlat`,
 //! `cechPipeline` and `euclideanWitnessComplexFlat`.
 
-use super::{complex_persistence, simplices_of, status, too_large, Failure, Out, Simplices};
+use super::{complex_persistence, simplices_of, status, Out, Simplices};
 use tda_core::complex::Complex;
 use tda_core::geometry::{cech, witness};
-use tda_core::Error;
-
-/// An invalid input's message alone and a size limit with its prefix, both
-/// a `RangeError`.
-fn verbatim(e: Error) -> Failure {
-    match e {
-        Error::InvalidInput(m) => Failure::range(m),
-        Error::TooLarge(m) => too_large(m),
-        // A refusal this binding does not know yet: an engine failure.
-        e => Failure::error(e.to_string()),
-    }
-}
 
 /// The fused result of a builder (`flatabi::pipelineResult` of the glue,
 /// for a complex without extras): the simplices when asked for, then the
@@ -46,7 +34,9 @@ pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -
         Some(complex_persistence(&mut c, coeff_field)?)
     };
     let simplices = if with_simplices {
-        Some(Simplices::of_complex(c)?)
+        // The vertex lists were prepared above. Reduction can fill
+        // in the facets or work on a lowered copy, never clear them.
+        Some(Simplices(super::SimplicesOf::Complex(c)))
     } else {
         None
     };
@@ -61,7 +51,7 @@ pub fn cech_complex(
     max_simplex_dimension: i32,
 ) -> Out<Simplices> {
     let c = cech::cech_complex_checked(points, dimension, max_radius, max_simplex_dimension)
-        .map_err(verbatim)?;
+        .map_err(super::builder_failure)?;
     simplices_of(c)
 }
 
@@ -78,7 +68,7 @@ pub fn cech_pipeline(
     with_simplices: bool,
 ) -> Out<Pipeline> {
     match cech::persistence_complex(points, dimension, max_radius, max_simplex_dimension)
-        .map_err(verbatim)?
+        .map_err(super::builder_failure)?
     {
         cech::PersistenceComplex::DelaunayCech(b) => {
             super::alpha::pipeline(b, coeff_field, with_simplices)
@@ -102,7 +92,7 @@ pub fn witness_complex(
         max_alpha_square,
         max_simplex_dimension,
     )
-    .map_err(verbatim)?;
+    .map_err(super::builder_failure)?;
     simplices_of(c)
 }
 
@@ -118,7 +108,7 @@ mod tests {
         let e = cech_pipeline(&[0.0, 0.0], 2, 1.0, 1, 2, false).unwrap_err();
         assert_eq!(
             e,
-            Failure::range("Need at least 2 points for Čech complex, got 1")
+            super::super::Failure::range("Need at least 2 points for Čech complex, got 1")
         );
     }
 
@@ -164,7 +154,7 @@ mod tests {
         let e = cech_pipeline(&pts, 4, 1.0, 2, 4, false).unwrap_err();
         assert_eq!(
             e,
-            Failure::range("coefficient field must be a prime, got 4")
+            super::super::Failure::range("coefficient field must be a prime, got 4")
         );
     }
 }

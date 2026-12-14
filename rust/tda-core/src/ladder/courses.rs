@@ -1,6 +1,6 @@
 //! Courses on CL(n) and their functions computed from data.
 //!
-//! An alternating zigzag course (Definition 4.2 of [HNOX], arXiv:2310.03649)
+//! An alternating zigzag course (Definition 4.2 of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023))
 //! is a list of vertices `F(1), …, F(m)` of CL(n) with a forward path
 //! `F(i) → F(i+1)` for odd `i` and a backward one for even `i`. Its function
 //! (4.1) on a module `M` is the multiplicity of the longest interval in the
@@ -14,7 +14,7 @@
 //! checkpoints (composing the maps between consecutive checkpoints, which all
 //! point the same way) gives the tour, and a bar of the big zigzag restricts
 //! to the checkpoints it covers. So the course function is the number of bars
-//! alive at the first and at the last checkpoint.
+//! that persist at the first and at the last checkpoint.
 
 use crate::ladder::complex::LadderFiltration;
 use crate::ladder::error::LadderError;
@@ -169,6 +169,19 @@ pub fn course_rank(
     course_rank_prepared(&lf, &buckets, labels, q, field)
 }
 
+/// The same walk and checkpoints drive single-course ranks and
+/// whole batches of source-sink intervals.
+pub(crate) fn walk_barcode(
+    lf: &LadderFiltration,
+    buckets: &Buckets,
+    labels: &[Vertex],
+    q: u8,
+    field: Field,
+) -> Result<(Vec<zigzag::Bar>, Vec<u32>), LadderError> {
+    let (ops, checkpoints) = walk_ops(lf, buckets, labels)?;
+    zigzag::barcode(lf, &ops, field, q).map(|bars| (bars, checkpoints))
+}
+
 pub(crate) fn course_rank_prepared(
     lf: &LadderFiltration,
     buckets: &Buckets,
@@ -178,8 +191,7 @@ pub(crate) fn course_rank_prepared(
 ) -> Result<u64, LadderError> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(21);
-    let (ops, checkpoints) = walk_ops(lf, buckets, labels)?;
-    let bars = zigzag::barcode(lf, &ops, field, q)?;
+    let (bars, checkpoints) = walk_barcode(lf, buckets, labels, q, field)?;
     let (first, last) = (checkpoints[0], *checkpoints.last().unwrap());
     Ok(bars
         .iter()
@@ -188,7 +200,7 @@ pub(crate) fn course_rank_prepared(
 }
 
 /// Every alternating zigzag course on CL(n) of type A_1 … A_max (Algorithm 2
-/// of [HNOX], Appendix A.2), grouped by type, in the order of the Explorer's
+/// of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023), Appendix A.2), grouped by type, in the order of the Explorer's
 /// `scripts/cl4/courses.mjs`: vertices by (row, column), and each course of
 /// type A_{k+1} obtained from one of type A_k by attaching, in vertex order,
 /// every path that starts (k odd) or ends (k even) at its last label.
@@ -255,4 +267,40 @@ mod tests {
         // A2: pairs u < v — C(4,2) in each row plus 10 pairs (c1, 1) ≤ (c2, 2).
         assert_eq!(by[1].len(), 6 + 6 + 10);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn course_contracts() {
+    let lf = LadderFiltration::new(2, &[0, 1], &[0], &[1], &[1]).unwrap();
+    let buckets = Buckets::new(&lf);
+    let f = Field::new(3).unwrap();
+    assert!(course_rank(&lf, &[], 0, f)
+        .unwrap_err()
+        .to_string()
+        .contains("at least one label"));
+    for v in [
+        Vertex::new(0, 1),
+        Vertex::new(3, 1),
+        Vertex::new(1, 0),
+        Vertex::new(2, 3),
+    ] {
+        let bad = course_rank(&lf, &[v], 0, f).unwrap_err().to_string();
+        assert!(bad.contains(&format!("{v} is not a vertex of CL(2)")));
+        assert_eq!(
+            course_rank_prepared(&lf, &buckets, &[v], 0, f)
+                .unwrap_err()
+                .to_string(),
+            bad
+        );
+    }
+    let path = [Vertex::new(1, 2), Vertex::new(2, 1)];
+    assert!(course_rank_prepared(&lf, &buckets, &path, 0, f)
+        .unwrap_err()
+        .to_string()
+        .contains("not comparable"));
+    assert_eq!(
+        course_rank(&lf, &[Vertex::new(1, 1), Vertex::new(2, 2)], 0, f).unwrap(),
+        1
+    );
 }

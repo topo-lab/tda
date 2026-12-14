@@ -177,9 +177,8 @@ fn extreme_scale_projection_stays_on_the_scaled_path() {
         assert_eq!(q.rank, p.rank);
         assert_eq!(q.coords, p.coords.iter().map(|x| x * s).collect::<Vec<_>>());
         let rows = q.rows(&scaled);
-        assert_eq!(
-            alpha_bulk_flat(&scaled, 0.0, Some(1e-6)).unwrap().0,
-            alpha_bulk(&rows, 0.0).unwrap()
-        );
+        let err = alpha_bulk_flat(&scaled, 0.0, Some(1e-6)).unwrap_err();
+        assert_eq!(err, alpha_bulk(&rows, 0.0).unwrap_err());
+        exact_reference::check_range_error(&rows, &err);
     }
 }

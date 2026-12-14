@@ -1,4 +1,5 @@
-//! A small deterministic generator (SplitMix64, Steele–Lea–Flood 2014) for
+// Steele–Lea–Flood 2014.
+//! A small deterministic generator (SplitMix64) for
 //! the random models and the property tests. Not for cryptography.
 
 /// SplitMix64.
@@ -46,4 +47,12 @@ impl SplitMix64 {
     pub fn chance(&mut self, p: f64) -> bool {
         self.next_f64() < p
     }
+}
+
+#[test]
+fn rejection_contracts_skip_the_incomplete_bucket() {
+    // The first two SplitMix64 outputs for seed zero straddle 2^63+1.
+    let mut rng = SplitMix64::new(0);
+    assert_eq!(rng.below((1u64 << 63) + 1), 0x6e78_9e6a_a1b9_65f4);
+    assert_eq!(rng.next_u64(), 0x06c4_5d18_8009_454f);
 }

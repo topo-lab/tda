@@ -1173,3 +1173,81 @@ fn overflowed_radii_count_as_clamped_cells() {
         assert_eq!(c.diagnostics.clamped_cells, 11);
     }
 }
+
+#[test]
+fn level_contracts() {
+    let err = build_with(&cube(), 2, f64::INFINITY, 3, 7, Ties::INCLUDE).unwrap_err();
+    assert!(err.to_string().contains("limited to 7 points (got 8)"));
+    let tetra = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
+    assert!(kfold_cover_complex_3d_brute_force(&tetra, 0, 1., 3).is_err());
+    assert!(!kfold_cover(&tetra, 1, 1., 3).unwrap().is_empty());
+    for p in [2, 3] {
+        let bars = kfold_cover_persistence(&tetra, 1, 1., 3, p).unwrap();
+        assert_eq!(
+            bars.iter()
+                .filter(|b| b.dim == 0 && b.death.is_infinite())
+                .count(),
+            1
+        );
+        assert_eq!(
+            bars.iter()
+                .filter(|b| b.dim == 0 && b.death == 0.25)
+                .count(),
+            3
+        );
+    }
+    assert!(kfold_cover_persistence(&tetra, 1, 1., 3, 4).is_err());
+    assert!(kfold_cover_persistence(&tetra, 0, 1., 3, 2).is_err());
+}
+
+#[test]
+fn exponent_contracts() {
+    let tiny = f64::from_bits(1);
+    assert_eq!(scalbn(tiny, 2047), 2f64.powi(973));
+    assert_eq!(scalbn(-tiny, i32::MAX), f64::NEG_INFINITY);
+    assert_eq!(scalbn(-1., i32::MIN).to_bits(), (-0f64).to_bits());
+    let mut pts = [0., 0., 0., tiny, 0., 0., 0., tiny, 0., 0., 0., tiny];
+    let (scaled, _, e) = prepare_points(&pts).unwrap();
+    assert_eq!(e, -1074);
+    assert_eq!(scaled[3], 1.);
+    pts[3] = 1.;
+    assert!(
+        matches!(prepare_points(&pts),Err(Error::InvalidInput(m)) if m.contains("kfold_cover_complex_3d"))
+    );
+}
+
+#[test]
+fn exact_recovery_contracts() {
+    let p = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
+    for reason in [
+        Err(sweep::HiddenSite("hidden lift".into())),
+        Ok(sweep::Sweep {
+            tops: vec![],
+            degenerate: Some("uncertain lift".into()),
+        }),
+    ] {
+        let mut diag = Diagnostics::default();
+        let cells = resolve_sweep(&p, 4, 1, 4, &mut diag, Ok(reason)).unwrap();
+        // There is exactly one quadruple. No site can lie inside its sphere.
+        assert_eq!(
+            cells,
+            [sweep::TopRhomboid {
+                inside: vec![],
+                on: [0, 1, 2, 3]
+            }]
+        );
+        assert!(diag.used_exact_fallback);
+        assert_eq!(diag.num_top_rhomboids, 1);
+    }
+    let mut diag = Diagnostics::default();
+    let short = sweep::top_rhomboids_by_levels(&p[..9], 3, 1, &mut diag);
+    let err = resolve_sweep(&p[..9], 3, 1, 4, &mut diag, short).unwrap_err();
+    assert!(err.to_string().contains("only 3 vertices"));
+    assert!(!diag.used_exact_fallback);
+    let mut cover = kfold_cover(&p, 1, f64::INFINITY, 3).unwrap();
+    cover.offsets.clear();
+    assert!(matches!(
+        reduce_cover(cover, 2),
+        Err(Error::InvalidInput(_))
+    ));
+}

@@ -239,7 +239,7 @@ export async function useRoot(expectedVersion: string): Promise<void> {
   const nerveOpts: EllipsoidCechPersistenceOptions = { neighbors: 4, axes: 2, maxSimplexDim: 2, maxRadius: 3 };
   expect(ellipsoidCechComplex(ellipse, nerveOpts).filtrations.length === 235, 'ellipsoid Čech complex size');
   const nerve: BuilderPersistence = ellipsoidCechPersistence(ellipse, nerveOpts);
-  expect((nerve.pairs[1]?.length ?? 0) / 2 === 50 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
+  expect((nerve.pairs[1]?.length ?? 0) / 2 === 2 && nerve.scale === 'radius', 'ellipsoid Čech H1 count');
 
   // --- wings ---------------------------------------------------------------
   const wingOpts: WingPersistenceOptions = { q: 1 / 3, theta: Math.PI / 2, normals: 6, maxSimplexDim: 2 };

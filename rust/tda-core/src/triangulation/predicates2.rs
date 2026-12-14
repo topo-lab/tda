@@ -243,22 +243,26 @@ fn cascade(
         Tie::Lower => order.sort_by_key(|&k| idx[k]),
         Tie::Raise => order.sort_by(|&i, &j| lexicographic_desc(&q[i][..3], &q[j][..3])),
     }
+    let directed = |sign: i32| match tie {
+        Tie::Lower => sign,
+        Tie::Raise => -sign,
+    };
+    // The permutation contains 3 exactly once. Its term decides if no
+    // higher-priority nonzero term preceded it.
     for &k in &order {
-        let s = match (k, rule) {
-            (3, TieRule::Consistent) => 1,
-            #[cfg(test)]
-            (3, TieRule::Geogram) => return -1,
-            _ => minus_dr(k, rule),
-        };
+        if k == 3 {
+            break;
+        }
+        let s = minus_dr(k, rule);
         if s != 0 {
-            let lowered = if k == 3 { 1 } else { s3 * s };
-            return match tie {
-                Tie::Lower => lowered,
-                Tie::Raise => -lowered,
-            };
+            return directed(s3 * s);
         }
     }
-    unreachable!("the term of p3 always decides")
+    match rule {
+        TieRule::Consistent => directed(1),
+        #[cfg(test)]
+        TieRule::Geogram => -1,
+    }
 }
 
 /// Exact side3h with the tie rule `rule` and direction `lift.tie`; `idx`
@@ -546,6 +550,54 @@ mod tests {
     }
 
     #[test]
+    fn exact_tie_contracts() {
+        // In the independent polynomial oracle the first coefficient
+        // may vanish (the last site lies on the opposite line).
+        for sites in [[[0., 0.], [1., 0.], [0., 1.], [1., 0.]], [[0., 0.]; 4]] {
+            let q = planar(&sites, [0.; 4]);
+            let s = reference::side3h_sos(
+                [&sites[0], &sites[1], &sites[2], &sites[3]],
+                [&q[0], &q[1], &q[2], &q[3]],
+                [0, 1, 2, 3],
+                Tie::Lower,
+            );
+            assert_eq!(s, if sites[1][0] == 0. { 0 } else { -1 });
+        }
+        let square = [[0., 0.], [1., 0.], [0., 1.], [1., 1.]];
+        for expansions in [false, true] {
+            for (p, signs) in [(square, [1, -1, -1, 1]), ([[0.; 2]; 4], [-1; 4])] {
+                let q = planar(&p, [0.; 4]);
+                for (first, expected) in signs.into_iter().enumerate() {
+                    let mut idx = [0, 1, 2, 3];
+                    idx.swap(0, first);
+                    let pp = [&p[0], &p[1], &p[2], &p[3]];
+                    let qq = [&q[0], &q[1], &q[2], &q[3]];
+                    assert_eq!(
+                        side3h_exact(
+                            pp,
+                            qq,
+                            idx,
+                            TieRule::Consistent,
+                            lift(false, Tie::Lower, expansions)
+                        ),
+                        expected
+                    );
+                    assert_eq!(
+                        side3h_exact(
+                            pp,
+                            qq,
+                            idx,
+                            TieRule::Geogram,
+                            lift(false, Tie::Lower, expansions)
+                        ),
+                        if first == 3 { -1 } else { expected }
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn orient2d_filter_agrees_with_exact_near_degenerate() {
         let mut rng = Rng(4321);
         for i in 0..200_000 {
@@ -568,7 +620,7 @@ mod tests {
         // origin, and weights of a few ulps.
         let mut rng = Rng(98765);
         let mut certified = 0;
-        for i in 0..200_000 {
+        for i in 0..=200_000 {
             let mut p = [[0.0f64; 2]; 4];
             let mut w = [0.0f64; 4];
             let off = [0.0, 1.0, 1e3][i % 3];
@@ -580,11 +632,16 @@ mod tests {
                     w[k] = (rng.next() - 0.5) * 4e-16;
                 }
             }
+            // One additional flat base, after all original random cases.
+            if i == 200_000 {
+                p[2] = p[1];
+            }
             let q = planar(&p, w);
             let weighted = w.iter().any(|&x| x != w[0]);
             let refs = [&p[0], &p[1], &p[2], &p[3]];
             let qr = [&q[0], &q[1], &q[2], &q[3]];
             if reference::orient2d(refs[0], refs[1], refs[2]) == 0 {
+                assert_eq!(orient2d(refs[0], refs[1], refs[2]), 0);
                 continue;
             }
             if let Some(s) = side3h_filter(refs, qr, weighted) {
@@ -619,13 +676,18 @@ mod tests {
         // it certifies must be the exact sign.
         let mut rng = Rng(424_242);
         let (mut certified, mut wrong_naive) = (0, 0);
-        for i in 0..200_000 {
+        for i in 0..=200_000 {
             let mut p = [[0.0f64; 2]; 4];
             for x in &mut p {
                 *x = [rng.next(), rng.next()];
             }
+            // One additional flat base, after all original random cases.
+            if i == 200_000 {
+                p[2] = p[1];
+            }
             let refs = [&p[0], &p[1], &p[2], &p[3]];
             if reference::orient2d(refs[0], refs[1], refs[2]) == 0 {
+                assert_eq!(orient2d(refs[0], refs[1], refs[2]), 0);
                 continue;
             }
             let a = |k: usize| [p[k][0] - p[0][0], p[k][1] - p[0][1]];

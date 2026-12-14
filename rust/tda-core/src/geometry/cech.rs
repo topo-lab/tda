@@ -41,8 +41,8 @@
 //!
 //! [`cech_persistence`] is the persistence of the Čech complex in one call,
 //! as the npm package's `cechPersistence`: for points in dimension 1 to 3 on
-//! the Delaunay–Čech complex, whose diagram is the Čech complex's
-//! ([`persistence_complex`]).
+//! the Delaunay–Čech complex. Its diagram agrees with the full Čech diagram
+//! below `max_simplex_dimension` ([`persistence_complex`]).
 
 use super::circumball::{self, Ball};
 use super::nerve::{
@@ -493,11 +493,15 @@ pub fn cech_complex_checked(
         max_simplex_dimension,
         MAX_SIMPLICES,
     )
-    .map_err(|e| match e {
+    .map_err(checked_refusal)?;
+    complex_of(&nerve)
+}
+
+fn checked_refusal(error: Error) -> Error {
+    match error {
         Error::TooLarge(_) => too_many("the Čech complex", MAX_SIMPLICES + 1),
         e => e,
-    })?;
-    complex_of(&nerve)
+    }
 }
 
 /// A builder's nerve as an explicit complex (simplices in the order found;
@@ -505,11 +509,7 @@ pub fn cech_complex_checked(
 pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
     let count = nerve.len();
     let total: usize = nerve.levels.iter().map(|l| l.vertices.len()).sum();
-    if total >= u32::MAX as usize {
-        return Err(Error::TooLarge(
-            "the complex has more than 2^32 - 1 vertex entries".into(),
-        ));
-    }
+    crate::complex::check_vertex_entries(total)?;
     let mut vertices = memory_phase::capacity_vec!(total, (total) as u64);
     let mut offsets = memory_phase::capacity_vec!(count + 1, (count) as u64 + 1u64);
     let mut values = memory_phase::capacity_vec!(count, (count) as u64);
@@ -521,10 +521,8 @@ pub(crate) fn complex_of(nerve: &Nerve) -> Result<Complex, Error> {
             values.push(value);
         }
     }
-    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep).map_err(|e| match e {
-        Error::InvalidInput(m) => Error::InvalidInput(format!("invalid input: {m}")),
-        e => e,
-    })
+    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep)
+        .map_err(super::explicit_error)
 }
 
 /// One dimension of a complex whose values [`ball_values`] computes:
@@ -654,8 +652,8 @@ fn values_any(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) {
 #[derive(Clone, Debug)]
 pub enum PersistenceComplex {
     /// Points in dimension 1 to 3: the Delaunay–Čech complex
-    /// ([`delaunay_cech_bulk`] with the Čech checks), whose persistence is
-    /// the Čech complex's, from a far smaller complex.
+    /// ([`delaunay_cech_bulk`] with the Čech checks), whose persistence
+    /// agrees with that of the full Čech complex below `max_simplex_dimension`.
     DelaunayCech(Bulk),
     /// Points in any other dimension: the full Čech complex
     /// ([`cech_complex_checked`]).
@@ -707,10 +705,8 @@ pub fn persistence_complex(
 /// The persistence of the Čech complex of `points` in one call, as the npm
 /// package's `cechPersistence(points, { maxRadius, maxSimplexDim, coeff })`:
 /// [`persistence_complex`], then [`PersistenceComplex::persistence`].
-/// Homology up to `max_simplex_dimension`; in that top dimension a truncated
-/// full Čech complex has classes only the truncation creates, the
-/// Delaunay–Čech complex none once `max_simplex_dimension` reaches the point
-/// dimension.
+/// For Hₖ, set `max_simplex_dimension` to at least k + 1. Missing simplices
+/// can leave cycles unfilled in the highest dimension retained.
 ///
 /// The npm options: `maxRadius` is `max_radius` (positive, `f64::INFINITY`
 /// allowed; required); `maxSimplexDim` is `max_simplex_dimension` (default
@@ -824,6 +820,7 @@ mod tests {
             msg(cech_complex(&p, 1, 10.0, 3, 9)),
             "cech_complex: more than 9 simplices; use a smaller maxRadius or maxSimplexDim"
         );
+        assert_eq!(msg(cech_complex(&p, 1, 10., 3, 15)), "ok");
         // A NaN radius passes the check and keeps no edge.
         assert_eq!(cech_complex(&p, 1, f64::NAN, 3, 9).unwrap().len(), 4);
     }
@@ -831,7 +828,10 @@ mod tests {
     #[test]
     fn budget_through_the_checked_entry_is_too_large() {
         let e = crate::complex::too_many("the Čech complex", MAX_SIMPLICES + 1);
-        assert!(matches!(e, Error::TooLarge(_)));
+        assert_eq!(checked_refusal(Error::TooLarge("budget".into())), e);
+        let invalid = cech_complex(&[0.; 4], 2, 0., 1, 9).unwrap_err();
+        assert_eq!(checked_refusal(invalid.clone()), invalid);
+        assert_eq!(e,Error::TooLarge("the Čech complex would have more than 33554432 simplices (33554433 or more); lower the threshold or the simplex dimension".into()));
         assert!(e.to_string().starts_with(
             "input too large: the Čech complex would have more than 33554432 simplices"
         ));
@@ -885,6 +885,70 @@ mod tests {
                 assert!(levels[k].2[i] <= want);
                 assert!(want - levels[k].2[i] <= 1e-15);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod cech_contracts {
+    use super::*;
+
+    #[test]
+    fn simplex_edge_and_vertex_limits_in_dimension_five() {
+        let separated = [0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 10., 0., 0., 0., 0.];
+        // Only the short edge survives, including its half-distance.
+        for (dim, count) in [(0, 3), (1, 4), (2, 4)] {
+            let n = cech_complex(&separated, 5, 0.5, dim, 4).unwrap();
+            assert_eq!(n.len(), count);
+        }
+        // Three coincident points have three edges and a triangle even at tiny radius.
+        for budget in [2, 5, 6] {
+            assert!(
+                matches!(cech_complex(&[0.;15],5,0.01,2,budget), Err(Error::TooLarge(m)) if m.contains(&format!("more than {budget}")))
+            );
+        }
+        assert_eq!(cech_complex(&[0.; 15], 5, 0.01, 2, 7).unwrap().len(), 7);
+        assert!(
+            matches!(cech_complex_checked(&vec![0.; MAX_SIMPLICES+1],1,1.,1),Err(Error::TooLarge(m)) if m.contains("Čech complex"))
+        );
+        crate::complex::check_vertex_entries(u32::MAX as usize - 1).unwrap();
+        assert!(
+            matches!(crate::complex::check_vertex_entries(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("vertex entries"))
+        );
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn packed_nerve_contracts_refuse_the_vertex_sentinel_before_copying() {
+        let mut n = cech_complex(&[0., 2.], 1, 1., 1, 3).unwrap();
+        // Only the lengths should be read. Together the two levels
+        // reach u32::MAX exactly, including the edge's two entries.
+        n.levels[0].vertices = vec![0; u32::MAX as usize - 2];
+        assert_eq!(n.levels[1].vertices.len(), 2);
+        assert_eq!(
+            complex_of(&n).err(),
+            crate::complex::check_vertex_entries(u32::MAX as usize).err()
+        );
+        assert!(matches!(complex_of(&n),Err(Error::TooLarge(m)) if m.contains("vertex entries")));
+    }
+
+    #[test]
+    fn malformed_nerve_and_bad_coefficient_field() {
+        let mut n = cech_complex(&[0., 2.], 1, 1., 1, 3).unwrap();
+        n.levels[0].values[1] = f64::NAN;
+        assert!(
+            matches!(complex_of(&n),Err(Error::InvalidInput(m)) if m.starts_with("invalid input: ") && m.contains("NaN"))
+        );
+        assert!(
+            matches!(super::super::explicit_error(Error::TooLarge("limit".into())),Error::TooLarge(m) if m=="limit")
+        );
+        assert!(cech_persistence(&[], 1, 1., 1, 2).is_err());
+        assert!(cech_persistence(&[0., 2.], 1, 1., 1, 4).is_err());
+        for p in [2, 5] {
+            let bars = cech_persistence(&[0., 2.], 1, 1., 1, p).unwrap();
+            assert!(bars
+                .iter()
+                .any(|b| b.dim == 0 && b.birth == 0. && b.death == 1.));
         }
     }
 }

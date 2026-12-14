@@ -1,8 +1,7 @@
 //! A kd-tree over flat coordinates: exact k-nearest-neighbour and range
 //! queries by squared Euclidean distance, ties broken by point index.
-//! Follows Bentley (CACM
-//! 18(9), 1975) with bucket leaves as in Friedman, Bentley and Finkel (ACM
-//! TOMS 3(3), 1977).
+// Follows Bentley (CACM 18(9), 1975) with bucket leaves as in
+// Friedman, Bentley and Finkel (ACM TOMS 3(3), 1977).
 //!
 //! * Build: median split on an axis cycling with depth, the median by rank in
 //!   the order (coordinate, index), so the tree's shape is a function of the
@@ -47,6 +46,15 @@ pub struct Neighbor {
     pub index: usize,
     /// Squared distance to the query.
     pub dist2: f64,
+}
+
+/// Coordinates are finite. Squared distances may also be +infinity.
+/// Signed zero is a tie before comparing the original point indices.
+#[inline]
+pub(super) fn compare_key(x: f64, i: usize, y: f64, j: usize) -> core::cmp::Ordering {
+    x.partial_cmp(&y)
+        .expect("validated k-d tree key")
+        .then(i.cmp(&j))
 }
 
 /// Whether `a` is a strictly better neighbour than `b`: (dist2, index).
@@ -128,16 +136,8 @@ impl KdTree {
         let dim = self.dim;
         let coord = |p: usize| coords[p * dim + axis];
         // (coordinate, index) is a strict total order on finite coordinates.
-        self.perm[lo..hi].select_nth_unstable_by(mid - lo, |&a, &b| {
-            let (ca, cb) = (coord(a), coord(b));
-            if ca < cb || (ca == cb && a < b) {
-                core::cmp::Ordering::Less
-            } else if ca == cb && a == b {
-                core::cmp::Ordering::Equal
-            } else {
-                core::cmp::Ordering::Greater
-            }
-        });
+        self.perm[lo..hi]
+            .select_nth_unstable_by(mid - lo, |&a, &b| compare_key(coord(a), a, coord(b), b));
         let split = coord(self.perm[mid]);
         let left = self.build(coords, lo, mid, depth + 1);
         let right = self.build(coords, mid, hi, depth + 1);
@@ -201,15 +201,7 @@ impl KdTree {
         }
         // (dist2, index) is a strict total order on the hits (finite or +inf
         // distances, distinct indices).
-        hits.sort_unstable_by(|a, b| {
-            if better(a, b) {
-                core::cmp::Ordering::Less
-            } else if better(b, a) {
-                core::cmp::Ordering::Greater
-            } else {
-                core::cmp::Ordering::Equal
-            }
-        });
+        hits.sort_unstable_by(|a, b| compare_key(a.dist2, a.index, b.dist2, b.index));
         Ok(())
     }
 
@@ -445,5 +437,25 @@ mod tests {
         assert!(one.knn(&[f64::INFINITY, 0.0], 1).is_err());
         assert!(one.range(&[0.0, 0.0], f64::INFINITY).is_err());
         assert!(one.range(&[0.0, 0.0], -1.0).unwrap().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod order_contracts {
+    use super::*;
+    #[test]
+    fn indices_break_all_distance_ties() {
+        use core::cmp::Ordering::*;
+        for (x, y) in [(-0., 0.), (f64::INFINITY, f64::INFINITY)] {
+            assert_eq!(compare_key(x, 4, y, 4), Equal);
+            assert_eq!(compare_key(x, 4, y, 5), Less);
+            assert_eq!(compare_key(y, 5, x, 4), Greater);
+        }
+        let n = 2 * LEAF + 1;
+        let tree = KdTree::new(&[-0., 0.].repeat(n), n, 2).unwrap();
+        assert_eq!((tree.len(), tree.dim()), (n, 2));
+        let expected: Vec<_> = (0..n).map(|index| Neighbor { index, dist2: 0. }).collect();
+        assert_eq!(tree.range(&[0., 0.], 0.).unwrap(), expected);
+        assert_eq!(tree.knn(&[0., 0.], 4).unwrap(), expected[..4]);
     }
 }

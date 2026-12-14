@@ -31,6 +31,28 @@ pub(super) struct Sweep {
     pub(super) degenerate: Option<String>,
 }
 
+fn triangulate_level(
+    pts: &[f64],
+    verts: &[&[i32]],
+    j: usize,
+) -> Result<crate::triangulation::RegularTriangulation3, Error> {
+    if j == 1 {
+        let rows: Vec<f64> = memory_phase::capacity_collect!(verts.iter().flat_map(|v| {
+            let a = v[0] as usize;
+            [pts[3 * a], pts[3 * a + 1], pts[3 * a + 2], 0.0]
+        }));
+        regular_triangulation_3d(
+            &rows,
+            Options3 {
+                require_non_negative_weights: false,
+                deterministic_order: true,
+            },
+        )
+    } else {
+        triangulate_subsets(&SubsetSites::new(pts, verts, j))
+    }
+}
+
 fn point(pts: &[f64], i: usize) -> [f64; 3] {
     [pts[3 * i], pts[3 * i + 1], pts[3 * i + 2]]
 }
@@ -64,22 +86,7 @@ pub(super) fn top_rhomboids_by_levels(
         }
         let verts: Vec<&[i32]> = memory_phase::capacity_collect!(flat.chunks_exact(j));
 
-        let rt = if j == 1 {
-            let rows: Vec<f64> = memory_phase::capacity_collect!(verts.iter().flat_map(|v| {
-                let a = v[0] as usize;
-                [pts[3 * a], pts[3 * a + 1], pts[3 * a + 2], 0.0]
-            }));
-            regular_triangulation_3d(
-                &rows,
-                Options3 {
-                    require_non_negative_weights: false,
-                    deterministic_order: true,
-                },
-            )?
-        } else {
-            let sites = SubsetSites::new(pts, &verts, j);
-            triangulate_subsets(&sites)?
-        };
+        let rt = triangulate_level(pts, &verts, j)?;
         let mut first_hidden = count;
         for (i, &h) in rt.hidden.iter().enumerate() {
             if !h {
@@ -101,11 +108,8 @@ pub(super) fn top_rhomboids_by_levels(
                 diag.hidden_level_vertices
             ))));
         }
-        if rt.tets.is_empty() {
-            return Err(Error::InvalidInput(format!(
-                "kfold_cover_complex_3d: the order-{j} mosaic produced no cells (degenerate input?)"
-            )));
-        }
+        // Both triangulators mark every site outside the tetrahedra
+        // hidden. An empty triangulation therefore returned above.
 
         // First-generation cells by facet (three level sites), for the
         // cospherical-neighbour test; only below level k.
@@ -128,17 +132,15 @@ pub(super) fn top_rhomboids_by_levels(
                 uni = union(&uni, verts[tet[t] as usize]);
             }
             let on = difference(&uni, &inter);
-            if on.len() != 4 {
-                continue; // cannot happen for distinct vertices
-            }
-            let on = [on[0], on[1], on[2], on[3]];
+            // Four distinct j-sets, each extending the same (j-1)-set
+            // by one distinct point.
+            let on: [i32; 4] = on.try_into().expect("four first-generation sites");
 
             // Exact degeneracy (k >= 2; at k = 1 the mosaic is one
             // triangulation). The first reason is kept and the sweep goes
             // on, so a later redundant site still reports as before.
             if k >= 2 && degenerate.is_none() {
-                degenerate =
-                    not_a_rhomboid(pts, &inter, &on).map(|why| format!("the order-{j} cell {why}"));
+                degenerate = not_a_rhomboid(pts, &inter, &on);
                 if degenerate.is_none() && j < k {
                     degenerate =
                         cospherical_neighbours(pts, &verts, &inter, &on, tet, &mut by_facet)
@@ -225,10 +227,11 @@ fn sphere_side(pts: &[f64], on: &[i32; 4], x: i32) -> i32 {
 /// `A_on` is flat), and its slices overlap the slices of the lower levels'
 /// rhomboids or are flat (`tests/kfold_exact_reference.rs`).
 fn not_a_rhomboid(pts: &[f64], inside: &[i32], on: &[i32; 4]) -> Option<String> {
+    let j = inside.len() + 1;
     let p = |i: i32| point(pts, i as usize);
     if orient3d_filtered([&p(on[0]), &p(on[1]), &p(on[2]), &p(on[3])]) == 0 {
         return Some(format!(
-            "{{{}}} + {{{}}} is flat: points {{{}}} are exactly coplanar",
+            "the order-{j} cell {{{}}} + {{{}}} is flat: points {{{}}} are exactly coplanar",
             list(inside),
             list(on),
             list(on)
@@ -238,7 +241,7 @@ fn not_a_rhomboid(pts: &[f64], inside: &[i32], on: &[i32; 4]) -> Option<String> 
         let side = sphere_side(pts, on, a);
         if side >= 0 {
             return Some(format!(
-                "{{{}}} + {{{}}} is no rhomboid: point {a} lies {} the sphere through points {{{}}}",
+                "the order-{j} cell {{{}}} + {{{}}} is no rhomboid: point {a} lies {} the sphere through points {{{}}}",
                 list(inside),
                 list(on),
                 if side == 0 { "exactly on" } else { "outside" },
@@ -375,4 +378,36 @@ pub(super) fn top_rhomboids_brute_force(
         }
     }
     Some(tops)
+}
+
+#[test]
+fn sweep_contracts() {
+    let p = [
+        0., 0., 0., 1., 0., 0., 0., 1., 0., 1., 1., 0., 0., 0., 1., 2., 2., 2., 0.5, 0.5, 0.5,
+    ];
+    assert!(
+        matches!(top_rhomboids_by_levels(&p[..9],3,1,&mut Diagnostics::default()),Err(Error::InvalidInput(m)) if m.contains("only 3 vertices"))
+    );
+    assert!(not_a_rhomboid(&p, &[], &[0, 1, 2, 3])
+        .unwrap()
+        .contains("exactly coplanar"));
+    let on = [0, 1, 2, 4];
+    assert_eq!(not_a_rhomboid(&p,&[3],&on).unwrap(),"the order-2 cell {3} + {0,1,2,4} is no rhomboid: point 3 lies exactly on the sphere through points {0,1,2,4}");
+    // The four edge midpoints of a square have affine rank two.
+    assert_eq!(
+        triangulate_level(&p, &[&[0, 1], &[0, 2], &[1, 3], &[2, 3]], 2),
+        Err(Error::InvalidInput(
+            "kfold_cover_complex_3d: exact level sites have affine rank below 3".into()
+        ))
+    );
+    let mut nonfinite = p;
+    nonfinite[0] = f64::INFINITY;
+    assert_eq!(
+        top_rhomboids_by_levels(&nonfinite, 7, 2, &mut Diagnostics::default()).err(),
+        Some(Error::InvalidInput(
+            "regular_triangulation_3d: coordinates and weights must be finite".into()
+        ))
+    );
+    assert!(not_a_rhomboid(&p, &[5], &on).unwrap().contains("outside"));
+    assert!(not_a_rhomboid(&p, &[6], &on).is_none());
 }

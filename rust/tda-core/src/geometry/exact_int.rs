@@ -333,25 +333,25 @@ pub fn round_quotient(num: &Int, den: &Int, e: i64) -> f64 {
     let sticky = !r.is_zero();
     // value = (q + frac) 2^(e - k), q has 56 or 57 bits.
     let qbits = 64 - u64::from(q.leading_zeros()) as i64;
-    let low = e - k; // exponent of q's unit bit
-    let lead = low + qbits - 1; // exponent of the leading bit
-                                // Keep the bits at or above 2^keep_low.
+    let low = i128::from(e) - i128::from(k); // exponent of q's unit bit
+    let lead = low + i128::from(qbits) - 1; // exponent of the leading bit
+                                            // Keep the bits at or above 2^keep_low.
     let keep_low = if lead >= -1022 { lead - 52 } else { -1074 };
     let drop = keep_low - low; // >= 3 when normal
     if drop >= 64 {
         // value < 2^(low + 57) <= 2^(keep_low - 7): below half an ulp
         return if num.signum() < 0 { -0.0 } else { 0.0 };
     }
-    let (mut kept, rest, half) = if drop <= 0 {
-        (q << (-drop) as u32, 0u64, 0u64)
-    } else {
-        let d = drop as u32;
-        (q >> d, q & ((1u64 << d) - 1), 1u64 << (d - 1))
-    };
-    if drop > 0 && (rest > half || (rest == half && (sticky || kept & 1 == 1))) {
+    // q has 56 or 57 bits. Keeping the leading 53 (or fewer
+    // for subnormals) always discards at least three bits.
+    let d = drop as u32;
+    let mut kept = q >> d;
+    let rest = q & ((1u64 << d) - 1);
+    let half = 1u64 << (d - 1);
+    if rest > half || (rest == half && (sticky || kept & 1 == 1)) {
         kept += 1;
     }
-    let v = exact_ldexp(kept as f64, keep_low);
+    let v = exact_ldexp(kept as f64, keep_low.min(1024) as i64);
     let v = if v > f64::MAX { f64::INFINITY } else { v };
     if num.signum() < 0 {
         -v
@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn arithmetic_matches_i128() {
-        let xs: [i64; 9] = [
+        let xs: [i64; 10] = [
             0,
             1,
             -1,
@@ -385,6 +385,7 @@ mod tests {
             -(1 << 50) + 3,
             i64::MAX,
             i64::MIN + 1,
+            i64::MIN,
         ];
         for &a in &xs {
             for &b in &xs {
@@ -407,9 +408,7 @@ mod tests {
                 };
                 assert_eq!(to_i128(&ia.add(&ib)), want(a as i128 + b as i128));
                 assert_eq!(to_i128(&ia.sub(&ib)), want(a as i128 - b as i128));
-                if (a as i128 * b as i128).abs() < (1i128 << 126) {
-                    assert_eq!(to_i128(&ia.mul(&ib)), a as i128 * b as i128);
-                }
+                assert_eq!(to_i128(&ia.mul(&ib)), a as i128 * b as i128);
                 assert_eq!(ia.compare(&ib), a.cmp(&b));
             }
         }
@@ -481,4 +480,21 @@ mod tests {
             f64::powi(2.0, 1023)
         );
     }
+}
+
+#[test]
+fn quotient_contracts() {
+    assert_eq!(Int::zero().bits(), 0);
+    assert!(Int::zero().shl(1025).is_zero());
+    let one = Int::from_u64(1);
+    assert_eq!(round_quotient(&one, &one, i64::MIN), 0.);
+    assert_eq!(round_quotient(&one, &one, i64::MAX), f64::INFINITY);
+    assert_eq!(
+        round_quotient(&Int::from_u64(3), &one, -1075),
+        f64::from_bits(2)
+    );
+    assert_eq!(
+        round_quotient(&Int::from_u64(5), &one, -1075),
+        f64::from_bits(2)
+    );
 }

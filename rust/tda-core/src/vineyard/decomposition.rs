@@ -328,6 +328,11 @@ impl<E: Copy + Default, B: CoefVec<E>> Lists<E, B> {
         &self.coefs.as_slice()[p.start..p.start + p.len as usize]
     }
 
+    fn checked_coefs(&self, i: u32) -> Option<&[E]> {
+        let p = self.places[i as usize];
+        self.coefs.as_slice().get(p.start..p.start + p.len as usize)
+    }
+
     /// Replaces list `i` over Z/2 (no coefficient buffer).
     #[inline]
     fn set_z2(&mut self, i: u32, content: &[u32]) {
@@ -404,11 +409,24 @@ struct Slot {
     sig: u64,
 }
 
+fn boundary_end(entries: usize) -> Result<u32, Error> {
+    #[cfg(test)]
+    let entries = crate::packed_tests::count("vineyard", entries);
+    if entries >= NONE as usize {
+        return Err(Error::TooLarge(
+            "vineyard: the boundary matrix has 2^32 - 1 entries or more".into(),
+        ));
+    }
+    Ok(entries as u32)
+}
+
 /// Checks that appending `add` representative cells to `cur_len` stays
 /// strictly below `NONE` (`2^32 - 1`), so `u32` CSR offsets can never wrap or
 /// truncate.
 #[inline]
 pub(super) fn check_rep_cells(cur_len: usize, add: usize) -> Result<(), Error> {
+    #[cfg(test)]
+    let cur_len = cur_len.saturating_add(super::PACKED_PREFIX.with(|p| p.get().0));
     if add >= (NONE as usize).saturating_sub(cur_len) {
         return Err(Error::TooLarge(
             "vineyard: representatives have 2^32 - 1 cells or more".into(),
@@ -529,7 +547,24 @@ impl<F: VineyardField> Core<F> {
                                 w[0]
                             )));
                         }
-                        d_rows.truncate(at);
+                        // Custom views may also supply a longer incidence
+                        // list. As in the odd-prime path, cancel only equal
+                        // rows. Signs coincide in characteristic two.
+                        let mut write = at;
+                        let mut i = at;
+                        while i < d_rows.len() {
+                            let first = i;
+                            let row = d_rows[i];
+                            i += 1;
+                            while i < d_rows.len() && d_rows[i] == row {
+                                i += 1;
+                            }
+                            if (i - first) % 2 == 1 {
+                                d_rows[write] = row;
+                                write += 1;
+                            }
+                        }
+                        d_rows.truncate(write);
                     }
                 } else {
                     facet_entries.clear();
@@ -580,12 +615,7 @@ impl<F: VineyardField> Core<F> {
                     }
                 }
             }
-            if d_rows.len() >= NONE as usize {
-                return Err(Error::TooLarge(
-                    "vineyard: the boundary matrix has 2^32 - 1 entries or more".into(),
-                ));
-            }
-            d_offsets.push(d_rows.len() as u32);
+            d_offsets.push(boundary_end(d_rows.len())?);
         }
 
         let mut r = Lists::new(n);
@@ -909,10 +939,12 @@ impl<F: VineyardField> Core<F> {
                     product_z2[j as usize].extend_from_slice(r);
                 }
             } else {
-                let (rc, uc) = (self.r.coefs(c), self.u.coefs(c));
-                if rc.len() != r.len() || uc.len() != u.len() {
+                // Indices and coefficients use the same Place. Validate the
+                // backing ranges before indexing a possibly damaged buffer.
+                let (Some(rc), Some(uc)) = (self.r.checked_coefs(c), self.u.checked_coefs(c))
+                else {
                     return Err(format!("cell {c}: mismatched coefficient length"));
-                }
+                };
                 if rc.iter().any(|&v| self.field.is_zero(v))
                     || uc.iter().any(|&v| self.field.is_zero(v))
                 {
@@ -1342,23 +1374,16 @@ impl<F: VineyardField> Core<F> {
                 }
                 for &y in self.u.get(x) {
                     if y != x {
-                        col_offsets[y as usize + 1] =
-                            col_offsets[y as usize + 1].checked_add(1).ok_or_else(|| {
-                                Error::TooLarge(
-                                    "vineyard: U transpose exceeds address space".into(),
-                                )
-                            })?;
+                        // The active slices in U occupy disjoint ranges
+                        // of one Vec<u32>. Even the grand total fits usize.
+                        col_offsets[y as usize + 1] += 1;
                     }
                 }
             }
             for y in 0..n {
-                col_offsets[y + 1] =
-                    col_offsets[y + 1]
-                        .checked_add(col_offsets[y])
-                        .ok_or_else(|| {
-                            Error::TooLarge("vineyard: U transpose exceeds address space".into())
-                        })?;
+                col_offsets[y + 1] += col_offsets[y];
             }
+            debug_assert!(col_offsets[n] <= self.u.data.len());
             let nnz = col_offsets[n];
             col_rows = memory_phase::capacity_repeat!(0u32, nnz, (nnz) as u64);
             let mut write = memory_phase::capacity_collect!(col_offsets[..n].iter().copied());
@@ -1459,11 +1484,11 @@ impl<F: VineyardField> Core<F> {
                 if F::IS_Z2 {
                     for &x in &col_rows[s..e] {
                         parity[x as usize] ^= 1;
-                        if !queued[x as usize] {
-                            queued[x as usize] = true;
-                            grow::push(&mut touched, x);
-                            grow::heap_push(&mut heap, (self.pos[x as usize], x));
-                        }
+                        // Each row contains this column at most once.
+                        debug_assert!(!queued[x as usize]);
+                        queued[x as usize] = true;
+                        grow::push(&mut touched, x);
+                        grow::heap_push(&mut heap, (self.pos[x as usize], x));
                     }
                     while let Some((_, y)) = heap.pop() {
                         if parity[y as usize] == 0 {
@@ -1489,11 +1514,11 @@ impl<F: VineyardField> Core<F> {
                 } else {
                     for (&x, &u_xb) in col_rows[s..e].iter().zip(&col_coefs[s..e]) {
                         acc[x as usize] = self.field.add(acc[x as usize], u_xb);
-                        if !queued[x as usize] {
-                            queued[x as usize] = true;
-                            grow::push(&mut touched, x);
-                            grow::heap_push(&mut heap, (self.pos[x as usize], x));
-                        }
+                        // Each row contains this column at most once.
+                        debug_assert!(!queued[x as usize]);
+                        queued[x as usize] = true;
+                        grow::push(&mut touched, x);
+                        grow::heap_push(&mut heap, (self.pos[x as usize], x));
                     }
                     while let Some((_, y)) = heap.pop() {
                         let sum = acc[y as usize];
@@ -1535,7 +1560,8 @@ impl<F: VineyardField> Core<F> {
                     }
                 }
             }
-            check_rep_cells(cells.len(), 0)?;
+            // Each append was checked before it wrote to the buffer.
+            debug_assert!(cells.len() < NONE as usize);
             offsets.push(cells.len() as u32);
         }
         Ok((offsets, cells, coefs))
@@ -1609,7 +1635,7 @@ impl Decomposition {
     /// Refused (`Error::InvalidInput`): a `coeff` that is not a prime in
     /// `[2, 2^31 - 1]` (checked first, with [`validate_coefficient_field`]'s
     /// message), a facet that does not precede its cell or is not one
-    /// dimension below it, a facet listed twice, a cell of dimension `>= 1`
+    /// dimension below it, a repeated facet in dimension two or higher, a cell of dimension `>= 1`
     /// with no facet. That the boundary of a boundary is zero is not checked.
     pub fn new<C: FilteredCells + ?Sized>(cx: &C, coeff: i32) -> Result<Decomposition, Error> {
         validate_coefficient_field(coeff)?;
@@ -1998,23 +2024,212 @@ mod tests {
         let limit = NONE as usize;
         assert!(check_rep_cells(0, 0).is_ok());
         assert!(check_rep_cells(limit - 2, 1).is_ok());
-        assert!(matches!(
-            check_rep_cells(limit - 1, 1),
-            Err(Error::TooLarge(_))
-        ));
-        assert!(matches!(
-            check_rep_cells(limit - 2, 2),
-            Err(Error::TooLarge(_))
-        ));
-        assert!(matches!(
-            check_rep_cells(10, limit - 10),
-            Err(Error::TooLarge(_))
-        ));
+        for (offset, size) in [
+            (limit - 1, 1),
+            (limit - 2, 2),
+            (10, limit - 10),
+            (limit - 1, usize::MAX),
+            (limit, 0),
+        ] {
+            assert_eq!(
+                check_rep_cells(offset, size),
+                Err(Error::TooLarge(
+                    "vineyard: representatives have 2^32 - 1 cells or more".into()
+                ))
+            );
+        }
         assert!(check_rep_cells(10, limit - 11).is_ok());
-        assert!(matches!(
-            check_rep_cells(limit - 1, usize::MAX),
-            Err(Error::TooLarge(_))
-        ));
-        assert!(matches!(check_rep_cells(limit, 0), Err(Error::TooLarge(_))));
+        assert_eq!(boundary_end(limit - 1).unwrap(), NONE - 1);
+        assert_eq!(
+            boundary_end(limit),
+            Err(Error::TooLarge(
+                "vineyard: the boundary matrix has 2^32 - 1 entries or more".into()
+            ))
+        );
+    }
+}
+
+#[cfg(test)]
+mod matrix_contracts {
+    use super::*;
+
+    struct Graph<'a>(&'a [&'a [u32]]);
+    impl FilteredCells for Graph<'_> {
+        fn num_cells(&self) -> u32 {
+            3 + self.0.len() as u32
+        }
+        fn dimension(&self, i: u32) -> u32 {
+            u32::from(i >= 3)
+        }
+        fn value(&self, i: u32) -> f64 {
+            f64::from(i)
+        }
+        fn facets<'a>(&'a self, i: u32, _: &'a mut Vec<u32>) -> &'a [u32] {
+            self.0[i as usize - 3]
+        }
+        fn is_cell_complex(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn implicit_coefficients_use_no_storage() {
+        let mut buf = ();
+        buf.push(());
+        buf.extend_from_slice(&[(), ()]);
+        buf.resize(usize::MAX, ());
+        assert!(buf.as_slice().is_empty());
+        assert!(buf.as_mut_slice().is_empty());
+        assert_eq!(std::mem::size_of_val(&buf), 0);
+    }
+
+    #[test]
+    fn boundary_packing_contracts() {
+        use crate::packed_tests::with_prefix;
+        for p in [2, 5] {
+            let graph = Graph(&[&[0, 1]]);
+            let run = || Decomposition::new(&graph, p);
+            let end = NONE as usize;
+            assert_eq!(
+                with_prefix("vineyard", end - 2, run).err(),
+                Some(Error::TooLarge(
+                    "vineyard: the boundary matrix has 2^32 - 1 entries or more".into()
+                ))
+            );
+            let d = run().unwrap();
+            assert_eq!(d.boundary(3), [0, 1]);
+            d.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn signed_repetitions_and_dispatched_swaps() {
+        // +v0 - v1 + v0 - v2 is 2v0 - v1 - v2, even over F2.
+        for field in [2, 3, 7] {
+            let g = Graph(&[&[0, 1, 0, 2]]);
+            assert!(g.is_cell_complex());
+            assert_eq!(g.value(3), 3.);
+            let mut d = Decomposition::new(&g, field).unwrap();
+            let mut dense = [0; 3];
+            for (j, &i) in d.boundary(3).iter().enumerate() {
+                dense[i as usize] = d.boundary_coefs(3).map_or(1, |v| v[j]);
+            }
+            let p = field as u32;
+            assert_eq!(dense, [2 % p, p - 1, p - 1]);
+            d.validate().unwrap();
+            // The first two vertices exchange places. The last vertex
+            // remains the pivot, so neither partner changes.
+            assert_eq!(Decomp::transpose_valid(&mut d, 0), Transposition::Unchanged);
+            assert_eq!(Decomp::position(&d, 0), 1);
+            assert_eq!(Decomp::position(&d, 1), 0);
+            assert_eq!([d.cell_at(0), d.cell_at(1)], [1, 0]);
+            assert_eq!(d.role(3), Role::Destroyer { birth: 2 });
+            assert_eq!(
+                Decomp::extract_cycles(&d, &[(1, NONE)]).unwrap(),
+                (vec![0, 1], vec![1], vec![1])
+            );
+            d.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn validator_identifies_one_corrupt_invariant_at_a_time() {
+        let graph = Graph(&[&[0, 1], &[0, 2]]);
+        let good = Core::new(&graph, Z2).unwrap();
+        good.validate().unwrap();
+        let check = |mutate: fn(&mut Core<Z2>), msg: &str| {
+            let mut c = good.clone();
+            mutate(&mut c);
+            assert_eq!(c.validate().unwrap_err(), msg);
+        };
+        check(
+            |c| c.pos[1] = 0,
+            "position 1 holds cell 1, whose position is 0",
+        );
+        check(|c| c.d_rows[1] = 4, "facet 4 does not precede cell 3");
+        check(
+            |c| c.r.set_z2(3, &[1, 0]),
+            "a column or a row of cell 3 is not sorted",
+        );
+        check(
+            |c| c.u.set_z2(3, &[]),
+            "cell 3: a row of U is stored exactly for a nonzero column of R",
+        );
+        check(|c| c.slots[3].kind = 2, "cell 3: stale kind 2");
+        check(
+            |c| c.u.set_z2(3, &[4]),
+            "row 3 of U lacks its diagonal entry",
+        );
+        check(
+            |c| c.u.set_z2(4, &[3, 4]),
+            "U is not upper triangular: row 4 has column 3",
+        );
+        check(|c| c.low[3] = 0, "column 3 of R ends at 1, recorded 0");
+        check(
+            |c| {
+                c.r.set_z2(4, &[0, 1]);
+                c.low[4] = 1;
+            },
+            "R is not reduced: columns 3 and 4 end at 1",
+        );
+        check(|c| c.d_rows[0] = 2, "D != R U at column 3");
+        check(
+            |c| c.killer[0] = 4,
+            "cell 0: the column ending there is 4294967295, recorded 4",
+        );
+        check(|c| c.slots[2].sig ^= 1, "stale signature of cell 2");
+        let mut prime = Core::new(&graph, Zp::new(5)).unwrap();
+        prime.validate().unwrap();
+        prime.d_coefs[0] = 2;
+        assert_eq!(prime.validate().unwrap_err(), "D != R U at column 3");
+        prime.d_coefs[0] = 1;
+        for i in [0, 5] {
+            prime.r.coefs[0] = i;
+            assert_eq!(
+                Decomposition(Inner::Zp(prime.clone()))
+                    .validate()
+                    .unwrap_err(),
+                "cell 3: coefficient outside 1..5"
+            );
+        }
+        prime.r.coefs[0] = 0;
+        assert_eq!(
+            prime.validate().unwrap_err(),
+            "cell 3: stored zero coefficient"
+        );
+    }
+
+    #[test]
+    fn two_essential_vertices_have_no_death_to_exchange() {
+        let g = Graph(&[]);
+        let mut binary = Core::new(&g, Z2).unwrap();
+        let mut odd = Core::new(&g, Zp::new(3)).unwrap();
+        assert_eq!(binary.repair(0, 1), Transposition::Unchanged);
+        assert_eq!(odd.repair(0, 1), Transposition::Unchanged);
+        binary.validate().unwrap();
+        odd.validate().unwrap();
+    }
+
+    #[test]
+    fn short_coefficient_buffers_are_reported_before_indexing() {
+        let graph = Graph(&[&[0, 1]]);
+        for matrix in ["R", "U"] {
+            let mut core = Core::new(&graph, Zp::new(5)).unwrap();
+            if matrix == "R" {
+                core.r.coefs.clear();
+            } else {
+                core.u.coefs.clear();
+            }
+            assert_eq!(
+                core.validate().unwrap_err(),
+                "cell 3: mismatched coefficient length"
+            );
+        }
+        let mut core = Core::new(&graph, Zp::new(5)).unwrap();
+        core.u.coefs[0] = 0;
+        assert_eq!(
+            core.validate().unwrap_err(),
+            "cell 3: stored zero coefficient"
+        );
     }
 }

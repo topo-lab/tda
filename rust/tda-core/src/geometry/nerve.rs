@@ -24,9 +24,8 @@
 //!
 //! * **closure**: a candidate with a facet that is not in the complex (its
 //!   value was above the cutoff) is dropped, either before its value is
-//!   computed ([`Closure::BeforeValue`], the Čech complex) or after
-//!   ([`Closure::AfterValue`], the ellipsoidal Čech complex, which counts
-//!   the solves of such candidates);
+//!   computed ([`Closure::BeforeValue`], used by both Čech builders) or
+//!   after ([`Closure::AfterValue`]);
 //! * **monotonicity repair against every facet**: the value is raised to the
 //!   largest facet value, `faces = max(0, f_0, ..., f_d)` in facet order
 //!   with `std::max` semantics, and `value = faces` when
@@ -640,6 +639,30 @@ mod tests {
     /// counted and the candidate still dropped. The repair raises to every
     /// facet; the budget counts vertices, edges and kept candidates.
     #[test]
+    fn unsorted_neighbour_contracts() {
+        assert!(Nerve::default().is_empty());
+        let mut rule = Recorder {
+            covers_with: vec![0, 1, 2],
+            inherited_from: Vec::new(),
+        };
+        let edges = Edges {
+            u: &[0, 1, 0],
+            v: &[2, 2, 1],
+            values: &[1.; 3],
+            uppers: &[1.; 3],
+            witnesses: &[101., 110., 11.],
+        };
+        let o = NerveOptions {
+            inherit_from: InheritFrom::Nothing,
+            ..Default::default()
+        };
+        let nerve = expand(3, &edges, &mut rule, &o).unwrap();
+        assert_eq!(nerve.levels[2].vertices, [0, 1, 2]);
+        assert_eq!(nerve.stats.solved, 1);
+        assert!(rule.inherited_from.is_empty());
+    }
+
+    #[test]
     fn closure_repair_cutoff_and_budget() {
         let (u, v, mut values, witnesses) = complete_graph(4);
         // The edge [2, 3] above the others: its cofaces are raised to it.
@@ -699,16 +722,20 @@ mod tests {
     /// repair leaves it NaN (`std::max(NaN, f)` is NaN).
     #[test]
     fn nan_values_and_the_cutoffs() {
-        struct NanRule;
+        struct NanRule(bool);
         impl NerveRule for NanRule {
             fn witness_len(&self) -> usize {
                 0
             }
             fn covers(&mut self, _: &Facet<'_>, _: u32) -> bool {
-                false
+                self.0
             }
             fn inherit(&mut self, _: &Facet<'_>, _: &mut [f64]) -> Certificate {
-                unreachable!()
+                assert!(self.0);
+                Certificate {
+                    value: f64::NAN,
+                    upper: f64::NAN,
+                }
             }
             fn solve(&mut self, _: &[u32], _: &mut [f64]) -> Certificate {
                 Certificate {
@@ -726,7 +753,7 @@ mod tests {
             witnesses: &[],
         };
         let mut o = opts(InheritFrom::Facets);
-        let dropped = expand(3, &edges, &mut NanRule, &o).unwrap();
+        let dropped = expand(3, &edges, &mut NanRule(false), &o).unwrap();
         assert_eq!(
             (
                 dropped.levels.len(),
@@ -736,8 +763,12 @@ mod tests {
             (2, 1, 0)
         );
         o.cutoff = Cutoff::NotAbove(10.0);
-        let kept = expand(3, &edges, &mut NanRule, &o).unwrap();
+        let kept = expand(3, &edges, &mut NanRule(false), &o).unwrap();
         assert!(kept.levels[2].values[0].is_nan());
+        assert_eq!((kept.stats.solved, kept.stats.inherited), (1, 0));
+        let inherited = expand(3, &edges, &mut NanRule(true), &o).unwrap();
+        assert_eq!((inherited.stats.solved, inherited.stats.inherited), (0, 1));
+        assert!(inherited.levels[2].values[0].is_nan());
     }
 
     /// Edges given out of lexicographic order: found and emitted in the

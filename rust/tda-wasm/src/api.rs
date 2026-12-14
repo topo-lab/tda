@@ -87,12 +87,13 @@ pub fn too_large(message: impl Into<String>) -> Failure {
 
 /// Invalid input without its prefix; a size limit with its prefix.
 pub fn payload(e: Error) -> Failure {
-    match e {
-        Error::InvalidInput(m) => Failure::range(m),
-        e @ Error::TooLarge(_) => status(e),
-        // A refusal this binding does not know yet: an engine failure.
-        e => Failure::error(e.to_string()),
-    }
+    e.map_message(Failure::range, |m| status(Error::TooLarge(m)))
+}
+
+/// Builder refusals have the same classes, but their size-limit text
+/// may already include the prefix.
+fn builder_failure(e: Error) -> Failure {
+    e.map_message(Failure::range, too_large)
 }
 
 /// `rustcore::u32(value, name)`: a non-negative `int` argument.
@@ -833,6 +834,11 @@ fn reps_result(
     min_persistence: f64,
 ) -> Out<Representatives> {
     let out = tda_core::min_persistence::long_representatives(r.map_err(status)?, min_persistence);
+    pack_representatives(out)
+}
+
+/// Validate the packed CSR offsets at the engine boundary.
+fn pack_representatives(out: tda_core::rips::RipsRepresentatives) -> Out<Representatives> {
     let reps = out.representatives;
     let count = reps.pair.len();
     if reps.simplex_start.len() != count + 1 || reps.vertex_start.len() != count + 1 {
@@ -1146,6 +1152,95 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn binding_error_contracts() {
+        assert_eq!(
+            payload(Error::TooLarge("matrix".into())),
+            Failure::range("input too large: matrix")
+        );
+        assert_eq!(
+            payload(Error::TooLarge("input too large: matrix".into())),
+            Failure::range("input too large: input too large: matrix")
+        );
+        for m in ["matrix", "input too large: matrix"] {
+            assert_eq!(
+                builder_failure(Error::TooLarge(m.into())),
+                Failure::range("input too large: matrix")
+            );
+        }
+        for (e, text) in [
+            (OtError::Empty("dgm1"), "D is empty"),
+            (
+                OtError::InvalidWeights("dgm2"),
+                "E: weights must be finite and non-negative",
+            ),
+            (
+                OtError::InvalidEntry {
+                    what: "dgm1",
+                    index: 3,
+                    value: f64::NAN,
+                    valid: "finite",
+                },
+                "D[3] must be finite, got NaN",
+            ),
+        ] {
+            assert_eq!(diagram_failure(e), Failure::range(text));
+        }
+        assert_eq!(
+            diagram_failure(OtError::Infeasible),
+            Failure::error("problem is infeasible")
+        );
+        assert_eq!(
+            diagram_failure(OtError::IterationLimit),
+            Failure::error("iteration limit reached before optimality")
+        );
+        assert_eq!(
+            format!("{:?}", rips_complex(&[0.], 1, 1., 1).unwrap()),
+            "Simplices { vertices: [0], offsets: [0, 1], filtrations: [0.0] }"
+        );
+        for (i, name) in ["maxDim", "modulus", "kind", "dims"]
+            .into_iter()
+            .enumerate()
+        {
+            let mut args = [1, 2, 0, 0];
+            args[i] = -1;
+            let [a, b, c, d] = args;
+            assert_eq!(
+                reps_args(a, b, c, d).unwrap_err(),
+                Failure::range(format!("{name} must be non-negative"))
+            );
+        }
+    }
+
+    #[test]
+    fn binding_representative_contracts() {
+        let empty = tda_core::rips::RipsRepresentatives {
+            pairs: vec![],
+            representatives: tda_core::rips::Representatives {
+                pair: vec![],
+                simplex_start: vec![0],
+                vertex_start: vec![0],
+                vertices: vec![],
+                coefficients: vec![],
+            },
+        };
+        let ok = pack_representatives(empty.clone()).unwrap();
+        assert!(ok.pairs.is_empty());
+        assert_eq!(ok.simplex_offsets, [0]);
+        assert_eq!(ok.vertex_offsets, [0]);
+        for missing in [true, false] {
+            let mut bad = empty.clone();
+            if missing {
+                bad.representatives.simplex_start.clear();
+            } else {
+                bad.representatives.vertex_start.push(0);
+            }
+            assert_eq!(
+                pack_representatives(bad).unwrap_err(),
+                Failure::error("malformed representative output")
+            );
+        }
+    }
 
     /// `order` and `internalP` out of range say what they must be; the dense
     /// cost limit is the package's size-limit refusal.
@@ -1284,9 +1379,10 @@ mod tests {
     /// Recorded `js_number` results on these inputs (`tests/fixtures/js_number.txt`).
     #[test]
     fn js_number_is_the_recorded_tda_core_c_s() {
-        let expected: Vec<&str> = include_str!("../tests/fixtures/js_number.txt")
-            .lines()
-            .collect();
+        let expected: Vec<&str> =
+            include_str!("../../../rust/tda-wasm/tests/fixtures/js_number.txt")
+                .lines()
+                .collect();
         let values = js_number_inputs();
         assert_eq!(values.len(), expected.len());
         for (v, want) in values.into_iter().zip(expected) {
@@ -1305,9 +1401,10 @@ mod tests {
     /// [`JS_NUMBER_TIES`], where both strings must read back as `x`.
     #[test]
     fn js_number_is_javascript_s_but_for_ties() {
-        let expected: Vec<&str> = include_str!("../tests/fixtures/js_number_javascript.txt")
-            .lines()
-            .collect();
+        let expected: Vec<&str> =
+            include_str!("../../../rust/tda-wasm/tests/fixtures/js_number_javascript.txt")
+                .lines()
+                .collect();
         let values = js_number_inputs();
         assert_eq!(values.len(), expected.len());
         for (i, (v, want)) in values.into_iter().zip(expected).enumerate() {
@@ -1431,5 +1528,165 @@ mod tests {
             p.persistence(2).unwrap(),
             persistence(s.vertices(), s.offsets(), s.filtrations(), 2).unwrap()
         );
+    }
+}
+
+#[cfg(test)]
+mod argument_contracts {
+    use super::*;
+
+    fn reason<T>(out: Out<T>) -> String {
+        let error = out.err().expect("expected refusal");
+        assert!(error.range, "{}", error.message);
+        error.message
+    }
+
+    #[test]
+    fn coordinate_and_matrix_parameter_names() {
+        for (dim, top, p, point_name, matrix_name) in [
+            (-1, 1, 2, "dimension", "numPoints"),
+            (1, -1, 2, "maxDim", "maxDim"),
+            (1, 1, -1, "modulus", "modulus"),
+        ] {
+            let pts = format!("{point_name} must be non-negative");
+            let mat = format!("{matrix_name} must be non-negative");
+            assert_eq!(reason(rips_persistence(&[], dim, top, 1., p)), pts);
+            assert_eq!(
+                reason(rips_persistence_from_matrix(&[], dim, top, 1., p)),
+                mat
+            );
+            assert_eq!(
+                reason(rips_representatives(&[], dim, top, 1., p, 0, 1, 0.)),
+                pts
+            );
+            assert_eq!(
+                reason(rips_representatives_from_matrix(
+                    &[],
+                    dim,
+                    top,
+                    1.,
+                    p,
+                    0,
+                    1,
+                    0.
+                )),
+                mat
+            );
+            if p == 2 {
+                assert_eq!(
+                    reason(rips_complex(&[], dim, 1., top)),
+                    pts.replace("maxDim", "maxSimplexDim")
+                );
+                assert_eq!(
+                    reason(rips_complex_from_matrix(&[], dim, 1., top)),
+                    mat.replace("maxDim", "maxSimplexDim")
+                );
+            }
+        }
+        assert!(reason(rips_complex(&[0.], 1, -1., 1)).contains("threshold"));
+        assert!(reason(rips_complex_from_matrix(&[], 2, 1., 1)).contains("matrix"));
+    }
+
+    #[test]
+    fn a_pixel_and_an_empty_vineyard() {
+        let c = cubical_complex(&[1], &[3.]).unwrap();
+        assert_eq!(c.cells, [0, 2, 1]);
+        assert_eq!(c.dimensions, [0, 0, 1]);
+        assert_eq!(c.filtrations, [3.; 3]);
+        assert!(reason(cubical_complex(&[0], &[])).contains("extent"));
+        assert!(reason(cubical_any_dimension(&[1], &[0.], 4)).contains("prime"));
+        assert!(reason(cubical_any_dimension(&[1], &[], 2)).contains("values"));
+        let v = vineyard(&[], &[0], &[], 2, 0., 2, &[], false, &[], false).unwrap();
+        assert!(v.dims.is_empty());
+        assert_eq!(v.offsets, [0]);
+        assert!(reason(vineyard(
+            &[0],
+            &[0, 1],
+            &[f64::NAN],
+            1,
+            0.,
+            2,
+            &[],
+            false,
+            &[],
+            false
+        ))
+        .contains("NaN"));
+        let time = "representatives.times[0] must be between 0 and 0, got 1";
+        assert_eq!(
+            reason(cubical_vineyard(
+                &[1],
+                &[0.],
+                1,
+                0.,
+                2,
+                &[1.],
+                true,
+                &[],
+                false
+            )),
+            time
+        );
+        assert_eq!(
+            reason(rips_vineyard(
+                &[0.],
+                1,
+                1,
+                1.,
+                1,
+                0.,
+                2,
+                &[1.],
+                true,
+                &[],
+                false
+            )),
+            time
+        );
+        assert!(reason(cubical_vineyard(
+            &[1],
+            &[f64::NAN],
+            1,
+            0.,
+            2,
+            &[],
+            false,
+            &[],
+            false
+        ))
+        .contains("NaN"));
+    }
+
+    #[test]
+    fn diagrams_frames_and_flat_records() {
+        assert_eq!(
+            diagram_failure(OtError::Shape {
+                expected: 6,
+                got: 5,
+                what: "dgm1"
+            }),
+            Failure::range("D: expected length 6, got 5")
+        );
+        for (first, last, name) in [(-1, 1, "first"), (1, -1, "last")] {
+            assert_eq!(
+                reason(persistence_landscape(&[], first, last, &[])),
+                format!("{name} must be non-negative")
+            );
+        }
+        let image =
+            |r, c, auto| persistence_image(&[f64::NAN, 1.], r, c, auto, 0., 1., 0., 1., 1., 1.);
+        assert_eq!(reason(image(-1, 1, true)), "rows must be non-negative");
+        assert_eq!(reason(image(1, -1, true)), "cols must be non-negative");
+        for auto in [false, true] {
+            assert!(!reason(image(1, 1, auto)).is_empty());
+        }
+        assert!(reason(zigzag(&[0.], false)).contains("cut short"));
+        assert!(
+            reason(volume_optimal_cycles(&[], &[], &[], 1, false, 0., 0., 0.)).contains("offsets")
+        );
+        assert!(reason(persistence(&[], &[], &[], 2)).contains("offsets"));
+        assert!(reason(Prepared::new(&[], &[], &[])).contains("offsets"));
+        let mut c = Prepared::new(&[0], &[0, 1], &[0.]).unwrap();
+        assert!(reason(c.persistence(4)).contains("prime"));
     }
 }

@@ -258,3 +258,14 @@ test('the two rows form a commutative ladder: the deleted point kills the surviv
   assert.ok(d.isIntervalDecomposable);
   assert.deepEqual(d.summands.map((s) => [s.name, s.multiplicity]), [['[2,3]_1', 1]]);
 });
+
+test('coupled_cutoff_equals_sublevel', () => {
+  const build = cap => coupled([0, 0, 1, 0, 5, 0], [0, 0, 1], cap);
+  const full = materialize(build(Infinity));
+  assert.deepEqual(full[3], { vertices: [0, 1], filtration: 0.25 });
+  for (const [cap, components] of [[0.24999999999999997, 3], [0.25, 2], [0.25000000000000006, 2]]) {
+    const cut = build(cap);
+    assert.deepEqual(materialize(cut), full.filter(s => s.filtration <= cap));
+    assert.equal(Array.from(persistence(cut).pairs[0]).filter(x => x === Infinity).length, components);
+  }
+});

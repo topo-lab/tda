@@ -20,6 +20,10 @@ def bars(pairs):
 
 def run(job):
     kind = job["kind"]
+    if kind == "power_cell":
+        alpha = gudhi.AlphaComplex(points=job["points"], weights=job["weights"], precision="exact")
+        tree = alpha.create_simplex_tree()
+        return list(tree.get_filtration())
     if kind == "rips_gudhi":
         st = gudhi.RipsComplex(points=job["points"]).create_simplex_tree(max_dimension=job["max_dim"] + 1)
         st.compute_persistence(homology_coeff_field=job["coeff"], min_persistence=0)

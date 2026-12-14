@@ -1,12 +1,12 @@
 //! Ladder filtrations from data and from random models.
 //!
-//! - [`rips_ladder`]: the thinning model of [HNOX] §5.2 with Vietoris–Rips
+//! - [`rips_ladder`]: the thinning model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.2 with Vietoris–Rips
 //!   complexes: the upper row is the Rips filtration of a point cloud `P`, the
 //!   lower row that of a subset `P' ⊆ P`, at `n` thresholds. Because
 //!   `Rips(P', r)` is exactly the full subcomplex of `Rips(P, r)` on `P'`, the
 //!   two rows are the general model (5.1) with `K = Rips(P, r_n)`,
 //!   `f_2 = diameter` and `f_1 = diameter on simplices of P'`, `+∞` elsewhere.
-//! - [`clique_ladder`]: the clique complex model of [HNOX] §5.3.1 (random
+//! - [`clique_ladder`]: the clique complex model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.3.1 (random
 //!   edge values `t_e`, `t_e·t̃_e`).
 //! - [`random_ladder`]: random complexes with random monotone entry columns,
 //!   for property tests.
@@ -144,7 +144,7 @@ pub fn rips_ladder(
     LadderFiltration::from_simplices(n, &simplices, &lower, &upper)
 }
 
-/// The clique complex model of [HNOX] §5.3.1 on `m` vertices: each edge `e`
+/// The clique complex model of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.3.1 on `m` vertices: each edge `e`
 /// gets independent uniform `t_e`, `t̃_e`; the lower row is the clique complex
 /// of `{e : t_e ≤ t_i}` and the upper row that of `{e : t_e·t̃_e ≤ t_i}`, at
 /// the thresholds `t_i = i / n`. Simplices up to `max_dim`.
@@ -272,9 +272,9 @@ pub fn random_ladder_dim(
                 }
             }
         }
-        if l != NEVER && l < u {
-            l = u;
-        }
+        // Initially l >= u or l is NEVER. Taking the two maxima
+        // over the faces preserves that invariant by induction.
+        debug_assert!(l == NEVER || l >= u);
         upper[i] = u;
         lower[i] = l;
     }
@@ -286,9 +286,9 @@ pub fn random_ladder_dim(
 /// whose matrices have entries in {0, 1}.
 ///
 /// The module is presented by generators and relations: a generator for
-/// every basis vector `e` of every `M_v`, born at `v`; and for every arrow
+/// every basis vector `e` of every `M_v`, created at `v`; and for every arrow
 /// `u → v` and basis vector `e` of `M_u` the relation
-/// `gen(u, e) − Σ_i M(u→v)_{ie} gen(v, i)`, born at `v`. Modulo these
+/// `gen(u, e) − Σ_i M(u→v)_{ie} gen(v, i)`, created at `v`. Modulo these
 /// relations every generator pushed forward is a combination of the
 /// generators at the target, so the quotient at `w` is spanned by the
 /// generators at `w` and maps isomorphically onto `M_w`. Geometrically a
@@ -411,15 +411,16 @@ mod tests {
         for p in [2u32, 3, 5] {
             let f = Field::new(p).unwrap();
             for (k, ind) in cl4::indecomposables(f).iter().enumerate() {
+                let name = &cl4::names()[k];
                 let lf = realize_module(ind).unwrap();
                 let h = homology_module(&lf, 1, f).unwrap();
                 // H_1 ≅ L_k: same dimension vector, a non-zero map from L_k
                 // (dim Hom = dim End L_k = 1), and the decomposition is L_k.
-                assert_eq!(h.dims(), ind.dims(), "{}", cl4::names()[k]);
-                assert_eq!(hom_dim(f, ind, &h), 1, "{}", cl4::names()[k]);
+                assert_eq!(h.dims(), ind.dims(), "{}", name);
+                assert_eq!(hom_dim(f, ind, &h), 1, "{}", name);
                 let d = cl4::decompose_module(&h, f).unwrap();
                 let want: Vec<u64> = (0..cl4::COUNT).map(|i| u64::from(i == k)).collect();
-                assert_eq!(d.multiplicities, want, "p={p} {}", cl4::names()[k]);
+                assert_eq!(d.multiplicities, want, "p={p} {}", name);
             }
         }
     }
@@ -434,4 +435,37 @@ mod tests {
             assert_eq!(lf.n(), 5);
         }
     }
+}
+
+#[test]
+fn model_contracts() {
+    use crate::ladder::{linalg::Mat, repr::Module};
+    assert_eq!(entry_column(1., &[0.25, 0.5]), NEVER);
+    let edges = [(1, 0, 0.5), (1, 2, 1.), (0, 2, 0.25)];
+    let (s, v) = flag_complex(3, &edges, 0., 2);
+    assert_eq!(s.last().unwrap(), &[0, 1, 2]);
+    assert_eq!(v.last(), Some(&1.));
+    for (points, d, lower, thresholds, why) in [
+        (&[0.][..], 0, &[true][..], &[1.][..], "count"),
+        (&[0.], 2, &[true], &[1.], "count"),
+        (&[0.], 1, &[], &[1.], "in_lower"),
+        (&[0.], 1, &[true], &[f64::INFINITY], "finite"),
+        (&[0.], 1, &[true], &[1., 1.], "increasing"),
+    ] {
+        assert!(rips_ladder(points, d, lower, thresholds, 2)
+            .unwrap_err()
+            .to_string()
+            .contains(why));
+    }
+    let m = Module::new(
+        1,
+        vec![1, 1],
+        [vec![], vec![]],
+        vec![Mat::from_data(1, 1, vec![2])],
+    )
+    .unwrap();
+    assert!(realize_module(&m)
+        .unwrap_err()
+        .to_string()
+        .contains("entry 2"));
 }

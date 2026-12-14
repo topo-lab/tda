@@ -199,28 +199,58 @@ pub fn minimal_presentation(firep: &Firep) -> Result<Presentation, Error> {
     let mut relations = image_gens;
     relations.sort_unstable_by_key(|r| r.0);
     let mut acc = BitTree::new(mid);
-    let mut cols: Vec<Vec<u32>> = Vec::with_capacity(relations.len());
-    let mut col_grades: Vec<(u32, u32)> = Vec::with_capacity(relations.len());
-    for (c, snapshot) in &relations {
-        acc.add(snapshot);
-        let mut out = Vec::new();
-        while let Some(j) = acc.max() {
-            let r = row_of[j as usize];
-            if r == NONE {
-                return Err(Error::InvalidInput(
-                    "two-parameter persistence: the composition of the two maps is not zero".into(),
-                ));
-            }
-            out.push(r);
-            acc.add(&kernel.vectors[j as usize]);
-        }
-        out.sort_unstable();
-        cols.push(out);
-        col_grades.push(high_grades[*c as usize]);
-    }
+    let mut col_grades = Vec::with_capacity(relations.len());
+    let columns: Result<Vec<_>, _> = relations
+        .into_iter()
+        .map(|(c, snapshot)| {
+            col_grades.push(high_grades[c as usize]);
+            acc.add(&snapshot);
+            kernel_coordinates(&mut acc, &row_of, &kernel.vectors)
+        })
+        .collect();
     drop(kernel);
+    columns.map(|cols| minimize(xs, ys, row_grades, col_grades, cols))
+}
 
-    Ok(minimize(xs, ys, row_grades, col_grades, cols))
+/// Eliminate the current vector from its highest index down. A missing
+/// pivot means it is outside the kernel, even if earlier pivots matched.
+fn kernel_coordinates(
+    acc: &mut BitTree,
+    row_of: &[u32],
+    vectors: &[Vec<u32>],
+) -> Result<Vec<u32>, Error> {
+    let mut out = Vec::new();
+    while let Some(j) = acc.max() {
+        let r = row_of[j as usize];
+        if r == NONE {
+            return Err(Error::InvalidInput(
+                "two-parameter persistence: the composition of the two maps is not zero".into(),
+            ));
+        }
+        out.push(r);
+        acc.add(&vectors[j as usize]);
+    }
+    out.sort_unstable();
+    Ok(out)
+}
+
+#[test]
+fn kernel_membership_requires_all_pivots() {
+    // For the row [1 1] the kernel has one basis vector (1,1).
+    let mut acc = BitTree::new(2);
+    let rows = [NONE, 0];
+    let vectors = [vec![], vec![0, 1]];
+    acc.add(&[0, 1]);
+    assert_eq!(kernel_coordinates(&mut acc, &rows, &vectors).unwrap(), [0]);
+    assert_eq!(acc.max(), None);
+    acc.add(&[1]);
+    assert_eq!(
+        kernel_coordinates(&mut acc, &rows, &vectors),
+        Err(Error::InvalidInput(
+            "two-parameter persistence: the composition of the two maps is not zero".into(),
+        ))
+    );
+    assert_eq!(acc.max(), Some(0));
 }
 
 /// What [`chunk`] leaves: the middle module (grades, and its columns in the
@@ -296,8 +326,7 @@ fn row_lists_only() -> bool {
     }
 }
 
-/// The chunk reduction of Fugacci and Kerber ("Chunk reduction for
-/// multi-parameter persistent homology", SoCG 2019, section 3), between the
+/// The chunk reduction ([21](https://topolab.ai/tda/docs/references/#fugacci-and-kerber-2019), section 3), between the
 /// high and the middle module. A column of the high map whose largest row has
 /// the column's grade, after the columns of that grade before it are
 /// subtracted, is a local pair with that row: the two generators cancel. The
@@ -745,4 +774,58 @@ impl Presentation {
             values: d.into_iter().map(|v| v as u32).collect(),
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn grade_contracts() {
+    let build =
+        |xs, g, r, o, rows| Presentation::from_parts(xs, vec![0.], vec![g], vec![r], o, rows);
+    let check = |value: Result<Presentation, Error>, reason: &str| {
+        assert_eq!(
+            value.unwrap_err(),
+            Error::InvalidInput(format!("presentation: {reason}"))
+        )
+    };
+    let a = (0, 0);
+    for xs in [vec![0., 0.], vec![1., 0.], vec![f64::INFINITY]] {
+        check(
+            build(xs, a, a, vec![0, 1], vec![0]),
+            "the axes must be finite and strictly increasing",
+        );
+    }
+    for (g, r) in [(a, (1, 0)), ((0, 1), a)] {
+        check(
+            build(vec![0.], g, r, vec![0, 1], vec![0]),
+            "a grade is outside the axes",
+        );
+    }
+    for o in [vec![], vec![1, 1], vec![0, 2]] {
+        check(
+            build(vec![0.], a, a, o, vec![0]),
+            "offsets must start at 0, not decrease and end at the number of rows",
+        );
+    }
+    check(
+        build(vec![0.], a, a, vec![0, 1], vec![1]),
+        "a relation lists a generator that does not exist",
+    );
+    let one = |rows| GradedMatrix {
+        grades: vec![[0., 0.]],
+        offsets: vec![0, 2],
+        rows,
+    };
+    let complex = Firep {
+        high: one(vec![0, 0]),
+        low: GradedMatrix {
+            grades: vec![[0., 0.]],
+            offsets: vec![0, 0],
+            rows: vec![],
+        },
+        low_rank: 0,
+    };
+    assert_eq!(
+        minimal_presentation(&complex).unwrap_err(),
+        Error::InvalidInput("high matrix: column 0 lists a row more than once".into())
+    );
 }

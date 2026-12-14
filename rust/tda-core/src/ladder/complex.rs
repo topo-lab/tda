@@ -1,7 +1,6 @@
 //! Ladder filtrations: the input of the engine.
 //!
-//! A ladder filtration is the general model (5.1) of [HNOX]
-//! (arXiv:2310.03649 §5.1): one simplicial complex `K` and, for every simplex
+//! A ladder filtration is the general model (5.1) of [26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) §5.1: one simplicial complex `K` and, for every simplex
 //! `σ`, the column `lower(σ)` at which it enters the lower row and the column
 //! `upper(σ)` at which it enters the upper row. The complex at vertex
 //! `(c, r)` of CL(n) is
@@ -427,5 +426,44 @@ mod tests {
         let mut u8 = u.clone();
         u8[2] = 0;
         assert!(LadderFiltration::from_simplices(3, &s, &l, &u8).is_err());
+    }
+}
+
+#[test]
+fn incidence_contracts() {
+    let build = |l: &[u32], u: &[u32]| LadderFiltration::new(2, &[0, 1, 2, 4], &[0, 1, 0, 1], l, u);
+    assert!(build(&[], &[1; 3])
+        .unwrap_err()
+        .to_string()
+        .contains("3 simplices but 0 lower"));
+    assert!(build(&[1, 2, 1], &[1; 3])
+        .unwrap_err()
+        .to_string()
+        .contains("lower row at column 2"));
+    assert!(build(&[2; 3], &[1, 2, 1])
+        .unwrap_err()
+        .to_string()
+        .contains("upper row at column 2"));
+}
+
+#[test]
+fn ladder_contracts_reject_a_missing_live_face_in_every_reduction() {
+    use super::{course_rank, decompose_cl4, interval_approximation, Field, Vertex};
+    // Simulate corrupt entry data after validation. The edge now occurs
+    // at column one, but its first vertex only at column two.
+    let mut lf = LadderFiltration::new(4, &[0, 1, 2, 4], &[0, 1, 0, 1], &[1; 3], &[1; 3]).unwrap();
+    lf.lower[0] = 2;
+    lf.upper[0] = 2;
+    for p in [2, 3] {
+        let f = Field::new(p).unwrap();
+        for e in [
+            course_rank(&lf, &[Vertex::new(1, 2)], 0, f).unwrap_err(),
+            interval_approximation(&lf, 0, f).unwrap_err(),
+            decompose_cl4(&lf, 0, f).unwrap_err(),
+        ] {
+            assert!(
+                matches!(e,LadderError::InvalidInput(m) if m.contains("cell 2 is inserted before its face 0"))
+            );
+        }
     }
 }

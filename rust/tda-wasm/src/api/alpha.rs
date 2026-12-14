@@ -4,21 +4,9 @@
 //! (`cechPipeline` for points in dimension 1 to 3).
 
 use super::geometry::Pipeline;
-use super::{diagram_values, payload, too_large, Failure, Out, Simplices};
+use super::{diagram_values, payload, Out, Simplices};
 use tda_core::alpha::flatten::Flattened;
 use tda_core::alpha::{self, Bulk};
-use tda_core::Error;
-
-/// Builder messages: invalid input without a prefix, a size limit with its
-/// prefix, both a `RangeError`.
-fn verbatim(e: Error) -> Failure {
-    match e {
-        Error::InvalidInput(m) => Failure::range(m),
-        Error::TooLarge(m) => too_large(m),
-        // A refusal this binding does not know yet: an engine failure.
-        e => Failure::error(e.to_string()),
-    }
-}
 
 /// `flatabi::simplicesOf(rustcore::Bulk&)`: the kept simplices in the
 /// documented order.
@@ -61,7 +49,7 @@ pub fn weighted_alpha_complex(
     flat_tolerance: f64,
 ) -> Out<(Simplices, Option<Flattened>)> {
     let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
-        .map_err(verbatim)?;
+        .map_err(super::builder_failure)?;
     Ok((simplices(&b), f))
 }
 
@@ -74,7 +62,7 @@ pub fn weighted_alpha_pipeline(
     flat_tolerance: f64,
 ) -> Out<(Pipeline, Option<Flattened>)> {
     let (b, f) = alpha::alpha_bulk_flat(coords, max_squared_radius, tolerance(flat_tolerance))
-        .map_err(verbatim)?;
+        .map_err(super::builder_failure)?;
     Ok((pipeline(b, coeff_field, with_simplices)?, f))
 }
 
@@ -93,7 +81,7 @@ pub fn delaunay_cech_complex(
         max_simplex_dimension,
         tolerance(flat_tolerance),
     )
-    .map_err(verbatim)?;
+    .map_err(super::builder_failure)?;
     Ok((simplices(&b), f))
 }
 
@@ -115,6 +103,20 @@ mod tests {
             .starts_with("coords length must be a multiple of 4"));
         let e = delaunay_cech_complex(&[0.0, 0.0], 4, 1.0, 2, f64::NAN).unwrap_err();
         assert!(e.range && e.message.starts_with("Delaunay–Čech complex needs"));
+    }
+
+    #[test]
+    fn both_alpha_calls_report_radius_range_errors() {
+        for s in [2f64.powi(-600), 2f64.powi(530)] {
+            let points = [0., 0., 0., 0., s, 0., 0., 0.];
+            let e = weighted_alpha_complex(&points, 1., f64::NAN).unwrap_err();
+            assert!(
+                e.range && e.message.ends_with("rescale the points"),
+                "{e:?}"
+            );
+            let p = weighted_alpha_pipeline(&points, 1., 2, false, f64::NAN).unwrap_err();
+            assert_eq!(e, p);
+        }
     }
 
     #[test]
@@ -141,7 +143,21 @@ mod tests {
         let e = weighted_alpha_pipeline(&TETRA, 0.0, 4, false, f64::NAN).unwrap_err();
         assert_eq!(
             e,
-            Failure::range("coefficient field must be a prime, got 4")
+            super::super::Failure::range("coefficient field must be a prime, got 4")
         );
+    }
+}
+
+#[test]
+fn empty_bulk_contracts_preserve_the_absent_diagram() {
+    // As in the flat ABI an empty complex bypasses field validation.
+    for keep in [true, false] {
+        let r = pipeline(Bulk::default(), 4, keep).unwrap();
+        assert_eq!(r.pairs, None);
+        assert_eq!(r.simplices.is_some(), keep);
+        if let Some(s) = r.simplices {
+            assert!(s.is_empty());
+            assert_eq!(s.offsets(), [0]);
+        }
     }
 }

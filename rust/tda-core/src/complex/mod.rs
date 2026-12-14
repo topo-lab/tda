@@ -327,6 +327,15 @@ pub struct Complex {
     canon: Option<Canon>,
 }
 
+pub(crate) fn check_vertex_entries(total: usize) -> Result<(), Error> {
+    if total >= u32::MAX as usize {
+        return Err(Error::TooLarge(
+            "the complex has more than 2^32 - 1 vertex entries".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// A `Vec` of `n` copies of `value`, or [`Error::TooLarge`] if the memory is
 /// not there.
 pub(crate) fn alloc<T: Clone>(n: usize, value: T) -> Result<Vec<T>, Error> {
@@ -504,9 +513,11 @@ impl Complex {
     /// blocks hold value ranks, a radix sort of the values otherwise.
     fn order(&self) -> Result<Canon, Error> {
         let n = self.len();
-        if n >= NONE as usize {
-            return Err(too_many("the complex", n));
-        }
+        // Every constructor enforces the simplex limit. A width-w
+        // simplex has 2^w - 1 nonempty faces, so w <= 25 at this limit.
+        // Even the sum of all widths fits below the reserved index.
+        const { assert!(MAX_SIMPLICES <= 1 << 25 && 25 * MAX_SIMPLICES < NONE as usize) }
+        debug_assert!(n <= MAX_SIMPLICES);
         let mut pos = alloc(n, 0u32)?;
         if let Some(table) = &self.table {
             let mut start = alloc(table.len() + 1, 0u32)?;
@@ -563,9 +574,7 @@ impl Complex {
         let mut total = 0u64;
         for o in offsets.iter_mut() {
             total += u64::from(*o);
-            if total >= u64::from(NONE) {
-                return Err(too_many("the complex", n));
-            }
+            debug_assert!(total < u64::from(NONE));
             *o = total as u32;
         }
         Ok(Canon {
@@ -736,3 +745,66 @@ pub(crate) fn radix_sort_fallible<T: Copy + Default>(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod block_contracts {
+    use super::*;
+
+    #[test]
+    fn an_absent_edge_is_diagnosed_before_reduction() {
+        let mut triangle =
+            Complex::flag_from_edges(3, &[(0, 1, 1.), (1, 2, 1.), (0, 2, 1.)], 2).unwrap();
+        let vertices = &triangle.blocks[0];
+        for i in 0..3 {
+            assert_eq!(vertices.find(&[i]), Some(i));
+        }
+        // The triangle has local row [2,1,0]. Removing [2,1] loses
+        // precisely the facet obtained by deleting its third vertex.
+        let b = &mut triangle.blocks[1];
+        b.edge_positions[2] = NONE;
+        let reason =
+            Error::InvalidInput("internal: facet 2 of simplex 0 of dimension 2 is missing".into());
+        assert_eq!(triangle.prepare(false, true).unwrap_err(), reason);
+        assert_eq!(triangle.persistence(2).unwrap_err(), reason);
+        assert_eq!(triangle.persistence_with_simplices(3).unwrap_err(), reason);
+        triangle.table = None;
+        assert_eq!(triangle.persistence(2).unwrap_err(), reason);
+        assert_eq!(triangle.persistence_with_simplices(3).unwrap_err(), reason);
+        assert_eq!(triangle.lowered().err(), Some(reason));
+    }
+    #[test]
+    fn reducer_rejects_a_truncated_prepared_facet_table() {
+        let mut edge = Complex::flag_from_edges(2, &[(0, 1, 1.)], 1).unwrap();
+        edge.prepare(true, true).unwrap();
+        edge.canon.as_mut().unwrap().facets.as_mut().unwrap().pop();
+        let reason = Error::InvalidInput(
+            "flat complex: offsets[3] = 4 is past the end of facets (3 entries)".into(),
+        );
+        assert_eq!(edge.persistence(3).unwrap_err(), reason);
+        assert_eq!(edge.persistence_with_simplices(3).unwrap_err(), reason);
+    }
+    #[test]
+    fn impossible_reservations_fail_before_touching_memory() {
+        assert_eq!(
+            alloc(usize::MAX, 0u32).unwrap_err(),
+            out_of_memory(usize::MAX)
+        );
+        assert_eq!(
+            with_capacity::<u64>(usize::MAX).unwrap_err(),
+            out_of_memory(usize::MAX)
+        );
+    }
+}
+
+#[test]
+fn dense_edge_index_overflow_contracts() {
+    let mut empty = Block::new(2);
+    // Even the linear fallback's byte count overflows. No allocation or
+    // edge lookup should occur, and no partial index should be retained.
+    assert_eq!(
+        empty.index_first(usize::MAX - 1),
+        Err(out_of_memory(usize::MAX))
+    );
+    assert!(empty.edge_positions.is_empty());
+    assert!(empty.first.is_empty());
+}

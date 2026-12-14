@@ -29,7 +29,7 @@
 //! USE OR OTHER DEALINGS IN THE SOFTWARE.
 //! ```
 //!
-//! The greedy permutation (T. F. Gonzalez, Theoret. Comput. Sci. 38, 1985):
+//! The greedy permutation ([24](https://topolab.ai/tda/docs/references/#gonzalez-1985)):
 //! the first landmark is the starting point, and each next one is a point
 //! not chosen yet whose distance to the chosen set is largest; among equal
 //! ones, the smallest index (GUDHI takes the first slot of

@@ -132,12 +132,12 @@ fn nan_values(nan_count: usize) -> Error {
 
 /// The id bases: `base[d]` is the id of simplex 0 of dimension `d`,
 /// `base[4]` the number of ids. Refuses 2^32 - 1 ids or more.
-fn bases(f: &Filtration) -> Result<[u32; 5], Error> {
+fn bases(counts: [usize; 4]) -> Result<[u32; 5], Error> {
     let mut base = [0u32; 5];
     let mut total = 0u64;
     for d in 0..4 {
         base[d] = total as u32;
-        total += f.count(d) as u64;
+        total += counts[d] as u64;
         if total >= u64::from(FiltrationOrder::ABSENT) {
             return Err(too_many());
         }
@@ -157,7 +157,7 @@ pub fn filtration_order(
 ) -> Result<FiltrationOrder, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
-    let base = bases(f)?;
+    let base = bases(std::array::from_fn(|d| f.count(d)))?;
     let total = base[4] as usize;
     let mut keys: Vec<u64> = memory_phase::capacity_vec!(total, (total) as u64);
     let mut ids: Vec<u32> = memory_phase::capacity_vec!(total, (total) as u64);
@@ -220,4 +220,36 @@ pub fn filtration_order(
         order: ids,
         rank,
     })
+}
+
+#[test]
+fn rank_contracts() {
+    let max = u32::MAX as usize;
+    assert_eq!(bases([max - 2, 1, 0, 0]).unwrap()[4], u32::MAX - 1);
+    assert!(matches!(bases([max-2,1,1,0]),Err(Error::TooLarge(m)) if m.contains("32 bits")));
+    let mut f = Filtration {
+        dimension: 0,
+        ..Default::default()
+    };
+    f.simplices[0] = vec![2, 0, 1];
+    f.values[0] = vec![-0., 0., -0.];
+    let ordered = filtration_order(&f, 0., 0).unwrap();
+    assert_eq!(ordered.order, [1, 2, 0]);
+    assert_eq!(ordered.rank, [2, 0, 1]);
+}
+
+#[cfg(all(test, target_pointer_width = "64"))]
+#[test]
+fn filtration_id_contracts_count_the_entire_domain_before_filtering() {
+    let mut f = Filtration {
+        dimension: 0,
+        ..Filtration::default()
+    };
+    f.simplices[0] = vec![0; u32::MAX as usize];
+    assert_eq!(filtration_order(&f, 0., 0).unwrap_err(), too_many());
+    assert_eq!(super::ordered_bulk(f, 0., 0).unwrap_err(), too_many());
+    assert_eq!(
+        filtration_order(&Filtration::default(), 0., 3).unwrap(),
+        FiltrationOrder::default()
+    );
 }

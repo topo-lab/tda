@@ -46,7 +46,9 @@
 use super::faces::{faces_from_cells, Cells};
 use super::frame::exact_frame;
 use super::Filtration;
-use crate::geometry::power_sphere::{alpha_kernels, has_orthogonal_sphere, WeightedPoint};
+use crate::geometry::power_sphere::{
+    alpha_kernels, has_orthogonal_sphere, zero_radius, WeightedPoint,
+};
 use crate::geometry::{cpp_max, cpp_min};
 use crate::triangulation::expansion::Expansion;
 use crate::triangulation::{
@@ -213,7 +215,11 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             "weighted_alpha_complex_3d: coordinates and weights must be finite".into(),
         ));
     }
-    let frame = exact_frame(coords);
+    alpha_in_frame(coords, exact_frame(coords))
+}
+
+fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cells, Error> {
+    let n = coords.len() / 4;
     let mut out = Cells {
         rank: frame.rank,
         ..Cells::default()
@@ -306,7 +312,24 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
+pub fn filtration_from_cells(coords: &[f64], tri: Cells) -> Filtration {
+    filtration_with_range(coords, tri).0
+}
+
+// Keep raw filtration values available to callers of filtration_from_cells.
+// Only the bulk API, which orders and reduces them, requires finite endpoints.
+pub(super) fn checked_filtration(coords: &[f64]) -> Result<Filtration, Error> {
+    let (f, range) = filtration_with_range(coords, alpha_cells(coords)?);
+    if range.infinite {
+        return Err(Error::InvalidInput(super::OVERFLOW.into()));
+    }
+    if range.underflow {
+        return Err(Error::InvalidInput(super::UNDERFLOW.into()));
+    }
+    Ok(f)
+}
+
+fn filtration_with_range(coords: &[f64], mut tri: Cells) -> (Filtration, RadiusRange) {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let mut f = Filtration::default();
@@ -315,7 +338,7 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
         f.dimension = 0;
         f.simplices[0] = vec![tri.best];
         f.values[0] = vec![-coords[4 * tri.best as usize + 3]];
-        return f;
+        return (f, RadiusRange::default());
     }
     let top = tri.rank as usize;
     faces_from_cells(n, &mut tri, &mut f);
@@ -323,23 +346,28 @@ pub fn filtration_from_cells(coords: &[f64], mut tri: Cells) -> Filtration {
     // When simplices are left out, again on what is left, so that no value
     // depends on a simplex left out (it could have attached a face that
     // stays); the second pass leaves out nothing more.
-    if sweep_and_repair(&mut f, coords, top) && leave_out_non_nerve(&mut f, coords, top) {
-        sweep_and_repair(&mut f, coords, top);
+    let mut range = sweep_and_repair(&mut f, coords, top);
+    if range.infinite && leave_out_non_nerve(&mut f, coords, top) {
+        range = sweep_and_repair(&mut f, coords, top);
     }
-    f
+    (f, range)
+}
+
+#[derive(Default)]
+struct RadiusRange {
+    infinite: bool,
+    underflow: bool,
 }
 
 /// The sweep, then the ascending repair (rounding-safe monotonicity).
-/// Returns whether some simplex's own squared radius was `+inf` (the only
-/// way a simplex without an orthogonal sphere gets its value).
-fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> RadiusRange {
     const UNASSIGNED: f64 = f64::NAN;
     for d in 0..=top {
         let count = f.count(d);
         f.values[d] = memory_phase::capacity_repeat!(UNASSIGNED, count, (count) as u64);
     }
 
-    let own_inf = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
+    let range = if coords.chunks_exact(4).any(|c| c[3] != 0.0) {
         sweep::<true>(f, coords, top)
     } else {
         sweep::<false>(f, coords, top)
@@ -357,7 +385,7 @@ fn sweep_and_repair(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
             }
         }
     }
-    own_inf
+    range
 }
 
 /// Leaves out the simplices of the triangulation that are not in the alpha
@@ -469,9 +497,9 @@ fn leave_out_non_nerve(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
 ///
 /// `W`: whether some weight is nonzero (`false` leaves the weight terms
 /// out).
-fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool {
+fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> RadiusRange {
     let wpoint = |v: u32| point_of(coords, v);
-    let mut own_inf = false;
+    let mut range = RadiusRange::default();
     for d in (0..=top).rev() {
         let m = d + 1;
         let count = f.count(d);
@@ -481,15 +509,13 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
         for i in 0..count {
             let s = &simplices[i * m..i * m + m];
             let mut sides = [1i32; 4];
+            let own = value[i].is_nan();
             if d == 3 {
                 let wps = [wpoint(s[0]), wpoint(s[1]), wpoint(s[2]), wpoint(s[3])];
                 let (r2, sd) = alpha_kernels::tetrahedron::<W>(&wps);
-                if value[i].is_nan() {
-                    value[i] = r2;
-                }
-                own_inf |= r2 == f64::INFINITY;
+                value[i] = r2;
                 sides = sd;
-            } else if value[i].is_nan() {
+            } else if own {
                 value[i] = match d {
                     2 => {
                         alpha_kernels::triangle_r2::<W>(&[wpoint(s[0]), wpoint(s[1]), wpoint(s[2])])
@@ -498,12 +524,21 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
                     // A vertex's own value is -w (-0 for w = 0).
                     _ => -coords[4 * s[0] as usize + 3],
                 };
-                own_inf |= value[i] == f64::INFINITY;
             }
             if d == 0 {
                 continue;
             }
             let f_i = value[i];
+            range.infinite |= f_i.is_infinite();
+            // A copied zero was checked at its source. Test an own zero
+            // against the exact power-sphere numerator before propagation.
+            if own && f_i == 0.0 {
+                let mut points = [wpoint(s[0]); 4];
+                for j in 1..m {
+                    points[j] = wpoint(s[j]);
+                }
+                range.underflow |= !zero_radius(&points[..m]);
+            }
             let target_values = &mut lower_values[d - 1];
             for skip in 0..m {
                 let fj = f.facets[d][i * m + skip] as usize;
@@ -535,10 +570,79 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> bool 
             }
         }
     }
-    own_inf
+    range
 }
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
     Ok(filtration_from_cells(coords, alpha_cells(coords)?))
+}
+
+#[test]
+fn lower_hull_contracts() {
+    assert!(sort_key(f64::NAN) > sort_key(f64::INFINITY));
+    assert_eq!(sort_key(-0.), sort_key(0.));
+    // The first point's higher weight wins the duplicate. Lifted heights
+    // -4, 1, 4, 9 put (1,1) above the chord joining the first and third.
+    let cloud = [
+        0., 0., 0., 4., 0., 0., 0., 0., 1., 0., 0., 0., 2., 0., 0., 0., 3., 0., 0., 0.,
+    ];
+    assert_eq!(regular_1d_integer(&cloud, 0), [0, 3, 4]);
+    assert_eq!(regular_1d(&cloud, 0), [0, 3, 4]);
+}
+
+#[cfg(test)]
+mod line_contracts {
+    use super::*;
+    #[test]
+    fn exact_lift_with_duplicate_and_hidden_vertices() {
+        assert_eq!(sort_key(-0.), sort_key(0.));
+        assert!(sort_key(f64::NAN) > sort_key(f64::INFINITY));
+        // In units of t^2 the lower hull has heights 0,4,9.
+        // At t the height 2 lies exactly on the first chord.
+        let t = 2f64.powi(410);
+        let mut points = [
+            0.,
+            0.,
+            0.,
+            0.,
+            t,
+            0.,
+            0.,
+            -t * t,
+            2. * t,
+            0.,
+            0.,
+            0.,
+            2. * t,
+            0.,
+            0.,
+            -t * t,
+            3. * t,
+            0.,
+            0.,
+            0.,
+        ];
+        assert_eq!(regular_1d(&points, 0), [0, 2, 4]);
+        points[7] = -2. * t * t;
+        assert_eq!(regular_1d(&points, 0), [0, 2, 4]);
+        points[7] = 0.;
+        assert_eq!(regular_1d(&points, 0), [0, 1, 2, 4]);
+    }
+}
+
+#[test]
+fn a_spatial_frame_needs_tetrahedra() {
+    let plane = [
+        0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 1., 1., 0., 0.,
+    ];
+    let frame = exact_frame(&plane);
+    assert_eq!(frame.rank, 2);
+    let spatial = super::frame::ExactFrame { rank: 3, ..frame };
+    assert_eq!(
+        alpha_in_frame(&plane, spatial).err(),
+        Some(Error::TooLarge(
+            "weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)".into()
+        ))
+    );
 }

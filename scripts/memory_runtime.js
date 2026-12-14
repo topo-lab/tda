@@ -15,6 +15,7 @@ function __oomExports(raw) {
                 throw new WebAssembly.RuntimeError('instance already trapped');
             }
             __oomCallDepth++;
+            let failure;
             try {
                 const result=fn(...args);
                 if (__oomPoisoned) throw new WebAssembly.RuntimeError('nested engine call trapped');
@@ -22,8 +23,9 @@ function __oomExports(raw) {
             }
             catch (error) {
                 if (error instanceof WebAssembly.RuntimeError) __oomPoisoned = true;
-                throw error;
+                failure = error;
             } finally { __oomCallDepth--; }
+            throw failure;
         };
     }
     return exports;

@@ -5,10 +5,8 @@
 //! Fixture comparisons: `tests/alpha_dcech_fixtures.rs`,
 //! `tests/alpha_native_recorded.rs`, `tests/cech_dcech_recorded.rs`.
 
-//! * [`weighted`]: the weighted alpha filtration (H. Edelsbrunner, "The
-//!   union of balls and its dual shape", Discrete Comput. Geom. 13, 1995;
-//!   Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans.
-//!   Graph. 13, 1994): a simplex that is not attached (Gabriel) enters at the
+// H. Edelsbrunner, "The union of balls and its dual shape", Discrete Comput. Geom. 13, 1995; Edelsbrunner and Mücke, "Three-dimensional alpha shapes", ACM Trans. Graph. 13, 1994.
+//! * [`weighted`]: the weighted alpha filtration: a simplex that is not attached (Gabriel) enters at the
 //!   squared radius of its orthogonal sphere, an attached one with its first
 //!   coface that attaches it. Lower affine rank (exact, [`frame`]):
 //!   coplanar clouds are triangulated in 2D in two of their own coordinates,
@@ -47,6 +45,10 @@ mod tests;
 use crate::geometry::cpp_to_string;
 use crate::persistence::{persistence_diagram, Diagram, FilteredCells};
 use crate::{Error, Pair};
+
+pub(crate) const UNDERFLOW: &str =
+    "a nonzero squared radius rounds to zero in double precision; rescale the points";
+pub(crate) const OVERFLOW: &str = "a squared radius overflows double precision; rescale the points";
 
 /// A filtration in bulk form. Dimension `d` (`0 <= d <= dimension`) holds
 /// `count(d)` simplices: simplex `i` is `simplices[d][(d + 1) i ..][..d + 1]`,
@@ -282,8 +284,12 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
     } else {
         f64::INFINITY
     };
-    let filtration = weighted::weighted_alpha_filtration(coords)?;
-    let order = order::filtration_order(&filtration, threshold, 3)?;
+    let filtration = weighted::checked_filtration(coords)?;
+    ordered_bulk(filtration, threshold, 3)
+}
+
+fn ordered_bulk(filtration: Filtration, threshold: f64, dimension: usize) -> Result<Bulk, Error> {
+    let order = order::filtration_order(&filtration, threshold, dimension)?;
     Ok(Bulk { filtration, order })
 }
 
@@ -302,15 +308,17 @@ pub fn alpha_bulk_flat(
         return Ok((alpha_bulk(coords, max_squared_radius)?, None));
     };
     flatten::check_tolerance(tolerance)?;
-    // The glue's checks first, on the input.
-    if coords.len() % 4 != 0
+    // Leave validation errors to the original unprojected pipeline.
+    let projection = if coords.len() % 4 != 0
         || coords.len() < 4
         || coords.iter().any(|x| !x.is_finite())
         || coords.chunks_exact(4).any(|r| r[3] < 0.0)
     {
-        return Ok((alpha_bulk(coords, max_squared_radius)?, None));
-    }
-    match flatten::project(coords, 3, tolerance) {
+        None
+    } else {
+        flatten::project(coords, 3, tolerance)
+    };
+    match projection {
         Some(p) => Ok((
             alpha_bulk(&p.rows(coords), max_squared_radius)?,
             Some(p.flattened()),
@@ -365,9 +373,7 @@ pub fn delaunay_cech_bulk(
         ));
     }
     let filtration = delaunay_cech::delaunay_cech_filtration(points, dim)?.filtration;
-    delaunay_cech::validate_cutoff(max_radius, max_simplex_dimension)?;
-    let order = order::filtration_order(&filtration, max_radius, max_simplex_dimension as usize)?;
-    Ok(Bulk { filtration, order })
+    ordered_bulk(filtration, max_radius, max_simplex_dimension as usize)
 }
 
 /// [`delaunay_cech_bulk`] (without the Čech checks) with opt-in flattening,
@@ -440,4 +446,104 @@ pub fn alpha_persistence(
 ) -> Result<(Vec<Pair>, Option<flatten::Flattened>), Error> {
     let (b, flattened) = alpha_bulk_flat(coords, max_squared_radius, flat_tolerance)?;
     Ok((b.persistence(coeff_field)?.to_pairs(), flattened))
+}
+
+#[cfg(test)]
+mod projection_contracts {
+    use super::*;
+    #[test]
+    fn validation_before_and_after_projection() {
+        // Exact full rank. At zero tolerance none of the four
+        // vertices can move. At squared radius 1 the entire
+        // tetrahedron fits (squared circumradius 3/4).
+        let points = [
+            0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0.,
+        ];
+        for tolerance in [None, Some(0.)] {
+            let (bulk, report) = alpha_bulk_flat(&points, 1., tolerance).unwrap();
+            assert!(report.is_none());
+            assert_eq!(RankedView::new(&bulk).num_cells(), 15);
+        }
+        let (single, report) = alpha_bulk_flat(&points[..4], 1., Some(0.1)).unwrap();
+        assert!(report.is_none());
+        assert_eq!(RankedView::new(&single).num_cells(), 1);
+        // One-dimensional input needs no projection. The adjacent
+        // edge enters at radius one.
+        let (line, report) = delaunay_cech_bulk_flat(&[0., 2.], 1, 1., 1, Some(0.1)).unwrap();
+        assert!(report.is_none());
+        assert_eq!(RankedView::new(&line).num_cells(), 3);
+        let bad_weight = [0., 0., 0., -1.];
+        for tol in [Some(0.1), None] {
+            let error = alpha_bulk_flat(&bad_weight, 1., tol).err().unwrap();
+            assert_eq!(
+                error,
+                Error::InvalidInput("Weight at point 0 must be non-negative, got -1.000000".into())
+            );
+            let err = delaunay_cech_bulk_flat(&[1.], 2, 1., 1, tol).err().unwrap();
+            assert_eq!(
+                err,
+                Error::InvalidInput(
+                    "Points length must be multiple of dimension, got 1 points with dimension 2"
+                        .into()
+                )
+            );
+        }
+        let diamond = [-2., 0., 2., 0., 0., -1., 0., 1.];
+        let bulk = |radius, tol| delaunay_cech_bulk_flat(&diamond, 2, radius, 2, Some(tol));
+        assert_eq!(
+            bulk(0., -1.).err().unwrap(),
+            Error::InvalidInput(
+                "flatTolerance must be a finite non-negative number, got -1.000000".into()
+            )
+        );
+        for tol in [0., 1.] {
+            assert_eq!(
+                bulk(0., tol).err().unwrap(),
+                Error::InvalidInput("Max radius must be positive, got 0.000000".into())
+            );
+        }
+        assert!(bulk(10., 0.).unwrap().1.is_none());
+        // Covariance is diagonal. Orthogonal projection keeps x,
+        // merging the last two points. Three vertices and two edges.
+        let (projected, report) = bulk(10., 1.).unwrap();
+        assert!(report.is_some());
+        let view = RankedView::new(&projected);
+        assert_eq!(view.num_cells(), 5);
+        let mut row = vec![99];
+        assert!(view.facets(0, &mut row).is_empty());
+        for k in 3..5 {
+            assert_eq!(view.dimension(k), 1);
+            assert_eq!(view.value(k), 1.);
+            assert_eq!(view.facets(k, &mut row).len(), 2);
+        }
+        assert_eq!(
+            alpha_persistence(&[0.; 4], 1., None, 4).err().unwrap(),
+            Error::InvalidInput("coefficient field must be a prime, got 4".into())
+        );
+    }
+    #[test]
+    fn projection_refuses_an_unrepresentable_coordinate() {
+        // The long diagonal has norm sqrt(2)*MAX. Even centring at
+        // zero cannot represent its projected endpoint as a double.
+        let t = f64::MAX;
+        let corners = [
+            t,
+            t,
+            0.,
+            0.,
+            -t,
+            -t,
+            0.,
+            0.,
+            0.25 * t,
+            -0.25 * t,
+            0.,
+            0.,
+            -0.25 * t,
+            0.25 * t,
+            0.,
+            0.,
+        ];
+        assert!(flatten::project(&corners, 2, 1.).is_none());
+    }
 }

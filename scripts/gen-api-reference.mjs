@@ -125,9 +125,9 @@ export const ENTRY_POINTS = [
           'one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `fiberedBarcode` ' +
           'read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. ' +
           '`parseRivetInput` reads a RIVET input file and `rivetPresentation` computes its module. ' +
-          'The algorithms are those of ' +
-          'Lesnick and Wright (minimal presentations; the fibered barcode of RIVET) and Kerber and ' +
-          'Rolle (the lazy bigraded reduction). The augmented arrangement, for many barcodes along ' +
+          'For minimal presentations see [33](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2022), ' +
+          'for the fibered barcode see [32](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2015) and for lazy bigraded reduction see [29](https://topolab.ai/tda/docs/references/#kerber-and-rolle-2021). ' +
+          'The augmented arrangement, for many barcodes along ' +
           'lines, is `augmentedArrangement` in `@topolab/tda/experimental`.',
         functions: [
           'functionRipsPresentation',
@@ -204,7 +204,7 @@ function program() {
  * Documentation as Markdown: `{@link X}` becomes `` `X` `` (a link the
  * checker resolves arrives as a linkName part, one it cannot as linkText).
  */
-function docText(parts) {
+export function docText(parts) {
   let out = '';
   let named = false;
   for (const p of parts ?? []) {

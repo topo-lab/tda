@@ -244,3 +244,16 @@ pub(crate) fn eigen_symmetric(a: &[f64], dim: usize, values: &mut [f64], vectors
 #[cfg(test)]
 #[path = "linalg_recorded_tests.rs"]
 mod cpp_tests;
+
+#[test]
+fn dimension_dispatch_contracts_apply_the_supplied_form() {
+    for dim in 1..=3 {
+        let x = [2., 3., 4.];
+        let mut diagonal = vec![0.; dim * dim];
+        for i in 0..dim {
+            diagonal[i * dim + i] = (i + 1) as f64;
+        }
+        let got = by_dim(dim, |d| quad_form(&diagonal, &x[..dim], d));
+        assert_eq!(got, [4., 22., 70.][dim - 1]);
+    }
+}

@@ -143,11 +143,13 @@ mod tests {
             f64::INFINITY,
         ];
         for w in xs.windows(2) {
-            if w[0] == w[1] {
-                assert_eq!(f64_key(w[0]), f64_key(w[1]));
-            } else {
-                assert!(f64_key(w[0]) < f64_key(w[1]), "{} {}", w[0], w[1]);
-            }
+            let [a, b] = [w[0], w[1]];
+            assert!(a <= b);
+            assert_eq!(
+                f64_key(a).cmp(&f64_key(b)),
+                a.partial_cmp(&b).unwrap(),
+                "{a} {b}"
+            );
         }
     }
 }

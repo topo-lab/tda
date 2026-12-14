@@ -152,6 +152,11 @@ try {
     webkit: { label: 'Playwright WebKit (not Safari)', launch: () => webkit.launch({ headless: true }), available: () => existsSync(webkit.executablePath()) }
   };
   const summary = [];
+  if (wantBrowsers.includes('chrome') && wantTargets.includes('direct')) {
+    execFileSync(process.execPath, ['--test', join(HERE, 'examples.mjs')], {
+      cwd: PKG, env: { ...process.env, CHROME_PATH: chromePath }, stdio: 'inherit'
+    });
+  }
   for (const b of wantBrowsers) {
     const L = launchers[b];
     if (!L) { console.error(`unknown browser ${b}`); process.exit(2); }

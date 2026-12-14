@@ -229,9 +229,9 @@ impl F128 {
                 // +0 + −0 = +0; −0 + −0 = −0.
                 return if b_abs == 0 { F128(a & b) } else { F128(b) };
             }
-            if b_abs == 0 {
-                return F128(a);
-            }
+            // Only b can be exceptional now, and only a signed zero.
+            debug_assert_eq!(b_abs, 0);
+            return F128(a);
         }
         if b_abs > a_abs {
             core::mem::swap(&mut a, &mut b);
@@ -796,5 +796,14 @@ mod tests {
         assert!(q(-0.0).equals(q(0.0)));
         assert!(!q(f64::NAN).equals(q(f64::NAN)));
         assert!(q(-2.0).lt(q(-1.0)) && q(-1.0).lt(q(0.0)) && q(0.0).lt(q(1.0)));
+    }
+
+    #[test]
+    fn nonfinite_contracts() {
+        let inf = F128::INFINITY;
+        assert_eq!(F128::ZERO.product(inf).to_bits(), QNAN);
+        assert_eq!(inf.quotient(inf).to_bits(), QNAN);
+        assert_eq!(F128::ONE.quotient(F128(SIGN | INF)).to_bits(), SIGN);
+        assert_eq!(F128(QNAN).hypot(inf).to_bits(), INF);
     }
 }

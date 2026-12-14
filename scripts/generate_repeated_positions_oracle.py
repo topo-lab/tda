@@ -15,7 +15,7 @@ holds two copies of one weight: GUDHI keeps the last of equal copies, topolab TD
 the first, and both are regular triangulations.
 
 For every input: the simplex tree's simplices as [vertices, value] (squared
-radii; a vertex at minus its weight), and the intervals [dimension, birth,
+radii; a vertex enters at minus its weight only when the site lies in its own power cell), and the intervals [dimension, birth,
 death] (death null for infinity) of
 `compute_persistence(homology_coeff_field=2, persistence_dim_max=True)`
 (min_persistence 0: zero-length pairs dropped, as ours are). Inputs are

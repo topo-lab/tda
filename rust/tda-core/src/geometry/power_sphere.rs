@@ -33,17 +33,14 @@
 //!    two (largest magnitude in [1, 2)), with an a-priori bound: a
 //!    straight-line program of `+`, `-`, `*` whose monomials see at most `k`
 //!    roundings is within `gamma_k = k u / (1 - k u)` times its
-//!    absolute-value program (N. J. Higham, *Accuracy and Stability of
-//!    Numerical Algorithms*, 2nd ed., SIAM 2002, §3.1 and Lemma 3.3), plus
+//!    absolute-value program ([25](https://topolab.ai/tda/docs/references/#higham-2002), §3.1 and Lemma 3.3), plus
 //!    a term for underflow. A difference counts one rounding, none when it
 //!    is exact (checked). The bounds on `N` and `den` give one on
 //!    `N / (4 den) - w_0`.
 //! 2. The same formulas in double-double arithmetic on the exact
 //!    differences, with the same kind of bound for operations within 2^-100
 //!    of their exact results (accurate addition, products and quotient
-//!    after M. Joldes, J.-M. Muller and V. Popescu, "Tight and rigorous
-//!    error bounds for basic building blocks of double-word arithmetic",
-//!    ACM Trans. Math. Softw. 44(2), 2017: at most 3u^2, 7u^2 and 15u^2
+//!    after [27](https://topolab.ai/tda/docs/references/#joldes-muller-and-popescu-2017): at most 3u^2, 7u^2 and 15u^2
 //!    plus higher-order terms).
 //! 3. Exact integer arithmetic ([`super::exact_int`]): every coordinate is
 //!    an integer on the grid `2^e` of the lowest set bit among the points
@@ -1426,6 +1423,11 @@ pub(crate) fn has_orthogonal_sphere(wps: &[WeightedPoint]) -> bool {
     exact::has_sphere(wps)
 }
 
+/// Distinguish exact cancellation of the weight from a rounded zero.
+pub(crate) fn zero_radius(wps: &[WeightedPoint]) -> bool {
+    exact::zero_radius(wps)
+}
+
 /// The sign of the power distance of `q` to the power sphere of `facet` (1
 /// to 3 weighted points), exact: `|q - c|^2 - r2 - w_q`. Positive: `q` lies
 /// outside the sphere (or is lighter than its power); 0 on it. When `facet`
@@ -1548,17 +1550,21 @@ mod exact {
         num: Int,
     }
 
+    fn point_sphere(p0: &IPoint) -> ISphere {
+        ISphere {
+            p0: p0.p.clone(),
+            w0: p0.w.clone(),
+            x: [Int::zero(), Int::zero(), Int::zero()],
+            den: Int::from_u64(1),
+            num: Int::zero(),
+        }
+    }
+
     fn isphere(pts: &[IPoint]) -> Option<ISphere> {
         let p0 = &pts[0];
         let k = pts.len() - 1;
         if k == 0 {
-            return Some(ISphere {
-                p0: p0.p.clone(),
-                w0: p0.w.clone(),
-                x: [Int::zero(), Int::zero(), Int::zero()],
-                den: Int::from_u64(1),
-                num: Int::zero(),
-            });
+            return Some(point_sphere(p0));
         }
         let v: Vec<[Int; 3]> =
             memory_phase::capacity_collect!((1..=k).map(|i| isub(&pts[i].p, &p0.p)));
@@ -1620,7 +1626,7 @@ mod exact {
             return Ok(s);
         }
         let m = pts.len();
-        for size in (1..m).rev() {
+        for size in (2..m).rev() {
             // Subsets of `size` positions in lexicographic order (m <= 4).
             let mut subsets: Vec<Vec<usize>> = memory_phase::capacity_collect!((0u32..1 << m)
                 .filter(|mask| mask.count_ones() as usize == size)
@@ -1637,8 +1643,14 @@ mod exact {
                 }
             }
         }
-        // A single point is always independent.
-        unreachable!("one point has a sphere")
+        // No pair is independent, hence the sites coincide. The first
+        // singleton works exactly when all their weights agree.
+        let s = point_sphere(&pts[0]);
+        if pts[1..].iter().all(|q| iside(&s, q) == 0) {
+            Ok(s)
+        } else {
+            Err(())
+        }
     }
 
     /// The correctly rounded power sphere (the exact path of
@@ -1673,10 +1685,18 @@ mod exact {
     /// Whether the points have a common orthogonal sphere (always, unless
     /// they are affinely dependent with inconsistent weights).
     pub(super) fn has_sphere(wps: &[WeightedPoint]) -> bool {
+        orthogonal_sphere(wps).is_ok()
+    }
+
+    pub(super) fn zero_radius(wps: &[WeightedPoint]) -> bool {
+        orthogonal_sphere(wps).is_ok_and(|s| s.num == s.den.shl(2).mul(&s.w0))
+    }
+
+    fn orthogonal_sphere(wps: &[WeightedPoint]) -> Result<ISphere, ()> {
         let refs: Vec<&WeightedPoint> = memory_phase::capacity_collect!(wps.iter());
         let e = grid(&refs);
         let pts: Vec<IPoint> = memory_phase::capacity_collect!(wps.iter().map(|q| ipoint(q, e)));
-        isphere_general(&pts).is_ok()
+        isphere_general(&pts)
     }
 
     /// The exact sign of [`super::power_side`].
@@ -1985,6 +2005,82 @@ mod tests {
                     "power_sphere: need 1 to 4 points".to_string()
                 ))
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod sphere_contracts {
+    use super::*;
+    #[test]
+    fn zero_support_and_equal_power_on_orthogonal_axes() {
+        let mut sites = [WeightedPoint::default(); 4];
+        for n in 1..=4 {
+            let s = power_sphere_exact(&sites[..n]);
+            assert_eq!(s.center, [0.; 3]);
+            assert_eq!(s.r2, 0.);
+            assert_eq!(squared_radius_scaled(&sites[..n], -1024), 0.);
+        }
+        for i in 1..4 {
+            sites[i].p[i - 1] = 2.;
+        }
+        // The intersection of the perpendicular bisectors has 1 in
+        // each support direction and zero in the orthogonal complement.
+        for (k, s) in [
+            (1, fast::<1>(&sites)),
+            (2, fast::<2>(&sites)),
+            (3, fast::<3>(&sites)),
+        ] {
+            assert_eq!(s.r2, k as f64);
+            for q in &sites[..=k] {
+                let distance: f64 =
+                    q.p.iter()
+                        .zip(s.center)
+                        .map(|(x, y)| (x - y) * (x - y))
+                        .sum();
+                assert_eq!(distance, s.r2);
+            }
+            assert_eq!(squared_radius_scaled(&sites[..=k], 1024), f64::INFINITY);
+        }
+        let edge = &sites[..2];
+        let mut q = sites[1];
+        for (x, sign) in [(2f64.next_down(), -1), (2., 0), (2f64.next_up(), 1)] {
+            q.p[0] = x;
+            assert_eq!(power_side(edge, &q), sign);
+        }
+        // A weight of one subtracts exactly the unit squared radius.
+        sites[0].w = 1.;
+        sites[1].w = 1.;
+        assert_eq!(power_sphere_exact(&sites[..2]).r2, 0.);
+    }
+    #[test]
+    #[should_panic(expected = "power_side: need 1 to 3 points, got 0")]
+    fn empty_facet_has_no_bisector() {
+        power_side(&[], &WeightedPoint::default());
+    }
+
+    #[test]
+    fn coincident_sites_must_have_equal_weights() {
+        let mut sites = [WeightedPoint {
+            p: [1., -1., 2.],
+            w: 2.,
+        }; 4];
+        for len in 2..=4 {
+            let same = power_sphere_exact(&sites[..len]);
+            assert_eq!(same.center, sites[0].p);
+            assert_eq!(same.r2, -2.);
+            sites[len - 1].w = 3.;
+            assert_eq!(power_sphere_exact(&sites[..len]).r2, f64::INFINITY);
+            sites[len - 1].w = 2.;
+        }
+        for f in [
+            fast_triangle::<true>(&sites),
+            fast_triangle::<false>(&sites),
+            fast_tetrahedron::<true>(&sites),
+            fast_tetrahedron::<false>(&sites),
+        ] {
+            assert!(!f.r2_ok && f.r2.is_nan());
+            assert_eq!(f.side_a, f64::INFINITY);
         }
     }
 }

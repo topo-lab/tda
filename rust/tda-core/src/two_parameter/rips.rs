@@ -1,9 +1,9 @@
+// Carlsson and Zomorodian, "The theory of multidimensional persistence", Discrete Comput. Geom. 42, 2009.
 //! The function-Rips bifiltration: the Vietoris–Rips complex of a point
 //! cloud or a distance matrix with a function on the points. A simplex is
 //! present at `(a, r)` when its vertices have function value `<= a` and
 //! pairwise distance `<= r`: its grade is `[largest function value,
-//! diameter]` (Carlsson and Zomorodian, "The theory of multidimensional
-//! persistence", Discrete Comput. Geom. 42, 2009).
+//! diameter]`.
 
 use super::{minimal_presentation, Bifiltration, Firep, GradedMatrix, Presentation};
 use crate::complex::Complex;
@@ -79,6 +79,17 @@ pub fn function_rips_matrix(
         Complex::flag_from_matrix(matrix, n, threshold, max_dim)?,
         function,
     )
+}
+
+fn check_boundary_size(stored: usize, extra: usize) -> Result<(), Error> {
+    #[cfg(test)]
+    let stored = crate::packed_tests::count("triangles", stored);
+    if stored.saturating_add(extra) >= u32::MAX as usize {
+        return Err(Error::TooLarge(
+            "function-Rips: the reduced boundary matrix has 2^32 entries or more".into(),
+        ));
+    }
+    Ok(())
 }
 
 /// How many vertices the search for a component of a lens may expand.
@@ -208,8 +219,7 @@ fn xor_into(a: &[u32], b: &[u32], out: &mut Vec<u32>) {
 ///   the edge's function value, cancels against that triangle: both are
 ///   removed, and `e` is replaced by the two other edges of the triangle
 ///   wherever it occurs. This is a local pair of the chunk algorithm
-///   (Fugacci and Kerber, "Chunk reduction for multi-parameter persistent
-///   homology", SoCG 2019, section 3: the largest row of the triangle's
+///   ([21](https://topolab.ai/tda/docs/references/#fugacci-and-kerber-2019), section 3: the largest row of the triangle's
 ///   column is `e`, of the column's grade), and the first case is the same
 ///   pair one dimension up. The complex that is left has the same homology.
 ///
@@ -277,9 +287,9 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
             let plateau_mask = |v: usize| -> u64 {
                 if (v + 1) * 64 <= plateau {
                     u64::MAX
-                } else if v * 64 >= plateau {
-                    0
                 } else {
+                    // All callers stop at (plateau - 1) / 64, so this
+                    // last word has between one and 63 occupied bits.
                     (1u64 << (plateau - v * 64)) - 1
                 }
             };
@@ -316,12 +326,14 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
                     if c < plateau {
                         // The neighbours of `w` on the plateau are in its
                         // component.
-                        if let Some(i) = (0..roots)
+                        // Each earlier plateau vertex has either been
+                        // visited or struck. Both steps insert the vertex
+                        // into a root's reach before the scan advances.
+                        let i = (0..roots)
                             .find(|&i| reach[i * words + w / 64] & (1u64 << (w % 64)) != 0)
-                        {
-                            for v in 0..=plateau_word {
-                                reach[i * words + v] |= lens[v] & plateau_mask(v) & struck[v];
-                            }
+                            .expect("earlier plateau neighbour belongs to a root");
+                        for v in 0..=plateau_word {
+                            reach[i * words + v] |= lens[v] & plateau_mask(v) & struck[v];
                         }
                     }
                     continue;
@@ -455,11 +467,7 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
         if boundary.is_empty() {
             continue;
         }
-        if triangles.rows.len() + boundary.len() >= u32::MAX as usize {
-            return Err(Error::TooLarge(
-                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into(),
-            ));
-        }
+        check_boundary_size(triangles.rows.len(), boundary.len())?;
         push_column(&mut triangles, *grade, &boundary);
     }
     Ok(if degree == 0 {
@@ -517,8 +525,14 @@ pub fn function_rips_presentation_points(
     degree: u32,
 ) -> Result<Presentation, Error> {
     if degree > 2 {
-        return function_rips_points(points, dim, function, threshold, degree as usize + 1)?
-            .minimal_presentation(degree);
+        return function_rips_points(
+            points,
+            dim,
+            function,
+            threshold,
+            (degree as usize).saturating_add(1),
+        )?
+        .minimal_presentation(degree);
     }
     let n = check_points(points, dim)?;
     check_threshold(threshold)?;
@@ -542,8 +556,14 @@ pub fn function_rips_presentation_matrix(
     degree: u32,
 ) -> Result<Presentation, Error> {
     if degree > 2 {
-        return function_rips_matrix(matrix, n, function, threshold, degree as usize + 1)?
-            .minimal_presentation(degree);
+        return function_rips_matrix(
+            matrix,
+            n,
+            function,
+            threshold,
+            (degree as usize).saturating_add(1),
+        )?
+        .minimal_presentation(degree);
     }
     check_matrix(matrix, n)?;
     check_threshold(threshold)?;
@@ -767,11 +787,7 @@ fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
         if boundary.is_empty() {
             continue;
         }
-        if high.rows.len() + boundary.len() >= u32::MAX as usize {
-            return Err(Error::TooLarge(
-                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into(),
-            ));
-        }
+        check_boundary_size(high.rows.len(), boundary.len())?;
         push_column(&mut high, *grade, &boundary);
     }
     Ok(Firep {
@@ -779,4 +795,181 @@ fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
         low: kept_triangles,
         low_rank: g.edges.len(),
     })
+}
+
+#[cfg(test)]
+mod lens_contracts {
+    use super::*;
+
+    #[test]
+    fn an_octahedral_shell_dies_at_the_first_diagonal() {
+        // Put the shell across a word boundary. The first 61 points
+        // are isolated. At radius one the six remaining points give
+        // the join S^0 * S^0 * S^0. Adding one diagonal cones it off.
+        let n = 67;
+        let mut matrix = vec![3.; n * n];
+        for i in 0..n {
+            matrix[i * n + i] = 0.;
+        }
+        for i in 0..6 {
+            for j in 0..i {
+                let d = if i / 2 != j / 2 {
+                    1.
+                } else if j == 0 {
+                    2.
+                } else {
+                    3.
+                };
+                matrix[(61 + i) * n + 61 + j] = d;
+                matrix[(61 + j) * n + 61 + i] = d;
+            }
+        }
+        let f = vec![0.; n];
+        let run = || function_rips_presentation_matrix(&matrix, n, &f, 2., 2);
+        let p = run().unwrap();
+        assert_eq!(p.generator_grades(), [[0., 1.]]);
+        assert_eq!(p.relation_grades(), [[0., 2.]]);
+        assert_eq!(p.relation(0), [0]);
+        let full = function_rips_matrix(&matrix, n, &f, 2., 3)
+            .unwrap()
+            .minimal_presentation(2)
+            .unwrap();
+        assert_eq!(p.generator_grades(), full.generator_grades());
+        assert_eq!(p.relation_grades(), full.relation_grades());
+        assert_eq!(full.relation(0), [0]);
+        let err =
+            crate::packed_tests::with_prefix("triangles", u32::MAX as usize - 1, run).unwrap_err();
+        assert_eq!(
+            err,
+            Error::TooLarge(
+                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into()
+            )
+        );
+        assert_eq!(run().unwrap(), p);
+    }
+
+    #[test]
+    fn distinct_lens_components_can_give_the_same_chain() {
+        // At edge 25 the lens is {1,4}, without edge 14. Both paths
+        // 215 and 245 reduce to 21 + 15 over Z/2. The remaining
+        // triangle has zero boundary, so it imposes no relation.
+        let edges = [
+            (0, 4),
+            (1, 3),
+            (0, 1),
+            (0, 3),
+            (1, 5),
+            (0, 5),
+            (1, 2),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (2, 4),
+            (2, 5),
+        ];
+        let mut matrix = [13.; 36];
+        for i in 0..6 {
+            matrix[7 * i] = 0.;
+        }
+        for (i, (u, v)) in edges.into_iter().enumerate() {
+            matrix[6 * u + v] = (i + 1) as f64;
+            matrix[6 * v + u] = (i + 1) as f64;
+        }
+        let f = [0.; 6];
+        let graph = Graph::new(&f, 12., |i, j| matrix[6 * i + j]).unwrap();
+        let reduced = pruned_firep(&graph, 1).unwrap();
+        assert_eq!((reduced.low.len(), reduced.high.len()), (5, 0));
+        let full = function_rips_matrix(&matrix, 6, &f, 12., 2)
+            .unwrap()
+            .minimal_presentation(1)
+            .unwrap();
+        let fast = function_rips_presentation_matrix(&matrix, 6, &f, 12., 1).unwrap();
+        assert_eq!(fast.generator_grades(), full.generator_grades());
+        assert!(fast.generator_grades().is_empty());
+        assert!(full.relation_grades().is_empty());
+        assert!(fast.relation_grades().is_empty());
+    }
+
+    #[test]
+    fn a_large_second_component_in_the_lens() {
+        // Before ab arrives, the clique complex is the suspension of
+        // a simplex and a disjoint point. Joining the poles cones it off.
+        let n = 38;
+        let mut matrix = vec![0.; n * n];
+        for i in 0..n {
+            for j in 0..i {
+                let d = if j == n - 2 {
+                    2.
+                } else if j == 0 && i < n - 2 {
+                    3.
+                } else {
+                    1.
+                };
+                matrix[i * n + j] = d;
+                matrix[j * n + i] = d;
+            }
+        }
+        let f = vec![0.; n];
+        let run = || function_rips_presentation_matrix(&matrix, n, &f, 2., 1);
+        let err =
+            crate::packed_tests::with_prefix("triangles", u32::MAX as usize - 1, run).unwrap_err();
+        assert_eq!(
+            err,
+            Error::TooLarge(
+                "function-Rips: the reduced boundary matrix has 2^32 entries or more".into()
+            )
+        );
+        let p = run().unwrap();
+        assert_eq!(p.generator_grades(), [[0., 1.]]);
+        assert_eq!(p.relation_grades(), [[0., 2.]]);
+        assert_eq!(p.relation(0), [0]);
+    }
+
+    #[test]
+    fn rips_contracts_bad_geometry_at_each_degree() {
+        use super::super::{degree_rips_presentation_matrix, degree_rips_presentation_points};
+        for d in [0, 1, 2, 3] {
+            for err in [
+                function_rips_presentation_matrix(&[], 1, &[0.], 1., d),
+                degree_rips_presentation_matrix(&[], 1, 1., d),
+            ] {
+                assert!(matches!(err,Err(Error::InvalidInput(m)) if m.contains("matrix")));
+            }
+            for err in [
+                function_rips_presentation_points(&[0.], 1, &[0.], -1., d),
+                degree_rips_presentation_points(&[0.], 1, -1., d),
+            ] {
+                assert!(matches!(err,Err(Error::InvalidInput(m)) if m.contains("threshold")));
+            }
+            let p = function_rips_presentation_points(&[0., 1.], 1, &[0., 0.], 1., d).unwrap();
+            assert_eq!(p.num_generators(), if d == 0 { 2 } else { 0 });
+            assert_eq!(p.num_relations(), usize::from(d == 0));
+        }
+    }
+
+    #[test]
+    fn checked_graph_and_matrix_inputs() {
+        check_boundary_size(u32::MAX as usize - 2, 1).unwrap();
+        assert!(
+            matches!(check_boundary_size(u32::MAX as usize - 2, 2),Err(Error::TooLarge(m)) if m.contains("boundary matrix"))
+        );
+        assert!(check_boundary_size(u32::MAX as usize - 2, 4).is_err());
+        let c = Complex::flag_from_edges(2, &[], 0).unwrap();
+        assert!(
+            matches!(with_function(c,&[0.]), Err(Error::InvalidInput(m)) if m.contains("vertex 1"))
+        );
+        let x = vec![0.; 46001];
+        assert!(
+            matches!(function_rips_presentation_points(&x,1,&x,0.,1),Err(Error::TooLarge(m)) if m.contains("46001 points"))
+        );
+        assert!(
+            matches!(function_rips_presentation_matrix(&[0.],1,&[f64::NAN],0.,1),Err(Error::InvalidInput(m)) if m.contains("point 0"))
+        );
+        assert!(function_rips_presentation_matrix(&[0.], 1, &[0.], -1., 0).is_err());
+        assert!(function_rips_matrix(&[], 1, &[0.], 1., 2).is_err());
+        for d in [2, 3] {
+            let p = function_rips_presentation_matrix(&[0.], 1, &[0.], 1., d).unwrap();
+            assert_eq!((p.num_generators(), p.num_relations()), (0, 0));
+        }
+    }
 }

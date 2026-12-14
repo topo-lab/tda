@@ -220,6 +220,13 @@ fn use_dense(e: &Edges) -> bool {
     cells <= 16 << 20 && 16 * e.len() as u64 >= cells
 }
 
+fn check_edge_count(count: usize) -> Result<(), Error> {
+    if count >= NONE_RANK as usize {
+        return Err(too_many_edges(count));
+    }
+    Ok(())
+}
+
 /// The refusal of more edges than a 32-bit edge rank numbers.
 pub(crate) fn too_many_edges(count: usize) -> Error {
     Error::TooLarge(format!(
@@ -239,6 +246,17 @@ pub(crate) fn colex_too_large(n: usize, max_dim: usize) -> Error {
     ))
 }
 
+fn key_table(n: usize, max_dim: usize, edge_count: usize) -> Result<Binom, Error> {
+    // Keys hold the max-edge rank in 32 bits and colex(S) in 32 bits; the
+    // largest S is that of a (max_dim + 1)-simplex: C(n, max_dim) values.
+    let binom = Binom::new(n, max_dim + 2);
+    check_edge_count(edge_count)?;
+    if binom.c(n as u32, max_dim) > u64::from(u32::MAX) {
+        return Err(colex_too_large(n, max_dim));
+    }
+    Ok(binom)
+}
+
 fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
     let mut out = Vec::new();
     let is_mst = h0(&edges, &mut out);
@@ -246,15 +264,7 @@ fn run(edges: Edges, opts: &RipsOptions) -> Result<Vec<Pair>, Error> {
         return Ok(out);
     }
     let n = edges.n;
-    // Keys hold the max-edge rank in 32 bits and colex(S) in 32 bits; the
-    // largest S is that of a (max_dim + 1)-simplex: C(n, max_dim) values.
-    let binom = Binom::new(n, opts.max_dim + 2);
-    if edges.len() >= NONE_RANK as usize {
-        return Err(too_many_edges(edges.len()));
-    }
-    if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
-        return Err(colex_too_large(n, opts.max_dim));
-    }
+    let binom = key_table(n, opts.max_dim, edges.len())?;
     let mut higher_pairs = Vec::new();
     // The collapse works on n x n bitsets; past `bitset_limit` it is skipped.
     let can_collapse = n <= bitset_limit();
@@ -564,4 +574,21 @@ mod tests {
         }
         assert!(low_dimensional(&[0.0, 0.0, 0.0, 0.0, 1.0]));
     }
+}
+
+#[test]
+fn edge_count_contracts() {
+    check_edge_count(u32::MAX as usize - 1).unwrap();
+    let sentinel = u32::MAX as usize;
+    assert_eq!(
+        key_table(100_000, 1, sentinel).err(),
+        Some(too_many_edges(sentinel))
+    );
+    assert_eq!(
+        key_table(100_000, 1, sentinel - 1).unwrap().c(100_000, 1),
+        100_000
+    );
+    assert!(
+        matches!(check_edge_count(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("edge ranks"))
+    );
 }

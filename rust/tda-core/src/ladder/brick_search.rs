@@ -346,7 +346,7 @@ mod tests {
     }
 
     /// `cl4_universal.rs` is what this search finds: for each non-interval
-    /// dimension vector of CL(4) (arXiv:2310.03649 Figure 15), the first
+    /// dimension vector of CL(4) ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) Figure 15), the first
     /// {0,1} representation in the Explorer's search order that is a brick
     /// over every field. `TDA_WRITE_UNIVERSAL_BRICKS=1` rewrites the file.
     #[test]
@@ -394,10 +394,39 @@ mod tests {
             writeln!(s, "    }},").unwrap();
         }
         s.push_str("];\n");
-        if std::env::var_os("TDA_WRITE_UNIVERSAL_BRICKS").is_some() {
-            std::fs::write(path, &s).unwrap();
-        } else {
-            assert_eq!(std::fs::read_to_string(path).unwrap(), s, "{path} is stale");
+        fn check_or_write(path: &std::path::Path, text: &str, write: bool) {
+            if write {
+                std::fs::write(path, text).unwrap();
+            } else {
+                let file = path.display();
+                assert_eq!(
+                    std::fs::read_to_string(path).unwrap(),
+                    text,
+                    "{file} is stale"
+                );
+            }
         }
+        check_or_write(
+            path.as_ref(),
+            &s,
+            std::env::var_os("TDA_WRITE_UNIVERSAL_BRICKS").is_some(),
+        );
+        let scratch = std::env::temp_dir().join(format!("cl4-bricks-{}", std::process::id()));
+        std::fs::create_dir(&scratch).unwrap();
+        let copy = scratch.join("cl4_universal.rs");
+        check_or_write(&copy, &s, true);
+        assert_eq!(std::fs::read(&copy).unwrap(), std::fs::read(path).unwrap());
+        std::fs::remove_file(copy).unwrap();
+        std::fs::remove_dir(scratch).unwrap();
     }
+}
+
+#[test]
+fn smith_contracts() {
+    assert!(invariant_factors(&[]).is_empty());
+    assert_eq!(invariant_factors(&[vec![2, 0], vec![0, 3]]), [1, 6]);
+    assert!(find_universal_brick([0; 8]).is_none());
+    let mut maps = vec![vec![1]; 10];
+    maps[1][0] = 0;
+    assert!(!is_universal_brick([1; 8], &maps));
 }

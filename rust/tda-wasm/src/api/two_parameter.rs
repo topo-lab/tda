@@ -629,6 +629,16 @@ mod tests {
     }
 
     #[test]
+    fn refuses_an_arrangement_outside_the_exact_range() {
+        let axis = [0., f64::from_bits(1), f64::MAX];
+        let failure =
+            ArrangementHandle::new(&axis, &axis, &[1, 0, 2, 0, 0, 1, 0, 2], &[], &[0], &[])
+                .err()
+                .unwrap();
+        assert_eq!(failure,Failure::range("arrangement: the grades span too many binary orders of magnitude for exact arithmetic (more than about 2^1500 between the largest grade and the finest bit, over both axes)"));
+    }
+
+    #[test]
     fn the_arrangement_answers_as_the_slices() {
         let points = [
             0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5, 2.0, 0.3, 1.7, 1.2,
@@ -707,5 +717,77 @@ mod tests {
             &[]
         )
         .is_err());
+    }
+}
+
+#[cfg(test)]
+mod argument_contracts {
+    use super::*;
+    fn check<T>(value: Out<T>, message: &str) {
+        assert_eq!(
+            value.err().expect("accepted invalid input"),
+            Failure::range(message)
+        );
+    }
+
+    #[test]
+    fn counts_are_checked_before_allocating_a_grid() {
+        for value in [
+            function_rips_points(&[], -1, &[], 0., 0),
+            degree_rips_points(&[], -1, 0., 0),
+        ] {
+            check(value, "dimension must be non-negative");
+        }
+        for value in [
+            function_rips_matrix(&[], -1, &[], 0., 0),
+            degree_rips_matrix(&[], -1, 0., 0),
+        ] {
+            check(value, "num_points must be non-negative");
+        }
+        for value in [
+            function_rips_points(&[], 1, &[], 0., -1),
+            function_rips_matrix(&[], 0, &[], 0., -1),
+            degree_rips_points(&[], 1, 0., -1),
+            degree_rips_matrix(&[], 0, 0., -1),
+            bifiltration(&[], &[], &[0], &[], -1),
+            multicritical(&[], &[0], &[], &[0], &[], -1),
+        ] {
+            check(value, "degree must be non-negative");
+        }
+        for value in [
+            function_rips_matrix(&[0.], 2, &[], 0., 0),
+            degree_rips_matrix(&[0.], 2, 0., 0),
+        ] {
+            check(value, "matrix must hold 2 x 2 entries, got 1");
+        }
+    }
+    #[test]
+    fn both_grid_ranges_and_both_free_maps_are_validated() {
+        let grid = |x, y, xr: &[f64], yr: &[f64]| {
+            coarsen(&[0.], &[0.], &[0, 0], &[], &[0], &[], x, y, xr, yr)
+        };
+        check(grid(-1, 1, &[], &[]), "xbins must be non-negative");
+        check(grid(0, -1, &[], &[]), "ybins must be non-negative");
+        check(
+            grid(1, 1, &[0.], &[]),
+            "xRange must hold two numbers [lo, hi]",
+        );
+        check(
+            grid(1, 1, &[0., 1.], &[0.; 3]),
+            "yRange must hold two numbers [lo, hi]",
+        );
+        let maps = |h: &[f64], l: &[f64], n| firep(h, &[0], &[], l, &[0], &[], n);
+        check(
+            maps(&[1.], &[], 0),
+            "high.grades must hold two numbers per column",
+        );
+        check(
+            maps(&[], &[1.], 0),
+            "low.grades must hold two numbers per column",
+        );
+        check(maps(&[], &[], -1), "lowRank must be non-negative");
+        let zero = maps(&[], &[], 0).unwrap();
+        assert!(zero.generators.is_empty() && zero.relations.is_empty() && zero.rows.is_empty());
+        assert_eq!(zero.offsets, [0]);
     }
 }

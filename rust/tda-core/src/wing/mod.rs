@@ -1,7 +1,5 @@
 //! The curvature-adaptive (q, theta)-wing complex of a planar point cloud
-//! (Zishan Weng and Minghui Zhao, "Persistent homology via curvature-adaptive
-//! wing complexes", AIMS Mathematics 11(1):785-809, 2026,
-//! doi:10.3934/math.2026034), a flag complex, not a nerve.
+//! ([39](https://topolab.ai/tda/docs/references/#weng-and-zhao-2026)), a flag complex, not a nerve.
 //!
 //! The construction follows the paper:
 //!
@@ -514,6 +512,12 @@ pub fn estimate_normal_fits(points: &[f64], k: i32) -> Result<Vec<NormalFit>, Er
             "estimate_wing_normals: k must be >= 2 (need 3 points for a circle)".into(),
         ));
     }
+    Ok(fit_valid_cloud(points, k))
+}
+
+// The public entry points have checked a nonempty 2D cloud and k >= 2.
+fn fit_valid_cloud(points: &[f64], k: i32) -> Vec<NormalFit> {
+    let n = points.len() / 2;
     let kk = (k as usize).min(n - 1);
     let pts: Vec<V2> =
         memory_phase::capacity_collect!(points.chunks_exact(2).map(|c| v2(c[0], c[1])));
@@ -582,7 +586,7 @@ pub fn estimate_normal_fits(points: &[f64], k: i32) -> Result<Vec<NormalFit>, Er
         };
         out.push(fit);
     }
-    Ok(out)
+    out
 }
 
 /// `resolve_wing_normals`: `normals_or_k` of length 1 is k (estimation),
@@ -608,7 +612,7 @@ pub fn resolve_normals(points: &[f64], normals_or_k: &[f64]) -> Result<Vec<Norma
             )));
         }
         // static_cast<int>: k is below 2^31 through the API.
-        let mut fits = estimate_normal_fits(points, kd as i32)?;
+        let mut fits = fit_valid_cloud(points, kd as i32);
         for fit in &mut fits {
             require_unit_normal(fit.nx, fit.ny, WHO)?;
             (fit.nx, fit.ny) = normalized(fit.nx, fit.ny);
@@ -835,4 +839,107 @@ pub fn libm_sin(x: f64) -> f64 {
 /// The cosine the builder uses (`libm::cos`, musl's).
 pub fn libm_cos(x: f64) -> f64 {
     libm::cos(x)
+}
+
+#[cfg(test)]
+mod wing_contracts {
+    use super::*;
+
+    #[test]
+    fn a_collapsed_parallelogram_is_a_closed_segment_or_point() {
+        let o = v2(0., 0.);
+        let x = v2(1., 0.);
+        let end = v2(2., 0.);
+        for quad in [[o, x, end, x], [o, end, end, o]] {
+            for (p, inside) in [
+                (o, true),
+                (x, true),
+                (end, true),
+                (v2(-1., 0.), false),
+                (v2(3., 0.), false),
+                (v2(1., 0.01), false),
+            ] {
+                assert_eq!(vertex_in_parallelogram(p, o, &quad, 1., 0.), inside);
+                assert_eq!(vertex_in_parallelogram(p, o, &quad, 0., 0.), p == o);
+            }
+        }
+        for p in [o, x] {
+            assert_eq!(vertex_in_parallelogram(p, o, &[o; 4], 2., 0.), p == o);
+            let mut best = INF;
+            consider_vertex_edge(&mut best, p, x, o, x, x);
+            assert_eq!(best, if p == o { 0. } else { INF });
+        }
+        let still = UnitWing::default();
+        let rays = UnitWing {
+            u: x,
+            up: x,
+            ..still
+        };
+        for (a, b) in [(&rays, &still), (&still, &rays)] {
+            assert_eq!(pair_birth_q0(a, o, b, x), INF);
+        }
+    }
+
+    #[test]
+    fn local_fit_thresholds_and_bad_normals() {
+        let o = v2(0., 0.);
+        assert_eq!(unit_or_zero(v2(0., 1e-20)), o);
+        assert!(fit_circle(&[o, v2(0., 1.)]).is_none());
+        // The unnormalized PCA vector has l1 norm above 1e-18 but
+        // Euclidean norm below it. Choose the axis pointing away.
+        assert_eq!(pca_normal(o, &[v2(4.3e-10, 2e-9)]), v2(0., -1.));
+        assert!(estimate_normal_fits(&[], 2).unwrap().is_empty());
+        assert!(estimate_normal_fits(&[1.], 2)
+            .unwrap_err()
+            .to_string()
+            .contains("even"));
+        assert!(estimate_normal_fits(&[0., 0.], 1)
+            .unwrap_err()
+            .to_string()
+            .contains("k must"));
+        assert!(resolve_normals(&[], &[2.]).is_err());
+        assert!(resolve_normals(&[0., 1., 0.], &[2.]).is_err());
+        let a = NormalFit {
+            nx: 1.,
+            ..NormalFit::at(0., 0.)
+        };
+        let b = NormalFit::at(1., 0.);
+        assert!(check_pairs(&[b], -1., 0.).is_ok());
+        assert_eq!(
+            check_pairs(&[a, b], 0., 1.).unwrap_err(),
+            wing_pair_birth(&a, &b, 0., 1.).unwrap_err()
+        );
+        assert!(wing_pair_birth(&b, &a, 0., 1.).is_err());
+    }
+
+    #[test]
+    fn two_vertices_and_an_edge_have_one_finite_and_one_infinite_h0_class() {
+        let run = |q, p| {
+            persistence(
+                &[-1., 0., 1., 0.],
+                q,
+                PI / 4.,
+                &[-1., 0., 1., 0.],
+                1,
+                INF,
+                p,
+            )
+        };
+        assert!(run(-1., 2).is_err());
+        assert!(run(0., 4).is_err());
+        for p in [2, 5] {
+            let mut intervals = run(0., p).unwrap();
+            intervals.sort_by(|a, b| a.death.total_cmp(&b.death));
+            assert_eq!(intervals.len(), 2);
+            assert!(intervals.iter().all(|b| b.dim == 0 && b.birth == 0.));
+            assert!((intervals[0].death - 2f64.sqrt()).abs() < 1e-14);
+            assert_eq!(intervals[1].death, INF);
+        }
+        assert_eq!(circle_closed_form(1., 0., 0., 0.), INF);
+        assert_eq!(circle_closed_form(1., 0., 1., PI / 2.), INF);
+        assert_eq!(libm_sin(0.), 0.);
+        assert_eq!(libm_cos(0.), 1.);
+        assert!((libm_sin(PI / 4.) - 0.5f64.sqrt()).abs() < 1e-15);
+        assert!((libm_cos(PI / 4.) - 0.5f64.sqrt()).abs() < 1e-15);
+    }
 }

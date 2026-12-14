@@ -66,6 +66,12 @@ export function mosaicVertexPositions(mosaicVertices, points, dimension) {
 export function estimateNormals2D(points, k) {
   const n = points.length / 2;
   const out = new Array(points.length);
+  // Angles and neighbour order are invariant under a common positive
+  // scaling. Bound the products of two covariance entries, including
+  // for coordinates too large to square in the original units.
+  let scale = 0;
+  for (const x of points) scale = Math.max(scale, Math.abs(x));
+  if (scale > 1e60) points = Array.from(points, x => x / scale);
   for (let i = 0; i < n; i++) {
     const xi = points[2 * i];
     const yi = points[2 * i + 1];
@@ -111,7 +117,8 @@ export function estimateNormals2D(points, k) {
       nx = 0;
       ny = 1;
     }
-    const len = Math.hypot(nx, ny) || 1;
+    // An axis vector has norm 1. Otherwise |ny| is greater than 1e-15.
+    const len = Math.hypot(nx, ny);
     nx /= len;
     ny /= len;
     if (nx < -1e-12 || (Math.abs(nx) <= 1e-12 && ny < 0)) {

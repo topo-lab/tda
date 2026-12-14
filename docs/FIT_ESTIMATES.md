@@ -53,7 +53,7 @@ is reported. No empirically unmeasured case is called a capacity-benchmark resul
 | `slicedWasserstein` | (80+8d)(n+m)+8*projectionElements. Directions are processed one at a time. g=1. | 33554432 per side at 4 GiB, uniform unit square, p=2, four axis directions. |
 | `randomDirections` / first direction batch | 16*d*rows+64*d; vary rows at fixed d. g=1. Later streaming calls without d omit. | Not measured. |
 | `GpuMatmul` CPU path | 4(nm+k(n+m)), fixed inner dimension k and m/n. g=2. GPU device memory is outside this contract. | Not measured. |
-| `diagramWasserstein` in both packages | O((n+1)(m+1)), finite counts bounded by total pairs; allowance 64(n+1)(m+1)+512(n+m). g=2. The existing 16777216-entry cap still applies. | 2048 finite pairs/diagram at 2 GiB for uniform births/lifetimes, order 2, internalP Infinity. |
+| `diagramWasserstein` in both packages | O((n+1)(m+1)), finite counts bounded by total pairs; allowance 64(n+1)(m+1)+512(n+m). g=2. The existing 16777216-entry cap still applies. | 2048 finite pairs/diagram at 2 GiB for uniform birth values and bar lengths, order 2, internalP Infinity. |
 | `persistenceLandscape` | Fixed pairs and first/last levels: 8G*(last-first+1+2min(last,16)+8)+64*pairElements. Vary grid points G, g=1. | Not measured. |
 | `persistenceImage` | Fixed pairs and pixel aspect ratio: 32*pixels+64*pairElements. g=1 in pixels. | Not measured. |
 
