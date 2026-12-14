@@ -56,8 +56,8 @@ pub fn point_function_points(
     let n = points.len() / dim;
     // The smaller index is the first operand, as in the Rips complex.
     let d = |u: usize, v: usize| {
-        let (a, b) = if u < v { (u, v) } else { (v, u) };
-        euclidean(point(points, dim, a), point(points, dim, b))
+        // Every pair loop below visits v in 0..u.
+        euclidean(point(points, dim, v), point(points, dim, u))
     };
     values(n, &d, function, parameter)
 }
@@ -90,10 +90,8 @@ pub fn point_function_matrix(
             }
         }
     }
-    let d = |u: usize, v: usize| {
-        let (a, b) = if u > v { (u, v) } else { (v, u) };
-        matrix[a * n + b]
-    };
+    // The same lower triangle as the validation loop.
+    let d = |u: usize, v: usize| matrix[u * n + v];
     values(n, &d, function, parameter)
 }
 

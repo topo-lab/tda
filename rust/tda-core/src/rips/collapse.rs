@@ -82,9 +82,9 @@ pub(crate) fn collapse<A: Adj>(e: &Edges, adj: &A) -> Edges {
             continue;
         }
         let time = |r: u32| {
-            if r == NONE {
-                NONE
-            } else if r < k32 {
+            // A later neighbour is present in both kept rows. Both
+            // incident edges have ranks in the original adjacency.
+            if r < k32 {
                 r
             } else {
                 fin[r as usize]
