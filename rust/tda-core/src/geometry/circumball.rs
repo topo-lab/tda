@@ -1989,6 +1989,46 @@ mod circumball_contracts {
     use super::*;
 
     #[test]
+    fn more_vertices_than_an_independent_support_in_each_dimension() {
+        fn check<const D: usize>() {
+            // A diameter from -3 to 5 on the last axis forces centre
+            // 1 and radius 4. All D copies of the origin are interior.
+            let mut points = vec![0.; D * (D + 2)];
+            points[D - 1] = -3.;
+            points[2 * D - 1] = 5.;
+            let mut expected = [0.; D];
+            expected[D - 1] = 1.;
+            let mut order: Vec<_> = (0..D as u32 + 2).collect();
+            let single = circumball::<D>(&points, &order[1..2]);
+            assert_eq!(single.center[D - 1], 5.);
+            assert_eq!(single.radius, 0.);
+            for _ in 0..2 {
+                let b = circumball::<D>(&points, &order);
+                assert_eq!((b.center, b.radius, b.len), (expected, 4., 2));
+                for &i in &order {
+                    assert!(contains(&points, &b, i));
+                }
+                order.reverse();
+            }
+            let mut center = [0.; D];
+            assert_eq!(
+                crate::geometry::ball::min_enclosing_ball(&points, D, &mut center),
+                16.
+            );
+            assert_eq!(center, expected);
+            assert_eq!(
+                crate::geometry::ball::min_enclosing_ball_generic(&points, D, &mut center),
+                16.
+            );
+            assert_eq!(center, expected);
+        }
+        check::<1>();
+        check::<2>();
+        check::<3>();
+        check::<4>();
+    }
+
+    #[test]
     fn closed_simplex_balls_and_empty_determinants() {
         let pts = [0., 0., 6., 8.];
         let point = circumball::<2>(&pts, &[1]);
