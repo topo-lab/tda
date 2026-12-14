@@ -249,6 +249,13 @@ mod tests {
 
     #[test]
     fn hoisting_changes_no_bit() {
+        fn same_pixel(a: f64, b: f64) -> bool {
+            a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
+        }
+        assert!(same_pixel(f64::NAN, -f64::NAN));
+        assert!(!same_pixel(-0., 0.));
+        assert!(!same_pixel(f64::NAN, 0.));
+        assert!(!same_pixel(0., f64::NAN));
         let mut s = 0x2545_f491_4f6c_dd1du64;
         let mut rand = move || {
             s ^= s << 13;
@@ -273,16 +280,19 @@ mod tests {
             let wp = [1.0, 0.0, 2.0, -1.0, 0.5][(case / 5) % 5];
             let got = image(&pairs, rows, cols, BOX, sigma, wp).unwrap();
             let want = reference(&pairs, rows, cols, BOX, sigma, wp);
-            let same = got
-                .iter()
-                .zip(&want)
-                .all(|(a, b)| a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()));
+            let same = got.iter().zip(&want).all(|(&a, &b)| same_pixel(a, b));
             assert!(same, "case {case}");
         }
     }
 
     #[test]
     fn auto_bounds_cases() {
+        assert_eq!(
+            auto_bounds(&[0.]).unwrap_err(),
+            Error::InvalidInput(
+                "pairs must hold [birth, death] pairs (an even length), got length 1".into()
+            )
+        );
         let b = auto_bounds(&[0.3, 0.5, 0.3, 0.9, 0.3, f64::INFINITY]).unwrap();
         assert_eq!(
             (b.birth_min, b.birth_max, b.pers_min),
@@ -293,45 +303,56 @@ mod tests {
         // -0 is Math.min's answer between -0 and +0.
         let b = auto_bounds(&[0.0, 1.0, -0.0, 1.0]).unwrap();
         assert!(b.birth_min == -0.5 && b.birth_max == 0.5);
-        assert!(matches!(
-            auto_bounds(&[0.0, f64::INFINITY]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(auto_bounds(&[]), Err(Error::InvalidInput(_))));
+        assert_eq!(
+            auto_bounds(&[0.0, f64::INFINITY]).unwrap_err(),
+            Error::InvalidInput(
+                "bounds 'auto' needs a finite pair; give the bounds for a diagram without one"
+                    .into()
+            )
+        );
+        assert_eq!(
+            auto_bounds(&[]).unwrap_err(),
+            Error::InvalidInput(
+                "bounds 'auto' needs a finite pair; give the bounds for a diagram without one"
+                    .into()
+            )
+        );
     }
 
     #[test]
     fn refusals() {
         let ok = [0.0, 1.0];
-        assert!(matches!(
-            image(&[0.0], 1, 1, BOX, 0.1, 1.0),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            image(&ok, 0, 1, BOX, 0.1, 1.0),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            image(&ok, 1 << 14, 1 << 14, BOX, 0.1, 1.0),
-            Err(Error::TooLarge(_))
-        ));
+        assert_eq!(
+            image(&[0.0], 1, 1, BOX, 0.1, 1.0).unwrap_err(),
+            Error::InvalidInput(
+                "pairs must hold [birth, death] pairs (an even length), got length 1".into()
+            )
+        );
+        assert_eq!(
+            image(&ok, 0, 1, BOX, 0.1, 1.0).unwrap_err(),
+            Error::InvalidInput("rows and cols must be positive, got 0 and 1".into())
+        );
+        assert_eq!(
+            image(&ok, 1 << 14, 1 << 14, BOX, 0.1, 1.0).unwrap_err(),
+            Error::TooLarge("16384 x 16384 pixels exceed 134217728".into())
+        );
         // Degenerate bounds are drawn as they are.
         let flat = Bounds {
             pers_max: 0.0,
             ..BOX
         };
         assert_eq!(image(&ok, 1, 2, flat, 0.1, 1.0).unwrap().len(), 2);
-        assert!(matches!(
-            image(&ok, 1, 1, BOX, 0.0, 1.0),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            image(&ok, 1, 1, BOX, f64::INFINITY, 1.0),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            image(&ok, 1, 1, BOX, 0.1, f64::NAN),
-            Err(Error::InvalidInput(_))
-        ));
+        assert_eq!(
+            image(&ok, 1, 1, BOX, 0.0, 1.0).unwrap_err(),
+            Error::InvalidInput("sigma must be positive and finite, got 0".into())
+        );
+        assert_eq!(
+            image(&ok, 1, 1, BOX, f64::INFINITY, 1.0).unwrap_err(),
+            Error::InvalidInput("sigma must be positive and finite, got inf".into())
+        );
+        assert_eq!(
+            image(&ok, 1, 1, BOX, 0.1, f64::NAN).unwrap_err(),
+            Error::InvalidInput("weight_power must be finite, got NaN".into())
+        );
     }
 }

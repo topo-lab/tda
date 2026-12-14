@@ -1,49 +1,7 @@
-//! Real try_reserve failures on small complexes. This allocator is local to
-//! this integration test executable. Refuse one specific layout on the calling
-//! thread, then forward even the allocation of the diagnostic to System.
-use std::alloc::{GlobalAlloc, Layout, System};
-use std::cell::Cell;
+#[path = "support/allocation.rs"]
+mod allocation;
+use allocation::REQUEST;
 use topolab_tda::{complex::Complex, wing, Error};
-
-thread_local! {
-    static REQUEST: Cell<(usize,usize,usize)> = const { Cell::new((0,0,0)) };
-}
-
-#[global_allocator]
-static ALLOCATOR: Refuse = Refuse;
-struct Refuse;
-
-// SAFETY: a null result is permitted for an allocation failure. All non-null
-// blocks come from System, with the caller's layout. No allocation, panic or
-// destructor in the thread-local check. Deallocation is never intercepted.
-unsafe impl GlobalAlloc for Refuse {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let deny = REQUEST
-            .try_with(|request| {
-                let (size, align, n) = request.get();
-                if n > 0 && (layout.size(), layout.align()) == (size, align) {
-                    request.set((size, align, n - 1));
-                    return n == 1;
-                }
-                false
-            })
-            .unwrap_or(false);
-        if deny {
-            std::ptr::null_mut()
-        } else {
-            // SAFETY: unchanged layout.
-            unsafe { System.alloc(layout) }
-        }
-    }
-    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        // SAFETY: forward resizes, including shrink_to_fit, unchanged.
-        unsafe { System.realloc(ptr, layout, new_size) }
-    }
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        // SAFETY: all successful allocations used System.
-        unsafe { System.dealloc(ptr, layout) }
-    }
-}
 
 fn denied<T>(
     bytes: usize,
@@ -272,5 +230,71 @@ fn explicit_star_staging_and_permutation() {
             denied(4 * n, 4, nth, build),
             "out of memory allocating 53 elements"
         );
+    }
+}
+
+#[test]
+fn reducers_refuse_each_table_then_recover_the_same_triangle() {
+    use topolab_tda::persistence::{
+        persistence_diagram, persistence_diagram_cohomology, FlatComplex,
+    };
+    // Nine vertices, three edges at 1, one face at 2. The six isolated
+    // vertices also distinguish the number of cells from the number
+    // of facet incidences (six vertex and three edge incidences).
+    let triangle = FlatComplex::simplicial(
+        &[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2],
+        &[0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 1., 1., 2.],
+        &[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 6, 9],
+        &[0, 1, 0, 2, 1, 2, 9, 10, 11],
+    )
+    .unwrap();
+    let word = std::mem::size_of::<usize>();
+    for p in [2, 5] {
+        let primal = || persistence_diagram(&triangle, p);
+        let dual = || persistence_diagram_cohomology(&triangle, p);
+        let refusal = "out of memory allocating 13 elements";
+        assert_eq!(denied(13, 1, 1, primal), refusal);
+        assert_eq!(denied(13 * 4, 4, 1, primal), refusal);
+        assert_eq!(
+            denied(13 * word, word, 1 + usize::from(word == 4), primal),
+            refusal
+        );
+        for (n, size, occurrence) in [
+            (14, 4, 1),
+            (9, 4, 1),
+            (13, 4, 1),
+            (13, 1, 1),
+            (13, 4, 2),
+            (13, word, 1 + 2 * usize::from(word == 4)),
+        ] {
+            assert_eq!(
+                denied(n * size, size, occurrence, dual),
+                format!("out of memory allocating {n} elements")
+            );
+        }
+        if p != 2 {
+            assert_eq!(denied(9, 1, 1, dual), "out of memory allocating 9 elements");
+        }
+        for diagram in [primal().unwrap(), dual().unwrap()] {
+            assert_eq!(diagram.len(), 10);
+            assert_eq!(diagram.dimension(0).len(), 9);
+            assert_eq!(
+                diagram
+                    .dimension(0)
+                    .iter()
+                    .filter(|v| v.death == 1.)
+                    .count(),
+                2
+            );
+            assert_eq!(
+                diagram
+                    .dimension(0)
+                    .iter()
+                    .filter(|v| v.death == f64::INFINITY)
+                    .count(),
+                7
+            );
+            assert_eq!(diagram.birth_death(1), [1., 2.]);
+        }
     }
 }

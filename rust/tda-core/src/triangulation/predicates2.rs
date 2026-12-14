@@ -551,6 +551,18 @@ mod tests {
 
     #[test]
     fn exact_tie_contracts() {
+        // In the independent polynomial oracle the first coefficient
+        // may vanish (the last site lies on the opposite line).
+        for sites in [[[0., 0.], [1., 0.], [0., 1.], [1., 0.]], [[0., 0.]; 4]] {
+            let q = planar(&sites, [0.; 4]);
+            let s = reference::side3h_sos(
+                [&sites[0], &sites[1], &sites[2], &sites[3]],
+                [&q[0], &q[1], &q[2], &q[3]],
+                [0, 1, 2, 3],
+                Tie::Lower,
+            );
+            assert_eq!(s, if sites[1][0] == 0. { 0 } else { -1 });
+        }
         let square = [[0., 0.], [1., 0.], [0., 1.], [1., 1.]];
         for expansions in [false, true] {
             for (p, signs) in [(square, [1, -1, -1, 1]), ([[0.; 2]; 4], [-1; 4])] {

@@ -993,6 +993,23 @@ mod arrangement_contracts {
     }
 
     #[test]
+    fn large_crossing_rebuilds_both_directions() {
+        // One anchor with two blocks of ten independent generators.
+        // Their 100 inversions exceed 64 + floor(20^2 / 32).
+        let p = generators(vec![0., 1.], vec![0., 1.], [(0, 1), (1, 0)].repeat(10));
+        let a = p.arrangement().unwrap();
+        assert_eq!(a.anchors(), [(1, 1)]);
+        assert_eq!(a.stats().reductions, 3);
+        for x in [-1., 0., 1.] {
+            let line = Line::new([x, 0.], [1., 1.]).unwrap();
+            let bars = a.barcode(&line);
+            assert_eq!(bars.len(), 20);
+            assert!(bars.iter().all(|bar| bar[1] == f64::INFINITY));
+            assert_eq!(bars, p.slice(&line));
+        }
+    }
+
+    #[test]
     fn crossing_requires_the_correct_adjacent_generator_and_relation_blocks() {
         let mut p = generators(vec![0., 1.], vec![0., 1.], vec![(1, 0), (0, 1)]);
         p.col_grades = p.row_grades.clone();

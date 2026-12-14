@@ -120,3 +120,19 @@ mod tests {
         assert!(e.range && e.message.contains("rise from 0"));
     }
 }
+
+#[cfg(test)]
+#[test]
+fn empty_faces_and_bad_offset_contracts() {
+    assert_eq!(
+        persistent_pairs(&[], &[], &[], 2).err().unwrap(),
+        Failure::range("getPersistentPairs: offsets must have one entry more than filtrations")
+    );
+    let empty = persistent_pairs(&[], &[0, 0], &[0.], 2).unwrap();
+    assert!(empty.vertices.is_empty() && empty.pairs.is_empty());
+    assert_eq!(empty.simplex_offsets, [0]);
+    assert_eq!(
+        persistent_pairs(&[], &[0, 0], &[0.], 4).err(),
+        field(4).err()
+    );
+}

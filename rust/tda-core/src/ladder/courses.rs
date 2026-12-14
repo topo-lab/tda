@@ -256,3 +256,39 @@ mod tests {
         assert_eq!(by[1].len(), 6 + 6 + 10);
     }
 }
+
+#[cfg(test)]
+#[test]
+fn course_contracts() {
+    let lf = LadderFiltration::new(2, &[0, 1], &[0], &[1], &[1]).unwrap();
+    let buckets = Buckets::new(&lf);
+    let f = Field::new(3).unwrap();
+    assert!(course_rank(&lf, &[], 0, f)
+        .unwrap_err()
+        .to_string()
+        .contains("at least one label"));
+    for v in [
+        Vertex::new(0, 1),
+        Vertex::new(3, 1),
+        Vertex::new(1, 0),
+        Vertex::new(2, 3),
+    ] {
+        let bad = course_rank(&lf, &[v], 0, f).unwrap_err().to_string();
+        assert!(bad.contains(&format!("{v} is not a vertex of CL(2)")));
+        assert_eq!(
+            course_rank_prepared(&lf, &buckets, &[v], 0, f)
+                .unwrap_err()
+                .to_string(),
+            bad
+        );
+    }
+    let path = [Vertex::new(1, 2), Vertex::new(2, 1)];
+    assert!(course_rank_prepared(&lf, &buckets, &path, 0, f)
+        .unwrap_err()
+        .to_string()
+        .contains("not comparable"));
+    assert_eq!(
+        course_rank(&lf, &[Vertex::new(1, 1), Vertex::new(2, 2)], 0, f).unwrap(),
+        1
+    );
+}
