@@ -386,11 +386,9 @@ pub fn coupled_alpha_complex_2d(
         hi_y = max128(hi_y, y);
     }
     let scale = max128(hi_x - lo_x, hi_y - lo_y);
-    if !scale.is_finite() {
-        return Err(CoupledAlphaError::Overflow(
-            "coupled_alpha_complex_2d: coordinate span exceeds arithmetic range".into(),
-        ));
-    }
+    // The endpoints are finite binary64 numbers. Even the widest
+    // span, twice f64::MAX, is below 2^1025 and fits in binary128.
+    debug_assert!(scale.is_finite());
     let divisor = if scale.equals(ZERO) { ONE } else { scale };
     let cx = lo_x + (hi_x - lo_x) / TWO;
     let cy = lo_y + (hi_y - lo_y) / TWO;
@@ -515,4 +513,33 @@ mod tests {
         assert!(search.consider(origin));
         assert!(search.best.equals(ZERO));
     }
+}
+#[test]
+fn coupled_span_contracts_extreme_finite_sites_and_invalid_candidates() {
+    let huge = F128::from_f64(f64::MAX);
+    let span = huge - F128::from_f64(-f64::MAX);
+    assert!(span.is_finite() && span.gt(huge));
+    assert!((span / TWO).equals(huge));
+    let origin = Point { x: ZERO, y: ZERO };
+    let mut search = Search {
+        points: &[origin],
+        simplex: &[0],
+        cells: vec![],
+        best: ONE,
+    };
+    for p in [
+        Point {
+            x: F128::INFINITY,
+            y: ZERO,
+        },
+        Point {
+            x: ZERO,
+            y: F128::from_f64(f64::NAN),
+        },
+    ] {
+        search.consider(p);
+        assert!(search.best.equals(ONE));
+    }
+    search.consider(origin);
+    assert!(search.best.equals(ZERO));
 }
