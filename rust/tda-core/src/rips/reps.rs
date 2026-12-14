@@ -677,6 +677,96 @@ mod tests {
     }
 
     #[test]
+    fn higher_budget_contracts_for_second_degree_and_cycle_restoration() {
+        use crate::{
+            complex::Complex,
+            rips::{self, graph},
+        };
+        let sorted = |pairs: Vec<Pair>| {
+            let mut ids: Vec<_> = pairs
+                .into_iter()
+                .filter(|p| p.dim > 0 && p.dim <= 2 && p.death > p.birth)
+                .map(|p| (p.dim, p.birth.to_bits(), p.death.to_bits()))
+                .collect();
+            ids.sort_unstable();
+            ids
+        };
+        for modulus in [2, 5] {
+            let opts = RipsOptions {
+                modulus,
+                max_dim: 2,
+                threshold: f64::INFINITY,
+                collapse: Collapse::Never,
+            };
+            let pts = cloud(38, 9, 3);
+            let (e, _) = graph::edges_from_points(&pts, 3, opts.threshold);
+            let mst = rips::h0(&e, &mut Vec::new());
+            let binom = Binom::new(9, 4);
+            let run = |limit, max_dim, target: &mut Vec<Pair>| {
+                rips::higher(
+                    &e,
+                    &mst,
+                    &binom,
+                    &RipsOptions { max_dim, ..opts },
+                    limit,
+                    target,
+                )
+            };
+            // The same one-entry column budget succeeds in H1, then
+            // fails in H2. Retry against the explicit chain complex.
+            assert!(run(1, 1, &mut Vec::new()));
+            assert!(!run(1, 2, &mut Vec::new()));
+            let mut pairs = Vec::new();
+            assert!(run(usize::MAX, 2, &mut pairs));
+            let mut full = Complex::flag_from_points(&pts, 3, opts.threshold, 3).unwrap();
+            let reference = full.persistence(modulus as i32).unwrap().to_pairs();
+            assert_eq!(sorted(pairs), sorted(reference));
+
+            let pts = cloud(6, 5, 3);
+            let (e, _) = graph::edges_from_points(&pts, 3, opts.threshold);
+            let mst = rips::h0(&e, &mut Vec::new());
+            let adj = DenseAdj::new(&e);
+            let binom = Binom::new(5, 3);
+            let job = Job {
+                e: &e,
+                is_mst: &mst,
+                binom: &binom,
+                kind: RepresentativeKind::Cycles,
+                want: &[false, true],
+            };
+            let restore = |pairs: &mut Vec<Pair>, target: &mut Builder| {
+                if modulus == 2 {
+                    higher_with(&adj, &Z2, &job, pairs, target)
+                } else {
+                    higher_with(&adj, &Zp::new(modulus), &job, pairs, target)
+                }
+            };
+            LIMIT_OVERRIDE.set(Some(1));
+            reduce::COMPACT_OVERRIDE.set(Some(1));
+            let refused = restore(&mut Vec::new(), &mut Builder::new());
+            LIMIT_OVERRIDE.set(None);
+            reduce::COMPACT_OVERRIDE.set(None);
+            assert_eq!(
+                refused,
+                Err(too_large(1, "working column of the cycle pass"))
+            );
+            let mut builder = Builder::new();
+            let mut pairs = Vec::new();
+            restore(&mut pairs, &mut builder).unwrap();
+            let reps = builder.finish();
+            assert!(!pairs.is_empty());
+            assert_eq!(reps.pair.len(), pairs.len());
+            for span in reps.simplex_start.windows(2) {
+                let mut boundary = [0i32; 5];
+                for j in span[0] as usize..span[1] as usize {
+                    boundary[reps.vertices[2 * j] as usize] -= reps.coefficients[j];
+                    boundary[reps.vertices[2 * j + 1] as usize] += reps.coefficients[j];
+                }
+                assert!(boundary.iter().all(|x| x.rem_euclid(modulus as i32) == 0));
+            }
+        }
+    }
+    #[test]
     fn cycle_budget_contracts() {
         use crate::rips::{self, graph};
         // The bound can trigger above the pivot, below it during
