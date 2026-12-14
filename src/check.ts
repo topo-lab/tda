@@ -221,7 +221,6 @@ export const MAX_COEFF = 2147483647;
 
 /** Trial division up to the square root (at most 46,340 divisions). */
 function isPrime(n: number): boolean {
-  if (n < 2) return false;
   if (n % 2 === 0) return n === 2;
   for (let d = 3; d * d <= n; d += 2) if (n % d === 0) return false;
   return true;
