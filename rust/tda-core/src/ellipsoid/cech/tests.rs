@@ -25,6 +25,52 @@ fn cloud(seed: u32, n: usize, dim: usize) -> Vec<f64> {
 }
 
 #[test]
+fn local_dual_bounds_at_the_limits_of_squaring() {
+    let ball = |x| precision([1., 0., 0., 1.], [x, 0.]);
+    let a = ball(0.);
+    let mut scratch = MirScratch::default();
+    // The exact optimum of two identical disks is half their separation.
+    // At the midpoint each squared norm is the least subnormal, but
+    // the two half-weighted terms round to zero. The Newton slope
+    // vanishes although the rounded certificate gap is still positive.
+    let radius = 2.0f64.powi(-537);
+    let b = ball(2. * radius);
+    let ev = mir_eval(&[&a, &b], 2, 2, &[0., 0., 2. * radius, 0.], &[0.5, 0.5]);
+    assert_eq!(
+        (ev.q[0], ev.q[1], ev.h),
+        (f64::from_bits(1), f64::from_bits(1), 0.)
+    );
+    let raw = solve_offsets(
+        &[&a, &b],
+        2,
+        &[0., 0., 2. * radius, 0.],
+        1e-9,
+        1,
+        &mut scratch,
+    );
+    assert!(!raw.converged);
+    // Both squared norms overflow in the original units. A nonfinite
+    // Newton solution cannot certify a finite radius.
+    let c = ball(f64::MAX);
+    let raw = solve_offsets(&[&a, &c], 2, &[0., 0., f64::MAX, 0.], 1e-9, 8, &mut scratch);
+    assert!(!raw.converged);
+    assert_eq!(raw.iterations, 1);
+    assert_eq!(raw.radius_upper, f64::INFINITY);
+    for (second, expected) in [(&b, radius), (&c, f64::MAX * 0.5)] {
+        let cert = mir(&[&a, second], 1e-9, 1).unwrap();
+        assert!(cert.converged);
+        assert_eq!(cert.radius, expected);
+        assert_eq!((cert.radius_lower, cert.radius_upper), (expected, expected));
+        assert_eq!(cert.witness[..2], [expected, 0.]);
+        assert_eq!(cert.weights[..2], [0.5, 0.5]);
+    }
+    let left = ball(-f64::MAX);
+    let opposite = mir(&[&left, &c], 1e-9, 1).unwrap();
+    assert_eq!(opposite.radius, f64::MAX);
+    assert_eq!(opposite.witness[..2], [0., 0.]);
+}
+
+#[test]
 fn the_published_counterexample_has_mir_4_87() {
     // arXiv:2606.01548 Section 2.4: the MIR is about 4.87, while the minimal
     // enclosing ellipse of the centres has radius 1.

@@ -381,6 +381,64 @@ fn mir_solve_local(
         return out;
     }
 
+    // Squaring the offsets can overflow or lose a dual term even
+    // when the answer is representable. Scale *lengths* by one
+    // power of two. The precision matrices and weights are unchanged.
+    let offsets = &mut offsets[..count * dim];
+    let largest = offsets.iter().fold(0.0f64, |m, d| m.max(d.abs()));
+    let exponent = crate::triangulation::exponent(largest.min(f64::MAX));
+    if (-508..=450).contains(&exponent) {
+        return solve_offsets(
+            &members[..count],
+            dim,
+            offsets,
+            tolerance,
+            max_iterations,
+            scratch,
+        );
+    }
+    for (i, d) in offsets.iter_mut().enumerate() {
+        *d = if d.is_finite() {
+            libm::scalbn(*d, -exponent)
+        } else {
+            // Subtract opposite, finite endpoints after scaling.
+            let axis = i % dim;
+            libm::scalbn(members[i / dim].center[axis], -exponent)
+                - libm::scalbn(members[0].center[axis], -exponent)
+        };
+    }
+    let mut result = solve_offsets(
+        &members[..count],
+        dim,
+        offsets,
+        tolerance,
+        max_iterations,
+        scratch,
+    );
+    for d in &mut result.witness[..dim] {
+        *d = libm::scalbn(*d, exponent);
+    }
+    result.radius_lower = libm::scalbn(result.radius_lower, exponent);
+    result.radius_upper = libm::scalbn(result.radius_upper, exponent);
+    result.radius = result.radius_lower;
+    result
+}
+
+/// Dual iteration in the translated coordinate system. The caller
+/// chooses units so squared distances and weighted sums have headroom.
+fn solve_offsets(
+    members: &[&Ellipsoid],
+    dim: usize,
+    offsets: &[f64],
+    tolerance: f64,
+    max_iterations: i32,
+    scratch: &mut MirScratch,
+) -> MirCertificate {
+    let count = members.len();
+    let mut out = MirCertificate {
+        family_size: count,
+        ..MirCertificate::default()
+    };
     let mut lambda = [0.0; MAX_FAMILY];
     let mut trial = [0.0; MAX_FAMILY];
     let mut v = [0.0; MAX_FAMILY];
@@ -393,7 +451,7 @@ fn mir_solve_local(
     out.weights[..count].copy_from_slice(&lambda[..count]);
     out.converged = false;
 
-    let mut ev = mir_eval(members, count, dim, &offsets, &lambda);
+    let mut ev = mir_eval(members, count, dim, offsets, &lambda);
     if !ev.ok {
         // Cannot happen for well-formed input; the cheap feasible point of
         // Lemma 2.16 rather than an uncertified bound.
@@ -432,7 +490,7 @@ fn mir_solve_local(
 
     let improve = |s: f64, lambda: &[f64], v: &[f64], trial: &mut [f64], from: &MirEval| {
         projected_step(s, &lambda[..count], v, trial, |weights| {
-            let cand = mir_eval(members, count, dim, &offsets, weights);
+            let cand = mir_eval(members, count, dim, offsets, weights);
             (cand.ok && is_progress(&cand, from)).then_some(cand)
         })
     };
@@ -461,7 +519,7 @@ fn mir_solve_local(
         let mut purge = 0;
         while purge < count && k >= 2 && !moved {
             if !mir_newton_direction(
-                members, count, dim, &offsets, &ev, &support, k, &mut v, scratch,
+                members, count, dim, offsets, &ev, &support, k, &mut v, scratch,
             ) {
                 break;
             }
