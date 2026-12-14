@@ -74,7 +74,7 @@ fn the_pair_solver_reproduces_the_recorded_cpp_pairs() {
                         got_bits.extend(mat.iter().map(|x| x.to_bits()));
                     }
                 }
-                let p = pair_birth(&a, &b, tol, iters);
+                let p = pair_birth(&a, &b, tol, iters).unwrap();
                 got_bits.extend([p.radius, p.radius_lower, p.radius_upper, p.mu].map(f64::to_bits));
                 let want_bits: Vec<u64> = fields[..6 * m + 4]
                     .iter()

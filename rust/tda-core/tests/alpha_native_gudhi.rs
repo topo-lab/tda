@@ -35,7 +35,7 @@ use topolab_tda::persistence::{persistence_diagram, Diagram, FlatComplex};
 const FIXTURE: &str = include_str!("fixtures/alpha_native/gudhi_alpha.tsv");
 
 /// The fixture's `# before` lines for `order` and `pairs`.
-const DELIBERATE_LINES: usize = 70;
+const DELIBERATE_LINES: usize = 70 + 5;
 
 /// Alpha inputs with recorded cutoffs.
 fn alpha_input(name: &str) -> Vec<f64> {
@@ -149,6 +149,10 @@ fn print_order_and_pairs_lines() {
     for r in &rows {
         match r[0] {
             "input" => coords = alpha_input(r[1]),
+            "range" => {
+                let err = weighted_alpha_filtration(&alpha_input(r[1])).unwrap_err();
+                exact_reference::check_range_error(&alpha_input(r[1]), &err);
+            }
             "order" => {
                 let (h, n) = order_line(&coords, bits_f64(r[2]));
                 println!("order\t{}\t{}\t{h:016x}\t{n}", r[1], r[2]);
@@ -180,6 +184,10 @@ fn alpha_order_and_pairs_match_gudhi() {
                 );
                 current = Some((r[1].to_string(), coords));
             }
+            "range" => {
+                let err = weighted_alpha_filtration(&alpha_input(r[1])).unwrap_err();
+                exact_reference::check_range_error(&alpha_input(r[1]), &err);
+            }
             "order" => {
                 let (name, coords) = current.as_ref().unwrap();
                 assert_eq!(name, r[1]);
@@ -206,7 +214,7 @@ fn alpha_order_and_pairs_match_gudhi() {
             _ => {}
         }
     }
-    assert_eq!((orders, diagrams), (25, 100));
+    assert_eq!((orders, diagrams), (24, 96));
     assert_eq!(
         FIXTURE
             .lines()
@@ -223,6 +231,11 @@ fn alpha_order_and_pairs_match_gudhi() {
 fn gudhi_inputs_are_within_the_contract() {
     for r in rows(FIXTURE).iter().filter(|r| r[0] == "input") {
         let coords = alpha_input(r[1]);
+        if r[1] == "huge_weights_inf" {
+            let err = weighted_alpha_filtration(&coords).unwrap_err();
+            exact_reference::check_range_error(&coords, &err);
+            continue;
+        }
         let f = weighted_alpha_filtration(&coords).unwrap();
         let cx = exact_reference::Complex {
             top: f.dimension as usize,

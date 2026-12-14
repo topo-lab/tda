@@ -38,7 +38,7 @@ use topolab_tda::triangulation::{regular_triangulation_3d, Options3};
 const FIXTURE: &str = include_str!("fixtures/alpha_native/recorded_alpha_native.tsv");
 
 /// The fixture's `# before` lines other than `psphere`.
-const DELIBERATE_LINES: usize = 122 + DELIBERATE_DCECH_BENCH_LINES;
+const DELIBERATE_LINES: usize = 122 + 14 + DELIBERATE_DCECH_BENCH_LINES;
 
 /// Delaunay–Čech `bench` filtration digests of `dcech_2d_50000`,
 /// `dcech_3d_100`, `dcech_3d_10000` and `dcech_3d_50000`.
@@ -191,7 +191,13 @@ fn check_recorded(tag: &str, name: &str, coords: &[f64]) -> usize {
         (hex64(rec[2]), hex64(rec[3])),
         "{name}: the triangulation stage"
     );
-    let f = filtration_from_cells(coords, cells);
+    if filt[2] == "range" {
+        let err = filtration_from_cells(coords, cells).unwrap_err();
+        assert_eq!(err, weighted_alpha_filtration(coords).unwrap_err());
+        exact_reference::check_range_error(coords, &err);
+        return 3;
+    }
+    let f = filtration_from_cells(coords, cells).unwrap();
     assert_eq!(
         (filtration_digest(&f), simplex_count(&f)),
         (hex64(filt[2]), filt[3].parse().unwrap()),
@@ -210,7 +216,7 @@ fn check_recorded(tag: &str, name: &str, coords: &[f64]) -> usize {
 /// triangulation for exact duplicates.
 fn filtration_for(input: &Input) -> Filtration {
     if input.kind == Kind::Duplicates {
-        filtration_from_cells(&input.coords, duplicate_cells(&input.coords))
+        filtration_from_cells(&input.coords, duplicate_cells(&input.coords)).unwrap()
     } else {
         weighted_alpha_filtration(&input.coords).unwrap()
     }
@@ -238,7 +244,7 @@ fn fast_inputs_reproduce_the_recorded_cpp() {
                 "{}: shared cells",
                 input.name
             );
-            let f = filtration_from_cells(&input.coords, shared);
+            let f = filtration_from_cells(&input.coords, shared).unwrap();
             let rec = &m[&("shared", input.name)][0];
             assert_eq!(
                 (filtration_digest(&f), simplex_count(&f)),
@@ -687,6 +693,11 @@ fn unbounded_forms_are_identical() {
 #[test]
 fn facet_tables_and_lexicographic_order() {
     for input in fast_inputs(&sphere()) {
+        if matches!(input.name, "huge_weights_inf" | "huge_weights_nan") {
+            let err = weighted_alpha_filtration(&input.coords).unwrap_err();
+            exact_reference::check_range_error(&input.coords, &err);
+            continue;
+        }
         let f = filtration_for(&input);
         for d in 0..=f.dimension.max(-1) as usize {
             if f.dimension < 0 {
@@ -733,7 +744,9 @@ fn facet_tables_and_lexicographic_order() {
 #[test]
 fn values_are_exactly_monotone() {
     for input in fast_inputs(&sphere()) {
-        if input.name == "huge_weights_nan" {
+        if matches!(input.name, "huge_weights_inf" | "huge_weights_nan") {
+            let err = weighted_alpha_filtration(&input.coords).unwrap_err();
+            exact_reference::check_range_error(&input.coords, &err);
             continue;
         }
         let f = filtration_for(&input);
@@ -757,7 +770,9 @@ fn values_are_exactly_monotone() {
 #[test]
 fn filtration_order_is_the_documented_order() {
     for input in fast_inputs(&sphere()) {
-        if input.name == "huge_weights_nan" {
+        if matches!(input.name, "huge_weights_inf" | "huge_weights_nan") {
+            let err = weighted_alpha_filtration(&input.coords).unwrap_err();
+            exact_reference::check_range_error(&input.coords, &err);
             continue;
         }
         let f = filtration_for(&input);
@@ -794,14 +809,10 @@ fn filtration_order_is_the_documented_order() {
     }
 }
 
-/// Weights near 1e200 on coordinates near 1e-100. The power sphere computes
-/// every squared radius (exactly where double arithmetic cannot), so there
-/// is no NaN and the order accepts the complex.
 #[test]
-fn huge_weights_give_no_nan_values() {
-    let f = weighted_alpha_filtration(&cube(30, 31, 1e200, 1e-100, 0.0)).unwrap();
-    assert!(f.values.iter().flatten().all(|v| !v.is_nan()));
-    assert!(filtration_order(&f, f64::INFINITY, 3).is_ok());
+fn huge_weights_on_tiny_coordinates_exceed_the_double_range() {
+    let coords = cube(30, 31, 1e200, 1e-100, 0.0);
+    exact_reference::check_range_error(&coords, &weighted_alpha_filtration(&coords).unwrap_err());
 }
 
 /// The duplicates on the shared triangulation keep every distinct position
@@ -877,7 +888,7 @@ fn print_alpha_lines() {
             let shared = duplicate_cells(&input.coords);
             let (raw, sorted) = cells_digests(&shared);
             println!("scells\t{}\t{raw:016x}\t{sorted:016x}", input.name);
-            let f = filtration_from_cells(&input.coords, shared);
+            let f = filtration_from_cells(&input.coords, shared).unwrap();
             println!(
                 "shared\t{}\t{:016x}\t{}",
                 input.name,

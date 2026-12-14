@@ -292,29 +292,31 @@ order	cubic_weighted_6	3f847ae147ae147b	ok	4e3e6f4e35643447	216
 order	cubic_weighted_6	3fa999999999999a	ok	4e3e6f4e35643447	216
 input	huge_weights_inf	30	f65861f1e1956e59
 cells	huge_weights_inf	fe8f0985224cda6f	5487be4cf77b2646
-filt	huge_weights_inf	321067f7213edadc	321
-order	huge_weights_inf	7ff0000000000000	ok	8fd4a6047cec6061	321
-order	huge_weights_inf	7ff0000000000000	ok	8fd4a6047cec6061	321
-order	huge_weights_inf	7ff0000000000000	ok	8fd4a6047cec6061	321
-order	huge_weights_inf	01a56e1fc2f8f359	ok	fe40541f196d95b8	1
-order	huge_weights_inf	3f847ae147ae147b	ok	fe40541f196d95b8	1
-order	huge_weights_inf	3fa999999999999a	ok	fe40541f196d95b8	1
+# before filt	huge_weights_inf	321067f7213edadc	321
+filt	huge_weights_inf	range
+# before order	huge_weights_inf	7ff0000000000000	ok	8fd4a6047cec6061	321
+# before order	huge_weights_inf	7ff0000000000000	ok	8fd4a6047cec6061	321
+# before order	huge_weights_inf	7ff0000000000000	ok	8fd4a6047cec6061	321
+# before order	huge_weights_inf	01a56e1fc2f8f359	ok	fe40541f196d95b8	1
+# before order	huge_weights_inf	3f847ae147ae147b	ok	fe40541f196d95b8	1
+# before order	huge_weights_inf	3fa999999999999a	ok	fe40541f196d95b8	1
 input	huge_weights_nan	30	19f582bd246d840e
 cells	huge_weights_nan	1af359ed97d0398e	f5744ab515e34235
 # before filt	huge_weights_nan	960d37cea3d4ce49	213
-filt	huge_weights_nan	c27dc077f03de781	213
+# before filt	huge_weights_nan	c27dc077f03de781	213
+filt	huge_weights_nan	range
 # before order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
+# before order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
 # before order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
+# before order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
 # before order	huge_weights_nan	7ff0000000000000	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
+# before order	huge_weights_nan	7ff0000000000000	ok	6b8789f9d0edf35b	213
 # before order	huge_weights_nan	01a56e1fc2f8f359	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	01a56e1fc2f8f359	ok	f53dc2085d185fd0	1
+# before order	huge_weights_nan	01a56e1fc2f8f359	ok	f53dc2085d185fd0	1
 # before order	huge_weights_nan	3f847ae147ae147b	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	3f847ae147ae147b	ok	f53dc2085d185fd0	1
+# before order	huge_weights_nan	3f847ae147ae147b	ok	f53dc2085d185fd0	1
 # before order	huge_weights_nan	3fa999999999999a	err	weighted alpha complex: 129 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-order	huge_weights_nan	3fa999999999999a	ok	f53dc2085d185fd0	1
+# before order	huge_weights_nan	3fa999999999999a	ok	f53dc2085d185fd0	1
 input	uniform_with_duplicates	240	d84ab5a6507e1eb7
 cells	uniform_with_duplicates	e77b5f7ac8c7fe04	f8839571468bf7f7
 # before filt	uniform_with_duplicates	1cf8a722c88493d5	5147

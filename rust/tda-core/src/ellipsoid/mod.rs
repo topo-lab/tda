@@ -21,6 +21,9 @@ mod linalg;
 use core::fmt;
 
 use crate::complex::{too_many, Complex, MAX_DIMENSION, MAX_SIMPLICES};
+use crate::geometry::{
+    length_exponent, restore_length, scaled_points, VALUE_OVERFLOW, VALUE_UNDERFLOW,
+};
 use linalg::{by_dim, cholesky, cholesky_solve, dot, eigen_symmetric, quad_form, MAX_DIM};
 
 /// A refusal of the ellipsoid builders.
@@ -55,11 +58,10 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl From<crate::Error> for Error {
-    /// The flag and explicit builders' errors with the core's prefix (an
-    /// invalid edge or simplex cannot occur: the builders make their own).
+    /// Forward the range message verbatim and keep the size-limit prefix.
     fn from(e: crate::Error) -> Self {
         match e {
-            crate::Error::InvalidInput(_) => Error::Invalid(e.to_string()),
+            crate::Error::InvalidInput(m) => Error::Invalid(m),
             crate::Error::TooLarge(_) => Error::TooLarge(e.to_string()),
         }
     }
@@ -382,6 +384,15 @@ fn knn_indices_in(
 /// neighbours centred at their own mean, the ellipsoid at the point.
 pub fn fit_ellipsoids(points: &[f64], dim: usize, o: &Options) -> Result<Vec<Ellipsoid>, Error> {
     validate(points, dim, o)?;
+    // The PCA uses squared distances and a covariance matrix. Restore
+    // centres in the caller's units, leaving frames and axes unchanged.
+    if let Some((scaled, _)) = scaled_points(points)? {
+        let mut fits = fit_ellipsoids(&scaled, dim, o)?;
+        for (e, center) in fits.iter_mut().zip(points.chunks_exact(dim)) {
+            e.center.copy_from_slice(center);
+        }
+        return Ok(fits);
+    }
     let n = points.len() / dim;
     let m = if o.tangent_dimension < 0 {
         dim - 1
@@ -511,9 +522,16 @@ fn dual_eval(sa: &[f64], sb: &[f64], diff: &[f64], v: &[f64], dim: usize, mu: f6
 
 /// The smallest `r` at which `E_r(a)` and `E_r(b)` meet
 /// (`ellipsoid_pair_birth`). Both must have the same dimension.
-pub fn pair_birth(a: &Ellipsoid, b: &Ellipsoid, tolerance: f64, max_iterations: i32) -> PairBirth {
+/// Returns [`Error::Invalid`] if the contact radius rounds to zero for
+/// distinct centres or overflows. Rescale the points in that case.
+pub fn pair_birth(
+    a: &Ellipsoid,
+    b: &Ellipsoid,
+    tolerance: f64,
+    max_iterations: i32,
+) -> Result<PairBirth, Error> {
     by_dim(a.dim, |dim| {
-        pair_birth_in(a, b, tolerance, max_iterations, dim)
+        pair_birth_in(a, b, tolerance, max_iterations, dim, 0)
     })
 }
 
@@ -525,6 +543,56 @@ fn pair_birth_in(
     tolerance: f64,
     max_iterations: i32,
     dim: usize,
+    // The edge stream uses twice the radius. Apply the factor before
+    // rounding back to subnormal units.
+    double: i32,
+) -> Result<PairBirth, Error> {
+    let mut v = [0.; MAX_DIM];
+    let mut largest = 0.0_f64;
+    for d in 0..dim {
+        v[d] = a.center[d] - b.center[d];
+        largest = largest.max(v[d].abs());
+    }
+    // The dual and its derivative are quadratic in v. Even when both
+    // overflow, the contact radius can be an ordinary finite number.
+    let exponent = length_exponent(largest);
+    if exponent != 0 {
+        for d in 0..dim {
+            v[d] = if v[d].is_finite() {
+                libm::scalbn(v[d], -exponent)
+            } else {
+                libm::scalbn(a.center[d], -exponent) - libm::scalbn(b.center[d], -exponent)
+            };
+        }
+    }
+    let mut out = solve_pair(a, b, tolerance, max_iterations, dim, v);
+    let shift = exponent + double;
+    if shift == 1 {
+        out.radius *= 2.;
+        out.radius_lower = out.radius;
+        out.radius_upper *= 2.;
+    } else if shift != 0 {
+        out.radius = libm::scalbn(out.radius, shift);
+        out.radius_lower = out.radius;
+        out.radius_upper = libm::scalbn(out.radius_upper, shift);
+    }
+    if !out.radius.is_finite() {
+        return Err(Error::Invalid(VALUE_OVERFLOW.into()));
+    }
+    if out.radius == 0. && largest != 0. {
+        return Err(Error::Invalid(VALUE_UNDERFLOW.into()));
+    }
+    Ok(out)
+}
+
+#[inline(always)]
+fn solve_pair(
+    a: &Ellipsoid,
+    b: &Ellipsoid,
+    tolerance: f64,
+    max_iterations: i32,
+    dim: usize,
+    v: [f64; MAX_DIM],
 ) -> PairBirth {
     let mut out = PairBirth {
         radius: 0.0,
@@ -534,16 +602,8 @@ fn pair_birth_in(
         iterations: 0,
         converged: true,
     };
-    let mut v = [0.0; MAX_DIM];
-    let mut coincident = true;
-    for d in 0..dim {
-        v[d] = a.center[d] - b.center[d];
-        if v[d] != 0.0 {
-            coincident = false;
-        }
-    }
     // Duplicate points share their centre at every scale.
-    if coincident {
+    if v[..dim].iter().all(|&x| x == 0.) {
         return out;
     }
     let mut diff = [0.0; MAX_DIM * MAX_DIM];
@@ -683,7 +743,7 @@ pub struct RipsEdges {
 /// Fits the ellipsoids and emits the edges of the Rips-type complex.
 pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, Error> {
     let ellipsoids = fit_ellipsoids(points, dim, o)?;
-    pair_edges(ellipsoids, dim, o, usize::MAX)
+    pair_edges(ellipsoids, dim, o, usize::MAX)?
         .ok_or_else(|| Error::TooLarge("ellipsoid_rips_edges: too many edges".into()))
 }
 
@@ -695,20 +755,20 @@ pub(crate) fn pair_edges(
     dim: usize,
     o: &Options,
     max_edges: usize,
-) -> Option<RipsEdges> {
+) -> Result<Option<RipsEdges>, Error> {
     let mut out = RipsEdges {
         ellipsoids,
         edges: Vec::new(),
         pruned_pairs: 0,
         unconverged_pairs: 0,
     };
-    by_dim(dim, |dim| pairs_in(&mut out, o, dim, max_edges)).then_some(out)
+    Ok(by_dim(dim, |dim| pairs_in(&mut out, o, dim, max_edges))?.then_some(out))
 }
 
 /// The pair phase of [`pair_edges`] in dimension `dim` (inlined into
 /// [`by_dim`]'s arms); `false` when it stopped past `max_edges` edges.
 #[inline(always)]
-fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize, max_edges: usize) -> bool {
+fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize, max_edges: usize) -> Result<bool, Error> {
     let n = out.ellipsoids.len();
     for i in 0..n {
         for j in i + 1..n {
@@ -722,7 +782,7 @@ fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize, max_edges: usize) -> b
                     v[d] = ei.center[d] - ej.center[d];
                     dist2 += v[d] * v[d];
                 }
-                if dist2 > 0.0 {
+                if dist2.is_normal() {
                     let norm_v = dist2.sqrt();
                     let support = (quad_form(&ei.shape, &v, dim).sqrt()
                         + quad_form(&ej.shape, &v, dim).sqrt())
@@ -733,14 +793,14 @@ fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize, max_edges: usize) -> b
                     }
                 }
             }
-            let birth = pair_birth_in(ei, ej, o.solver_tolerance, o.solver_max_iterations, dim);
+            let birth = pair_birth_in(ei, ej, o.solver_tolerance, o.solver_max_iterations, dim, 1)?;
             if !birth.converged {
                 out.unconverged_pairs += 1;
             }
-            let filtration = 2.0 * birth.radius;
+            let filtration = birth.radius;
             if filtration <= o.max_filtration {
                 if out.edges.len() == max_edges {
-                    return false;
+                    return Ok(false);
                 }
                 crate::grow::push(
                     &mut out.edges,
@@ -753,7 +813,7 @@ fn pairs_in(out: &mut RipsEdges, o: &Options, dim: usize, max_edges: usize) -> b
             }
         }
     }
-    true
+    Ok(true)
 }
 
 /// Whether every family of `ellipsoids` shares a point at a value (twice
@@ -892,7 +952,7 @@ pub fn rips_complex(
         {
             return Err(over());
         }
-        let Some(stream) = pair_edges(ellipsoids, dim, &options, MAX_SIMPLICES - n) else {
+        let Some(stream) = pair_edges(ellipsoids, dim, &options, MAX_SIMPLICES - n)? else {
             return Err(over());
         };
         memory_phase::capacity_reserve!(
@@ -979,6 +1039,22 @@ pub fn geometry(
 mod tests {
     use super::*;
 
+    #[test]
+    fn pair_stream_handles_coincidences_and_propagates_range_errors() {
+        let opts = Options {
+            axes_ratio: 1.,
+            max_filtration: 1.,
+            ..Options::default()
+        };
+        let out = rips_edges(&[0., 0., 0., 0., 2., 0.], 2, &opts).unwrap();
+        assert_eq!(out.pruned_pairs, 2);
+        assert_eq!(out.edges.len(), 1);
+        assert_eq!(out.edges[0].filtration, 0.);
+
+        let wide = [-f64::MAX, 0., f64::MAX, 0.];
+        assert!(matches!(rips_edges(&wide, 2, &opts), Err(Error::Invalid(m)) if m==VALUE_OVERFLOW));
+    }
+
     fn ball(center: &[f64]) -> Ellipsoid {
         let dim = center.len();
         let mut e = Ellipsoid {
@@ -1000,7 +1076,7 @@ mod tests {
         // Rips edge length bit for bit.
         let a = ball(&[0.0, 0.0, 0.0]);
         let b = ball(&[0.3, -1.7, 2.9]);
-        let r = pair_birth(&a, &b, 1e-6, 64);
+        let r = pair_birth(&a, &b, 1e-6, 64).unwrap();
         let d = (0.3f64 * 0.3 + 1.7 * 1.7 + 2.9 * 2.9).sqrt();
         assert_eq!(2.0 * r.radius, d);
         assert!(r.converged);
@@ -1009,7 +1085,7 @@ mod tests {
     #[test]
     fn coincident_centres_are_born_at_zero() {
         let a = ball(&[1.0, 2.0]);
-        let r = pair_birth(&a, &a.clone(), 1e-6, 64);
+        let r = pair_birth(&a, &a.clone(), 1e-6, 64).unwrap();
         assert_eq!(r.radius, 0.0);
         assert_eq!(r.iterations, 0);
     }
@@ -1072,13 +1148,15 @@ mod tests {
         let pts = square(12);
         let o = entry_options(&pts, 2, 4, 2.0, 0.0).unwrap();
         let fits = fit_ellipsoids(&pts, 2, &o).unwrap();
-        let all = pair_edges(fits.clone(), 2, &o, usize::MAX).unwrap();
+        let all = pair_edges(fits.clone(), 2, &o, usize::MAX)
+            .unwrap()
+            .unwrap();
         assert_eq!(all.edges.len(), 66);
         assert_eq!(
-            pair_edges(fits.clone(), 2, &o, 66).unwrap().edges,
+            pair_edges(fits.clone(), 2, &o, 66).unwrap().unwrap().edges,
             all.edges
         );
-        assert!(pair_edges(fits, 2, &o, 65).is_none());
+        assert!(pair_edges(fits, 2, &o, 65).unwrap().is_none());
         assert_eq!(rips_edges(&pts, 2, &o).unwrap().edges, all.edges);
     }
 

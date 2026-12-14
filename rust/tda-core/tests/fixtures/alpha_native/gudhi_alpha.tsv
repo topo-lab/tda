@@ -189,11 +189,12 @@ pairs	two_clusters	4024000000000000	5	c4140b89d79faa40	920
 # before pairs	two_clusters	4024000000000000	11	2b90c51238dfa988	920
 pairs	two_clusters	4024000000000000	11	c4140b89d79faa40	920
 input	huge_weights_inf	30	f65861f1e1956e59
-order	huge_weights_inf	7ff0000000000000	e895bddbff1f84cd	321
-pairs	huge_weights_inf	7ff0000000000000	2	fc6f170d31a7d5cb	1
-pairs	huge_weights_inf	7ff0000000000000	3	fc6f170d31a7d5cb	1
-pairs	huge_weights_inf	7ff0000000000000	5	fc6f170d31a7d5cb	1
-pairs	huge_weights_inf	7ff0000000000000	11	fc6f170d31a7d5cb	1
+# before order	huge_weights_inf	7ff0000000000000	e895bddbff1f84cd	321
+range	huge_weights_inf
+# before pairs	huge_weights_inf	7ff0000000000000	2	fc6f170d31a7d5cb	1
+# before pairs	huge_weights_inf	7ff0000000000000	3	fc6f170d31a7d5cb	1
+# before pairs	huge_weights_inf	7ff0000000000000	5	fc6f170d31a7d5cb	1
+# before pairs	huge_weights_inf	7ff0000000000000	11	fc6f170d31a7d5cb	1
 input	uniform_3000	3000	12cae92cc685b9e9
 # before order	uniform_3000	7ff0000000000000	f80e91d80e689a73	85185
 order	uniform_3000	7ff0000000000000	ca8d78d9dd536641	85185

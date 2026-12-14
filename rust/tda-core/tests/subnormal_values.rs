@@ -187,15 +187,19 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
     let mut failures = Vec::new();
     let mut subnormal = 0;
     for (name, rows) in subnormal_clouds() {
-        let f = weighted_alpha_filtration(&rows).unwrap();
-        let cx = complex_of(&f);
+        let result = weighted_alpha_filtration(&rows);
+        let f = match &result {
+            Ok(f) => f,
+            Err(e) => &check_range_error(&rows, e),
+        };
+        let cx = complex_of(f);
         let (exact, _) = alpha_values(&rows, &cx);
         let mut by_simplex: HashMap<Vec<u32>, usize> = HashMap::new();
         for d in 0..=cx.top {
             for i in 0..cx.count(d) {
                 let r = exact[d][i].round();
                 subnormal += (r != 0.0 && r.abs() < f64::MIN_POSITIVE) as usize;
-                if !within_contract(&exact[d][i], f.values[d][i]) {
+                if result.is_ok() && !within_contract(&exact[d][i], f.values[d][i]) {
                     failures.push(format!(
                         "{name}: alpha dim {d} #{i}: {:e}, nearest {r:e}",
                         f.values[d][i]
@@ -246,16 +250,11 @@ fn alpha_and_k_fold_values_in_the_subnormal_range_are_the_nearest_doubles() {
     );
 }
 
-/// No value is NaN on any input the builders accept. Each value is the
-/// power sphere's (finite, or the nearest double: `+-inf` beyond the range,
-/// `+inf` without a sphere), a vertex's `-w`, or a minimum, maximum or copy
-/// of those. Checked over clouds from 2^-1000 to 2^1000 with weights up to
-/// the largest doubles; a refusal (the triangulation's range checks) is
-/// allowed, a NaN is not.
+/// Accepted alpha values must be finite. The k-fold cover can use infinity.
 #[test]
 fn no_value_is_nan_on_extreme_inputs() {
     let mut rng = Rng(0x0BAD_F00D);
-    let (mut built, mut refused, mut infinite) = (0usize, 0usize, 0usize);
+    let (mut built, mut refused) = (0usize, 0usize);
     for trial in 0..400usize {
         let e = -1000 + (trial % 41) as i32 * 50;
         let s = pow2(e);
@@ -283,12 +282,16 @@ fn no_value_is_nan_on_extreme_inputs() {
                 built += 1;
                 for d in 0..=f.dimension.max(0) as usize {
                     for &v in &f.values[d] {
-                        assert!(!v.is_nan(), "trial {trial}: alpha value NaN");
-                        infinite += v.is_infinite() as usize;
+                        assert!(v.is_finite(), "trial {trial}: alpha value {v}");
                     }
                 }
             }
-            Err(_) => refused += 1,
+            Err(e) => {
+                if e.to_string().contains("rescale the points") {
+                    check_range_error(&rows, &e);
+                }
+                refused += 1;
+            }
         }
         if heavy == 0 && n >= 6 {
             let coords: Vec<f64> = rows.chunks(4).flat_map(|r| [r[0], r[1], r[2]]).collect();
@@ -302,6 +305,8 @@ fn no_value_is_nan_on_extreme_inputs() {
             }
         }
     }
-    assert!(built > 300, "built {built}, refused {refused}");
-    assert!(infinite > 0, "no value beyond the range was reached");
+    assert!(
+        built > 100 && refused > 100,
+        "built {built}, refused {refused}"
+    );
 }

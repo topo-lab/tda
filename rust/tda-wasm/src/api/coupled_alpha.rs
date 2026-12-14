@@ -3,9 +3,9 @@
 use super::{simplices_of, status, Failure, Out, Simplices};
 use tda_core::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
 
-/// `coupledAlphaComplex2DFlat`: the builder's refusals verbatim (a malformed
-/// argument a `RangeError`, an overflow an `Error`, as the C ABI's statuses 1
-/// and 3), then the explicit complex
+/// `coupledAlphaComplex2DFlat`: malformed arguments and unrepresentable
+/// squared radii give a `RangeError`, coordinate span overflow an `Error`.
+/// On success return the explicit complex
 /// (`tda_core::coupled_alpha::CoupledAlphaSimplices::complex`) in the
 /// documented order.
 pub fn coupled_alpha_complex(
