@@ -26,7 +26,8 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::exceptions::{PyMemoryError, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
+use pyo3::types::{IntoPyDict, PyDict, PyTuple};
+use pyo3::BoundObject;
 
 /// The binding logic of `@topolab/tda`'s module, from its own file.
 #[path = "wasm"]
@@ -133,29 +134,38 @@ fn slice_out<'py, T: numpy::Element + Copy>(py: Python<'py>, v: &[T]) -> Bound<'
     PyArray1::from_slice(py, v).into_any()
 }
 
+/// Only PyO3 conversions whose error type has no values.
+fn scalar_out<'py, T>(py: Python<'py>, value: T) -> Bound<'py, PyAny>
+where
+    T: IntoPyObject<'py, Error = std::convert::Infallible>,
+{
+    let Ok(obj) = value.into_pyobject(py);
+    obj.into_bound().into_any()
+}
+
 /// A complex as `(vertices, offsets, filtrations)`.
 fn simplices_out<'py>(py: Python<'py>, s: &api::Simplices) -> PyResult<Bound<'py, PyAny>> {
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
             slice_out(py, s.vertices()),
             slice_out(py, s.offsets()),
             slice_out(py, s.filtrations()),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 fn flattened_out<'py>(
     py: Python<'py>,
     f: Option<tda_core::alpha::flatten::Flattened>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    Ok(match f {
+    match f {
         Some(f) => (f.rank as u32, f.max_distance)
-            .into_pyobject(py)?
-            .into_any(),
-        None => py.None().into_bound(py),
-    })
+            .into_pyobject(py)
+            .map(Bound::into_any),
+        None => Ok(py.None().into_bound(py)),
+    }
 }
 
 /// A pipeline result as a dict: `pairs` (`None` for an empty complex),
@@ -238,15 +248,15 @@ fn cubical_complex<'py>(
     let dimensions = owned(&dimensions)?;
     let values = owned(&values)?;
     let c = call(py, || api::cubical_complex(&dimensions, &values))?;
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
             vec_out(py, c.cells),
             vec_out(py, c.dimensions),
             vec_out(py, c.filtrations),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -265,32 +275,42 @@ fn persistence<'py>(
     Ok(vec_out(py, out))
 }
 
-fn vines_out<'py>(py: Python<'py>, v: api::Vines, d: &Bound<'py, PyDict>) -> PyResult<()> {
-    d.set_item("dims", vec_out(py, v.dims))?;
-    d.set_item("offsets", vec_out(py, v.offsets))?;
-    d.set_item("times", vec_out(py, v.times))?;
-    d.set_item("births", vec_out(py, v.births))?;
-    d.set_item("deaths", vec_out(py, v.deaths))?;
-    d.set_item("birth_simplices", vec_out(py, v.birth_simplices))?;
-    d.set_item("death_simplices", vec_out(py, v.death_simplices))?;
-    d.set_item("transpositions", v.transpositions)?;
-    d.set_item("switches", v.switches)?;
-    match v.representatives {
-        Some(r) => {
-            let reps = PyDict::new(py);
-            reps.set_item("times", vec_out(py, r.times))?;
-            reps.set_item("vines", vec_out(py, r.vines))?;
-            reps.set_item("dims", vec_out(py, r.dims))?;
-            reps.set_item("births", vec_out(py, r.births))?;
-            reps.set_item("deaths", vec_out(py, r.deaths))?;
-            reps.set_item("offsets", vec_out(py, r.offsets))?;
-            reps.set_item("cells", vec_out(py, r.cells))?;
-            reps.set_item("coefficients", vec_out(py, r.coefficients))?;
-            d.set_item("representatives", reps)?;
-        }
-        None => d.set_item("representatives", py.None())?,
-    }
-    Ok(())
+fn vines_out<'py>(
+    py: Python<'py>,
+    v: api::Vines,
+    extra: impl IntoIterator<Item = (&'static str, Bound<'py, PyAny>)>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let representatives = match v.representatives {
+        Some(r) => [
+            ("times", vec_out(py, r.times)),
+            ("vines", vec_out(py, r.vines)),
+            ("dims", vec_out(py, r.dims)),
+            ("births", vec_out(py, r.births)),
+            ("deaths", vec_out(py, r.deaths)),
+            ("offsets", vec_out(py, r.offsets)),
+            ("cells", vec_out(py, r.cells)),
+            ("coefficients", vec_out(py, r.coefficients)),
+        ]
+        .into_py_dict(py)?
+        .into_any(),
+        None => py.None().into_bound(py),
+    };
+    extra
+        .into_iter()
+        .chain([
+            ("dims", vec_out(py, v.dims)),
+            ("offsets", vec_out(py, v.offsets)),
+            ("times", vec_out(py, v.times)),
+            ("births", vec_out(py, v.births)),
+            ("deaths", vec_out(py, v.deaths)),
+            ("birth_simplices", vec_out(py, v.birth_simplices)),
+            ("death_simplices", vec_out(py, v.death_simplices)),
+            ("transpositions", scalar_out(py, v.transpositions)),
+            ("switches", scalar_out(py, v.switches)),
+            ("representatives", representatives),
+        ])
+        .into_py_dict(py)
+        .map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -323,9 +343,7 @@ fn vineyard<'py>(
             filter_dims,
         )
     })?;
-    let d = PyDict::new(py);
-    vines_out(py, v, &d)?;
-    Ok(d.into_any())
+    vines_out(py, v, [])
 }
 
 #[pyfunction]
@@ -356,9 +374,7 @@ fn cubical_vineyard<'py>(
             filter_dims,
         )
     })?;
-    let d = PyDict::new(py);
-    vines_out(py, v, &d)?;
-    Ok(d.into_any())
+    vines_out(py, v, [])
 }
 
 #[pyfunction]
@@ -393,12 +409,15 @@ fn rips_vineyard<'py>(
             filter_dims,
         )
     })?;
-    let d = PyDict::new(py);
-    d.set_item("vertices", vec_out(py, r.vertices))?;
-    d.set_item("complex_offsets", vec_out(py, r.offsets))?;
-    d.set_item("filtrations", vec_out(py, r.filtrations))?;
-    vines_out(py, r.vines, &d)?;
-    Ok(d.into_any())
+    vines_out(
+        py,
+        r.vines,
+        [
+            ("vertices", vec_out(py, r.vertices)),
+            ("complex_offsets", vec_out(py, r.offsets)),
+            ("filtrations", vec_out(py, r.filtrations)),
+        ],
+    )
 }
 
 /// The native snapshot behind `topolab_tda.experimental.prepare_complex`.
@@ -512,14 +531,16 @@ fn representatives_out<'py>(
     py: Python<'py>,
     r: api::Representatives,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let d = PyDict::new(py);
-    d.set_item("pairs", vec_out(py, r.pairs))?;
-    d.set_item("pair_index", vec_out(py, r.pair_index))?;
-    d.set_item("simplex_offsets", vec_out(py, r.simplex_offsets))?;
-    d.set_item("vertex_offsets", vec_out(py, r.vertex_offsets))?;
-    d.set_item("vertices", vec_out(py, r.vertices))?;
-    d.set_item("coefficients", vec_out(py, r.coefficients))?;
-    Ok(d.into_any())
+    [
+        ("pairs", vec_out(py, r.pairs)),
+        ("pair_index", vec_out(py, r.pair_index)),
+        ("simplex_offsets", vec_out(py, r.simplex_offsets)),
+        ("vertex_offsets", vec_out(py, r.vertex_offsets)),
+        ("vertices", vec_out(py, r.vertices)),
+        ("coefficients", vec_out(py, r.coefficients)),
+    ]
+    .into_py_dict(py)
+    .map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -591,7 +612,7 @@ fn zigzag_persistence<'py>(
         Some(v) => vec_out(py, v),
         None => py.None().into_bound(py),
     };
-    Ok(PyTuple::new(py, [vec_out(py, z.indices), values])?.into_any())
+    PyTuple::new(py, [vec_out(py, z.indices), values]).map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -726,7 +747,7 @@ fn flattenable_out<'py>(
     s: &api::Simplices,
     f: Option<tda_core::alpha::flatten::Flattened>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    Ok(PyTuple::new(py, [simplices_out(py, s)?, flattened_out(py, f)?])?.into_any())
+    PyTuple::new(py, [simplices_out(py, s)?, flattened_out(py, f)?]).map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -790,19 +811,29 @@ fn delaunay_cech_complex<'py>(
 }
 
 fn kfold_extras<'py>(py: Python<'py>, x: api::kfold::KFoldExtras) -> PyResult<Bound<'py, PyDict>> {
-    let d = PyDict::new(py);
-    d.set_item("mosaic_vertices", vec_out(py, x.mosaic_vertices))?;
-    d.set_item("mosaic_width", x.mosaic_width)?;
-    d.set_item("mosaic_count", x.mosaic_count)?;
-    d.set_item("num_mosaic_cells", x.num_mosaic_cells)?;
-    d.set_item("num_octahedra", x.num_octahedra)?;
-    d.set_item("num_top_rhomboids", x.num_top_rhomboids)?;
-    d.set_item("num_clamped_cells", x.num_clamped_cells)?;
-    d.set_item("num_exact_sign_fallbacks", x.num_exact_sign_fallbacks)?;
-    d.set_item("num_interval_anomalies", x.num_interval_anomalies)?;
-    d.set_item("used_exact_fallback", x.used_exact_fallback)?;
-    d.set_item("squared_radius_bound", x.squared_radius_bound)?;
-    Ok(d)
+    [
+        ("mosaic_vertices", vec_out(py, x.mosaic_vertices)),
+        ("mosaic_width", scalar_out(py, x.mosaic_width)),
+        ("mosaic_count", scalar_out(py, x.mosaic_count)),
+        ("num_mosaic_cells", scalar_out(py, x.num_mosaic_cells)),
+        ("num_octahedra", scalar_out(py, x.num_octahedra)),
+        ("num_top_rhomboids", scalar_out(py, x.num_top_rhomboids)),
+        ("num_clamped_cells", scalar_out(py, x.num_clamped_cells)),
+        (
+            "num_exact_sign_fallbacks",
+            scalar_out(py, x.num_exact_sign_fallbacks),
+        ),
+        (
+            "num_interval_anomalies",
+            scalar_out(py, x.num_interval_anomalies),
+        ),
+        ("used_exact_fallback", scalar_out(py, x.used_exact_fallback)),
+        (
+            "squared_radius_bound",
+            scalar_out(py, x.squared_radius_bound),
+        ),
+    ]
+    .into_py_dict(py)
 }
 
 /// `(complex, extras)`.
@@ -818,11 +849,11 @@ fn kfold_cover_complex<'py>(
     let (s, x) = call(py, || {
         api::kfold::kfold_complex(&points, k, max_squared_radius, max_simplex_dim)
     })?;
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [simplices_out(py, &s)?, kfold_extras(py, x)?.into_any()],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -1037,22 +1068,29 @@ fn wing_geometry<'py>(
 }
 
 fn box_extras<'py>(py: Python<'py>, x: api::boxes::BoxExtras) -> PyResult<Bound<'py, PyDict>> {
-    let d = PyDict::new(py);
-    match x.box_extents {
-        Some(e) => d.set_item("box_extents", vec_out(py, e))?,
-        None => d.set_item("box_extents", py.None())?,
-    }
-    d.set_item("dimension", x.dimension)?;
-    d.set_item("num_boxes", x.num_boxes)?;
-    d.set_item("num_steps", x.num_steps)?;
-    d.set_item("step_size", x.step_size)?;
-    d.set_item("alpha", x.alpha)?;
-    d.set_item("max_birth_step", x.max_birth_step)?;
-    d.set_item("num_edges", x.num_edges)?;
-    d.set_item("num_expansions", x.num_expansions)?;
-    d.set_item("num_descent_steps", x.num_descent_steps)?;
-    d.set_item("num_iteration_cap_hits", x.num_iteration_cap_hits)?;
-    Ok(d)
+    [
+        (
+            "box_extents",
+            match x.box_extents {
+                Some(e) => vec_out(py, e),
+                None => py.None().into_bound(py),
+            },
+        ),
+        ("dimension", scalar_out(py, x.dimension)),
+        ("num_boxes", scalar_out(py, x.num_boxes)),
+        ("num_steps", scalar_out(py, x.num_steps)),
+        ("step_size", scalar_out(py, x.step_size)),
+        ("alpha", scalar_out(py, x.alpha)),
+        ("max_birth_step", scalar_out(py, x.max_birth_step)),
+        ("num_edges", scalar_out(py, x.num_edges)),
+        ("num_expansions", scalar_out(py, x.num_expansions)),
+        ("num_descent_steps", scalar_out(py, x.num_descent_steps)),
+        (
+            "num_iteration_cap_hits",
+            scalar_out(py, x.num_iteration_cap_hits),
+        ),
+    ]
+    .into_py_dict(py)
 }
 
 /// `(complex, extras)`.
@@ -1079,7 +1117,7 @@ fn box_filtration<'py>(
             include_box_extents,
         )
     })?;
-    Ok(PyTuple::new(py, [simplices_out(py, &s)?, box_extras(py, x)?.into_any()])?.into_any())
+    PyTuple::new(py, [simplices_out(py, &s)?, box_extras(py, x)?.into_any()]).map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -1202,7 +1240,7 @@ use api::two_parameter as two;
 
 /// A presentation as `(xs, ys, generators, relations, offsets, rows)`.
 fn presentation_out(py: Python<'_>, f: two::Flat) -> PyResult<Bound<'_, PyAny>> {
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
             vec_out(py, f.xs),
@@ -1212,22 +1250,22 @@ fn presentation_out(py: Python<'_>, f: two::Flat) -> PyResult<Bound<'_, PyAny>> 
             vec_out(py, f.offsets),
             vec_out(py, f.rows),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 /// Barcodes along lines as `(pairs, offsets, lines)`, `offsets` in pairs,
 /// `lines` the lines as the engine built them (`[px, py, dx, dy]` each).
 fn barcodes_out(py: Python<'_>, b: two::Barcodes) -> PyResult<Bound<'_, PyAny>> {
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
             vec_out(py, b.pairs),
             vec_out(py, b.offsets),
             vec_out(py, b.lines),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 /// The six arrays of a presentation, copied.
@@ -1361,7 +1399,7 @@ fn presentation_invariants<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let (xs, ys, g, r, o, w) = presentation_in(&xs, &ys, &generators, &relations, &offsets, &rows)?;
     let i = call(py, || two::invariants(&xs, &ys, &g, &r, &o, &w))?;
-    Ok(PyTuple::new(py, [vec_out(py, i.syzygies), vec_out(py, i.hilbert)])?.into_any())
+    PyTuple::new(py, [vec_out(py, i.syzygies), vec_out(py, i.hilbert)]).map(Bound::into_any)
 }
 
 /// `(pairs, offsets, lines)`: the barcodes along the lines end to end, and
@@ -1454,62 +1492,63 @@ fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>>
     use tda_core::two_parameter::RivetData;
     let text = text.to_vec();
     let r = run(py, rivet_failure, || two::rivet_input(&text))?;
-    let d = PyDict::new(py);
-    d.set_item("datatype", r.datatype().name())?;
     let flags: Vec<(String, Option<String>)> = r
         .flags()
         .iter()
         .map(|f| (f.name.clone(), f.value.clone()))
         .collect();
-    d.set_item("flags", flags)?;
-    d.set_item("max_distance", r.max_distance())?;
+    let mut fields = vec![
+        ("datatype", scalar_out(py, r.datatype().name())),
+        ("flags", flags.into_pyobject(py)?.into_any()),
+    ];
+    fields.push(("max_distance", scalar_out(py, r.max_distance())));
     match r.data() {
         RivetData::Points { coords, dim } => {
-            d.set_item("coords", slice_out(py, coords))?;
-            d.set_item("d", dim)?;
+            fields.push(("coords", slice_out(py, coords)));
+            fields.push(("d", scalar_out(py, dim)));
         }
         RivetData::PointsFn {
             values,
             coords,
             dim,
         } => {
-            d.set_item("coords", slice_out(py, coords))?;
-            d.set_item("d", dim)?;
-            d.set_item("values", slice_out(py, values))?;
+            fields.push(("coords", slice_out(py, coords)));
+            fields.push(("d", scalar_out(py, dim)));
+            fields.push(("values", slice_out(py, values)));
         }
         RivetData::Metric { distances, n } => {
-            d.set_item("distances", slice_out(py, distances))?;
-            d.set_item("n", n)?;
+            fields.push(("distances", slice_out(py, distances)));
+            fields.push(("n", scalar_out(py, n)));
         }
         RivetData::MetricFn {
             values,
             distances,
             n,
         } => {
-            d.set_item("distances", slice_out(py, distances))?;
-            d.set_item("n", n)?;
-            d.set_item("values", slice_out(py, values))?;
+            fields.push(("distances", slice_out(py, distances)));
+            fields.push(("n", scalar_out(py, n)));
+            fields.push(("values", slice_out(py, values)));
         }
         RivetData::Bifiltration(b) => {
-            d.set_item("dims", slice_out(py, &b.dims))?;
-            d.set_item("grades", slice_out(py, b.grades.as_flattened()))?;
-            d.set_item("offsets", slice_out(py, &b.offsets))?;
-            d.set_item("facets", slice_out(py, &b.facets))?;
+            fields.push(("dims", slice_out(py, &b.dims)));
+            fields.push(("grades", slice_out(py, b.grades.as_flattened())));
+            fields.push(("offsets", slice_out(py, &b.offsets)));
+            fields.push(("facets", slice_out(py, &b.facets)));
             if let Some(g) = &b.grade_offsets {
-                d.set_item("grade_offsets", slice_out(py, g))?;
+                fields.push(("grade_offsets", slice_out(py, g)));
             }
         }
         RivetData::Firep(f) => {
-            d.set_item("high_grades", slice_out(py, f.high.grades.as_flattened()))?;
-            d.set_item("high_offsets", slice_out(py, &f.high.offsets))?;
-            d.set_item("high_rows", slice_out(py, &f.high.rows))?;
-            d.set_item("low_grades", slice_out(py, f.low.grades.as_flattened()))?;
-            d.set_item("low_offsets", slice_out(py, &f.low.offsets))?;
-            d.set_item("low_rows", slice_out(py, &f.low.rows))?;
-            d.set_item("low_rank", f.low_rank)?;
+            fields.push(("high_grades", slice_out(py, f.high.grades.as_flattened())));
+            fields.push(("high_offsets", slice_out(py, &f.high.offsets)));
+            fields.push(("high_rows", slice_out(py, &f.high.rows)));
+            fields.push(("low_grades", slice_out(py, f.low.grades.as_flattened())));
+            fields.push(("low_offsets", slice_out(py, &f.low.offsets)));
+            fields.push(("low_rows", slice_out(py, &f.low.rows)));
+            fields.push(("low_rank", scalar_out(py, f.low_rank)));
         }
     }
-    Ok(d.into_any())
+    fields.into_py_dict(py).map(Bound::into_any)
 }
 
 /// The minimal presentation of the module a RIVET input file describes
@@ -1525,14 +1564,7 @@ fn rivet_presentation<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let text = text.to_vec();
     let (f, degree) = run(py, rivet_failure, || two::rivet(&text, degree))?;
-    Ok(PyTuple::new(
-        py,
-        [
-            presentation_out(py, f)?,
-            degree.into_pyobject(py)?.into_any(),
-        ],
-    )?
-    .into_any())
+    PyTuple::new(py, [presentation_out(py, f)?, scalar_out(py, degree)]).map(Bound::into_any)
 }
 
 /// The native augmented arrangement behind
@@ -1632,7 +1664,7 @@ fn ladder_interval_approximation<'py>(
     let a = ladder_call(py, || {
         ladder::interval_approximation(n, &offsets, &vertices, &lower, &upper, q, p)
     })?;
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
             vec_out(py, a.intervals),
@@ -1640,8 +1672,8 @@ fn ladder_interval_approximation<'py>(
             vec_out(py, a.delta),
             vec_out(py, a.delta_tilde),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 /// `(course_ranks, multiplicities)`.
@@ -1661,7 +1693,7 @@ fn ladder_decompose_cl4<'py>(
     let (ranks, multiplicities) = ladder_call(py, || {
         ladder::cl4_decompose(n, &offsets, &vertices, &lower, &upper, q, p)
     })?;
-    Ok(PyTuple::new(py, [vec_out(py, ranks), vec_out(py, multiplicities)])?.into_any())
+    PyTuple::new(py, [vec_out(py, ranks), vec_out(py, multiplicities)]).map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -1688,33 +1720,33 @@ fn ladder_course_rank<'py>(
 #[pyfunction]
 fn ladder_cl4_catalogue(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
     let c = ladder_call(py, || Ok(ladder::cl4_catalogue()))?;
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
-            c.names.into_pyobject(py)?.into_any(),
+            scalar_out(py, c.names),
             vec_out(py, c.dimension_vectors),
             vec_out(py, c.course_offsets),
             vec_out(py, c.course_labels),
-            c.course_ids.into_pyobject(py)?.into_any(),
-            c.course_remarks.into_pyobject(py)?.into_any(),
+            scalar_out(py, c.course_ids),
+            scalar_out(py, c.course_remarks),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 /// `(cl4_indices, names, dimension_vectors)`.
 #[pyfunction]
 fn ladder_cln_catalogue(py: Python<'_>, n: u32) -> PyResult<Bound<'_, PyAny>> {
     let c = ladder_call(py, || ladder::cln_catalogue(n))?;
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
             vec_out(py, c.cl4_indices),
-            c.names.into_pyobject(py)?.into_any(),
+            scalar_out(py, c.names),
             vec_out(py, c.dimension_vectors),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
 }
 
 /// `(n, offsets, vertices, lower, upper)`.
@@ -1731,84 +1763,103 @@ fn ladder_rips_thinning<'py>(
     let f = ladder_call(py, || {
         ladder::rips_thinning_ladder(&points, dim, &in_lower, &thresholds, max_dim)
     })?;
-    Ok(PyTuple::new(
+    PyTuple::new(
         py,
         [
-            f.n.into_pyobject(py)?.into_any(),
+            scalar_out(py, f.n),
             vec_out(py, f.offsets),
             vec_out(py, f.vertices),
             vec_out(py, f.lower),
             vec_out(py, f.upper),
         ],
-    )?
-    .into_any())
+    )
+    .map(Bound::into_any)
+}
+
+type Export<'py> =
+    &'py dyn Fn(&Bound<'py, PyModule>) -> PyResult<Bound<'py, pyo3::types::PyCFunction>>;
+
+fn register<'py>(m: &Bound<'py, PyModule>, exports: &[Export<'py>]) -> PyResult<()> {
+    for wrap in exports {
+        m.add_function(wrap(m)?)?;
+    }
+    Ok(())
 }
 
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PreparedComplex>()?;
-    m.add_function(wrap_pyfunction!(version, m)?)?;
-    m.add_function(wrap_pyfunction!(long_pairs, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_complex_from_matrix, m)?)?;
-    m.add_function(wrap_pyfunction!(cubical_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(persistence, m)?)?;
-    m.add_function(wrap_pyfunction!(vineyard, m)?)?;
-    m.add_function(wrap_pyfunction!(cubical_vineyard, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_vineyard, m)?)?;
-    m.add_function(wrap_pyfunction!(cubical_persistence, m)?)?;
-    m.add_function(wrap_pyfunction!(cubical_vertex_persistence, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_persistence, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_persistence_from_matrix, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_representatives, m)?)?;
-    m.add_function(wrap_pyfunction!(rips_representatives_from_matrix, m)?)?;
-    m.add_function(wrap_pyfunction!(zigzag_persistence, m)?)?;
-    m.add_function(wrap_pyfunction!(volume_optimal_cycles, m)?)?;
-    m.add_function(wrap_pyfunction!(diagram_bottleneck, m)?)?;
-    m.add_function(wrap_pyfunction!(diagram_wasserstein, m)?)?;
-    m.add_function(wrap_pyfunction!(persistence_landscape, m)?)?;
-    m.add_function(wrap_pyfunction!(persistence_image, m)?)?;
-    m.add_function(wrap_pyfunction!(betti_curve, m)?)?;
-    m.add_function(wrap_pyfunction!(betti_numbers, m)?)?;
-    m.add_function(wrap_pyfunction!(weighted_alpha_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(weighted_alpha_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(delaunay_cech_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(kfold_cover_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(kfold_cover_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(ellipsoid_rips_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(ellipsoid_rips_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(ellipsoid_cech_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(ellipsoid_cech_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(ellipsoid_geometry, m)?)?;
-    m.add_function(wrap_pyfunction!(wing_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(wing_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(wing_geometry, m)?)?;
-    m.add_function(wrap_pyfunction!(box_filtration, m)?)?;
-    m.add_function(wrap_pyfunction!(box_filtration_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(cech_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(cech_pipeline, m)?)?;
-    m.add_function(wrap_pyfunction!(witness_complex, m)?)?;
-    m.add_function(wrap_pyfunction!(coupled_alpha_complex, m)?)?;
+    register(
+        m,
+        &[
+            wrap_pyfunction!(version),
+            wrap_pyfunction!(long_pairs),
+            wrap_pyfunction!(rips_complex),
+            wrap_pyfunction!(rips_complex_from_matrix),
+            wrap_pyfunction!(cubical_complex),
+            wrap_pyfunction!(persistence),
+            wrap_pyfunction!(vineyard),
+            wrap_pyfunction!(cubical_vineyard),
+            wrap_pyfunction!(rips_vineyard),
+            wrap_pyfunction!(cubical_persistence),
+            wrap_pyfunction!(cubical_vertex_persistence),
+            wrap_pyfunction!(rips_persistence),
+            wrap_pyfunction!(rips_persistence_from_matrix),
+            wrap_pyfunction!(rips_representatives),
+            wrap_pyfunction!(rips_representatives_from_matrix),
+            wrap_pyfunction!(zigzag_persistence),
+            wrap_pyfunction!(volume_optimal_cycles),
+            wrap_pyfunction!(diagram_bottleneck),
+            wrap_pyfunction!(diagram_wasserstein),
+            wrap_pyfunction!(persistence_landscape),
+            wrap_pyfunction!(persistence_image),
+            wrap_pyfunction!(betti_curve),
+            wrap_pyfunction!(betti_numbers),
+            wrap_pyfunction!(weighted_alpha_complex),
+            wrap_pyfunction!(weighted_alpha_pipeline),
+            wrap_pyfunction!(delaunay_cech_complex),
+            wrap_pyfunction!(kfold_cover_complex),
+            wrap_pyfunction!(kfold_cover_pipeline),
+            wrap_pyfunction!(ellipsoid_rips_complex),
+            wrap_pyfunction!(ellipsoid_rips_pipeline),
+            wrap_pyfunction!(ellipsoid_cech_complex),
+            wrap_pyfunction!(ellipsoid_cech_pipeline),
+            wrap_pyfunction!(ellipsoid_geometry),
+            wrap_pyfunction!(wing_complex),
+            wrap_pyfunction!(wing_pipeline),
+            wrap_pyfunction!(wing_geometry),
+            wrap_pyfunction!(box_filtration),
+            wrap_pyfunction!(box_filtration_pipeline),
+            wrap_pyfunction!(cech_complex),
+            wrap_pyfunction!(cech_pipeline),
+            wrap_pyfunction!(witness_complex),
+            wrap_pyfunction!(coupled_alpha_complex),
+        ],
+    )?;
     m.add_class::<TwoParameterArrangement>()?;
-    m.add_function(wrap_pyfunction!(function_rips_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(function_rips_presentation_from_matrix, m)?)?;
-    m.add_function(wrap_pyfunction!(degree_rips_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(degree_rips_presentation_from_matrix, m)?)?;
-    m.add_function(wrap_pyfunction!(bifiltration_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(multicritical_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(presentation_invariants, m)?)?;
-    m.add_function(wrap_pyfunction!(presentation_slices, m)?)?;
-    m.add_function(wrap_pyfunction!(presentation_coarsen, m)?)?;
-    m.add_function(wrap_pyfunction!(firep_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(rivet_input, m)?)?;
-    m.add_function(wrap_pyfunction!(rivet_presentation, m)?)?;
-    m.add_function(wrap_pyfunction!(ladder_interval_approximation, m)?)?;
-    m.add_function(wrap_pyfunction!(ladder_decompose_cl4, m)?)?;
-    m.add_function(wrap_pyfunction!(ladder_course_rank, m)?)?;
-    m.add_function(wrap_pyfunction!(ladder_cl4_catalogue, m)?)?;
-    m.add_function(wrap_pyfunction!(ladder_cln_catalogue, m)?)?;
-    m.add_function(wrap_pyfunction!(ladder_rips_thinning, m)?)?;
-    Ok(())
+    register(
+        m,
+        &[
+            wrap_pyfunction!(function_rips_presentation),
+            wrap_pyfunction!(function_rips_presentation_from_matrix),
+            wrap_pyfunction!(degree_rips_presentation),
+            wrap_pyfunction!(degree_rips_presentation_from_matrix),
+            wrap_pyfunction!(bifiltration_presentation),
+            wrap_pyfunction!(multicritical_presentation),
+            wrap_pyfunction!(presentation_invariants),
+            wrap_pyfunction!(presentation_slices),
+            wrap_pyfunction!(presentation_coarsen),
+            wrap_pyfunction!(firep_presentation),
+            wrap_pyfunction!(rivet_input),
+            wrap_pyfunction!(rivet_presentation),
+            wrap_pyfunction!(ladder_interval_approximation),
+            wrap_pyfunction!(ladder_decompose_cl4),
+            wrap_pyfunction!(ladder_course_rank),
+            wrap_pyfunction!(ladder_cl4_catalogue),
+            wrap_pyfunction!(ladder_cln_catalogue),
+            wrap_pyfunction!(ladder_rips_thinning),
+        ],
+    )
 }
 
 #[cfg(test)]
@@ -1816,6 +1867,51 @@ mod tests {
     use super::*;
     use std::panic::panic_any;
     use tda_core::ladder::LadderError;
+
+    #[test]
+    fn module_initialization_stops_at_the_first_registration_error() {
+        Python::initialize();
+        Python::attach(|py| {
+            let fixture = PyModule::from_code(
+                py,
+                c"
+from types import ModuleType
+class Reject(ModuleType):
+    def __setattr__(self, key, value):
+        if key == getattr(self, 'reject', None):
+            raise RuntimeError('cannot register ' + key)
+        super().__setattr__(key, value)
+",
+                c"module_fixture.py",
+                c"module_fixture",
+            )
+            .unwrap();
+            let class = fixture.getattr("Reject").unwrap();
+            for (name, next) in [
+                ("PreparedComplex", "version"),
+                ("long_pairs", "rips_complex"),
+                ("TwoParameterArrangement", "function_rips_presentation"),
+                ("ladder_course_rank", "ladder_cl4_catalogue"),
+            ] {
+                let m = class
+                    .call1(("denied",))
+                    .unwrap()
+                    .cast_into::<PyModule>()
+                    .unwrap();
+                m.setattr("reject", name).unwrap();
+                let err = _native(&m).unwrap_err();
+                assert!(err.is_instance_of::<PyRuntimeError>(py));
+                assert!(err.to_string().contains(&format!("cannot register {name}")));
+                assert!(!m.hasattr(name).unwrap() && !m.hasattr(next).unwrap());
+            }
+            // PyCFunction creation requires a string module name.
+            let m = PyModule::new(py, "invalid").unwrap();
+            m.delattr("__name__").unwrap();
+            let err = register(&m, &[wrap_pyfunction!(version)]).unwrap_err();
+            assert!(!m.hasattr("version").unwrap());
+            assert!(err.to_string().contains("name"), "{err}");
+        });
+    }
 
     fn poison<T>(lock: &std::sync::Mutex<T>) {
         let failure = catch_unwind(AssertUnwindSafe(|| {
