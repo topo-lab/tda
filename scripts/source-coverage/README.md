@@ -19,3 +19,11 @@ mode. This exercises behavior specific to builds without debug assertions,
 including the binary field's implicit nonzero coefficient. The original
 debug suite is still mandatory. The optimized run can supply a hit under
 the same source matching rules as the other additional profiles.
+
+The separate diagram_limits export tests propagation of solver refusal.
+Its test executable compiles the pinned files unchanged and injects the
+public one-pivot option at construction for one test thread only. A normal
+solve on either side verifies the zero-distance answer. This demonstrates
+that the error reaches both Wasserstein callers. It does not demonstrate
+that production's automatic pivot budget can be exhausted. The regular
+oracle and workspace profiles still run independently with their defaults.
