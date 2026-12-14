@@ -363,7 +363,7 @@ fn boundary_end(len: usize, n: usize) -> Result<u32, Error> {
     u32::try_from(len).map_err(|_| too_many_operations(n))
 }
 
-fn facet_end(len: usize) -> Result<u32, Error> {
+fn facet_end(len: u64) -> Result<u32, Error> {
     u32::try_from(len)
         .map_err(|_| Error::TooLarge("zigzag: the cone has more than 2^32 - 1 facets".to_string()))
 }
@@ -611,25 +611,28 @@ impl Cone {
     /// facets, sorted, as positions.
     fn view(&self) -> Result<ConeView, Error> {
         let m = self.copies() as usize;
+        // One copy of each face in either block, one base per
+        // cone cell, and the apex once more for each coned vertex.
+        // Both input counts fit u32. Check in u64 before allocating.
+        let vertices = self.dim.iter().filter(|&&d| d == 0).count();
+        let entries = facet_end(2 * self.faces.len() as u64 + m as u64 + vertices as u64)?;
         let size = 1 + 2 * m;
         let mut dims = memory_phase::capacity_vec!(size, (size) as u64);
         let mut offsets = memory_phase::capacity_vec!(size + 1, (size) as u64 + 1u64);
-        let mut facets: Vec<u32> = memory_phase::capacity_vec!(
-            2 * self.faces.len() + m,
-            2u64 * (self.faces.len()) as u64 + (m) as u64
-        );
+        let mut facets: Vec<u32> =
+            memory_phase::capacity_vec!(entries as usize, u64::from(entries));
         // The apex.
         dims.push(0);
         offsets.push(0);
         // The copies: their faces, already sorted.
         for c in 0..m {
-            offsets.push(facet_end(facets.len())?);
+            offsets.push(facets.len() as u32);
             dims.push(self.dim[c]);
             facets.extend(self.faces_of(c).iter().map(|&f| 1 + f));
         }
         // The cone cells: d(w*v) = w + v; d(w*c) = c + sum of the w*t.
         for r in 0..m {
-            offsets.push(facet_end(facets.len())?);
+            offsets.push(facets.len() as u32);
             let c = self.cone_copy[r] as usize;
             dims.push(self.dim[c] + 1);
             if self.dim[c] == 0 {
@@ -646,7 +649,8 @@ impl Cone {
                 facets[from..].sort_unstable();
             }
         }
-        offsets.push(facet_end(facets.len())?);
+        debug_assert_eq!(facets.len(), entries as usize);
+        offsets.push(entries);
         Ok(ConeView {
             dims,
             offsets,
@@ -715,11 +719,14 @@ pub struct ZigzagBar {
 /// the module documentation), or a refusal of an operation that
 /// does not make a zigzag of cell complexes.
 pub fn zigzag_bars(ops: &ZigzagOps) -> Result<Vec<ZigzagBar>, Error> {
-    let mut bars = Vec::new();
     if ops.is_empty() {
-        return Ok(bars);
+        return Ok(Vec::new());
     }
-    let cone = Cone::build(ops)?;
+    Cone::build(ops).and_then(reduce_cone)
+}
+
+fn reduce_cone(cone: Cone) -> Result<Vec<ZigzagBar>, Error> {
+    let mut bars = Vec::new();
     // A valid first operation inserts a cell. Removals retain its copy.
     let view = cone.view()?;
     // Position 0 is the apex: its class never dies and is the only one the
@@ -812,10 +819,12 @@ mod cone_contracts {
         assert!(
             matches!(check_operation_count(i32::MAX as usize+1),Err(Error::TooLarge(m)) if m.contains("2147483648 operations"))
         );
-        assert_eq!(facet_end(u32::MAX as usize).unwrap(), u32::MAX);
+        assert_eq!(facet_end(u64::from(u32::MAX)).unwrap(), u32::MAX);
         assert_eq!(boundary_end(u32::MAX as usize, 1).unwrap(), u32::MAX);
         if let Some(overflow) = (u32::MAX as usize).checked_add(1) {
-            assert!(matches!(facet_end(overflow),Err(Error::TooLarge(m)) if m.contains("facets")));
+            assert!(
+                matches!(facet_end(overflow as u64),Err(Error::TooLarge(m)) if m.contains("facets"))
+            );
             assert!(
                 matches!(boundary_end(overflow,100000),Err(Error::TooLarge(m)) if m.contains("100000 operations"))
             );
@@ -823,6 +832,8 @@ mod cone_contracts {
         let ops = ZigzagOps::from_records(&[0., 42., 0., 1., 0., 1., 42., 0., 2., 0.]).unwrap();
         let cone = Cone::build(&ops).unwrap();
         assert_eq!(cone.copies(), 1);
+        assert_eq!(cone.dimension_of(0), 0);
+        assert_eq!(cone.view().unwrap().facets, [0, 1]);
         assert_eq!(
             [cone.value_of(0), cone.value_of(1), cone.value_of(2)],
             [i64::MIN, 0, 1]
@@ -832,6 +843,24 @@ mod cone_contracts {
                 matches!(ZigzagOps::from_records(&[0.,nan,0.,0.,0.]),Err(Error::InvalidInput(m)) if m.ends_with(&format!("got {label}")))
             );
         }
+    }
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn zigzag_contracts_refuse_oversized_arrays_before_materializing_the_cone() {
+        let n = i32::MAX as usize + 1;
+        let ops = ZigzagOps {
+            insert: vec![false; n],
+            ..Default::default()
+        };
+        assert_eq!(zigzag_bars(&ops).unwrap_err(), too_many_operations(n));
+        let ops = ZigzagOps::from_records(&[0., 42., 0., 1., 0.]).unwrap();
+        let mut c = Cone::build(&ops).unwrap();
+        // Only the boundary length is needed to reject the expansion.
+        c.faces = vec![0; n];
+        assert_eq!(
+            reduce_cone(c).unwrap_err(),
+            Error::TooLarge("zigzag: the cone has more than 2^32 - 1 facets".into())
+        );
     }
     #[test]
     fn hasher_accepts_byte_streams_in_chunks() {

@@ -178,6 +178,8 @@ mod tests {
 
     #[test]
     fn to_string_is_printf_f() {
+        assert_eq!(cpp_to_string(-f64::NAN), "-nan");
+        assert_eq!(cpp_to_string(f64::NAN), "nan");
         assert_eq!(cpp_to_string(-0.5), "-0.500000");
         assert_eq!(cpp_to_string(-1e-300), "-0.000000");
         assert_eq!(cpp_to_string(f64::NEG_INFINITY), "-inf");
