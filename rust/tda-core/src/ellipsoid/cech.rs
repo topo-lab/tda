@@ -386,8 +386,7 @@ fn mir_solve_local(
     // power of two. The precision matrices and weights are unchanged.
     let offsets = &mut offsets[..count * dim];
     let largest = offsets.iter().fold(0.0f64, |m, d| m.max(d.abs()));
-    let exponent = crate::triangulation::exponent(largest.min(f64::MAX));
-    if (-508..=450).contains(&exponent) {
+    if (largest * largest).is_normal() {
         return solve_offsets(
             &members[..count],
             dim,
@@ -397,6 +396,7 @@ fn mir_solve_local(
             scratch,
         );
     }
+    let exponent = crate::triangulation::exponent(largest.min(f64::MAX));
     for (i, d) in offsets.iter_mut().enumerate() {
         *d = if d.is_finite() {
             libm::scalbn(*d, -exponent)
