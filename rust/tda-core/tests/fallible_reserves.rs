@@ -298,3 +298,25 @@ fn reducers_refuse_each_table_then_recover_the_same_triangle() {
         }
     }
 }
+
+#[test]
+fn one_call_paths_propagate_preparation_and_reducer_refusals() {
+    use topolab_tda::persistence::{complex_persistence, persistent_pairs};
+    let ids: Vec<i32> = (0..13).collect();
+    let offsets: Vec<_> = (0..=13).collect();
+    let f = [0.; 13];
+    let ordinary = || complex_persistence(&ids, &offsets, &f, 2);
+    let with_ids = || persistent_pairs(&ids, &offsets, &f, 3);
+    for nth in [1, 2] {
+        assert_eq!(
+            denied(13, 1, nth, ordinary),
+            "out of memory allocating 13 elements"
+        );
+        assert_eq!(
+            denied(13, 1, nth, with_ids),
+            "out of memory allocating 13 elements"
+        );
+    }
+    assert_eq!(ordinary().unwrap().len(), 13);
+    assert_eq!(with_ids().unwrap().diagram.len(), 13);
+}

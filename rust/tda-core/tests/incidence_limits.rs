@@ -51,3 +51,16 @@ fn a_single_degree_and_the_sum_of_degrees_are_checked_before_storage() {
         );
     }
 }
+
+#[test]
+fn degree_rips_rejects_the_full_graph_before_allocating_grades() {
+    use topolab_tda::{complex::Complex, two_parameter::degree_rips};
+    // n + n(n-1)/2 cells, each with n grades, is just above 2^32.
+    let pts = [0.; 2048];
+    let mut c = Complex::flag_from_points(&pts, 1, 0., 1).unwrap();
+    assert_eq!(c.len(), 2_098_176);
+    assert_eq!(
+        degree_rips(&mut c).unwrap_err(),
+        Error::TooLarge("degree-Rips: 2^32 grades or more; use fewer points or a threshold".into())
+    );
+}

@@ -745,3 +745,57 @@ impl Presentation {
         }
     }
 }
+
+#[cfg(test)]
+#[test]
+fn grade_contracts() {
+    let build =
+        |xs, g, r, o, rows| Presentation::from_parts(xs, vec![0.], vec![g], vec![r], o, rows);
+    let check = |value: Result<Presentation, Error>, reason: &str| {
+        assert_eq!(
+            value.unwrap_err(),
+            Error::InvalidInput(format!("presentation: {reason}"))
+        )
+    };
+    let a = (0, 0);
+    for xs in [vec![0., 0.], vec![1., 0.], vec![f64::INFINITY]] {
+        check(
+            build(xs, a, a, vec![0, 1], vec![0]),
+            "the axes must be finite and strictly increasing",
+        );
+    }
+    for (g, r) in [(a, (1, 0)), ((0, 1), a)] {
+        check(
+            build(vec![0.], g, r, vec![0, 1], vec![0]),
+            "a grade is outside the axes",
+        );
+    }
+    for o in [vec![], vec![1, 1], vec![0, 2]] {
+        check(
+            build(vec![0.], a, a, o, vec![0]),
+            "offsets must start at 0, not decrease and end at the number of rows",
+        );
+    }
+    check(
+        build(vec![0.], a, a, vec![0, 1], vec![1]),
+        "a relation lists a generator that does not exist",
+    );
+    let one = |rows| GradedMatrix {
+        grades: vec![[0., 0.]],
+        offsets: vec![0, 2],
+        rows,
+    };
+    let complex = Firep {
+        high: one(vec![0, 0]),
+        low: GradedMatrix {
+            grades: vec![[0., 0.]],
+            offsets: vec![0, 0],
+            rows: vec![],
+        },
+        low_rank: 0,
+    };
+    assert_eq!(
+        minimal_presentation(&complex).unwrap_err(),
+        Error::InvalidInput("high matrix: column 0 lists a row more than once".into())
+    );
+}

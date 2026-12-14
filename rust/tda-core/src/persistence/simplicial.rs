@@ -265,3 +265,54 @@ mod tests {
         assert!(empty.persistence(2).unwrap().is_empty());
     }
 }
+
+#[cfg(test)]
+mod one_call_contracts {
+    use super::*;
+    use crate::complex::Monotonicity;
+
+    #[test]
+    fn inverted_edge_lowers_its_late_vertex_on_a_copy() {
+        let mut c = Complex::from_flat_with(
+            &[0, 1, 0, 1],
+            &[0, 1, 2, 4],
+            &[0., 3., 1.],
+            Monotonicity::Keep,
+        )
+        .unwrap();
+        c.prepare(true, true).unwrap();
+        for p in [2, 5] {
+            let d = c.persistence(p).unwrap();
+            let with = c.persistence_with_simplices(p).unwrap();
+            assert_eq!(d.birth_death(0), [0., f64::INFINITY]);
+            assert_eq!(d, with.diagram);
+            assert_eq!(with.vertices, [0]);
+            assert_eq!(with.simplex_offsets, [0, 1, 1]);
+            assert_eq!(c.values(), [0., 1., 3.]);
+        }
+    }
+    #[test]
+    fn malformed_lists_and_empty_simplex_are_distinct() {
+        let invalid = |m: &str| Error::InvalidInput(m.into());
+        assert_eq!(
+            complex_persistence(&[], &[], &[], 6).unwrap_err(),
+            invalid("coefficient field must be a prime, got 6")
+        );
+        assert_eq!(
+            complex_persistence(&[3], &[0, 1], &[f64::NAN], 2).unwrap_err(),
+            invalid("the value of simplex 0 is NaN")
+        );
+        assert_eq!(
+            persistent_pairs(&[], &[], &[], 2).unwrap_err(),
+            invalid("offsets must have one entry more than filtrations")
+        );
+        assert_eq!(
+            persistent_pairs(&[3], &[0, 1], &[f64::NAN], 2).unwrap_err(),
+            invalid("the value of simplex 0 is NaN")
+        );
+        assert_eq!(
+            persistent_pairs(&[], &[0, 0], &[1.], 2).unwrap(),
+            SimplexPairs::empty()
+        );
+    }
+}
