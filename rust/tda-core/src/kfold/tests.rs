@@ -1215,3 +1215,39 @@ fn exponent_contracts() {
         matches!(prepare_points(&pts),Err(Error::InvalidInput(m)) if m.contains("kfold_cover_complex_3d"))
     );
 }
+
+#[test]
+fn exact_recovery_contracts() {
+    let p = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
+    for reason in [
+        Err(sweep::HiddenSite("hidden lift".into())),
+        Ok(sweep::Sweep {
+            tops: vec![],
+            degenerate: Some("uncertain lift".into()),
+        }),
+    ] {
+        let mut diag = Diagnostics::default();
+        let cells = resolve_sweep(&p, 4, 1, 4, &mut diag, Ok(reason)).unwrap();
+        // There is exactly one quadruple. No site can lie inside its sphere.
+        assert_eq!(
+            cells,
+            [sweep::TopRhomboid {
+                inside: vec![],
+                on: [0, 1, 2, 3]
+            }]
+        );
+        assert!(diag.used_exact_fallback);
+        assert_eq!(diag.num_top_rhomboids, 1);
+    }
+    let mut diag = Diagnostics::default();
+    let short = sweep::top_rhomboids_by_levels(&p[..9], 3, 1, &mut diag);
+    let err = resolve_sweep(&p[..9], 3, 1, 4, &mut diag, short).unwrap_err();
+    assert!(err.to_string().contains("only 3 vertices"));
+    assert!(!diag.used_exact_fallback);
+    let mut cover = kfold_cover(&p, 1, f64::INFINITY, 3).unwrap();
+    cover.offsets.clear();
+    assert!(matches!(
+        reduce_cover(cover, 2),
+        Err(Error::InvalidInput(_))
+    ));
+}
