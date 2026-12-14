@@ -521,8 +521,14 @@ pub fn function_rips_presentation_points(
     degree: u32,
 ) -> Result<Presentation, Error> {
     if degree > 2 {
-        return function_rips_points(points, dim, function, threshold, degree as usize + 1)?
-            .minimal_presentation(degree);
+        return function_rips_points(
+            points,
+            dim,
+            function,
+            threshold,
+            (degree as usize).saturating_add(1),
+        )?
+        .minimal_presentation(degree);
     }
     let n = check_points(points, dim)?;
     check_threshold(threshold)?;
@@ -546,8 +552,14 @@ pub fn function_rips_presentation_matrix(
     degree: u32,
 ) -> Result<Presentation, Error> {
     if degree > 2 {
-        return function_rips_matrix(matrix, n, function, threshold, degree as usize + 1)?
-            .minimal_presentation(degree);
+        return function_rips_matrix(
+            matrix,
+            n,
+            function,
+            threshold,
+            (degree as usize).saturating_add(1),
+        )?
+        .minimal_presentation(degree);
     }
     check_matrix(matrix, n)?;
     check_threshold(threshold)?;

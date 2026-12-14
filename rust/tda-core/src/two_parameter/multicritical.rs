@@ -226,7 +226,7 @@ impl MulticriticalBifiltration {
                         .extend([first_copy[k] + i as u32 - 1, first_copy[k] + i as u32]);
                     high.offsets.push(high.rows.len() as u32);
                 }
-            } else if d == degree + 1 {
+            } else if d == degree.saturating_add(1) {
                 for &g in self.grades_of(k) {
                     high.grades.push(g);
                     for &f in self.facets_of(k) {
@@ -349,7 +349,8 @@ pub fn degree_rips_presentation_points(
     threshold: f64,
     degree: u32,
 ) -> Result<Presentation, Error> {
-    let mut complex = Complex::flag_from_points(points, dim, threshold, degree as usize + 1)?;
+    let mut complex =
+        Complex::flag_from_points(points, dim, threshold, (degree as usize).saturating_add(1))?;
     degree_rips(&mut complex)?.minimal_presentation(degree)
 }
 
@@ -361,6 +362,7 @@ pub fn degree_rips_presentation_matrix(
     threshold: f64,
     degree: u32,
 ) -> Result<Presentation, Error> {
-    let mut complex = Complex::flag_from_matrix(matrix, n, threshold, degree as usize + 1)?;
+    let mut complex =
+        Complex::flag_from_matrix(matrix, n, threshold, (degree as usize).saturating_add(1))?;
     degree_rips(&mut complex)?.minimal_presentation(degree)
 }
