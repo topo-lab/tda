@@ -476,7 +476,7 @@ impl Complex {
         max_dim: usize,
     ) -> Result<Complex, Error> {
         if n > MAX_SIMPLICES || edges.len() > MAX_SIMPLICES {
-            return Err(too_many("the flag complex", n + edges.len()));
+            return Err(too_many("the flag complex", n.saturating_add(edges.len())));
         }
         let mut lower = with_capacity(if max_dim >= 1 { edges.len() } else { 0 })?;
         for (k, &(a, b, w)) in edges.iter().enumerate() {
