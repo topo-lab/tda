@@ -629,6 +629,16 @@ mod tests {
     }
 
     #[test]
+    fn refuses_an_arrangement_outside_the_exact_range() {
+        let axis = [0., f64::from_bits(1), f64::MAX];
+        let failure =
+            ArrangementHandle::new(&axis, &axis, &[1, 0, 2, 0, 0, 1, 0, 2], &[], &[0], &[])
+                .err()
+                .unwrap();
+        assert_eq!(failure,Failure::range("arrangement: the grades span too many binary orders of magnitude for exact arithmetic (more than about 2^1500 between the largest grade and the finest bit, over both axes)"));
+    }
+
+    #[test]
     fn the_arrangement_answers_as_the_slices() {
         let points = [
             0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.5, 0.5, 2.0, 0.3, 1.7, 1.2,
