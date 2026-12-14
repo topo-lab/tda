@@ -326,12 +326,14 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
                     if c < plateau {
                         // The neighbours of `w` on the plateau are in its
                         // component.
-                        if let Some(i) = (0..roots)
+                        // Each earlier plateau vertex has either been
+                        // visited or struck. Both steps insert the vertex
+                        // into a root's reach before the scan advances.
+                        let i = (0..roots)
                             .find(|&i| reach[i * words + w / 64] & (1u64 << (w % 64)) != 0)
-                        {
-                            for v in 0..=plateau_word {
-                                reach[i * words + v] |= lens[v] & plateau_mask(v) & struck[v];
-                            }
+                            .expect("earlier plateau neighbour belongs to a root");
+                        for v in 0..=plateau_word {
+                            reach[i * words + v] |= lens[v] & plateau_mask(v) & struck[v];
                         }
                     }
                     continue;
@@ -798,6 +800,48 @@ fn pruned_firep_degree_2(g: &Graph) -> Result<Firep, Error> {
 #[cfg(test)]
 mod lens_contracts {
     use super::*;
+
+    #[test]
+    fn distinct_lens_components_can_give_the_same_chain() {
+        // At edge 25 the lens is {1,4}, without edge 14. Both paths
+        // 215 and 245 reduce to 21 + 15 over Z/2. The remaining
+        // triangle has zero boundary, so it imposes no relation.
+        let edges = [
+            (0, 4),
+            (1, 3),
+            (0, 1),
+            (0, 3),
+            (1, 5),
+            (0, 5),
+            (1, 2),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (2, 4),
+            (2, 5),
+        ];
+        let mut matrix = [13.; 36];
+        for i in 0..6 {
+            matrix[7 * i] = 0.;
+        }
+        for (i, (u, v)) in edges.into_iter().enumerate() {
+            matrix[6 * u + v] = (i + 1) as f64;
+            matrix[6 * v + u] = (i + 1) as f64;
+        }
+        let f = [0.; 6];
+        let graph = Graph::new(&f, 12., |i, j| matrix[6 * i + j]).unwrap();
+        let reduced = pruned_firep(&graph, 1).unwrap();
+        assert_eq!((reduced.low.len(), reduced.high.len()), (5, 0));
+        let full = function_rips_matrix(&matrix, 6, &f, 12., 2)
+            .unwrap()
+            .minimal_presentation(1)
+            .unwrap();
+        let fast = function_rips_presentation_matrix(&matrix, 6, &f, 12., 1).unwrap();
+        assert_eq!(fast.generator_grades(), full.generator_grades());
+        assert!(fast.generator_grades().is_empty());
+        assert!(full.relation_grades().is_empty());
+        assert!(fast.relation_grades().is_empty());
+    }
 
     #[test]
     fn a_large_second_component_in_the_lens() {

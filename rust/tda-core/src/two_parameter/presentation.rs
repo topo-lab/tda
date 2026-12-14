@@ -199,28 +199,58 @@ pub fn minimal_presentation(firep: &Firep) -> Result<Presentation, Error> {
     let mut relations = image_gens;
     relations.sort_unstable_by_key(|r| r.0);
     let mut acc = BitTree::new(mid);
-    let mut cols: Vec<Vec<u32>> = Vec::with_capacity(relations.len());
-    let mut col_grades: Vec<(u32, u32)> = Vec::with_capacity(relations.len());
-    for (c, snapshot) in &relations {
-        acc.add(snapshot);
-        let mut out = Vec::new();
-        while let Some(j) = acc.max() {
-            let r = row_of[j as usize];
-            if r == NONE {
-                return Err(Error::InvalidInput(
-                    "two-parameter persistence: the composition of the two maps is not zero".into(),
-                ));
-            }
-            out.push(r);
-            acc.add(&kernel.vectors[j as usize]);
-        }
-        out.sort_unstable();
-        cols.push(out);
-        col_grades.push(high_grades[*c as usize]);
-    }
+    let mut col_grades = Vec::with_capacity(relations.len());
+    let columns: Result<Vec<_>, _> = relations
+        .into_iter()
+        .map(|(c, snapshot)| {
+            col_grades.push(high_grades[c as usize]);
+            acc.add(&snapshot);
+            kernel_coordinates(&mut acc, &row_of, &kernel.vectors)
+        })
+        .collect();
     drop(kernel);
+    columns.map(|cols| minimize(xs, ys, row_grades, col_grades, cols))
+}
 
-    Ok(minimize(xs, ys, row_grades, col_grades, cols))
+/// Eliminate the current vector from its highest index down. A missing
+/// pivot means it is outside the kernel, even if earlier pivots matched.
+fn kernel_coordinates(
+    acc: &mut BitTree,
+    row_of: &[u32],
+    vectors: &[Vec<u32>],
+) -> Result<Vec<u32>, Error> {
+    let mut out = Vec::new();
+    while let Some(j) = acc.max() {
+        let r = row_of[j as usize];
+        if r == NONE {
+            return Err(Error::InvalidInput(
+                "two-parameter persistence: the composition of the two maps is not zero".into(),
+            ));
+        }
+        out.push(r);
+        acc.add(&vectors[j as usize]);
+    }
+    out.sort_unstable();
+    Ok(out)
+}
+
+#[test]
+fn kernel_membership_requires_all_pivots() {
+    // For the row [1 1] the kernel has one basis vector (1,1).
+    let mut acc = BitTree::new(2);
+    let rows = [NONE, 0];
+    let vectors = [vec![], vec![0, 1]];
+    acc.add(&[0, 1]);
+    assert_eq!(kernel_coordinates(&mut acc, &rows, &vectors).unwrap(), [0]);
+    assert_eq!(acc.max(), None);
+    acc.add(&[1]);
+    assert_eq!(
+        kernel_coordinates(&mut acc, &rows, &vectors),
+        Err(Error::InvalidInput(
+            "two-parameter persistence: the composition of the two maps is not zero".into(),
+        ))
+    );
+    assert_eq!(acc.max(), Some(0));
 }
 
 /// What [`chunk`] leaves: the middle module (grades, and its columns in the
