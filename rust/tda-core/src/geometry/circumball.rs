@@ -480,12 +480,12 @@ pub fn circumball<const D: usize>(points: &[f64], s: &[u32]) -> Ball<D> {
         ids[j] = v;
     }
     let s = &ids[..=k];
-    // The guards are constants: no code for k > D.
+    // The early returns leave 2 <= k <= D. The support buffer
+    // holds at most five points, so the remaining rank is four.
     match k {
-        2 if D >= 2 => tiered::<D, 2>(points, s),
-        3 if D >= 3 => tiered::<D, 3>(points, s),
-        4 if D >= 4 => tiered::<D, 4>(points, s),
-        _ => exact_meb::<D>(points, s),
+        2 => tiered::<D, 2>(points, s),
+        3 => tiered::<D, 3>(points, s),
+        _ => tiered::<D, 4>(points, s),
     }
 }
 
@@ -1682,7 +1682,10 @@ fn wide_contains(points: &[f64], d: usize, support: &[u32], q: u32) -> Option<bo
             }
         }
     }
-    let qv = q_terms::<Wide>(&v, &u, d, k);
+    wide_sign_test(q_terms::<Wide>(&v, &u, d, k))
+}
+
+fn wide_sign_test(qv: Wide) -> Option<bool> {
     if qv.over {
         return None;
     }
@@ -1978,3 +1981,62 @@ fn exact_meb_in(points: &[f64], d: usize, s: &[u32]) -> RawBall {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod circumball_contracts {
+    use super::*;
+
+    #[test]
+    fn closed_simplex_balls_and_empty_determinants() {
+        let pts = [0., 0., 6., 8.];
+        let point = circumball::<2>(&pts, &[1]);
+        assert_eq!((point.center, point.radius), ([6., 8.], 0.));
+        let diameter = circumball::<2>(&pts, &[1, 0]);
+        assert_eq!((diameter.center, diameter.radius), ([3., 4.], 5.));
+        assert!(exact_contains_in(&pts, 2, &[0], 0));
+        assert!(!exact_contains_in(&pts, 2, &[0], 1));
+        assert_eq!(small_contains(&[1.; 6], 2, &[0, 1], 2), Some(true));
+        assert_eq!(subsets(4, 0), [0]);
+        assert!(subsets(2, 3).is_empty());
+        assert_eq!(idet(&[]).sub(&Int::from_u64(1)).signum(), 0);
+    }
+
+    #[test]
+    fn subnormal_differences_and_exact_rounding() {
+        let tiny = f64::from_bits(1);
+        for triangle in [[0., 0., tiny, 1., 1., 0.], [-tiny, 0., 0., 1., 1., 0.]] {
+            let b = circumball::<2>(&triangle, &[0, 1, 2]);
+            assert_eq!(b.center, [0.5; 2]);
+            assert!((b.radius - 0.5f64.sqrt()).abs() <= b.erad + f64::EPSILON);
+        }
+        let d = f64::MIN_POSITIVE;
+        let b = circumball::<2>(&[0., 0., d, 0., 0., d], &[0, 1, 2]);
+        assert_eq!(b.center, [d / 2.; 2]);
+        assert_eq!(b.radius, 0.5f64.sqrt() * d);
+        let one = Int::from_u64(1);
+        assert_eq!(round_sqrt_quotient(&Int::zero(), &one, 0), 0.);
+        // Each root is halfway between successive binary64 numbers.
+        // The even endpoint alternates as the lower significand changes.
+        for i in 0..8u64 {
+            let n = Int::from_u64((1 << 53) + 2 * i + 1);
+            let r = round_sqrt_quotient(&n.mul(&n), &one, -106);
+            assert_eq!(r.to_bits(), 1f64.to_bits() + i + i % 2);
+        }
+    }
+
+    #[test]
+    fn overflow_does_not_decide_a_closed_ball_predicate() {
+        let max = Wide {
+            neg: false,
+            over: false,
+            n: WIDE_LIMBS,
+            mag: [u64::MAX; WIDE_LIMBS],
+        };
+        let one = Wide::from_i128(1);
+        assert_eq!(wide_sign_test(max.add(one)), None);
+        assert_eq!(wide_sign_test(max.mul(Wide::from_i128(2))), None);
+        assert_eq!(wide_sign_test(one), Some(false));
+        assert_eq!(wide_sign_test(Wide::zero()), Some(true));
+        assert_eq!(wide_sign_test(Wide::from_i128(-1)), Some(true));
+    }
+}

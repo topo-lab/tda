@@ -1098,3 +1098,75 @@ mod tests {
         assert_eq!(c.len(), 20 + 190 + 1140 + 4845);
     }
 }
+
+#[cfg(test)]
+mod fit_contracts {
+    use super::*;
+
+    #[test]
+    fn empty_neighbourhood_and_refusals() {
+        let mut ids = vec![99];
+        let mut heap = vec![(9., 9)];
+        knn_indices_in(&[1., 2.], 2, 0, 0, &mut ids, &mut heap);
+        assert!(heap.is_empty() && ids.is_empty());
+        assert_eq!(libm_hypot(-3., 4.), 5.);
+        for (e, m) in [
+            (
+                crate::Error::TooLarge("edges".into()),
+                "input too large: edges",
+            ),
+            (
+                crate::Error::InvalidInput("points".into()),
+                "invalid input: points",
+            ),
+        ] {
+            let error = Error::from(e);
+            assert_eq!(error.message(), m);
+            assert_eq!(error.to_string(), m);
+        }
+        assert!(rips_edges(&[1.], 2, &Options::default()).is_err());
+    }
+
+    #[test]
+    fn two_disks_meet_at_half_the_distance() {
+        let pts = [0., 0., 3., 4.];
+        let run = |dim, p| rips_persistence(&pts, dim, 2, 1., 1, 5., p);
+        assert!(run(0, 2).is_err());
+        assert!(run(2, 4).is_err());
+        for p in [2, 7] {
+            let mut pairs = run(2, p).unwrap();
+            pairs.sort_by(|a, b| a.death.total_cmp(&b.death));
+            assert_eq!(pairs.len(), 2);
+            assert!(pairs.iter().all(|v| v.dim == 0 && v.birth == 0.));
+            assert_eq!(pairs[0].death, 5.);
+            assert_eq!(pairs[1].death, f64::INFINITY);
+        }
+    }
+
+    #[test]
+    fn a_singular_dual_cannot_certify_a_radius() {
+        let z = [0.; 4];
+        assert!(!dual_eval(&z, &z, &z, &[1., 0.], 2, 0.5).ok);
+        let mut a = Ellipsoid {
+            dim: 2,
+            center: vec![0.; 2],
+            shape: z.to_vec(),
+            inverse_shape: vec![1., 0., 0., 1.],
+            ..Ellipsoid::default()
+        };
+        let mut b = a.clone();
+        b.center[0] = 1.;
+        let failed = pair_birth(&a, &b, 1e-8, 30);
+        assert!(!failed.converged);
+        assert_eq!(failed.radius_lower, 0.);
+        assert!(failed.radius_upper > failed.radius_lower);
+        // The support ratio 1/(1+1e-20) rounds to one. For two
+        // axis-aligned ellipses this same ratio is the true contact
+        // radius. It must remain in the solver's enclosure.
+        a.shape = vec![1e-40, 0., 0., 1.];
+        a.inverse_shape[0] = 1e40;
+        b.shape = vec![1., 0., 0., 1.];
+        let contact = pair_birth(&a, &b, 1e-8, 100);
+        assert!(contact.radius_lower <= 1. && contact.radius_upper >= 1.);
+    }
+}
