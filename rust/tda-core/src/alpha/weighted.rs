@@ -215,7 +215,11 @@ pub fn alpha_cells(coords: &[f64]) -> Result<Cells, Error> {
             "weighted_alpha_complex_3d: coordinates and weights must be finite".into(),
         ));
     }
-    let frame = exact_frame(coords);
+    alpha_in_frame(coords, exact_frame(coords))
+}
+
+fn alpha_in_frame(coords: &[f64], frame: super::frame::ExactFrame) -> Result<Cells, Error> {
+    let n = coords.len() / 4;
     let mut out = Cells {
         rank: frame.rank,
         ..Cells::default()
@@ -625,4 +629,20 @@ mod line_contracts {
         points[7] = 0.;
         assert_eq!(regular_1d(&points, 0), [0, 1, 2, 4]);
     }
+}
+
+#[test]
+fn a_spatial_frame_needs_tetrahedra() {
+    let plane = [
+        0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 1., 1., 0., 0.,
+    ];
+    let frame = exact_frame(&plane);
+    assert_eq!(frame.rank, 2);
+    let spatial = super::frame::ExactFrame { rank: 3, ..frame };
+    assert_eq!(
+        alpha_in_frame(&plane, spatial).err(),
+        Some(Error::TooLarge(
+            "weighted_alpha_complex_3d: full-rank input produced no tetrahedra (unexpected)".into()
+        ))
+    );
 }
