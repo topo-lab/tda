@@ -48,7 +48,15 @@ fn grid_value(lo: f64, hi: f64, k: usize, bins: usize) -> f64 {
     if k == bins {
         hi
     } else {
-        lo + (hi - lo) * (k as f64) / (bins as f64)
+        let v = lo + (hi - lo) * (k as f64) / (bins as f64);
+        if v.is_finite() {
+            v
+        } else {
+            // The span or its product with k overflowed. Weight the finite
+            // endpoints separately and bound rounding at the two ends.
+            let t = k as f64 / bins as f64;
+            (lo * (1.0 - t) + hi * t).clamp(lo, hi)
+        }
     }
 }
 
@@ -418,5 +426,39 @@ mod tests {
         assert_eq!(g.round_up(grid[2]), Some(grid[2]));
         assert!(UniformGrid::new(1.0, 0.0, 2).is_err());
         assert!(UniformGrid::new(0.0, 1.0, 0).is_err());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn grid_contracts_extreme_finite_endpoints_and_invalid_axes() {
+    let hi = f64::MAX;
+    assert_eq!(uniform_grid(-hi, hi, 2).unwrap(), [0., hi]);
+    assert_eq!(
+        uniform_grid(0., hi, 4).unwrap(),
+        [hi / 4., hi / 2., (hi / 4.) * 3., hi]
+    );
+    let p = Presentation::from_parts(
+        vec![-hi, 0., hi],
+        vec![0., 1.],
+        vec![(0, 0), (1, 0), (2, 1)],
+        vec![],
+        vec![0],
+        vec![],
+    )
+    .unwrap();
+    let snapped = p.coarsen_uniform(Some((2, [-hi, hi])), None).unwrap();
+    assert_eq!(snapped.xs, [0., hi]);
+    assert_eq!(snapped.row_grades, [(0, 0), (0, 0), (1, 1)]);
+    for bad in [(Some((0, [0., 1.])), None), (None, Some((1, [2., 1.])))] {
+        assert!(
+            matches!(p.coarsen_uniform(bad.0,bad.1), Err(Error::InvalidInput(m)) if m.contains("grid:"))
+        );
+    }
+    let short = Some((1, [0., 0.5]));
+    for (x, y, axis) in [(short, None, "x"), (None, short, "y")] {
+        assert!(
+            matches!(p.coarsen_uniform(x,y),Err(Error::InvalidInput(m)) if m.contains(&format!("the {axis} grid ends at 0.5")))
+        );
     }
 }

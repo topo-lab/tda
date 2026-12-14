@@ -1360,7 +1360,9 @@ pub fn rivet_presentation(
                 )?
                 .minimal_presentation(degree)?,
             };
-            return Ok(p.coarsen_uniform(x.grid(), y.grid())?);
+            return p
+                .coarsen_uniform(x.grid(), y.grid())
+                .map_err(RivetError::from);
         }
         RivetData::Firep(f) => {
             for g in f.high.grades.iter().chain(&f.low.grades) {
@@ -1368,7 +1370,9 @@ pub fn rivet_presentation(
                 y.add(g[1]);
             }
             let p = minimal_presentation(f)?;
-            return Ok(p.coarsen_uniform(x.grid(), y.grid())?);
+            return p
+                .coarsen_uniform(x.grid(), y.grid())
+                .map_err(RivetError::from);
         }
     };
     let function = function_flag(input.flag("function"))?;
@@ -1419,7 +1423,8 @@ pub fn rivet_presentation(
         return Ok(p);
     }
     space.axes(function.as_deref(), threshold, &mut x, &mut y);
-    Ok(p.coarsen_uniform(x.grid(), y.grid())?)
+    p.coarsen_uniform(x.grid(), y.grid())
+        .map_err(RivetError::from)
 }
 
 #[cfg(test)]
@@ -1428,6 +1433,48 @@ mod tests {
     use crate::two_parameter::{
         degree_rips_presentation_points, function_rips_presentation_points,
     };
+
+    #[test]
+    fn rivet_contracts_propagate_chain_and_builder_refusals() {
+        let mut input = parse_rivet_input(BIFILTRATION).unwrap();
+        // One cell in each of dimensions 0,1,2. Each differential
+        // is the identity, so their composite is nonzero over F2.
+        for (grade_offsets, cause) in [
+            (Some(vec![]), "grade offsets"),
+            (Some(vec![0, 1, 2, 3]), "composition"),
+            (None, "composition"),
+        ] {
+            input.data = RivetData::Bifiltration(RivetBifiltration {
+                dims: vec![0, 1, 2],
+                grades: vec![[0., 0.]; 3],
+                grade_offsets,
+                offsets: vec![0, 0, 1, 2],
+                facets: vec![0, 1],
+            });
+            assert!(
+                matches!(rivet_presentation(&input,Some(1)),Err(RivetError::Invalid(Error::InvalidInput(m))) if m.contains(cause))
+            );
+        }
+        let mut points = parse_rivet_input(POINTS).unwrap();
+        for data in [
+            RivetData::Points {
+                coords: vec![0., f64::NAN],
+                dim: 1,
+            },
+            RivetData::PointsFn {
+                coords: vec![0., f64::NAN],
+                dim: 1,
+                values: vec![0., 1.],
+            },
+        ] {
+            points.data = data;
+            for d in [0, 3] {
+                assert!(
+                    matches!(rivet_presentation(&points,Some(d)),Err(RivetError::Invalid(Error::InvalidInput(m))) if m.contains("not finite"))
+                );
+            }
+        }
+    }
 
     #[test]
     fn rivet_datatype_contracts() {

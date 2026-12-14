@@ -285,9 +285,9 @@ fn pruned_firep(g: &Graph, degree: u32) -> Result<Firep, Error> {
             let plateau_mask = |v: usize| -> u64 {
                 if (v + 1) * 64 <= plateau {
                     u64::MAX
-                } else if v * 64 >= plateau {
-                    0
                 } else {
+                    // All callers stop at (plateau - 1) / 64, so this
+                    // last word has between one and 63 occupied bits.
                     (1u64 << (plateau - v * 64)) - 1
                 }
             };
@@ -808,6 +808,28 @@ mod lens_contracts {
         assert_eq!(p.generator_grades(), [[0., 1.]]);
         assert_eq!(p.relation_grades(), [[0., 2.]]);
         assert_eq!(p.relation(0), [0]);
+    }
+
+    #[test]
+    fn rips_contracts_bad_geometry_at_each_degree() {
+        use super::super::{degree_rips_presentation_matrix, degree_rips_presentation_points};
+        for d in [0, 1, 2, 3] {
+            for err in [
+                function_rips_presentation_matrix(&[], 1, &[0.], 1., d),
+                degree_rips_presentation_matrix(&[], 1, 1., d),
+            ] {
+                assert!(matches!(err,Err(Error::InvalidInput(m)) if m.contains("matrix")));
+            }
+            for err in [
+                function_rips_presentation_points(&[0.], 1, &[0.], -1., d),
+                degree_rips_presentation_points(&[0.], 1, -1., d),
+            ] {
+                assert!(matches!(err,Err(Error::InvalidInput(m)) if m.contains("threshold")));
+            }
+            let p = function_rips_presentation_points(&[0., 1.], 1, &[0., 0.], 1., d).unwrap();
+            assert_eq!(p.num_generators(), if d == 0 { 2 } else { 0 });
+            assert_eq!(p.num_relations(), usize::from(d == 0));
+        }
     }
 
     #[test]

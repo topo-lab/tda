@@ -171,8 +171,11 @@ impl Sink for Builder {
     fn vertex(&mut self, u: u32) -> Result<(), Error> {
         self.total += 1;
         let b = &mut self.blocks[0];
-        push(&mut b.verts, u)?;
-        push(&mut b.ranks, self.zero)
+        // build has already reserved g.n slots for each of these
+        // arrays. enumerate emits every vertex once.
+        b.verts.push(u);
+        b.ranks.push(self.zero);
+        Ok(())
     }
     #[inline]
     fn simplex(&mut self, clique: &[u32], rank: u32) -> Result<(), Error> {
@@ -506,6 +509,18 @@ impl Complex {
 #[cfg(test)]
 mod flag_contracts {
     use super::*;
+    #[test]
+    fn edge_order_and_dimension_zero_contracts() {
+        // The larger of two parallel weights must not replace the first.
+        let edges = [(0, 1, 1.), (1, 0, 2.)];
+        for dim in [0, 1] {
+            let mut c = Complex::flag_from_edges(2, &edges, dim).unwrap();
+            c.prepare(true, true).unwrap();
+            assert_eq!(c.values(), &[0., 0., 1.][..2 + dim]);
+            assert_eq!(c.vertices(), &[0, 1, 0, 1][..2 + 2 * dim]);
+        }
+    }
+
     #[test]
     fn checked_vertex_and_simplex_counts() {
         let n = MAX_SIMPLICES + 1;
