@@ -394,11 +394,30 @@ mod tests {
             writeln!(s, "    }},").unwrap();
         }
         s.push_str("];\n");
-        if std::env::var_os("TDA_WRITE_UNIVERSAL_BRICKS").is_some() {
-            std::fs::write(path, &s).unwrap();
-        } else {
-            assert_eq!(std::fs::read_to_string(path).unwrap(), s, "{path} is stale");
+        fn check_or_write(path: &std::path::Path, text: &str, write: bool) {
+            if write {
+                std::fs::write(path, text).unwrap();
+            } else {
+                assert_eq!(
+                    std::fs::read_to_string(path).unwrap(),
+                    text,
+                    "{} is stale",
+                    path.display()
+                );
+            }
         }
+        check_or_write(
+            path.as_ref(),
+            &s,
+            std::env::var_os("TDA_WRITE_UNIVERSAL_BRICKS").is_some(),
+        );
+        let scratch = std::env::temp_dir().join(format!("cl4-bricks-{}", std::process::id()));
+        std::fs::create_dir(&scratch).unwrap();
+        let copy = scratch.join("cl4_universal.rs");
+        check_or_write(&copy, &s, true);
+        assert_eq!(std::fs::read(&copy).unwrap(), std::fs::read(path).unwrap());
+        std::fs::remove_file(copy).unwrap();
+        std::fs::remove_dir(scratch).unwrap();
     }
 }
 

@@ -635,6 +635,93 @@ mod tests {
             .collect()
     }
 
+    // Small inputs found by varying the budget, compaction point and
+    // seed. Refusals happen in the reduced-column store, the compacted
+    // heap, and the compacted change of basis, respectively.
+    #[test]
+    fn cocycle_budget_contracts() {
+        use crate::rips::{
+            rips_from_distance_matrix, rips_from_points, rips_representatives_from_distance_matrix,
+        };
+        for modulus in [2, 5] {
+            let opts = RipsOptions {
+                threshold: f64::INFINITY,
+                max_dim: 1,
+                modulus,
+                collapse: Collapse::Never,
+            };
+            let kind = RepresentativeKind::Cocycles;
+            for (seed, n, dim, limit) in [(14, 6, 2, 1), (3, 14, 3, 12)] {
+                let pts = cloud(seed, n, dim);
+                LIMIT_OVERRIDE.set(Some(limit));
+                reduce::COMPACT_OVERRIDE.set(Some(1));
+                let refused = rips_representatives_from_points(&pts, dim, &opts, kind, &[1]);
+                LIMIT_OVERRIDE.set(None);
+                reduce::COMPACT_OVERRIDE.set(None);
+                assert_eq!(refused.unwrap_err(), too_large(1, "cohomology reduction"));
+                let retry = rips_representatives_from_points(&pts, dim, &opts, kind, &[1]).unwrap();
+                assert_eq!(retry.pairs, rips_from_points(&pts, dim, &opts).unwrap());
+            }
+            let opts = RipsOptions {
+                threshold: 0.65,
+                ..opts
+            };
+            let m = cloud(4, 7, 7);
+            let run = || rips_representatives_from_distance_matrix(&m, 7, &opts, kind, &[1]);
+            LIMIT_OVERRIDE.set(Some(1));
+            reduce::COMPACT_OVERRIDE.set(Some(1));
+            let refused = run();
+            LIMIT_OVERRIDE.set(None);
+            reduce::COMPACT_OVERRIDE.set(None);
+            assert_eq!(refused.unwrap_err(), too_large(1, "cohomology reduction"));
+            assert_eq!(
+                run().unwrap().pairs,
+                rips_from_distance_matrix(&m, 7, &opts).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn cycle_budget_contracts() {
+        use crate::rips::{self, graph};
+        // The bound can trigger above the pivot, below it during
+        // exhaustive reduction, or on retaining a complete column.
+        for (seed, n, dim, limit, what) in [
+            (2, 5, 2, 1, "working column"),
+            (7, 7, 3, 5, "working column"),
+            (1, 14, 3, 6, "stored columns"),
+        ] {
+            let pts = cloud(seed, n, dim);
+            let (e, _) = graph::edges_from_points(&pts, dim, f64::INFINITY);
+            let adj = DenseAdj::new(&e);
+            let mst = rips::h0(&e, &mut Vec::new());
+            let (lens_min, cols) = sweep::sweep_edges(&e, &mst);
+            let binom = Binom::new(n, 3);
+            let ctx = Ctx {
+                e: &e,
+                adj: &adj,
+                binom: &binom,
+                lens_min: &lens_min,
+            };
+            let mut rec = Record::new(true, false, true);
+            let mut pairs = Vec::new();
+            reduce::reduce(&ctx, &Z2, 1, &cols, 4096, &mut pairs, &mut rec).unwrap();
+            assert!(!pairs.is_empty());
+            LIMIT_OVERRIDE.set(Some(limit));
+            reduce::COMPACT_OVERRIDE.set(Some(limit));
+            let refused = cycles(&ctx, &Z2, 1, &mut rec.deaths, &mut Builder::new());
+            LIMIT_OVERRIDE.set(None);
+            reduce::COMPACT_OVERRIDE.set(None);
+            assert_eq!(
+                refused,
+                Err(too_large(1, &format!("{what} of the cycle pass")))
+            );
+            let mut builder = Builder::new();
+            cycles(&ctx, &Z2, 1, &mut rec.deaths, &mut builder).unwrap();
+            assert_eq!(builder.finish().pair.len(), pairs.len());
+        }
+    }
+
     /// Compacting the working columns at every step changes no output: it
     /// only merges entries that a pop would merge anyway.
     #[test]

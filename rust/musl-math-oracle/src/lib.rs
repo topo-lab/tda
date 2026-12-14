@@ -888,3 +888,40 @@ pub mod wasm {
         field(|r| r.chunk_failures)
     }
 }
+
+#[cfg(test)]
+#[test]
+fn a_failed_writer_stops_at_the_header_or_the_example() {
+    use std::fmt::Write;
+    struct Lines(usize);
+    impl Write for Lines {
+        fn write_str(&mut self, part: &str) -> fmt::Result {
+            if self.0 == 0 || part.contains('\n') {
+                return Err(fmt::Error);
+            }
+            self.0 -= 1;
+            Ok(())
+        }
+    }
+    let report = Report {
+        func: Func::Log,
+        imp: Imp::Std,
+        edges: 1,
+        edge_failures: 1,
+        first: vec![Mismatch {
+            args: vec![1.],
+            expected: 0,
+            got: 1,
+        }],
+        cases: 0,
+        chunks: 0,
+        chunk_failures: 0,
+    };
+    assert!(!report.ok());
+    assert!(report.to_string().contains("log(1.0 (0x3ff0000000000000))"));
+    for capacity in [0, usize::MAX] {
+        let mut writer = Lines(capacity);
+        assert!(write!(writer, "{report}").is_err());
+        assert!(writer.0 < usize::MAX);
+    }
+}

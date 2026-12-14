@@ -436,10 +436,16 @@ mod tests {
         // formula's double evaluation agrees far from ties.
         let mut rng = Rng(1234);
         let mut both = 0;
-        for _ in 0..20_000 {
-            let q: Vec<[f64; 3]> = (0..4)
+        // The origin and three identical points have zero determinant
+        // and zero numerator. Only the exact path can decide this tie.
+        let tie = vec![o; 4];
+        assert_eq!(sgn(-0.0), 0);
+        let random = (0..20_000).map(|_| {
+            (0..4)
                 .map(|_| [rng.next(), rng.next(), rng.next()])
-                .collect();
+                .collect::<Vec<_>>()
+        });
+        for q in random.chain([tie]) {
             let s = circumcentre_side_sign(&q[0], &q[1], &q[2], &q[3]);
             // The double evaluation of the circumcentre side test.
             let u: Vec<[f64; 3]> = (1..4)
@@ -470,6 +476,8 @@ mod tests {
             if value.abs() > 1e-9 * (2.0 * det * det + mag) {
                 assert_eq!(s, sgn(value));
                 both += 1;
+            } else if mag == 0.0 && det == 0.0 {
+                assert_eq!(s, 0);
             }
         }
         assert!(both > 10_000);
@@ -504,17 +512,20 @@ mod tests {
                         "{what}: refused before a = {a}, accepted at it"
                     );
                 }
-                Err(crate::Error::InvalidInput(m)) => {
-                    assert!(
-                        m.contains("outside the range of the exact predicates"),
-                        "{what}: {m}"
-                    );
+                Err(error) => {
+                    assert_eq!(error, crate::Error::InvalidInput(format!(
+                        "input outside the range of the exact predicates: the coordinates' lowest set bit 2^-{a} lies more than 2^177 below their largest magnitude 2^0, so degree-6 exact signs could underflow"
+                    )), "{what}");
                     refused_from.get_or_insert(a);
                 }
-                Err(e) => panic!("{what}: {e:?}"),
             }
         }
-        let r = refused_from.unwrap_or_else(|| panic!("{what}: never refused up to a = {last}"));
+        assert_eq!(
+            refused_from,
+            Some(178),
+            "{what}: first even exponent beyond 177, tested through {last}"
+        );
+        let r = refused_from.unwrap();
         assert!(r > accepted_to, "{what}: refused already at a = {r}");
         r
     }

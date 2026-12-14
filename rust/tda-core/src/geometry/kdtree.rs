@@ -51,7 +51,7 @@ pub struct Neighbor {
 /// Coordinates are finite. Squared distances may also be +infinity.
 /// Signed zero is a tie before comparing the original point indices.
 #[inline]
-fn compare_key(x: f64, i: usize, y: f64, j: usize) -> core::cmp::Ordering {
+pub(super) fn compare_key(x: f64, i: usize, y: f64, j: usize) -> core::cmp::Ordering {
     x.partial_cmp(&y)
         .expect("validated k-d tree key")
         .then(i.cmp(&j))
