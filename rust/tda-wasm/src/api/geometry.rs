@@ -34,7 +34,9 @@ pub(crate) fn pipeline(mut c: Complex, coeff_field: i32, with_simplices: bool) -
         Some(complex_persistence(&mut c, coeff_field)?)
     };
     let simplices = if with_simplices {
-        Some(Simplices::of_complex(c)?)
+        // The vertex lists were prepared above. Reduction can fill
+        // in the facets or work on a lowered copy, never clear them.
+        Some(Simplices(super::SimplicesOf::Complex(c)))
     } else {
         None
     };

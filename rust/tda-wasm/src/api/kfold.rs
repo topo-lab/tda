@@ -46,6 +46,10 @@ fn build(
 ) -> Out<(Complex, KFoldExtras)> {
     let cover = kfold::kfold_cover(points, k, max_squared_radius, max_simplex_dim)
         .map_err(super::builder_failure)?;
+    unpack(cover)
+}
+
+fn unpack(cover: kfold::KFoldCover) -> Out<(Complex, KFoldExtras)> {
     let complex = cover.complex().map_err(status)?;
     let d = &cover.diagnostics;
     let count = d.num_mosaic_vertices;
@@ -110,4 +114,22 @@ mod tests {
         let one = kfold::kfold_cover_persistence(&pts, 2, 0.0, 3, 2).unwrap();
         assert_eq!(p.pairs, Some(tda_core::flatten_pairs(&one)));
     }
+}
+
+#[test]
+fn empty_and_malformed_cover_contracts() {
+    let cover = kfold::KFoldCover {
+        offsets: vec![0],
+        ..Default::default()
+    };
+    let (c, e) = unpack(cover).unwrap();
+    assert!(c.is_empty());
+    assert_eq!(
+        (e.mosaic_width, e.mosaic_count, e.mosaic_vertices),
+        (0, 0., vec![])
+    );
+    let bad = kfold::KFoldCover::default();
+    let expected = status(bad.complex().err().unwrap());
+    assert!(expected.range && expected.message.contains("offsets"));
+    assert_eq!(unpack(bad).err().unwrap(), expected);
 }
