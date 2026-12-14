@@ -318,3 +318,23 @@ test('fitView keeps every corner inside the canvas under any rotation', () => {
   const p = orthoProject(bounds.max[0], bounds.max[1], bounds.max[2], rot, view);
   assert.ok(p.x >= 0 && p.x <= 300 && p.y >= 0 && p.y <= 200);
 });
+
+test('vertical samples have horizontal normals, even at the end of the line', () => {
+  assert.deepEqual([...estimateNormals2D([2,0, 2,1, 2,2], 3)], [1,0,1,0,1,0]);
+});
+
+test('a single point and zero-length bars leave finite, empty plotting rows', () => {
+  const p = fitView({ min: [2,3,4], max: [2,3,4] }, 100, 80);
+  assert.deepEqual(p.center, [2,3,4]);
+  assert.ok(Number.isFinite(p.scale) && p.scale > 0);
+  const row = barcodeLayout([{ dimension: 0, birth: 0, death: 0 }], [0], 0, 40, 12);
+  assert.deepEqual(row.bars, []);
+  assert.equal(row.hidden[0], 1);
+  assert.equal(row.rowH, 12);
+  const essential = barcodeLayout([{ dimension: 0, birth: -1, death: Infinity }], [0], 0, 40, 12);
+  assert.equal(essential.bars[0].x1, 0);
+  assert.equal(essential.bars[0].x2, 40);
+  const values = Array.from({length: 101}, () => ({filtration: 1}));
+  values.push({filtration: 1000});
+  assert.equal(displayMaxFiltration(values, []), 1000);
+});
