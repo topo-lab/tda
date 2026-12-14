@@ -40,3 +40,11 @@ binary() {
  cargo test --locked --target-dir "$out/consumer" -p topolab-tda --test vineyard_cells --test grade_inputs --test ball_levels -- --include-ignored > "$out/consumer.log" 2>&1
  collect consumer "$(binary "$out/consumer" vineyard_cells)" -object "$(binary "$out/consumer" grade_inputs)" -object "$(binary "$out/consumer" ball_levels)"
 )
+(
+ cd rust
+ eval "$(cargo llvm-cov show-env --sh)"
+ export LLVM_PROFILE_FILE="$out/%p-%m.profraw" CARGO_PROFILE_RELEASE_DEBUG=1
+ RUST_TEST_THREADS=1 cargo test --release --locked --target-dir "$out/optimized" -p topolab-tda --lib -- --include-ignored > "$out/optimized.log" 2>&1
+ exe=$(find "$out/optimized/release/deps" -type f -name 'topolab_tda-*' | grep -E '/topolab_tda-[0-9a-f]+$')
+ collect optimized "$exe"
+)
