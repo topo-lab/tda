@@ -2018,3 +2018,132 @@ mod tests {
         assert!(matches!(check_rep_cells(limit, 0), Err(Error::TooLarge(_))));
     }
 }
+
+#[cfg(test)]
+mod matrix_contracts {
+    use super::*;
+
+    struct Graph<'a>(&'a [&'a [u32]]);
+    impl FilteredCells for Graph<'_> {
+        fn num_cells(&self) -> u32 {
+            3 + self.0.len() as u32
+        }
+        fn dimension(&self, i: u32) -> u32 {
+            u32::from(i >= 3)
+        }
+        fn value(&self, i: u32) -> f64 {
+            f64::from(i)
+        }
+        fn facets<'a>(&'a self, i: u32, _: &'a mut Vec<u32>) -> &'a [u32] {
+            self.0[i as usize - 3]
+        }
+        fn is_cell_complex(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn implicit_coefficients_use_no_storage() {
+        let mut buf = ();
+        buf.push(());
+        buf.extend_from_slice(&[(), ()]);
+        buf.resize(usize::MAX, ());
+        assert!(buf.as_slice().is_empty());
+        assert!(buf.as_mut_slice().is_empty());
+        assert_eq!(std::mem::size_of_val(&buf), 0);
+    }
+
+    #[test]
+    fn signed_repetitions_and_dispatched_swaps() {
+        // +v0 - v1 + v0 - v2 is 2v0 - v1 - v2, even over F2.
+        for field in [2, 3, 7] {
+            let g = Graph(&[&[0, 1, 0, 2]]);
+            let mut d = Decomposition::new(&g, field).unwrap();
+            let mut dense = [0; 3];
+            for (j, &i) in d.boundary(3).iter().enumerate() {
+                dense[i as usize] = d.boundary_coefs(3).map_or(1, |v| v[j]);
+            }
+            let p = field as u32;
+            assert_eq!(dense, [2 % p, p - 1, p - 1]);
+            d.validate().unwrap();
+            // The first two vertices exchange places. The last vertex
+            // remains the pivot, so neither partner changes.
+            assert_eq!(Decomp::transpose_valid(&mut d, 0), Transposition::Unchanged);
+            assert_eq!(Decomp::position(&d, 0), 1);
+            assert_eq!(Decomp::position(&d, 1), 0);
+            assert_eq!(d.role(3), Role::Destroyer { birth: 2 });
+            assert_eq!(
+                Decomp::extract_cycles(&d, &[(1, NONE)]).unwrap(),
+                (vec![0, 1], vec![1], vec![1])
+            );
+            d.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn validator_identifies_one_corrupt_invariant_at_a_time() {
+        let graph = Graph(&[&[0, 1], &[0, 2]]);
+        let good = Core::new(&graph, Z2).unwrap();
+        good.validate().unwrap();
+        let check = |mutate: fn(&mut Core<Z2>), msg: &str| {
+            let mut c = good.clone();
+            mutate(&mut c);
+            assert_eq!(c.validate().unwrap_err(), msg);
+        };
+        check(
+            |c| c.pos[1] = 0,
+            "position 1 holds cell 1, whose position is 0",
+        );
+        check(|c| c.d_rows[1] = 4, "facet 4 does not precede cell 3");
+        check(
+            |c| c.r.set_z2(3, &[1, 0]),
+            "a column or a row of cell 3 is not sorted",
+        );
+        check(
+            |c| c.u.set_z2(3, &[]),
+            "cell 3: a row of U is stored exactly for a nonzero column of R",
+        );
+        check(|c| c.slots[3].kind = 2, "cell 3: stale kind 2");
+        check(
+            |c| c.u.set_z2(3, &[4]),
+            "row 3 of U lacks its diagonal entry",
+        );
+        check(
+            |c| c.u.set_z2(4, &[3, 4]),
+            "U is not upper triangular: row 4 has column 3",
+        );
+        check(|c| c.low[3] = 0, "column 3 of R ends at 1, recorded 0");
+        check(
+            |c| {
+                c.r.set_z2(4, &[0, 1]);
+                c.low[4] = 1;
+            },
+            "R is not reduced: columns 3 and 4 end at 1",
+        );
+        check(|c| c.d_rows[0] = 2, "D != R U at column 3");
+        check(
+            |c| c.killer[0] = 4,
+            "cell 0: the column ending there is 4294967295, recorded 4",
+        );
+        check(|c| c.slots[2].sig ^= 1, "stale signature of cell 2");
+        let mut prime = Core::new(&graph, Zp::new(5)).unwrap();
+        prime.validate().unwrap();
+        prime.d_coefs[0] = 2;
+        assert_eq!(prime.validate().unwrap_err(), "D != R U at column 3");
+        prime.d_coefs[0] = 1;
+        for i in [0, 5] {
+            prime.r.coefs[0] = i;
+            assert_eq!(
+                Decomposition(Inner::Zp(prime.clone()))
+                    .validate()
+                    .unwrap_err(),
+                "cell 3: coefficient outside 1..5"
+            );
+        }
+        prime.r.coefs[0] = 0;
+        assert_eq!(
+            prime.validate().unwrap_err(),
+            "cell 3: stored zero coefficient"
+        );
+    }
+}
