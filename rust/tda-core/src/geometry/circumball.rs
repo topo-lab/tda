@@ -892,6 +892,19 @@ struct Scaled {
     ex: [f64; MAX_DIM],
 }
 
+impl Scaled {
+    // A candidate can replace the certified radius only if the old
+    // interval and its displacement still prove the relative bound.
+    #[inline]
+    fn consider_radius(&mut self, rad: f64) {
+        let erad = ((rad - self.rad).abs() + self.erad) * INFLATE;
+        if rad.is_finite() && erad <= RADIUS_RELATIVE_BOUND * (rad - erad) {
+            self.rad = rad;
+            self.erad = erad;
+        }
+    }
+}
+
 /// Tier 1 on the scaled differences `v` (`None` when it certifies
 /// nothing).
 ///
@@ -974,14 +987,7 @@ fn tier1<const D: usize, const K: usize>(
     };
     if let Some(lo) = lo {
         let rad = refine::<D, K>(v, lo, &t, den, &x);
-        let erad = ((rad - rad0).abs() + erad0) * INFLATE;
-        // Keep the refined radius when the contract still holds for it (its
-        // distance to the certified one is a few ulps where that one's
-        // bound is near 2^-44 at most 1.5 2^-45, so it nearly always does).
-        if rad.is_finite() && erad <= RADIUS_RELATIVE_BOUND * (rad - erad) {
-            sc.rad = rad;
-            sc.erad = erad;
-        }
+        sc.consider_radius(rad);
     }
     Some(sc)
 }
@@ -2018,6 +2024,23 @@ mod circumball_contracts {
             let r = round_sqrt_quotient(&n.mul(&n), &one, -106);
             assert_eq!(r.to_bits(), 1f64.to_bits() + i + i % 2);
         }
+    }
+
+    #[test]
+    fn radius_contracts_require_a_certificate_after_refinement() {
+        // A right triangle with hypotenuse sqrt(2) has R^2 = 1/2.
+        let mut s = tier1::<2, 2>(&[[1., 0.], [0., 1.]], None).unwrap();
+        assert_eq!(s.r2, 0.5);
+        let before = (s.rad, s.erad);
+        for r in [f64::NAN, f64::INFINITY, 0.5, 1.] {
+            s.consider_radius(r);
+            assert_eq!((s.rad, s.erad), before);
+        }
+        let adjacent = f64::from_bits(s.rad.to_bits() + 1);
+        s.consider_radius(adjacent);
+        assert_eq!(s.rad, adjacent);
+        assert!(s.erad >= before.1 + (adjacent - before.0));
+        assert!(s.erad <= RADIUS_RELATIVE_BOUND * (s.rad - s.erad));
     }
 
     #[test]
