@@ -2163,4 +2163,38 @@ mod matrix_contracts {
             "cell 3: stored zero coefficient"
         );
     }
+
+    #[test]
+    fn two_essential_vertices_have_no_death_to_exchange() {
+        let g = Graph(&[]);
+        let mut binary = Core::new(&g, Z2).unwrap();
+        let mut odd = Core::new(&g, Zp::new(3)).unwrap();
+        assert_eq!(binary.repair(0, 1), Transposition::Unchanged);
+        assert_eq!(odd.repair(0, 1), Transposition::Unchanged);
+        binary.validate().unwrap();
+        odd.validate().unwrap();
+    }
+
+    #[test]
+    fn short_coefficient_buffers_are_reported_before_indexing() {
+        let graph = Graph(&[&[0, 1]]);
+        for matrix in ["R", "U"] {
+            let mut core = Core::new(&graph, Zp::new(5)).unwrap();
+            if matrix == "R" {
+                core.r.coefs.clear();
+            } else {
+                core.u.coefs.clear();
+            }
+            assert_eq!(
+                core.validate().unwrap_err(),
+                "cell 3: mismatched coefficient length"
+            );
+        }
+        let mut core = Core::new(&graph, Zp::new(5)).unwrap();
+        core.u.coefs[0] = 0;
+        assert_eq!(
+            core.validate().unwrap_err(),
+            "cell 3: stored zero coefficient"
+        );
+    }
 }

@@ -2048,4 +2048,29 @@ mod sphere_contracts {
     fn empty_facet_has_no_bisector() {
         power_side(&[], &WeightedPoint::default());
     }
+
+    #[test]
+    fn coincident_sites_must_have_equal_weights() {
+        let mut sites = [WeightedPoint {
+            p: [1., -1., 2.],
+            w: 2.,
+        }; 4];
+        for len in 2..=4 {
+            let same = power_sphere_exact(&sites[..len]);
+            assert_eq!(same.center, sites[0].p);
+            assert_eq!(same.r2, -2.);
+            sites[len - 1].w = 3.;
+            assert_eq!(power_sphere_exact(&sites[..len]).r2, f64::INFINITY);
+            sites[len - 1].w = 2.;
+        }
+        for f in [
+            fast_triangle::<true>(&sites),
+            fast_triangle::<false>(&sites),
+            fast_tetrahedron::<true>(&sites),
+            fast_tetrahedron::<false>(&sites),
+        ] {
+            assert!(!f.r2_ok && f.r2.is_nan());
+            assert_eq!(f.side_a, f64::INFINITY);
+        }
+    }
 }
