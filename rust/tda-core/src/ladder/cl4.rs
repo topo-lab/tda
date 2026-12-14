@@ -164,6 +164,18 @@ type MatrixCache = Mutex<HashMap<u32, Arc<Vec<Vec<i64>>>>>;
 pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
     static CACHE: OnceLock<MatrixCache> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    cached_courses(cache, field, || {
+        let mods = indecomposables(field);
+        validated_courses(field, &mods, &courses())
+    })
+}
+
+// Never hold the cache lock while constructing and checking a basis.
+fn cached_courses(
+    cache: &MatrixCache,
+    field: Field,
+    compute: impl FnOnce() -> Result<Vec<Vec<i64>>, LadderError>,
+) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
     if let Some(a) = cache
         .lock()
         .map_err(|_| LadderError::inconsistent("cache poisoned"))?
@@ -171,9 +183,7 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
     {
         return Ok(a.clone());
     }
-    let mods = indecomposables(field);
-    let a = validated_courses(field, &mods, &courses())?;
-    let a = Arc::new(a);
+    let a = Arc::new(compute()?);
     cache
         .lock()
         .map_err(|_| LadderError::inconsistent("cache poisoned"))?
@@ -1101,6 +1111,43 @@ pub(crate) mod tests_support {
 #[cfg(test)]
 mod catalogue_contracts {
     use super::*;
+    #[test]
+    fn poisoned_matrix_cache_and_failed_computation_do_not_supply_a_basis() {
+        let poison = |cache: &MatrixCache| {
+            assert!(std::panic::catch_unwind(|| {
+                let _lock = cache.lock().unwrap();
+                panic!("interrupted while inserting");
+            })
+            .is_err());
+        };
+        let f = Field::new(5).unwrap();
+        let cache = MatrixCache::default();
+        let failure = LadderError::inconsistent("not a basis");
+        assert_eq!(
+            cached_courses(&cache, f, || Err(failure.clone())).unwrap_err(),
+            failure
+        );
+        assert!(cache.lock().unwrap().is_empty());
+        let basis = validated_courses(f, &indecomposables(f), &courses()).unwrap();
+        let result = cached_courses(&cache, f, || {
+            poison(&cache);
+            Ok(basis)
+        });
+        assert_eq!(
+            result.unwrap_err(),
+            LadderError::inconsistent("cache poisoned")
+        );
+        let ran = std::cell::Cell::new(false);
+        let result = cached_courses(&cache, f, || {
+            ran.set(true);
+            Ok(Vec::new())
+        });
+        assert_eq!(
+            result.unwrap_err(),
+            LadderError::inconsistent("cache poisoned")
+        );
+        assert!(!ran.get());
+    }
     #[test]
     fn a_duplicate_course_or_reducible_representative_is_not_a_basis() {
         for p in [2, 5] {

@@ -2462,6 +2462,52 @@ mod tests {
     }
 
     #[test]
+    fn rivet_contracts_malformed_numbers_keep_the_source_position() {
+        for (header, body, line, label) in [
+            ("points_fn", "1e+\n1 2", 2, "function value"),
+            ("points_fn", "1\n1 1e+", 3, "coordinate"),
+            ("metric_fn", "1e+\n0", 2, "function value"),
+            ("metric_fn", "0\n1e+", 3, "distance"),
+            ("metric", "1e+", 2, "distance"),
+            ("firep", "0 1e+ 0", 2, "rank"),
+            ("firep", "0 0 1e+", 2, "rank"),
+            ("firep", "1 0 0\n1e+ 0 ;", 3, "bigrade"),
+            ("firep", "1 0 0\n0 1e+ ;", 3, "bigrade"),
+        ] {
+            let text = format!("--datatype {header}\n{body}\n");
+            let (wrong, message) = refusal(&text);
+            assert!(wrong);
+            assert_eq!(
+                message,
+                format!(
+                    "line {line}: {label} must be a {}, got \"1e+\"",
+                    if label == "rank" {
+                        "non-negative integer"
+                    } else {
+                        "decimal number"
+                    }
+                )
+            );
+        }
+        for (text, expected) in [
+            ("1\n1 2", "line 2: matrix row must have 2 entries, got 1"),
+            (
+                "0 1 2 3\n1 2\n1 2\n1",
+                "line 3: matrix row must have 3 entries, got 2",
+            ),
+            (
+                "0 1 2\n1 2\n1 2",
+                "line 4: matrix row must have 1 entry, got 2",
+            ),
+        ] {
+            let e = parse_rivet_input(&format!("--datatype metric\n{text}\n")).unwrap_err();
+            assert_eq!(Error::from(e), Error::InvalidInput(expected.into()));
+        }
+        assert_eq!(key(&[0, 2, 35]), "0 2 35");
+        assert!(refused("--function gaussian[1\n0 0\n1 1\n", 0).contains("--function must be"));
+    }
+
+    #[test]
     fn errors_convert() {
         let e = parse_rivet_input("x\n").unwrap_err();
         assert_eq!(
