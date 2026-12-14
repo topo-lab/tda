@@ -14,7 +14,7 @@ pub use transport::{emd, error::OtError, persistence, util};
 // Run the bundled solver's own tests with an external LP verifier, leaving
 // the shipped sources byte-for-byte identical to their recorded upstream.
 #[cfg(test)]
-mod certificate {
+pub(crate) mod certificate {
     use super::emd::EmdResult;
     use topolab_ot::certificate::{self, Claim, Rejection};
 

@@ -33,6 +33,8 @@ binary() {
  export LLVM_PROFILE_FILE="$out/%p-%m.profraw" CARGO_PROFILE_TEST_OPT_LEVEL=2
  cargo test --locked --target-dir "$out/oracle" --lib -- --include-ignored > "$out/oracle.log" 2>&1
  collect oracle "$(binary "$out/oracle" transport_oracle)"
+ cargo test --locked --target-dir "$out/oracle" --test diagram_limits -- --include-ignored > "$out/diagram_limits.log" 2>&1
+ collect diagram_limits "$(binary "$out/oracle" diagram_limits)"
 )
 (
  cd rust
