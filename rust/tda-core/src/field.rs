@@ -350,3 +350,19 @@ mod tests {
         );
     }
 }
+
+#[test]
+fn binary_storage_contracts() {
+    assert_eq!(Z2.modulus(), 2);
+    // The binary sparse representation has no coefficient storage.
+    Z2.zero();
+    Z2.one();
+    Z2.sign(true);
+    assert_eq!(Z2.signed(()), 1);
+    let called = std::panic::catch_unwind(|| Z2.is_zero(()));
+    if cfg!(debug_assertions) {
+        assert!(called.is_err());
+    } else {
+        assert!(!called.unwrap());
+    }
+}

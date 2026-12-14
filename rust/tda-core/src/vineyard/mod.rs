@@ -1128,3 +1128,16 @@ mod tests {
         assert!(lerp(-f64::MAX, -f64::MAX, 1.0 + 1e-12).is_finite());
     }
 }
+
+#[test]
+fn frame_contracts() {
+    let cx = FlatComplex::simplicial(&[0], &[0.], &[0, 0], &[]).unwrap();
+    assert!(Vineyard::default().is_empty());
+    for p in [2, 3] {
+        assert!(!vineyard(&cx, &[&[1.]], 0., p, None).unwrap().is_empty());
+        assert!(
+            matches!(vineyard(&cx,&[&[0.],&[f64::NEG_INFINITY]],0.,p,None),Err(Error::InvalidInput(m)) if m.contains("frame 2") && m.contains("cell 0"))
+        );
+    }
+    assert_eq!(crossing_time(-f64::MAX, f64::MAX, f64::MAX, -f64::MAX), 0.5);
+}

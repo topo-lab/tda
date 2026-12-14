@@ -166,3 +166,13 @@ impl FilteredCells for CubicalView<'_> {
         true
     }
 }
+
+#[test]
+fn bitmap_contracts() {
+    let cells = crate::complex::cubical_cells(&[1], &[0.]).unwrap();
+    for shape in [&[usize::MAX][..], &[1; 21]] {
+        assert!(
+            matches!(CubicalView::new(shape,&cells),Err(Error::TooLarge(m)) if m.contains("32-bit"))
+        );
+    }
+}

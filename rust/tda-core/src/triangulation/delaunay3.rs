@@ -116,6 +116,38 @@ struct Tds<'a> {
 }
 
 impl<'a> Tds<'a> {
+    fn new(
+        site: &'a [Site],
+        w: &'a [f64],
+        frame: Frame,
+        subsets: Option<&'a super::subset::SubsetSites>,
+        lift: Lift,
+        walk_limit: Option<u64>,
+    ) -> Self {
+        let n = site.len();
+        Tds {
+            site,
+            subsets,
+            w,
+            frame,
+            lift,
+            cells: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
+            alive: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
+            mark: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
+            free: Vec::new(),
+            alive_count: 0,
+            stamp: 0,
+            rng: 0x2545_f491,
+            stats: Stats::default(),
+            walk_limit,
+            conflict: Vec::new(),
+            stack: Vec::new(),
+            boundary: Vec::new(),
+            pairs: FacePairs::default(),
+            scratch: Vec::new(),
+        }
+    }
+
     fn new_tet(&mut self, v: [u32; 4]) -> u32 {
         self.alive_count += 1;
         if let Some(t) = self.free.pop() {
@@ -214,7 +246,7 @@ impl<'a> Tds<'a> {
 
     /// Inexact visibility walk with a step budget (structural filtering: it
     /// only picks the start of the exact walk).
-    fn locate_inexact(&mut self, p: &[f64; 3], hint: u32) -> u32 {
+    fn locate_inexact(&mut self, p: &[f64; 3], hint: u32, max_steps: u32) -> u32 {
         let mut t = self.first_finite_from(hint);
         let mut prev = NONE;
         let mut steps = 0u32;
@@ -235,7 +267,7 @@ impl<'a> Tds<'a> {
                         return t;
                     }
                     steps += 1;
-                    if steps >= INEXACT_WALK_STEPS {
+                    if steps >= max_steps {
                         return t;
                     }
                     prev = t;
@@ -260,9 +292,13 @@ impl<'a> Tds<'a> {
         if self.walk_limit == Some(0) {
             return self.locate_by_scan(p);
         }
-        let mut t = self.locate_inexact(p, hint);
-        let mut prev = NONE;
+        let t = self.locate_inexact(p, hint, INEXACT_WALK_STEPS);
         let limit = self.walk_limit.unwrap_or(self.alive_count as u64 + 1_000);
+        self.locate_exact_from(p, t, limit)
+    }
+
+    fn locate_exact_from(&mut self, p: &[f64; 3], mut t: u32, limit: u64) -> (u32, [i32; 4]) {
+        let mut prev = NONE;
         let mut steps = 0u64;
         'walk: loop {
             let vt = self.cells[t as usize].v;
@@ -611,31 +647,18 @@ fn build(
         .zip(&ht)
         .map(|(p, &h)| Site([p[0], p[1], p[2], h])));
     drop(ht);
-    let mut tds = Tds {
-        site: &site,
-        subsets,
+    let mut tds = Tds::new(
+        &site,
         w,
         frame,
-        lift: Lift {
+        subsets,
+        Lift {
             weighted,
             tie,
             expansions,
         },
-        cells: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
-        alive: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
-        mark: memory_phase::capacity_vec!(7 * n, 7u64 * (n) as u64),
-        free: Vec::new(),
-        alive_count: 0,
-        stamp: 0,
-        rng: 0x2545_f491,
-        stats: Stats::default(),
         walk_limit,
-        conflict: Vec::new(),
-        stack: Vec::new(),
-        boundary: Vec::new(),
-        pairs: FacePairs::default(),
-        scratch: Vec::new(),
-    };
+    );
     let first = tds.create_first_tet()?;
     let mut hint = 0u32;
     for &v in order {
@@ -689,4 +712,65 @@ pub(crate) fn regular_triangulation_subsets(
         None,
         Some(sites),
     )
+}
+
+#[test]
+fn walk_and_stamp_contracts() {
+    assert!(build(
+        &[[0.; 3]; 4],
+        &[0.; 4],
+        &[0, 1, 2, 3],
+        Tie::Lower,
+        true,
+        None,
+        None
+    )
+    .is_err());
+    let pts = [
+        [0., 0., 0.],
+        [10., 0., 0.],
+        [0., 10., 0.],
+        [0., 0., 10.],
+        [1., 1., 1.],
+        [4., 1., 1.],
+        [1., 4., 1.],
+        [1., 1., 4.],
+    ];
+    let lift = Lift {
+        weighted: false,
+        tie: Tie::Lower,
+        expansions: true,
+    };
+    let w = vec![0.; pts.len()];
+    let (frame, ht) = Frame::new(&pts, &w, false);
+    let sites: Vec<_> = pts
+        .iter()
+        .zip(ht)
+        .map(|(x, h)| Site([x[0], x[1], x[2], h]))
+        .collect();
+    let mut t = Tds::new(&sites, &w, frame, None, lift, None);
+    assert_eq!(t.create_first_tet().unwrap().len(), 4);
+    t.stamp = u32::MAX - 1;
+    t.mark.fill(2);
+    let start = 4;
+    // Stale marks at the next stamp must not hide any conflicts.
+    let mut hint = 0;
+    for i in start..pts.len() {
+        hint = t.insert(i as u32, hint);
+    }
+    assert_eq!(t.stamp, (pts.len() - start) as u32 * 2);
+    let query = [0.23, 0.37, 0.41];
+    let expected = t.locate_by_scan(&query);
+    assert!(expected.1.iter().all(|&x| x > 0));
+    let scans = t.stats.walk_fallbacks;
+    for i in 0..t.alive.len() {
+        let h = i as u32;
+        if !t.alive[i] || t.is_virtual(h) {
+            continue;
+        }
+        let near = t.locate_inexact(&query, h, 1);
+        assert_eq!(t.locate_exact_from(&query, near, 0), expected);
+        assert_eq!(t.locate(&query, h), expected);
+    }
+    assert!(t.stats.walk_fallbacks > scans);
 }

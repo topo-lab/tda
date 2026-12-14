@@ -1138,14 +1138,21 @@ mod catalogue_contracts {
             LadderError::inconsistent("cache poisoned")
         );
         let ran = std::cell::Cell::new(false);
-        let result = cached_courses(&cache, f, || {
+        let compute = || {
             ran.set(true);
             Ok(Vec::new())
-        });
+        };
+        let result = cached_courses(&cache, f, compute);
         assert_eq!(
             result.unwrap_err(),
             LadderError::inconsistent("cache poisoned")
         );
+        assert!(!ran.get());
+        let healthy = Mutex::new(Default::default());
+        assert!(cached_courses(&healthy, f, compute).unwrap().is_empty());
+        assert!(ran.get());
+        ran.set(false);
+        assert!(cached_courses(&healthy, f, compute).unwrap().is_empty());
         assert!(!ran.get());
     }
     #[test]

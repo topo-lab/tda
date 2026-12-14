@@ -572,3 +572,11 @@ mod tests {
         assert_eq!(Expansion::zero().mul(&d).sign(), 0);
     }
 }
+
+#[test]
+fn scaling_contracts() {
+    let x = Expansion::from_f64(2f64.powi(-1001));
+    let large = x.times_pow2(2002);
+    assert_eq!(large.components(), [2f64.powi(1001)]);
+    assert_eq!(large.times_pow2(-2002).components(), x.components());
+}

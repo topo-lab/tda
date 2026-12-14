@@ -639,6 +639,30 @@ mod tests {
     /// counted and the candidate still dropped. The repair raises to every
     /// facet; the budget counts vertices, edges and kept candidates.
     #[test]
+    fn unsorted_neighbour_contracts() {
+        assert!(Nerve::default().is_empty());
+        let mut rule = Recorder {
+            covers_with: vec![0, 1, 2],
+            inherited_from: Vec::new(),
+        };
+        let edges = Edges {
+            u: &[0, 1, 0],
+            v: &[2, 2, 1],
+            values: &[1.; 3],
+            uppers: &[1.; 3],
+            witnesses: &[101., 110., 11.],
+        };
+        let o = NerveOptions {
+            inherit_from: InheritFrom::Nothing,
+            ..Default::default()
+        };
+        let nerve = expand(3, &edges, &mut rule, &o).unwrap();
+        assert_eq!(nerve.levels[2].vertices, [0, 1, 2]);
+        assert_eq!(nerve.stats.solved, 1);
+        assert!(rule.inherited_from.is_empty());
+    }
+
+    #[test]
     fn closure_repair_cutoff_and_budget() {
         let (u, v, mut values, witnesses) = complete_graph(4);
         // The edge [2, 3] above the others: its cofaces are raised to it.

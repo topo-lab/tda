@@ -1234,3 +1234,10 @@ pub(crate) const LOG_TAB2: [(f64, f64); 128] = [
     (d(0x3ff5d0001d4919bc), d(0xbc98812afb254729)),
     (d(0x3ff5efffe7b87a89), d(0xbc947eb780ed6904)),
 ];
+
+#[test]
+fn bit_pattern_contracts() {
+    for bits in [0, 1, 1 << 63, 0x7ff8_0000_0000_002a] {
+        assert_eq!(d(bits).to_bits(), bits);
+    }
+}

@@ -689,3 +689,32 @@ mod mosaic_contracts {
         assert_eq!(out.diagnostics.squared_radius_bound, f64::INFINITY);
     }
 }
+
+#[test]
+fn missing_interval_contracts() {
+    // A partial order-two mosaic: the sole top cell has a central
+    // interior site, but none of the incident depth-one top cells.
+    let coords = [
+        0., 0., 0., 1., 1., 1., 1., -1., -1., -1., 1., -1., -1., -1., 1.,
+    ];
+    let top = TopRhomboid {
+        inside: vec![0],
+        on: [1, 2, 3, 4],
+    };
+    let c = from_top_rhomboids(
+        &coords,
+        &coords,
+        5,
+        2,
+        &[top],
+        f64::INFINITY,
+        3,
+        Diagnostics::default(),
+        Ties::INCLUDE,
+        0,
+    );
+    assert!(c.diagnostics.interval_anomalies > 0);
+    // The nearest known coface for every missing contact is an edge
+    // of the tetrahedron with squared half-length 2.
+    assert_eq!(c.values.iter().filter(|&&r| r == 2.).count(), 10);
+}

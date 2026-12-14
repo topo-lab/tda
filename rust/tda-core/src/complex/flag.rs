@@ -355,6 +355,13 @@ fn check_threshold(threshold: f64) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_rips_vertices(n: usize) -> Result<(), Error> {
+    if n > MAX_SIMPLICES {
+        return Err(too_many("the Rips complex", n));
+    }
+    Ok(())
+}
+
 impl Complex {
     /// The Vietoris–Rips complex of a point cloud (`points` row-major, `dim`
     /// coordinates per point): every vertex at 0, every edge of length
@@ -385,9 +392,7 @@ impl Complex {
             )));
         }
         let n = points.len() / dim;
-        if n > MAX_SIMPLICES {
-            return Err(too_many("the Rips complex", n));
-        }
+        check_rips_vertices(n)?;
         let mut edges: Vec<(u32, u32, f64)> = Vec::new();
         let overflow = core::cell::Cell::new(false);
         {
@@ -444,9 +449,7 @@ impl Complex {
                 matrix.len()
             )));
         }
-        if n > MAX_SIMPLICES {
-            return Err(too_many("the Rips complex", n));
-        }
+        check_rips_vertices(n)?;
         let mut edges: Vec<(u32, u32, f64)> = Vec::new();
         for u in 1..n {
             for v in 0..u {
@@ -550,4 +553,12 @@ mod flag_contracts {
             Some(too_many("the Rips complex", MAX_SIMPLICES + 1))
         );
     }
+}
+
+#[test]
+fn matrix_contracts() {
+    let bad = Complex::flag_from_matrix(&[], 0, -1., 1).err().unwrap();
+    assert!(bad.to_string().contains("threshold"));
+    let empty = Complex::flag_from_matrix(&[], 0, 1., 1).err().unwrap();
+    assert!(empty.to_string().contains("at least one point"));
 }

@@ -327,6 +327,15 @@ pub struct Complex {
     canon: Option<Canon>,
 }
 
+pub(crate) fn check_vertex_entries(total: usize) -> Result<(), Error> {
+    if total >= u32::MAX as usize {
+        return Err(Error::TooLarge(
+            "the complex has more than 2^32 - 1 vertex entries".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// A `Vec` of `n` copies of `value`, or [`Error::TooLarge`] if the memory is
 /// not there.
 pub(crate) fn alloc<T: Clone>(n: usize, value: T) -> Result<Vec<T>, Error> {

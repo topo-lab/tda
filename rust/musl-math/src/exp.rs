@@ -188,3 +188,10 @@ mod tests {
         assert_eq!(f64::from_bits(0x0010_0000_0000_0000), f64::MIN_POSITIVE);
     }
 }
+
+#[test]
+fn default_exp_contracts() {
+    let e = Exp::default();
+    assert_eq!(e.eval(0.), 1.);
+    assert_eq!(e.eval(f64::NEG_INFINITY), 0.);
+}

@@ -308,6 +308,13 @@ pub struct Bifiltration {
     facets: Vec<u32>,
 }
 
+fn check_cell_count(n: usize) -> Result<(), Error> {
+    if n >= u32::MAX as usize {
+        return Err(Error::TooLarge(format!("bifiltration: {n} cells")));
+    }
+    Ok(())
+}
+
 impl Bifiltration {
     /// Checks and wraps the arrays: lengths, finite grades, facets one
     /// dimension down, distinct, each of grade at most the cell's in both
@@ -319,9 +326,7 @@ impl Bifiltration {
         facets: Vec<u32>,
     ) -> Result<Bifiltration, Error> {
         let n = dims.len();
-        if n >= u32::MAX as usize {
-            return Err(Error::TooLarge(format!("bifiltration: {n} cells")));
-        }
+        check_cell_count(n)?;
         if grades.len() != n || offsets.len() != n + 1 || offsets[0] != 0 {
             return Err(Error::InvalidInput(format!(
                 "bifiltration: {n} dimensions need {n} grades and {} offsets starting at 0",
@@ -491,4 +496,48 @@ impl Bifiltration {
     pub fn minimal_presentation(&self, degree: u32) -> Result<Presentation, Error> {
         minimal_presentation(&self.firep(degree))
     }
+}
+
+#[test]
+fn presentation_contracts() {
+    let mut complex = Complex::flag_from_edges(2, &[], 0).unwrap();
+    assert!(
+        matches!(Bifiltration::from_complex(&mut complex,&[0.]),Err(Error::InvalidInput(m)) if m.contains("2 simplices"))
+    );
+    assert!(
+        matches!(check_cell_count(u32::MAX as usize),Err(Error::TooLarge(m)) if m.contains("bifiltration"))
+    );
+    let line = Line::new([1., 2.], [3., 4.]).unwrap();
+    assert_eq!(line.at(5.), [4., 6.]);
+    let relation = |g, r, offsets, rows| {
+        Presentation::from_parts(vec![0., 1.], vec![0., 1.], g, r, offsets, rows)
+    };
+    assert!(
+        matches!(relation(vec![],vec![(0,1),(1,0)],vec![0,0,0],vec![]),Err(Error::InvalidInput(m)) if m.contains("ordered"))
+    );
+    assert!(
+        matches!(relation(vec![(0,0)],vec![(1,1)],vec![0,2],vec![0,0]),Err(Error::InvalidInput(m)) if m.contains("strictly increasing"))
+    );
+    assert!(
+        matches!(relation(vec![(1,0)],vec![(0,1)],vec![0,1],vec![0]),Err(Error::InvalidInput(m)) if m.contains("larger grade"))
+    );
+    // A one-by-one identity followed by the identity has nonzero composite.
+    let id = GradedMatrix {
+        grades: vec![[0., 0.]],
+        offsets: vec![0, 1],
+        rows: vec![0],
+    };
+    let mut maps = Firep {
+        high: id.clone(),
+        low: id,
+        low_rank: 1,
+    };
+    assert!(
+        matches!(minimal_presentation(&maps),Err(Error::InvalidInput(m)) if m.contains("composition"))
+    );
+    maps.high.rows[0] = 1;
+    assert!(matches!(
+        minimal_presentation(&maps),
+        Err(Error::InvalidInput(_))
+    ));
 }

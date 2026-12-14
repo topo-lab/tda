@@ -437,6 +437,11 @@ fn extents_fit(steps: usize, per_step: usize) -> bool {
 
 const STEP_TOO_SMALL: &str = "box_filtration: step size too small for this point cloud";
 
+fn box_count(count: usize) -> Result<i32, Error> {
+    i32::try_from(count)
+        .map_err(|_| Error::Invalid(format!("box_filtration: {count} points are too many")))
+}
+
 /// Smallest `j` with the whole cloud inside `B(V, j * pi)` for some pivot
 /// box `V` (the paper's m), capped by `max_steps` when that is positive
 /// (`box_filtration_step_count`). The neighbourhood is open: the next
@@ -531,8 +536,7 @@ pub fn box_filtration(
     }
 
     let count = points.len() / dim;
-    let num_boxes = i32::try_from(count)
-        .map_err(|_| Error::Invalid(format!("box_filtration: {count} points are too many")))?;
+    let num_boxes = box_count(count)?;
     let mut out = BoxFiltration {
         complex: Complex::flag_from_edges(0, &[], 0)?,
         box_extents: Vec::new(),
@@ -771,6 +775,35 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn expansion_contracts() {
+        let problem = Problem {
+            num_vars: 0,
+            cap: [0.; MAX_VARS],
+            excess: vec![],
+        };
+        let s = solve_expansion(&problem, 0.5, &mut Scratch::default());
+        assert_eq!(s.growth, [0.; MAX_VARS]);
+        assert_eq!(s.descent_steps, 0);
+        assert!(!s.hit_iteration_cap);
+        assert_eq!(box_count(i32::MAX as usize).unwrap(), i32::MAX);
+        assert!(
+            matches!(box_count(i32::MAX as usize+1),Err(Error::Invalid(m)) if m.contains("too many"))
+        );
+        for err in [
+            crate::Error::InvalidInput("point".into()),
+            crate::Error::TooLarge("edge".into()),
+        ] {
+            let expected = err.to_string();
+            let actual = Error::from(err);
+            assert_eq!(actual.to_string(), expected);
+        }
+        assert!(box_filtration_persistence(&PAIR, 0, 0.5, 0.5, 3, 1, 2).is_err());
+        assert!(
+            matches!(box_filtration_persistence(&PAIR,2,0.5,0.5,3,1,4),Err(Error::Invalid(m)) if m.contains("prime"))
+        );
+    }
 
     const PAIR: [f64; 4] = [0.0, 0.0, 1.0, 0.0];
 

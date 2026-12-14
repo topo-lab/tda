@@ -27,12 +27,8 @@ impl SimplexList {
     }
 
     fn add(&mut self, face: &[i32], value: f64) -> Result<(), Error> {
+        super::check_vertex_entries(self.vertices.len().saturating_add(face.len()))?;
         self.vertices.extend_from_slice(face);
-        if self.vertices.len() >= u32::MAX as usize {
-            return Err(Error::TooLarge(
-                "the complex has more than 2^32 - 1 vertex entries".into(),
-            ));
-        }
         self.offsets.push(self.vertices.len() as u32);
         self.values.push(value);
         Ok(())
@@ -150,4 +146,16 @@ mod tests {
         assert!(close_simplices(&[0, 1], &[0, 1], &[1.0]).is_err());
         assert!(close_simplices(&[0, 1], &[0, 2, 2], &[1.0]).is_err());
     }
+}
+
+#[test]
+fn closure_contracts() {
+    let s = close_simplices(&[1, 1], &[0, 0, 2], &[f64::NAN, 0.5]).unwrap();
+    assert_eq!(s.len(), 1);
+    assert_eq!(s.vertices, [1]);
+    assert_eq!(s.values, [0.5]);
+    let row: Vec<i32> = (0..25).collect();
+    assert!(
+        matches!(close_simplices(&row,&[0,25],&[1.]),Err(Error::InvalidInput(m)) if m.contains("2^25"))
+    );
 }
