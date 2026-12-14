@@ -146,6 +146,22 @@ pub enum Error {
     TooLarge(String),
 }
 
+impl Error {
+    /// Consume a refusal and handle its unprefixed diagnostic by category.
+    /// This keeps the distinction between a malformed input and a size
+    /// limit available without parsing the text produced by Display.
+    pub fn map_message<T>(
+        self,
+        invalid: impl FnOnce(String) -> T,
+        limit: impl FnOnce(String) -> T,
+    ) -> T {
+        match self {
+            Self::InvalidInput(m) => invalid(m),
+            Self::TooLarge(m) => limit(m),
+        }
+    }
+}
+
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

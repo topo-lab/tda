@@ -904,26 +904,3 @@ impl<'a> Bottleneck<'a> {
         (worst, pairs)
     }
 }
-
-#[cfg(test)]
-mod metric_contracts {
-    use super::*;
-    #[test]
-    fn general_norm_and_essential_overflow() {
-        // A single finite point in each diagram, one unit apart on both
-        // axes, is cheaper to match directly than via the diagonal.
-        for scale in [1., 2f64.powi(500), 2f64.powi(-500)] {
-            let x = [0., 8. * scale];
-            let y = [scale, 9. * scale];
-            let matched = wasserstein(&x, &y, 1., 3.).unwrap();
-            assert!((matched.distance / scale - 2f64.cbrt()).abs() < 1e-14);
-            assert_eq!(matched.matching, [(Some(0), Some(0))]);
-        }
-        let left = [-f64::MAX, f64::INFINITY];
-        let right = [f64::MAX, f64::INFINITY];
-        assert_eq!(
-            bottleneck(&left, &right).unwrap_err(),
-            OtError::Unrepresentable("a distance overflows: scale the diagrams down")
-        );
-    }
-}

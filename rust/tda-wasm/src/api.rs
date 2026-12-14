@@ -87,22 +87,13 @@ pub fn too_large(message: impl Into<String>) -> Failure {
 
 /// Invalid input without its prefix; a size limit with its prefix.
 pub fn payload(e: Error) -> Failure {
-    match e {
-        Error::InvalidInput(m) => Failure::range(m),
-        e @ Error::TooLarge(_) => status(e),
-        // A refusal this binding does not know yet: an engine failure.
-        e => Failure::error(e.to_string()),
-    }
+    e.map_message(Failure::range, |m| status(Error::TooLarge(m)))
 }
 
 /// Builder refusals have the same classes, but their size-limit text
 /// may already include the prefix.
 fn builder_failure(e: Error) -> Failure {
-    match e {
-        Error::InvalidInput(m) => Failure::range(m),
-        Error::TooLarge(m) => too_large(m),
-        other => Failure::error(other.to_string()),
-    }
+    e.map_message(Failure::range, too_large)
 }
 
 /// `rustcore::u32(value, name)`: a non-negative `int` argument.
@@ -1166,6 +1157,10 @@ mod tests {
         assert_eq!(
             payload(Error::TooLarge("matrix".into())),
             Failure::range("input too large: matrix")
+        );
+        assert_eq!(
+            payload(Error::TooLarge("input too large: matrix".into())),
+            Failure::range("input too large: input too large: matrix")
         );
         for m in ["matrix", "input too large: matrix"] {
             assert_eq!(

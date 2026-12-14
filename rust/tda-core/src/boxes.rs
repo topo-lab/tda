@@ -69,6 +69,16 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+impl From<Error> for crate::Error {
+    /// Preserve the builder's message, including any existing prefix.
+    fn from(error: Error) -> Self {
+        match error {
+            Error::Invalid(m) => Self::InvalidInput(m),
+            Error::TooLarge(m) => Self::TooLarge(m),
+        }
+    }
+}
+
 impl From<crate::Error> for Error {
     /// The flag builder's errors with the core's prefix (an invalid edge cannot
     /// occur: the builder makes its own).
