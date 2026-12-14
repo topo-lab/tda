@@ -336,26 +336,22 @@ mod tests {
 
     #[test]
     fn refusals() {
-        assert!(matches!(
-            betti_curves(&[0.0, 1.0], &[3], &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            betti_curves(&[0.0, 1.0], &[4], &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            betti_curves(&[1.0, 0.0], &[2], &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            betti_curves(&[f64::NAN, 0.0], &[2], &[0.0]),
-            Err(Error::InvalidInput(_))
-        ));
-        assert!(matches!(
-            betti_curves(&[0.0, 1.0], &[2], &[f64::NAN]),
-            Err(Error::InvalidInput(_))
-        ));
+        assert_eq!(
+            betti_curves(&[0.0, 1.0], &[3], &[0.0]).unwrap_err(),
+            Error::InvalidInput(
+                "dimension 0 must hold [birth, death] pairs (an even length), got length 3".into()
+            )
+        );
+        assert_eq!(
+            betti_curves(&[0.0, 1.0], &[4], &[0.0]).unwrap_err(),
+            Error::InvalidInput("the dimensions' sizes add up to 4, but there are 2 values".into())
+        );
+        assert_eq!(betti_curves(&[1.0, 0.0], &[2], &[0.0]).unwrap_err(), Error::InvalidInput("dimension 0, pair 0 = (1, 0) is not a persistence pair (need birth <= death, no NaN)".into()));
+        assert_eq!(betti_curves(&[f64::NAN, 0.0], &[2], &[0.0]).unwrap_err(), Error::InvalidInput("dimension 0, pair 0 = (NaN, 0) is not a persistence pair (need birth <= death, no NaN)".into()));
+        assert_eq!(
+            betti_curves(&[0.0, 1.0], &[2], &[f64::NAN]).unwrap_err(),
+            Error::InvalidInput("grid[0] is NaN".into())
+        );
         assert_eq!(betti_curves(&[], &[], &[0.0]).unwrap(), Vec::<u32>::new());
         assert_eq!(
             betti_curves(&[], &[0, 0], &[0.0, 1.0]).unwrap(),
