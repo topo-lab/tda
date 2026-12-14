@@ -15,12 +15,15 @@ pub fn coupled_alpha_complex(
     max_simplex_dimension: i32,
 ) -> Out<Simplices> {
     let s = coupled_alpha_complex_2d(coords, colors, max_squared_radius, max_simplex_dimension)
-        .map_err(|e| match e {
-            CoupledAlphaError::InvalidArgument(_) => Failure::range(e.to_string()),
-            // An overflow or any future engine failure.
-            _ => Failure::error(e.to_string()),
-        })?;
+        .map_err(coupled_failure)?;
     unpack(s)
+}
+
+fn coupled_failure(e: CoupledAlphaError) -> Failure {
+    match e {
+        CoupledAlphaError::InvalidArgument(_) => Failure::range(e.to_string()),
+        _ => Failure::error(e.to_string()),
+    }
 }
 
 fn unpack(s: tda_core::coupled_alpha::CoupledAlphaSimplices) -> Out<Simplices> {
@@ -55,11 +58,21 @@ mod tests {
 fn coupled_contracts_preserve_the_overflow_and_complex_error_kinds() {
     let points = [-f64::MAX, 0., f64::MAX, 0.];
     let run = |limit| coupled_alpha_complex(&points, &[0., 1.], limit, 1);
+    // The range-checked builder validates each radius before filtering.
+    for limit in [f64::INFINITY, f64::MAX, 0.] {
+        assert_eq!(run(limit).unwrap_err(), Failure::range("coupled_alpha_complex_2d: a squared radius overflows double precision; rescale the points"));
+    }
+    let points = [0., 0., f64::MIN_POSITIVE, 0.];
+    assert_eq!(coupled_alpha_complex(&points,&[0.,1.],f64::INFINITY,1).unwrap_err(),
+        Failure::range("coupled_alpha_complex_2d: a nonzero squared radius rounds to zero in double precision; rescale the points"));
+    // Representable radii are still subject to the cutoff. For points
+    // two units apart the edge has squared radius one.
+    let bounded = coupled_alpha_complex(&[0., 0., 2., 0.], &[0., 1.], 0.5, 1).unwrap();
+    assert_eq!(bounded.filtrations(), [0., 0.]);
     assert_eq!(
-        run(f64::INFINITY).unwrap_err(),
-        Failure::error("coupled_alpha_complex_2d: squared birth exceeds double range")
+        coupled_failure(CoupledAlphaError::Overflow("span overflow".into())),
+        Failure::error("span overflow")
     );
-    assert_eq!(run(f64::MAX).unwrap().filtrations(), [0., 0.]);
     let bad = tda_core::coupled_alpha::CoupledAlphaSimplices {
         vertices: vec![0, 1],
         offsets: vec![0, 2],
