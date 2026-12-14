@@ -545,11 +545,25 @@ fn shape_contracts() {
             .collect::<Vec<_>>(),
         [(0, 0., f64::INFINITY), (0, 1., 2.)]
     );
-    for dims in [[2, usize::MAX], [1, usize::MAX], [2, usize::MAX / 2]] {
-        assert!(matches!(validate(&[],&dims),Err(Error::TooLarge(m)) if m.contains("more cells")));
+    // Count the padding in wider arithmetic. Depending on the
+    // pointer width the same shape can exceed usize or only u32.
+    for [w, h] in [
+        [2, usize::MAX],
+        [1, usize::MAX],
+        [2, usize::MAX / 2],
+        [u32::MAX as usize / 2, 2],
+        [1, u32::MAX as usize / 3 - 2],
+    ] {
+        let padded = (w as u128 + 2) * (h as u128 + 2);
+        assert!(padded >= u128::from(u32::MAX));
+        let message = if padded > usize::MAX as u128 {
+            "the grid has more cells than a size can count; use a smaller image or volume"
+                .to_owned()
+        } else {
+            format!("{} cells", w as u128 * h as u128)
+        };
+        assert_eq!(validate(&[], &[w, h]), Err(Error::TooLarge(message)));
     }
-    let over = validate(&[], &[u32::MAX as usize / 2, 2]).unwrap_err();
-    assert!(matches!(over,Error::TooLarge(m) if m=="4294967294 cells" || m.contains("more cells")));
     assert_eq!(
         cubical_nd(&[1], &[0.], 4).err(),
         Some(Error::InvalidInput(
