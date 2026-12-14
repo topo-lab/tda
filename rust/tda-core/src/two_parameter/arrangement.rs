@@ -953,3 +953,81 @@ fn vertices(
     }
     Ok((vertex_pair, offsets, items))
 }
+
+#[cfg(test)]
+mod arrangement_contracts {
+    use super::*;
+
+    fn generators(xs: Vec<f64>, ys: Vec<f64>, row_grades: Vec<(u32, u32)>) -> Presentation {
+        Presentation {
+            xs,
+            ys,
+            row_grades,
+            offsets: vec![0],
+            ..Presentation::default()
+        }
+    }
+
+    #[test]
+    fn exact_range_and_individual_queries() {
+        let axis = vec![0., f64::from_bits(1), f64::MAX];
+        let p = generators(axis.clone(), axis, vec![(1, 0), (2, 0), (0, 1), (0, 2)]);
+        assert!(
+            matches!(p.arrangement(),Err(Error::InvalidInput(e)) if e.contains("span too many binary orders"))
+        );
+        let p = generators(vec![0., 1.], vec![0., 1.], vec![(1, 0), (0, 1)]);
+        let a = p.arrangement().unwrap();
+        assert_eq!(a.anchors(), [(1, 1)]);
+        let lines = [
+            Line::new([0., 0.], [1., 1.]).unwrap(),
+            Line::new([-2f64.powi(700), 0.], [1., 1.]).unwrap(),
+            Line::new([0., -2f64.powi(700)], [1., 1.]).unwrap(),
+            Line::new([0., 0.], [1., 0.]).unwrap(),
+        ];
+        assert!(a.query(&lines[0]).exact);
+        assert!(!a.query(&lines[1]).exact);
+        assert_eq!(a.locate_many(&lines), lines.map(|l| a.locate(&l)));
+        assert_eq!(a.barcodes(&lines), lines.map(|l| p.slice(&l)));
+        let empty = generators(vec![], vec![], vec![]).arrangement().unwrap();
+        assert_eq!(empty.query(&lines[0]).locate(), 0);
+    }
+
+    #[test]
+    fn crossing_requires_the_correct_adjacent_generator_and_relation_blocks() {
+        let mut p = generators(vec![0., 1.], vec![0., 1.], vec![(1, 0), (0, 1)]);
+        p.col_grades = p.row_grades.clone();
+        p.offsets = vec![0; 3];
+        let b = Blocks::new(&p.row_grades, 2, 2);
+        let new = |g, r| Vine::new(&p, &[0, 1], &[0, 1], g, r);
+        for (rows, cols) in [(vec![0, 1], vec![1, 0]), (vec![1, 0], vec![0, 1])] {
+            let mut v = new(rows, cols);
+            let e = cross_anchor(&mut v, &b, &b, (1, 1), true, 0).unwrap_err();
+            assert!(e.to_string().contains("not adjacent"));
+        }
+        for reset in [0, 2] {
+            let mut v = new(vec![1, 0], vec![1, 0]);
+            for up in [true, false] {
+                assert_eq!(
+                    cross_anchor(&mut v, &b, &b, (1, 1), up, reset).unwrap(),
+                    reset == 0
+                );
+                let perm = if up { [0, 1] } else { [1, 0] };
+                assert_eq!(v.row_at, perm);
+                assert_eq!(v.col_at, perm);
+            }
+        }
+    }
+
+    #[test]
+    fn comparable_anchor_pairs_exceed_the_limit_before_sorting() {
+        let anchors: Vec<_> = (0..8193).map(|i| (i, i)).collect();
+        assert!((anchors.len() - 1) * anchors.len() / 2 > MAX_PAIRS);
+        let scaled: Vec<_> = anchors
+            .iter()
+            .map(|&(x, y)| [f64::from(x), f64::from(y)])
+            .collect();
+        assert!(
+            matches!(vertices(&anchors,&scaled),Err(Error::TooLarge(e)) if e.contains("pairs of comparable anchors"))
+        );
+    }
+}
