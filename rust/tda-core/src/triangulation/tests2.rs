@@ -69,11 +69,8 @@ fn certify(pts: &[[f64; 2]], w: &[f64], tris: &[[u32; 3]]) {
     let mut hull_area2 = 0.0;
     let apex = pts[tris[0][0] as usize];
     for (e, opposite) in &edges {
-        assert!(
-            opposite.len() <= 2,
-            "edge {e:?} in {} triangles",
-            opposite.len()
-        );
+        let degree = opposite.len();
+        assert!(degree <= 2, "edge {e:?} in {degree} triangles");
         let (a, b) = (&pts[e[0] as usize], &pts[e[1] as usize]);
         if opposite.len() == 2 {
             let s0 = orient2d(a, b, &pts[opposite[0] as usize]);
@@ -198,9 +195,7 @@ fn weighted_lattice_subsets_are_regular_and_independent_of_insertion_order() {
             })
             .collect();
         let h = w.clone();
-        let Ok(base) = rt2(&pts, &h, &morton(&pts)) else {
-            continue;
-        };
+        let base = rt2(&pts, &h, &morton(&pts)).expect("non-flat lattice sample");
         certify(&pts, &h, &base.tris);
         let want = tri_set(&base.tris);
         for _ in 0..5 {
@@ -224,7 +219,7 @@ fn geogram_rule_makes_the_output_depend_on_the_insertion_order() {
         let mut seen = BTreeSet::new();
         for _ in 0..30 {
             let order = shuffled(n, &mut rng);
-            if let Ok(t) = build(
+            let t = build(
                 &pts,
                 &sites(&pts, &h),
                 &order,
@@ -232,16 +227,13 @@ fn geogram_rule_makes_the_output_depend_on_the_insertion_order() {
                 Tie::Lower,
                 true,
                 None,
-            ) {
-                seen.insert(tri_set(&t.tris));
-            }
+            )
+            .expect("a square grid has rank two");
+            seen.insert(tri_set(&t.tris));
         }
-        distinct_total += seen.len();
-        assert!(
-            seen.len() > 1,
-            "grid {k}: {} distinct triangulations",
-            seen.len()
-        );
+        let count = seen.len();
+        distinct_total += count;
+        assert!(count > 1, "grid {k}: {count} distinct triangulations");
     }
     assert!(distinct_total > 2);
 }
@@ -405,14 +397,14 @@ fn weights_far_above_the_extent_give_the_moderate_weight_triangulation() {
             let want = regular_triangulation_2d(&input(32), opts).unwrap();
             assert!(!want.tris.is_empty());
             for k in [100, 400, 480, 490, 496, 497, 498, 499, 500, 505, 511] {
+                let exponent = 2 * k;
                 let got = regular_triangulation_2d(&input(k), opts).unwrap();
                 assert_eq!(
                     tri_set(&got.tris),
                     tri_set(&want.tris),
-                    "{name} heavy {heavy:?} W = 2^{}",
-                    2 * k
+                    "{name} heavy {heavy:?} W = 2^{exponent}"
                 );
-                assert_eq!(got.hidden, want.hidden, "{name} W = 2^{}", 2 * k);
+                assert_eq!(got.hidden, want.hidden, "{name} W = 2^{exponent}");
             }
         }
     }
@@ -444,10 +436,9 @@ fn heavy_weights_on_fine_lattices_are_exact_or_refused_2d() {
         for m in (0..=540).step_by(5) {
             let got = regular_triangulation_2d(&input(m, 511), opts).map(canonical2);
             let accepted = super::tests::exact_or_refused(got, &want, &format!("{name} m = {m}"));
-            match (accepted, refused_from) {
-                (false, None) => refused_from = Some(m),
-                (true, Some(r)) => panic!("{name}: refused at m = {r} but accepted at m = {m}"),
-                _ => {}
+            assert_eq!(accepted, m < 520, "{name}: wrong acceptance at m = {m}");
+            if !accepted {
+                refused_from.get_or_insert(m);
             }
         }
         let r = refused_from.expect("spacing 2^-540 under weight 2^1022 is refused");
@@ -510,17 +501,18 @@ fn rt2(
         let morton = morton(pts);
         let a = raw_rt2(pts, &q, &morton, Tie::Lower, true);
         let b = raw_rt2(pts, &q, &order::brio_order(morton), Tie::Lower, true);
-        match (a, b) {
-            (Ok(a), Ok(b)) => {
-                assert_eq!(
-                    insertion_tests::cells(&a.tris),
-                    insertion_tests::cells(&b.tris)
-                );
-                assert_eq!(a.hidden, b.hidden);
-                assert_eq!(a.stats.repeated, b.stats.repeated);
-            }
-            (Err(_), Err(_)) => {}
-            _ => panic!("flatness changed with insertion order"),
+        assert_eq!(
+            a.is_ok(),
+            b.is_ok(),
+            "flatness changed with insertion order"
+        );
+        if let (Ok(a), Ok(b)) = (a, b) {
+            assert_eq!(
+                insertion_tests::cells(&a.tris),
+                insertion_tests::cells(&b.tris)
+            );
+            assert_eq!(a.hidden, b.hidden);
+            assert_eq!(a.stats.repeated, b.stats.repeated);
         }
     }
     result
