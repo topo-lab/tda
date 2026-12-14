@@ -338,3 +338,14 @@ test('a single point and zero-length bars leave finite, empty plotting rows', ()
   values.push({filtration: 1000});
   assert.equal(displayMaxFiltration(values, []), 1000);
 });
+
+test('nearest-neighbour PCA normals survive overflow of the unscaled covariance determinant',()=>{
+  for(const scale of [1e90,1e200]){
+    const points=[-scale,-scale,0,0,scale,scale];
+    const normals=estimateNormals2D(points,3);
+    for(let i=0;i<normals.length;i+=2){
+      assert.ok(Math.abs(normals[i]-Math.SQRT1_2)<1e-12);
+      assert.ok(Math.abs(normals[i+1]+Math.SQRT1_2)<1e-12);
+    }
+  }
+});

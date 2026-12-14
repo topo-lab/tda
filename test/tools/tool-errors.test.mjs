@@ -29,6 +29,7 @@ test('missing or absent entrypoint never runs a rewrite',()=>{
 test('manual stale check is read-only and regeneration idempotent',()=>{
  const path='MANUAL.md',script='scripts/gen-api-reference.mjs';
  const original=fs.readFileSync(path,'utf8');
+ assert.match(node(0,script,'--check'),/Reference is up to date/);
  const stale=original.replace('<!-- BEGIN GENERATED API REFERENCE -->','$&\nstale');
  assert.notEqual(original,stale);
  fs.writeFileSync(path,stale);
@@ -38,7 +39,11 @@ test('manual stale check is read-only and regeneration idempotent',()=>{
  assert.equal(fs.readFileSync(path,'utf8'),original);
  assert.match(node(0,script),/Reference already up to date/);
  assert.equal(fs.readFileSync(path,'utf8'),original);
+ fs.appendFileSync('src/persistence.ts','\nexport interface RipsPersistenceOptions { extraOption?: boolean }\n');
+ fs.appendFileSync('src/index.ts','\nexport const fixtureNumber = 42;\n');
  fs.appendFileSync('src/index.ts','\nexport class UnclassifiedSymbol {}\n');
  assert.match(node(0,script),/Reference regenerated/);
+ assert.ok(fs.readFileSync(path,'utf8').includes('| `fixtureNumber` | constant |'));
+ assert.match(fs.readFileSync(path,'utf8'),/^- `extraOption\?: boolean`$/m);
  assert.ok(fs.readFileSync(path,'utf8').includes('| `UnclassifiedSymbol` | other |'));
 });

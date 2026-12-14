@@ -141,3 +141,36 @@ test('the packer refuses the wrong manifest before staging a package', t => {
     assert.match(r.stderr, message);
   }
 });
+
+test('the lane verifier rejects bad framing, type-invalid code and incomplete rewrites', async()=>{
+  const {verifyRewrite,rewriteLaneReads}=await import('../scripts/f64_lane_reads.mjs');
+  const module=probeModule(), before=countLaneReads(module);
+  const {bytes,count}=rewriteLaneReads(module);
+  assert.throws(()=>countLaneReads(module.subarray(0,6)),/not a WebAssembly 1.0 module/);
+  const bad=Uint8Array.from(module);
+  bad[0]=255;
+  assert.throws(()=>countLaneReads(bad),/not a WebAssembly 1.0 module/);
+  // A function section without its type or code is framed but invalid.
+  const invalid=Uint8Array.of(0,97,115,109,1,0,0,0,3,2,1,0);
+  assert.throws(()=>verifyRewrite(before,invalid,0),/does not validate/);
+  assert.throws(()=>verifyRewrite(before,module,0),/lane read is left/);
+  // (v128) -> f32, f32x4.extract_lane 0
+  const f32=Uint8Array.of(0,97,115,109,1,0,0,0,1,6,1,96,1,123,1,125,3,2,1,0,10,9,1,7,0,32,0,253,31,0,11);
+  assert.equal(WebAssembly.validate(f32),true);
+  assert.throws(()=>verifyRewrite(countLaneReads(f32),f32,0),/lane read is left/);
+  const mismatch=/counts before and after/;
+  assert.throws(()=>verifyRewrite(before,bytes,count+1),mismatch);
+  for(const i of [0,1]){
+    const wrong=structuredClone(before);
+    wrong.i64x2[i]++;
+    assert.throws(()=>verifyRewrite(wrong,bytes,count),mismatch);
+  }
+  assert.throws(()=>verifyRewrite({...before,functions:0},bytes,count),mismatch);
+  verifyRewrite(before,bytes,count);
+});
+
+test('documentation absent on a symbol yields empty text',async()=>{
+  const {docText}=await import('../scripts/gen-api-reference.mjs');
+  assert.equal(docText(undefined),'');
+  assert.equal(docText([{kind:'text',text:'  order  '}]),'order');
+});
