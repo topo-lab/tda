@@ -107,6 +107,27 @@ fn check_site_count(n: usize, dim: usize) -> Result<(), Error> {
     Ok(())
 }
 
+// The last coordinate is the weight in all three storage layouts.
+// Reject a negative weight before reporting a nonfinite coordinate, and
+// apply the site-id bound last, in the documented order.
+fn validate_sites<const STRIDE: usize>(
+    coords: &[f64],
+    dim: usize,
+    nonnegative: bool,
+) -> Result<(), Error> {
+    if nonnegative && coords.chunks_exact(STRIDE).any(|r| r[STRIDE - 1] < 0.) {
+        return Err(Error::InvalidInput(format!(
+            "regular_triangulation_{dim}d: weights must be non-negative"
+        )));
+    }
+    if coords.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidInput(format!(
+            "regular_triangulation_{dim}d: coordinates and weights must be finite"
+        )));
+    }
+    check_site_count(coords.len() / STRIDE, dim)
+}
+
 /// The 3D regular triangulation of `coords`, `[x, y, z, w]` per site (see
 /// the module documentation for what it is exactly).
 ///
@@ -144,20 +165,7 @@ pub(crate) fn regular_triangulation_3d_with_order(
     if n < 4 {
         return Ok(out);
     }
-    for i in 0..n {
-        let w = coords[4 * i + 3];
-        if opts.require_non_negative_weights && w < 0.0 {
-            return Err(Error::InvalidInput(
-                "regular_triangulation_3d: weights must be non-negative".into(),
-            ));
-        }
-    }
-    if coords.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidInput(
-            "regular_triangulation_3d: coordinates and weights must be finite".into(),
-        ));
-    }
-    check_site_count(n, 3)?;
+    validate_sites::<4>(coords, 3, opts.require_non_negative_weights)?;
     let Some(prep) = prepare(coords, &[0, 1, 2], n, opts.deterministic_order, insertion)? else {
         out.hidden.iter_mut().for_each(|x| *x = true);
         return Ok(out);
@@ -253,20 +261,7 @@ pub(crate) fn regular_triangulation_2d_with_order(
     if n < 3 {
         return Ok(out);
     }
-    for i in 0..n {
-        let w = coords[3 * i + 2];
-        if w < 0.0 {
-            return Err(Error::InvalidInput(
-                "regular_triangulation_2d: weights must be non-negative".into(),
-            ));
-        }
-    }
-    if coords.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidInput(
-            "regular_triangulation_2d: coordinates and weights must be finite".into(),
-        ));
-    }
-    check_site_count(n, 2)?;
+    validate_sites::<3>(coords, 2, true)?;
     let rows: Vec<f64> = memory_phase::capacity_collect!(coords
         .chunks_exact(3)
         .flat_map(|r| [r[0], r[1], 0.0, r[2]]));
@@ -307,19 +302,7 @@ pub(crate) fn regular_triangulation_coplanar(
     if n < 3 {
         return Ok(out);
     }
-    for i in 0..n {
-        if coords[4 * i + 3] < 0.0 {
-            return Err(Error::InvalidInput(
-                "regular_triangulation_2d: weights must be non-negative".into(),
-            ));
-        }
-    }
-    if coords.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidInput(
-            "regular_triangulation_2d: coordinates and weights must be finite".into(),
-        ));
-    }
-    check_site_count(n, 2)?;
+    validate_sites::<4>(coords, 2, true)?;
     triangulate_plane(coords, axes, opts, InsertionOrder::Brio, out)
 }
 
