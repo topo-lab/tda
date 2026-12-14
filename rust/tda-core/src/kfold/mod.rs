@@ -257,6 +257,10 @@ pub fn kfold_cover_persistence(
     coeff_field: i32,
 ) -> Result<Vec<Pair>, Error> {
     let cover = kfold_cover(points, k, max_squared_radius, max_simplex_dim)?;
+    reduce_cover(cover, coeff_field)
+}
+
+fn reduce_cover(cover: KFoldCover, coeff_field: i32) -> Result<Vec<Pair>, Error> {
     let mut complex = cover.complex()?;
     drop(cover);
     Ok(complex.persistence(coeff_field)?.to_pairs())
@@ -367,39 +371,8 @@ fn build_with(
     validate_k(k, n)?;
     let k = k as usize;
     let mut diag = Diagnostics::default();
-    let exact = |why: String, diag: &mut Diagnostics| -> Result<Vec<sweep::TopRhomboid>, Error> {
-        if n > exact_fallback_max_points {
-            return Err(invalid(format!(
-                "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: {why}. The cloud \
-                 is cospherical to within double precision (or exactly), so the lifted sites cannot \
-                 resolve the order-k cells, and the exact fallback enumeration is limited to \
-                 {exact_fallback_max_points} points (got {n}); perturb the points or use a smaller subset"
-            )));
-        }
-        let Some(tops) = sweep::top_rhomboids_brute_force(&pts, n, k, true) else {
-            return Err(invalid(format!(
-                "kfold_cover_complex_3d: degenerate input: {why}. The input contains exactly \
-                 cospherical points (an exact zero in-sphere sign), so the order-{k} mosaic is not \
-                 unique; perturb the points"
-            )));
-        };
-        diag.used_exact_fallback = true;
-        diag.num_top_rhomboids = tops.len();
-        Ok(tops)
-    };
-    let tops = match sweep::top_rhomboids_by_levels(&pts, n, k, &mut diag)? {
-        Ok(sweep::Sweep {
-            tops,
-            degenerate: None,
-        }) => tops,
-        // Exactly degenerate input the sweep cannot resolve: the exact
-        // enumeration decides (it refuses at an exact zero in-sphere sign).
-        Ok(sweep::Sweep {
-            degenerate: Some(why),
-            ..
-        }) => exact(why, &mut diag)?,
-        Err(sweep::HiddenSite(why)) => exact(why, &mut diag)?,
-    };
+    let swept = sweep::top_rhomboids_by_levels(&pts, n, k, &mut diag);
+    let tops = resolve_sweep(&pts, n, k, exact_fallback_max_points, &mut diag, swept)?;
     Ok(build::from_top_rhomboids(
         &pts,
         coords,
@@ -412,6 +385,49 @@ fn build_with(
         ties,
         2 * scale_exp,
     ))
+}
+
+fn resolve_sweep(
+    pts: &[f64],
+    n: usize,
+    k: usize,
+    exact_fallback_max_points: usize,
+    diag: &mut Diagnostics,
+    swept: Result<Result<sweep::Sweep, sweep::HiddenSite>, Error>,
+) -> Result<Vec<sweep::TopRhomboid>, Error> {
+    let exact = |why: String, diag: &mut Diagnostics| -> Result<Vec<sweep::TopRhomboid>, Error> {
+        if n > exact_fallback_max_points {
+            return Err(invalid(format!(
+                "kfold_cover_complex_3d: the level sweep cannot certify the mosaic: {why}. The cloud \
+                 is cospherical to within double precision (or exactly), so the lifted sites cannot \
+                 resolve the order-k cells, and the exact fallback enumeration is limited to \
+                 {exact_fallback_max_points} points (got {n}); perturb the points or use a smaller subset"
+            )));
+        }
+        let Some(tops) = sweep::top_rhomboids_brute_force(pts, n, k, true) else {
+            return Err(invalid(format!(
+                "kfold_cover_complex_3d: degenerate input: {why}. The input contains exactly \
+                 cospherical points (an exact zero in-sphere sign), so the order-{k} mosaic is not \
+                 unique; perturb the points"
+            )));
+        };
+        diag.used_exact_fallback = true;
+        diag.num_top_rhomboids = tops.len();
+        Ok(tops)
+    };
+    match swept? {
+        Ok(sweep::Sweep {
+            tops,
+            degenerate: None,
+        }) => Ok(tops),
+        // Exactly degenerate input the sweep cannot resolve: the exact
+        // enumeration decides (it refuses at an exact zero in-sphere sign).
+        Ok(sweep::Sweep {
+            degenerate: Some(why),
+            ..
+        }) => exact(why, diag),
+        Err(sweep::HiddenSite(why)) => exact(why, diag),
+    }
 }
 
 /// The same complex from the exhaustive enumeration of quadruples with exact
@@ -531,9 +547,8 @@ fn prepare_points(coords: &[f64]) -> Result<(Vec<f64>, usize, i32), Error> {
     // The exact signs below (orientation, in-sphere, side tests) are exact
     // only on points within their range (`exact::check_exact_range`); refuse
     // the rest rather than answer.
-    if let Err(Error::InvalidInput(m) | Error::TooLarge(m)) =
-        crate::triangulation::exact::check_exact_range(&pts)
-    {
+    if let Err(err) = crate::triangulation::exact::check_exact_range(&pts) {
+        let m = err.map_message(std::convert::identity, std::convert::identity);
         return Err(invalid(format!("kfold_cover_complex_3d: {m}")));
     }
 
