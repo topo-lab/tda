@@ -168,22 +168,40 @@ fn flattened_out<'py>(
     }
 }
 
+/// A pair whose slots may themselves be fallible nested records.
+fn pair_out<'py>(
+    py: Python<'py>,
+    first: PyResult<Bound<'py, PyAny>>,
+    second: PyResult<Bound<'py, PyAny>>,
+) -> PyResult<Bound<'py, PyAny>> {
+    PyTuple::new(py, [first?, second?]).map(Bound::into_any)
+}
+
 /// A pipeline result as a dict: `pairs` (`None` for an empty complex),
 /// `simplices` (`None` unless asked for), then `extras`.
 fn pipeline_out<'py>(
     py: Python<'py>,
     p: api::geometry::Pipeline,
-    extras: &Bound<'py, PyDict>,
+    extras: PyResult<Bound<'py, PyDict>>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let d = PyDict::new(py);
-    match p.pairs {
-        Some(pairs) => d.set_item("pairs", vec_out(py, pairs))?,
-        None => d.set_item("pairs", py.None())?,
-    }
-    match &p.simplices {
-        Some(s) => d.set_item("simplices", simplices_out(py, s)?)?,
-        None => d.set_item("simplices", py.None())?,
-    }
+    let pairs = match p.pairs {
+        Some(v) => vec_out(py, v),
+        None => py.None().into_bound(py),
+    };
+    let simplices = match &p.simplices {
+        Some(s) => simplices_out(py, s),
+        None => Ok(py.None().into_bound(py)),
+    };
+    let base = simplices.and_then(|s| [("pairs", pairs), ("simplices", s)].into_py_dict(py));
+    merge_extras(base, extras)
+}
+
+fn merge_extras<'py>(
+    base: PyResult<Bound<'py, PyDict>>,
+    extras: PyResult<Bound<'py, PyDict>>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let extras = extras?;
+    let d = base?;
     d.update(extras.as_mapping())?;
     Ok(d.into_any())
 }
@@ -205,8 +223,7 @@ fn long_pairs<'py>(
     min_persistence: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let flat = owned(&flat)?;
-    let out = call(py, || Ok(api::long_pairs(&flat, min_persistence)))?;
-    Ok(vec_out(py, out))
+    call(py, || Ok(api::long_pairs(&flat, min_persistence))).map(|out| vec_out(py, out))
 }
 
 #[pyfunction]
@@ -291,26 +308,28 @@ fn vines_out<'py>(
             ("cells", vec_out(py, r.cells)),
             ("coefficients", vec_out(py, r.coefficients)),
         ]
-        .into_py_dict(py)?
-        .into_any(),
-        None => py.None().into_bound(py),
-    };
-    extra
-        .into_iter()
-        .chain([
-            ("dims", vec_out(py, v.dims)),
-            ("offsets", vec_out(py, v.offsets)),
-            ("times", vec_out(py, v.times)),
-            ("births", vec_out(py, v.births)),
-            ("deaths", vec_out(py, v.deaths)),
-            ("birth_simplices", vec_out(py, v.birth_simplices)),
-            ("death_simplices", vec_out(py, v.death_simplices)),
-            ("transpositions", scalar_out(py, v.transpositions)),
-            ("switches", scalar_out(py, v.switches)),
-            ("representatives", representatives),
-        ])
         .into_py_dict(py)
-        .map(Bound::into_any)
+        .map(Bound::into_any),
+        None => Ok(py.None().into_bound(py)),
+    };
+    representatives.and_then(|representatives| {
+        extra
+            .into_iter()
+            .chain([
+                ("dims", vec_out(py, v.dims)),
+                ("offsets", vec_out(py, v.offsets)),
+                ("times", vec_out(py, v.times)),
+                ("births", vec_out(py, v.births)),
+                ("deaths", vec_out(py, v.deaths)),
+                ("birth_simplices", vec_out(py, v.birth_simplices)),
+                ("death_simplices", vec_out(py, v.death_simplices)),
+                ("transpositions", scalar_out(py, v.transpositions)),
+                ("switches", scalar_out(py, v.switches)),
+                ("representatives", representatives),
+            ])
+            .into_py_dict(py)
+            .map(Bound::into_any)
+    })
 }
 
 #[pyfunction]
@@ -747,7 +766,7 @@ fn flattenable_out<'py>(
     s: &api::Simplices,
     f: Option<tda_core::alpha::flatten::Flattened>,
 ) -> PyResult<Bound<'py, PyAny>> {
-    PyTuple::new(py, [simplices_out(py, s)?, flattened_out(py, f)?]).map(Bound::into_any)
+    pair_out(py, simplices_out(py, s), flattened_out(py, f))
 }
 
 #[pyfunction]
@@ -783,9 +802,8 @@ fn weighted_alpha_pipeline<'py>(
             flat_tolerance,
         )
     })?;
-    let extras = PyDict::new(py);
-    extras.set_item("flattened", flattened_out(py, f)?)?;
-    pipeline_out(py, p, &extras)
+    let extras = flattened_out(py, f).and_then(|f| [("flattened", f)].into_py_dict(py));
+    pipeline_out(py, p, extras)
 }
 
 #[pyfunction]
@@ -849,11 +867,11 @@ fn kfold_cover_complex<'py>(
     let (s, x) = call(py, || {
         api::kfold::kfold_complex(&points, k, max_squared_radius, max_simplex_dim)
     })?;
-    PyTuple::new(
+    pair_out(
         py,
-        [simplices_out(py, &s)?, kfold_extras(py, x)?.into_any()],
+        simplices_out(py, &s),
+        kfold_extras(py, x).map(Bound::into_any),
     )
-    .map(Bound::into_any)
 }
 
 #[pyfunction]
@@ -877,8 +895,7 @@ fn kfold_cover_pipeline<'py>(
             with_simplices,
         )
     })?;
-    let extras = kfold_extras(py, x)?;
-    pipeline_out(py, p, &extras)
+    pipeline_out(py, p, kfold_extras(py, x))
 }
 
 #[pyfunction]
@@ -930,7 +947,7 @@ fn ellipsoid_rips_pipeline<'py>(
             with_simplices,
         )
     })?;
-    pipeline_out(py, p, &PyDict::new(py))
+    pipeline_out(py, p, Ok(PyDict::new(py)))
 }
 
 #[pyfunction]
@@ -982,7 +999,7 @@ fn ellipsoid_cech_pipeline<'py>(
             with_simplices,
         )
     })?;
-    pipeline_out(py, p, &PyDict::new(py))
+    pipeline_out(py, p, Ok(PyDict::new(py)))
 }
 
 #[pyfunction]
@@ -1049,7 +1066,7 @@ fn wing_pipeline<'py>(
             with_simplices,
         )
     })?;
-    pipeline_out(py, p, &PyDict::new(py))
+    pipeline_out(py, p, Ok(PyDict::new(py)))
 }
 
 #[pyfunction]
@@ -1117,7 +1134,11 @@ fn box_filtration<'py>(
             include_box_extents,
         )
     })?;
-    PyTuple::new(py, [simplices_out(py, &s)?, box_extras(py, x)?.into_any()]).map(Bound::into_any)
+    pair_out(
+        py,
+        simplices_out(py, &s),
+        box_extras(py, x).map(Bound::into_any),
+    )
 }
 
 #[pyfunction]
@@ -1147,8 +1168,7 @@ fn box_filtration_pipeline<'py>(
             with_simplices,
         )
     })?;
-    let extras = box_extras(py, x)?;
-    pipeline_out(py, p, &extras)
+    pipeline_out(py, p, box_extras(py, x))
 }
 
 #[pyfunction]
@@ -1187,7 +1207,7 @@ fn cech_pipeline<'py>(
             with_simplices,
         )
     })?;
-    pipeline_out(py, p, &PyDict::new(py))
+    pipeline_out(py, p, Ok(PyDict::new(py)))
 }
 
 #[pyfunction]
@@ -1497,58 +1517,60 @@ fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>>
         .iter()
         .map(|f| (f.name.clone(), f.value.clone()))
         .collect();
-    let mut fields = vec![
-        ("datatype", scalar_out(py, r.datatype().name())),
-        ("flags", flags.into_pyobject(py)?.into_any()),
-    ];
-    fields.push(("max_distance", scalar_out(py, r.max_distance())));
-    match r.data() {
-        RivetData::Points { coords, dim } => {
-            fields.push(("coords", slice_out(py, coords)));
-            fields.push(("d", scalar_out(py, dim)));
-        }
-        RivetData::PointsFn {
-            values,
-            coords,
-            dim,
-        } => {
-            fields.push(("coords", slice_out(py, coords)));
-            fields.push(("d", scalar_out(py, dim)));
-            fields.push(("values", slice_out(py, values)));
-        }
-        RivetData::Metric { distances, n } => {
-            fields.push(("distances", slice_out(py, distances)));
-            fields.push(("n", scalar_out(py, n)));
-        }
-        RivetData::MetricFn {
-            values,
-            distances,
-            n,
-        } => {
-            fields.push(("distances", slice_out(py, distances)));
-            fields.push(("n", scalar_out(py, n)));
-            fields.push(("values", slice_out(py, values)));
-        }
-        RivetData::Bifiltration(b) => {
-            fields.push(("dims", slice_out(py, &b.dims)));
-            fields.push(("grades", slice_out(py, b.grades.as_flattened())));
-            fields.push(("offsets", slice_out(py, &b.offsets)));
-            fields.push(("facets", slice_out(py, &b.facets)));
-            if let Some(g) = &b.grade_offsets {
-                fields.push(("grade_offsets", slice_out(py, g)));
+    flags.into_pyobject(py).and_then(|flags| {
+        let mut fields = vec![
+            ("datatype", scalar_out(py, r.datatype().name())),
+            ("flags", flags.into_any()),
+        ];
+        fields.push(("max_distance", scalar_out(py, r.max_distance())));
+        match r.data() {
+            RivetData::Points { coords, dim } => {
+                fields.push(("coords", slice_out(py, coords)));
+                fields.push(("d", scalar_out(py, dim)));
+            }
+            RivetData::PointsFn {
+                values,
+                coords,
+                dim,
+            } => {
+                fields.push(("coords", slice_out(py, coords)));
+                fields.push(("d", scalar_out(py, dim)));
+                fields.push(("values", slice_out(py, values)));
+            }
+            RivetData::Metric { distances, n } => {
+                fields.push(("distances", slice_out(py, distances)));
+                fields.push(("n", scalar_out(py, n)));
+            }
+            RivetData::MetricFn {
+                values,
+                distances,
+                n,
+            } => {
+                fields.push(("distances", slice_out(py, distances)));
+                fields.push(("n", scalar_out(py, n)));
+                fields.push(("values", slice_out(py, values)));
+            }
+            RivetData::Bifiltration(b) => {
+                fields.push(("dims", slice_out(py, &b.dims)));
+                fields.push(("grades", slice_out(py, b.grades.as_flattened())));
+                fields.push(("offsets", slice_out(py, &b.offsets)));
+                fields.push(("facets", slice_out(py, &b.facets)));
+                if let Some(g) = &b.grade_offsets {
+                    fields.push(("grade_offsets", slice_out(py, g)));
+                }
+            }
+            RivetData::Firep(f) => {
+                fields.push(("high_grades", slice_out(py, f.high.grades.as_flattened())));
+                fields.push(("high_offsets", slice_out(py, &f.high.offsets)));
+                fields.push(("high_rows", slice_out(py, &f.high.rows)));
+                fields.push(("low_grades", slice_out(py, f.low.grades.as_flattened())));
+                fields.push(("low_offsets", slice_out(py, &f.low.offsets)));
+                fields.push(("low_rows", slice_out(py, &f.low.rows)));
+                fields.push(("low_rank", scalar_out(py, f.low_rank)));
             }
         }
-        RivetData::Firep(f) => {
-            fields.push(("high_grades", slice_out(py, f.high.grades.as_flattened())));
-            fields.push(("high_offsets", slice_out(py, &f.high.offsets)));
-            fields.push(("high_rows", slice_out(py, &f.high.rows)));
-            fields.push(("low_grades", slice_out(py, f.low.grades.as_flattened())));
-            fields.push(("low_offsets", slice_out(py, &f.low.offsets)));
-            fields.push(("low_rows", slice_out(py, &f.low.rows)));
-            fields.push(("low_rank", scalar_out(py, f.low_rank)));
-        }
-    }
-    fields.into_py_dict(py).map(Bound::into_any)
+        fields.into_py_dict(py).map(Bound::into_any)
+    })
 }
 
 /// The minimal presentation of the module a RIVET input file describes
@@ -1564,7 +1586,7 @@ fn rivet_presentation<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     let text = text.to_vec();
     let (f, degree) = run(py, rivet_failure, || two::rivet(&text, degree))?;
-    PyTuple::new(py, [presentation_out(py, f)?, scalar_out(py, degree)]).map(Bound::into_any)
+    pair_out(py, presentation_out(py, f), Ok(scalar_out(py, degree)))
 }
 
 /// The native augmented arrangement behind
@@ -1719,19 +1741,20 @@ fn ladder_course_rank<'py>(
 /// course_remarks)`, the strings newline-separated.
 #[pyfunction]
 fn ladder_cl4_catalogue(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
-    let c = ladder_call(py, || Ok(ladder::cl4_catalogue()))?;
-    PyTuple::new(
-        py,
-        [
-            scalar_out(py, c.names),
-            vec_out(py, c.dimension_vectors),
-            vec_out(py, c.course_offsets),
-            vec_out(py, c.course_labels),
-            scalar_out(py, c.course_ids),
-            scalar_out(py, c.course_remarks),
-        ],
-    )
-    .map(Bound::into_any)
+    ladder_call(py, || Ok(ladder::cl4_catalogue())).and_then(|c| {
+        PyTuple::new(
+            py,
+            [
+                scalar_out(py, c.names),
+                vec_out(py, c.dimension_vectors),
+                vec_out(py, c.course_offsets),
+                vec_out(py, c.course_labels),
+                scalar_out(py, c.course_ids),
+                scalar_out(py, c.course_remarks),
+            ],
+        )
+        .map(Bound::into_any)
+    })
 }
 
 /// `(cl4_indices, names, dimension_vectors)`.
@@ -1910,6 +1933,88 @@ class Reject(ModuleType):
             let err = register(&m, &[wrap_pyfunction!(version)]).unwrap_err();
             assert!(!m.hasattr("version").unwrap());
             assert!(err.to_string().contains("name"), "{err}");
+        });
+    }
+
+    #[test]
+    fn nested_output_errors_retain_the_python_exception() {
+        Python::initialize();
+        Python::attach(|py| {
+            // Lists are unhashable. Use the actual dictionary error as a
+            // nested result and verify that it survives both positions.
+            let fail = || {
+                PyDict::new(py)
+                    .set_item(pyo3::types::PyList::empty(py), 0)
+                    .unwrap_err()
+            };
+            for err in [
+                pair_out(py, Err(fail()), Ok(py.None().into_bound(py))).unwrap_err(),
+                pair_out(py, Ok(py.None().into_bound(py)), Err(fail())).unwrap_err(),
+                merge_extras(Err(fail()), Ok(PyDict::new(py))).unwrap_err(),
+                merge_extras(Ok(PyDict::new(py)), Err(fail())).unwrap_err(),
+            ] {
+                assert!(err.is_instance_of::<PyTypeError>(py));
+                assert!(err.to_string().contains("unhashable"));
+            }
+            // A collision with a key that cannot be compared forces
+            // PyDict_Update to raise while combining valid dictionaries.
+            let fixture = PyModule::from_code(
+                py,
+                c"
+class Key:
+    def __hash__(self):
+        return hash('pairs')
+    def __eq__(self, other):
+        raise ValueError('cannot compare keys')
+",
+                c"collision.py",
+                c"collision",
+            )
+            .unwrap();
+            let extras = PyDict::new(py);
+            extras
+                .set_item(fixture.getattr("Key").unwrap().call0().unwrap(), 42)
+                .unwrap();
+            let p = api::geometry::Pipeline {
+                simplices: None,
+                pairs: None,
+            };
+            let e = pipeline_out(py, p, Ok(extras)).unwrap_err();
+            assert!(e.is_instance_of::<PyValueError>(py));
+            assert_eq!(e.to_string(), "ValueError: cannot compare keys");
+        });
+    }
+
+    #[test]
+    fn python_descriptors_dispatch_to_the_handle_methods() {
+        Python::initialize();
+        Python::attach(|py| {
+            let data = api::Prepared::new(&[0], &[0, 1], &[2.]).unwrap();
+            let p = Bound::new(py, PreparedComplex(std::sync::Mutex::new(Some(data)))).unwrap();
+            let h = two::ArrangementHandle::new(&[0.], &[0.], &[0, 0], &[], &[0], &[]).unwrap();
+            let anchors = h.anchors();
+            let stats = h.stats();
+            let a =
+                Bound::new(py, TwoParameterArrangement(std::sync::Mutex::new(Some(h)))).unwrap();
+            assert_eq!(
+                a.call_method0("anchors")
+                    .unwrap()
+                    .extract::<Vec<f64>>()
+                    .unwrap(),
+                anchors
+            );
+            assert_eq!(
+                a.call_method0("stats")
+                    .unwrap()
+                    .extract::<Vec<f64>>()
+                    .unwrap(),
+                stats
+            );
+            for obj in [a.into_any(), p.into_any()] {
+                assert!(!obj.getattr("disposed").unwrap().is_truthy().unwrap());
+                assert!(obj.call_method0("dispose").unwrap().is_none());
+                assert!(obj.getattr("disposed").unwrap().is_truthy().unwrap());
+            }
         });
     }
 
