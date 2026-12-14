@@ -459,6 +459,17 @@ mod projection_contracts {
     use super::*;
     #[test]
     fn validation_before_and_after_projection() {
+        // Exact full rank. At zero tolerance none of the four
+        // vertices can move. At squared radius 1 the entire
+        // tetrahedron fits (squared circumradius 3/4).
+        let points = [
+            0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0.,
+        ];
+        for tolerance in [None, Some(0.)] {
+            let (bulk, report) = alpha_bulk_flat(&points, 1., tolerance).unwrap();
+            assert!(report.is_none());
+            assert_eq!(RankedView::new(&bulk).num_cells(), 15);
+        }
         let bad_weight = [0., 0., 0., -1.];
         for tol in [Some(0.1), None] {
             let error = alpha_bulk_flat(&bad_weight, 1., tol).err().unwrap();
