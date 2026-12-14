@@ -360,6 +360,8 @@ fn check_operation_count(n: usize) -> Result<(), Error> {
 }
 
 fn boundary_end(len: usize, n: usize) -> Result<u32, Error> {
+    #[cfg(test)]
+    let len = crate::packed_tests::count("zigzag", len);
     u32::try_from(len).map_err(|_| too_many_operations(n))
 }
 
@@ -813,6 +815,26 @@ pub fn zigzag_persistence(records: &[f64], with_values: bool) -> Result<ZigzagOu
 #[cfg(test)]
 mod cone_contracts {
     use super::*;
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn edge_offset_contracts() {
+        use crate::packed_tests::with_prefix;
+        let ops = ZigzagOps::from_records(&[
+            0., 0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 2., 1., 1., 2., 0., 1.,
+        ])
+        .unwrap();
+        let end = u32::MAX as usize;
+        let build = || Cone::build(&ops);
+        assert_eq!(
+            with_prefix("zigzag", end - 2, build).unwrap().start.last(),
+            Some(&u32::MAX)
+        );
+        assert_eq!(
+            with_prefix("zigzag", end - 1, build).err(),
+            Some(too_many_operations(3))
+        );
+        assert_eq!(build().unwrap().start, [0, 0, 0, 2]);
+    }
     #[test]
     fn limits_apex_and_signed_nan() {
         check_operation_count(i32::MAX as usize).unwrap();

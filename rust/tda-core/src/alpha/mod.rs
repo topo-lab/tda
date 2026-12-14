@@ -288,7 +288,11 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
         f64::INFINITY
     };
     let filtration = weighted::weighted_alpha_filtration(coords)?;
-    let order = order::filtration_order(&filtration, threshold, 3)?;
+    ordered_bulk(filtration, threshold, 3)
+}
+
+fn ordered_bulk(filtration: Filtration, threshold: f64, dimension: usize) -> Result<Bulk, Error> {
+    let order = order::filtration_order(&filtration, threshold, dimension)?;
     Ok(Bulk { filtration, order })
 }
 
@@ -375,8 +379,7 @@ pub fn delaunay_cech_bulk(
         ));
     }
     let filtration = delaunay_cech::delaunay_cech_filtration(points, dim)?.filtration;
-    let order = order::filtration_order(&filtration, max_radius, max_simplex_dimension as usize)?;
-    Ok(Bulk { filtration, order })
+    ordered_bulk(filtration, max_radius, max_simplex_dimension as usize)
 }
 
 /// [`delaunay_cech_bulk`] (without the Čech checks) with opt-in flattening,
