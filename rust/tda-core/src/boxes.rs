@@ -452,6 +452,21 @@ fn box_count(count: usize) -> Result<i32, Error> {
         .map_err(|_| Error::Invalid(format!("box_filtration: {count} points are too many")))
 }
 
+fn validate_cloud(points: &[f64], dim: usize) -> Result<i32, Error> {
+    if points.len() % dim != 0 {
+        return Err(Error::Invalid(
+            "box_filtration: coordinate count is not a multiple of the dimension".into(),
+        ));
+    }
+    if points.iter().any(|c| !c.is_finite()) {
+        return Err(Error::Invalid(
+            "box_filtration: coordinates must be finite".into(),
+        ));
+    }
+
+    box_count(points.len() / dim)
+}
+
 /// Smallest `j` with the whole cloud inside `B(V, j * pi)` for some pivot
 /// box `V` (the paper's m), capped by `max_steps` when that is positive
 /// (`box_filtration_step_count`). The neighbourhood is open: the next
@@ -534,19 +549,8 @@ pub fn box_filtration(
         ));
     }
     let dim = dimension as usize;
-    if points.len() % dim != 0 {
-        return Err(Error::Invalid(
-            "box_filtration: coordinate count is not a multiple of the dimension".into(),
-        ));
-    }
-    if points.iter().any(|c| !c.is_finite()) {
-        return Err(Error::Invalid(
-            "box_filtration: coordinates must be finite".into(),
-        ));
-    }
-
-    let count = points.len() / dim;
-    let num_boxes = box_count(count)?;
+    let num_boxes = validate_cloud(points, dim)?;
+    let count = num_boxes as usize;
     let mut out = BoxFiltration {
         complex: Complex::flag_from_edges(0, &[], 0)?,
         box_extents: Vec::new(),

@@ -365,6 +365,18 @@ fn check_rips_vertices(n: usize) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_matrix_shape(n: usize, entries: usize) -> Result<(), Error> {
+    if n == 0 {
+        return Err(Error::InvalidInput("need at least one point".into()));
+    }
+    if n.checked_mul(n) != Some(entries) {
+        return Err(Error::InvalidInput(format!(
+            "distance matrix has {entries} entries, expected {n}^2"
+        )));
+    }
+    check_rips_vertices(n)
+}
+
 impl Complex {
     /// The Vietoris–Rips complex of a point cloud (`points` row-major, `dim`
     /// coordinates per point): every vertex at 0, every edge of length
@@ -443,16 +455,7 @@ impl Complex {
         max_dim: usize,
     ) -> Result<Complex, Error> {
         check_threshold(threshold)?;
-        if n == 0 {
-            return Err(Error::InvalidInput("need at least one point".into()));
-        }
-        if n.checked_mul(n) != Some(matrix.len()) {
-            return Err(Error::InvalidInput(format!(
-                "distance matrix has {} entries, expected {n}^2",
-                matrix.len()
-            )));
-        }
-        check_rips_vertices(n)?;
+        check_matrix_shape(n, matrix.len())?;
         let mut edges: Vec<(u32, u32, f64)> = Vec::new();
         for u in 1..n {
             for v in 0..u {
@@ -523,6 +526,14 @@ mod flag_contracts {
 
     #[test]
     fn checked_vertex_and_simplex_counts() {
+        for order in [MAX_SIMPLICES + 1, usize::MAX] {
+            let shape = check_matrix_shape(order, order.saturating_mul(order));
+            if order.checked_mul(order).is_some() {
+                assert!(matches!(shape, Err(Error::TooLarge(_))));
+            } else {
+                assert!(matches!(shape, Err(Error::InvalidInput(_))));
+            }
+        }
         let n = MAX_SIMPLICES + 1;
         assert_eq!(
             Complex::flag_from_edges(n, &[], 1).err(),
