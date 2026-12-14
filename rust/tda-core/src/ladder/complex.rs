@@ -445,3 +445,25 @@ fn incidence_contracts() {
         .to_string()
         .contains("upper row at column 2"));
 }
+
+#[test]
+fn ladder_contracts_reject_a_missing_live_face_in_every_reduction() {
+    use super::{course_rank, decompose_cl4, interval_approximation, Field, Vertex};
+    // Simulate corrupt entry data after validation. The edge now occurs
+    // at column one, but its first vertex only at column two.
+    let mut lf = LadderFiltration::new(4, &[0, 1, 2, 4], &[0, 1, 0, 1], &[1; 3], &[1; 3]).unwrap();
+    lf.lower[0] = 2;
+    lf.upper[0] = 2;
+    for p in [2, 3] {
+        let f = Field::new(p).unwrap();
+        for e in [
+            course_rank(&lf, &[Vertex::new(1, 2)], 0, f).unwrap_err(),
+            interval_approximation(&lf, 0, f).unwrap_err(),
+            decompose_cl4(&lf, 0, f).unwrap_err(),
+        ] {
+            assert!(
+                matches!(e,LadderError::InvalidInput(m) if m.contains("cell 2 is inserted before its face 0"))
+            );
+        }
+    }
+}

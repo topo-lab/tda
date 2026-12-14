@@ -82,6 +82,13 @@ pub const CL4_COUNT: usize = cl4::COUNT;
 /// [`CL4_COUNT`].
 pub const CL4_INTERVALS: usize = cl4::INTERVALS;
 
+// At most 64 vertices per simplex. In all degrees above 63 the
+// chain group is zero. Use its first zero degree so q + 1 and q + 2
+// stay representable throughout truncation and cone reduction.
+fn ladder_degree(q: u8) -> u8 {
+    q.min(64)
+}
+
 /// The source-sink interval approximation of `H_q` of `f` over `field`:
 /// `c^ξss`, `δ` and `δ̃` per interval of CL(n), in the order of
 /// [`intervals`]`(f.n())`.
@@ -90,7 +97,7 @@ pub fn interval_approximation(
     q: u8,
     field: Field,
 ) -> Result<Approximation, LadderError> {
-    approx::approximate(f, q, field)
+    approx::approximate(f, ladder_degree(q), field)
 }
 
 /// The exact decomposition of `H_q` of `f` over `field` on CL(n), `n ≤ 4`:
@@ -101,7 +108,7 @@ pub fn decompose_cl4(
     q: u8,
     field: Field,
 ) -> Result<Decomposition, LadderError> {
-    cl4::decompose(f, q, field)
+    cl4::decompose(f, ladder_degree(q), field)
 }
 
 /// The course function ([26](https://topolab.ai/tda/docs/references/#hiraoka-nakashima-obayashi-and-xu-2023) (4.1)) of `H_q` of `f` along
@@ -113,7 +120,7 @@ pub fn course_rank(
     q: u8,
     field: Field,
 ) -> Result<u64, LadderError> {
-    courses::course_rank(f, labels, q, field)
+    courses::course_rank(f, labels, ladder_degree(q), field)
 }
 
 /// One indecomposable of CL(4).
@@ -296,5 +303,21 @@ mod ladder_contracts {
     #[should_panic(expected = "a zigzag of 2 spaces has 1 arrows")]
     fn missing_arrow() {
         repr::zigzag_rank(Field::new(2).unwrap(), &[1, 1], &[]);
+    }
+}
+
+#[test]
+fn dimension_contracts_above_the_largest_ladder_simplex() {
+    let lf = LadderFiltration::new(1, &[0, 1], &[0], &[1], &[1]).unwrap();
+    for p in [2, 3] {
+        let field = Field::new(p).unwrap();
+        for q in [64, 254, 255] {
+            assert_eq!(course_rank(&lf, &[Vertex::new(1, 1)], q, field).unwrap(), 0);
+            let a = interval_approximation(&lf, q, field).unwrap();
+            assert_eq!(a.compressed, vec![0; intervals(1).len()]);
+            assert_eq!(a.delta, vec![0; intervals(1).len()]);
+            let d = decompose_cl4(&lf, q, field).unwrap();
+            assert_eq!(d.multiplicities, vec![0; CL4_COUNT]);
+        }
     }
 }

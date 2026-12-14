@@ -411,15 +411,16 @@ mod tests {
         for p in [2u32, 3, 5] {
             let f = Field::new(p).unwrap();
             for (k, ind) in cl4::indecomposables(f).iter().enumerate() {
+                let name = &cl4::names()[k];
                 let lf = realize_module(ind).unwrap();
                 let h = homology_module(&lf, 1, f).unwrap();
                 // H_1 ≅ L_k: same dimension vector, a non-zero map from L_k
                 // (dim Hom = dim End L_k = 1), and the decomposition is L_k.
-                assert_eq!(h.dims(), ind.dims(), "{}", cl4::names()[k]);
-                assert_eq!(hom_dim(f, ind, &h), 1, "{}", cl4::names()[k]);
+                assert_eq!(h.dims(), ind.dims(), "{}", name);
+                assert_eq!(hom_dim(f, ind, &h), 1, "{}", name);
                 let d = cl4::decompose_module(&h, f).unwrap();
                 let want: Vec<u64> = (0..cl4::COUNT).map(|i| u64::from(i == k)).collect();
-                assert_eq!(d.multiplicities, want, "p={p} {}", cl4::names()[k]);
+                assert_eq!(d.multiplicities, want, "p={p} {}", name);
             }
         }
     }

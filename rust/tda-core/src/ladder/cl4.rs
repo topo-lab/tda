@@ -158,12 +158,13 @@ fn course_on_interval(labels: &[Vertex], iv: &Interval) -> i64 {
 
 type MatrixCache = Mutex<HashMap<u32, Arc<Vec<Vec<i64>>>>>;
 
+static COURSE_CACHE: OnceLock<MatrixCache> = OnceLock::new();
+
 /// The course-function matrix `A` over GF(p): `A[c][L] = f_c(L)` for the 76
 /// courses `c` and the 76 indecomposables `L`, after checking that every
 /// embedded brick is indecomposable over GF(p) (`dim End = 1`) and commutes.
 pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
-    static CACHE: OnceLock<MatrixCache> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let cache = COURSE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     cached_courses(cache, field, || {
         let mods = indecomposables(field);
         validated_courses(field, &mods, &courses())
@@ -559,21 +560,19 @@ mod tests {
     /// universal representatives (so they are isomorphic to them).
     #[test]
     fn record_bricks_agree_with_universal_ones() {
+        let labels = names();
+        assert_eq!(labels.len(), COUNT);
         let f = Field::new(32749).unwrap();
         let rec = record_indecomposables(f);
         let uni = indecomposables(f);
         for k in INTERVALS..COUNT {
-            assert_eq!(end_dim(f, &rec[k]), 1, "{}", names()[k]);
+            let name = &labels[k];
+            assert_eq!(end_dim(f, &rec[k]), 1, "{}", name);
             let found = crate::ladder::brick_search::find_brick(f, dimension_vector(k)).unwrap();
-            assert_eq!(
-                found,
-                rec[k],
-                "the search reproduces the record's {}",
-                names()[k]
-            );
+            assert_eq!(found, rec[k], "the search reproduces the record's {}", name);
             // Isomorphic bricks: Hom both ways is one-dimensional.
-            assert_eq!(hom_dim(f, &rec[k], &uni[k]), 1, "{}", names()[k]);
-            assert_eq!(hom_dim(f, &uni[k], &rec[k]), 1, "{}", names()[k]);
+            assert_eq!(hom_dim(f, &rec[k], &uni[k]), 1, "{}", name);
+            assert_eq!(hom_dim(f, &uni[k], &rec[k]), 1, "{}", name);
         }
         for labels in courses() {
             for k in INTERVALS..COUNT {
@@ -609,11 +608,14 @@ mod tests {
 
     #[test]
     fn bricks_are_bricks_over_many_fields() {
+        let labels = names();
+        assert_eq!(labels.len(), COUNT);
         for p in [2u32, 3, 5, 7, 11, 13, 101, 32749, 2_147_483_647] {
             let f = Field::new(p).unwrap();
             for (k, m) in indecomposables(f).iter().enumerate() {
+                let name = &labels[k];
                 assert!(m.is_commutative(f), "p={p} k={k}");
-                assert_eq!(end_dim(f, m), 1, "p={p} {}", names()[k]);
+                assert_eq!(end_dim(f, m), 1, "p={p} {}", name);
             }
         }
     }
@@ -622,17 +624,16 @@ mod tests {
     fn dimension_vectors_match_figure_15_and_duality() {
         // N(11−i) is dual to N(11+i): flip the ladder and swap rows.
         for i in 0..=10usize {
-            let a = BRICKS[10 - i].dims;
-            let b = BRICKS[10 + i].dims;
+            let (left, right) = (11 - i, 11 + i);
+            let a = BRICKS[left - 1].dims;
+            let b = BRICKS[right - 1].dims;
             for c in 1..=4u32 {
                 for r in 1..=2u8 {
                     let flipped = Vertex::new(5 - c, 3 - r);
                     assert_eq!(
                         a[Vertex::new(c, r).index(N)],
                         b[flipped.index(N)],
-                        "N{} vs N{}",
-                        11 - i,
-                        11 + i
+                        "N{left} vs N{right}"
                     );
                 }
             }
@@ -749,16 +750,18 @@ mod tests {
     /// and random sums, over several fields.
     #[test]
     fn realized_filtrations_decompose_exactly() {
+        let labels = names();
+        assert_eq!(labels.len(), COUNT);
         use crate::ladder::models::realize_module;
         let mut rng = SplitMix64::new(76);
         for p in [2u32, 3, 5, 32749] {
             let f = Field::new(p).unwrap();
-            for k in 0..COUNT {
+            for (k, name) in labels.iter().enumerate() {
                 let mut mult = vec![0u64; COUNT];
                 mult[k] = 1;
                 let lf = realize_module(&module_from_multiplicities(f, &mult)).unwrap();
                 let d = decompose(&lf, 1, f).unwrap();
-                assert_eq!(d.multiplicities, mult, "p={p} {}", names()[k]);
+                assert_eq!(d.multiplicities, mult, "p={p} {}", name);
             }
             for _ in 0..6 {
                 let mut mult = vec![0u64; COUNT];
@@ -941,8 +944,16 @@ mod tests {
         let mut rng = SplitMix64::new(1234);
         let large = 2_147_483_647u32;
         for n in 1..=3u32 {
-            for trial in 0..24 {
-                let lf = if trial % 2 == 0 {
+            for trial in 0..(24 + usize::from(n == 3)) {
+                let lf = if trial == 24 {
+                    // A CL(3) non-interval module, compared with the same
+                    // three independent computations as the random data.
+                    let (_, m) = cln_modules(Field::new(2).unwrap(), 3)
+                        .into_iter()
+                        .find(|(i, _)| i.cl4_index >= INTERVALS)
+                        .unwrap();
+                    crate::ladder::models::realize_module(&m).unwrap()
+                } else if trial % 2 == 0 {
                     random_ladder(&mut rng, n, 7, 0.6, 0.4)
                 } else {
                     clique_ladder(&mut rng, 7, n, 2)
@@ -1111,6 +1122,37 @@ pub(crate) mod tests_support {
 #[cfg(test)]
 mod catalogue_contracts {
     use super::*;
+    #[test]
+    fn poisoned_basis_contracts_reach_both_decompositions() {
+        // A poisoned process-wide cache must not leak to any other test.
+        const CHILD: &str = "TDA_CHILD_POISONED_COURSE_BASIS";
+        if std::env::var_os(CHILD).is_none() {
+            let result=std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact","ladder::cl4::catalogue_contracts::poisoned_basis_contracts_reach_both_decompositions"])
+                .env(CHILD,"1").output().unwrap();
+            let stdout = String::from_utf8_lossy(&result.stdout);
+            assert!(
+                result.status.success() && stdout.contains("1 passed"),
+                "{stdout}"
+            );
+            return;
+        }
+        let f = Field::new(3).unwrap();
+        let lf = LadderFiltration::new(4, &[0], &[], &[], &[]).unwrap();
+        let m = Module::zero(4);
+        let clean = decompose(&lf, 0, f).unwrap();
+        assert_eq!(clean.multiplicities, [0; COUNT]);
+        assert_eq!(decompose_module(&m, f).unwrap(), clean);
+        assert!(std::panic::catch_unwind(|| {
+            let _lock = COURSE_CACHE.get().unwrap().lock().unwrap();
+            panic!("interrupted course-cache update");
+        })
+        .is_err());
+        let e = LadderError::inconsistent("cache poisoned");
+        assert_eq!(decompose(&lf, 0, f).unwrap_err(), e);
+        assert_eq!(decompose_module(&m, f).unwrap_err(), e);
+    }
+
     #[test]
     fn poisoned_matrix_cache_and_failed_computation_do_not_supply_a_basis() {
         let poison = |cache: &MatrixCache| {
