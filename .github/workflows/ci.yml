@@ -3,7 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  release:
+    types: [published]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -200,15 +201,16 @@ jobs:
       - name: CL(4) record check
         run: npm run test:ladder:rust
 
-  # Only the existing tag-release path needs write permission. Builds and PR
-  # tests retain a read-only token; no release is created by this workflow.
+  # Only a published release needs write permission. Triggering on publication
+  # ensures there is a release to receive the bundle. Builds and PR tests
+  # retain a read-only token; no release is created by this workflow.
   # The bundle carries the licences with the binaries: LICENSE,
   # THIRD_PARTY_LICENSES.md (which reproduces the notices in full) and any
   # vendored licence file it names (none since Geogram was removed). The
   # packing is scripts/pack_release_assets.sh, which ci-local.sh runs too.
   release-assets:
     needs: [build, test]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -220,15 +222,22 @@ jobs:
           path: dist
       - name: Attach dist bundle to existing release
         run: |
+          set -euo pipefail
+          asset=tda-wasm-dist.tar.gz
+          existing=$(gh release view "$GITHUB_REF_NAME" --repo "$GH_REPO" --json assets --jq '.assets[] | select(.name == "tda-wasm-dist.tar.gz" and .state == "uploaded") | .name')
+          if [[ "$existing" == "$asset" ]]; then
+            echo "$asset is already attached; leaving it unchanged."
+            exit 0
+          fi
           bash scripts/pack_release_assets.sh tda-wasm-dist.tar.gz
-          gh release upload "$GITHUB_REF_NAME" tda-wasm-dist.tar.gz --repo "$GH_REPO" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$asset" --repo "$GH_REPO"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
 
   # Publishing to npm. DISABLED: `if: false` keeps the job from running, and the
   # package manifest is still "private": true, so npm would refuse it too.
-  # Nothing here runs on a push, a pull request or a tag. To enable it, after
+  # Nothing here runs on a push, a pull request or a GitHub release. To enable it, after
   # the owner has approved the release:
   #   1. create the environment `npm-publish` in the repository settings with
   #      required reviewers (a job that names an environment that does not
