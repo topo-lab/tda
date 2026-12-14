@@ -439,6 +439,27 @@ fn rips_vineyard<'py>(
     )
 }
 
+/// Check pending Python signals before waiting on a handle or consuming
+/// its snapshot. A Python signal handler can itself use the handle, so
+/// this check must precede taking the mutex.
+struct HandleAccess<'a, T> {
+    handle: &'a T,
+}
+
+impl<'a, T> TryFrom<&'a Bound<'_, T>> for HandleAccess<'a, T>
+where
+    T: pyo3::PyClass<Frozen = pyo3::pyclass::boolean_struct::True> + Sync,
+{
+    type Error = PyErr;
+
+    fn try_from(handle: &'a Bound<'_, T>) -> PyResult<Self> {
+        handle.py().check_signals()?;
+        Ok(Self {
+            handle: handle.get(),
+        })
+    }
+}
+
 /// The native snapshot behind `topolab_tda.experimental.prepare_complex`.
 #[pyclass(module = "topolab_tda._native", frozen)]
 struct PreparedComplex(std::sync::Mutex<Option<api::Prepared>>);
@@ -459,9 +480,13 @@ impl PreparedComplex {
     }
 
     /// The diagram over Z/`coeff_field`, `[dimension, birth, death] * m`.
-    fn persistence<'py>(&self, py: Python<'py>, coeff_field: i32) -> PyResult<Bound<'py, PyAny>> {
+    fn persistence<'py>(
+        slf: HandleAccess<'_, Self>,
+        py: Python<'py>,
+        coeff_field: i32,
+    ) -> PyResult<Bound<'py, PyAny>> {
         let out = call(py, || {
-            let mut guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            let mut guard = slf.handle.0.lock().unwrap_or_else(|e| e.into_inner());
             match guard.as_mut() {
                 Some(p) => p.persistence(coeff_field),
                 None => Err(Failure::error("prepared complex has been disposed")),
@@ -471,9 +496,9 @@ impl PreparedComplex {
     }
 
     /// Frees the snapshot; idempotent.
-    fn dispose(&self, py: Python<'_>) {
+    fn dispose(slf: HandleAccess<'_, Self>, py: Python<'_>) {
         let taken = {
-            let mut guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            let mut guard = slf.handle.0.lock().unwrap_or_else(|e| e.into_inner());
             guard.take()
         };
         py.detach(move || drop(taken));
@@ -481,8 +506,12 @@ impl PreparedComplex {
 
     /// Whether [`Self::dispose`] has run.
     #[getter]
-    fn disposed(&self) -> bool {
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).is_none()
+    fn disposed(slf: HandleAccess<'_, Self>) -> bool {
+        slf.handle
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_none()
     }
 }
 
@@ -1624,33 +1653,33 @@ impl TwoParameterArrangement {
     }
 
     /// `[anchors, vertices, faces, templates, transpositions, reductions]`.
-    fn stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        let out = call(py, || self.with(|a| Ok(a.stats())))?;
+    fn stats<'py>(slf: HandleAccess<'_, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let out = call(py, || slf.handle.with(|a| Ok(a.stats())))?;
         Ok(vec_out(py, out))
     }
 
     /// The anchors as grades `[x, y, ...]`.
-    fn anchors<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        let out = call(py, || self.with(|a| Ok(a.anchors())))?;
+    fn anchors<'py>(slf: HandleAccess<'_, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let out = call(py, || slf.handle.with(|a| Ok(a.anchors())))?;
         Ok(vec_out(py, out))
     }
 
     /// `(pairs, offsets, lines)` along `lines`, as `presentation_slices`.
     fn barcodes<'py>(
-        &self,
+        slf: HandleAccess<'_, Self>,
         py: Python<'py>,
         lines: PyReadonlyArray1<'py, f64>,
         angles: PyReadonlyArray1<'py, u8>,
     ) -> PyResult<Bound<'py, PyAny>> {
         let (lines, angles) = (owned(&lines)?, owned(&angles)?);
-        let b = call(py, || self.with(|a| a.barcodes(&lines, &angles)))?;
+        let b = call(py, || slf.handle.with(|a| a.barcodes(&lines, &angles)))?;
         barcodes_out(py, b)
     }
 
     /// Frees the arrangement; idempotent.
-    fn dispose(&self, py: Python<'_>) {
+    fn dispose(slf: HandleAccess<'_, Self>, py: Python<'_>) {
         let taken = {
-            let mut guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            let mut guard = slf.handle.0.lock().unwrap_or_else(|e| e.into_inner());
             guard.take()
         };
         py.detach(move || drop(taken));
@@ -1658,8 +1687,12 @@ impl TwoParameterArrangement {
 
     /// Whether [`Self::dispose`] has run.
     #[getter]
-    fn disposed(&self) -> bool {
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).is_none()
+    fn disposed(slf: HandleAccess<'_, Self>) -> bool {
+        slf.handle
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_none()
     }
 }
 
@@ -2035,18 +2068,27 @@ class Key:
             let data = api::Prepared::new(&[0], &[0, 1], &[2.]).unwrap();
             let prepared = PreparedComplex(std::sync::Mutex::new(Some(data)));
             poison(&prepared.0);
-            assert!(!prepared.disposed());
+            let prepared = Bound::new(py, prepared).unwrap();
+            assert!(!prepared
+                .getattr("disposed")
+                .unwrap()
+                .extract::<bool>()
+                .unwrap());
             for field in [2, 5] {
-                let pairs = prepared.persistence(py, field).unwrap();
+                let pairs = prepared.call_method1("persistence", (field,)).unwrap();
                 assert_eq!(
                     pairs.extract::<Vec<f64>>().unwrap(),
                     [0., 2., f64::INFINITY]
                 );
             }
-            prepared.dispose(py);
-            prepared.dispose(py);
-            assert!(prepared.disposed());
-            let err = prepared.persistence(py, 2).unwrap_err();
+            prepared.call_method0("dispose").unwrap();
+            prepared.call_method0("dispose").unwrap();
+            assert!(prepared
+                .getattr("disposed")
+                .unwrap()
+                .extract::<bool>()
+                .unwrap());
+            let err = prepared.call_method1("persistence", (2,)).unwrap_err();
             assert!(err.is_instance_of::<pyo3::exceptions::PyRuntimeError>(py));
             assert_eq!(
                 err.value(py).str().unwrap().to_str().unwrap(),
@@ -2059,14 +2101,26 @@ class Key:
             let anchors = handle.anchors();
             let arrangement = TwoParameterArrangement(std::sync::Mutex::new(Some(handle)));
             poison(&arrangement.0);
-            assert!(!arrangement.disposed());
-            assert_eq!(arrangement.with(|a| Ok(a.anchors())).unwrap(), anchors);
-            arrangement.dispose(py);
-            arrangement.dispose(py);
-            assert!(arrangement.disposed());
+            let arrangement = Bound::new(py, arrangement).unwrap();
+            assert!(!arrangement
+                .getattr("disposed")
+                .unwrap()
+                .extract::<bool>()
+                .unwrap());
+            assert_eq!(
+                arrangement.get().with(|a| Ok(a.anchors())).unwrap(),
+                anchors
+            );
+            arrangement.call_method0("dispose").unwrap();
+            arrangement.call_method0("dispose").unwrap();
+            assert!(arrangement
+                .getattr("disposed")
+                .unwrap()
+                .extract::<bool>()
+                .unwrap());
             for err in [
-                arrangement.anchors(py).unwrap_err(),
-                arrangement.stats(py).unwrap_err(),
+                arrangement.call_method0("anchors").unwrap_err(),
+                arrangement.call_method0("stats").unwrap_err(),
             ] {
                 assert!(err.is_instance_of::<pyo3::exceptions::PyRuntimeError>(py));
                 assert_eq!(
