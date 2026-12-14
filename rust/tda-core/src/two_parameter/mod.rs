@@ -482,9 +482,11 @@ impl Bifiltration {
             m
         };
         Firep {
-            high: matrix(degree + 1, true),
+            // Dimensions are bytes. Saturation keeps an out-of-range
+            // target outside that domain even for u32::MAX.
+            high: matrix(degree.saturating_add(1), true),
             low: matrix(degree, degree > 0),
-            low_rank: if degree == 0 || degree > 255 {
+            low_rank: if degree == 0 || degree > 256 {
                 0
             } else {
                 counts[degree as usize - 1] as usize
@@ -555,4 +557,73 @@ fn cell_count_contracts_refuse_reserved_index_before_reading_grades() {
         MulticriticalBifiltration::new(vec![0; n], vec![], vec![], vec![], vec![]).unwrap_err(),
         Error::TooLarge(format!("multicritical bifiltration: {n} cells"))
     );
+}
+
+#[cfg(test)]
+mod degree_limit_contracts {
+    use super::*;
+    fn one_cell(d: u8) -> (Bifiltration, MulticriticalBifiltration) {
+        let b = Bifiltration::new(vec![d], vec![[0., 0.]], vec![0, 0], vec![]).unwrap();
+        let m =
+            MulticriticalBifiltration::new(vec![d], vec![0, 1], vec![[0., 0.]], vec![0, 0], vec![])
+                .unwrap();
+        (b, m)
+    }
+
+    #[test]
+    fn the_last_chain_group_is_still_the_target_in_the_next_degree() {
+        let (b, m) = one_cell(u8::MAX);
+        for c in [b.firep(256), m.firep(256)] {
+            assert_eq!(c.low_rank, 1);
+            assert!(c.low.grades.is_empty() && c.high.grades.is_empty());
+        }
+    }
+
+    #[test]
+    fn ordinary_degree_cannot_wrap_to_zero() {
+        let (b, _) = one_cell(0);
+        let c = b.firep(u32::MAX);
+        assert_eq!(c.low_rank, 0);
+        assert!(c.low.grades.is_empty() && c.high.grades.is_empty());
+    }
+
+    #[test]
+    fn multicritical_degree_cannot_wrap_to_zero() {
+        let (_, m) = one_cell(0);
+        let c = m.firep(u32::MAX);
+        assert_eq!(c.low_rank, 0);
+        assert!(c.low.grades.is_empty() && c.high.grades.is_empty());
+    }
+
+    #[test]
+    fn rips_presentations_have_no_generators_above_the_cell_dimensions() {
+        let top = u32::MAX;
+        for result in [
+            function_rips_presentation_points(&[0.], 1, &[1.], 1., top),
+            function_rips_presentation_matrix(&[0.], 1, &[1.], 1., top),
+            degree_rips_presentation_points(&[0.], 1, 1., top),
+            degree_rips_presentation_matrix(&[0.], 1, 1., top),
+        ] {
+            let p = result.unwrap();
+            assert_eq!((p.num_generators(), p.num_relations()), (0, 0));
+        }
+    }
+
+    #[test]
+    fn sparse_degree_bounds_do_not_reject_a_star() {
+        // At radius one the centre has degree k and the leaves degree
+        // one. Even though the rectangle of possible grades is huge,
+        // there are just 5k+1 entries before Pareto reduction.
+        let k = 46_341u32;
+        assert!(u64::from(2 * k + 1) * u64::from(k + 1) > u64::from(u32::MAX));
+        let edges: Vec<_> = (1..=k).map(|v| (0, v, 1.)).collect();
+        let mut c = Complex::flag_from_edges(k as usize + 1, &edges, 1).unwrap();
+        let b = degree_rips(&mut c).unwrap();
+        assert_eq!(b.len(), (2 * k + 1) as usize);
+        assert_eq!(b.grades_of(0), &[[-f64::from(k), 1.], [0., 0.]]);
+        for i in 1..=k as usize {
+            assert_eq!(b.grades_of(i), &[[-1., 1.], [0., 0.]]);
+            assert_eq!(b.grades_of(k as usize + i), &[[-1., 1.]]);
+        }
+    }
 }
