@@ -229,9 +229,9 @@ impl F128 {
                 // +0 + −0 = +0; −0 + −0 = −0.
                 return if b_abs == 0 { F128(a & b) } else { F128(b) };
             }
-            if b_abs == 0 {
-                return F128(a);
-            }
+            // Only b can be exceptional now, and only a signed zero.
+            debug_assert_eq!(b_abs, 0);
+            return F128(a);
         }
         if b_abs > a_abs {
             core::mem::swap(&mut a, &mut b);
