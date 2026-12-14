@@ -56,25 +56,7 @@ impl<'a> FlatComplex<'a> {
         cell_complex: bool,
     ) -> Result<FlatComplex<'a>, Error> {
         let n = values.len();
-        if dims.len() != n {
-            return Err(Error::InvalidInput(format!(
-                "flat complex: {} dimensions for {n} values",
-                dims.len()
-            )));
-        }
-        if offsets.len() != n + 1 {
-            return Err(Error::InvalidInput(format!(
-                "flat complex: offsets must have length n + 1 = {}, got {}",
-                n + 1,
-                offsets.len()
-            )));
-        }
-        if n > u32::MAX as usize {
-            return Err(Error::TooLarge(format!(
-                "flat complex: {n} cells; at most {} are supported",
-                u32::MAX
-            )));
-        }
+        check_lengths(n, dims.len(), offsets.len())?;
         if let Some(k) = offsets.windows(2).position(|w| w[1] < w[0]) {
             return Err(Error::InvalidInput(format!(
                 "flat complex: offsets must be non-decreasing; offsets[{}] = {} < offsets[{k}] = {}",
@@ -161,5 +143,43 @@ impl FilteredCells for FlatComplex<'_> {
 
     fn is_trusted(&self) -> bool {
         self.trusted
+    }
+}
+
+fn check_lengths(n: usize, dimensions: usize, offset_count: usize) -> Result<(), Error> {
+    if dimensions != n {
+        return Err(Error::InvalidInput(format!(
+            "flat complex: {} dimensions for {n} values",
+            dimensions
+        )));
+    }
+    if offset_count != n + 1 {
+        return Err(Error::InvalidInput(format!(
+            "flat complex: offsets must have length n + 1 = {}, got {}",
+            n + 1,
+            offset_count
+        )));
+    }
+    if n > u32::MAX as usize {
+        return Err(Error::TooLarge(format!(
+            "flat complex: {n} cells; at most {} are supported",
+            u32::MAX
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn length_contracts() {
+    let n = u32::MAX as usize;
+    if let Some(count) = n.checked_add(1) {
+        assert_eq!(check_lengths(n, n, count), Ok(()));
+        assert_eq!(
+            check_lengths(count, count, count + 1),
+            Err(Error::TooLarge(
+                "flat complex: 4294967296 cells; at most 4294967295 are supported".into()
+            ))
+        );
     }
 }

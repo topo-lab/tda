@@ -765,8 +765,23 @@ mod block_contracts {
         let reason =
             Error::InvalidInput("internal: facet 2 of simplex 0 of dimension 2 is missing".into());
         assert_eq!(triangle.prepare(false, true).unwrap_err(), reason);
+        assert_eq!(triangle.persistence(2).unwrap_err(), reason);
+        assert_eq!(triangle.persistence_with_simplices(3).unwrap_err(), reason);
         triangle.table = None;
+        assert_eq!(triangle.persistence(2).unwrap_err(), reason);
+        assert_eq!(triangle.persistence_with_simplices(3).unwrap_err(), reason);
         assert_eq!(triangle.lowered().err(), Some(reason));
+    }
+    #[test]
+    fn reducer_rejects_a_truncated_prepared_facet_table() {
+        let mut edge = Complex::flag_from_edges(2, &[(0, 1, 1.)], 1).unwrap();
+        edge.prepare(true, true).unwrap();
+        edge.canon.as_mut().unwrap().facets.as_mut().unwrap().pop();
+        let reason = Error::InvalidInput(
+            "flat complex: offsets[3] = 4 is past the end of facets (3 entries)".into(),
+        );
+        assert_eq!(edge.persistence(3).unwrap_err(), reason);
+        assert_eq!(edge.persistence_with_simplices(3).unwrap_err(), reason);
     }
     #[test]
     fn impossible_reservations_fail_before_touching_memory() {
