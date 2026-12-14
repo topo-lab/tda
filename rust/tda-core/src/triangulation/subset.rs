@@ -259,6 +259,11 @@ impl SubsetSites {
         if s != 0 {
             return s;
         }
+        self.height_tie(ids)
+            .expect("nonflat tetrahedron has a nonzero height cofactor")
+    }
+
+    fn height_tie(&self, ids: [u32; 5]) -> Option<i32> {
         let mut priority = [0, 1, 2, 3, 4];
         priority.sort_by_key(|&i| ids[i]);
         for i in priority {
@@ -266,10 +271,10 @@ impl SubsetSites {
                 memory_phase::capacity_collect!((0..5).filter(|&v| v != i).map(|v| ids[v]));
             let o = self.orient(other.try_into().unwrap());
             if o != 0 {
-                return if i % 2 == 0 { -o } else { o };
+                return Some(if i % 2 == 0 { -o } else { o });
             }
         }
-        unreachable!("nonflat tetrahedron has a nonzero height cofactor")
+        None
     }
 }
 
@@ -278,6 +283,13 @@ mod tests {
     use super::*;
     use num_bigint::BigInt;
     use num_traits::{Signed, Zero};
+    #[test]
+    fn planar_height_contracts_have_no_nonzero_cofactor() {
+        let pts = [0., 0., 0., 1., 0., 0., 0., 1., 0., 1., 1., 0., 2., 3., 0.];
+        let sites = SubsetSites::new(&pts, &[&[0], &[1], &[2], &[3], &[4]], 1);
+        assert_eq!(sites.height_tie([0, 1, 2, 3, 4]), None);
+    }
+
     // Independent permutation determinant, using arbitrary-precision
     // integers on the input grid, without either production filter.
     fn determinant(a: &[Vec<BigInt>]) -> BigInt {

@@ -377,6 +377,11 @@ fn lerp(a: f64, b: f64, s: f64) -> f64 {
     if v.is_finite() {
         return v;
     }
+    // A constant segment stays constant even when an overshoot makes
+    // one of the two products overflow. Rescaling can lose one ulp.
+    if a == b {
+        return a;
+    }
     // When |a| or |b| exceeds f64::MAX / 2, `(1 - s) * a + s * b` can round
     // to ±Infinity; scale by 0.5, interpolate, then scale back, clamping to
     // finite bounds so a finite class never turns essential.
@@ -1124,26 +1129,34 @@ mod tests {
             1.0 - 2.0f64.powi(-53),
             1.0,
         ];
+        let check = |a, b, s| {
+            let got = lerp(a, b, s);
+            assert!(got.is_finite(), "lerp({a}, {b}, {s}) = {got}");
+            let old = (1.0 - s) * a + s * b;
+            if old.is_finite() {
+                assert_eq!(
+                    got.to_bits(),
+                    old.to_bits(),
+                    "bit mismatch for lerp({a}, {b}, {s})"
+                );
+            }
+            got
+        };
         for &a in &vals {
             for &b in &vals {
                 for &s in &ts {
-                    let got = lerp(a, b, s);
-                    assert!(got.is_finite(), "lerp({a}, {b}, {s}) = {got}");
-                    let old = (1.0 - s) * a + s * b;
-                    if old.is_finite() {
-                        assert_eq!(
-                            got.to_bits(),
-                            old.to_bits(),
-                            "bit mismatch for lerp({a}, {b}, {s})"
-                        );
-                    }
+                    check(a, b, s);
                 }
             }
         }
         // Even if a slight overshoot pushes `(1 - s) * a + s * b` to ±Infinity,
         // `lerp` falls back to scaled interpolation and stays finite.
-        assert!(lerp(f64::MAX, f64::MAX, 1.0 + 1e-12).is_finite());
-        assert!(lerp(-f64::MAX, -f64::MAX, 1.0 + 1e-12).is_finite());
+        assert_eq!(check(f64::MAX, f64::MAX, 1.0 + 1e-12), f64::MAX);
+        assert_eq!(check(-f64::MAX, -f64::MAX, 1.0 + 1e-12), -f64::MAX);
+        for sign in [-1., 1.] {
+            let end = sign * f64::MAX;
+            assert_eq!(check(end * 0.5, end, 1. + 1e-12), end);
+        }
     }
 }
 
@@ -1271,7 +1284,7 @@ mod packing_contracts {
                 times: &[0., 0.],
                 dims: None,
             });
-            let run = || vineyard_with(&cx, &[], 0., p, req, |_, _, _, _| {});
+            let run = || vineyard_with(&cx, &[], 0., p, req, no_observe);
             assert_eq!(prefix(end - 4, 0, run).unwrap_err(), cells_error());
             assert_eq!(
                 prefix(end - 5, 0, run)
