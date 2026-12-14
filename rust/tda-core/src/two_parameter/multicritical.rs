@@ -278,16 +278,11 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
         .map(|k| vertices[src[k] as usize])
         .collect();
     ids.sort_unstable();
-    // The index of every vertex of every cell, refused when a cell has a
-    // vertex that is not a cell of the complex.
+    // A Complex is closed, so every vertex is in the dimension-zero block.
     let mut slots = Vec::new();
     for k in 0..n {
         for &v in &vertices[src[k] as usize..src[k + 1] as usize] {
-            let Ok(i) = ids.binary_search(&v) else {
-                return Err(Error::InvalidInput(format!(
-                    "degree-Rips: cell {k} has the vertex {v}, which is not a cell of the complex"
-                )));
-            };
+            let i = ids.binary_search(&v).expect("vertex of a closed complex");
             slots.push(i);
         }
     }
@@ -305,6 +300,20 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
     for l in &mut lengths {
         l.sort_unstable_by(f64::total_cmp);
     }
+    // Check the number of raw grades before constructing a potentially
+    // unindexable table. Each cell contributes degree zero through the
+    // smallest degree among its vertices. Both factors are bounded by
+    // the complex size plus one, so even the product fits in u64.
+    let reach = |vs: &[usize]| vs.iter().map(|&v| lengths[v].len()).min().unwrap_or(0);
+    let max_degree = lengths.iter().map(Vec::len).max().unwrap_or(0);
+    if n as u64 * (1 + max_degree as u64) >= u64::from(u32::MAX) {
+        let count: u64 = (0..n).map(|k| 1 + reach(index(k)) as u64).sum();
+        if count >= u64::from(u32::MAX) {
+            return Err(Error::TooLarge(
+                "degree-Rips: 2^32 grades or more; use fewer points or a threshold".into(),
+            ));
+        }
+    }
     let mut grade_offsets = Vec::with_capacity(n + 1);
     let mut grades = Vec::new();
     let mut offsets = Vec::with_capacity(n + 1);
@@ -313,7 +322,7 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
     offsets.push(0u32);
     for k in 0..n {
         let vs = index(k);
-        let reach = vs.iter().map(|&v| lengths[v].len()).min().unwrap_or(0);
+        let reach = reach(vs);
         grades.push([0.0, values[k]]);
         for degree in 1..=reach {
             let scale = vs
@@ -321,11 +330,6 @@ pub fn degree_rips(complex: &mut Complex) -> Result<MulticriticalBifiltration, E
                 .map(|&v| lengths[v][degree - 1])
                 .fold(values[k], f64::max);
             grades.push([-(degree as f64), scale]);
-        }
-        if grades.len() >= u32::MAX as usize {
-            return Err(Error::TooLarge(
-                "degree-Rips: 2^32 grades or more; use fewer points or a threshold".into(),
-            ));
         }
         grade_offsets.push(grades.len() as u32);
         if dims[k] > 0 {
