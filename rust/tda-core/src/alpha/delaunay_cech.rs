@@ -218,8 +218,9 @@ pub fn delaunay_cech_filtration(
                 facets: if k == 0 { &[] } else { &f.facets[k + 1] },
                 values: v,
             }));
-        ball_values(points, dim, &mut levels)
-            .expect("the Delaunay face tables reference the validated points and preceding level");
+        // The indices and lengths are valid by construction. A nonzero
+        // radius can still round to zero or infinity on this input.
+        ball_values(points, dim, &mut levels)?;
     }
 
     // The ascending monotonicity sweep (no value is NaN: see above).
@@ -298,5 +299,22 @@ mod frame_contracts {
             assert_eq!(delaunay_cech_filtration(&pts, dim).unwrap_err(), error);
             assert_eq!(alpha_cells(rows.as_flattened()).err(), Some(error));
         }
+    }
+}
+
+#[test]
+fn invalid_edge_radii_propagate_through_delaunay_cells() {
+    use crate::geometry::{VALUE_OVERFLOW, VALUE_UNDERFLOW};
+    let m = f64::MAX;
+    // The half length of one subnormal step rounds to zero. The
+    // half diagonal between these opposite corners exceeds MAX.
+    for (pts, d, reason) in [
+        (vec![0., f64::from_bits(1)], 1, VALUE_UNDERFLOW),
+        (vec![-m, -m, m, m], 2, VALUE_OVERFLOW),
+    ] {
+        assert_eq!(
+            delaunay_cech_filtration(&pts, d).unwrap_err(),
+            Error::InvalidInput(reason.into())
+        );
     }
 }
