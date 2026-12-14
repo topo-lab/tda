@@ -479,8 +479,9 @@ fn fit_one(
                 } else {
                     0.0
                 };
-                let len = ratio.sqrt();
-                e.semi_axes[a] = cmax(if len.is_finite() { len } else { 0.0 }, o.min_semi_axis);
+                // sort_and_flip put the largest positive value first.
+                // With a finite positive lead, ratio is in [0, 1].
+                e.semi_axes[a] = cmax(ratio.sqrt(), o.min_semi_axis);
             }
             e.semi_axes[0] = 1.0; // exact, not sqrt(1.0)
         }
