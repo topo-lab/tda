@@ -1078,11 +1078,14 @@ pub fn geometry(
     // fit. Only the centres in the drawing use the original units.
     let scaled = scaled_points(points)?;
     let work = scaled.as_ref().map_or(points, |(p, _)| p.as_slice());
-    let tree = KdTree::new(work, n, dim)?;
+    // Validation requires dim 2 or 3 and finite coordinates.
+    // Scaling also requires an exact round trip back to each input.
+    let tree = KdTree::new(work, n, dim).expect("finite points of validated dimension");
     let mut hits = Vec::new();
     let mut nbr = Vec::new();
     for (i, q) in work.chunks_exact(dim).enumerate() {
-        tree.knn_into(q, k, &mut hits)?;
+        tree.knn_into(q, k, &mut hits)
+            .expect("query is a row of the same finite cloud");
         nbr.clear();
         nbr.extend(hits.iter().map(|p| p.index));
         let fit = fit_one(work, dim, &options, i, &nbr)?;
@@ -1111,6 +1114,30 @@ mod tests {
 
         let wide = [-f64::MAX, 0., f64::MAX, 0.];
         assert!(matches!(rips_edges(&wide, 2, &opts), Err(Error::Invalid(m)) if m==VALUE_OVERFLOW));
+    }
+
+    #[test]
+    fn drawing_checks_the_cloud_before_streaming_neighbours() {
+        let mut points = vec![0.; 2048];
+        points[0] = f64::MAX;
+        points[1] = f64::MIN_POSITIVE;
+        assert_eq!(
+            geometry(&points, 2, 5, 2.),
+            Err(Error::Invalid(VALUE_UNDERFLOW.into()))
+        );
+        points[0] = f64::INFINITY;
+        assert_eq!(
+            geometry(&points, 2, 5, 2.),
+            Err(Error::Invalid(
+                "ellipsoid_complex: point coordinates must be finite".into()
+            ))
+        );
+        points[0] = 2.0_f64.powi(-650);
+        points[1] = 0.;
+        let result = geometry(&points, 2, 5, 2.).unwrap();
+        assert_eq!(result.len(), 1024 * 8);
+        assert_eq!(&result[..2], &points[..2]);
+        assert!(result.iter().all(|v| v.is_finite()));
     }
 
     #[test]
