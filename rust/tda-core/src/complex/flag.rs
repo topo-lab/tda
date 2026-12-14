@@ -529,9 +529,15 @@ mod flag_contracts {
         for order in [MAX_SIMPLICES + 1, usize::MAX] {
             let shape = check_matrix_shape(order, order.saturating_mul(order));
             if order.checked_mul(order).is_some() {
-                assert!(matches!(shape, Err(Error::TooLarge(_))));
+                assert_eq!(shape, Err(too_many("the Rips complex", order)));
             } else {
-                assert!(matches!(shape, Err(Error::InvalidInput(_))));
+                assert_eq!(
+                    shape,
+                    Err(Error::InvalidInput(format!(
+                        "distance matrix has {} entries, expected {order}^2",
+                        usize::MAX
+                    )))
+                );
             }
         }
         let n = MAX_SIMPLICES + 1;

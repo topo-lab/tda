@@ -1107,7 +1107,7 @@ mod mir_contracts {
         assert_eq!(simplices(&pts, 2, &opts).unwrap().values.len(), 8);
         for budget in [6, 7] {
             opts.max_simplices = budget;
-            assert!(matches!(simplices(&pts, 2, &opts), Err(Error::TooLarge(_))));
+            assert_eq!(simplices(&pts,2,&opts).err(),Some(Error::TooLarge(format!("ellipsoid_cech_complex: more than {budget} simplices; use a smaller maxRadius or maxSimplexDim"))));
         }
         assert!(persistence(&pts, 0, 3, 1., 2, 1., 2).is_err());
         assert!(persistence(&pts, 2, 3, 1., 2, 1., 4).is_err());

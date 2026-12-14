@@ -801,10 +801,10 @@ fn dense_edge_index_overflow_contracts() {
     let mut empty = Block::new(2);
     // Even the linear fallback's byte count overflows. No allocation or
     // edge lookup should occur, and no partial index should be retained.
-    assert!(matches!(
+    assert_eq!(
         empty.index_first(usize::MAX - 1),
-        Err(Error::TooLarge(_))
-    ));
+        Err(out_of_memory(usize::MAX))
+    );
     assert!(empty.edge_positions.is_empty());
     assert!(empty.first.is_empty());
 }

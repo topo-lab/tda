@@ -203,10 +203,10 @@ fn homology_contracts_require_compatible_maps_and_commuting_squares() {
             )
         };
         square(Mat::identity(1)).unwrap();
-        assert!(matches!(
-            square(Mat::identity(2)),
-            Err(LadderError::Inconsistent(_))
-        ));
+        assert_eq!(
+            square(Mat::identity(2)).unwrap_err(),
+            LadderError::inconsistent("arrow (2,1)→(2,2) is 2×2, expected 1×1")
+        );
         assert_eq!(
             square(Mat::zeros(1, 1)).unwrap_err(),
             LadderError::inconsistent("the induced homology maps do not commute")
