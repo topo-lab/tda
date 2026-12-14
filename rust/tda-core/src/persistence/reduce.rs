@@ -1071,3 +1071,22 @@ pub fn persistence_diagram_auto<C: FilteredCells + ?Sized>(
         persistence_diagram(cx, field)
     }
 }
+
+#[cfg(test)]
+mod bitset_contracts {
+    use super::*;
+    #[test]
+    fn a_repeated_boundary_cancels_across_word_boundaries() {
+        let support = [0, 63, 64, 129];
+        let mut store = ColumnStore::<()>::new();
+        let mut pivots = vec![NO_COLUMN; 130];
+        pivots[129] = store.add(&support, &[]);
+        let mut column = Work::new();
+        column.rows.extend_from_slice(&support);
+        column.len = support.len();
+        let mut words = Vec::new();
+        reduce_bitset(&mut column, &mut words, &pivots, &store, ());
+        assert!(column.rows().is_empty());
+        assert_eq!(words, [0, 0, 0]);
+    }
+}

@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - For large point clouds the Rust minimum enclosing ball routine bounds
   stack depth by the dimension, so adding points no longer exhausts the stack.
+- Rust vineyard decomposition now cancels repeated vertex incidences in pairs over the binary field when a custom view supplies more than two entries for an edge. Ordinary edges and self-loops keep their previous boundaries.
 
 - Ellipsoidal Čech now assigns the same radius to an edge and a triangle when the third ellipsoid already contains the contact point. This removes spurious positive H₁ intervals and includes the triangle at the edge cutoff.
 

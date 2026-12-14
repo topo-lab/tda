@@ -685,6 +685,3 @@ pub(crate) fn copy_u8(values: &[u8]) -> Result<JsValue, JsValue> {
         }
     })
 }
-pub(crate) fn entries_capacity(n: usize) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
-    Ok(Vec::with_capacity(n))
-}

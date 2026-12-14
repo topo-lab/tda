@@ -184,6 +184,10 @@ step ladder_rust on24 npm run test:ladder:rust
 # and a token, and cannot run here.
 step release_assets_pack on24 bash scripts/pack_release_assets.sh "$LOGS/tda-wasm-dist.tar.gz"
 
+# Preserve all ordinary gate jobs. Run coverage in the same detached clone
+# after packing, with the two Python ABIs and both target-specific profiles.
+step source_coverage on24 bash scripts/source-coverage/run.sh "$LOGS/coverage"
+if [ -s "$LOGS/coverage/summary.txt" ]; then cat "$LOGS/coverage/summary.txt"; else fail=1; fi
 for v in 24 22; do
   echo "node $v: $(grep -h '^run_test_files: files ' "$LOGS/test_node$v.log" | sed 's/^run_test_files: //')"
 done

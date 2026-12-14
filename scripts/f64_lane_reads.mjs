@@ -265,6 +265,17 @@ export function rewriteLaneReads(bytes) {
   return { bytes: Uint8Array.from(out), count };
 }
 
+/** Reject an invalid or incomplete transformation before writing output. */
+export function verifyRewrite(before, rewritten, count) {
+  const after = countLaneReads(rewritten);
+  if (!WebAssembly.validate(rewritten)) throw new Error('f64_lane_reads: the rewritten module does not validate');
+  if (after.f64x2.some((n) => n !== 0) || after.f32x4.some((n) => n !== 0)) throw new Error('f64_lane_reads: a floating-point lane read is left');
+  if (count !== before.f64x2[0] + before.f64x2[1] || after.i64x2[0] !== before.i64x2[0] + before.f64x2[0]
+    || after.i64x2[1] !== before.i64x2[1] + before.f64x2[1] || after.functions !== before.functions) {
+    throw new Error('f64_lane_reads: the counts before and after the rewrite do not match');
+  }
+}
+
 // node scripts/f64_lane_reads.mjs rewrite <in.wasm> <out.wasm>
 // node scripts/f64_lane_reads.mjs count <in.wasm>
 // Run as a script, not imported: compared as real paths, since the module's
@@ -288,13 +299,7 @@ if (await isMain()) {
     const bytes = new Uint8Array(readFileSync(input));
     const before = countLaneReads(bytes);
     const { bytes: rewritten, count } = rewriteLaneReads(bytes);
-    const after = countLaneReads(rewritten);
-    if (!WebAssembly.validate(rewritten)) throw new Error('f64_lane_reads: the rewritten module does not validate');
-    if (after.f64x2.some((n) => n !== 0) || after.f32x4.some((n) => n !== 0)) throw new Error('f64_lane_reads: a floating-point lane read is left');
-    if (count !== before.f64x2[0] + before.f64x2[1] || after.i64x2[0] !== before.i64x2[0] + before.f64x2[0]
-      || after.i64x2[1] !== before.i64x2[1] + before.f64x2[1] || after.functions !== before.functions) {
-      throw new Error('f64_lane_reads: the counts before and after the rewrite do not match');
-    }
+    verifyRewrite(before, rewritten, count);
     writeFileSync(output, rewritten);
     console.log(`f64x2.extract_lane: ${before.f64x2[0]} lane-0 and ${before.f64x2[1]} lane-1 reads rewritten (${bytes.length} -> ${rewritten.length} bytes)`);
   } else {

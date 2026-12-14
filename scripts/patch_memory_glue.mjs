@@ -81,7 +81,7 @@ for(const m of src.matchAll(re)) {
  let b=body.replace(/passArray(\w+)ToWasm0\((\w+), wasm\.__wbindgen_malloc\)/g,(_,t,a)=>`passArray${t}ToWasm0(${a}, (size, align) => __oomAllocate(size, align, copies, context))`);
  if(/passArray\w+ToWasm0\([^\n]*wasm\.__wbindgen_malloc/.test(b)) throw new Error('unpatched input');
  // All input copies are consumed and freed by the Rust shim, including Err.
- b=b.replace(/^(\s*)(const ret = wasm\.)/m,'$1copies.length = 0;\n$1$2');
+ if(arrays.length) b=b.replace(/^(\s*)(const ret = wasm\.)/m,'$1copies.length = 0;\n$1$2');
  // Known one-shot buffers must also respect Rust Layout's isize ceiling:
  // capacity overflow happens before the allocator and leaves no null record.
  const singleBuffer = name==='emd_reserve' ? 'len*8' : name==='pairwise_cost' ? '(x.length/d)*(y.length/d)*8' : name==='directions_first' ? 'd*rows*8' : null;
@@ -90,10 +90,11 @@ for(const m of src.matchAll(re)) {
  if (/^directions_(first|next)$/.test(name)) b=b.replace(/(const ret = wasm\.[^;]+;)/, '$1\n    if (ret < 0) { const r = new Uint32Array(wasm.memory.buffer,__oomRecordAddress,5); if (r[0]) throw __oomCapacity(context,"directions-scratch",r[0],{alignment:r[1],functionId:r[2],memoryBytes:r[4]*65536}); }');
  // Free returned vectors even if the JS output copy fails.
  b=b.replace(/(\s*)var (v\d+) = (new (?:Float64Array|Float32Array|Int32Array|Uint32Array|Uint8Array)\([^\n]+\));\n\s*(wasm\.__wbindgen_free\([^\n]+\);)\n\s*return \2;/g,
- (_,ws,v,expr,free)=>`${ws}try { return ${expr}; } catch (error) {
-        if (error instanceof RangeError) throw __oomCapacity(context, 'output-copy', ret[1] * ${expr.includes('64')?8:expr.includes('8Array')?1:4}, {elementBytes:${expr.includes('64')?8:expr.includes('8Array')?1:4}, elements:ret[1]});
-        throw error;
-    } finally { ${free} }`);
+ (_,ws,v,expr,free)=>`${ws}let failure;
+    try { return ${expr}; } catch (error) {
+        failure = error instanceof RangeError ? __oomCapacity(context, 'output-copy', ret[1] * ${expr.includes('64')?8:expr.includes('8Array')?1:4}, {elementBytes:${expr.includes('64')?8:expr.includes('8Array')?1:4}, elements:ret[1]}) : error;
+    } finally { ${free} }
+    throw failure;`);
  const inherited = m[2] ? '' : '...this.__oomContext?.input,';
  // A method's name is looked up with its class first (the last class opened before it).
  const cls = m[2] ? undefined : [...src.slice(0, start).matchAll(/^export class (\w+)/gm)].pop()?.[1];
@@ -101,7 +102,10 @@ for(const m of src.matchAll(re)) {
  // A getter copies out part of a result: it reports the call that made it.
  const fn = m[0].includes(' get ') ? `this.__oomContext?.function ?? ${own}` : own;
  const context=`const context = { function: ${fn}, input: {${inherited}${input}}, parameters: {${params}} };`;
- blocks.push({start:brace+1,end:at-1,text:`\n    ${context}\n    const copies = [];\n    __oomBegin();\n    try {${b}\n    } catch (error) {\n        if (!__oomPoisoned) for (const [ptr, size, align] of copies) wasm.__wbindgen_free(ptr, size, align);\n        throw __oomNormalize(error, context);\n    }\n`});
+ // Only the input allocation callback can populate the cleanup list.
+ const prepare = arrays.length ? 'const copies = [];\n    ' : '';
+ const cleanup = arrays.length ? 'if (!__oomPoisoned) for (const [ptr, size, align] of copies) wasm.__wbindgen_free(ptr, size, align);\n        ' : '';
+ blocks.push({start:brace+1,end:at-1,text:`\n    ${context}\n    ${prepare}__oomBegin();\n    try {${b}\n    } catch (error) {\n        ${cleanup}throw __oomNormalize(error, context);\n    }\n`});
 }
 if(blocks.length<10) throw new Error('too few patched glue functions');
 for(const b of blocks.reverse()) src=src.slice(0,b.start)+b.text+src.slice(b.end);

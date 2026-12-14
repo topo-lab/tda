@@ -5,7 +5,7 @@
 //! `pipelineResult`, `bulkPipelineResult`, `addExtras`).
 
 use crate::api::{alpha, boxes, ellipsoid, kfold, pairs, wing};
-use crate::{copy_f64, copy_i32, copy_u32, entries_capacity, object, pipeline, simplices, throw};
+use crate::{copy_f64, copy_i32, copy_u32, object, pipeline, simplices, throw};
 use js_sys::Object;
 use wasm_bindgen::prelude::*;
 
@@ -22,7 +22,7 @@ fn with_extras(
 }
 
 fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
-    let mut out = entries_capacity(11)?;
+    let mut out = Vec::with_capacity(11);
     out.extend([
         ("mosaicVertices", copy_i32(&x.mosaic_vertices[..])?),
         ("mosaicWidth", JsValue::from(x.mosaic_width)),
@@ -46,7 +46,7 @@ fn kfold_extras(x: kfold::KFoldExtras) -> Result<Vec<(&'static str, JsValue)>, J
 }
 
 fn box_extras(x: boxes::BoxExtras) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
-    let mut out = entries_capacity(11)?;
+    let mut out = Vec::with_capacity(11);
     if let Some(e) = x.box_extents {
         out.push(("boxExtents", copy_f64(&e[..])?));
     }
@@ -72,17 +72,17 @@ fn box_extras(x: boxes::BoxExtras) -> Result<Vec<(&'static str, JsValue)>, JsVal
 /// the input (`flatTolerance`), nothing otherwise.
 fn flattened_extras(
     f: Option<tda_core::alpha::flatten::Flattened>,
-) -> Result<Vec<(&'static str, JsValue)>, JsValue> {
+) -> Vec<(&'static str, JsValue)> {
     match f {
         Some(f) => {
-            let mut out = entries_capacity(2)?;
+            let mut out = Vec::with_capacity(2);
             out.extend([
                 ("flattenedRank", JsValue::from(f.rank as u32)),
                 ("flattenedMaxDistance", JsValue::from(f.max_distance)),
             ]);
-            Ok(out)
+            out
         }
-        None => Ok(Vec::new()),
+        None => Vec::new(),
     }
 }
 
@@ -97,7 +97,7 @@ pub fn weighted_alpha_complex_flat(
     crate::oom::enter(26, 5);
     alpha::weighted_alpha_complex(coords, max_squared_radius, flat_tolerance)
         .map_err(throw)
-        .and_then(|(s, f)| with_extras(s, flattened_extras(f)?))
+        .and_then(|(s, f)| with_extras(s, flattened_extras(f)))
 }
 
 #[wasm_bindgen(js_name = weightedAlphaPipeline)]
@@ -118,7 +118,7 @@ pub fn weighted_alpha_pipeline(
         flat_tolerance,
     )
     .map_err(throw)
-    .and_then(|(p, f)| pipeline(flattened_extras(f)?, p))
+    .and_then(|(p, f)| pipeline(flattened_extras(f), p))
 }
 
 #[wasm_bindgen(js_name = delaunayCechComplexFlat)]
@@ -139,7 +139,7 @@ pub fn delaunay_cech_complex_flat(
         flat_tolerance,
     )
     .map_err(throw)
-    .and_then(|(s, f)| with_extras(s, flattened_extras(f)?))
+    .and_then(|(s, f)| with_extras(s, flattened_extras(f)))
 }
 
 #[wasm_bindgen(js_name = kFoldCoverComplexFlat)]
