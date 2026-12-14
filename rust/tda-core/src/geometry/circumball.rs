@@ -1402,11 +1402,7 @@ fn q_terms<N: Num>(v: &[[N; MAX_DIM]; MAX_DIM], u: &[N; MAX_DIM], d: usize, k: u
         }
         cross = cross.add(ya.mul(yb));
         // D_T for T = S + c, c above every column of S (each T once).
-        let top = if smask == 0 {
-            0
-        } else {
-            8 - smask.leading_zeros() as usize
-        };
+        let top = 8 - smask.leading_zeros() as usize;
         for c in top..d {
             let mut w = v[0][c].mul(m[0]);
             for i in 1..k {
@@ -2025,6 +2021,44 @@ mod circumball_contracts {
     }
 
     #[test]
+    fn an_unresolved_gap_still_needs_a_certified_radius() {
+        let original = circumball::<1>(&[0., 2.], &[0, 1]);
+        let facet = f64::from_bits(1f64.to_bits() - 1);
+        let mut ball = original;
+        ball.erad = f64::EPSILON;
+        snap_to_facet(&mut ball, facet, RADIUS_RELATIVE_BOUND);
+        assert_eq!((ball.radius, ball.erad), (1., f64::EPSILON));
+        snap_to_facet(&mut ball, facet, f64::EPSILON);
+        assert_eq!(ball.radius, facet);
+        assert!((ball.radius - 1.).abs() <= ball.erad);
+    }
+
+    #[test]
+    fn an_ill_conditioned_triangle_can_exceed_the_double_radius_range() {
+        // For (0,0), (s,s), (2s,(2+d)s) twice the area is d*s^2.
+        // The three lengths are at least s,s,2s, so R >= s/d.
+        let s = 2f64.powi(1019);
+        let d = 2f64.powi(-10);
+        let rows = [[0.5, 0.5], [1., 1. + d / 2.]];
+        assert!(tier1::<2, 2>(&rows, Some(&[[0.; 2]; 2])).is_none());
+        let mut hi = [[0.; MAX_DIM]; MAX_DIM];
+        hi[0][..2].copy_from_slice(&rows[0]);
+        hi[1][..2].copy_from_slice(&rows[1]);
+        let sc = tier2(&hi, &[[0.; MAX_DIM]; MAX_DIM], 2, 2).unwrap();
+        assert!(finish(&sc, 1020, &[0.; 2], &[0, 1, 2]).is_none());
+        let b = circumball::<2>(&[0., 0., s, s, 2. * s, (2. + d) * s], &[0, 1, 2]);
+        assert_eq!(b.radius, f64::INFINITY);
+
+        // Leave a subnormal component after scaling. A nonexact split
+        // rules out the double-double pass, even for a normal radius.
+        let points = [0., 0., 0., 1., 1., f64::from_bits(8), 2., 2. + d, 0.];
+        let b = circumball::<3>(&points, &[0, 1, 2]);
+        let reference = exact_ball::<3>(&points, &[0, 1, 2]);
+        assert_eq!(b.radius, reference.radius);
+        assert!(b.radius >= 1. / d && b.radius.is_finite());
+    }
+
+    #[test]
     fn overflow_does_not_decide_a_closed_ball_predicate() {
         let max = Wide {
             neg: false,
@@ -2032,7 +2066,12 @@ mod circumball_contracts {
             n: WIDE_LIMBS,
             mag: [u64::MAX; WIDE_LIMBS],
         };
+        let low = Wide::from_i128(i128::MIN);
+        let high = Wide::from_i128(i128::MAX);
+        assert_eq!((low.n, low.mag[0], low.mag[1]), (2, 0, 1 << 63));
+        assert_eq!(low.add(high).signum(), -1);
         let one = Wide::from_i128(1);
+        assert_eq!(low.add(high).add(one).signum(), 0);
         assert_eq!(wide_sign_test(max.add(one)), None);
         assert_eq!(wide_sign_test(max.mul(Wide::from_i128(2))), None);
         assert_eq!(wide_sign_test(one), Some(false));
