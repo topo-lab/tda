@@ -1423,6 +1423,11 @@ pub(crate) fn has_orthogonal_sphere(wps: &[WeightedPoint]) -> bool {
     exact::has_sphere(wps)
 }
 
+/// Distinguish exact cancellation of the weight from a rounded zero.
+pub(crate) fn zero_radius(wps: &[WeightedPoint]) -> bool {
+    exact::zero_radius(wps)
+}
+
 /// The sign of the power distance of `q` to the power sphere of `facet` (1
 /// to 3 weighted points), exact: `|q - c|^2 - r2 - w_q`. Positive: `q` lies
 /// outside the sphere (or is lighter than its power); 0 on it. When `facet`
@@ -1670,10 +1675,18 @@ mod exact {
     /// Whether the points have a common orthogonal sphere (always, unless
     /// they are affinely dependent with inconsistent weights).
     pub(super) fn has_sphere(wps: &[WeightedPoint]) -> bool {
+        orthogonal_sphere(wps).is_ok()
+    }
+
+    pub(super) fn zero_radius(wps: &[WeightedPoint]) -> bool {
+        orthogonal_sphere(wps).is_ok_and(|s| s.num == s.den.shl(2).mul(&s.w0))
+    }
+
+    fn orthogonal_sphere(wps: &[WeightedPoint]) -> Result<ISphere, ()> {
         let refs: Vec<&WeightedPoint> = memory_phase::capacity_collect!(wps.iter());
         let e = grid(&refs);
         let pts: Vec<IPoint> = memory_phase::capacity_collect!(wps.iter().map(|q| ipoint(q, e)));
-        isphere_general(&pts).is_ok()
+        isphere_general(&pts)
     }
 
     /// The exact sign of [`super::power_side`].

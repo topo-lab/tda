@@ -256,8 +256,13 @@ fn values_beyond_the_double_range_are_infinite() {
     let pts: Vec<[f64; 3]> = (0..12)
         .map(|_| [1e154 * u(), 1e154 * u(), 1e154 * u()])
         .collect();
-    let b = alpha_bulk(&rows(&pts, &[]), 0.0).unwrap();
-    let values: Vec<f64> = b.filtration.values.iter().flatten().copied().collect();
+    let coords = rows(&pts, &[]);
+    let raw = weighted_alpha_filtration(&coords).unwrap();
+    assert_eq!(
+        alpha_bulk(&coords, 0.0).unwrap_err(),
+        Error::InvalidInput(OVERFLOW.into())
+    );
+    let values: Vec<f64> = raw.values.iter().flatten().copied().collect();
     assert!(values.iter().all(|v| !v.is_nan()));
     assert!(values.contains(&f64::INFINITY));
     assert!(values.iter().any(|v| v.is_finite() && *v > 1e300));

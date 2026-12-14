@@ -813,6 +813,10 @@ describe('flat API against the recorded object API', () => {
       const points = cloud(c.points.flatMap((q) => [q.x, q.y, q.z]), 3);
       const weights = c.points.map((q) => q.weight);
       const opts = { weights, ...(c.maxSquaredRadius === undefined ? {} : { maxSquaredRadius: c.maxSquaredRadius }) };
+      if (rec.rangeError) {
+        refused(() => tda.alphaComplex(points, opts), { name: 'RangeError', message: rec.rangeError }, c.name);
+        continue;
+      }
       if (rec.error) {
         refused(() => tda.alphaComplex(points, opts), { name: 'Error', message: rec.error.replace(/^Alpha complex computation failed: /, '') }, c.name);
         continue;
