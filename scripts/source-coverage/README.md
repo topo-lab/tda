@@ -27,3 +27,11 @@ solve on either side verifies the zero-distance answer. This demonstrates
 that the error reaches both Wasserstein callers. It does not demonstrate
 that production's automatic pivot budget can be exhausted. The regular
 oracle and workspace profiles still run independently with their defaults.
+
+LLVM can report a larger covered count from one compilation and a
+larger total from another. The baseline uses both maxima. Where they
+come from different copies, require the shorter map to be a subset of
+the wider one. Preserve all shorter-map hits, initially mark the extra
+coordinates as misses, and use the ordinary witness check for each.
+Reject incompatible layouts and verify every baseline against LLVM's
+own file totals before computing any merged coverage.
