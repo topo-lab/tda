@@ -89,7 +89,7 @@ pub fn check_tolerance(tolerance: f64) -> Result<(), crate::Error> {
 /// no point farther than `tolerance * extent`; `None` otherwise.
 pub fn project(coords4: &[f64], dim: usize, tolerance: f64) -> Option<Projection> {
     let n = coords4.len() / 4;
-    if !(2..=3).contains(&dim) || n < 2 || exact_frame(coords4).rank as usize != dim {
+    if !(2..=3).contains(&dim) || n < 2 {
         return None;
     }
     // Scale by a power of two so that squares neither overflow nor underflow
@@ -97,7 +97,7 @@ pub fn project(coords4: &[f64], dim: usize, tolerance: f64) -> Option<Projection
     let big = (0..n)
         .flat_map(|i| (0..dim).map(move |d| coords4[4 * i + d].abs()))
         .fold(0.0f64, f64::max);
-    if !(big > 0.0) || !big.is_finite() {
+    if !(big > 0.0) || !big.is_finite() || exact_frame(coords4).rank as usize != dim {
         return None;
     }
     // The binary exponent of `big` (subnormal: -1023).
@@ -239,4 +239,13 @@ fn eigenvectors(mut a: [[f64; 3]; 3], dim: usize) -> [[f64; 3]; 3] {
         }
     }
     out
+}
+
+#[test]
+fn projection_extent_contracts_exclude_zero_and_infinite_spans() {
+    for x in [0., f64::INFINITY] {
+        let mut points = [0.; 12];
+        points[4] = x;
+        assert!(project(&points, 2, 1.).is_none());
+    }
 }

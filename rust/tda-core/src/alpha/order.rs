@@ -237,3 +237,18 @@ fn rank_contracts() {
     assert_eq!(ordered.order, [1, 2, 0]);
     assert_eq!(ordered.rank, [2, 0, 1]);
 }
+
+#[cfg(all(test, target_pointer_width = "64"))]
+#[test]
+fn filtration_id_contracts_count_the_entire_domain_before_filtering() {
+    let mut f = Filtration {
+        dimension: 0,
+        ..Filtration::default()
+    };
+    f.simplices[0] = vec![0; u32::MAX as usize];
+    assert_eq!(filtration_order(&f, 0., 0).unwrap_err(), too_many());
+    assert_eq!(
+        filtration_order(&Filtration::default(), 0., 3).unwrap(),
+        FiltrationOrder::default()
+    );
+}

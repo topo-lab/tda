@@ -304,15 +304,17 @@ pub fn alpha_bulk_flat(
         return Ok((alpha_bulk(coords, max_squared_radius)?, None));
     };
     flatten::check_tolerance(tolerance)?;
-    // The glue's checks first, on the input.
-    if coords.len() % 4 != 0
+    // Leave validation errors to the original unprojected pipeline.
+    let projection = if coords.len() % 4 != 0
         || coords.len() < 4
         || coords.iter().any(|x| !x.is_finite())
         || coords.chunks_exact(4).any(|r| r[3] < 0.0)
     {
-        return Ok((alpha_bulk(coords, max_squared_radius)?, None));
-    }
-    match flatten::project(coords, 3, tolerance) {
+        None
+    } else {
+        flatten::project(coords, 3, tolerance)
+    };
+    match projection {
         Some(p) => Ok((
             alpha_bulk(&p.rows(coords), max_squared_radius)?,
             Some(p.flattened()),
