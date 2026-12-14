@@ -534,10 +534,14 @@ fn shape_contracts() {
     for dims in [[2, usize::MAX], [1, usize::MAX], [2, usize::MAX / 2]] {
         assert!(matches!(validate(&[],&dims),Err(Error::TooLarge(m)) if m.contains("more cells")));
     }
-    assert!(matches!(
-        validate(&[], &[u32::MAX as usize / 2, 2]),
-        Err(Error::TooLarge(_))
-    ));
+    let over = validate(&[], &[u32::MAX as usize / 2, 2]).unwrap_err();
+    assert!(matches!(over,Error::TooLarge(m) if m=="4294967294 cells" || m.contains("more cells")));
+    assert_eq!(
+        cubical_nd(&[1], &[0.], 4).err(),
+        Some(Error::InvalidInput(
+            "coefficient field must be a prime, got 4".into()
+        ))
+    );
     assert!(
         matches!(cubical_3d(&[],1,1,1,3),Err(Error::InvalidInput(m)) if m.contains("expected 1"))
     );

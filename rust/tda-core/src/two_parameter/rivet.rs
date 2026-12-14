@@ -1486,7 +1486,11 @@ mod tests {
             assert_eq!(parse(text).datatype(), kind);
         }
         assert_eq!(csr_end(u32::MAX as usize, "facets").unwrap(), u32::MAX);
-        if let Some(too_many) = (u32::MAX as usize).checked_add(1) {
+        for max in [u32::MAX as usize, usize::MAX] {
+            let Some(too_many) = max.checked_add(1) else {
+                assert_eq!(max, usize::MAX);
+                continue;
+            };
             for what in ["facets", "grades", "high"] {
                 let m = csr_end(too_many, what).unwrap_err().to_string();
                 assert!(m.contains("2^32") && m.contains(what));
