@@ -119,6 +119,16 @@ export CYPRESS_INSTALL_BINARY=0   # CI never runs Cypress; skip its binary downl
 fail=0
 step() {
   local name=$1 t0 status; shift
+  if [[ "$name" = browser_* && -n "${CI_LOCAL_BROWSER_MAX_LOAD:-}" ]]; then
+    python3 - "$CI_LOCAL_BROWSER_MAX_LOAD" "$name" <<'PYLOAD' || die "cannot check browser load"
+import os, sys, time
+limit = float(sys.argv[1])
+while (load := os.getloadavg()[0]) > limit:
+    print(f"waiting for {sys.argv[2]}: load {load:.2f} > {limit}", flush=True)
+    time.sleep(10)
+print(f"starting {sys.argv[2]}: load {load:.2f}", flush=True)
+PYLOAD
+  fi
   t0=$(date +%s)
   if "$@" < /dev/null > "$LOGS/$name.log" 2>&1; then status=ok; else status=FAILED; fail=1; fi
   echo "$name $status ($(( $(date +%s) - t0 ))s)"
@@ -134,7 +144,13 @@ echo "rustc $(rustc --version | cut -d' ' -f2), $(wasm-bindgen --version), wasm-
 step rust_fmt bash -c 'cd rust && cargo fmt --all -- --check'
 step rust_clippy bash -c 'cd rust && cargo clippy --workspace --all-targets --locked -- -D warnings'
 step rust_clippy_wasm bash -c 'cd rust && cargo clippy -p tda-wasm -p tda-ladder-wasm -p musl-math-oracle --target wasm32-unknown-unknown --locked -- -D warnings'
-step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
+# Opt in to the historical fuzz corpus, surveys and fixture replays.
+# The filtration survey reads cube3d_<size>.bin from FA_INPUTS.
+if [ "${TDA_TEST_ALL:-0}" = 1 ]; then
+  step rust_test bash -c 'cd rust && cargo test --workspace --release --locked -- --include-ignored'
+else
+  step rust_test bash -c 'cd rust && cargo test --workspace --release --locked'
+fi
 # The ```rust example of README.md, built and run against rust/tda-core with the workspace's Cargo.lock,
 # offline, and its printed lines compared with its comments.
 step readme_rust on24 node scripts/check_readme_rust.mjs

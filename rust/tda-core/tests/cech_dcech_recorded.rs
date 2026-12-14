@@ -1627,10 +1627,19 @@ fn against_exact(p: &[f64], dim: usize, m: &SimplexMap) -> (usize, usize, u64) {
 #[test]
 #[ignore = "re-records tests/fixtures/cech_dcech/recorded.txt (report 35)"]
 fn rerecord_for_the_accuracy_contract() {
-    let out_path = std::env::var("CECH_RERECORD_OUT").expect("CECH_RERECORD_OUT");
-    let old_path = std::env::var("CECH_RERECORD_OLD").expect("CECH_RERECORD_OLD");
+    // In a gate, replay in memory. A deliberate update still requires both paths.
+    let out_path = std::env::var_os("CECH_RERECORD_OUT");
+    let old_path = std::env::var_os("CECH_RERECORD_OLD");
+    assert_eq!(
+        out_path.is_some(),
+        old_path.is_some(),
+        "set both CECH_RERECORD paths"
+    );
+    let source = old_path
+        .map(|path| std::fs::read_to_string(path).unwrap())
+        .unwrap_or_default();
     let mut old: HashMap<String, SimplexMap> = HashMap::new();
-    for l in std::fs::read_to_string(old_path).unwrap().lines() {
+    for l in source.lines() {
         let f: Vec<&str> = l.split(' ').collect();
         old.entry(f[0].to_string())
             .or_default()
@@ -1708,7 +1717,15 @@ fn rerecord_for_the_accuracy_contract() {
         let mut changed = 0usize;
         let has_digest = block.iter().any(|l| l.starts_with("digest "));
         if has_digest {
-            let cpp = &old[name];
+            let cpp = if out_path.is_some() {
+                &old[name]
+            } else {
+                // The stored digest covers every key and radius bit. Only reuse
+                // the regenerated map after authenticating it against that digest.
+                let expected = format!("digest {} {}", got.len(), digest_of(&got));
+                assert!(block.contains(&expected.as_str()), "{name}: {expected}");
+                &got
+            };
             assert_eq!(cpp.len(), got.len(), "{name}: the simplices changed");
             let (_, old_outside, old_worst) = against_exact(&pts, dim, cpp);
             // The reference values: the recorded values moved by the stored deltas.
@@ -1775,7 +1792,18 @@ fn rerecord_for_the_accuracy_contract() {
     }
     let mut text = out.join("\n");
     text.push('\n');
-    std::fs::write(out_path, text).unwrap();
+    if let Some(path) = out_path {
+        std::fs::write(path, text).unwrap();
+    } else {
+        // The re-recorder drops historical comments in digest-only blocks.
+        let records = |line: &&str| !line.starts_with('#') && !line.is_empty();
+        assert!(
+            text.lines()
+                .filter(records)
+                .eq(FIXTURE.lines().filter(records)),
+            "the regenerated Čech and Delaunay–Čech records changed"
+        );
+    }
 }
 
 /// Prints every `dc` line with the Rust's outcome now (for a deliberate
