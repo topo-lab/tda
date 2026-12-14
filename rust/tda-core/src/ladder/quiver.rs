@@ -577,3 +577,18 @@ mod tests {
         }
     }
 }
+
+#[test]
+fn hasse_contracts_omit_transitive_arrows() {
+    let [a, b, c, d] = [
+        Vertex::new(1, 1),
+        Vertex::new(1, 2),
+        Vertex::new(2, 1),
+        Vertex::new(2, 2),
+    ];
+    assert_eq!(
+        hasse_arrows(&[a, b, c, d]),
+        [(a, b), (a, c), (b, d), (c, d)]
+    );
+    assert_eq!(hasse_arrows(&[a, d]), [(a, d)]);
+}

@@ -213,3 +213,21 @@ fn zero_mass_rows_and_columns_have_tight_feasible_prices() {
     assert_eq!(slack[6], 0.);
     assert_eq!(transport_oracle::util::safe_ln(1.), 0.);
 }
+
+#[test]
+fn the_final_accurate_pricing_pass_can_exhaust_a_custom_limit() {
+    // One unit in the second column. Depending on which row supplies
+    // it, the three exact costs are h+6, 3h and h+3. Ordinary double
+    // pricing misses the last improvement next to the large potentials.
+    let h = (1u64 << 54) as f64;
+    let costs = [h, 4., 2., h, h, 1.];
+    let solve = |max_pivots| emd(&[1.; 3], &[2., 1.], &costs, &EmdOptions { max_pivots });
+    assert_eq!(
+        solve(1).unwrap_err(),
+        transport_oracle::OtError::IterationLimit
+    );
+    let exact = solve(2).unwrap();
+    assert_eq!(exact.pivots, 2);
+    assert_eq!(exact.plan, [1., 0., 1., 0., 0., 1.]);
+    assert_eq!(exact.plan, solve(0).unwrap().plan);
+}
