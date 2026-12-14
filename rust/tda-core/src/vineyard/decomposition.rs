@@ -529,7 +529,24 @@ impl<F: VineyardField> Core<F> {
                                 w[0]
                             )));
                         }
-                        d_rows.truncate(at);
+                        // Custom views may also supply a longer incidence
+                        // list. As in the odd-prime path, cancel only equal
+                        // rows. Signs coincide in characteristic two.
+                        let mut write = at;
+                        let mut i = at;
+                        while i < d_rows.len() {
+                            let first = i;
+                            let row = d_rows[i];
+                            i += 1;
+                            while i < d_rows.len() && d_rows[i] == row {
+                                i += 1;
+                            }
+                            if (i - first) % 2 == 1 {
+                                d_rows[write] = row;
+                                write += 1;
+                            }
+                        }
+                        d_rows.truncate(write);
                     }
                 } else {
                     facet_entries.clear();
@@ -1609,7 +1626,7 @@ impl Decomposition {
     /// Refused (`Error::InvalidInput`): a `coeff` that is not a prime in
     /// `[2, 2^31 - 1]` (checked first, with [`validate_coefficient_field`]'s
     /// message), a facet that does not precede its cell or is not one
-    /// dimension below it, a facet listed twice, a cell of dimension `>= 1`
+    /// dimension below it, a repeated facet in dimension two or higher, a cell of dimension `>= 1`
     /// with no facet. That the boundary of a boundary is zero is not checked.
     pub fn new<C: FilteredCells + ?Sized>(cx: &C, coeff: i32) -> Result<Decomposition, Error> {
         validate_coefficient_field(coeff)?;
