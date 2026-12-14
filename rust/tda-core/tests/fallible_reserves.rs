@@ -320,3 +320,53 @@ fn one_call_paths_propagate_preparation_and_reducer_refusals() {
     assert_eq!(ordinary().unwrap().len(), 13);
     assert_eq!(with_ids().unwrap().diagram.len(), 13);
 }
+
+#[test]
+fn vineyards_propagate_cubical_and_simplicial_buffer_failures() {
+    use topolab_tda::vineyard::{cubical_vineyard, rips_vineyard, simplicial_vineyard};
+    let image = || cubical_vineyard(&[4, 5], &[&[0.; 20], &[1.; 20]], 0., 5, None);
+    // Frame zero, frame one and the final inverse rank table all
+    // have 9 * 11 u32 entries, each reserved by a fallible operation.
+    for nth in 1..=3 {
+        assert_eq!(
+            denied(99 * 4, 4, nth, image),
+            "out of memory allocating 99 elements"
+        );
+    }
+    let result = image().unwrap();
+    assert_eq!(result.dims, [0]);
+    assert_eq!(result.times, [0., 1.]);
+    assert_eq!(result.births, [0., 1.]);
+    assert_eq!(result.deaths, [f64::INFINITY; 2]);
+    let ids: Vec<_> = (0..13).collect();
+    let offsets: Vec<_> = (0..=13).collect();
+    let discrete = || simplicial_vineyard(&ids, &offsets, &[&[0.; 13]], 0., 2, None);
+    let pts: Vec<_> = (0..13).map(f64::from).collect();
+    let clouds = || rips_vineyard(&[&pts], 1, 0., 0, 0., 2, None);
+    assert_eq!(
+        denied(13, 1, 1, discrete),
+        "out of memory allocating 13 elements"
+    );
+    assert_eq!(
+        denied(13, 1, 1, clouds),
+        "out of memory allocating 13 elements"
+    );
+    let result = discrete().unwrap();
+    assert_eq!(result.dims, [0; 13]);
+    assert_eq!(clouds().unwrap().vines, result);
+}
+
+#[test]
+fn a_pixel_sort_can_fail_after_the_order_is_allocated() {
+    use topolab_tda::complex::cubical_cells;
+    let values: Vec<_> = (0..53).rev().map(f64::from).collect();
+    let bitmap = || cubical_cells(&[53], &values);
+    assert_eq!(
+        denied(53 * 8, 8, 2, bitmap),
+        "out of memory allocating 53 elements"
+    );
+    let got = bitmap().unwrap();
+    assert_eq!(got.cells.len(), 107);
+    assert_eq!(got.values[..3], [0.; 3]);
+    assert_eq!(got.values[105..], [52.; 2]);
+}

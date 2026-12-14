@@ -423,6 +423,8 @@ fn boundary_end(entries: usize) -> Result<u32, Error> {
 /// truncate.
 #[inline]
 pub(super) fn check_rep_cells(cur_len: usize, add: usize) -> Result<(), Error> {
+    #[cfg(test)]
+    let cur_len = cur_len.saturating_add(super::PACKED_PREFIX.with(|p| p.get().0));
     if add >= (NONE as usize).saturating_sub(cur_len) {
         return Err(Error::TooLarge(
             "vineyard: representatives have 2^32 - 1 cells or more".into(),
@@ -1480,11 +1482,11 @@ impl<F: VineyardField> Core<F> {
                 if F::IS_Z2 {
                     for &x in &col_rows[s..e] {
                         parity[x as usize] ^= 1;
-                        if !queued[x as usize] {
-                            queued[x as usize] = true;
-                            grow::push(&mut touched, x);
-                            grow::heap_push(&mut heap, (self.pos[x as usize], x));
-                        }
+                        // Each row contains this column at most once.
+                        debug_assert!(!queued[x as usize]);
+                        queued[x as usize] = true;
+                        grow::push(&mut touched, x);
+                        grow::heap_push(&mut heap, (self.pos[x as usize], x));
                     }
                     while let Some((_, y)) = heap.pop() {
                         if parity[y as usize] == 0 {
@@ -1510,11 +1512,11 @@ impl<F: VineyardField> Core<F> {
                 } else {
                     for (&x, &u_xb) in col_rows[s..e].iter().zip(&col_coefs[s..e]) {
                         acc[x as usize] = self.field.add(acc[x as usize], u_xb);
-                        if !queued[x as usize] {
-                            queued[x as usize] = true;
-                            grow::push(&mut touched, x);
-                            grow::heap_push(&mut heap, (self.pos[x as usize], x));
-                        }
+                        // Each row contains this column at most once.
+                        debug_assert!(!queued[x as usize]);
+                        queued[x as usize] = true;
+                        grow::push(&mut touched, x);
+                        grow::heap_push(&mut heap, (self.pos[x as usize], x));
                     }
                     while let Some((_, y)) = heap.pop() {
                         let sum = acc[y as usize];
@@ -1556,7 +1558,8 @@ impl<F: VineyardField> Core<F> {
                     }
                 }
             }
-            check_rep_cells(cells.len(), 0)?;
+            // Each append was checked before it wrote to the buffer.
+            debug_assert!(cells.len() < NONE as usize);
             offsets.push(cells.len() as u32);
         }
         Ok((offsets, cells, coefs))
