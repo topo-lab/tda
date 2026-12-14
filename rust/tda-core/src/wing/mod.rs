@@ -512,6 +512,12 @@ pub fn estimate_normal_fits(points: &[f64], k: i32) -> Result<Vec<NormalFit>, Er
             "estimate_wing_normals: k must be >= 2 (need 3 points for a circle)".into(),
         ));
     }
+    Ok(fit_valid_cloud(points, k))
+}
+
+// The public entry points have checked a nonempty 2D cloud and k >= 2.
+fn fit_valid_cloud(points: &[f64], k: i32) -> Vec<NormalFit> {
+    let n = points.len() / 2;
     let kk = (k as usize).min(n - 1);
     let pts: Vec<V2> =
         memory_phase::capacity_collect!(points.chunks_exact(2).map(|c| v2(c[0], c[1])));
@@ -580,7 +586,7 @@ pub fn estimate_normal_fits(points: &[f64], k: i32) -> Result<Vec<NormalFit>, Er
         };
         out.push(fit);
     }
-    Ok(out)
+    out
 }
 
 /// `resolve_wing_normals`: `normals_or_k` of length 1 is k (estimation),
@@ -606,7 +612,7 @@ pub fn resolve_normals(points: &[f64], normals_or_k: &[f64]) -> Result<Vec<Norma
             )));
         }
         // static_cast<int>: k is below 2^31 through the API.
-        let mut fits = estimate_normal_fits(points, kd as i32)?;
+        let mut fits = fit_valid_cloud(points, kd as i32);
         for fit in &mut fits {
             require_unit_normal(fit.nx, fit.ny, WHO)?;
             (fit.nx, fit.ny) = normalized(fit.nx, fit.ny);
