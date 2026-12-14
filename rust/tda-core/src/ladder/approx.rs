@@ -254,17 +254,19 @@ impl Approximation {
                     last: l,
                     multiplicity: m,
                 }),
-                (None, Some((b, l))) => d.lower.push(RowPoint {
-                    birth: b,
-                    last: l,
-                    multiplicity: m,
-                }),
+                (None, lower) => {
+                    let (b, l) = lower.expect("intervals always have a nonempty row");
+                    d.lower.push(RowPoint {
+                        birth: b,
+                        last: l,
+                        multiplicity: m,
+                    });
+                }
                 (Some(u), Some(l)) => d.couplings.push(Coupling {
                     upper: u,
                     lower: l,
                     multiplicity: m,
                 }),
-                (None, None) => unreachable!(),
             }
         }
         d
@@ -459,8 +461,12 @@ mod tests {
             .map(|l| approximate_module(l, f))
             .collect();
         let (mut negatives, mut non_interval) = (0, 0);
-        for _ in 0..150 {
-            let lf = clique_ladder(&mut rng, 8, 4, 2);
+        let bricks = cl4::indecomposables(f);
+        let cliques = (0..150).map(|_| clique_ladder(&mut rng, 8, 4, 2));
+        let nonintervals = bricks[cl4::INTERVALS..]
+            .iter()
+            .map(|m| crate::ladder::models::realize_module(m).unwrap());
+        for lf in cliques.chain(nonintervals) {
             let a = approximate(&lf, 1, f).unwrap();
             let d = cl4::decompose(&lf, 1, f).unwrap();
             let mut sum = vec![0i64; a.delta.len()];
@@ -484,7 +490,9 @@ mod tests {
                 non_interval += 1;
             }
         }
-        eprintln!("CL(4) clique model: {non_interval} non-interval-decomposable, {negatives} with a negative δ");
+        assert!(non_interval >= bricks.len() - cl4::INTERVALS);
+        assert!(negatives > 0);
+        eprintln!("CL(4) cliques and bricks: {non_interval} non-interval-decomposable, {negatives} with a negative δ");
     }
 
     /// CL(n) modules with non-interval summands (CL(4) bricks placed at

@@ -272,9 +272,9 @@ pub fn random_ladder_dim(
                 }
             }
         }
-        if l != NEVER && l < u {
-            l = u;
-        }
+        // Initially l >= u or l is NEVER. Taking the two maxima
+        // over the faces preserves that invariant by induction.
+        debug_assert!(l == NEVER || l >= u);
         upper[i] = u;
         lower[i] = l;
     }
@@ -434,4 +434,37 @@ mod tests {
             assert_eq!(lf.n(), 5);
         }
     }
+}
+
+#[test]
+fn model_contracts() {
+    use crate::ladder::{linalg::Mat, repr::Module};
+    assert_eq!(entry_column(1., &[0.25, 0.5]), NEVER);
+    let edges = [(1, 0, 0.5), (1, 2, 1.), (0, 2, 0.25)];
+    let (s, v) = flag_complex(3, &edges, 0., 2);
+    assert_eq!(s.last().unwrap(), &[0, 1, 2]);
+    assert_eq!(v.last(), Some(&1.));
+    for (points, d, lower, thresholds, why) in [
+        (&[0.][..], 0, &[true][..], &[1.][..], "count"),
+        (&[0.], 2, &[true], &[1.], "count"),
+        (&[0.], 1, &[], &[1.], "in_lower"),
+        (&[0.], 1, &[true], &[f64::INFINITY], "finite"),
+        (&[0.], 1, &[true], &[1., 1.], "increasing"),
+    ] {
+        assert!(rips_ladder(points, d, lower, thresholds, 2)
+            .unwrap_err()
+            .to_string()
+            .contains(why));
+    }
+    let m = Module::new(
+        1,
+        vec![1, 1],
+        [vec![], vec![]],
+        vec![Mat::from_data(1, 1, vec![2])],
+    )
+    .unwrap();
+    assert!(realize_module(&m)
+        .unwrap_err()
+        .to_string()
+        .contains("entry 2"));
 }

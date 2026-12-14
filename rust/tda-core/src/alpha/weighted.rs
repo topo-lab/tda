@@ -573,3 +573,16 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
     Ok(filtration_from_cells(coords, alpha_cells(coords)?))
 }
+
+#[test]
+fn lower_hull_contracts() {
+    assert!(sort_key(f64::NAN) > sort_key(f64::INFINITY));
+    assert_eq!(sort_key(-0.), sort_key(0.));
+    // The first point's higher weight wins the duplicate. Lifted heights
+    // -4, 1, 4, 9 put (1,1) above the chord joining the first and third.
+    let cloud = [
+        0., 0., 0., 4., 0., 0., 0., 0., 1., 0., 0., 0., 2., 0., 0., 0., 3., 0., 0., 0.,
+    ];
+    assert_eq!(regular_1d_integer(&cloud, 0), [0, 3, 4]);
+    assert_eq!(regular_1d(&cloud, 0), [0, 3, 4]);
+}
