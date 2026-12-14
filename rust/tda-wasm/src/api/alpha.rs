@@ -147,3 +147,17 @@ mod tests {
         );
     }
 }
+
+#[test]
+fn empty_bulk_contracts_preserve_the_absent_diagram() {
+    // As in the flat ABI an empty complex bypasses field validation.
+    for keep in [true, false] {
+        let r = pipeline(Bulk::default(), 4, keep).unwrap();
+        assert_eq!(r.pairs, None);
+        assert_eq!(r.simplices.is_some(), keep);
+        if let Some(s) = r.simplices {
+            assert!(s.is_empty());
+            assert_eq!(s.offsets(), [0]);
+        }
+    }
+}
