@@ -1,6 +1,6 @@
 //! Native checks of the numeric exports and of adapters before JS object creation.
 use std::f64::consts::SQRT_2;
-use std::f64::INFINITY as INF;
+const INF: f64 = f64::INFINITY;
 use tda_wasm::*;
 
 #[test]
