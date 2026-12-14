@@ -65,11 +65,8 @@ pub fn cubical_vineyard(
     }
     let cells = cubical_cells(shape, first)?;
     let n = cells.cells.len();
-    if n > i32::MAX as usize {
-        return Err(Error::TooLarge(format!(
-            "the cubical complex has {n} cells; a vineyard takes fewer than 2^31: use smaller images"
-        )));
-    }
+    // Every bitmap position occurs once. The preflight bounded the product.
+    debug_assert_eq!(positions, Some(n as u64));
     // Every later frame's values, cell by cell in the order of frame 0.
     let mut at_position = memory_phase::capacity_repeat!(0.0f64, n, (n) as u64);
     let mut later: Vec<Vec<f64>> = Vec::with_capacity(frames.len() - 1);
