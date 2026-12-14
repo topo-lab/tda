@@ -1,0 +1,12 @@
+[package]
+name = "transport-oracle"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+memory-phase = { package = "topolab-memory-phase", path = "../../rust/memory-phase" }
+musl-math = { package = "topolab-musl-math", path = "../../rust/musl-math" }

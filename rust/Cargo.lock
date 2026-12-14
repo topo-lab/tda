@@ -219,6 +219,7 @@ dependencies = [
  "js-sys",
  "topolab-memory-phase",
  "topolab-tda",
+ "transport-oracle",
  "wasm-bindgen",
 ]
 
@@ -239,6 +240,14 @@ dependencies = [
  "num-integer",
  "num-traits",
  "serde_json",
+ "topolab-memory-phase",
+ "topolab-musl-math",
+]
+
+[[package]]
+name = "transport-oracle"
+version = "0.0.0"
+dependencies = [
  "topolab-memory-phase",
  "topolab-musl-math",
 ]
