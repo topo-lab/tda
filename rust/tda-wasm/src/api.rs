@@ -1535,3 +1535,163 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod argument_contracts {
+    use super::*;
+
+    fn reason<T>(out: Out<T>) -> String {
+        let error = out.err().expect("expected refusal");
+        assert!(error.range, "{}", error.message);
+        error.message
+    }
+
+    #[test]
+    fn coordinate_and_matrix_parameter_names() {
+        for (dim, top, p, point_name, matrix_name) in [
+            (-1, 1, 2, "dimension", "numPoints"),
+            (1, -1, 2, "maxDim", "maxDim"),
+            (1, 1, -1, "modulus", "modulus"),
+        ] {
+            let pts = format!("{point_name} must be non-negative");
+            let mat = format!("{matrix_name} must be non-negative");
+            assert_eq!(reason(rips_persistence(&[], dim, top, 1., p)), pts);
+            assert_eq!(
+                reason(rips_persistence_from_matrix(&[], dim, top, 1., p)),
+                mat
+            );
+            assert_eq!(
+                reason(rips_representatives(&[], dim, top, 1., p, 0, 1, 0.)),
+                pts
+            );
+            assert_eq!(
+                reason(rips_representatives_from_matrix(
+                    &[],
+                    dim,
+                    top,
+                    1.,
+                    p,
+                    0,
+                    1,
+                    0.
+                )),
+                mat
+            );
+            if p == 2 {
+                assert_eq!(
+                    reason(rips_complex(&[], dim, 1., top)),
+                    pts.replace("maxDim", "maxSimplexDim")
+                );
+                assert_eq!(
+                    reason(rips_complex_from_matrix(&[], dim, 1., top)),
+                    mat.replace("maxDim", "maxSimplexDim")
+                );
+            }
+        }
+        assert!(reason(rips_complex(&[0.], 1, -1., 1)).contains("threshold"));
+        assert!(reason(rips_complex_from_matrix(&[], 2, 1., 1)).contains("matrix"));
+    }
+
+    #[test]
+    fn a_pixel_and_an_empty_vineyard() {
+        let c = cubical_complex(&[1], &[3.]).unwrap();
+        assert_eq!(c.cells, [0, 2, 1]);
+        assert_eq!(c.dimensions, [0, 0, 1]);
+        assert_eq!(c.filtrations, [3.; 3]);
+        assert!(reason(cubical_complex(&[0], &[])).contains("extent"));
+        assert!(reason(cubical_any_dimension(&[1], &[0.], 4)).contains("prime"));
+        assert!(reason(cubical_any_dimension(&[1], &[], 2)).contains("values"));
+        let v = vineyard(&[], &[0], &[], 2, 0., 2, &[], false, &[], false).unwrap();
+        assert!(v.dims.is_empty());
+        assert_eq!(v.offsets, [0]);
+        assert!(reason(vineyard(
+            &[0],
+            &[0, 1],
+            &[f64::NAN],
+            1,
+            0.,
+            2,
+            &[],
+            false,
+            &[],
+            false
+        ))
+        .contains("NaN"));
+        let time = "representatives.times[0] must be between 0 and 0, got 1";
+        assert_eq!(
+            reason(cubical_vineyard(
+                &[1],
+                &[0.],
+                1,
+                0.,
+                2,
+                &[1.],
+                true,
+                &[],
+                false
+            )),
+            time
+        );
+        assert_eq!(
+            reason(rips_vineyard(
+                &[0.],
+                1,
+                1,
+                1.,
+                1,
+                0.,
+                2,
+                &[1.],
+                true,
+                &[],
+                false
+            )),
+            time
+        );
+        assert!(reason(cubical_vineyard(
+            &[1],
+            &[f64::NAN],
+            1,
+            0.,
+            2,
+            &[],
+            false,
+            &[],
+            false
+        ))
+        .contains("NaN"));
+    }
+
+    #[test]
+    fn diagrams_frames_and_flat_records() {
+        assert_eq!(
+            diagram_failure(OtError::Shape {
+                expected: 6,
+                got: 5,
+                what: "dgm1"
+            }),
+            Failure::range("D: expected length 6, got 5")
+        );
+        for (first, last, name) in [(-1, 1, "first"), (1, -1, "last")] {
+            assert_eq!(
+                reason(persistence_landscape(&[], first, last, &[])),
+                format!("{name} must be non-negative")
+            );
+        }
+        let image =
+            |r, c, auto| persistence_image(&[f64::NAN, 1.], r, c, auto, 0., 1., 0., 1., 1., 1.);
+        assert_eq!(reason(image(-1, 1, true)), "rows must be non-negative");
+        assert_eq!(reason(image(1, -1, true)), "cols must be non-negative");
+        for auto in [false, true] {
+            assert!(!reason(image(1, 1, auto)).is_empty());
+        }
+        assert!(reason(zigzag(&[0.], false)).contains("cut short"));
+        assert!(
+            reason(volume_optimal_cycles(&[], &[], &[], 1, false, 0., 0., 0.)).contains("offsets")
+        );
+        assert!(reason(persistence(&[], &[], &[], 2)).contains("offsets"));
+        assert!(reason(Prepared::new(&[], &[], &[])).contains("offsets"));
+        let mut c = Prepared::new(&[0], &[0, 1], &[0.]).unwrap();
+        assert!(reason(c.persistence(4)).contains("prime"));
+    }
+}
