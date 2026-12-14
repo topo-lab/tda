@@ -351,3 +351,25 @@ impl<A: Adj> ListAssembler<'_, A> {
         }
     }
 }
+
+#[cfg(test)]
+#[test]
+fn multiword_contracts() {
+    use super::{adj::SparseAdj, graph};
+    // Pad the complete graph with isolated vertices so its common
+    // neighbours straddle a word boundary. The same simplices are
+    // cleared by apparent pairs using sorted lists and bit rows.
+    let mut points: Vec<_> = (0..62).map(|i| 100. + i as f64 * 10.).collect();
+    points.extend([0.; 7]);
+    let (e, _) = graph::edges_from_points(&points, 1, 0.);
+    assert_eq!(e.len(), 21);
+    let adj = SparseAdj::new(&e);
+    let binom = Binom::new(e.n, 6);
+    let empty = PivotMap::with_capacity(1);
+    for d in 2..=4 {
+        let rows = sweep_simplices(&e, d, &binom, &empty);
+        let lists = sweep_simplices_lists(&e, &adj, d, &binom, &empty);
+        assert_eq!(rows, lists);
+        assert!(rows.is_empty());
+    }
+}

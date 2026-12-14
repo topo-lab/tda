@@ -286,6 +286,16 @@ fn nearer(a: (f64, u32), b: (f64, u32)) -> bool {
     a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
 }
 
+fn neighbour_order(a: (f64, u32), b: (f64, u32)) -> core::cmp::Ordering {
+    if nearer(a, b) {
+        core::cmp::Ordering::Less
+    } else if nearer(b, a) {
+        core::cmp::Ordering::Greater
+    } else {
+        core::cmp::Ordering::Equal
+    }
+}
+
 /// The k points nearest to `query` (itself included), ascending by (squared
 /// distance, index). The
 /// pairs are distinct, so the answer is unique, and a bounded max-heap gives
@@ -368,15 +378,7 @@ fn knn_indices_in(
             }
         }
     }
-    heap.sort_unstable_by(|a, b| {
-        if nearer(*a, *b) {
-            core::cmp::Ordering::Less
-        } else if nearer(*b, *a) {
-            core::cmp::Ordering::Greater
-        } else {
-            core::cmp::Ordering::Equal
-        }
-    });
+    heap.sort_unstable_by(|a, b| neighbour_order(*a, *b));
     out.clear();
     out.extend(heap.iter().map(|p| p.1 as usize));
 }
@@ -532,6 +534,20 @@ fn dual_eval(sa: &[f64], sb: &[f64], diff: &[f64], v: &[f64], dim: usize, mu: f6
     }
 }
 
+// Certified enclosure of max g from the bracket (concavity).
+fn enclose(e_lo: &DualEval, e_hi: &DualEval, lo: f64, hi: f64) -> (f64, f64) {
+    let mut g_lo = cmax(e_lo.g, e_hi.g);
+    let w = hi - lo;
+    let mut g_hi = cmin(e_lo.g + e_lo.gp * w, e_hi.g - e_hi.gp * w);
+    if g_hi < g_lo {
+        g_hi = g_lo;
+    }
+    if g_lo < 0.0 {
+        g_lo = 0.0;
+    }
+    (g_lo, g_hi)
+}
+
 /// The smallest `r` at which `E_r(a)` and `E_r(b)` meet
 /// (`ellipsoid_pair_birth`). Both must have the same dimension.
 /// Returns [`Error::Invalid`] if the contact radius rounds to zero for
@@ -666,19 +682,6 @@ fn solve_pair(
             e_hi = e0;
         }
     }
-    // Certified enclosure of max g from the bracket (concavity).
-    let enclose = |e_lo: &DualEval, e_hi: &DualEval, lo: f64, hi: f64| -> (f64, f64) {
-        let mut g_lo = cmax(e_lo.g, e_hi.g);
-        let w = hi - lo;
-        let mut g_hi = cmin(e_lo.g + e_lo.gp * w, e_hi.g - e_hi.gp * w);
-        if g_hi < g_lo {
-            g_hi = g_lo;
-        }
-        if g_lo < 0.0 {
-            g_lo = 0.0;
-        }
-        (g_lo, g_hi)
-    };
     let (mut g_lo, mut g_hi) = enclose(&e_lo, &e_hi, lo, hi);
     out.converged = false;
 
@@ -755,8 +758,8 @@ pub struct RipsEdges {
 /// Fits the ellipsoids and emits the edges of the Rips-type complex.
 pub fn rips_edges(points: &[f64], dim: usize, o: &Options) -> Result<RipsEdges, Error> {
     let ellipsoids = fit_ellipsoids(points, dim, o)?;
-    pair_edges(ellipsoids, dim, o, usize::MAX)?
-        .ok_or_else(|| Error::TooLarge("ellipsoid_rips_edges: too many edges".into()))
+    Ok(pair_edges(ellipsoids, dim, o, usize::MAX)?
+        .expect("a vector of nonzero-sized edges cannot reach usize::MAX"))
 }
 
 /// The edges of the Rips-type complex of fitted `ellipsoids`, or `None` as
@@ -945,7 +948,22 @@ pub fn rips_complex(
         axes_ratio,
         max_filtration,
     )?;
-    let dim = dimension as usize;
+    flag_with_budget(
+        points,
+        dimension as usize,
+        options,
+        max_simplex_dim,
+        MAX_SIMPLICES,
+    )
+}
+
+fn flag_with_budget(
+    points: &[f64],
+    dim: usize,
+    options: Options,
+    max_simplex_dim: i32,
+    limit: usize,
+) -> Result<Complex, Error> {
     let n = points.len() / dim;
     let mut edges: Vec<(u32, u32, f64)> = Vec::new();
     if max_simplex_dim >= 1 {
@@ -953,18 +971,16 @@ pub fn rips_complex(
         // pairs that would pass it are solved: at once when every pair is
         // an edge (the complex is then every set of at most
         // `max_simplex_dim + 1` points), else at the first edge past it.
-        let over = || Error::from(too_many("the flag complex", MAX_SIMPLICES + 1));
-        if n > MAX_SIMPLICES {
+        let over = || Error::from(too_many("the flag complex", limit + 1));
+        if n > limit {
             return Err(over());
         }
         let ellipsoids = fit_ellipsoids(points, dim, &options)?;
         let top = (max_simplex_dim as usize).min(MAX_DIMENSION);
-        if all_kept(&ellipsoids, dim, options.max_filtration)
-            && all_sets_exceed(n, top, MAX_SIMPLICES)
-        {
+        if all_kept(&ellipsoids, dim, options.max_filtration) && all_sets_exceed(n, top, limit) {
             return Err(over());
         }
-        let Some(stream) = pair_edges(ellipsoids, dim, &options, MAX_SIMPLICES - n)? else {
+        let Some(stream) = pair_edges(ellipsoids, dim, &options, limit - n)? else {
             return Err(over());
         };
         memory_phase::capacity_reserve!(
@@ -1319,5 +1335,51 @@ mod fit_contracts {
         b.shape = vec![1., 0., 0., 1.];
         let contact = pair_birth(&a, &b, 1e-8, 100).unwrap();
         assert!(contact.radius_lower <= 1. && contact.radius_upper >= 1.);
+    }
+}
+
+#[cfg(test)]
+mod contact_contracts {
+    use super::*;
+    #[test]
+    fn nested_chords_and_roundoff() {
+        assert_eq!(neighbour_order((1., 7), (1., 7)), std::cmp::Ordering::Equal);
+        // Roundoff just below zero on both sides of a concave maximum.
+        let a = DualEval {
+            g: -f64::EPSILON,
+            gp: 1.,
+            ok: true,
+        };
+        let b = DualEval { gp: -1., ..a };
+        assert_eq!(enclose(&a, &b, 0., 1.), (0., 1. - f64::EPSILON));
+        let disk = |r: f64, x| Ellipsoid {
+            dim: 2,
+            shape: vec![r * r, 0., 0., r * r],
+            inverse_shape: vec![1. / (r * r), 0., 0., 1. / (r * r)],
+            center: vec![x, 0.],
+            ..Default::default()
+        };
+        // A negative tolerance disables early exit by interval width.
+        // The stationary point still terminates the iteration.
+        let contact = pair_birth(&disk(1., 0.), &disk(2., 1.), -1., 100);
+        assert!(contact.converged && contact.iterations > 0);
+        assert_eq!(contact.radius_lower, contact.radius_upper);
+        assert!((contact.mu - 2. / 3.).abs() <= f64::EPSILON);
+        assert!((contact.radius - 1. / 3.).abs() <= f64::EPSILON);
+    }
+    #[test]
+    fn pruned_star_exhausts_the_edge_budget() {
+        let points = [0., 0., 1., 0., 0., 1., 20., 0.];
+        let options = || entry_options(&points, 2, 3, 1., 1.5).unwrap();
+        for limit in [3, 6] {
+            assert_eq!(
+                flag_with_budget(&points, 2, options(), 1, limit).unwrap_err(),
+                Error::from(too_many("the flag complex", limit + 1))
+            );
+        }
+        assert_eq!(
+            flag_with_budget(&points, 2, options(), 1, 7).unwrap().len(),
+            7
+        );
     }
 }

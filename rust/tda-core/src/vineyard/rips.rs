@@ -93,80 +93,8 @@ pub fn rips_vineyard(
             )));
         }
     }
-    let n = first.len() / dim;
-    if n > MAX_SIMPLICES {
-        return Err(too_many("the Rips complex", n));
-    }
-    let Some(top) = max_dim.checked_add(1) else {
-        return Err(invalid(format!("max_dim {max_dim} is too large")));
-    };
-
-    // The edges: every pair at most `threshold` apart in some cloud, valued
-    // by its length in the first (the smaller index is GUDHI's first
-    // operand).
+    let mut complex = flag_complex(clouds, dim, threshold, max_dim, MAX_SIMPLICES)?;
     let length = |c: &[f64], v: usize, u: usize| euclidean(point(c, dim, v), point(c, dim, u));
-    let mut edges: Vec<(u32, u32, f64)> = Vec::new();
-    if n > 1 {
-        if threshold == f64::INFINITY {
-            // In u64: n * (n - 1) overflows a 32-bit usize from n = 65537.
-            let pairs = n as u64 * (n as u64 - 1) / 2;
-            if pairs > MAX_SIMPLICES as u64 {
-                return Err(too_many(
-                    "the Rips complex",
-                    usize::try_from(pairs + n as u64).unwrap_or(usize::MAX),
-                ));
-            }
-            for u in 1..n {
-                for v in 0..u {
-                    edges.push((u as u32, v as u32, length(first, v, u)));
-                }
-            }
-        } else {
-            // Pairs (u, v), v < u, as u * n + v; sorted and deduplicated.
-            let mut pairs: Vec<u64> = Vec::new();
-            for c in clouds {
-                let overflow = core::cell::Cell::new(false);
-                {
-                    let mut push = |u: usize, v: usize| {
-                        if overflow.get() {
-                            return;
-                        }
-                        if length(c, v, u) <= threshold {
-                            if pairs.len() >= 2 * MAX_SIMPLICES {
-                                overflow.set(true);
-                            } else {
-                                pairs.push(u as u64 * n as u64 + v as u64);
-                            }
-                        }
-                    };
-                    if !grid_pairs(c, dim, n, threshold, &mut push) {
-                        'all: for u in 1..n {
-                            for v in 0..u {
-                                push(u, v);
-                            }
-                            if overflow.get() {
-                                break 'all;
-                            }
-                        }
-                    }
-                }
-                if overflow.get() {
-                    return Err(too_many("the Rips complex", MAX_SIMPLICES + n));
-                }
-                pairs.sort_unstable();
-                pairs.dedup();
-            }
-            if pairs.len() > MAX_SIMPLICES {
-                return Err(too_many("the Rips complex", pairs.len() + n));
-            }
-            for p in pairs {
-                let (u, v) = ((p / n as u64) as usize, (p % n as u64) as usize);
-                edges.push((u as u32, v as u32, length(first, v, u)));
-            }
-        }
-    }
-    let mut complex = Complex::flag_from_edges(n, &edges, top)?;
-    drop(edges);
     complex.prepare(true, false)?;
     let (vertices, offsets, values) = (
         complex.vertices().to_vec(),
@@ -246,4 +174,109 @@ pub fn rips_vineyard(
         values,
         vines,
     })
+}
+
+/// Bound both the vertices and edge working set before constructing cliques.
+/// The complex builder independently enforces the total simplex limit.
+fn flag_complex(
+    clouds: &[&[f64]],
+    dim: usize,
+    threshold: f64,
+    max_dim: usize,
+    limit: usize,
+) -> Result<Complex, Error> {
+    let first = clouds[0];
+    let n = first.len() / dim;
+    if n > limit {
+        return Err(too_many("the Rips complex", n));
+    }
+    let Some(top) = max_dim.checked_add(1) else {
+        return Err(invalid(format!("max_dim {max_dim} is too large")));
+    };
+
+    // The edges: every pair at most `threshold` apart in some cloud, valued
+    // by its length in the first (the smaller index is GUDHI's first
+    // operand).
+    let length = |c: &[f64], v: usize, u: usize| euclidean(point(c, dim, v), point(c, dim, u));
+    let mut edges: Vec<(u32, u32, f64)> = Vec::new();
+    if n > 1 {
+        if threshold == f64::INFINITY {
+            // In u64: n * (n - 1) overflows a 32-bit usize from n = 65537.
+            let pairs = n as u64 * (n as u64 - 1) / 2;
+            if pairs > limit as u64 {
+                return Err(too_many(
+                    "the Rips complex",
+                    usize::try_from(pairs + n as u64).unwrap_or(usize::MAX),
+                ));
+            }
+            for u in 1..n {
+                for v in 0..u {
+                    edges.push((u as u32, v as u32, length(first, v, u)));
+                }
+            }
+        } else {
+            // Pairs (u, v), v < u, as u * n + v; sorted and deduplicated.
+            let mut pairs: Vec<u64> = Vec::new();
+            for c in clouds {
+                let overflow = core::cell::Cell::new(false);
+                {
+                    let mut push = |u: usize, v: usize| {
+                        if overflow.get() {
+                            return;
+                        }
+                        if length(c, v, u) <= threshold {
+                            if pairs.len() >= 2 * limit {
+                                overflow.set(true);
+                            } else {
+                                pairs.push(u as u64 * n as u64 + v as u64);
+                            }
+                        }
+                    };
+                    if !grid_pairs(c, dim, n, threshold, &mut push) {
+                        'all: for u in 1..n {
+                            for v in 0..u {
+                                push(u, v);
+                            }
+                            if overflow.get() {
+                                break 'all;
+                            }
+                        }
+                    }
+                }
+                if overflow.get() {
+                    return Err(too_many("the Rips complex", limit + n));
+                }
+                pairs.sort_unstable();
+                pairs.dedup();
+            }
+            if pairs.len() > limit {
+                return Err(too_many("the Rips complex", pairs.len() + n));
+            }
+            for p in pairs {
+                let (u, v) = ((p / n as u64) as usize, (p % n as u64) as usize);
+                edges.push((u as u32, v as u32, length(first, v, u)));
+            }
+        }
+    }
+    Complex::flag_from_edges(n, &edges, top)
+}
+#[cfg(test)]
+mod edge_contracts {
+    use super::*;
+    #[test]
+    fn counted_pairs_before_and_after_deduplication() {
+        let c = [0.; 6];
+        // Six coincident vertices produce fifteen pairs. The double-size
+        // working set overflows on pair 13 and two callbacks follow it.
+        for (limit, reported) in [(5, 6), (6, 12), (14, 21)] {
+            assert_eq!(
+                flag_complex(&[&c], 1, 0., 1, limit).err().unwrap(),
+                too_many("the Rips complex", reported)
+            );
+        }
+        // The second cloud may exactly fill the working set with duplicates.
+        let complex = flag_complex(&[&c, &c], 1, 0., 1, 15).unwrap();
+        // The flag complex through dimension two also has C(6, 3) triangles.
+        assert_eq!(complex.len(), 6 + 15 + 20);
+    }
 }
