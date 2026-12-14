@@ -53,3 +53,28 @@ fn streaming_a_collinear_cloud_keeps_the_minor_axis_across_the_neighbour_cutoff(
         }
     }
 }
+
+#[test]
+fn drawing_preserves_centers_and_frames_when_distances_need_rescaling() {
+    let line: Vec<_> = (0..1024)
+        .flat_map(|i| [f64::from(i), f64::from(i)])
+        .collect();
+    for k in [32, 33] {
+        let reference = ellipsoid::geometry(&line, 2, k, 4.).unwrap();
+        for exponent in [-600, 530] {
+            let scale = 2f64.powi(exponent);
+            let points: Vec<_> = line.iter().map(|x| x * scale).collect();
+            let got = ellipsoid::geometry(&points, 2, k, 4.).unwrap();
+            assert_eq!(got.len(), 1024 * 8);
+            for (i, (fit, want)) in got
+                .chunks_exact(8)
+                .zip(reference.chunks_exact(8))
+                .enumerate()
+            {
+                assert_eq!(fit[..2], points[2 * i..2 * i + 2]);
+                assert_eq!(fit[2..], want[2..], "k={k}, exponent={exponent}, point={i}");
+                assert_eq!(&fit[6..], &[1., 0.25]);
+            }
+        }
+    }
+}
