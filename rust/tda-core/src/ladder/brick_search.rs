@@ -398,11 +398,11 @@ mod tests {
             if write {
                 std::fs::write(path, text).unwrap();
             } else {
+                let file = path.display();
                 assert_eq!(
                     std::fs::read_to_string(path).unwrap(),
                     text,
-                    "{} is stale",
-                    path.display()
+                    "{file} is stale"
                 );
             }
         }

@@ -172,8 +172,11 @@ fn check_lengths(n: usize, dimensions: usize, offset_count: usize) -> Result<(),
 #[cfg(test)]
 #[test]
 fn length_contracts() {
-    let n = u32::MAX as usize;
-    if let Some(count) = n.checked_add(1) {
+    for n in [u32::MAX as usize, usize::MAX] {
+        let Some(count) = n.checked_add(1) else {
+            assert_eq!(n, usize::MAX);
+            continue;
+        };
         assert_eq!(check_lengths(n, n, count), Ok(()));
         assert_eq!(
             check_lengths(count, count, count + 1),

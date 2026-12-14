@@ -821,7 +821,11 @@ mod cone_contracts {
         );
         assert_eq!(facet_end(u64::from(u32::MAX)).unwrap(), u32::MAX);
         assert_eq!(boundary_end(u32::MAX as usize, 1).unwrap(), u32::MAX);
-        if let Some(overflow) = (u32::MAX as usize).checked_add(1) {
+        for max in [u32::MAX as usize, usize::MAX] {
+            let Some(overflow) = max.checked_add(1) else {
+                assert_eq!(max, usize::MAX);
+                continue;
+            };
             assert!(
                 matches!(facet_end(overflow as u64),Err(Error::TooLarge(m)) if m.contains("facets"))
             );

@@ -1088,5 +1088,13 @@ mod bitset_contracts {
         reduce_bitset(&mut column, &mut words, &pivots, &store, ());
         assert!(column.rows().is_empty());
         assert_eq!(words, [0, 0, 0]);
+        // Reuse the existing three words. The upper pair cancels
+        // while row 17 remains below the cancelled pivot.
+        let mut second = Work::new();
+        second.rows.extend_from_slice(&[0, 17, 63, 64, 129]);
+        second.len = 5;
+        reduce_bitset(&mut second, &mut words, &pivots, &store, ());
+        assert_eq!(second.rows(), [17]);
+        assert_eq!(words, [0, 0, 0]);
     }
 }

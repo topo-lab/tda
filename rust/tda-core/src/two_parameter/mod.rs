@@ -538,10 +538,12 @@ fn presentation_contracts() {
         matches!(minimal_presentation(&maps),Err(Error::InvalidInput(m)) if m.contains("composition"))
     );
     maps.high.rows[0] = 1;
-    assert!(matches!(
-        minimal_presentation(&maps),
-        Err(Error::InvalidInput(_))
-    ));
+    assert_eq!(
+        minimal_presentation(&maps).err(),
+        Some(Error::InvalidInput(
+            "high matrix: row 1 is out of range (1 rows)".into()
+        ))
+    );
 }
 
 #[cfg(all(test, target_pointer_width = "64"))]

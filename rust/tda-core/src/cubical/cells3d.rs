@@ -582,3 +582,12 @@ fn voxel_incidence_contracts() {
         }
     }
 }
+
+#[test]
+fn empty_voxel_order_contracts_have_no_essential_component() {
+    for modulus in [2, 3] {
+        let mut pairs = Vec::new();
+        h0_h1(&[], &[], &[u32::MAX; 8], [0; 3], modulus, &mut pairs);
+        assert!(pairs.is_empty());
+    }
+}
