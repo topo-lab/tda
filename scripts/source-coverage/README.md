@@ -7,3 +7,9 @@ The gate writes coverage/report.json and coverage/summary.txt in its logs. A pas
 The original workspace and extension summaries supply the denominators. Per source function, reproduce the tool's best single instantiation and compare to the exported totals for every file. Then accept a hit from any instantiation at the same file and owner. Keep repeated region occurrences distinct. For different target maps require matching unique spans down to both columns. The input tree is checked against Git, including symlink targets. Extra test-only code is kept in its own exports. Each source profile runs in the same clone.
 
 See instantiations.tsv for partially executed or uncalled compiled copies, witnesses.tsv for each original miss and its evidence, and residual.tsv for remaining counts. TypeScript uses the c8 report including the generated ladder module. Negative CLI tests run on byte-checked disposable copies. Python uses coverage.py across both ABIs.
+
+V8 can divide a branch differently when recording a standalone invocation.
+Keep both the standalone CLI report and a second c8 report that includes
+the original executions of the same three scripts, mapped to the byte-identical
+fixture paths. Require unique matching branch coordinates in at least one
+report. Neither map changes the primary denominator.

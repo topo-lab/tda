@@ -198,16 +198,19 @@ def llvm():
 
 def javascript():
     primary = load("ts")
-    extras = {}
-    for path, cov in load("cli").items():
-        path = Path(path)
-        if path.parent != out / "cli/scripts":
-            continue
-        ref = root / "scripts" / path.name
-        checked(ref)
-        assert path.read_bytes() == ref.read_bytes()
-        assert cov["statementMap"] == primary[str(ref)]["statementMap"]
-        extras[str(ref)] = cov
+    extras = defaultdict(list)
+    # The mixed runs may divide a parent branch into smaller ranges. Check
+    # both c8 maps, while accepting only exact coordinates in either one.
+    for tag in ("cli-only", "cli"):
+        for path, cov in load(tag).items():
+            path = Path(path)
+            if path.parent != out / "cli/scripts":
+                continue
+            ref = root / "scripts" / path.name
+            checked(ref)
+            assert path.read_bytes() == ref.read_bytes()
+            assert cov["statementMap"] == primary[str(ref)]["statementMap"]
+            extras[str(ref)].append((tag, cov))
 
     def counters(cov):
         lines = defaultdict(int)
@@ -225,26 +228,23 @@ def javascript():
     for path, cov in primary.items():
         name = str(Path(path).relative_to(root))
         data = counters(cov)
-        extra = counters(extras[path]) if path in extras else [[], [], []]
+        extra = [(tag, counters(cov)) for tag, cov in extras[path]]
         groups = []
-        for rows, other in zip(data, extra):
 
-            def coords(records):
-                return [(i, json.dumps(k, sort_keys=True), n) for i, k, n in records]
+        def coords(records):
+            return [(i, json.dumps(k, sort_keys=True), n) for i, k, n in records]
 
-            a, b = coords(rows), coords(other)
-            ca, cb = Counter(k for _, k, _ in a), Counter(k for _, k, _ in b)
-            positive = {k for _, k, n in b if n}
-            groups.append(
-                [
-                    (
-                        i + "@" + k,
-                        n,
-                        "cli" if k in positive and ca[k] == cb[k] == 1 else None,
-                    )
-                    for i, k, n in a
-                ]
-            )
+        for metric, rows in enumerate(data):
+            a = coords(rows)
+            counts = Counter(k for _, k, _ in a)
+            positive = {}
+            for tag, other in extra:
+                b = coords(other[metric])
+                freq = Counter(k for _, k, _ in b)
+                for _, k, n in b:
+                    if n and counts[k] == freq[k] == 1:
+                        positive.setdefault(k, tag)
+            groups.append([(i + "@" + k, n, positive.get(k)) for i, k, n in a])
         record("ts", name, groups, None)
     total = load("ts-summary")["total"]
     assert scopes["ts"]["original"] == [

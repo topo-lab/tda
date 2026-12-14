@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-root = Path.cwd()
+root = Path(__file__).resolve().parents[2]
 fixture = Path(sys.argv[1]).resolve()
 scripts = ["f64_lane_reads.mjs", "gen-api-reference.mjs", "run_test_files.mjs"]
 urls = {}
@@ -26,6 +26,6 @@ for profile in (root / "coverage/ts/tmp").glob("*.json"):
             result["url"] = urls[result["url"]]
             matches.append(result)
     if matches:
-        dest = fixture / "report/tmp" / ("primary-" + profile.name)
+        dest = fixture / "report/tmp" / ("coverage-original-" + profile.name)
         with dest.open("x") as stream:
             json.dump({"result": matches}, stream)
