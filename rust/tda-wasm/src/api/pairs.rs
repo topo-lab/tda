@@ -8,6 +8,23 @@ use super::{diagram_values, field, status, Failure, Out};
 use tda_core::complex::{close_simplices, Complex};
 use tda_core::Error;
 
+fn closure_failure(error: Error) -> Failure {
+    error.map_message(Failure::range, Failure::error)
+}
+
+#[test]
+fn closure_limit_keeps_the_raw_message_and_the_error_class() {
+    let text = "the complex has more than 2^32 - 1 vertex entries";
+    assert_eq!(
+        closure_failure(Error::TooLarge(text.into())),
+        Failure::error(text)
+    );
+    assert_eq!(
+        closure_failure(Error::InvalidInput(text.into())),
+        Failure::range(text)
+    );
+}
+
 /// The result: `[dimension, birth, death] * m`, and per pair its birth then
 /// its death simplex as ranges of `vertices` (`simplex_offsets`, `2m + 1`
 /// entries; an essential class's death simplex is empty), ids ascending.
@@ -53,12 +70,7 @@ pub fn persistent_pairs(
     if filtrations.is_empty() {
         return Ok(empty());
     }
-    let list = close_simplices(vertices, offsets, filtrations).map_err(|e| match e {
-        Error::InvalidInput(m) => Failure::range(m),
-        Error::TooLarge(m) => Failure::error(m),
-        // A refusal this binding does not know yet: an engine failure.
-        e => Failure::error(e.to_string()),
-    })?;
+    let list = close_simplices(vertices, offsets, filtrations).map_err(closure_failure)?;
     field(coeff_field)?;
     if list.is_empty() {
         return Ok(empty());

@@ -2,8 +2,8 @@
 //! `boxFiltrationPipeline`.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_of, too_large, Failure, Out, Simplices};
-use tda_core::boxes::{self, Error};
+use super::{simplices_of, too_large, Out, Simplices};
+use tda_core::boxes;
 use tda_core::complex::Complex;
 
 /// The builder's numbers (`addExtras` of the glue for `BoxBuilt`), in the
@@ -54,12 +54,7 @@ fn build(
         max_simplex_dim,
         keep_extents,
     )
-    .map_err(|e| match e {
-        Error::Invalid(_) => Failure::range(e.message()),
-        Error::TooLarge(_) => too_large(e.message()),
-        // A refusal this binding does not know yet: an engine failure.
-        _ => Failure::error(e.message()),
-    })?;
+    .map_err(|e| super::builder_failure(e.into()))?;
     // tda-core-c appends the numbers to the extents' own buffer; a failed
     // reservation there is the core's out-of-memory refusal.
     let mut extents = b.box_extents;
@@ -137,6 +132,7 @@ pub fn box_pipeline(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::Failure;
 
     #[test]
     fn refusals_keep_the_cpp_text_and_kind() {
