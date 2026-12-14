@@ -513,9 +513,11 @@ impl Complex {
     /// blocks hold value ranks, a radix sort of the values otherwise.
     fn order(&self) -> Result<Canon, Error> {
         let n = self.len();
-        if n >= NONE as usize {
-            return Err(too_many("the complex", n));
-        }
+        // Every constructor enforces the simplex limit. A width-w
+        // simplex has 2^w - 1 nonempty faces, so w <= 25 at this limit.
+        // Even the sum of all widths fits below the reserved index.
+        const { assert!(MAX_SIMPLICES <= 1 << 25 && 25 * MAX_SIMPLICES < NONE as usize) }
+        debug_assert!(n <= MAX_SIMPLICES);
         let mut pos = alloc(n, 0u32)?;
         if let Some(table) = &self.table {
             let mut start = alloc(table.len() + 1, 0u32)?;
@@ -572,9 +574,7 @@ impl Complex {
         let mut total = 0u64;
         for o in offsets.iter_mut() {
             total += u64::from(*o);
-            if total >= u64::from(NONE) {
-                return Err(too_many("the complex", n));
-            }
+            debug_assert!(total < u64::from(NONE));
             *o = total as u32;
         }
         Ok(Canon {

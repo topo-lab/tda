@@ -242,3 +242,35 @@ fn box_extent_allocation_fails_before_writing_coordinates() {
         );
     }
 }
+
+#[test]
+fn explicit_star_staging_and_permutation() {
+    // Edges in increasing id order force a reorder in ordinal space.
+    let n = 53;
+    let mut vertices: Vec<i32> = (0..=n as i32).collect();
+    vertices.extend((1..=n as i32).flat_map(|i| [0, i]));
+    let mut offsets: Vec<_> = (0..=n as u32 + 1).collect();
+    offsets.extend((1..=n as u32).map(|i| n as u32 + 1 + 2 * i));
+    let values = vec![0.; 2 * n + 1];
+    let build = || Complex::from_flat(&vertices, &offsets, &values);
+    assert_eq!(build().unwrap().len(), 107);
+    for nth in 1..=4 + usize::from(usize::BITS == 64) {
+        assert_eq!(
+            denied(8 * n, 8, nth, build),
+            "out of memory allocating 53 elements"
+        );
+    }
+    for nth in 1..=2 {
+        assert_eq!(
+            denied(8 * n, 4, nth, build),
+            "out of memory allocating 106 elements"
+        );
+    }
+    // Skip the infallible permutation allocation itself.
+    for nth in [1, 3, 4] {
+        assert_eq!(
+            denied(4 * n, 4, nth, build),
+            "out of memory allocating 53 elements"
+        );
+    }
+}
