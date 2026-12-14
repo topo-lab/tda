@@ -247,6 +247,7 @@ fn filtration_id_contracts_count_the_entire_domain_before_filtering() {
     };
     f.simplices[0] = vec![0; u32::MAX as usize];
     assert_eq!(filtration_order(&f, 0., 0).unwrap_err(), too_many());
+    assert_eq!(super::ordered_bulk(f, 0., 0).unwrap_err(), too_many());
     assert_eq!(
         filtration_order(&Filtration::default(), 0., 3).unwrap(),
         FiltrationOrder::default()

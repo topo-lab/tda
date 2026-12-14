@@ -115,6 +115,9 @@ pub mod voc;
 pub mod wing;
 pub mod zigzag;
 
+#[cfg(test)]
+mod packed_tests;
+
 pub use field::MAX_MODULUS;
 
 // The files of `distances` copied from ot-core name their siblings from the
