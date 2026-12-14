@@ -1173,3 +1173,45 @@ fn overflowed_radii_count_as_clamped_cells() {
         assert_eq!(c.diagnostics.clamped_cells, 11);
     }
 }
+
+#[test]
+fn level_contracts() {
+    let err = build_with(&cube(), 2, f64::INFINITY, 3, 7, Ties::INCLUDE).unwrap_err();
+    assert!(err.to_string().contains("limited to 7 points (got 8)"));
+    let tetra = [0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1.];
+    assert!(kfold_cover_complex_3d_brute_force(&tetra, 0, 1., 3).is_err());
+    assert!(!kfold_cover(&tetra, 1, 1., 3).unwrap().is_empty());
+    for p in [2, 3] {
+        let bars = kfold_cover_persistence(&tetra, 1, 1., 3, p).unwrap();
+        assert_eq!(
+            bars.iter()
+                .filter(|b| b.dim == 0 && b.death.is_infinite())
+                .count(),
+            1
+        );
+        assert_eq!(
+            bars.iter()
+                .filter(|b| b.dim == 0 && b.death == 0.25)
+                .count(),
+            3
+        );
+    }
+    assert!(kfold_cover_persistence(&tetra, 1, 1., 3, 4).is_err());
+    assert!(kfold_cover_persistence(&tetra, 0, 1., 3, 2).is_err());
+}
+
+#[test]
+fn exponent_contracts() {
+    let tiny = f64::from_bits(1);
+    assert_eq!(scalbn(tiny, 2047), 2f64.powi(973));
+    assert_eq!(scalbn(-tiny, i32::MAX), f64::NEG_INFINITY);
+    assert_eq!(scalbn(-1., i32::MIN).to_bits(), (-0f64).to_bits());
+    let mut pts = [0., 0., 0., tiny, 0., 0., 0., tiny, 0., 0., 0., tiny];
+    let (scaled, _, e) = prepare_points(&pts).unwrap();
+    assert_eq!(e, -1074);
+    assert_eq!(scaled[3], 1.);
+    pts[3] = 1.;
+    assert!(
+        matches!(prepare_points(&pts),Err(Error::InvalidInput(m)) if m.contains("kfold_cover_complex_3d"))
+    );
+}

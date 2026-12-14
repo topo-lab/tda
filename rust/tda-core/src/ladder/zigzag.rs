@@ -747,6 +747,25 @@ mod tests {
         ops
     }
 
+    #[test]
+    fn cone_and_column_contracts() {
+        let lf = random_ladder_dim(&mut SplitMix64::new(17), 1, 6, 0.7, 0.6, 0.4);
+        for op in [Op::Insert(lf.len() as u32), Op::Remove(lf.len() as u32)] {
+            let err = Cone::build(&lf, &[op], 2).err().unwrap();
+            assert!(err.to_string().contains("operation 0: no cell"));
+        }
+        let cone = Cone::build(&lf, &[], 2).unwrap();
+        assert_eq!(cone.value_of(0), i64::MIN);
+        for p in [2, 3, 7] {
+            let field = Field::new(p).unwrap();
+            let mut out = vec![(12, 1)];
+            cone.boundary(field, 0, &mut out);
+            assert!(out.is_empty());
+            axpy(field, &[(1, 1)], p - 1, &[(1, 1), (4, 1)], &mut out);
+            assert_eq!(out, [(4, p - 1)]);
+        }
+    }
+
     /// For every window `[i, j]` of complexes, the number of bars that persist at both
     /// ends equals the multiplicity of the full interval of the zigzag module
     /// restricted to the window, computed densely as rank(lim → colim).

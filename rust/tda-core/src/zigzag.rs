@@ -345,19 +345,34 @@ struct Cone {
     max_dim: u32,
 }
 
+fn too_many_operations(n: usize) -> Error {
+    Error::TooLarge(format!(
+        "zigzag: {n} operations; at most {} are read",
+        i32::MAX
+    ))
+}
+
+fn check_operation_count(n: usize) -> Result<(), Error> {
+    if n > i32::MAX as usize {
+        return Err(too_many_operations(n));
+    }
+    Ok(())
+}
+
+fn boundary_end(len: usize, n: usize) -> Result<u32, Error> {
+    u32::try_from(len).map_err(|_| too_many_operations(n))
+}
+
+fn facet_end(len: usize) -> Result<u32, Error> {
+    u32::try_from(len)
+        .map_err(|_| Error::TooLarge("zigzag: the cone has more than 2^32 - 1 facets".to_string()))
+}
+
 impl Cone {
     /// Step 1: check the input contract.
     fn build(ops: &ZigzagOps) -> Result<Cone, Error> {
         let n = ops.len();
-        let too_many = || {
-            Error::TooLarge(format!(
-                "zigzag: {n} operations; at most {} are read",
-                i32::MAX
-            ))
-        };
-        if n > i32::MAX as usize {
-            return Err(too_many());
-        }
+        check_operation_count(n)?;
         let mut cone = Cone {
             dim: Vec::new(),
             birth: Vec::new(),
@@ -471,7 +486,7 @@ impl Cone {
                 cone.dim.push(dim as u32);
                 cone.birth.push(t as u32);
                 cone.death.push(NONE);
-                let end = u32::try_from(cone.faces.len()).map_err(|_| too_many())?;
+                let end = boundary_end(cone.faces.len(), n)?;
                 cone.start.push(end);
                 live_cofaces.push(0);
                 live.insert(id, copy);
@@ -603,20 +618,18 @@ impl Cone {
             2 * self.faces.len() + m,
             2u64 * (self.faces.len()) as u64 + (m) as u64
         );
-        let too_large =
-            || Error::TooLarge("zigzag: the cone has more than 2^32 - 1 facets".to_string());
         // The apex.
         dims.push(0);
         offsets.push(0);
         // The copies: their faces, already sorted.
         for c in 0..m {
-            offsets.push(u32::try_from(facets.len()).map_err(|_| too_large())?);
+            offsets.push(facet_end(facets.len())?);
             dims.push(self.dim[c]);
             facets.extend(self.faces_of(c).iter().map(|&f| 1 + f));
         }
         // The cone cells: d(w*v) = w + v; d(w*c) = c + sum of the w*t.
         for r in 0..m {
-            offsets.push(u32::try_from(facets.len()).map_err(|_| too_large())?);
+            offsets.push(facet_end(facets.len())?);
             let c = self.cone_copy[r] as usize;
             dims.push(self.dim[c] + 1);
             if self.dim[c] == 0 {
@@ -633,7 +646,7 @@ impl Cone {
                 facets[from..].sort_unstable();
             }
         }
-        offsets.push(u32::try_from(facets.len()).map_err(|_| too_large())?);
+        offsets.push(facet_end(facets.len())?);
         Ok(ConeView {
             dims,
             offsets,
@@ -707,9 +720,7 @@ pub fn zigzag_bars(ops: &ZigzagOps) -> Result<Vec<ZigzagBar>, Error> {
         return Ok(bars);
     }
     let cone = Cone::build(ops)?;
-    if cone.copies() == 0 {
-        return Ok(bars);
-    }
+    // A valid first operation inserts a cell. Removals retain its copy.
     let view = cone.view()?;
     // Position 0 is the apex: its class never dies and is the only one the
     // reduction leaves unpaired.
@@ -790,4 +801,46 @@ pub fn zigzag_persistence(records: &[f64], with_values: bool) -> Result<ZigzagOu
         out
     });
     Ok(ZigzagOutput { indices, values })
+}
+
+#[cfg(test)]
+mod cone_contracts {
+    use super::*;
+    #[test]
+    fn limits_apex_and_signed_nan() {
+        check_operation_count(i32::MAX as usize).unwrap();
+        assert!(
+            matches!(check_operation_count(i32::MAX as usize+1),Err(Error::TooLarge(m)) if m.contains("2147483648 operations"))
+        );
+        assert_eq!(facet_end(u32::MAX as usize).unwrap(), u32::MAX);
+        assert_eq!(boundary_end(u32::MAX as usize, 1).unwrap(), u32::MAX);
+        if let Some(overflow) = (u32::MAX as usize).checked_add(1) {
+            assert!(matches!(facet_end(overflow),Err(Error::TooLarge(m)) if m.contains("facets")));
+            assert!(
+                matches!(boundary_end(overflow,100000),Err(Error::TooLarge(m)) if m.contains("100000 operations"))
+            );
+        }
+        let ops = ZigzagOps::from_records(&[0., 42., 0., 1., 0., 1., 42., 0., 2., 0.]).unwrap();
+        let cone = Cone::build(&ops).unwrap();
+        assert_eq!(cone.copies(), 1);
+        assert_eq!(
+            [cone.value_of(0), cone.value_of(1), cone.value_of(2)],
+            [i64::MIN, 0, 1]
+        );
+        for (nan, label) in [(f64::NAN, "nan"), (-f64::NAN, "-nan")] {
+            assert!(
+                matches!(ZigzagOps::from_records(&[0.,nan,0.,0.,0.]),Err(Error::InvalidInput(m)) if m.ends_with(&format!("got {label}")))
+            );
+        }
+    }
+    #[test]
+    fn hasher_accepts_byte_streams_in_chunks() {
+        let mut whole = IdHasher::default();
+        whole.write(&[1, 2, 3]);
+        let mut parts = IdHasher::default();
+        parts.write(&[1]);
+        assert_eq!(parts.finish(), 0x9e37_79b9_7f4a_7c15);
+        parts.write(&[2, 3]);
+        assert_eq!(parts.finish(), whole.finish());
+    }
 }

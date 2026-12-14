@@ -726,10 +726,8 @@ pub fn witness_complex_checked(
             values.push(value);
         }
     }
-    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep).map_err(|e| match e {
-        Error::InvalidInput(m) => Error::InvalidInput(format!("invalid input: {m}")),
-        e => e,
-    })
+    Complex::from_flat_with(&vertices, &offsets, &values, Monotonicity::Keep)
+        .map_err(super::explicit_error)
 }
 
 #[cfg(test)]
@@ -975,5 +973,53 @@ mod tests {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod store_contracts {
+    use super::*;
+
+    #[test]
+    fn a_refused_insert_does_not_leave_a_partial_simplex() {
+        let mut store = Store::new(2, 2);
+        assert_eq!(store.find(&[0, 1]), None);
+        store.insert(&[0], 0.).unwrap();
+        store.insert(&[1], 0.).unwrap();
+        assert!(matches!(store.insert(&[0, 1], 1.), Err(Error::TooLarge(_))));
+        assert_eq!(store.find(&[0, 1]), None);
+        let out = store.take();
+        assert_eq!(out.vertices, [vec![0, 1]]);
+        assert_eq!(out.values, [vec![0., 0.]]);
+        let mut empty = Store::new(1, 0);
+        assert!(matches!(empty.insert(&[0], 0.), Err(Error::TooLarge(_))));
+        assert!(empty.take().values.is_empty());
+    }
+
+    #[test]
+    fn refusal_while_enumerating_the_neighbours() {
+        // With squared diameter one and relaxation one every nonempty subset qualifies.
+        let pts = [0., 0.25, 0.75, 1.];
+        for budget in 0..15 {
+            assert!(matches!(
+                witness_complex(&pts, 1, 4, 1., 3, budget),
+                Err(Error::TooLarge(_))
+            ));
+        }
+        assert_eq!(witness_complex(&pts, 1, 4, 1., 3, 15).unwrap().len(), 15);
+    }
+
+    #[test]
+    fn the_tree_rejects_a_nonfinite_landmark_or_query() {
+        let ids: Vec<u32> = (0..65).collect();
+        let mut pts = [0.; 132];
+        pts[131] = f64::NAN;
+        assert!(
+            matches!(Rows::new(&pts,2,&ids,1),Err(Error::InvalidInput(m)) if m.contains("KDTree"))
+        );
+        pts[0] = f64::NAN;
+        assert!(
+            matches!(Rows::new(&pts,2,&ids,1),Err(Error::InvalidInput(m)) if m.contains("KDTree"))
+        );
     }
 }

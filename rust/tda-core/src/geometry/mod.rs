@@ -135,6 +135,14 @@ pub fn cpp_to_string(x: f64) -> String {
     format!("{x:.6}")
 }
 
+// The explicit-complex boundary has the same diagnostic in both builders.
+fn explicit_error(e: crate::Error) -> crate::Error {
+    match e {
+        crate::Error::InvalidInput(m) => crate::Error::InvalidInput(format!("invalid input: {m}")),
+        e => e,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

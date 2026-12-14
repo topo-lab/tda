@@ -178,3 +178,29 @@ fn a_missing_canonical_buffer_can_be_rebuilt_without_a_partial_result() {
     let complete = || Complex::flag_from_points(&[0.; 7], 1, 1., 1);
     assert!(denied(21 * 4, 4, 1, complete).contains("21 elements"));
 }
+
+#[test]
+fn function_rips_tables_have_fallible_reservations() {
+    use topolab_tda::two_parameter::{
+        function_rips_presentation_matrix, function_rips_presentation_points,
+    };
+    const N: usize = 11;
+    let x = [0.; N];
+    let m = [0.; N * N];
+    for d in [1, 2] {
+        let points = || function_rips_presentation_points(&x, 1, &x, 1., d);
+        let matrix = || function_rips_presentation_matrix(&m, N, &x, 1., d);
+        for (bytes, align, nth, len) in [(N * N * 4, 4, 1, N * N), (N * 8, 8, 2, N)] {
+            let msg = format!("out of memory allocating {len} elements");
+            assert_eq!(denied(bytes, align, nth, points), msg);
+            assert_eq!(denied(bytes, align, nth, matrix), msg);
+        }
+        if d == 1 {
+            assert_eq!(
+                denied(55 * 4, 4, 1, points),
+                "out of memory allocating 55 elements"
+            );
+        }
+        assert_eq!(matrix().unwrap().num_generators(), 0);
+    }
+}
