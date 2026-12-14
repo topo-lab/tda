@@ -84,3 +84,53 @@ fn report_the_platform_libm() {
         println!("{}", check_committed(func, Imp::Std).unwrap());
     }
 }
+
+#[test]
+fn the_oracle_rejects_corrupt_records_and_reports_bit_mismatches() {
+    use musl_math_oracle::{check, fixtures};
+    for (i, &func) in Func::ALL.iter().enumerate() {
+        assert_eq!(Func::from_index(i as u32), Some(func));
+    }
+    assert_eq!(Func::from_index(u32::MAX), None);
+    let exp = Func::Exp;
+    let edges = fixtures::edges(exp);
+    let check_exp = |e: &[u8], text: &str| check(exp, Imp::MuslMath, e, text);
+    assert!(check_exp(&edges[8..], fixtures::RANDOM)
+        .unwrap_err()
+        .contains("edge cases"));
+    for s in [
+        "range exp x value",
+        "range exp 1 value",
+        "chunk exp x 0 1",
+        "chunk exp 0 x 1",
+        "chunk exp 0 0 x",
+        "invalid",
+    ] {
+        assert!(
+            check_exp(edges, s).unwrap_err().contains("malformed line"),
+            "{s}"
+        );
+    }
+    assert!(check_exp(edges, "").unwrap_err().contains("ranges"));
+    let ranges = fixtures::RANDOM
+        .lines()
+        .filter(|s| s.starts_with("range "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(check_exp(edges, &ranges).unwrap_err().contains("chunks"));
+    let missing = fixtures::RANDOM.replacen("chunk exp 0 0 ", "chunk exp 0 1 ", 1);
+    assert!(check_exp(edges, &missing)
+        .unwrap_err()
+        .contains("no chunk 0"));
+    let mut changed = edges.to_vec();
+    changed[0] ^= 1;
+    let report = check_exp(&changed, fixtures::RANDOM).unwrap();
+    assert!(!report.ok());
+    assert_eq!(report.edge_failures, 1);
+    assert_eq!(report.chunk_failures, 0);
+    let first = &report.first[0];
+    assert_eq!(first.expected, first.got ^ 1);
+    let description = report.to_string();
+    assert!(description.contains(&format!("musl 0x{:016x}", first.expected)));
+    assert!(description.contains(&format!("got 0x{:016x}", first.got)));
+}
