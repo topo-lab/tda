@@ -493,11 +493,15 @@ pub fn cech_complex_checked(
         max_simplex_dimension,
         MAX_SIMPLICES,
     )
-    .map_err(|e| match e {
+    .map_err(checked_refusal)?;
+    complex_of(&nerve)
+}
+
+fn checked_refusal(error: Error) -> Error {
+    match error {
         Error::TooLarge(_) => too_many("the Čech complex", MAX_SIMPLICES + 1),
         e => e,
-    })?;
-    complex_of(&nerve)
+    }
 }
 
 /// A builder's nerve as an explicit complex (simplices in the order found;
@@ -816,6 +820,7 @@ mod tests {
             msg(cech_complex(&p, 1, 10.0, 3, 9)),
             "cech_complex: more than 9 simplices; use a smaller maxRadius or maxSimplexDim"
         );
+        assert_eq!(msg(cech_complex(&p, 1, 10., 3, 15)), "ok");
         // A NaN radius passes the check and keeps no edge.
         assert_eq!(cech_complex(&p, 1, f64::NAN, 3, 9).unwrap().len(), 4);
     }
@@ -823,7 +828,10 @@ mod tests {
     #[test]
     fn budget_through_the_checked_entry_is_too_large() {
         let e = crate::complex::too_many("the Čech complex", MAX_SIMPLICES + 1);
-        assert!(matches!(e, Error::TooLarge(_)));
+        assert_eq!(checked_refusal(Error::TooLarge("budget".into())), e);
+        let invalid = cech_complex(&[0.; 4], 2, 0., 1, 9).unwrap_err();
+        assert_eq!(checked_refusal(invalid.clone()), invalid);
+        assert_eq!(e,Error::TooLarge("the Čech complex would have more than 33554432 simplices (33554433 or more); lower the threshold or the simplex dimension".into()));
         assert!(e.to_string().starts_with(
             "input too large: the Čech complex would have more than 33554432 simplices"
         ));
@@ -887,6 +895,12 @@ mod cech_contracts {
 
     #[test]
     fn simplex_edge_and_vertex_limits_in_dimension_five() {
+        let separated = [0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 10., 0., 0., 0., 0.];
+        // Only the short edge survives, including its half-distance.
+        for (dim, count) in [(0, 3), (1, 4), (2, 4)] {
+            let n = cech_complex(&separated, 5, 0.5, dim, 4).unwrap();
+            assert_eq!(n.len(), count);
+        }
         // Three coincident points have three edges and a triangle even at tiny radius.
         for budget in [2, 5, 6] {
             assert!(

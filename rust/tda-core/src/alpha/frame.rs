@@ -382,12 +382,16 @@ mod tests {
         // Random planes through integer points: the first non-collinear
         // triple keeps a nonzero orientation on the chosen axes.
         let mut u = xorshift(5);
-        for _ in 0..2000 {
-            let n = [
-                (u() * 7.0).floor() - 3.0,
-                (u() * 7.0).floor() - 3.0,
-                (u() * 7.0).floor() - 3.0,
-            ];
+        for trial in 0..=2000 {
+            let n = if trial == 2000 {
+                [0., 0., 1.]
+            } else {
+                [
+                    (u() * 7.0).floor() - 3.0,
+                    (u() * 7.0).floor() - 3.0,
+                    (u() * 7.0).floor() - 3.0,
+                ]
+            };
             if n == [0.0; 3] {
                 continue;
             }
@@ -406,6 +410,8 @@ mod tests {
             let pts: Vec<[f64; 3]> = (0..6)
                 .map(|_| {
                     let (s, t) = ((u() * 9.0).floor() - 4.0, (u() * 9.0).floor() - 4.0);
+                    // One extra trial samples a single line in the plane.
+                    let t = if trial == 2000 { 0. } else { t };
                     [
                         s * e[0] + t * f[0],
                         s * e[1] + t * f[1],
@@ -416,6 +422,7 @@ mod tests {
             let c = pad(&pts);
             let fr = exact_frame(&c);
             if fr.rank != 2 {
+                assert!(fr.rank < 2);
                 continue;
             }
             let [x, y] = fr.axes;

@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn arithmetic_matches_i128() {
-        let xs: [i64; 9] = [
+        let xs: [i64; 10] = [
             0,
             1,
             -1,
@@ -385,6 +385,7 @@ mod tests {
             -(1 << 50) + 3,
             i64::MAX,
             i64::MIN + 1,
+            i64::MIN,
         ];
         for &a in &xs {
             for &b in &xs {
@@ -407,9 +408,7 @@ mod tests {
                 };
                 assert_eq!(to_i128(&ia.add(&ib)), want(a as i128 + b as i128));
                 assert_eq!(to_i128(&ia.sub(&ib)), want(a as i128 - b as i128));
-                if (a as i128 * b as i128).abs() < (1i128 << 126) {
-                    assert_eq!(to_i128(&ia.mul(&ib)), a as i128 * b as i128);
-                }
+                assert_eq!(to_i128(&ia.mul(&ib)), a as i128 * b as i128);
                 assert_eq!(ia.compare(&ib), a.cmp(&b));
             }
         }
