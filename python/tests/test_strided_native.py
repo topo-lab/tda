@@ -92,4 +92,3 @@ def test_reject_a_strided_view_before_reading_the_complex(name, signature, index
         handle.dispose()
     # An independent control also checks that no pending Python error leaked.
     np.testing.assert_array_equal(native.long_pairs(np.array([0., 0., 2.]), 0.), [0., 0., 2.])
-
