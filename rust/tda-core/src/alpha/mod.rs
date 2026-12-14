@@ -254,9 +254,12 @@ impl FilteredCells for RankedView<'_> {
 /// The weighted alpha complex of `coords` (`[x, y, z, weight]` per point)
 /// with checks in this order:
 /// the length, at least one point, non-negative weights (quoting the weight
-/// with C's `%f`), then the builder's own refusals (the triangulation's, NaN
-/// values). `max_squared_radius`: the simplices valued above it are left
-/// out; a non-positive one (or NaN) keeps everything.
+/// with C's `%f`), then the builder's own refusals before the cutoff.
+/// If a nonzero squared radius rounds to zero or a squared radius overflows,
+/// an [`Error::InvalidInput`] is raised. Rescale the points by a factor and
+/// the weights and cutoff by its square.
+/// Simplices valued above `max_squared_radius` are left out. A non-positive
+/// cutoff (or NaN) keeps everything.
 pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error> {
     if coords.len() % 4 != 0 {
         return Err(Error::InvalidInput(format!(
@@ -284,7 +287,7 @@ pub fn alpha_bulk(coords: &[f64], max_squared_radius: f64) -> Result<Bulk, Error
     } else {
         f64::INFINITY
     };
-    let filtration = weighted::checked_filtration(coords)?;
+    let filtration = weighted::weighted_alpha_filtration(coords)?;
     ordered_bulk(filtration, threshold, 3)
 }
 
@@ -332,6 +335,9 @@ pub fn alpha_bulk_flat(
 /// `<= max_radius`. With `cech_checks` (the Čech persistence entry point)
 /// the Čech checks ([`crate::geometry::cech::check`]) come first: at least
 /// two points, `cech_complex:` texts for the radius and the cap.
+/// If a nonzero radius rounds to zero or a radius overflows, an
+/// [`Error::InvalidInput`] is raised. Rescale the points and the cutoff by
+/// the same factor.
 pub fn delaunay_cech_bulk(
     points: &[f64],
     dimension: i32,
@@ -545,5 +551,38 @@ mod projection_contracts {
             0.,
         ];
         assert!(flatten::project(&corners, 2, 1.).is_none());
+    }
+}
+
+#[test]
+fn projected_alpha_contracts_keep_the_range_refusals() {
+    // This flat but full-rank tetrahedron projects onto a plane with
+    // noncoincident vertices. All positive squared distances on that
+    // plane lie outside f64 at these two scales.
+    for (scale, message) in [(2f64.powi(-600), UNDERFLOW), (2f64.powi(600), OVERFLOW)] {
+        let rows = [
+            0.,
+            0.,
+            0.,
+            0.,
+            scale,
+            0.,
+            0.,
+            0.,
+            0.,
+            scale,
+            0.,
+            0.,
+            scale,
+            scale,
+            scale / 1024.,
+            0.,
+        ];
+        let projection = flatten::project(&rows, 3, 0.01).unwrap();
+        assert_eq!(projection.rank, 2);
+        assert_eq!(
+            alpha_bulk_flat(&rows, f64::INFINITY, Some(0.01)).unwrap_err(),
+            Error::InvalidInput(message.into())
+        );
     }
 }

@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Alpha, weighted alpha and coupled alpha now raise a range error if a nonzero squared radius rounds to zero or infinity. Rescale the points and adjust weights and squared-radius cutoffs by the square of the scale factor.
+- Čech, Delaunay–Čech and the ellipsoid builders check the range of the reported radius or edge length. They rescale extreme inputs internally when computing squared distances would lose a representable value.
+- In Rust, `alpha::weighted::filtration_from_cells` and `ellipsoid::pair_birth` now return `Result`. Use `?` to propagate the error.
+
 ### Fixed
 
 - Rust vineyard decomposition now cancels repeated vertex incidences in pairs over the binary field when a custom view supplies more than two entries for an edge. Ordinary edges and self-loops keep their previous boundaries.

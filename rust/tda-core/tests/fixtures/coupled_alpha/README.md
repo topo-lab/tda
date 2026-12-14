@@ -6,8 +6,9 @@ natively, and `test/coupled_alpha_fixtures.test.mjs` checks the module.
 
 ## `cases.txt`
 
-84 calls of `coupledAlphaComplex` through the public API of
-@topolab/tda 0.3, 169 KB, written by `generate.mjs`:
+84 calls of `coupledAlphaComplex` through the public API, written by
+`generate.mjs`. Lines beginning with `# before` keep earlier results for
+comparison in both `cases.txt` and `differential.txt`.
 
 - the shapes of `test/coupled_alpha.test.mjs` (a square around its centre,
   an equilateral triangle with a cutoff), one point, coincident points of one
@@ -20,12 +21,12 @@ natively, and `test/coupled_alpha_fixtures.test.mjs` checks the module.
   rows, a 1e-7 cluster with far points, translated by 1e8, and at 1e-150;
   every fourth with a finite cutoff;
 - 24 uniform points in dimension 3 (the largest input);
-- the refusals: a squared birth beyond the double range (the engine's
-  `Error`), the same input under a cutoff (no refusal), and the TypeScript
+- the refusals: a squared birth beyond the double range with and without
+  a cutoff (both `RangeError`), and the TypeScript
   checks (25 points, a colour 0.5, a negative cutoff, dimension 4, a NaN
   coordinate, no points).
 
-77 complexes with 5,154 simplices, 7 refusals. Per case: `points` and
+76 complexes with 5,152 simplices, 8 refusals. Per case: `points` and
 `cutoff` as 16-digit hexadecimal bit patterns, `colors`, `maxdim`, then either
 `vertices`, `offsets` and `values` (hexadecimal bits) as the API returned
 them, or `error <JavaScript type> <message>`.

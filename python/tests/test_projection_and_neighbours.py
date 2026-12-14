@@ -56,6 +56,15 @@ class Geometry(unittest.TestCase):
         xy = np.zeros((1024, 2))
         xy[:, 0] = np.arange(1024)
         for k in (32, 33):
+            bad = xy.copy()
+            bad[0, 0], bad[-1, 0] = 2.0**530, 2.0**-600
+            # Reducing the first to order one loses the second entirely.
+            self.assertEqual(bad[-1, 0] * 2.0**-530, 0)
+            with self.assertRaisesRegex(
+                ValueError,
+                "^a nonzero filtration value rounds to zero in double precision; rescale the points$",
+            ):
+                engine.ellipsoid_geometry(bad.ravel(), 2, k, 4.0)
             fits = engine.ellipsoid_geometry(xy.ravel(), 2, k, 4.0).reshape(1024, 8)
             np.testing.assert_array_equal(fits[:, :2], xy)
             np.testing.assert_array_equal(fits[:, -2:], np.tile([1.0, 0.25], (1024, 1)))

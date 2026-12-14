@@ -90,6 +90,8 @@ for (const exponent of [-600, 530]) {
     for (const build of [t.alphaPersistence, t.alphaComplex]) {
       assert.throws(() => build(square(s)), { name: 'RangeError', message });
     }
+    assert.throws(() => t.coupledAlphaComplex(t.pointCloud([[0,0], [s,0]]), { colors: [0,1] }),
+      { name: 'RangeError', message: `coupledAlphaComplex: ${message}` });
   });
 }
 
@@ -104,4 +106,30 @@ test('weighted alpha distinguishes exact cancellation from underflow', () => {
       assert.throws(() => build(p, opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
     }
   }
+});
+
+test('Čech and unit balls distinguish a subnormal radius from zero', () => {
+  const pair = x => t.pointCloud([[0,0], [x,0]]);
+  const u = Number.MIN_VALUE;
+  for (const [build, opts] of [
+    [t.cechComplex, { maxRadius: Infinity }], [t.delaunayCechComplex, { maxRadius: Infinity }],
+    [t.ellipsoidCechComplex, { neighbors: 2, axes: 1 }]
+  ]) {
+    assert.equal(build(pair(2*u), opts).filtrations.at(-1), u);
+    assert.throws(() => build(pair(u), opts), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+  }
+});
+
+test('a distant point does not turn a coupled edge into a coincidence', () => {
+  const edge = x => t.coupledAlphaComplex(t.pointCloud([[0,0], [x,0], [1,0]]), { colors: [0,0,1] });
+  assert.equal(edge(0).filtrations[3], 0);
+  assert.equal(edge(2 ** -536).filtrations[3], Number.MIN_VALUE);
+  assert.throws(() => edge(2 ** -600), { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
+});
+
+test('the coupled midpoint tie at half a subnormal rounds to zero', () => {
+  const s = 2 ** -537;
+  const p = t.pointCloud([[0, 0], [s, s], [1e-140, 0]]);
+  assert.throws(() => t.coupledAlphaComplex(p, { colors: [0, 1, 1] }),
+    { name: 'RangeError', message: /rounds to zero.*rescale the points/ });
 });

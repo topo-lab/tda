@@ -41,9 +41,9 @@ const TOLERANCE: F128 = F128::from_bits(0x3fd7_1979_9812_dea1_1197_f27f_0f6e_885
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum CoupledAlphaError {
-    /// A malformed argument.
+    /// An invalid argument or an unrepresentable squared radius.
     InvalidArgument(String),
-    /// Coordinates or a birth beyond the arithmetic's range.
+    /// Coordinate span beyond the arithmetic's range.
     Overflow(String),
 }
 
@@ -174,33 +174,35 @@ struct Search<'a> {
 
 impl Search<'_> {
     /// Takes `p` if it lies in every cell (within the tolerance) and lowers
-    /// the best value found.
-    fn consider(&mut self, p: Point) {
+    /// the best value found. Returns whether the candidate was feasible.
+    fn consider(&mut self, p: Point) -> bool {
         if !p.x.is_finite() || !p.y.is_finite() {
-            return;
+            return false;
         }
         for h in &self.cells {
             let ax = h.x * p.x;
             let ay = h.y * p.y;
             let tolerance = TOLERANCE * (ONE + h.b.abs() + ax.abs() + ay.abs());
             if (ax + ay).gt(h.b + tolerance) {
-                return;
+                return false;
             }
         }
         let mut value = ZERO;
         for &i in self.simplex {
             value = max128(value, distance2(p, self.points[i]));
             if value.ge(self.best) {
-                return;
+                return true;
             }
         }
         self.best = value;
+        true
     }
 }
 
 /// The squared radius (normalized units) at which the cells of `simplex`
-/// meet, or +∞ if they never do.
-fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
+/// meet, or +∞ if they never do. For an edge also report whether its
+/// midpoint lies in both cells. In that case it is a minimizer.
+fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> (F128, bool) {
     let mut cells = Vec::new();
     for &i in simplex {
         for (j, &q) in points.iter().enumerate() {
@@ -217,6 +219,7 @@ fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
         best: F128::INFINITY,
     };
 
+    let mut midpoint = false;
     // Unconstrained minima: a planar minimal enclosing ball has at most three
     // support points.
     for &i in simplex {
@@ -226,10 +229,11 @@ fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
         let a = points[simplex[i]];
         for j in i + 1..simplex.len() {
             let b = points[simplex[j]];
-            s.consider(Point {
+            let feasible = s.consider(Point {
                 x: (a.x + b.x) / TWO,
                 y: (a.y + b.y) / TWO,
             });
+            midpoint |= simplex.len() == 2 && feasible;
             for &k in &simplex[j + 1..] {
                 let c = points[k];
                 let bx = b.x - a.x;
@@ -282,7 +286,19 @@ fn birth(points: &[Point], colors: &[u8], simplex: &[usize]) -> F128 {
             }
         }
     }
-    s.best
+    (s.best, midpoint)
+}
+
+/// A halfway value can move to the wrong side of a rounding boundary
+/// when divided by the span and multiplied back, even in binary128.
+/// Round the squared half-length once from the original coordinates.
+fn midpoint_radius_squared(coords: &[f64], edge: &[usize]) -> f64 {
+    use crate::geometry::power_sphere::{squared_radius_scaled, WeightedPoint};
+    let site = |i: usize| WeightedPoint {
+        p: [coords[2 * i], coords[2 * i + 1], 0.],
+        w: 0.,
+    };
+    squared_radius_scaled(&[site(edge[0]), site(edge[1])], 0)
 }
 
 /// `std::to_string(double)`: C's `%f`.
@@ -305,6 +321,11 @@ fn c_fixed(x: f64) -> String {
 /// rounded to the nearest double and raised to the largest value of its
 /// facets (so the complex is monotone). A simplex whose facet is missing
 /// (empty intersection or cut off) is missing too.
+/// If a nonzero squared radius rounds to zero or a squared radius overflows,
+/// a [`CoupledAlphaError::InvalidArgument`] is raised. Rescale the points by
+/// a factor and the cutoff by its square.
+/// At the limits of the double range a feasible edge midpoint uses
+/// the exact squared half-length.
 pub fn coupled_alpha_complex_2d(
     coords: &[f64],
     colors: &[f64],
@@ -371,11 +392,13 @@ pub fn coupled_alpha_complex_2d(
     let divisor = if scale.equals(ZERO) { ONE } else { scale };
     let cx = lo_x + (hi_x - lo_x) / TWO;
     let cy = lo_y + (hi_y - lo_y) / TWO;
-    let points: Vec<Point> = memory_phase::capacity_collect!((0..n).map(|i| Point {
-        x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
-        y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
-    }));
-    let double_max = F128::from_f64(f64::MAX);
+    let normalize = |cx: F128, cy: F128| -> Vec<Point> {
+        memory_phase::capacity_collect!((0..n).map(|i| Point {
+            x: (F128::from_f64(coords[2 * i]) - cx) / divisor,
+            y: (F128::from_f64(coords[2 * i + 1]) - cy) / divisor,
+        }))
+    };
+    let points = normalize(cx, cy);
 
     let mut births: HashMap<u32, f64> = HashMap::new();
     let mut simplex: Vec<usize> = memory_phase::capacity_vec!(4, 4u64);
@@ -400,33 +423,41 @@ pub fn coupled_alpha_complex_2d(
                 }
             }
             if emitted {
-                let normalized = birth(&points, &colors, &simplex);
+                let (mut normalized, mut midpoint) = birth(&points, &colors, &simplex);
+                // A distant point can make the translation erase a short
+                // edge even in binary128. Recompute around one endpoint.
+                if size > 1 && normalized.equals(ZERO) {
+                    let first = 2 * simplex[0];
+                    if simplex[1..]
+                        .iter()
+                        .any(|&i| coords[2 * i..2 * i + 2] != coords[first..first + 2])
+                    {
+                        let local = normalize(
+                            F128::from_f64(coords[first]),
+                            F128::from_f64(coords[first + 1]),
+                        );
+                        (normalized, midpoint) = birth(&local, &colors, &simplex);
+                    }
+                }
                 // Not finite: the cells never meet.
                 if normalized.is_finite() {
                     let physical = normalized * divisor * divisor;
-                    // Compare the cutoff with the reported value, after rounding
-                    // and enforcing face monotonicity. An out-of-range birth
-                    // can still be discarded under any finite cutoff.
-                    if !physical.is_finite() || physical.gt(double_max) {
-                        if max_squared_radius.is_infinite() {
-                            return Err(CoupledAlphaError::Overflow(
-                                "coupled_alpha_complex_2d: squared birth exceeds double range"
-                                    .into(),
-                            ));
-                        }
-                    } else {
-                        let rounded = physical.to_f64();
-                        let value = if face_max < rounded {
-                            rounded
-                        } else {
-                            face_max
-                        };
-                        if value <= max_squared_radius {
-                            births.insert(mask, value);
-                            out.vertices.extend(simplex.iter().map(|&i| i as i32));
-                            out.offsets.push(out.vertices.len() as u32);
-                            out.values.push(value);
-                        }
+                    let mut rounded = physical.to_f64();
+                    if midpoint && (rounded <= f64::MIN_POSITIVE || rounded >= f64::MAX) {
+                        rounded = midpoint_radius_squared(coords, &simplex);
+                    }
+                    if !rounded.is_finite() {
+                        return invalid(crate::alpha::OVERFLOW);
+                    }
+                    if rounded == 0.0 && !normalized.equals(ZERO) {
+                        return invalid(crate::alpha::UNDERFLOW);
+                    }
+                    let value = face_max.max(rounded);
+                    if value <= max_squared_radius {
+                        births.insert(mask, value);
+                        out.vertices.extend(simplex.iter().map(|&i| i as i32));
+                        out.offsets.push(out.vertices.len() as u32);
+                        out.values.push(value);
                     }
                 }
             }
@@ -447,6 +478,42 @@ pub fn coupled_alpha_complex_2d(
     Ok(out)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nonfinite_candidates_cannot_supersede_a_feasible_center() {
+        let origin = Point { x: ZERO, y: ZERO };
+        let mut search = Search {
+            points: &[origin],
+            simplex: &[0],
+            // The origin lies on the feasible side of x <= 1.
+            cells: vec![Halfspace {
+                x: ONE,
+                y: ZERO,
+                b: ONE,
+            }],
+            best: F128::INFINITY,
+        };
+        assert!(search.consider(Point { x: ONE, y: ZERO }));
+        assert!(!search.consider(Point {
+            x: F128::INFINITY,
+            y: ZERO
+        }));
+        assert!(!search.consider(Point {
+            x: ZERO,
+            y: F128::INFINITY
+        }));
+        // An equal-distance witness is still feasible. A point
+        // outside the cell cannot replace the current minimum.
+        assert!(search.consider(Point { x: ZERO, y: ONE }));
+        assert!(!search.consider(Point { x: TWO, y: ZERO }));
+        assert!(search.best.equals(ONE));
+        assert!(search.consider(origin));
+        assert!(search.best.equals(ZERO));
+    }
+}
 #[test]
 fn coupled_span_contracts_extreme_finite_sites_and_invalid_candidates() {
     let huge = F128::from_f64(f64::MAX);

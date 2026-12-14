@@ -894,6 +894,17 @@ impl NerveRule for MirRule<'_> {
 /// The ellipsoidal Čech complex of the fitted ellipsoids
 /// (`ellipsoid_cech_complex`), in the header's emission order.
 pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechSimplices, Error> {
+    build(points, dim, opts, 0)
+}
+
+// Internally the solver uses twice the radius. The public Čech complex
+// uses the radius, so convert to its units in the final rounding.
+fn build(
+    points: &[f64],
+    dim: usize,
+    opts: &CechOptions,
+    shift: i32,
+) -> Result<CechSimplices, Error> {
     super::validate(points, dim, &opts.fit)?;
     if opts.max_simplex_dimension < 0 {
         return Err(Error::Invalid(
@@ -918,6 +929,20 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
         ));
     }
 
+    // Use the same units for the pair and family solves. Their squared
+    // norms may overflow even when the full filtration is representable.
+    let scaled = if opts.max_simplex_dimension > 0 {
+        super::scaled_points(points)?
+    } else {
+        None
+    };
+    let (points, exponent) = scaled
+        .as_ref()
+        .map_or((points, 0), |(p, e)| (p.as_slice(), *e));
+    let mut options = opts.clone();
+    let shift = exponent + shift;
+    options.fit.max_filtration = libm::scalbn(opts.fit.max_filtration, -shift);
+    let opts = &options;
     let budget = |limit: usize| {
         Error::TooLarge(format!(
             "ellipsoid_cech_complex: more than {limit} simplices; use a smaller maxRadius or maxSimplexDim"
@@ -949,7 +974,7 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
             unconverged_pairs: 0,
         }
     } else {
-        pair_edges(ellipsoids, dim, &opts.fit, opts.max_simplices - n)
+        pair_edges(ellipsoids, dim, &opts.fit, opts.max_simplices - n)?
             .ok_or_else(|| budget(opts.max_simplices))?
     };
     let m = pairs.edges.len();
@@ -1016,7 +1041,7 @@ pub fn simplices(points: &[f64], dim: usize, opts: &CechOptions) -> Result<CechS
             out.vertices
                 .extend_from_slice(&level.vertices[i * level.width..(i + 1) * level.width]);
             out.offsets.push(out.vertices.len() as u32);
-            out.values.push(value);
+            out.values.push(super::restore_length(value, shift)?);
         }
     }
     Ok(out)
@@ -1035,17 +1060,7 @@ pub fn complex(
     max_simplex_dim: i32,
     max_radius: f64,
 ) -> Result<Complex, Error> {
-    let fit = entry_options(
-        points,
-        dimension,
-        neighborhood_size,
-        axes_ratio,
-        if max_radius > 0.0 {
-            2.0 * max_radius
-        } else {
-            max_radius
-        },
-    )?;
+    let fit = entry_options(points, dimension, neighborhood_size, axes_ratio, max_radius)?;
     if max_simplex_dim < 0 {
         return Err(Error::Invalid(format!(
             "maxSimplexDim must be non-negative, got {max_simplex_dim}"
@@ -1056,10 +1071,7 @@ pub fn complex(
         max_simplex_dimension: max_simplex_dim,
         ..CechOptions::default()
     };
-    let mut s = simplices(points, dimension as usize, &opts)?;
-    for value in &mut s.values {
-        *value /= 2.0;
-    }
+    let s = build(points, dimension as usize, &opts, -1)?;
     let vertices: Vec<i32> = memory_phase::capacity_collect!(s.vertices.iter().map(|&v| v as i32));
     Ok(Complex::from_flat_with(
         &vertices,

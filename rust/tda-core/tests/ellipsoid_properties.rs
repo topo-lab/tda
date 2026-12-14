@@ -497,7 +497,7 @@ fn pair_birth_sits_at_the_sign_change_of_min_k() {
         let fits = fit_ellipsoids(&pts, dim, &opts(7, 2.5)).unwrap();
         for i in 0..fits.len() {
             for j in i + 1..fits.len() {
-                let r = pair_birth(&fits[i], &fits[j], 1e-6, 64).radius;
+                let r = pair_birth(&fits[i], &fits[j], 1e-6, 64).unwrap().radius;
                 let p = Pencil::new(&fits[i], &fits[j]);
                 let delta = 1e-4 * r;
                 let (below, above) = (p.min_k(r - delta, 400), p.min_k(r + delta, 400));
@@ -520,7 +520,7 @@ fn pair_birth_enclosure_is_certified_and_tight() {
         let fits = fit_ellipsoids(&pts, dim, &opts(6, 4.0)).unwrap();
         for i in 0..fits.len() {
             for j in i + 1..fits.len() {
-                let b = pair_birth(&fits[i], &fits[j], 1e-9, 200);
+                let b = pair_birth(&fits[i], &fits[j], 1e-9, 200).unwrap();
                 assert!(b.converged);
                 assert!(b.radius_lower <= b.radius_upper);
                 assert_eq!(b.radius, b.radius_lower);
@@ -622,8 +622,8 @@ fn pair_birth_is_symmetric_in_its_arguments() {
     let fits = fit_ellipsoids(&pts, 3, &opts(6, 3.0)).unwrap();
     for i in 0..fits.len() {
         for j in i + 1..fits.len() {
-            let ab = pair_birth(&fits[i], &fits[j], 1e-10, 200);
-            let ba = pair_birth(&fits[j], &fits[i], 1e-10, 200);
+            let ab = pair_birth(&fits[i], &fits[j], 1e-10, 200).unwrap();
+            let ba = pair_birth(&fits[j], &fits[i], 1e-10, 200).unwrap();
             assert!(close(ab.radius, ba.radius, 1e-9 * (1.0 + ab.radius)));
             assert!(close(ab.mu, 1.0 - ba.mu, 1e-6));
         }
@@ -741,7 +741,7 @@ fn pencil_reproduces_the_dual_identity() {
     let fits = fit_ellipsoids(&pts, 2, &opts(6, 3.0)).unwrap();
     for i in 0..fits.len() {
         for j in i + 1..fits.len() {
-            let b = pair_birth(&fits[i], &fits[j], 1e-12, 200);
+            let b = pair_birth(&fits[i], &fits[j], 1e-12, 200).unwrap();
             let p = Pencil::new(&fits[i], &fits[j]);
             assert!(close(p.min_k(b.radius, 400), 0.0, 1e-7));
             assert!(close(p.k(b.mu, b.radius), 0.0, 1e-7));

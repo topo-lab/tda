@@ -49,7 +49,7 @@ use super::nerve::{
     self, BudgetExceeded, Certificate, Closure, Cutoff, Edges, Facet, InheritFrom, Nerve,
     NerveOptions, NerveRule,
 };
-use super::{ball, cpp_max, dist2};
+use super::{ball, cpp_max, dist2, restore_length, scaled_points, VALUE_OVERFLOW, VALUE_UNDERFLOW};
 use crate::alpha::{delaunay_cech_bulk, Bulk};
 use crate::complex::{too_many, Complex, Monotonicity, MAX_SIMPLICES};
 use crate::grow;
@@ -245,6 +245,22 @@ impl<const D: usize> NerveRule for ExactRule<'_, D> {
     }
 }
 
+fn check_radius(radius: f64, a: &[f64], b: &[f64]) -> Result<(), Error> {
+    if !radius.is_finite() {
+        return Err(Error::InvalidInput(VALUE_OVERFLOW.into()));
+    }
+    if radius == 0.0 && a != b {
+        return Err(Error::InvalidInput(VALUE_UNDERFLOW.into()));
+    }
+    Ok(())
+}
+
+fn budget(limit: usize) -> Error {
+    Error::TooLarge(format!(
+        "cech_complex: more than {limit} simplices; use a smaller maxRadius or maxSimplexDim"
+    ))
+}
+
 /// The edges of the full Čech complex in dimension `D` (1 to 4) and its
 /// expansion.
 fn exact_nerve<const D: usize>(
@@ -252,7 +268,7 @@ fn exact_nerve<const D: usize>(
     max_radius: f64,
     max_dimension: usize,
     max_simplices: usize,
-) -> Result<Nerve, BudgetExceeded> {
+) -> Result<Nerve, Error> {
     let n = points.len() / D;
     let wlen = Ball::<D>::WITNESS_LEN;
     let (mut u, mut v, mut values, mut witnesses) =
@@ -272,8 +288,9 @@ fn exact_nerve<const D: usize>(
                     continue;
                 }
                 let b = circumball::edge_ball::<D>(points, i as u32, j as u32);
+                check_radius(b.radius, pi, &points[j * D..(j + 1) * D])?;
                 if b.radius <= max_radius {
-                    edge_budget(n, u.len(), max_simplices)?;
+                    edge_budget(n, u.len(), max_simplices).map_err(|b| budget(b.limit))?;
                     grow::push(&mut u, i as u32);
                     grow::push(&mut v, j as u32);
                     grow::push(&mut values, b.radius);
@@ -304,7 +321,17 @@ fn exact_nerve<const D: usize>(
         closure: Closure::BeforeValue,
         cutoff: Cutoff::AtMost(max_radius),
     };
-    nerve::expand(n, &edges, &mut rule, &opts)
+    let nerve = nerve::expand(n, &edges, &mut rule, &opts).map_err(|b| budget(b.limit))?;
+    if nerve
+        .levels
+        .iter()
+        .skip(2)
+        .flat_map(|l| &l.values)
+        .any(|v| !v.is_finite())
+    {
+        return Err(Error::InvalidInput(VALUE_OVERFLOW.into()));
+    }
+    Ok(nerve)
 }
 
 /// Refuses one more edge when the `n` vertices and the `edges` kept so far
@@ -335,6 +362,9 @@ const EDGE_CERTIFIED_HI: f64 = 1.0715086071862673e301;
 /// length not a multiple of `dim`, `max_radius <= 0` (a NaN passes and keeps
 /// no edge), a negative `max_simplex_dimension`; more than `max_simplices`
 /// simplices is [`Error::TooLarge`].
+/// If a nonzero radius rounds to zero or a radius overflows, an
+/// [`Error::InvalidInput`] is raised. Rescale the points and the cutoff by
+/// the same factor.
 pub fn cech_complex(
     points: &[f64],
     dim: usize,
@@ -366,24 +396,37 @@ pub fn cech_complex(
     }
     let n = points.len() / dim;
     let max_dimension = max_simplex_dimension as usize;
-    let budget = || {
-        Error::TooLarge(format!(
-            "cech_complex: more than {max_simplices} simplices; use a smaller maxRadius or maxSimplexDim"
-        ))
-    };
+    let budget = || budget(max_simplices);
     if (1..=circumball::MAX_DIM).contains(&dim) {
         if max_dimension >= 1 && n > max_simplices {
             return Err(budget());
         }
-        let r = match dim {
+        return match dim {
             1 => exact_nerve::<1>(points, max_radius, max_dimension, max_simplices),
             2 => exact_nerve::<2>(points, max_radius, max_dimension, max_simplices),
             3 => exact_nerve::<3>(points, max_radius, max_dimension, max_simplices),
             _ => exact_nerve::<4>(points, max_radius, max_dimension, max_simplices),
         };
-        return r.map_err(|_| budget());
     }
 
+    // Welzl uses squared distances. Change units before squaring and
+    // restore radii once, including at the subnormal boundary.
+    if max_dimension > 0 {
+        if let Some((scaled, exponent)) = scaled_points(points)? {
+            let mut cutoff = libm::scalbn(max_radius, -exponent);
+            if cutoff == 0.0 {
+                cutoff = f64::from_bits(1);
+            }
+            let mut nerve =
+                cech_complex(&scaled, dim, cutoff, max_simplex_dimension, max_simplices)?;
+            for level in &mut nerve.levels {
+                for value in &mut level.values {
+                    *value = restore_length(*value, exponent)?;
+                }
+            }
+            return Ok(nerve);
+        }
+    }
     // The proximity graph: pairs i < j with |p_i - p_j| / 2 <= max_radius,
     // in lexicographic order, with their balls.
     let (mut u, mut v, mut values, mut witnesses) =
@@ -398,6 +441,7 @@ pub fn cech_complex(
             let pi = &points[i * dim..(i + 1) * dim];
             for j in i + 1..n {
                 let (half, r2) = edge_ball(pi, &points[j * dim..(j + 1) * dim], &mut center);
+                check_radius(half, pi, &points[j * dim..(j + 1) * dim])?;
                 if half <= max_radius {
                     edge_budget(n, u.len(), max_simplices).map_err(|_| budget())?;
                     grow::push(&mut u, i as u32);
@@ -545,7 +589,7 @@ pub struct BallLevel<'a> {
 /// [`cech_complex`], within the contract of [`circumball`]) and by
 /// [`simplex_ball`] above. `levels[0]` stands for dimension 1. No monotonicity repair
 /// (the caller's). Refuses arrays of inconsistent lengths or out-of-range
-/// ids.
+/// ids, and nonzero radii that round to zero or infinity.
 pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> Result<(), Error> {
     let bad = |m: &str| Err(Error::InvalidInput(format!("ball_values: {m}")));
     if dim == 0 || points.len() % dim != 0 {
@@ -572,7 +616,24 @@ pub fn ball_values(points: &[f64], dim: usize, levels: &mut [BallLevel<'_>]) -> 
         2 => values_exact::<2>(points, levels),
         3 => values_exact::<3>(points, levels),
         4 => values_exact::<4>(points, levels),
-        _ => values_any(points, dim, levels),
+        _ => {
+            if let Some((scaled, exponent)) = scaled_points(points)? {
+                ball_values(&scaled, dim, levels)?;
+                for level in levels {
+                    for v in &mut *level.values {
+                        *v = restore_length(*v, exponent)?;
+                    }
+                }
+                return Ok(());
+            }
+            values_any(points, dim, levels)
+        }
+    }
+    let point = |i: u32| &points[i as usize * dim..(i as usize + 1) * dim];
+    for (k, level) in levels.iter().enumerate() {
+        for (row, &v) in level.simplices.chunks_exact(k + 2).zip(&*level.values) {
+            check_radius(v, point(row[0]), point(row[1]))?;
+        }
     }
     Ok(())
 }

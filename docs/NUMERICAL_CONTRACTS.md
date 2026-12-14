@@ -64,10 +64,27 @@ affine rank) and of the k-fold cover is:
   in the closed forms of `rust/tda-core/src/geometry/power_sphere.rs`), or
   the value a coface copies to a facet that is not Gabriel, the minimum over
   cofaces and the monotonicity repair applied to those exact values;
-- the nearest double, rounded once, when that value is outside the normal
-  range (subnormals and zero of either sign included), `+Infinity` or
-  `-Infinity` beyond the double range;
+- the nearest double, rounded once, for a subnormal result or an exact zero;
 - never NaN.
+
+Alpha checks each squared radius before applying the cutoff. If a nonzero
+value rounds to zero or infinity, the call fails with a range error.
+This includes negative weighted values. Exact zeros, including cancellation
+against a weight, are valid. Coupled alpha applies the same check when it
+rounds a birth from binary128. At the limits of the double range, if the
+edge midpoint lies in both cells, it rounds the squared half-length once
+from the original coordinates. The k-fold cover retains its rounding to
+signed zero or infinity outside the double range.
+
+The smallest positive double is 2^-1074. With rounding to nearest, ties to
+even, magnitudes up to 2^-1075 round to zero and magnitudes from
+2^1024 − 2^970 round to infinity. A square of side 2^-536 has an H₁
+interval [2^-1074, 2^-1073). Sides 2^-537 and 2^513 give a range error.
+
+Rescale the coordinates by a power of two, say 2^k. Scale weights and
+squared-radius cutoffs by 2^(2k). Apply the exponent directly if the
+factor itself would overflow or underflow. The returned squared radii
+are in the new units.
 
 Simplices whose points have no common orthogonal sphere (affinely dependent
 with inconsistent weights, as three collinear points of weight 0), and
@@ -155,7 +172,7 @@ reports the error distribution on larger inputs.
 `rust/tda-core/tests/subnormal_values.rs` checks the range where the
 contract is the nearest double: 3,000 power spheres at scales 2^-545 to
 2^-508, 15 alpha clouds from 2^-540 to 2^-512 and the k-fold cover at k = 1
-on them, an edge at (1/2 + 2^-56) 2^-1074, and no NaN on
+on them, an edge at (1/2 + 2^-56) 2^-1074, and the values or range errors on
 400 clouds from 2^-1000 to 2^1000 with weights up to the largest doubles;
 `kfold_exact_reference.rs` checks lattices at k = 1 and 2 scaled into the
 subnormal range. `alpha_coplanar_gudhi.rs` compares three exactly coplanar
@@ -178,9 +195,16 @@ simplex's vertices:
 
 - within 2^-44 relatively of `r` when the nearest double of `r` is in
   [2^-1021, 2^1023);
-- that nearest double otherwise (0 for coincident points, subnormals,
-  `+Infinity` beyond the double range);
+- that nearest double otherwise, including zero for coincident points
+  and representable subnormals;
 - never NaN.
+
+A positive radius that rounds to zero or infinity gives a range error.
+Rescale points and radius cutoffs by the same factor. The same rule applies
+to ellipsoidal Čech radii and ellipsoidal Rips edge values (twice the
+contact radius). The range check uses the reported units. For two unit
+balls whose centres are 2^-1074 apart, the Rips edge value is 2^-1074
+and the Čech radius 2^-1075 rounds to zero.
 
 The full Čech complex keeps a simplex when its value is at most `maxRadius`,
 so the complex is the exact one except for simplices whose radius is within

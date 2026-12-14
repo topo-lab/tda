@@ -40,8 +40,9 @@
 //! fallback.
 //!
 //! "Unassigned" is NaN; `std::min`/`std::max` keep their NaN semantics
-//! (`cpp_min`, `cpp_max`). No value is NaN: the exact path computes every
-//! radius; beyond the double range it is `+-inf`.
+//! (`cpp_min`, `cpp_max`). The exact path distinguishes a true zero from
+//! underflow. A retained radius that underflows to zero or overflows gives
+//! [`Error::InvalidInput`].
 
 use super::faces::{faces_from_cells, Cells};
 use super::frame::exact_frame;
@@ -312,14 +313,13 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 }
 
 /// Faces, facet tables, the sweep and the repair sweep, from the cells.
-pub fn filtration_from_cells(coords: &[f64], tri: Cells) -> Filtration {
-    filtration_with_range(coords, tri).0
-}
-
-// Keep raw filtration values available to callers of filtration_from_cells.
-// Only the bulk API, which orders and reduces them, requires finite endpoints.
-pub(super) fn checked_filtration(coords: &[f64]) -> Result<Filtration, Error> {
-    let (f, range) = filtration_with_range(coords, alpha_cells(coords)?);
+/// If a nonzero squared radius rounds to zero or a squared radius overflows,
+/// an [`Error::InvalidInput`] is raised. Rescale the points by a factor and
+/// the weights by its square.
+pub fn filtration_from_cells(coords: &[f64], tri: Cells) -> Result<Filtration, Error> {
+    let (f, range) = filtration_with_range(coords, tri);
+    // Only a retained infinity is an overflow. A simplex without an
+    // orthogonal sphere used the same sentinel before pruning.
     if range.infinite {
         return Err(Error::InvalidInput(super::OVERFLOW.into()));
     }
@@ -329,7 +329,7 @@ pub(super) fn checked_filtration(coords: &[f64]) -> Result<Filtration, Error> {
     Ok(f)
 }
 
-fn filtration_with_range(coords: &[f64], mut tri: Cells) -> (Filtration, RadiusRange) {
+pub(super) fn filtration_with_range(coords: &[f64], mut tri: Cells) -> (Filtration, RadiusRange) {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let mut f = Filtration::default();
@@ -354,7 +354,7 @@ fn filtration_with_range(coords: &[f64], mut tri: Cells) -> (Filtration, RadiusR
 }
 
 #[derive(Default)]
-struct RadiusRange {
+pub(super) struct RadiusRange {
     infinite: bool,
     underflow: bool,
 }
@@ -574,8 +574,9 @@ fn sweep<const W: bool>(f: &mut Filtration, coords: &[f64], top: usize) -> Radiu
 }
 
 /// The full weighted alpha filtration (no cutoff), in bulk form.
+/// The same range checks apply as in [`filtration_from_cells`].
 pub fn weighted_alpha_filtration(coords: &[f64]) -> Result<Filtration, Error> {
-    Ok(filtration_from_cells(coords, alpha_cells(coords)?))
+    filtration_from_cells(coords, alpha_cells(coords)?)
 }
 
 #[test]

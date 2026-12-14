@@ -118,7 +118,7 @@ fn two_members_agree_with_the_pair_solver() {
     let fits = fit_ellipsoids(&pts, 3, &o).unwrap();
     for i in 0..10 {
         let (a, b) = (&fits[i], &fits[i + 10]);
-        let p = pair_birth(a, b, 1e-12, 200);
+        let p = pair_birth(a, b, 1e-12, 200).unwrap();
         let m = mir(&[a, b], 1e-12, 256).unwrap();
         assert!((m.radius_lower - p.radius).abs() <= 1e-9 * p.radius, "{i}");
     }

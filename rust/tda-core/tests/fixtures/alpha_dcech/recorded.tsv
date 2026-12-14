@@ -21,7 +21,8 @@ alpha 5 5 0d27b3fd3c0b73d5 ok 2640226b27ed203b 82350c13a111662d -
 alpha 6 6 a38904f3ee6c68e8 ok ab75c85a5240cfab e55d5315fbe3dd65 e55d5315fbe3dd65
 alpha 7 7 f0c51d3463b615e1 ok 1a7e95666ec43c2e baa297a5e344915c -
 # before alpha 8 8 97ab66085c9c3590 ok 67dc4fb340d59d94 552e95c75fcf1ab9 -
-alpha 8 8 97ab66085c9c3590 ok 1fc3775481e4ae94 73ca153b087950b5 -
+# before alpha 8 8 97ab66085c9c3590 ok 1fc3775481e4ae94 73ca153b087950b5 -
+alpha 8 8 97ab66085c9c3590 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 9 9 4f1cbffb9fa99354 ok 992bf4771e0c1223 3ea92a2a3fbe05c5 3ea92a2a3fbe05c5
 alpha 9 9 4f1cbffb9fa99354 ok 4b4f5428585d7c83 74fe97f6adf9cfdb 74fe97f6adf9cfdb
 # before alpha 10 10 d1a53dedaa36f732 ok 0222820a2ef7f0bc 43c7cab421e7cd58 -
@@ -38,7 +39,8 @@ alpha 14 14 8946f19fd3ee5e75 err 1 weighted_alpha_complex_3d: weights must be no
 # before alpha 15 15 782962a4d48d5d49 ok 0d75899d3503b07d b7e1f92d15d826ef b7e1f92d15d826ef
 alpha 15 15 782962a4d48d5d49 ok b877ab85fa5f5192 b7e1f92d15d826ef b7e1f92d15d826ef
 # before alpha 16 16 04396969d9419fec ok 4f5b251e0e72380b 9837d2c23f9faa97 -
-alpha 16 16 04396969d9419fec ok 1ac373eb9760ab76 9837d2c23f9faa97 -
+# before alpha 16 16 04396969d9419fec ok 1ac373eb9760ab76 9837d2c23f9faa97 -
+alpha 16 16 04396969d9419fec err 1 a squared radius overflows double precision; rescale the points
 # before alpha 17 0 de0a35cd67e5cc86 ok 839f68d1a138fd1c 2564ced56f6396fd -
 alpha 17 0 de0a35cd67e5cc86 ok 020b9375ab50ed59 2564ced56f6396fd -
 # before alpha 18 1 718a797bd3c96ea6 ok 9e0a2bb5cf690784 03e942ab2ecc8d07 03e942ab2ecc8d07
@@ -76,7 +78,8 @@ alpha 31 14 dc4627dddb5045c7 err 1 weighted_alpha_complex_3d: weights must be no
 # before alpha 32 15 2cd0b8d17cc7310a ok a39f03f0a6edfae2 3c944699ade349a5 -
 alpha 32 15 2cd0b8d17cc7310a ok e5b2d03e592024da aee82c3e3c09f763 -
 # before alpha 33 16 a29d85f79268f89e ok c3078914754c770f fa29e6f002fa2ef7 fa29e6f002fa2ef7
-alpha 33 16 a29d85f79268f89e ok f6715e2aa0947e31 fa29e6f002fa2ef7 fa29e6f002fa2ef7
+# before alpha 33 16 a29d85f79268f89e ok f6715e2aa0947e31 fa29e6f002fa2ef7 fa29e6f002fa2ef7
+alpha 33 16 a29d85f79268f89e err 1 a squared radius overflows double precision; rescale the points
 # before alpha 34 0 d25e76a8be7e9a1b ok bfc04a109b2d564f 3be4f27f2a391eff -
 alpha 34 0 d25e76a8be7e9a1b ok 6f73dc24548c4ba7 3be4f27f2a391eff -
 alpha 35 1 17d7c3056316dbca ok 763d0740dd70dcca b00fb7f957f91002 -
@@ -95,7 +98,8 @@ alpha 39 5 ded22edfebc3af76 ok 7d620554f34382c8 bfb6c7418deb7cdd bfb6c7418deb7cd
 alpha 40 6 58406b6acd51fbe4 ok a1e263cc5a97081d 9b8f9c917560a01a -
 alpha 41 7 cd4450b9118d092e ok 9ecb4bb5e221cde8 e738b24b5ade51b4 -
 # before alpha 42 8 91e8c480eecfdf22 ok ceace0310318e962 552e95c75fcf1ab9 552e95c75fcf1ab9
-alpha 42 8 91e8c480eecfdf22 ok b350b3d0a8af3087 30b3c8dfb35b17c9 30b3c8dfb35b17c9
+# before alpha 42 8 91e8c480eecfdf22 ok b350b3d0a8af3087 30b3c8dfb35b17c9 30b3c8dfb35b17c9
+alpha 42 8 91e8c480eecfdf22 err 1 a squared radius overflows double precision; rescale the points
 alpha 43 9 fd2f9e4a33f82646 ok d1acc2bffdfdfc52 55c97df3c809e6e7 -
 # before alpha 44 10 e0aa21d9325747a6 ok cadd26cdb2193ac4 a3f322408a0ac085 -
 # before alpha 44 10 e0aa21d9325747a6 ok 65f871f65a8a04bf 209d4ba08190986e -
@@ -111,7 +115,8 @@ alpha 48 14 158cb933a7944215 err 1 weighted_alpha_complex_3d: weights must be no
 # before alpha 49 15 c90f2ed346517a9a ok 5ef5d53bee9634e6 c6750b85134cfc40 -
 alpha 49 15 c90f2ed346517a9a ok 19aed23496036e0b 78246c90af65b319 -
 # before alpha 50 16 f14ba81d4cc65329 ok 5e5f9c34fdacb3e1 b81c942265910340 -
-alpha 50 16 f14ba81d4cc65329 ok f1d2895d6f30d6f8 b81c942265910340 -
+# before alpha 50 16 f14ba81d4cc65329 ok f1d2895d6f30d6f8 b81c942265910340 -
+alpha 50 16 f14ba81d4cc65329 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 51 0 5a70992559669a25 ok 650f29a381f7e209 f486204c20f60f4b f486204c20f60f4b
 alpha 51 0 5a70992559669a25 ok a3566d5ef5cef130 042ef8d6fd2816e2 042ef8d6fd2816e2
 # before alpha 52 1 ee9e850ff122d74f ok 851bc3517ea58020 c4f7882d53fb96e5 -
@@ -131,7 +136,8 @@ alpha 56 5 6b64051bf59e282e ok 82be41b1460551ee 541354d920933f4a -
 alpha 57 6 fcee58af14f09d14 ok c47cb46a24ecd461 c1845713af346e07 c1845713af346e07
 alpha 58 7 ed9ef1f09448b831 ok b5b31bedde39f558 f294966095031ec4 -
 # before alpha 59 8 5367a8bfd601d4d0 ok 834da3c3777f79ec 552e95c75fcf1ab9 -
-alpha 59 8 5367a8bfd601d4d0 ok 1296d2e3afa0e690 d1bc66eee8b7ca0d -
+# before alpha 59 8 5367a8bfd601d4d0 ok 1296d2e3afa0e690 d1bc66eee8b7ca0d -
+alpha 59 8 5367a8bfd601d4d0 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 60 9 4763ce6d012c322b ok 15d46a7c9634ba9e 38f3ab627e530130 38f3ab627e530130
 alpha 60 9 4763ce6d012c322b ok e5d3a87b45e4b85e 2c4c36643882f2cc 2c4c36643882f2cc
 # before alpha 61 10 1e4f7beda2ed5048 ok 920bf2d4453de14f 6f0570a3479c00ab -
@@ -148,7 +154,8 @@ alpha 65 14 261a7ca49563e9a2 err 1 weighted_alpha_complex_3d: weights must be no
 # before alpha 66 15 046fb77218e6b52f ok d1e71da381a37eaa 1401042fe369f888 1401042fe369f888
 alpha 66 15 046fb77218e6b52f ok 4f964320936899c7 b6451772815acae0 b6451772815acae0
 # before alpha 67 16 9edcc2eb2e25b419 ok f16f0c67345c3e9e 631bbacccce02eb4 -
-alpha 67 16 9edcc2eb2e25b419 ok 6404732ab85942c5 631bbacccce02eb4 -
+# before alpha 67 16 9edcc2eb2e25b419 ok 6404732ab85942c5 631bbacccce02eb4 -
+alpha 67 16 9edcc2eb2e25b419 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 68 0 ee67f58d6ffd8268 ok a36ef4eb5ebe36f2 bc6f6711dbbfb48e -
 alpha 68 0 ee67f58d6ffd8268 ok df51675a316e785e 4f19b5e4bb98c372 -
 # before alpha 69 1 504c9e54b624e77d ok 8fec2038493f6de5 e88b9d7c97c680b7 e88b9d7c97c680b7
@@ -184,7 +191,8 @@ alpha 82 14 92c38c6034b4e3cb err 1 weighted_alpha_complex_3d: weights must be no
 # before alpha 83 15 a38b069c91ab3e1c ok 2ea269f331f1eae6 094cc5e35ffa17c4 -
 alpha 83 15 a38b069c91ab3e1c ok 05a374d5e80d56b9 465bdb770bd616da -
 # before alpha 84 16 4e2263ac947b2f1b ok 5bb74407c983aea0 8f00a62b94376e92 8f00a62b94376e92
-alpha 84 16 4e2263ac947b2f1b ok 1add53eff54a171e 8f00a62b94376e92 8f00a62b94376e92
+# before alpha 84 16 4e2263ac947b2f1b ok 1add53eff54a171e 8f00a62b94376e92 8f00a62b94376e92
+alpha 84 16 4e2263ac947b2f1b err 1 a squared radius overflows double precision; rescale the points
 # before alpha 85 0 1d77585a4ffcaf7a ok 63b87556cb708784 75b2fd9077d4dd53 -
 alpha 85 0 1d77585a4ffcaf7a ok 845e7e8592b83f6a f4fa855ddb201651 -
 # before alpha 86 1 d1d5d07dfe82e45e ok a765bdc314133e9a 97dafb0b37275fb1 -
@@ -204,7 +212,8 @@ alpha 90 5 dce1584a36eb8a38 ok 4442b9ed1afa157b debe3a158be8d1b4 debe3a158be8d1b
 alpha 91 6 028d233368489515 ok 45c564bb5e2b8a7b deb3624e63f31535 -
 alpha 92 7 7ad64dfa04f394eb ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 93 8 cd97912af4c58af7 ok 4b83887f95ce36ec 552e95c75fcf1ab9 552e95c75fcf1ab9
-alpha 93 8 cd97912af4c58af7 ok 990d3ef4684f2dc5 1a2ec566ddf56ac5 1a2ec566ddf56ac5
+# before alpha 93 8 cd97912af4c58af7 ok 990d3ef4684f2dc5 1a2ec566ddf56ac5 1a2ec566ddf56ac5
+alpha 93 8 cd97912af4c58af7 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 94 9 cf98be67bb856319 ok a3211d120931e71b 7c875c8be5c08f4f -
 alpha 94 9 cf98be67bb856319 ok 783ff4c0c7e5788f 3118038d19e684fb -
 # before alpha 95 10 2f2bf3f558cca7ff ok 5408a9e5c5c15665 e5418eb4c23cf7a1 -
@@ -220,7 +229,8 @@ alpha 99 14 c16bb110f9a3e143 err 1 weighted_alpha_complex_3d: weights must be no
 # before alpha 100 15 d442000e491f04a0 ok 2059f1ce26740c16 a8cc977d4baa8469 -
 alpha 100 15 d442000e491f04a0 ok 9fee45b9def4cc30 946771add128d095 -
 # before alpha 101 16 8b4f757ec00c294d ok e4a353e62323a08c fa24de228fe7b92d -
-alpha 101 16 8b4f757ec00c294d ok 5300b9ac7a5ebf7a fa24de228fe7b92d -
+# before alpha 101 16 8b4f757ec00c294d ok 5300b9ac7a5ebf7a fa24de228fe7b92d -
+alpha 101 16 8b4f757ec00c294d err 1 a squared radius overflows double precision; rescale the points
 # before alpha 102 0 862d07fa1e7e3a6f ok 37d1914a7d11f9dd 68ce3730481b4e7f 68ce3730481b4e7f
 alpha 102 0 862d07fa1e7e3a6f ok fa609ef8c11e532b cd802d6411388b81 cd802d6411388b81
 # before alpha 103 1 a17659cf19590dc9 ok 2b7c930d92f4ed6b e90a4ee2dbfe3312 -
@@ -295,7 +305,8 @@ alpha 133 14 5ad003f9f30fdf32 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 134 15 a50667cde1babe87 ok a5483aee9e631e78 7d90df5ecff515d1 -
 alpha 134 15 a50667cde1babe87 ok a9d42eb546c02560 072aac942f4e9328 -
 # before alpha 135 16 62df58cbfb91d2f7 ok 902055e93cc60ea3 7f6e3d4c59de6795 7f6e3d4c59de6795
-alpha 135 16 62df58cbfb91d2f7 ok b311e30b1d5531cd 7f6e3d4c59de6795 7f6e3d4c59de6795
+# before alpha 135 16 62df58cbfb91d2f7 ok b311e30b1d5531cd 7f6e3d4c59de6795 7f6e3d4c59de6795
+alpha 135 16 62df58cbfb91d2f7 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 136 0 87286fa1a84b2c30 ok 5a0cc5b2d2de97f6 90273451d4c13dca -
 alpha 136 0 87286fa1a84b2c30 ok d45983f9d1666889 bb40575dac17ac75 -
 # before alpha 137 1 9dad132ada15d72b ok 6e87b1874c92285a d06701eb6df318b9 -
@@ -329,7 +340,8 @@ alpha 150 14 9e9c7f5e8d4a6448 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 151 15 88d9dd091450d949 ok ae39e08c65ed1d37 d6634b9179e53da4 -
 alpha 151 15 88d9dd091450d949 ok 953b40ce29f08007 d6634b9179e53da4 -
 # before alpha 152 16 6e43ae70651d6907 ok c408ed05b3524869 e4676b9e3f0e7293 -
-alpha 152 16 6e43ae70651d6907 ok af6f35b51fedbf1f e4676b9e3f0e7293 -
+# before alpha 152 16 6e43ae70651d6907 ok af6f35b51fedbf1f e4676b9e3f0e7293 -
+alpha 152 16 6e43ae70651d6907 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 153 0 01a549126eb04f28 ok 8ce05c2b61d7c42a 8e64e011fc3d22cc 8e64e011fc3d22cc
 alpha 153 0 01a549126eb04f28 ok fee534815f0f7947 8a9b6a35077ba279 8a9b6a35077ba279
 alpha 154 1 dc991d8f90d2ceb1 ok 59d91f9aebd2fc2c 79444e7f995ee5ef -
@@ -351,7 +363,8 @@ alpha 159 6 87313aef0077d2ca ok ceff59b2cc7fd6c3 62f65a698f998b78 62f65a698f998b
 alpha 160 7 b3e83edbe006b4fe ok 43fec02bf6bbbcf4 baa297a5e344915c -
 # before alpha 161 8 23ca4196308e42b6 err 1 weighted alpha complex: 22 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 161 8 23ca4196308e42b6 ok 185b22a2d2fe6bbd 752b9cf683fd5b05 -
-alpha 161 8 23ca4196308e42b6 ok dd174f024ff9876d 752b9cf683fd5b05 -
+# before alpha 161 8 23ca4196308e42b6 ok dd174f024ff9876d 752b9cf683fd5b05 -
+alpha 161 8 23ca4196308e42b6 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 162 9 837e2b6d00db0f3d ok ad8f7f6443f53473 ed8effef16e223a5 ed8effef16e223a5
 alpha 162 9 837e2b6d00db0f3d ok 32812d40fac0a33c 87b7240b6c599ac2 87b7240b6c599ac2
 # before alpha 163 10 bb3ae7f836740072 ok 6a31693c3b03c2b4 8d11926d30996e05 -
@@ -391,7 +404,8 @@ alpha 175 5 fc8b0e72f191d7be ok 08c2f4cf781e2caf 56f0360bc9775aa7 -
 alpha 176 6 da70b30f112bcaa4 ok 14b7c47cc4fe72f3 58f12ecb5a01f77b -
 alpha 177 7 e2c10ef9f2e8d8e3 ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
 # before alpha 178 8 30134bf9b55f19d8 err 1 weighted alpha complex: 2 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 178 8 30134bf9b55f19d8 ok 751e17dda73053f9 218a747f0a91ae8f -
+# before alpha 178 8 30134bf9b55f19d8 ok 751e17dda73053f9 218a747f0a91ae8f -
+alpha 178 8 30134bf9b55f19d8 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 179 9 bd050247f7f16eb3 ok 9f609bffcfee0336 8f4598aa00fba2fe -
 alpha 179 9 bd050247f7f16eb3 ok 2023a7a6c2d08792 69472ada6d039ec8 -
 # before alpha 180 10 a9e9bfb37d02c1d0 ok 09e09bfc5d60c3d8 ef80806692a3f06a ef80806692a3f06a
@@ -407,7 +421,8 @@ alpha 184 14 fa770c06e2be6a4f err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 185 15 9fb83c9ae76b92b5 ok 25543b6a24c95ddc 2b0280daab89a146 -
 alpha 185 15 9fb83c9ae76b92b5 ok 85c853f60833c1ba 2094f8555631159e -
 # before alpha 186 16 ce4d1516aa618a91 ok 703c73a596a52f10 a2270062fda7dda8 a2270062fda7dda8
-alpha 186 16 ce4d1516aa618a91 ok 5b81e91ab0e8ff4a a2270062fda7dda8 a2270062fda7dda8
+# before alpha 186 16 ce4d1516aa618a91 ok 5b81e91ab0e8ff4a a2270062fda7dda8 a2270062fda7dda8
+alpha 186 16 ce4d1516aa618a91 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 187 0 14692c7150232bf7 ok aa16289379867a0d f5a37fa3aecda883 -
 alpha 187 0 14692c7150232bf7 ok ca9b5853e20e2037 ab168c080312a309 -
 # before alpha 188 1 2fb41926347e3ef4 ok 6c488e9588b20b28 962d1439e05e581b -
@@ -480,7 +495,8 @@ alpha 218 14 78323f074743b234 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 219 15 b88c5def8c834bdb ok 68cbcdedeb2ac0c5 3d996e801337f924 3d996e801337f924
 alpha 219 15 b88c5def8c834bdb ok 99448f4c633837a6 3d996e801337f924 3d996e801337f924
 # before alpha 220 16 ead51652fc953b68 ok 1dfe86e58f9b91f0 c0b6c1a951a6b84a -
-alpha 220 16 ead51652fc953b68 ok f238065b595b5a58 c0b6c1a951a6b84a -
+# before alpha 220 16 ead51652fc953b68 ok f238065b595b5a58 c0b6c1a951a6b84a -
+alpha 220 16 ead51652fc953b68 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 221 0 89cfd4df08bcaf8d ok 5cf310f31e509e9d 12dea6d9cb2f79f3 -
 alpha 221 0 89cfd4df08bcaf8d ok 8d4305ef28d1ccb7 12dea6d9cb2f79f3 -
 # before alpha 222 1 71d6255f02557c08 ok 78e3c70cefc667d3 b4dcdc00e8fea3c8 b4dcdc00e8fea3c8
@@ -517,7 +533,8 @@ alpha 235 14 13262344da772e5b err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 236 15 1a5ccc39e8594530 ok 8fe50de29636c9a3 f785d279cb9405f4 -
 alpha 236 15 1a5ccc39e8594530 ok 193a0daaead9aaec 767f95baf432c6e0 -
 # before alpha 237 16 d7dc11b1f7fa7a5c ok ea6660a308801d37 21e8ecc0d55b15e2 21e8ecc0d55b15e2
-alpha 237 16 d7dc11b1f7fa7a5c ok 1879643757a68203 21e8ecc0d55b15e2 21e8ecc0d55b15e2
+# before alpha 237 16 d7dc11b1f7fa7a5c ok 1879643757a68203 21e8ecc0d55b15e2 21e8ecc0d55b15e2
+alpha 237 16 d7dc11b1f7fa7a5c err 1 a squared radius overflows double precision; rescale the points
 # before alpha 238 0 0437fc228e3977af ok d4a44e22e315c760 3a990d9be92d76ea -
 alpha 238 0 0437fc228e3977af ok 64a48e46b42d3205 e6c1a1ea58253147 -
 # before alpha 239 1 251e33303dd99723 ok f7a6c00b5c9b0211 221a10e9a9625881 -
@@ -554,7 +571,8 @@ alpha 252 14 2b16bd324d082d25 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 253 15 05ad4d6677a05827 ok 9d42c4a9176984d1 78eacf3ac1c24422 -
 alpha 253 15 05ad4d6677a05827 ok ae2bb49ad57d1f5b 56e9fdb84f240223 -
 # before alpha 254 16 2006e26199627ca7 ok 38f5e3f081bf9be4 ca575cfb580b0988 -
-alpha 254 16 2006e26199627ca7 ok ed6e23f742add577 ca575cfb580b0988 -
+# before alpha 254 16 2006e26199627ca7 ok ed6e23f742add577 ca575cfb580b0988 -
+alpha 254 16 2006e26199627ca7 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 255 0 47ed09cfedaddae7 ok 794427d574153676 cceb7cf15b90de07 cceb7cf15b90de07
 alpha 255 0 47ed09cfedaddae7 ok f02802fbc9d404de cceb7cf15b90de07 cceb7cf15b90de07
 # before alpha 256 1 d5b954f863399996 ok 7c79aad28f4a35c7 bd33bb083ca1ace1 -
@@ -576,7 +594,8 @@ alpha 261 6 ca5024e91c399879 ok db6b985ccbf0fa76 6cc816e1e60e2f68 6cc816e1e60e2f
 alpha 262 7 eb73a5dba7df8354 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 263 8 9553ec257cc71608 err 1 weighted alpha complex: 18 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 263 8 9553ec257cc71608 ok 67881cbb52ed5a5f 91ad5b8a2a4c3b0a -
-alpha 263 8 9553ec257cc71608 ok 7e52f57bfe1f0b53 91ad5b8a2a4c3b0a -
+# before alpha 263 8 9553ec257cc71608 ok 7e52f57bfe1f0b53 91ad5b8a2a4c3b0a -
+alpha 263 8 9553ec257cc71608 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 264 9 99bfdc1fa69ad0ef ok 413adbad31ab6691 b6a9867beddec2e8 b6a9867beddec2e8
 alpha 264 9 99bfdc1fa69ad0ef ok 963a31d5e760a6da 0d720c0d6df9f2d9 0d720c0d6df9f2d9
 # before alpha 265 10 df4d9d41f09ec1fe ok 3287e50993255586 920c57f366356724 -
@@ -630,7 +649,8 @@ alpha 286 14 46d07ad817ac91cf err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 287 15 dbe8418ad55d5c95 ok 160f1631e5857288 e262cea7eb3175a2 -
 alpha 287 15 dbe8418ad55d5c95 ok e5bbab893ccc69f3 e262cea7eb3175a2 -
 # before alpha 288 16 bc728af2ff2fed0e ok 1b871073ac3bd6c8 6fac35140b6238e6 6fac35140b6238e6
-alpha 288 16 bc728af2ff2fed0e ok 3cc0e7db4f909923 6fac35140b6238e6 6fac35140b6238e6
+# before alpha 288 16 bc728af2ff2fed0e ok 3cc0e7db4f909923 6fac35140b6238e6 6fac35140b6238e6
+alpha 288 16 bc728af2ff2fed0e err 1 a squared radius overflows double precision; rescale the points
 # before alpha 289 0 e50b99223b998139 ok e8a7bfc7f0854a84 f1d76da6d098b132 -
 alpha 289 0 e50b99223b998139 ok 7c6d5f8ca53d8eb2 d521cbe696b9b8cc -
 # before alpha 290 1 1b076e992732761f ok 365e2697399495e0 5a037b1a2d629fb3 -
@@ -650,7 +670,8 @@ alpha 295 6 c64e7721f07b5ef8 ok dfd1ec153cc15e5c 4677be512764a45b -
 alpha 296 7 3c33f10cd656f64d ok 1a7e95666ec43c2e baa297a5e344915c -
 # before alpha 297 8 dc5d6724c415f8cc err 1 weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 297 8 dc5d6724c415f8cc ok ced762bc1df97c7e f6d080a059322704 f6d080a059322704
-alpha 297 8 dc5d6724c415f8cc ok fc7ae96ddbe4ba5e f6d080a059322704 f6d080a059322704
+# before alpha 297 8 dc5d6724c415f8cc ok fc7ae96ddbe4ba5e f6d080a059322704 f6d080a059322704
+alpha 297 8 dc5d6724c415f8cc err 1 a squared radius overflows double precision; rescale the points
 # before alpha 298 9 d5c93897fab86e4f ok c3bebf093984898c 638cf6a7d89f1ccf -
 alpha 298 9 d5c93897fab86e4f ok b61862a79ce15877 48f282be1cf9a6e4 -
 # before alpha 299 10 2ef325615e8819f3 ok 9b1dbeb5ce3feb79 5ed3b8693164714c -
@@ -665,7 +686,8 @@ alpha 303 14 03ef438d877e6d6f err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 304 15 9766b84f672fa4f8 ok b5f81deca4e86426 771588d4a3f44df1 -
 # before alpha 304 15 9766b84f672fa4f8 ok 08e20f931dd1c0bc 771588d4a3f44df1 -
 alpha 304 15 9766b84f672fa4f8 ok f364a97b56997601 771588d4a3f44df1 -
-alpha 305 16 d3366df9bb6676ae ok 5a7ef0bd5f92be2d 58b9103d857c2f8f -
+# before alpha 305 16 d3366df9bb6676ae ok 5a7ef0bd5f92be2d 58b9103d857c2f8f -
+alpha 305 16 d3366df9bb6676ae err 1 a squared radius overflows double precision; rescale the points
 # before alpha 306 0 92dbfed3c798eacb ok 6eb57256914b934c 009ffd634a375d78 009ffd634a375d78
 alpha 306 0 92dbfed3c798eacb ok 956d875d522ea166 7ad10fb11625008a 7ad10fb11625008a
 # before alpha 307 1 7d5883224b9dcdf8 ok 2c656072c8d4c66e 7d405daec16b8c8e -
@@ -687,7 +709,8 @@ alpha 312 6 d3d41ac1d23b0ec6 ok d1ec9c4ce7e4dad2 087acc490bb2b07e 087acc490bb2b0
 alpha 313 7 466b0662605872f2 ok 1a7e95666ec43c2e baa297a5e344915c -
 # before alpha 314 8 14e1850d51a90e52 err 1 weighted alpha complex: 11 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 314 8 14e1850d51a90e52 ok f6bd1569d30e9918 345fb484d750a487 -
-alpha 314 8 14e1850d51a90e52 ok b2dbd40d92bc2f0c 345fb484d750a487 -
+# before alpha 314 8 14e1850d51a90e52 ok b2dbd40d92bc2f0c 345fb484d750a487 -
+alpha 314 8 14e1850d51a90e52 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 315 9 6f1d2793fcdc09f8 ok ac540e73c3aca6e7 6c1eb24edb77bb34 6c1eb24edb77bb34
 alpha 315 9 6f1d2793fcdc09f8 ok 0e6b22e4879cfe30 6c1eb24edb77bb34 6c1eb24edb77bb34
 # before alpha 316 10 0d7019b9aa81440f ok 883747dd9a15f103 7106e039459a2641 -
@@ -703,7 +726,8 @@ alpha 320 14 f6a332383446e0eb err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 321 15 233341ec452accf4 ok 790b9ea2bb8db856 ff4858c002ca475c ff4858c002ca475c
 alpha 321 15 233341ec452accf4 ok e8e33a954a30ebbe 58ec8943ea5cb330 58ec8943ea5cb330
 # before alpha 322 16 bdad637488fdebd8 ok adc1c75e252e091f 4cfbf0d7ae550545 -
-alpha 322 16 bdad637488fdebd8 ok b662800484fe2741 4cfbf0d7ae550545 -
+# before alpha 322 16 bdad637488fdebd8 ok b662800484fe2741 4cfbf0d7ae550545 -
+alpha 322 16 bdad637488fdebd8 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 323 0 65f48ed9e9b8749d ok fab2427fd9a4722c 623fa8a5c2c09b36 -
 alpha 323 0 65f48ed9e9b8749d ok 9b83d360b4a523b6 ac0951324493d40e -
 # before alpha 324 1 8ab8706b21e9c3b9 ok ba4c2d1d403c135e f411988b86656509 f411988b86656509
@@ -739,7 +763,8 @@ alpha 337 14 c7761ddfa4a5b0df err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 338 15 837cb95af68c2792 ok 6ad523b9ca87f9d6 2584df6e6d4dc17e -
 alpha 338 15 837cb95af68c2792 ok 6bd140d6b9e44f31 921df4737c01b41e -
 # before alpha 339 16 24e4bea4e300b6e4 ok f1187575b6bfbc54 3965971df1b3a9e9 3965971df1b3a9e9
-alpha 339 16 24e4bea4e300b6e4 ok 2032293c11215413 3965971df1b3a9e9 3965971df1b3a9e9
+# before alpha 339 16 24e4bea4e300b6e4 ok 2032293c11215413 3965971df1b3a9e9 3965971df1b3a9e9
+alpha 339 16 24e4bea4e300b6e4 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 340 0 12d57818a0410978 ok b5f47d2c42763f97 715175c05d928ef9 -
 alpha 340 0 12d57818a0410978 ok ab08331944df4ec3 897fb1e786810ae1 -
 # before alpha 341 1 6e90613f678ef9ad ok 27091e94ef24c6a4 8e4e06f854d66100 -
@@ -777,7 +802,8 @@ alpha 354 14 e18b3974bd7e8093 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 355 15 aa3f44e74de16fcd ok 21f1b91617616a55 a371ee488bf6a203 -
 alpha 355 15 aa3f44e74de16fcd ok 4032957160ca7c40 a371ee488bf6a203 -
 # before alpha 356 16 5550517866ef6c3e ok 79707122c600aaa0 3f4e023a29c30008 -
-alpha 356 16 5550517866ef6c3e ok 585073b124991dd5 3f4e023a29c30008 -
+# before alpha 356 16 5550517866ef6c3e ok 585073b124991dd5 3f4e023a29c30008 -
+alpha 356 16 5550517866ef6c3e err 1 a squared radius overflows double precision; rescale the points
 # before alpha 357 0 99acd1c105ca0ae2 ok 04749b726b6cacdb 4a06b8998362ed9b 4a06b8998362ed9b
 alpha 357 0 99acd1c105ca0ae2 ok 93fe30e026f5a44c a36195df6672036c a36195df6672036c
 # before alpha 358 1 7504efb7b2522939 ok 0505fb7b1d953591 1532717b88eb326c -
@@ -799,7 +825,8 @@ alpha 363 6 6e52d66aa33f602f ok 2df2ecc44c4daedb 0e2c6d066966d15f 0e2c6d066966d1
 alpha 364 7 9466fbac92a614d6 ok a469ed6f5fd3edb0 baa297a5e344915c -
 # before alpha 365 8 7d9e8ad73c93307b err 1 weighted alpha complex: 11 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 365 8 7d9e8ad73c93307b ok 0276034e47dfc003 e71043ccc3b9a05e -
-alpha 365 8 7d9e8ad73c93307b ok d7bdd20f87101d7f e71043ccc3b9a05e -
+# before alpha 365 8 7d9e8ad73c93307b ok d7bdd20f87101d7f e71043ccc3b9a05e -
+alpha 365 8 7d9e8ad73c93307b err 1 a squared radius overflows double precision; rescale the points
 # before alpha 366 9 842d362d7b70027b ok b479f719538c7be5 02e9d5c18803775e 02e9d5c18803775e
 alpha 366 9 842d362d7b70027b ok 4902a7476dac6fae dc76c7c4a3d3cce5 dc76c7c4a3d3cce5
 # before alpha 367 10 5226c760a5bfd294 ok d3e6523b52aed961 a6b3ab1faeb6e348 -
@@ -815,7 +842,8 @@ alpha 371 14 a5d7afbd5115ef5e err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 372 15 12a9a20bf928afc0 ok 7eb0263d9c8dda5d 17efd59d4718c8c2 17efd59d4718c8c2
 alpha 372 15 12a9a20bf928afc0 ok 997bfb5b4016f12f 9ab5f4e7919211a3 9ab5f4e7919211a3
 # before alpha 373 16 d41e65a3a74421a0 ok 58f3e88f5d3316a7 799791e54cfd3190 -
-alpha 373 16 d41e65a3a74421a0 ok 5deb47b1a347c12d 799791e54cfd3190 -
+# before alpha 373 16 d41e65a3a74421a0 ok 5deb47b1a347c12d 799791e54cfd3190 -
+alpha 373 16 d41e65a3a74421a0 err 1 a squared radius overflows double precision; rescale the points
 alpha 374 0 659939af557adcf2 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 375 1 cd42ab2d3d4aa15c ok 79f0fdc2c8e61895 db91b3919a0afcdf db91b3919a0afcdf
 alpha 375 1 cd42ab2d3d4aa15c ok 279b25a9b94e08eb bbc1eeeec3761d79 bbc1eeeec3761d79
@@ -890,7 +918,8 @@ alpha 405 14 39f6b9d5126ddf42 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 406 15 32ed23e788143d68 ok dc04ee77a1bfabaa 4bbf0997889585d4 -
 alpha 406 15 32ed23e788143d68 ok 30710cd2d52cbbc9 995a5a118103652c -
 # before alpha 407 16 8fb8925b6db99bd0 ok 2ac47105d1de7b28 87de316e05490f5a -
-alpha 407 16 8fb8925b6db99bd0 ok e1d82efb19da921b 87de316e05490f5a -
+# before alpha 407 16 8fb8925b6db99bd0 ok e1d82efb19da921b 87de316e05490f5a -
+alpha 407 16 8fb8925b6db99bd0 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 408 0 503ceb6bc84653b8 ok e67a328828284638 5b4ca8b0607fdb11 5b4ca8b0607fdb11
 alpha 408 0 503ceb6bc84653b8 ok 9105c4f74c45a55d 8c186f2ea9a3f7ac 8c186f2ea9a3f7ac
 # before alpha 409 1 e142b64a1f0ffb5c ok 29c4c6786c5a3392 6d9f93d15766f4ab -
@@ -911,7 +940,8 @@ alpha 413 5 c287f5af80c7102c ok d3a16f46653663dd c1e9abf89fcf4491 -
 alpha 414 6 f3bac7f13f576021 ok e0a1993ee08658b5 0265ec0d6477daf7 0265ec0d6477daf7
 alpha 415 7 9c99cd47fc86b6d7 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 416 8 6425310081ac7662 err 1 weighted alpha complex: 8 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 416 8 6425310081ac7662 ok 49a69736796deaf0 55e43a0c7843156b -
+# before alpha 416 8 6425310081ac7662 ok 49a69736796deaf0 55e43a0c7843156b -
+alpha 416 8 6425310081ac7662 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 417 9 a66c5a18f474ff7d ok 188cd3f9481fd4de 5f28d89fe8901f1d 5f28d89fe8901f1d
 alpha 417 9 a66c5a18f474ff7d ok 5641525c779cd863 84b7b9a5b2986039 84b7b9a5b2986039
 # before alpha 418 10 e1b5538bb3cc7c10 ok de51b8dff51dbdd6 77f3902a1c2c2517 -
@@ -949,7 +979,8 @@ alpha 430 5 341ad6c221efa18d ok 1a3c5c38d99ca000 de3a33f9b689c5cf -
 alpha 431 6 c6f6468745a78559 ok 46895e8fc14ea63b 2c609beb9c59bdc6 -
 alpha 432 7 b037a992d2e42c07 ok 078941c191500a21 baa297a5e344915c baa297a5e344915c
 # before alpha 433 8 551a50bfca34c199 err 1 weighted alpha complex: 5 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 433 8 551a50bfca34c199 ok 73467acbe91b045a 410bc0ea382ddc4a -
+# before alpha 433 8 551a50bfca34c199 ok 73467acbe91b045a 410bc0ea382ddc4a -
+alpha 433 8 551a50bfca34c199 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 434 9 55db0fd60afad098 ok 7eeac74502fee751 278821502a143310 -
 alpha 434 9 55db0fd60afad098 ok 5f5ff50da9d23163 714e5957f06df8cf -
 # before alpha 435 10 d1a89405a65af304 ok 936ad24ecd3ba7a0 016cc053eb50e9ef 016cc053eb50e9ef
@@ -1003,7 +1034,8 @@ alpha 456 14 da461971d94366d4 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 457 15 9d6fb71b74ac9da4 ok a16029dbf1d262e3 072b0101bcfdbecd -
 alpha 457 15 9d6fb71b74ac9da4 ok 645793cd0b6cfa70 072b0101bcfdbecd -
 # before alpha 458 16 945d3991d4f2d361 ok 33e2f58ff731ae80 ce7f8b2a31914d2d -
-alpha 458 16 945d3991d4f2d361 ok d825e7f3e86e182f ce7f8b2a31914d2d -
+# before alpha 458 16 945d3991d4f2d361 ok d825e7f3e86e182f ce7f8b2a31914d2d -
+alpha 458 16 945d3991d4f2d361 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 459 0 c434071ce435bb7a ok d49d4be89dc43513 a8e5fecd1c1a0361 a8e5fecd1c1a0361
 alpha 459 0 c434071ce435bb7a ok cfd3f0a9a4932a6d 27c34c6250535c23 27c34c6250535c23
 # before alpha 460 1 4f4383cad37161a5 ok c70d09a396aec850 1fd9e1bdb5ed176d -
@@ -1115,7 +1147,8 @@ alpha 507 14 d64b76056048b050 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 508 15 335303aabf4e4d66 ok f298c81165486bc9 bba571135dabe154 -
 alpha 508 15 335303aabf4e4d66 ok 7c5a4712c5125157 7e2a9ad7f37e60f2 -
 # before alpha 509 16 f7d6d1d74c44b031 ok 8d210c4ec6c9e2c6 c31f5aa3209ee29b -
-alpha 509 16 f7d6d1d74c44b031 ok 5739644c604f6909 c31f5aa3209ee29b -
+# before alpha 509 16 f7d6d1d74c44b031 ok 5739644c604f6909 c31f5aa3209ee29b -
+alpha 509 16 f7d6d1d74c44b031 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 510 0 05f6b889e688eeef ok ebf961f6a6327e59 493eac4badd7a6a5 493eac4badd7a6a5
 alpha 510 0 05f6b889e688eeef ok 4caf586be20098ff 493eac4badd7a6a5 493eac4badd7a6a5
 # before alpha 511 1 60976d28686367ec ok 29450c2365b1eb3e be25e9ea66b095db -
@@ -1149,7 +1182,8 @@ alpha 524 14 8a576dabfdc3bb7b err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 525 15 e10cc7be1e58fe34 ok f4af4c876a44de4c e8b67f666d55736f e8b67f666d55736f
 alpha 525 15 e10cc7be1e58fe34 ok 151f80ee6df4551e e8b67f666d55736f e8b67f666d55736f
 # before alpha 526 16 18b19c599dbb5599 ok a9262a33b5a26f66 b5574edd7fa43586 -
-alpha 526 16 18b19c599dbb5599 ok 8b014dd4ad0f6a44 b5574edd7fa43586 -
+# before alpha 526 16 18b19c599dbb5599 ok 8b014dd4ad0f6a44 b5574edd7fa43586 -
+alpha 526 16 18b19c599dbb5599 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 527 0 53b258206b5f0ad2 ok f48ecfac96880af1 e404b81a62d72bdd -
 alpha 527 0 53b258206b5f0ad2 ok e58151642cb87869 b3e712b85b869a01 -
 # before alpha 528 1 2ccb013dd0b1994b ok acd5d95fbc4b0d6a 2b931d15a1113468 2b931d15a1113468
@@ -1171,7 +1205,8 @@ alpha 532 5 ea4415455c6605f0 ok 33ecc4a00ca6463e 8a755e1f4103759b -
 alpha 533 6 30088b383e2de089 ok f1875bbd745b70a0 7d24b9a63876c659 -
 alpha 534 7 9a1b76c79755b58e ok 1d6dbf3569557c27 e738b24b5ade51b4 e738b24b5ade51b4
 # before alpha 535 8 ddd3e0db5a3b8a19 err 1 weighted alpha complex: 1 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 535 8 ddd3e0db5a3b8a19 ok 8bbd3b41c8918d31 8d8f67c41fac615c -
+# before alpha 535 8 ddd3e0db5a3b8a19 ok 8bbd3b41c8918d31 8d8f67c41fac615c -
+alpha 535 8 ddd3e0db5a3b8a19 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 536 9 dcce3632586239eb ok 3e26c48a7f56ad14 06007cfcf685fa85 -
 alpha 536 9 dcce3632586239eb ok ed83b5c2deac11f8 1227480949206b51 -
 # before alpha 537 10 342119c595c233b5 ok 38e263ffdffd5d2c 7484a79f592c29c3 7484a79f592c29c3
@@ -1210,7 +1245,8 @@ alpha 549 5 434179180fe2951d ok 1ec926227397cac3 f405f1ce68e499c9 f405f1ce68e499
 alpha 550 6 de61b40b75c4960b ok 702b392a309aa481 dde1c66dd591865f -
 alpha 551 7 23b4867e4ff07e7f ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 552 8 6599c3509760ef8a ok c27acd970d4eaa06 552e95c75fcf1ab9 552e95c75fcf1ab9
-alpha 552 8 6599c3509760ef8a ok fdc79b7ad5c66369 65c5ba6c1acd1af7 65c5ba6c1acd1af7
+# before alpha 552 8 6599c3509760ef8a ok fdc79b7ad5c66369 65c5ba6c1acd1af7 65c5ba6c1acd1af7
+alpha 552 8 6599c3509760ef8a err 1 a squared radius overflows double precision; rescale the points
 # before alpha 553 9 0cfb546b4bd20f3f ok 151be9cca2565e52 b7601597d2f6cd96 -
 alpha 553 9 0cfb546b4bd20f3f ok fd0a352c54d588ea 25d43a9e6d976fe2 -
 # before alpha 554 10 72fbf3bc6d2fcac1 ok 8075520efec7af49 f846b412de387111 -
@@ -1283,7 +1319,8 @@ alpha 583 5 f9d6d0f6c7803307 ok b425994fa1443876 733dda31d97f3a8d -
 alpha 584 6 62770e71d8b1a130 ok a65cd547debaef8b 7b481876bdc297af -
 alpha 585 7 25a579312ffa61d2 ok 9ecb4bb5e221cde8 e738b24b5ade51b4 e738b24b5ade51b4
 # before alpha 586 8 8e63f0f25710150d ok 4da681f5743f74df 552e95c75fcf1ab9 -
-alpha 586 8 8e63f0f25710150d ok 38d3d0c6d0ee9df5 2e664cdaa9158ead -
+# before alpha 586 8 8e63f0f25710150d ok 38d3d0c6d0ee9df5 2e664cdaa9158ead -
+alpha 586 8 8e63f0f25710150d err 1 a squared radius overflows double precision; rescale the points
 # before alpha 587 9 126a7e382e92cacf ok b98d26014bfd6ae3 96483618d87efb85 -
 alpha 587 9 126a7e382e92cacf ok 06590b3f3484d6ea 188e659f1dc64ef0 -
 # before alpha 588 10 487505c367b5a160 ok f43735bf2a8ec1f7 f5c01a0f40d1f7e5 f5c01a0f40d1f7e5
@@ -1339,7 +1376,8 @@ alpha 609 14 d2848cfd132042dc err 1 weighted_alpha_complex_3d: weights must be n
 alpha 610 15 9f96fff1a1b41470 ok 38876240edb8a54e 1fc4e99a71c83c60 -
 # before alpha 611 16 8971da599b5ccc6d ok f0dec5c531fd5305 98577cfb0b5cc147 -
 # before alpha 611 16 8971da599b5ccc6d ok 983d89f2c3364c1d 98577cfb0b5cc147 -
-alpha 611 16 8971da599b5ccc6d ok 0c2e8aed2c0f4fd5 98577cfb0b5cc147 -
+# before alpha 611 16 8971da599b5ccc6d ok 0c2e8aed2c0f4fd5 98577cfb0b5cc147 -
+alpha 611 16 8971da599b5ccc6d err 1 a squared radius overflows double precision; rescale the points
 # before alpha 612 0 55e5ea29a3603a44 ok 73899466bbd5d2d9 309b6f49bce75769 309b6f49bce75769
 alpha 612 0 55e5ea29a3603a44 ok bff670137dd01cc0 6b8a1cc44e1c68c5 6b8a1cc44e1c68c5
 # before alpha 613 1 30e93b60fbd021ae ok b961009aa6cfa741 2c191d5c07ae6567 -
@@ -1475,7 +1513,8 @@ alpha 668 5 1f417991a0c2ae47 ok b11243cb87e37bd3 733dda31d97f3a8d -
 alpha 669 6 480abc0585a7cb03 ok f3c61bd29537d7b4 ef8408903b10dd2f ef8408903b10dd2f
 alpha 670 7 4ae1f116d14ad540 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 671 8 68581c77235508bd err 1 weighted alpha complex: 2 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 671 8 68581c77235508bd ok d02f542d87dba2eb b70a519d7ce63533 -
+# before alpha 671 8 68581c77235508bd ok d02f542d87dba2eb b70a519d7ce63533 -
+alpha 671 8 68581c77235508bd err 1 a squared radius overflows double precision; rescale the points
 alpha 672 9 f9fd2a345f7ab1b3 ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
 # before alpha 673 10 0357fee8b1e3b59c ok 4ee6a8093d591717 c558592c12525f50 -
 # before alpha 673 10 0357fee8b1e3b59c ok a4ee39bfdf8c97b5 c21d85cd5d44c36a -
@@ -1491,7 +1530,8 @@ alpha 677 14 3268a1d54fddfcb0 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 678 15 186f7c7501a985ad ok dc87477708af0406 38bca5a4310ec422 38bca5a4310ec422
 alpha 678 15 186f7c7501a985ad ok a61e421e3a93dfaf e582a820a9a36a13 e582a820a9a36a13
 # before alpha 679 16 3c564ef89ca92eb5 ok bbd097ba01ed2563 41e443e7467da113 -
-alpha 679 16 3c564ef89ca92eb5 ok 95f069094614a678 41e443e7467da113 -
+# before alpha 679 16 3c564ef89ca92eb5 ok 95f069094614a678 41e443e7467da113 -
+alpha 679 16 3c564ef89ca92eb5 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 680 0 455365eb3fee4e28 ok b6a38662788eb474 7d61be56743011a8 -
 alpha 680 0 455365eb3fee4e28 ok e6564a23373f9ebf f8fab793a798f163 -
 # before alpha 681 1 0b89001085f36215 ok 6c78d9328f8bfe7b 3571a4a042de42d5 3571a4a042de42d5
@@ -1511,7 +1551,8 @@ alpha 685 5 184dd192a45b285d ok 50c0162ca999722c 7bab490a84449e46 -
 alpha 686 6 4708bbdabbf35140 ok 956a8581b0d42ef8 f294966095031ec4 -
 alpha 687 7 9466fbac92a614d6 ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
 # before alpha 688 8 d1851c180ed224f4 ok 134c8c2c23f5f6a8 552e95c75fcf1ab9 -
-alpha 688 8 d1851c180ed224f4 ok 6971902bbc37c5b4 b7e1f92d15d826ef -
+# before alpha 688 8 d1851c180ed224f4 ok 6971902bbc37c5b4 b7e1f92d15d826ef -
+alpha 688 8 d1851c180ed224f4 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 689 9 52f04941eed0e446 ok a8ae98205f665725 ce54362f421522b4 -
 alpha 689 9 52f04941eed0e446 ok 4f544bd25fa6646c 97e96d96840a41fc -
 # before alpha 690 10 beaefb4653189b75 ok 6e925f59cc1b56e4 2d2655a6929eb7f6 2d2655a6929eb7f6
@@ -1566,7 +1607,8 @@ alpha 711 14 0af2739b32106bfe err 1 weighted_alpha_complex_3d: weights must be n
 alpha 712 15 ad26caa4970b6d1f ok 501380b790bbefa7 112301497ed79ec8 -
 # before alpha 713 16 9f9c0b6ce481aa56 ok 15405816ce338e55 b4b9de364f81f8fc -
 # before alpha 713 16 9f9c0b6ce481aa56 ok 4bdd9f4d12c1907d b4b9de364f81f8fc -
-alpha 713 16 9f9c0b6ce481aa56 ok d868644d7b39b2b9 b4b9de364f81f8fc -
+# before alpha 713 16 9f9c0b6ce481aa56 ok d868644d7b39b2b9 b4b9de364f81f8fc -
+alpha 713 16 9f9c0b6ce481aa56 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 714 0 e2b6cdc816e89f58 ok bd86a7b379130624 8061901d0d508b70 8061901d0d508b70
 alpha 714 0 e2b6cdc816e89f58 ok 21aa1f1fe2a820b5 d8912851106eb5c5 d8912851106eb5c5
 # before alpha 715 1 3f1256fe3f15179b ok 7f8d01454aad41a6 d25add573643c76d -
@@ -1678,7 +1720,8 @@ alpha 762 14 f9d8b5b7a94d1b82 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 763 15 7250f98a38527b5b ok 5d2a8bfaf6112085 16ed756a33809505 -
 alpha 763 15 7250f98a38527b5b ok 9b8e689f431b5fc4 98a20fa1bcff9305 -
 # before alpha 764 16 1fb6a29bf6513e83 ok 88e061c229585e7e 5c0573dc3c8cc32d -
-alpha 764 16 1fb6a29bf6513e83 ok 9f4bb23980f37455 5c0573dc3c8cc32d -
+# before alpha 764 16 1fb6a29bf6513e83 ok 9f4bb23980f37455 5c0573dc3c8cc32d -
+alpha 764 16 1fb6a29bf6513e83 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 765 0 b1bb7b4f922356a9 ok 5ab2a4b3ce20813b 78e0abad9f734391 78e0abad9f734391
 alpha 765 0 b1bb7b4f922356a9 ok b678c628da72d54c fe7770239aa35e96 fe7770239aa35e96
 # before alpha 766 1 f8d4ce51c2ff8e41 ok 7a9d4fccf9eb2152 957235636e129f6a -
@@ -1713,7 +1756,8 @@ alpha 779 14 3d046832a05809e1 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 780 15 611a5e5b49530063 ok 4c2abaa711cd86a9 493eac4badd7a6a5 493eac4badd7a6a5
 alpha 780 15 611a5e5b49530063 ok 22cf29ace87d8e08 493eac4badd7a6a5 493eac4badd7a6a5
 # before alpha 781 16 dad60ae8db77ccff ok 616413ed2f96e424 95f754d7bf2a93dc -
-alpha 781 16 dad60ae8db77ccff ok efe9940e55f377ff 95f754d7bf2a93dc -
+# before alpha 781 16 dad60ae8db77ccff ok efe9940e55f377ff 95f754d7bf2a93dc -
+alpha 781 16 dad60ae8db77ccff err 1 a squared radius overflows double precision; rescale the points
 # before alpha 782 0 666e1f7d71de82fd ok c919e0bedf3daf53 71b3ce936ff8e286 -
 alpha 782 0 666e1f7d71de82fd ok 6517086cd5d3d5d3 14c5e6a0ee9fdc1a -
 # before alpha 783 1 b9122cd5f278aa62 ok 5d311e04db12c260 973dd8e8ddcf3e5d 973dd8e8ddcf3e5d
@@ -1749,7 +1793,8 @@ alpha 796 14 cab09fb485979c19 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 797 15 37b8eb92c5c9acdf ok 92c509c9f397bcdc 112301497ed79ec8 -
 alpha 797 15 37b8eb92c5c9acdf ok fb8acbdaf84074c4 2ee713fc2c9b1a1f -
 # before alpha 798 16 0d80147121bbf6e8 ok 8f1ed0dad96c9d43 7747a7ead237e111 7747a7ead237e111
-alpha 798 16 0d80147121bbf6e8 ok 73a332b6156b4537 7747a7ead237e111 7747a7ead237e111
+# before alpha 798 16 0d80147121bbf6e8 ok 73a332b6156b4537 7747a7ead237e111 7747a7ead237e111
+alpha 798 16 0d80147121bbf6e8 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 799 0 edced00ae37c61ac ok 03b5a4aad59d1209 f24d1aed41f83460 -
 alpha 799 0 edced00ae37c61ac ok bfa71272f6008b42 d32ed49cd3a1506b -
 # before alpha 800 1 9984bcb640d7e24b ok 939d7f1494dd4c90 7da34b3a6dadc513 -
@@ -1771,7 +1816,8 @@ alpha 804 5 d347920e295af7c3 ok 2bab5b48ae53334b eaed42bff7c8d7b0 eaed42bff7c8d7
 alpha 805 6 332b3253804cc570 ok b6f03221e19d7f30 f9392984627b5cdd -
 alpha 806 7 5f68a132fa6f000c ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 807 8 83ef0dd97244ef34 err 1 weighted alpha complex: 6 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 807 8 83ef0dd97244ef34 ok a842c2bfc4adcfb4 4bae8c23fb4540f5 4bae8c23fb4540f5
+# before alpha 807 8 83ef0dd97244ef34 ok a842c2bfc4adcfb4 4bae8c23fb4540f5 4bae8c23fb4540f5
+alpha 807 8 83ef0dd97244ef34 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 808 9 5646d0b8d818c5d1 ok 1237f965b57a6f74 5a8d427d2e2edee4 -
 alpha 808 9 5646d0b8d818c5d1 ok e32b348f52481f10 d1d57eed7431a874 -
 # before alpha 809 10 207ae4c2f6f244e6 ok ff94ab0a0b2b6a23 8d11926d30996e05 -
@@ -1786,7 +1832,8 @@ alpha 813 14 c2d3e61ef940f451 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 814 15 1004b3981bc92ccf ok 5a211e9942ed2270 d00f4e9a3d082f87 -
 alpha 814 15 1004b3981bc92ccf ok c59d94ddd182c54a 992e2971d7cd2479 -
 # before alpha 815 16 0e64d8140550d533 ok d3219083984246cc 39f583f4b0550588 -
-alpha 815 16 0e64d8140550d533 ok 06daa737d2854792 39f583f4b0550588 -
+# before alpha 815 16 0e64d8140550d533 ok 06daa737d2854792 39f583f4b0550588 -
+alpha 815 16 0e64d8140550d533 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 816 0 7cfba174c05b8628 ok fda40b0af071d36d a3e0385f07940f11 a3e0385f07940f11
 alpha 816 0 7cfba174c05b8628 ok 19ba507309e19780 8a63c6c6e44c7dbe 8a63c6c6e44c7dbe
 # before alpha 817 1 9cba8bd5cca0363b ok 6d07ddb7ee3d3d9d 825316a020cd3f56 -
@@ -1806,7 +1853,8 @@ alpha 821 5 ded22edfebc3af76 ok 7d620554f34382c8 bfb6c7418deb7cdd -
 alpha 822 6 cd4eb8125ed754e2 ok 155ab7ded22e590f 40a5701be5b64a28 40a5701be5b64a28
 alpha 823 7 23b4867e4ff07e7f ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 824 8 9c4c359a1cbecec3 ok 7c4188fd8b985b68 552e95c75fcf1ab9 -
-alpha 824 8 9c4c359a1cbecec3 ok 7b03947b772e4b68 d1bc66eee8b7ca0d -
+# before alpha 824 8 9c4c359a1cbecec3 ok 7b03947b772e4b68 d1bc66eee8b7ca0d -
+alpha 824 8 9c4c359a1cbecec3 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 825 9 d09af4d98937865e ok 6c954f4b4b52fe7b 60315d72e967e16b 60315d72e967e16b
 alpha 825 9 d09af4d98937865e ok 80042f55edc3004d 956c8b1340d0c9cd 956c8b1340d0c9cd
 # before alpha 826 10 72f9a9744b1b5576 ok 97af222e36798388 404c72c893aad450 -
@@ -1823,7 +1871,8 @@ alpha 830 14 4a6b2f08a36fd162 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 831 15 5a0686cbc352b9eb ok 57568873ffa02681 fc2ac04bd71c0c65 fc2ac04bd71c0c65
 alpha 831 15 5a0686cbc352b9eb ok d14ece574a342219 fc2ac04bd71c0c65 fc2ac04bd71c0c65
 # before alpha 832 16 83b5766fafdc5e03 ok 0377ba846bfedb18 263699631b8cbbe3 -
-alpha 832 16 83b5766fafdc5e03 ok afedaaf1b1933b2a 263699631b8cbbe3 -
+# before alpha 832 16 83b5766fafdc5e03 ok afedaaf1b1933b2a 263699631b8cbbe3 -
+alpha 832 16 83b5766fafdc5e03 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 833 0 56436983ea726c07 ok 64fca32849c137a9 f63cecb322bcba27 -
 alpha 833 0 56436983ea726c07 ok b417538369379b56 99be481ade6bf5ec -
 # before alpha 834 1 c4294e2014443979 ok 7cffebb4be6b3d03 77964b4a7a27aa89 77964b4a7a27aa89
@@ -1883,7 +1932,8 @@ alpha 856 6 731420d12028f418 ok 3486e3f725bdde61 072b0101bcfdbecd -
 alpha 857 7 33b1168dd0fdb11b ok a469ed6f5fd3edb0 baa297a5e344915c -
 # before alpha 858 8 6ed7dc00ff7a32b7 err 1 weighted alpha complex: 34 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 858 8 6ed7dc00ff7a32b7 ok db44678734ade098 3f64d752b48aa5d9 3f64d752b48aa5d9
-alpha 858 8 6ed7dc00ff7a32b7 ok 2bb220ecf5862b4c 3f64d752b48aa5d9 3f64d752b48aa5d9
+# before alpha 858 8 6ed7dc00ff7a32b7 ok 2bb220ecf5862b4c 3f64d752b48aa5d9 3f64d752b48aa5d9
+alpha 858 8 6ed7dc00ff7a32b7 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 859 9 f62a5b717ec3f551 ok d9a9c7240b280386 a89f6cb830536b98 -
 alpha 859 9 f62a5b717ec3f551 ok 8013d19c3e796f02 ed646b80745f0a04 -
 # before alpha 860 10 3c87759c6b9d4257 ok fccdecc6f8bb08c2 8a12c095dfdb950c -
@@ -1898,7 +1948,8 @@ alpha 863 13 8d2a865581c439e8 ok 6fb4d214583fcc78 2dd57c43f5f2c4a6 -
 alpha 864 14 388619d0542e0997 err 1 weighted_alpha_complex_3d: weights must be non-negative
 # before alpha 865 15 324689a008d2f1c6 ok be9758ca49b44be3 d8dbb34e48ede333 -
 alpha 865 15 324689a008d2f1c6 ok 81637e4ff08f318e d3a85267e699406b -
-alpha 866 16 5d48af869d23833b ok d9cb590ab4a6104b efa94fd797bafcb3 -
+# before alpha 866 16 5d48af869d23833b ok d9cb590ab4a6104b efa94fd797bafcb3 -
+alpha 866 16 5d48af869d23833b err 1 a squared radius overflows double precision; rescale the points
 # before alpha 867 0 4749816b5361aefc ok 64f51fb096a7cf27 43d6198ee43af401 43d6198ee43af401
 alpha 867 0 4749816b5361aefc ok 2775c787064bba74 43d6198ee43af401 43d6198ee43af401
 # before alpha 868 1 8e876a4434f04431 ok 2dcb05832faef7c7 119485685644f33d -
@@ -1973,7 +2024,8 @@ alpha 898 14 8d41aaf1e8233f0d err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 899 15 c76ef5087f630413 ok 9a7872adad755259 fc4288f6e6df8ae9 -
 alpha 899 15 c76ef5087f630413 ok 3662082e60d14a01 fc4288f6e6df8ae9 -
 # before alpha 900 16 77683cf66ea9f94c ok a15f9820e0d8b370 108bc57197111fbc 108bc57197111fbc
-alpha 900 16 77683cf66ea9f94c ok 26504baf6d98189c 108bc57197111fbc 108bc57197111fbc
+# before alpha 900 16 77683cf66ea9f94c ok 26504baf6d98189c 108bc57197111fbc 108bc57197111fbc
+alpha 900 16 77683cf66ea9f94c err 1 a squared radius overflows double precision; rescale the points
 # before alpha 901 0 8bf88a77a6bbf277 ok d3ceeb34bb2ba6f3 93e4a8b8e971bac3 -
 alpha 901 0 8bf88a77a6bbf277 ok 2a5586da3a8e29aa ac37f7d42e2f12e6 -
 # before alpha 902 1 f1af2f3259c45697 ok 1369cf7d8b8bc4fc 76d57e3c3be5f760 -
@@ -2009,7 +2061,8 @@ alpha 915 14 4ded14d6d1f0aa17 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 916 15 a8cf1e83fca029ae ok 17ac995851f39b71 5609712a65047356 -
 alpha 916 15 a8cf1e83fca029ae ok 761a84183e9a8846 be049921ab296411 -
 # before alpha 917 16 8cc7869aa0ce8446 ok 792cd00c27a17b0c 7b63adc1ce8ea37c -
-alpha 917 16 8cc7869aa0ce8446 ok fa826ad4ed8b775e 7b63adc1ce8ea37c -
+# before alpha 917 16 8cc7869aa0ce8446 ok fa826ad4ed8b775e 7b63adc1ce8ea37c -
+alpha 917 16 8cc7869aa0ce8446 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 918 0 99c6f62098e0a7c7 ok f2b3bf90e2715fdc 7abb6ff4f0d2ad7b 7abb6ff4f0d2ad7b
 alpha 918 0 99c6f62098e0a7c7 ok a231362a12f07b8a 7abb6ff4f0d2ad7b 7abb6ff4f0d2ad7b
 # before alpha 919 1 33d425da3d89064f ok 5f9f80ef9f4976a1 e11b252cfd7c43a0 -
@@ -2046,7 +2099,8 @@ alpha 932 14 dc0ecb44e0359e9f err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 933 15 7b63c1cd25092268 ok f398754a1b2e0376 072b0101bcfdbecd 072b0101bcfdbecd
 alpha 933 15 7b63c1cd25092268 ok fa4aadd5fe1f664e 072b0101bcfdbecd 072b0101bcfdbecd
 # before alpha 934 16 7860668b78e94bee ok eec307dd7d998a1d a73f7f307b98a043 -
-alpha 934 16 7860668b78e94bee ok b677304e1b27dc9b a73f7f307b98a043 -
+# before alpha 934 16 7860668b78e94bee ok b677304e1b27dc9b a73f7f307b98a043 -
+alpha 934 16 7860668b78e94bee err 1 a squared radius overflows double precision; rescale the points
 # before alpha 935 0 2e0737122031ee19 ok 5863a2919519d69f f459f7665f792063 -
 alpha 935 0 2e0737122031ee19 ok 1abd247ae0f61549 54fdb547bb68146d -
 # before alpha 936 1 d513a764c1661bbc ok ba0f30afacdf6a81 799819f5d556e86a 799819f5d556e86a
@@ -2067,7 +2121,8 @@ alpha 941 6 1354fb9f83b9a7ac ok 0f06858f24060529 55c97df3c809e6e7 -
 alpha 942 7 8bebe0de64b92bcd ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
 # before alpha 943 8 a57c6d2779a201a4 err 1 weighted alpha complex: 12 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 943 8 a57c6d2779a201a4 ok 77f909e24198dc41 1f56221ae4330ac6 -
-alpha 943 8 a57c6d2779a201a4 ok d9de96fe0e540d55 1f56221ae4330ac6 -
+# before alpha 943 8 a57c6d2779a201a4 ok d9de96fe0e540d55 1f56221ae4330ac6 -
+alpha 943 8 a57c6d2779a201a4 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 944 9 7e8c31d910ea1f2f ok 6f3fa2be23ff1c66 7125c5aa831ce78f -
 alpha 944 9 7e8c31d910ea1f2f ok 4fd5d513e6067e4c 7125c5aa831ce78f -
 # before alpha 945 10 a0aab34e30905327 ok 230ebe51dff542ec f5c01a0f40d1f7e5 f5c01a0f40d1f7e5
@@ -2083,7 +2138,8 @@ alpha 949 14 227e2e675fb9c8c0 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 950 15 cda358a52252e633 ok 55339bcbf1ab25a7 aabf3ba91cbcaa39 -
 alpha 950 15 cda358a52252e633 ok 4bb118e1331e0d43 aabf3ba91cbcaa39 -
 # before alpha 951 16 0ee6ba848f71a35f ok 745330d0450128f6 56e9db264fd27420 56e9db264fd27420
-alpha 951 16 0ee6ba848f71a35f ok 5e4f308b7c3ae758 56e9db264fd27420 56e9db264fd27420
+# before alpha 951 16 0ee6ba848f71a35f ok 5e4f308b7c3ae758 56e9db264fd27420 56e9db264fd27420
+alpha 951 16 0ee6ba848f71a35f err 1 a squared radius overflows double precision; rescale the points
 # before alpha 952 0 cc9386fff0d35941 ok c5f85bbd15d737df 2cc295fc02fb9d5e -
 alpha 952 0 cc9386fff0d35941 ok a759087e330b33d8 eebd8932829407a5 -
 # before alpha 953 1 4de6d5da879ed7e2 ok 814b6e5d37a8fd7e e4fd242fc3546ea7 -
@@ -2159,7 +2215,8 @@ alpha 983 14 59a72a0e229062f5 err 1 weighted_alpha_complex_3d: weights must be n
 # before alpha 984 15 17c8a2b8bf43ba68 ok 652afd4ad10d59cc 189b8d365afd2dfb 189b8d365afd2dfb
 alpha 984 15 17c8a2b8bf43ba68 ok 3a25f78bd78a9305 fe003708751ba7d6 fe003708751ba7d6
 # before alpha 985 16 138e51c9bad79aeb ok 7efc8f6f668e327a 775efda3e80ed5ec -
-alpha 985 16 138e51c9bad79aeb ok 880295cf881dd754 775efda3e80ed5ec -
+# before alpha 985 16 138e51c9bad79aeb ok 880295cf881dd754 775efda3e80ed5ec -
+alpha 985 16 138e51c9bad79aeb err 1 a squared radius overflows double precision; rescale the points
 # before alpha 986 0 3a865be0794e9867 ok ba53b95c2c9a5827 aff384cb8bb4e8d1 -
 alpha 986 0 3a865be0794e9867 ok 61eadc5a235b575b 4684b1b5bd4df7ad -
 # before alpha 987 1 93896a0c4a10f1ea ok 1e663f086cd12c9f a0a34ec5ba53e4c8 a0a34ec5ba53e4c8
@@ -2179,7 +2236,8 @@ alpha 991 5 22be06bcffa54c15 ok 97614939781a630d 906d5fd9bbfa74c0 -
 alpha 992 6 318728628eb24aa2 ok dabfb05b42f73b06 4677be512764a45b -
 alpha 993 7 c82ff380f5124537 ok 078941c191500a21 baa297a5e344915c baa297a5e344915c
 # before alpha 994 8 c972e306ed6a536e ok f20ead26f7ca4f9c 552e95c75fcf1ab9 -
-alpha 994 8 c972e306ed6a536e ok ed20b4acd687a3dc eed33ecc735e893b -
+# before alpha 994 8 c972e306ed6a536e ok ed20b4acd687a3dc eed33ecc735e893b -
+alpha 994 8 c972e306ed6a536e err 1 a squared radius overflows double precision; rescale the points
 alpha 995 9 81970935d6d9a2f8 ok dbded3205a21e9c8 e9aada2ef923afe9 -
 # before alpha 996 10 53621023aa16526a ok 76a648eb7d7f1dd9 705750b5e010d4d3 705750b5e010d4d3
 alpha 996 10 53621023aa16526a ok e0562dc83d06d8f9 b68a3e15f4430d59 b68a3e15f4430d59
@@ -2216,7 +2274,8 @@ alpha 1009 6 c329ec2c98f8cb95 ok db67a58bbb91d431 ccc4f759a7f76385 -
 alpha 1010 7 18781f79e4b25a2f ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1011 8 55e8f58dce014d48 err 1 weighted alpha complex: 24 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 1011 8 55e8f58dce014d48 ok 3b5a7814bd4b45a6 6f193bebb26e824f 6f193bebb26e824f
-alpha 1011 8 55e8f58dce014d48 ok a7b169762b795702 6f193bebb26e824f 6f193bebb26e824f
+# before alpha 1011 8 55e8f58dce014d48 ok a7b169762b795702 6f193bebb26e824f 6f193bebb26e824f
+alpha 1011 8 55e8f58dce014d48 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1012 9 ef18747363c48b27 ok b8684ae2b1454335 eba08d68a48afc4a -
 alpha 1012 9 ef18747363c48b27 ok 7a8fb42416796b59 6f7e6ed4d0d73bf6 -
 # before alpha 1013 10 3b2cb886690d44f2 ok b4f4c841120fe17f a0001ad5f44ac560 -
@@ -2293,7 +2352,8 @@ alpha 1042 5 823ee774045edb02 ok a233d8f995859253 dfb8a3b2df7fe8a7 -
 alpha 1043 6 51ab6777c7cde38d ok 24ffe36bbb8fdb87 d1fbecfadb4547b2 -
 alpha 1044 7 402ccaf94563fad4 ok ac3f13a0342a3b05 552e95c75fcf1ab9 552e95c75fcf1ab9
 # before alpha 1045 8 25e0258fb2b1a083 ok 1e31d2e055673838 552e95c75fcf1ab9 -
-alpha 1045 8 25e0258fb2b1a083 ok 2cb454f2897e4685 6f193bebb26e824f -
+# before alpha 1045 8 25e0258fb2b1a083 ok 2cb454f2897e4685 6f193bebb26e824f -
+alpha 1045 8 25e0258fb2b1a083 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1046 9 b9e6f2f8d6f86655 ok ab23f4b585001974 7334e0d84eb8c423 -
 alpha 1046 9 b9e6f2f8d6f86655 ok 8083b7202085cfe0 001083fb46fac1bf -
 # before alpha 1047 10 3d0530938299dfb1 ok ff338b9ad706911f 1492531778ca8cf9 1492531778ca8cf9
@@ -2371,7 +2431,8 @@ alpha 1076 5 c844f39f506fc246 ok fe4b7e06922dfa80 6b65dc276652e384 -
 alpha 1077 6 62761f6cd55e15cc ok 36631c91d4021b9e 0e2c6d066966d15f 0e2c6d066966d15f
 alpha 1078 7 6c3058560dd9a8da ok 078941c191500a21 baa297a5e344915c -
 # before alpha 1079 8 a98639ee5cb28350 err 1 weighted alpha complex: 5 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1079 8 a98639ee5cb28350 ok 9ea0d430d5d339c6 f84664c4b7bb0f99 -
+# before alpha 1079 8 a98639ee5cb28350 ok 9ea0d430d5d339c6 f84664c4b7bb0f99 -
+alpha 1079 8 a98639ee5cb28350 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1080 9 b4ee2c665d8af45b ok 900093e7b0d6a5e3 832d9c707d579f13 832d9c707d579f13
 alpha 1080 9 b4ee2c665d8af45b ok a7b08c0e111776ae f9fd09641f5b1dce f9fd09641f5b1dce
 # before alpha 1081 10 98d7cb42d5392bb8 ok 25b564ae442a8274 96b0d173143c88d3 -
@@ -2386,7 +2447,8 @@ alpha 1085 14 ae25e7954443ea9b err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1086 15 f2ba20d51b6a90f2 ok 5d3f00496c8d617b f2342315451b55bf f2342315451b55bf
 alpha 1086 15 f2ba20d51b6a90f2 ok 58621b994d9c1011 b5543e0b32f6f767 b5543e0b32f6f767
 # before alpha 1087 16 815941ea9eb5d6de ok b4fe8398544cb10a 49ed65705573865c -
-alpha 1087 16 815941ea9eb5d6de ok 9531a9de9620d314 49ed65705573865c -
+# before alpha 1087 16 815941ea9eb5d6de ok 9531a9de9620d314 49ed65705573865c -
+alpha 1087 16 815941ea9eb5d6de err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1088 0 ba83cfdd3bce9622 ok 9dbe15038088544f ff6434335f00d494 -
 alpha 1088 0 ba83cfdd3bce9622 ok a15edad4c08e9bf9 ff4b34bdeb2ce451 -
 # before alpha 1089 1 0e622f9333a57894 ok 236ae33069fc63e4 f98e1d185b389070 f98e1d185b389070
@@ -2458,7 +2520,8 @@ alpha 1119 14 204f27c9b4d228be err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1120 15 4559325341df98e5 ok d5d9642652a446d8 1d5de9c87e6a70e9 -
 alpha 1120 15 4559325341df98e5 ok a119fb98147337d0 0adb72a19d0c77bd -
 # before alpha 1121 16 b3dca69e5bafa60f ok c17a4886e53a1498 727be31653fa1b9d -
-alpha 1121 16 b3dca69e5bafa60f ok 69f3a897e6061894 727be31653fa1b9d -
+# before alpha 1121 16 b3dca69e5bafa60f ok 69f3a897e6061894 727be31653fa1b9d -
+alpha 1121 16 b3dca69e5bafa60f err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1122 0 9d1b10afd478cf2b ok b024e945251b3f4e e70f95fdf87d3dcc e70f95fdf87d3dcc
 alpha 1122 0 9d1b10afd478cf2b ok e26442abe1be7c6b 90239aa30bab54f1 90239aa30bab54f1
 # before alpha 1123 1 f95fa92ebd87bfa1 ok f9f38b896b95be69 aa3232e352f7eb31 -
@@ -2515,7 +2578,8 @@ alpha 1144 5 7695ed3f9d595962 ok e3e4ecb7e28ee5f2 66a95bfe834db4ba -
 alpha 1145 6 1f90a5f423590828 ok 1bf53001d9d5efcb 131c1ea6f7664ab0 -
 alpha 1146 7 34f255339b0eec18 ok 0998addfb9e05cdf baa297a5e344915c baa297a5e344915c
 # before alpha 1147 8 389b4e5b3eb93fc2 err 1 weighted alpha complex: 2 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1147 8 389b4e5b3eb93fc2 ok e848b09fc9b6b821 b030cd85ec270ddd -
+# before alpha 1147 8 389b4e5b3eb93fc2 ok e848b09fc9b6b821 b030cd85ec270ddd -
+alpha 1147 8 389b4e5b3eb93fc2 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1148 9 d0ed7d074c2f8393 ok 0dfb6af6126d2b32 008cc4346868f75c -
 alpha 1148 9 d0ed7d074c2f8393 ok 7c0ed5af8b4203a3 05c95c6dce005771 -
 # before alpha 1149 10 d26ca924d83cb868 ok 08c19aef87144b56 203b55c3a04b5830 203b55c3a04b5830
@@ -2532,7 +2596,8 @@ alpha 1153 14 6e106e6c02d23e36 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1154 15 1b6a200347831381 ok d26c3d48ef0f39ac 915aaff45fb33f86 -
 alpha 1154 15 1b6a200347831381 ok 5aed4e7e80c28ec9 f01f6afb4f36e8c7 -
 # before alpha 1155 16 dd3196f18c34f88d ok 6fcf918284a5714c 7fcb61a0624ccea9 7fcb61a0624ccea9
-alpha 1155 16 dd3196f18c34f88d ok c32f322475574804 7fcb61a0624ccea9 7fcb61a0624ccea9
+# before alpha 1155 16 dd3196f18c34f88d ok c32f322475574804 7fcb61a0624ccea9 7fcb61a0624ccea9
+alpha 1155 16 dd3196f18c34f88d err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1156 0 8f086eab67f95e0b ok c8b77e9479020610 44a9eb4a0f3c267b -
 alpha 1156 0 8f086eab67f95e0b ok 1ae50c1ce7b80f85 bec100c36020b90a -
 # before alpha 1157 1 fdb38dcf82198072 ok 3bbe36263a5036a9 29931309bd4c35bf -
@@ -2644,7 +2709,8 @@ alpha 1204 14 1d752433de3afe9d err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1205 15 cef94fa7b4448402 ok 354059ce7aeeae33 1793f63856e876e6 -
 alpha 1205 15 cef94fa7b4448402 ok 1477a9baafcd712f 44542534af3bde63 -
 # before alpha 1206 16 2fe381333c712c55 ok ab3fa312a20e0916 49540e9e4499332d 49540e9e4499332d
-alpha 1206 16 2fe381333c712c55 ok b597e2f6cd4cd537 49540e9e4499332d 49540e9e4499332d
+# before alpha 1206 16 2fe381333c712c55 ok b597e2f6cd4cd537 49540e9e4499332d 49540e9e4499332d
+alpha 1206 16 2fe381333c712c55 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1207 0 45e19c638d8232dd ok 8dab690de5202ceb bf1143b6cf4cb74c -
 alpha 1207 0 45e19c638d8232dd ok 07477220d462a5da 98b4feaee3dc40b5 -
 # before alpha 1208 1 cf43b149df185a82 ok 8e0e1ef4e8fa46e7 5cb105fe29c4ed96 -
@@ -2718,7 +2784,8 @@ alpha 1238 14 335be64cdf4e0c1a err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1239 15 4cb3067edcb368d8 ok 8f80af4943a51259 ed7ec51501cb875b ed7ec51501cb875b
 alpha 1239 15 4cb3067edcb368d8 ok 11e40b9f5e797342 ec8c9855562e262b ec8c9855562e262b
 # before alpha 1240 16 f269ddfd8745f7ac ok edcbfd3f49e629fe 601c70cfe388ee6e -
-alpha 1240 16 f269ddfd8745f7ac ok 4e6b44927289b97f 601c70cfe388ee6e -
+# before alpha 1240 16 f269ddfd8745f7ac ok 4e6b44927289b97f 601c70cfe388ee6e -
+alpha 1240 16 f269ddfd8745f7ac err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1241 0 f2cc67a87d643b72 ok 1df1862e6aedc430 a7725dfe553247c1 -
 alpha 1241 0 f2cc67a87d643b72 ok fda66b45e5e2d23f e260a69ad3834166 -
 # before alpha 1242 1 d49d32ec179e0b01 ok 9794d4c93cdf1a29 f3b4d5e51b89a58c f3b4d5e51b89a58c
@@ -2738,7 +2805,8 @@ alpha 1246 5 06c4ba78f9f6db6d ok 3cd59e270912bc3b ab317ad858afc642 -
 alpha 1247 6 3da0c5ae54b72f5c ok 361f78f7dc82a61e 6b09a5063bb0fe5e -
 alpha 1248 7 a32d96adf08034ed ok 078941c191500a21 baa297a5e344915c baa297a5e344915c
 # before alpha 1249 8 e232053ad44bd62f ok 1833292fcd033cda 552e95c75fcf1ab9 -
-alpha 1249 8 e232053ad44bd62f ok 050305864f9cc54e 55e43a0c7843156b -
+# before alpha 1249 8 e232053ad44bd62f ok 050305864f9cc54e 55e43a0c7843156b -
+alpha 1249 8 e232053ad44bd62f err 1 a squared radius overflows double precision; rescale the points
 alpha 1250 9 d8c834d9aaeec544 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1251 10 545fbcad9112ce37 ok 4435e5059ece207c 39dbd87f280fd4a8 39dbd87f280fd4a8
 # before alpha 1251 10 545fbcad9112ce37 ok 8dcb183270820fa5 45d39c57105599a9 45d39c57105599a9
@@ -2753,7 +2821,8 @@ alpha 1255 14 3c5bbff6795d529f err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1256 15 14bd2f0cd5cedfe3 ok 7aded12ebe0e2148 40dd8e54e79b14c8 -
 # before alpha 1256 15 14bd2f0cd5cedfe3 ok 440d012d0e1cff57 eafea86bae883d1e -
 alpha 1256 15 14bd2f0cd5cedfe3 ok e366798f1a386281 5e7f8c4db6cc3515 -
-alpha 1257 16 0ddf1f7bce0f802c ok dae85fc090bff0f7 bc86bae278f9b219 bc86bae278f9b219
+# before alpha 1257 16 0ddf1f7bce0f802c ok dae85fc090bff0f7 bc86bae278f9b219 bc86bae278f9b219
+alpha 1257 16 0ddf1f7bce0f802c err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1258 0 2d80fd414f2782ef ok edfebf597c590164 da0930b3d9dd74af -
 alpha 1258 0 2d80fd414f2782ef ok 096f95818c0d1b0c 94ffaba46a7753bb -
 # before alpha 1259 1 00464ef51747bbdc ok 880c3efa374a2cc2 fd7b668dce1fb2f8 -
@@ -2774,7 +2843,8 @@ alpha 1263 5 8e3853be4f6d3494 ok ba252237adbd2ae9 ba48db89d1425113 ba48db89d1425
 alpha 1264 6 2a292bd95fb262bd ok c4a699c9a41266d9 f309a95945e784ea -
 alpha 1265 7 500457c2473ebb7f ok 98e7a4e1f674d9e5 baa297a5e344915c -
 # before alpha 1266 8 9b8cc4ebf11745f4 err 1 weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1266 8 9b8cc4ebf11745f4 ok 49f51f5c793d622b 5e6cbe6bdd1d08dd 5e6cbe6bdd1d08dd
+# before alpha 1266 8 9b8cc4ebf11745f4 ok 49f51f5c793d622b 5e6cbe6bdd1d08dd 5e6cbe6bdd1d08dd
+alpha 1266 8 9b8cc4ebf11745f4 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1267 9 35e5ff0985d57455 ok 1a7eb2b15c9d1521 7f79c95831df3301 -
 alpha 1267 9 35e5ff0985d57455 ok 530b293abb1d4d93 8ae70937c2a7a9bb -
 # before alpha 1268 10 2e939ec6aa35d010 ok 7d8e93e487317365 4b6ca87983bce2b2 -
@@ -2825,7 +2895,8 @@ alpha 1289 14 6d52d4bfea1c9e88 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1290 15 171d1fb14a6d0a37 ok ecfbaa42def442e9 4204ad566688dea2 4204ad566688dea2
 alpha 1290 15 171d1fb14a6d0a37 ok c9452e4a170c9ecc c870476eb9a096f4 c870476eb9a096f4
 # before alpha 1291 16 26232623837101a2 ok c651487c3cc777c0 b5a221d03b88a81d -
-alpha 1291 16 26232623837101a2 ok 5132be3e34932972 b5a221d03b88a81d -
+# before alpha 1291 16 26232623837101a2 ok 5132be3e34932972 b5a221d03b88a81d -
+alpha 1291 16 26232623837101a2 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1292 0 2fa725ab5493a2c4 ok dfd43400dcc29b4c 7ced0f8e74ba1c0a -
 alpha 1292 0 2fa725ab5493a2c4 ok 93bb9f02c641158f 94d0f5e568c420c9 -
 # before alpha 1293 1 374d3d7ea1278d4f ok f1a0f18be15c228b e574ea84290f59ab e574ea84290f59ab
@@ -2884,7 +2955,8 @@ alpha 1315 6 74e7d5d390831a35 ok 79afe5968c9a8e36 0e2c6d066966d15f -
 alpha 1316 7 5c81b6ecd5d41d7f ok a469ed6f5fd3edb0 baa297a5e344915c -
 # before alpha 1317 8 6de745e19984992d err 1 weighted alpha complex: 4 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 1317 8 6de745e19984992d ok 63c071081f23e3ca 6e6c2af82895e546 6e6c2af82895e546
-alpha 1317 8 6de745e19984992d ok b19126d5d4df22d2 6e6c2af82895e546 6e6c2af82895e546
+# before alpha 1317 8 6de745e19984992d ok b19126d5d4df22d2 6e6c2af82895e546 6e6c2af82895e546
+alpha 1317 8 6de745e19984992d err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1318 9 73638e71c64def01 ok 0644a8dbc008277b 70ce3ce9f43a1bfa -
 alpha 1318 9 73638e71c64def01 ok 800627e8f56cdbde fc7ebadc7a33507b -
 # before alpha 1319 10 f5b23f0e34c05792 ok 9e85d14e9586759e c7d3b7c709367145 -
@@ -2938,7 +3010,8 @@ alpha 1340 14 7ff906896d5d4776 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1341 15 fd1ef0b5a35c9f4e ok 718fde117e92ba19 28a10a1bc23df0e9 28a10a1bc23df0e9
 alpha 1341 15 fd1ef0b5a35c9f4e ok cc51e6d60efba0b4 9661a5567d79c017 9661a5567d79c017
 # before alpha 1342 16 1a3768893cff564b ok 8f5980c70eee3aae cd76224fdf373a9b -
-alpha 1342 16 1a3768893cff564b ok cff0e1db55643fc4 cd76224fdf373a9b -
+# before alpha 1342 16 1a3768893cff564b ok cff0e1db55643fc4 cd76224fdf373a9b -
+alpha 1342 16 1a3768893cff564b err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1343 0 189676b5debe4441 ok 8bb0353ca2f6c779 73ca153b087950b5 -
 alpha 1343 0 189676b5debe4441 ok 05a121e7f1bf1eea 73ca153b087950b5 -
 # before alpha 1344 1 c9384ce93d3d034d ok 0e06127af3e0ce26 8142a34d76eb5494 8142a34d76eb5494
@@ -2975,7 +3048,8 @@ alpha 1357 14 75e8832cc98bca86 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1358 15 d943b007b6bc10c6 ok 1c9dc363db147794 a40736540cdedf7b -
 alpha 1358 15 d943b007b6bc10c6 ok 1215e09bee50caf5 c4caaf497e131142 -
 # before alpha 1359 16 771115207fe4f7f9 ok 86d6a3b062c95c99 b41539e1e80fb81f b41539e1e80fb81f
-alpha 1359 16 771115207fe4f7f9 ok 8864ec2435bdc9e2 b41539e1e80fb81f b41539e1e80fb81f
+# before alpha 1359 16 771115207fe4f7f9 ok 8864ec2435bdc9e2 b41539e1e80fb81f b41539e1e80fb81f
+alpha 1359 16 771115207fe4f7f9 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1360 0 22681c0a0603a025 ok f2542e64ce598d52 c865efaa9bf3ee70 -
 alpha 1360 0 22681c0a0603a025 ok 77cfe4d0e74df4e5 0a959e1918b40cd7 -
 # before alpha 1361 1 f8c66aaffb230c07 ok 8f1425727b9e80c9 d4158b1ff509d6ae -
@@ -3012,7 +3086,8 @@ alpha 1374 14 91e0eb6f4aada1f2 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1375 15 4ae7eb7ac323c4cd ok ab85cbe1b308fc46 0745ee8142eaa5f4 -
 alpha 1375 15 4ae7eb7ac323c4cd ok 1f139046a31700d2 eab7b832606bdfb6 -
 # before alpha 1376 16 cd1bef327b9810ba ok 89b40fcd8e89446d d3a11a0582f7d610 -
-alpha 1376 16 cd1bef327b9810ba ok bdaa9bba4c434f70 d3a11a0582f7d610 -
+# before alpha 1376 16 cd1bef327b9810ba ok bdaa9bba4c434f70 d3a11a0582f7d610 -
+alpha 1376 16 cd1bef327b9810ba err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1377 0 923dc3f3b7bbafd8 ok 0ea150035fd38053 f24f3cc4848c5024 f24f3cc4848c5024
 alpha 1377 0 923dc3f3b7bbafd8 ok c8b2459c8bcc68b5 c3865eed925b019a c3865eed925b019a
 # before alpha 1378 1 965296d605f39eb4 ok c5e1dc4c6414babf c40051988bea8443 -
@@ -3032,7 +3107,8 @@ alpha 1382 5 b9a55dce0ff7b9ee ok d00cee527dbf3e86 251e275296411ca1 -
 alpha 1383 6 f3836c6b1383b81a ok 0df47f7ffff36239 f30993551c69b8ef f30993551c69b8ef
 alpha 1384 7 45a5951e7566c9e8 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1385 8 3d57dcfe75ff0d6a ok 683429b864354c19 552e95c75fcf1ab9 -
-alpha 1385 8 3d57dcfe75ff0d6a ok 4ca23de82bb3d495 40a3b67d75e704b1 -
+# before alpha 1385 8 3d57dcfe75ff0d6a ok 4ca23de82bb3d495 40a3b67d75e704b1 -
+alpha 1385 8 3d57dcfe75ff0d6a err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1386 9 7d1e01420604a3f7 ok b79a06ae27e61ba0 2175573d8b73403c 2175573d8b73403c
 alpha 1386 9 7d1e01420604a3f7 ok a8a74b225b494358 f128de45f4bbe1c3 f128de45f4bbe1c3
 # before alpha 1387 10 16af372699b93645 ok 4a335114195c28c4 d231e0bea6a84d12 -
@@ -3069,7 +3145,8 @@ alpha 1399 5 1a74cd712a4a8f4f ok a7fe2da81f4cf688 1d049bd27a0433ae -
 alpha 1400 6 abd8798dc831cdf6 ok aea082ebf1fed361 98d9bcfd714d152c -
 alpha 1401 7 79945e95a430f08f ok 1a7e95666ec43c2e baa297a5e344915c baa297a5e344915c
 # before alpha 1402 8 31c856bd870a81cd err 1 weighted alpha complex: 27 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1402 8 31c856bd870a81cd ok 14f71e025c691316 404daaaba6b89614 -
+# before alpha 1402 8 31c856bd870a81cd ok 14f71e025c691316 404daaaba6b89614 -
+alpha 1402 8 31c856bd870a81cd err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1403 9 3edb38584ad745fc ok e538560be81d2df6 b3a517894fbd39dd -
 alpha 1403 9 3edb38584ad745fc ok 751807dd00077104 b3a517894fbd39dd -
 # before alpha 1404 10 012dd28f8bb3c296 ok 40f383135b70a373 e8a0c383e7bfdeee e8a0c383e7bfdeee
@@ -3144,7 +3221,8 @@ alpha 1433 5 69a066752267cadc ok 8271a6d81078b5b1 69c07537eb067f61 -
 alpha 1434 6 2541d4284798d241 ok 0ad4631feadda48d 6568f7bc3f5dfb23 6568f7bc3f5dfb23
 alpha 1435 7 c4ae532e21211827 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1436 8 b047ee2e7319174b ok f3e456515b7612c1 552e95c75fcf1ab9 -
-alpha 1436 8 b047ee2e7319174b ok cff189eecf74bc0b 072b0101bcfdbecd -
+# before alpha 1436 8 b047ee2e7319174b ok cff189eecf74bc0b 072b0101bcfdbecd -
+alpha 1436 8 b047ee2e7319174b err 1 a squared radius overflows double precision; rescale the points
 alpha 1437 9 c82d196a905d5217 ok bf755698d459eca4 484638aefb80af88 484638aefb80af88
 # before alpha 1438 10 53aeb498617ac9cc ok 8dc0c7c3c4f968da 13310ed13f6e2ab4 -
 alpha 1438 10 53aeb498617ac9cc ok 3e5bf732c7d7d8a3 63f0d364b3d63101 -
@@ -3159,7 +3237,8 @@ alpha 1442 14 7add66b938c0d6b7 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1443 15 756d7ccb8e7190f7 ok 8bb4f6c7b3c3badd 64c7ee12c8411580 64c7ee12c8411580
 alpha 1443 15 756d7ccb8e7190f7 ok d0f0441842157a43 7b8f61066d854d4e 7b8f61066d854d4e
 # before alpha 1444 16 c259403aa58c9d00 ok 08943e90c8ffc528 4a20ab467007aa2b -
-alpha 1444 16 c259403aa58c9d00 ok eeb1431137103744 4a20ab467007aa2b -
+# before alpha 1444 16 c259403aa58c9d00 ok eeb1431137103744 4a20ab467007aa2b -
+alpha 1444 16 c259403aa58c9d00 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1445 0 c9e0ebb5a9c77175 ok ca44108b08ce2d80 b9311a96ad63ebc1 -
 alpha 1445 0 c9e0ebb5a9c77175 ok 407aae81627217ad b9311a96ad63ebc1 -
 # before alpha 1446 1 6e2dde4ce2080efd ok 88cef3be4f895312 a21fb5813773e768 a21fb5813773e768
@@ -3233,7 +3312,8 @@ alpha 1476 14 b8087351d0aef9c5 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1477 15 b90a50affbbe45a4 ok 84a29deb0f91f5a6 3be4f27f2a391eff -
 # before alpha 1477 15 b90a50affbbe45a4 ok 2828d4dda9273d3b 3be4f27f2a391eff -
 alpha 1477 15 b90a50affbbe45a4 ok b046553fbe4d7fa5 3be4f27f2a391eff -
-alpha 1478 16 668179e4f801e0bb ok 97d12ca0bbf4de4a 1fe96b8ad7d6794c -
+# before alpha 1478 16 668179e4f801e0bb ok 97d12ca0bbf4de4a 1fe96b8ad7d6794c -
+alpha 1478 16 668179e4f801e0bb err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1479 0 a1beed2231817c2d ok 011b885536802262 6ca3682ac23b112b 6ca3682ac23b112b
 alpha 1479 0 a1beed2231817c2d ok 3417f80c8cb21ce1 7c348a6d468912b1 7c348a6d468912b1
 # before alpha 1480 1 59f5092b1519f566 ok a7113fb76d90b62a 9ecfe1bc82d6f9d5 -
@@ -3270,7 +3350,8 @@ alpha 1493 14 8bc84193a4e05b0f err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1494 15 8eb79a9b36623e6c ok a4c92767c3eb5835 3be4f27f2a391eff 3be4f27f2a391eff
 alpha 1494 15 8eb79a9b36623e6c ok 32d833929895922f 3be4f27f2a391eff 3be4f27f2a391eff
 # before alpha 1495 16 e160a4c7954f2f8e ok c821dad6ebb0a7c2 2c4abdf154a6c250 -
-alpha 1495 16 e160a4c7954f2f8e ok 680ac67c214fc330 2c4abdf154a6c250 -
+# before alpha 1495 16 e160a4c7954f2f8e ok 680ac67c214fc330 2c4abdf154a6c250 -
+alpha 1495 16 e160a4c7954f2f8e err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1496 0 a23cfed32d7f7e10 ok 02969a051dbcec2e c6020a4704d069f3 -
 alpha 1496 0 a23cfed32d7f7e10 ok f850eee7b846a14a 3c319e2da4c3f937 -
 # before alpha 1497 1 3937a8d16777ba31 ok 5a8871dcf2713841 84f4aca19a4d28d3 84f4aca19a4d28d3
@@ -3305,7 +3386,8 @@ alpha 1510 14 1648a9e082d2dec0 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1511 15 de8a8fe0bcb60300 ok 00bcf948dd43edf1 07576bd808c1c5df -
 # before alpha 1511 15 de8a8fe0bcb60300 ok c46bc770fbb18371 6117e93d753b04ae -
 alpha 1511 15 de8a8fe0bcb60300 ok 7cd58d0bac73cac7 f87e024031a4152b -
-alpha 1512 16 7d0f275a5e9128b4 ok f90025374aef0b9f c5e7b8fcb5e4daa6 c5e7b8fcb5e4daa6
+# before alpha 1512 16 7d0f275a5e9128b4 ok f90025374aef0b9f c5e7b8fcb5e4daa6 c5e7b8fcb5e4daa6
+alpha 1512 16 7d0f275a5e9128b4 err 1 a squared radius overflows double precision; rescale the points
 alpha 1513 0 9abcca2fdbbf0913 ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1514 1 3992a94ca0d4fba5 ok 31a913e76a1793d8 b1c856caae3bce5d -
 alpha 1514 1 3992a94ca0d4fba5 ok f27d6261c070d27f aa6e3df22c20649e -
@@ -3341,7 +3423,8 @@ alpha 1527 14 aedf717cb2130d28 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1528 15 05d81a72655aa851 ok 05828c37bc75830e f02aeb12c0b05aa5 -
 alpha 1528 15 05d81a72655aa851 ok 759c3d0ad87d8dbd 8de9b7936c6df034 -
 # before alpha 1529 16 9e1c10f7aa14a284 ok 4f10a53075917af8 15db9fa0c6ff5245 -
-alpha 1529 16 9e1c10f7aa14a284 ok 544a176819c66358 15db9fa0c6ff5245 -
+# before alpha 1529 16 9e1c10f7aa14a284 ok 544a176819c66358 15db9fa0c6ff5245 -
+alpha 1529 16 9e1c10f7aa14a284 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1530 0 e918ecf68e3e1738 ok bf4f9f73a2c423eb d93a85efefcdeb06 d93a85efefcdeb06
 alpha 1530 0 e918ecf68e3e1738 ok 749f1fd90b5bd4e3 98036683cda72fc9 98036683cda72fc9
 # before alpha 1531 1 8bad7d37dd1f4173 ok 224b1544db86a901 f852b4749736fa48 -
@@ -3379,7 +3462,8 @@ alpha 1544 14 9abf374d8c848371 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1545 15 881fdac5e9da392a ok c102bfd9426c0681 b470425d8104f4dd b470425d8104f4dd
 alpha 1545 15 881fdac5e9da392a ok f9aea99e477d9749 c42c7add10989a96 c42c7add10989a96
 # before alpha 1546 16 5dbcb90dab1bb488 ok f5ff37980110a7bd 52202208d02cb6dd -
-alpha 1546 16 5dbcb90dab1bb488 ok 6cf3838028c3479b 52202208d02cb6dd -
+# before alpha 1546 16 5dbcb90dab1bb488 ok 6cf3838028c3479b 52202208d02cb6dd -
+alpha 1546 16 5dbcb90dab1bb488 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1547 0 32721cd046dc0037 ok 7bfede0fde309792 94638a03f1a8ce32 -
 alpha 1547 0 32721cd046dc0037 ok 4e3113232311ec96 94638a03f1a8ce32 -
 # before alpha 1548 1 446ba74506777b00 ok c1ad3191167e1667 8db3d25dcd12b00c 8db3d25dcd12b00c
@@ -3546,7 +3630,8 @@ alpha 1620 5 7078480329c56a8d ok c9d4b38c068b9106 0b220369b6cbe220 0b220369b6cbe
 alpha 1621 6 3465b340079d6bbd ok bd91ad70b8f62586 e578b83545406341 -
 alpha 1622 7 6afec0757cafb3dc ok ac3f13a0342a3b05 552e95c75fcf1ab9 -
 # before alpha 1623 8 5b541bd237bc751a err 1 weighted alpha complex: 3 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
-alpha 1623 8 5b541bd237bc751a ok 98fdfd2e147ff3ce 92c6c22c1c586f40 92c6c22c1c586f40
+# before alpha 1623 8 5b541bd237bc751a ok 98fdfd2e147ff3ce 92c6c22c1c586f40 92c6c22c1c586f40
+alpha 1623 8 5b541bd237bc751a err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1624 9 c6c400c6edfd4438 ok f553a65d5ad9273e 39d0fd0db552512b -
 alpha 1624 9 c6c400c6edfd4438 ok fb2a6061b8e61485 47905f1ab2b737e8 -
 # before alpha 1625 10 85d01606768e288b ok c9d2c27dd3c3106a 6568f7bc3f5dfb23 -
@@ -3598,7 +3683,8 @@ alpha 1646 14 7b8c9809588abe98 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1647 15 686b9fc4bc42e28d ok 2d44457581ea81bc 0190d32f148e388f 0190d32f148e388f
 alpha 1647 15 686b9fc4bc42e28d ok 05136a01d19aafa6 521c0f59254a5f7c 521c0f59254a5f7c
 # before alpha 1648 16 57511bb28d0802d9 ok e823d9b88364be6f 9520d6ba8d7386da -
-alpha 1648 16 57511bb28d0802d9 ok a7dac04d27642638 9520d6ba8d7386da -
+# before alpha 1648 16 57511bb28d0802d9 ok a7dac04d27642638 9520d6ba8d7386da -
+alpha 1648 16 57511bb28d0802d9 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1649 0 c9346c87cf8ff02f ok 125a492546eaa8bd 35352a037f505f15 -
 alpha 1649 0 c9346c87cf8ff02f ok 66e9f6085787a0c0 34e030940e867c14 -
 # before alpha 1650 1 638ded15158859ee ok 18662efda0bdfedc 70b191962b0380a8 70b191962b0380a8
@@ -3621,7 +3707,8 @@ alpha 1655 6 f451c20ab897c654 ok eb1d431c6c9c6594 5f4489a8809e19e4 -
 alpha 1656 7 94f33826465e03db ok a469ed6f5fd3edb0 baa297a5e344915c baa297a5e344915c
 # before alpha 1657 8 a890714f9d57e3df err 1 weighted alpha complex: 2 filtration value(s) are NaN (the power-sphere arithmetic overflowed: weights or squared coordinates beyond the range of a double), so the complex has no filtration order
 # before alpha 1657 8 a890714f9d57e3df ok 53f7663ab3e224c0 84ad8a09b4e4cba5 -
-alpha 1657 8 a890714f9d57e3df ok 9948a18a10de1a5c 84ad8a09b4e4cba5 -
+# before alpha 1657 8 a890714f9d57e3df ok 9948a18a10de1a5c 84ad8a09b4e4cba5 -
+alpha 1657 8 a890714f9d57e3df err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1658 9 21f73b1daacb25e5 ok 0e1d3abbe805510e 30a6ca15cf975c93 -
 alpha 1658 9 21f73b1daacb25e5 ok dabd845c667f478a 96a19dcefd79591b -
 # before alpha 1659 10 6e2d3979de1a0c5e ok 91a1100f9fad7e91 e73590165a6e283f e73590165a6e283f
@@ -3637,7 +3724,8 @@ alpha 1663 14 e74fa4336f8a2ac3 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1664 15 d1f32383f50d397b ok d32ab97dcfb875d4 b769d51ec61f7c6b -
 alpha 1664 15 d1f32383f50d397b ok 8602b962b13bef4d e52a70995d778aaa -
 # before alpha 1665 16 1741c15ba4c96899 ok c2e8408c4818a0b9 6ea05a7d371cd0a8 6ea05a7d371cd0a8
-alpha 1665 16 1741c15ba4c96899 ok b8b1444d2c6be47b 6ea05a7d371cd0a8 6ea05a7d371cd0a8
+# before alpha 1665 16 1741c15ba4c96899 ok b8b1444d2c6be47b 6ea05a7d371cd0a8 6ea05a7d371cd0a8
+alpha 1665 16 1741c15ba4c96899 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1666 0 443b85640b4daa1b ok 6bc0d11a71e98366 bad5e062d0eca39f -
 alpha 1666 0 443b85640b4daa1b ok 6a9389a8b3cb7dcf 07c892075f9cc69e -
 # before alpha 1667 1 49d6a387c1f7df5d ok 195e1c0977b6b404 eb2f3411a3dbb2e2 -
@@ -3672,7 +3760,8 @@ alpha 1680 14 b3c39a2ca28155b3 err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1681 15 b175887c12ccaa23 ok 89f60b7be70d00c0 328747d4db9bc224 -
 alpha 1681 15 b175887c12ccaa23 ok 190a4f616764d962 6625a8011386c96f -
 # before alpha 1682 16 fbb832fb0bbad011 ok f50d1c0d45ba37fb af22eb548079c482 -
-alpha 1682 16 fbb832fb0bbad011 ok ca82d0a601036657 af22eb548079c482 -
+# before alpha 1682 16 fbb832fb0bbad011 ok ca82d0a601036657 af22eb548079c482 -
+alpha 1682 16 fbb832fb0bbad011 err 1 a squared radius overflows double precision; rescale the points
 # before alpha 1683 0 1e03a2333da71976 ok 2b6c6672efc10468 9db7ffa95eb6c71f 9db7ffa95eb6c71f
 alpha 1683 0 1e03a2333da71976 ok 41dd0a08760fa5cf e6e97c174bb3c135 e6e97c174bb3c135
 # before alpha 1684 1 a4b24126d8177498 ok a9225e3f6be35618 79a6e0311b7e000b -
@@ -3709,7 +3798,8 @@ alpha 1697 14 a5a3c4f02d72843f err 1 weighted_alpha_complex_3d: weights must be 
 # before alpha 1698 15 74a5b84e7bc70441 ok 23e650510b5caa18 b80cbddb73d50f34 b80cbddb73d50f34
 alpha 1698 15 74a5b84e7bc70441 ok 724092c7cf45c76b acef7fde5e3a26bc acef7fde5e3a26bc
 # before alpha 1699 16 05fc11d0cbf7c3d3 ok 3f5e9f6b6a96c852 9ef1c7a278fe5952 -
-alpha 1699 16 05fc11d0cbf7c3d3 ok 725fe0e8137820f1 9ef1c7a278fe5952 -
+# before alpha 1699 16 05fc11d0cbf7c3d3 ok 725fe0e8137820f1 9ef1c7a278fe5952 -
+alpha 1699 16 05fc11d0cbf7c3d3 err 1 a squared radius overflows double precision; rescale the points
 dcech 0 0 f81afacba6b0cb4c ok b162442c9840339b 4bbbe26bae14bcab 4bbbe26bae14bcab
 # before dcech 1 0 636eace8b243e452 ok 9b9379f797230292 95696d20d9d58adc -
 # before dcech 1 0 636eace8b243e452 ok 3efa36274e005d7f a5a2023e12b90c59 -

@@ -1733,7 +1733,7 @@ section. `npm run docs:api:check` fails when the two disagree, and so does
 |---|---|---|
 | `alphaComplex` | function | The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), and a vertex enters at minus its weight only when the site lies in its own power cell. |
 | `AlphaComplexOptions` | interface | Options of `alphaComplex`. |
-| `alphaPersistence` | function | The persistence of `alphaComplex`, built and reduced in one call: homology up to dimension 3. |
+| `alphaPersistence` | function | Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`. |
 | `AlphaPersistence` | interface | The result of `alphaPersistence`. |
 | `AlphaPersistenceOptions` | interface | Options of `alphaPersistence`. |
 | `bettiCurve` | function | The Betti curves on `grid` (any order, no NaN): `curves[k][i]` is `bettiNumbers(diagram, grid[i])[k]`. |
@@ -1970,6 +1970,8 @@ The Čech complex of a point cloud (at least 2 points): every vertex set whose s
 
 Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). The builder keeps the smallest enclosing ball of every simplex below `maxSimplexDim` for its cofaces, so memory can run out first (`TOO_LARGE`).
 
+If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is raised. Rescale the points and the cutoff by the same factor.
+
 Options (`CechComplexOptions`):
 
 - `maxRadius: number` — Largest radius of a smallest enclosing ball, positive (`Infinity` allowed). Required.
@@ -1982,6 +1984,8 @@ delaunayCechComplex(points: PointCloud, opts: DelaunayCechComplexOptions): Flatt
 ```
 
 The Delaunay–Čech complex of points in dimension 1, 2 or 3: every face of the Delaunay triangulation, valued by the radius of the smallest ball enclosing its vertices (for a simplex of both complexes the value `cechComplex` gives it, bit for bit; scale `'radius'`). Its diagram agrees with the full Čech diagram below `maxSimplexDim`. Repeated points keep their first copy. Cospherical points are triangulated by exact predicates with a symbolic perturbation of fixed priority, so the complex is a pure function of the input.
+
+If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is raised. Rescale the points and the cutoff by the same factor.
 
 Options (`DelaunayCechComplexOptions`):
 
@@ -1996,6 +2000,8 @@ alphaComplex(points: PointCloud, opts?: AlphaComplexOptions): FlattenableComplex
 ```
 
 The (weighted) alpha complex of points in three dimensions, over their exact regular triangulation: values are squared radii (scale `'squaredRadius'`), and a vertex enters at minus its weight only when the site lies in its own power cell. Of the points at one position the heaviest is the vertex (the smallest index on a tie); the others are hidden, as are points whose power cell is empty. Without a cutoff, near-degenerate input can end with astronomically large values for the last tetrahedra, genuine values but rarely wanted; the filtration is monotone, so a cutoff leaves a closed complex.
+
+If a nonzero squared radius rounds to zero or a squared radius overflows, a `RangeError` is raised. Rescale the points by a factor and the weights and cutoff by its square.
 
 Options (`AlphaComplexOptions`):
 
@@ -2014,6 +2020,8 @@ The coupled alpha complex of a planar two-colour point cloud: the nerve of the s
 Bounded by design: at most 24 points and simplices up to dimension 3, each birth found by enumerating every candidate minimizer of a planar convex problem in IEEE binary128 (quadruple precision, in software). Dimension 3 holds the whole nerve for generic input; dimension 2 suffices for H₀, H₁ and their inclusion maps. Cell membership uses a relative tolerance of 1e-12 after the input is translated and scaled to unit size.
 
 There is no `coupledAlphaPersistence`: the whole complex has the homotopy type of the union of all the balls (the diagram of the planar alpha complex of all the points), and its use is the inclusion of the survivors' subcomplex, which `persistence` of either complex does not give.
+
+If a nonzero squared radius rounds to zero or a squared radius overflows, a `RangeError` is raised. Rescale the points by a factor and the cutoff by its square.
 
 Options (`CoupledAlphaComplexOptions`):
 
@@ -2059,6 +2067,8 @@ The Rips-type ellipsoid complex of points in two or three dimensions ([7](https:
 
 Complexes above 2^25 simplices are refused with a `RangeError` whose message starts with `input too large:`. Without `maxEdgeLength`, or with one at which the centroid of the points lies in every ellipsoid (every pair is then an edge), the count of every set of at most `maxSimplexDim + 1` points is checked before any pair is solved. Otherwise, when the vertices and edges alone exceed the limit, the pairs stop at the first edge past it; when only the higher cliques do, they are refused while they are enumerated.
 
+If a nonzero edge length rounds to zero or an edge length overflows, a `RangeError` is raised. Rescale the points and the cutoff by the same factor.
+
 Options (`EllipsoidRipsComplexOptions`):
 
 - `maxEdgeLength?: number` — Drop the simplices valued above this edge length, positive (`Infinity` keeps all). Default `Infinity`.
@@ -2075,6 +2085,8 @@ ellipsoidCechComplex(points: PointCloud, opts: EllipsoidCechComplexOptions): Com
 The ellipsoidal Čech complex, a nerve ([22](https://topolab.ai/tda/docs/references/#giunti-hill-and-ye)): the ellipsoids of `ellipsoidRipsComplex`, but a simplex enters only when the ellipsoids of all its vertices share a point, at the smallest radius at which they do (scale `'radius'`). The ellipsoids are convex, so the cover is good and the nerve lemma applies: its persistence is the persistence of the growing union of ellipsoids. It is a subcomplex of `ellipsoidRipsComplex` on the same input, each shared simplex entering no earlier here (at half the value, on the radius scale), and `axes: 1` reproduces `cechComplex`, simplex for simplex, with values equal to within a few ulps (measured to 1.8e-16 in 2D and 3.0e-16 in 3D).
 
 Complexes above 2^25 simplices are refused while they are built (a `RangeError` whose message starts with `input too large:`). Without `maxRadius`, or with one at which the centroid of the points lies in every ellipsoid, the complex is every set of at most `maxSimplexDim + 1` points, and that count is checked before anything is solved.
+
+If a nonzero radius rounds to zero or a radius overflows, a `RangeError` is raised. Rescale the points and the cutoff by the same factor.
 
 Options (`EllipsoidCechComplexOptions`):
 
@@ -2217,7 +2229,7 @@ Options (`CechPersistenceOptions`):
 alphaPersistence(points: PointCloud, opts?: AlphaPersistenceOptions): AlphaPersistence
 ```
 
-The persistence of `alphaComplex`, built and reduced in one call: homology up to dimension 3.
+Builds and reduces the alpha complex in one call to compute persistent homology up to dimension 3, with the same squared-radius range check as `alphaComplex`.
 
 Options (`AlphaPersistenceOptions`):
 
