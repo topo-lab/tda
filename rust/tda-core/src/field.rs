@@ -353,6 +353,8 @@ mod tests {
 
 #[test]
 fn binary_storage_contracts() {
+    assert_eq!(inverse_table(1), [0]);
+    assert_eq!(inverse_table(2), [0, 1]);
     assert_eq!(Z2.modulus(), 2);
     // The binary sparse representation has no coefficient storage.
     Z2.zero();
