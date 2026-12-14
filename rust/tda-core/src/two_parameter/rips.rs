@@ -913,7 +913,7 @@ mod lens_contracts {
             matrix[6 * v + u] = (i + 1) as f64;
         }
         let f = [0.; 6];
-        let graph = Graph::new(&f, 12., |i, j| matrix[6 * i + j]).unwrap();
+        let graph = Graph::new(&f, 12., None, |i, j| matrix[6 * i + j]).unwrap();
         let reduced = pruned_firep(&graph, 1).unwrap();
         assert_eq!((reduced.low.len(), reduced.high.len()), (5, 0));
         let full = function_rips_matrix(&matrix, 6, &f, 12., 2)
