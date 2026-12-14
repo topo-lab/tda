@@ -2,10 +2,9 @@
 //! `kFoldCoverPipeline`.
 
 use super::geometry::{pipeline, Pipeline};
-use super::{simplices_of, status, too_large, Failure, Out, Simplices};
+use super::{simplices_of, status, Out, Simplices};
 use tda_core::complex::Complex;
 use tda_core::kfold;
-use tda_core::Error;
 
 /// What the k-fold builders report beside the complex (`addExtras` of the
 /// glue for `KFoldBuilt`), in the glue's key order.
@@ -45,14 +44,8 @@ fn build(
     max_squared_radius: f64,
     max_simplex_dim: i32,
 ) -> Out<(Complex, KFoldExtras)> {
-    let cover = kfold::kfold_cover(points, k, max_squared_radius, max_simplex_dim).map_err(
-        |e| match e {
-            Error::InvalidInput(m) => Failure::range(m),
-            Error::TooLarge(m) => too_large(m),
-            // A refusal this binding does not know yet: an engine failure.
-            e => Failure::error(e.to_string()),
-        },
-    )?;
+    let cover = kfold::kfold_cover(points, k, max_squared_radius, max_simplex_dim)
+        .map_err(super::builder_failure)?;
     let complex = cover.complex().map_err(status)?;
     let d = &cover.diagnostics;
     let count = d.num_mosaic_vertices;

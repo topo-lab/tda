@@ -95,6 +95,16 @@ pub fn payload(e: Error) -> Failure {
     }
 }
 
+/// Builder refusals have the same classes, but their size-limit text
+/// may already include the prefix.
+fn builder_failure(e: Error) -> Failure {
+    match e {
+        Error::InvalidInput(m) => Failure::range(m),
+        Error::TooLarge(m) => too_large(m),
+        other => Failure::error(other.to_string()),
+    }
+}
+
 /// `rustcore::u32(value, name)`: a non-negative `int` argument.
 pub fn non_negative(value: i32, name: &str) -> Out<u32> {
     u32::try_from(value).map_err(|_| Failure::range(format!("{name} must be non-negative")))
@@ -833,6 +843,11 @@ fn reps_result(
     min_persistence: f64,
 ) -> Out<Representatives> {
     let out = tda_core::min_persistence::long_representatives(r.map_err(status)?, min_persistence);
+    pack_representatives(out)
+}
+
+/// Validate the packed CSR offsets at the engine boundary.
+fn pack_representatives(out: tda_core::rips::RipsRepresentatives) -> Out<Representatives> {
     let reps = out.representatives;
     let count = reps.pair.len();
     if reps.simplex_start.len() != count + 1 || reps.vertex_start.len() != count + 1 {
@@ -1146,6 +1161,91 @@ pub fn betti_numbers(diagram: &[f64], t: f64) -> Out<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn binding_error_contracts() {
+        assert_eq!(
+            payload(Error::TooLarge("matrix".into())),
+            Failure::range("input too large: matrix")
+        );
+        for m in ["matrix", "input too large: matrix"] {
+            assert_eq!(
+                builder_failure(Error::TooLarge(m.into())),
+                Failure::range("input too large: matrix")
+            );
+        }
+        for (e, text) in [
+            (OtError::Empty("dgm1"), "D is empty"),
+            (
+                OtError::InvalidWeights("dgm2"),
+                "E: weights must be finite and non-negative",
+            ),
+            (
+                OtError::InvalidEntry {
+                    what: "dgm1",
+                    index: 3,
+                    value: f64::NAN,
+                    valid: "finite",
+                },
+                "D[3] must be finite, got NaN",
+            ),
+        ] {
+            assert_eq!(diagram_failure(e), Failure::range(text));
+        }
+        assert_eq!(
+            diagram_failure(OtError::Infeasible),
+            Failure::error("problem is infeasible")
+        );
+        assert_eq!(
+            diagram_failure(OtError::IterationLimit),
+            Failure::error("iteration limit reached before optimality")
+        );
+        assert_eq!(
+            format!("{:?}", rips_complex(&[0.], 1, 1., 1).unwrap()),
+            "Simplices { vertices: [0], offsets: [0, 1], filtrations: [0.0] }"
+        );
+        for (i, name) in ["maxDim", "modulus", "kind", "dims"]
+            .into_iter()
+            .enumerate()
+        {
+            let mut args = [1, 2, 0, 0];
+            args[i] = -1;
+            let [a, b, c, d] = args;
+            assert_eq!(
+                reps_args(a, b, c, d).unwrap_err(),
+                Failure::range(format!("{name} must be non-negative"))
+            );
+        }
+    }
+
+    #[test]
+    fn binding_representative_contracts() {
+        let empty = tda_core::rips::RipsRepresentatives {
+            pairs: vec![],
+            representatives: tda_core::rips::Representatives {
+                pair: vec![],
+                simplex_start: vec![0],
+                vertex_start: vec![0],
+                vertices: vec![],
+                coefficients: vec![],
+            },
+        };
+        let ok = pack_representatives(empty.clone()).unwrap();
+        assert!(ok.pairs.is_empty());
+        assert_eq!(ok.simplex_offsets, [0]);
+        assert_eq!(ok.vertex_offsets, [0]);
+        for missing in [true, false] {
+            let mut bad = empty.clone();
+            if missing {
+                bad.representatives.simplex_start.clear();
+            } else {
+                bad.representatives.vertex_start.push(0);
+            }
+            assert_eq!(
+                pack_representatives(bad).unwrap_err(),
+                Failure::error("malformed representative output")
+            );
+        }
+    }
 
     /// `order` and `internalP` out of range say what they must be; the dense
     /// cost limit is the package's size-limit refusal.
