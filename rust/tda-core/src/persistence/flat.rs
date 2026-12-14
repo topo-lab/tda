@@ -96,7 +96,8 @@ impl<'a> FlatComplex<'a> {
             complex.values(),
             complex.offsets(),
             complex.facets(),
-        )?;
+        )
+        .expect("prepared facets have one cumulative end per cell");
         view.trusted = true;
         Ok(view)
     }
