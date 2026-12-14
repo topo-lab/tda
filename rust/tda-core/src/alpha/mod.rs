@@ -470,6 +470,14 @@ mod projection_contracts {
             assert!(report.is_none());
             assert_eq!(RankedView::new(&bulk).num_cells(), 15);
         }
+        let (single, report) = alpha_bulk_flat(&points[..4], 1., Some(0.1)).unwrap();
+        assert!(report.is_none());
+        assert_eq!(RankedView::new(&single).num_cells(), 1);
+        // One-dimensional input needs no projection. The adjacent
+        // edge enters at radius one.
+        let (line, report) = delaunay_cech_bulk_flat(&[0., 2.], 1, 1., 1, Some(0.1)).unwrap();
+        assert!(report.is_none());
+        assert_eq!(RankedView::new(&line).num_cells(), 3);
         let bad_weight = [0., 0., 0., -1.];
         for tol in [Some(0.1), None] {
             let error = alpha_bulk_flat(&bad_weight, 1., tol).err().unwrap();
