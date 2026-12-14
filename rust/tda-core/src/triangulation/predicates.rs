@@ -1097,6 +1097,23 @@ mod tests {
     }
 
     #[test]
+    fn coplanar_reference_contracts_all_height_cofactors_are_zero() {
+        let p = [
+            [0., 0., 0.],
+            [1., 0., 0.],
+            [0., 1., 0.],
+            [1., 1., 0.],
+            [2., 3., 0.],
+        ];
+        for tie in [Tie::Lower, Tie::Raise] {
+            assert_eq!(
+                reference::side4h_sos(p.each_ref(), [0.; 5], [0, 1, 2, 3, 4], tie),
+                0
+            );
+        }
+    }
+
+    #[test]
     fn flat_and_tiny_contracts() {
         let origin = [0.; 3];
         let p = [&origin; 5];

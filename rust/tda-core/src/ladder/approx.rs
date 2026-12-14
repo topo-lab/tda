@@ -361,8 +361,17 @@ mod tests {
         let idx = IntervalIndex::new(n);
         let all = intervals(n);
         // Theorem 3.29: rank M(u → v) = Σ_I δ(I) [u, v ∈ I].
-        for u in all.iter().flat_map(|iv| iv.vertices()) {
-            for v in all.iter().flat_map(|iv| iv.vertices()) {
+        // The rank depends on (u,v), not on which intervals we used
+        // to enumerate either endpoint. Check the enumeration too.
+        let mut observed: Vec<_> = all.iter().flat_map(|iv| iv.vertices()).collect();
+        observed.sort_unstable();
+        observed.dedup();
+        let vertices: Vec<_> = (1..=n)
+            .flat_map(|col| [Vertex::new(col, 1), Vertex::new(col, 2)])
+            .collect();
+        assert_eq!(observed, vertices);
+        for &u in &vertices {
+            for &v in &vertices {
                 if !u.leq(v) {
                     continue;
                 }

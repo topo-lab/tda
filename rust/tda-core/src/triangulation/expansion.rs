@@ -580,3 +580,16 @@ fn scaling_contracts() {
     assert_eq!(large.components(), [2f64.powi(1001)]);
     assert_eq!(large.times_pow2(-2002).components(), x.components());
 }
+
+#[test]
+fn compression_contracts_merge_a_carry_that_becomes_exact_on_the_second_pass() {
+    // At 2^52 the ulp is 1. The disjoint low bits sum to
+    // 1 - 2^-54. First .5 ties down to the even high part, then
+    // .5 + prev(.5) ties up to 1. That carry adds to 2^52 exactly.
+    let high = 2f64.powi(52);
+    let prev = f64::from_bits(0.5f64.to_bits() - 1);
+    let mut out = [0.; 3];
+    assert_eq!(fixed::compress(&[prev, 0.5, high], &mut out), 2);
+    assert_eq!(&out[..2], &[-2f64.powi(-54), high + 1.]);
+    assert_eq!(fixed::compress(&[-0.], &mut out), 0);
+}
