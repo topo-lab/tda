@@ -111,12 +111,46 @@ def read_llvm(tag, primary):
 
 
 def best(items, k):
-    # Reproduce LLVM summary's best-single-instance numerator and denominator.
-    target = max(sum(x[k].values()) for x in items), max(len(x[k]) for x in items)
-    return min(
-        (x for x in items if (sum(x[k].values()), len(x[k])) == target),
-        key=lambda x: x[3],
+    # LLVM maximizes covered and count independently. For instance the
+    # vineyard driver under cfg(test) has additional packed-offset checks.
+    most = max(sum(item[k].values()) for item in items)
+    width = max(len(item[k]) for item in items)
+    leaders = sorted(
+        (x for x in items if sum(x[k].values()) == most),
+        key=lambda x: (-len(x[k]), x[3]),
     )
+    if len(leaders[0][k]) == width:
+        return leaders[0]
+    # Preserve each coordinate and hit from the shorter map. Only add
+    # coordinates present in the wider map, initially as misses. The same
+    # witness lookup below must independently prove each extra execution.
+    for leader in leaders:
+        for wide in sorted(items, key=lambda x: x[3]):
+            if len(wide[k]) != width or not leader[k].keys() <= wide[k].keys():
+                continue
+            baseline = list(wide)
+            baseline[k] = {key: leader[k].get(key, False) for key in wide[k]}
+            return tuple(baseline)
+    raise ValueError(f"unmatched LLVM source maps for {leaders[0][3]} metric {k}")
+
+
+def check_best():
+    # A shorter instrumented copy executes more code. The copied count
+    # must remain two until the additional coordinate gets a real witness.
+    short = ({1: True, 2: True}, {}, {}, "ordinary", "rust")
+    wide = ({1: False, 2: False, 3: True}, {}, {}, "extra", "rust")
+    for copies in [[short, wide], [wide, short]]:
+        base = best(copies, 0)
+        assert base[0] == {1: True, 2: True, 3: False}
+        assert witness(base, 0, 3, [short]) is None
+        assert witness(base, 0, 3, copies) == "rust"
+    assert wide[0][3] and 3 not in short[0]
+    foreign = ({2: True, 3: False, 4: False}, {}, {}, "foreign", "rust")
+    try:
+        best([short, foreign], 0)
+    except ValueError:
+        return
+    raise AssertionError("unrelated source coordinates must not be padded")
 
 
 def witness(owner, k, key, candidates):
@@ -314,6 +348,7 @@ def save(name, columns, rows):
 
 
 verify_runs()
+check_best()
 llvm()
 javascript()
 python()
