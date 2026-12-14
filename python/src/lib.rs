@@ -1810,3 +1810,55 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(ladder_rips_thinning, m)?)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::panic::panic_any;
+    use tda_core::ladder::LadderError;
+
+    #[test]
+    fn engine_failures_recover_after_reattaching_to_python() {
+        Python::initialize();
+        Python::attach(|py| {
+            let check = |err: PyErr, class: &str, text: &str| {
+                assert_eq!(err.get_type(py).name().unwrap().to_str().unwrap(), class);
+                assert_eq!(err.value(py).str().unwrap().to_str().unwrap(), text);
+                let result = call(py, || api::rips_complex(&[0., 3.], 1, 3., 1)).unwrap();
+                assert_eq!(result.filtrations(), &[0., 0., 3.]);
+            };
+            check(
+                call::<()>(py, || panic_any("borrowed")).unwrap_err(),
+                "RuntimeError",
+                "internal error (a panic in the engine): borrowed",
+            );
+            check(
+                call::<()>(py, || panic_any(String::from("owned"))).unwrap_err(),
+                "RuntimeError",
+                "internal error (a panic in the engine): owned",
+            );
+            check(
+                call::<()>(py, || panic_any(42_u32)).unwrap_err(),
+                "RuntimeError",
+                "internal error (a panic in the engine): a panic without a message",
+            );
+            check(
+                call::<()>(py, || panic_any("capacity overflow")).unwrap_err(),
+                "MemoryError",
+                "allocation failed: capacity overflow",
+            );
+            check(
+                ladder_call::<()>(py, || Err(LadderError::Inconsistent("rank".into())))
+                    .unwrap_err(),
+                "RuntimeError",
+                "inconsistent result: rank",
+            );
+            check(
+                ladder_call::<()>(py, || Err(LadderError::InvalidInput("grade".into())))
+                    .unwrap_err(),
+                "ValueError",
+                "invalid input: grade",
+            );
+        });
+    }
+}

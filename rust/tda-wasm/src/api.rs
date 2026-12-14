@@ -1284,9 +1284,10 @@ mod tests {
     /// Recorded `js_number` results on these inputs (`tests/fixtures/js_number.txt`).
     #[test]
     fn js_number_is_the_recorded_tda_core_c_s() {
-        let expected: Vec<&str> = include_str!("../tests/fixtures/js_number.txt")
-            .lines()
-            .collect();
+        let expected: Vec<&str> =
+            include_str!("../../../rust/tda-wasm/tests/fixtures/js_number.txt")
+                .lines()
+                .collect();
         let values = js_number_inputs();
         assert_eq!(values.len(), expected.len());
         for (v, want) in values.into_iter().zip(expected) {
@@ -1305,9 +1306,10 @@ mod tests {
     /// [`JS_NUMBER_TIES`], where both strings must read back as `x`.
     #[test]
     fn js_number_is_javascript_s_but_for_ties() {
-        let expected: Vec<&str> = include_str!("../tests/fixtures/js_number_javascript.txt")
-            .lines()
-            .collect();
+        let expected: Vec<&str> =
+            include_str!("../../../rust/tda-wasm/tests/fixtures/js_number_javascript.txt")
+                .lines()
+                .collect();
         let values = js_number_inputs();
         assert_eq!(values.len(), expected.len());
         for (i, (v, want)) in values.into_iter().zip(expected).enumerate() {

@@ -188,3 +188,17 @@ test('getPersistentPairs', () => {
     for (const coeff of FIELDS) attempt('getPersistentPairs', v, o, f, coeff);
   }
 });
+
+test('getPersistentPairs distinguishes a missing offset from an empty simplex and recovers', () => {
+  const pairs = (v, o, f) => call(m => m.getPersistentPairs(v, o, f, 3));
+  assert.throws(() => pairs(I(0), U(0), F(0)), {
+    name: 'RangeError',
+    message: 'getPersistentPairs: offsets must have one entry more than filtrations'
+  });
+  assert.deepEqual(pairs(I(), U(0,0), F(0)), {pairs:F(), simplexOffsets:U(0), vertices:I()});
+  // The two vertices are born together. The edge at 2 kills the later
+  // vertex, and the first one has no death simplex.
+  assert.deepEqual(pairs(I(0,1,0,1), U(0,1,2,4), F(0,0,2)), {
+    pairs:F(0,0,2,0,0,Infinity), simplexOffsets:U(0,1,3,4,4), vertices:I(1,0,1,0)
+  });
+});

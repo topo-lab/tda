@@ -52,3 +52,19 @@ test('bytes and a precompiled module give the same three one-column intervals', 
     }
   }
 });
+
+test('ladder handles survive failed copies and reject use after reload in independent realms', async () => {
+  const { Worker } = await import('node:worker_threads');
+  for (const finalization of [false, true]) {
+    const result = await new Promise((resolve, reject) => {
+      const worker = new Worker(new URL('./fixtures/ladder-realm.mjs', import.meta.url), {
+        workerData: { finalization }
+      });
+      let report;
+      worker.once('message', value => { report = value; });
+      worker.once('error', reject);
+      worker.once('exit', code => code ? reject(Error('worker exited with ' + code)) : resolve(report));
+    });
+    assert.deepEqual(result, {registry:finalization ? 'function' : 'undefined', classes:5});
+  }
+});
