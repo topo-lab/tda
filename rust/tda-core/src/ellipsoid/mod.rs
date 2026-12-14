@@ -1361,7 +1361,7 @@ mod contact_contracts {
         };
         // A negative tolerance disables early exit by interval width.
         // The stationary point still terminates the iteration.
-        let contact = pair_birth(&disk(1., 0.), &disk(2., 1.), -1., 100);
+        let contact = pair_birth(&disk(1., 0.), &disk(2., 1.), -1., 100).unwrap();
         assert!(contact.converged && contact.iterations > 0);
         assert_eq!(contact.radius_lower, contact.radius_upper);
         assert!((contact.mu - 2. / 3.).abs() <= f64::EPSILON);
