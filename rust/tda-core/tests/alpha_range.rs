@@ -58,3 +58,27 @@ fn weighted_zero_and_both_signs_of_underflow() {
         );
     }
 }
+
+#[test]
+fn flattening_a_triangulated_hull_removes_only_the_outer_face_and_its_long_edge() {
+    use topolab_tda::alpha::weighted::{alpha_cells, filtration_from_cells};
+
+    // Start with a point just inside the triangle. Move it onto the base
+    // while retaining the incident cells for the limiting filtration.
+    let mut points = [
+        0., 0., 0., 0., 1., 0.125, 0., 0., 2., 0., 0., 0., 1., 1., 0., 0.,
+    ];
+    let cells = alpha_cells(&points).unwrap();
+    assert_eq!(filtration_from_cells(&points, cells.clone()).count(2), 3);
+    points[5] = 0.;
+    let flat = filtration_from_cells(&points, cells);
+    assert_eq!(flat.simplices[2], [0, 1, 3, 1, 2, 3]);
+    assert_eq!(flat.values[2], [0.5, 0.5]);
+    assert_eq!(flat.simplices[1], [0, 1, 0, 3, 1, 2, 1, 3, 2, 3]);
+    assert_eq!(flat.values[1], [0.25, 0.5, 0.25, 0.25, 0.5]);
+    // A fresh triangulation at the limit must give the same filtration.
+    let fresh = alpha_bulk(&points, 0.).unwrap().filtration;
+    assert_eq!(flat.simplices, fresh.simplices);
+    assert_eq!(flat.facets, fresh.facets);
+    assert_eq!(flat.values, fresh.values);
+}
