@@ -1193,10 +1193,7 @@ mod fit_contracts {
                 crate::Error::TooLarge("edges".into()),
                 "input too large: edges",
             ),
-            (
-                crate::Error::InvalidInput("points".into()),
-                "invalid input: points",
-            ),
+            (crate::Error::InvalidInput("points".into()), "points"),
         ] {
             let error = Error::from(e);
             assert_eq!(error.message(), m);
@@ -1234,7 +1231,13 @@ mod fit_contracts {
         };
         let mut b = a.clone();
         b.center[0] = 1.;
-        let failed = pair_birth(&a, &b, 1e-8, 30).unwrap();
+        let mut v = [0.; MAX_DIM];
+        v[0] = -1.;
+        let failed = solve_pair(&a, &b, 1e-8, 30, 2, v);
+        assert_eq!(
+            pair_birth(&a, &b, 1e-8, 30).unwrap_err(),
+            Error::Invalid(VALUE_UNDERFLOW.into())
+        );
         assert!(!failed.converged);
         assert_eq!(failed.radius_lower, 0.);
         assert!(failed.radius_upper > failed.radius_lower);
