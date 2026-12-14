@@ -1550,17 +1550,21 @@ mod exact {
         num: Int,
     }
 
+    fn point_sphere(p0: &IPoint) -> ISphere {
+        ISphere {
+            p0: p0.p.clone(),
+            w0: p0.w.clone(),
+            x: [Int::zero(), Int::zero(), Int::zero()],
+            den: Int::from_u64(1),
+            num: Int::zero(),
+        }
+    }
+
     fn isphere(pts: &[IPoint]) -> Option<ISphere> {
         let p0 = &pts[0];
         let k = pts.len() - 1;
         if k == 0 {
-            return Some(ISphere {
-                p0: p0.p.clone(),
-                w0: p0.w.clone(),
-                x: [Int::zero(), Int::zero(), Int::zero()],
-                den: Int::from_u64(1),
-                num: Int::zero(),
-            });
+            return Some(point_sphere(p0));
         }
         let v: Vec<[Int; 3]> =
             memory_phase::capacity_collect!((1..=k).map(|i| isub(&pts[i].p, &p0.p)));
@@ -1622,7 +1626,7 @@ mod exact {
             return Ok(s);
         }
         let m = pts.len();
-        for size in (1..m).rev() {
+        for size in (2..m).rev() {
             // Subsets of `size` positions in lexicographic order (m <= 4).
             let mut subsets: Vec<Vec<usize>> = memory_phase::capacity_collect!((0u32..1 << m)
                 .filter(|mask| mask.count_ones() as usize == size)
@@ -1639,8 +1643,14 @@ mod exact {
                 }
             }
         }
-        // A single point is always independent.
-        unreachable!("one point has a sphere")
+        // No pair is independent, hence the sites coincide. The first
+        // singleton works exactly when all their weights agree.
+        let s = point_sphere(&pts[0]);
+        if pts[1..].iter().all(|q| iside(&s, q) == 0) {
+            Ok(s)
+        } else {
+            Err(())
+        }
     }
 
     /// The correctly rounded power sphere (the exact path of

@@ -328,6 +328,11 @@ impl<E: Copy + Default, B: CoefVec<E>> Lists<E, B> {
         &self.coefs.as_slice()[p.start..p.start + p.len as usize]
     }
 
+    fn checked_coefs(&self, i: u32) -> Option<&[E]> {
+        let p = self.places[i as usize];
+        self.coefs.as_slice().get(p.start..p.start + p.len as usize)
+    }
+
     /// Replaces list `i` over Z/2 (no coefficient buffer).
     #[inline]
     fn set_z2(&mut self, i: u32, content: &[u32]) {
@@ -926,10 +931,12 @@ impl<F: VineyardField> Core<F> {
                     product_z2[j as usize].extend_from_slice(r);
                 }
             } else {
-                let (rc, uc) = (self.r.coefs(c), self.u.coefs(c));
-                if rc.len() != r.len() || uc.len() != u.len() {
+                // Indices and coefficients use the same Place. Validate the
+                // backing ranges before indexing a possibly damaged buffer.
+                let (Some(rc), Some(uc)) = (self.r.checked_coefs(c), self.u.checked_coefs(c))
+                else {
                     return Err(format!("cell {c}: mismatched coefficient length"));
-                }
+                };
                 if rc.iter().any(|&v| self.field.is_zero(v))
                     || uc.iter().any(|&v| self.field.is_zero(v))
                 {
