@@ -17,8 +17,7 @@ pub fn coupled_alpha_complex(
     let s = coupled_alpha_complex_2d(coords, colors, max_squared_radius, max_simplex_dimension)
         .map_err(|e| match e {
             CoupledAlphaError::InvalidArgument(_) => Failure::range(e.to_string()),
-            CoupledAlphaError::Overflow(_) => Failure::error(e.to_string()),
-            // A refusal this binding does not know yet: an engine failure.
+            // An overflow or any future engine failure.
             _ => Failure::error(e.to_string()),
         })?;
     let c = s.complex().map_err(status)?;

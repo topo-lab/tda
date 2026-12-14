@@ -736,3 +736,38 @@ pub(crate) fn radix_sort_fallible<T: Copy + Default>(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod block_contracts {
+    use super::*;
+
+    #[test]
+    fn an_absent_edge_is_diagnosed_before_reduction() {
+        let mut triangle =
+            Complex::flag_from_edges(3, &[(0, 1, 1.), (1, 2, 1.), (0, 2, 1.)], 2).unwrap();
+        let vertices = &triangle.blocks[0];
+        for i in 0..3 {
+            assert_eq!(vertices.find(&[i]), Some(i));
+        }
+        // The triangle has local row [2,1,0]. Removing [2,1] loses
+        // precisely the facet obtained by deleting its third vertex.
+        let b = &mut triangle.blocks[1];
+        b.edge_positions[2] = NONE;
+        let reason =
+            Error::InvalidInput("internal: facet 2 of simplex 0 of dimension 2 is missing".into());
+        assert_eq!(triangle.prepare(false, true).unwrap_err(), reason);
+        triangle.table = None;
+        assert_eq!(triangle.lowered().err(), Some(reason));
+    }
+    #[test]
+    fn impossible_reservations_fail_before_touching_memory() {
+        assert_eq!(
+            alloc(usize::MAX, 0u32).unwrap_err(),
+            out_of_memory(usize::MAX)
+        );
+        assert_eq!(
+            with_capacity::<u64>(usize::MAX).unwrap_err(),
+            out_of_memory(usize::MAX)
+        );
+    }
+}

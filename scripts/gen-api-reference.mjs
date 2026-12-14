@@ -204,7 +204,7 @@ function program() {
  * Documentation as Markdown: `{@link X}` becomes `` `X` `` (a link the
  * checker resolves arrives as a linkName part, one it cannot as linkText).
  */
-function docText(parts) {
+export function docText(parts) {
   let out = '';
   let named = false;
   for (const p of parts ?? []) {

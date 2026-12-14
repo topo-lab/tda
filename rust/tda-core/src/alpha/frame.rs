@@ -468,3 +468,28 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod orientation_contracts {
+    use super::*;
+    #[test]
+    fn exact_orientation_across_the_binary64_range() {
+        let origin = Points::new(&[0.; 16]);
+        assert_eq!(origin.orient3(0, 1, 2, 3), 0);
+        for (x, y, z) in [
+            (2., 3., 4.),
+            (2f64.powi(900), f64::from_bits(1), 2f64.powi(-900)),
+        ] {
+            let coords = [0., 0., 0., 0., x, 0., 0., 0., 0., y, 0., 0., 0., 0., z, 0.];
+            let p = Points::new(&coords);
+            // The nonzero minor is x*y and the determinant x*y*z.
+            assert_eq!(p.orient2((0, 1), 0, 1, 2), 1);
+            assert_eq!(p.orient3(0, 1, 2, 3), 1);
+            assert_eq!(p.orient3(0, 2, 1, 3), -1);
+            assert_eq!(exact_frame(&coords).rank, 3);
+            let plane = exact_frame(&coords[..12]);
+            assert_eq!(plane.rank, 2);
+            assert_eq!(plane.axes, [0, 1]);
+        }
+    }
+}
