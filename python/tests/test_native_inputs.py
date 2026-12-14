@@ -88,3 +88,43 @@ def test_native_ladder_degree_column_and_label_limits():
     for labels, reason in [([1], "column, row"), ([1, 3], "row 3")]:
         with pytest.raises(ValueError, match=reason):
             native.ladder_course_rank(1, *arrays, u32(*labels), 0, 2)
+
+
+def test_pending_interrupt_precedes_handle_access():
+    """A signal pending at dispatch must leave a live snapshot intact."""
+    import ctypes
+    import operator
+    import signal
+    from functools import partial
+
+    interrupt = ctypes.pythonapi["PyErr_SetInterrupt"]
+    interrupt.argtypes = []
+    interrupt.restype = None
+    snapshot = native.PreparedComplex(np.array([0], np.int32), u32(0, 1), f64(2))
+    presentation = native.function_rips_presentation(f64(0, 2), 1, f64(0, 1), 2, 0)
+    arrangement = native.TwoParameterArrangement(*presentation)
+    stats = arrangement.stats().copy()
+    lines = f64(0, 0, 1, 1)
+    angles = np.array([0], np.uint8)
+    previous = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        for handle, actions in [
+            (snapshot, [partial(snapshot.persistence, 2)]),
+            (
+                arrangement,
+                [arrangement.anchors, arrangement.stats, partial(arrangement.barcodes, lines, angles)],
+            ),
+        ]:
+            for action in [*actions, partial(getattr, handle, "disposed"), handle.dispose]:
+                # Queue SIGINT in the interpreter only. C iteration calls
+                # the handle without returning to Python bytecode in between.
+                with pytest.raises(KeyboardInterrupt):
+                    list(map(operator.methodcaller("__call__"), (interrupt, action)))
+                assert not handle.disposed
+        assert snapshot.persistence(2).tolist() == [0, 2, np.inf]
+        np.testing.assert_array_equal(arrangement.stats(), stats)
+    finally:
+        signal.signal(signal.SIGINT, previous)
+        snapshot.dispose()
+        arrangement.dispose()
+    assert snapshot.disposed and arrangement.disposed
