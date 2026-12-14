@@ -151,6 +151,7 @@ def llvm():
         "transport",
         "oracle",
         "consumer",
+        "optimized",
         "embedded",
         "core",
         "profile/main",
@@ -280,7 +281,7 @@ def python():
 
 
 def verify_runs():
-    for name in ["workspace", "transport", "oracle", "consumer", "embedded"]:
+    for name in ["workspace", "transport", "oracle", "consumer", "optimized", "embedded"]:
         text = (out / (name + ".log")).read_text()
         tests = re.findall(
             r"test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",
