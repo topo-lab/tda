@@ -787,6 +787,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn expansion_roundoff_contracts() {
+        let problem = Problem {
+            num_vars: 1,
+            cap: [100.; MAX_VARS],
+            excess: vec![],
+        };
+        // Slope is inside the tie guard, but the total cost of the
+        // proposed 100-unit move exceeds the tolerance at the origin.
+        let alpha = 1. - 5e-13;
+        let mut scratch = Scratch::default();
+        let start = [0.; MAX_VARS];
+        let c = line_search(&problem, alpha, &start, 1, 1, &mut scratch);
+        assert_eq!(c.step, 100.);
+        assert_eq!(c.delta, 100. * (1. - alpha));
+        assert_eq!(solve_expansion(&problem, alpha, &mut scratch).growth, start);
+        // Unit growth is smaller than an ulp on either side of this site.
+        let b = box_filtration(&[1e100, -1e100, 2e100, -1e100], 2, 1., 1., 1, 0, true).unwrap();
+        assert_eq!(b.num_expansions, 2);
+        assert_eq!(b.box_extents.len(), 16);
+        assert_eq!(b.box_extents[..8], b.box_extents[8..]);
+    }
+
+    #[test]
     fn expansion_contracts() {
         let problem = Problem {
             num_vars: 0,

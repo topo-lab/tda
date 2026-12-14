@@ -477,3 +477,42 @@ fn zigzag_reducer_and_cubical_view_failures_reach_the_caller() {
     assert_eq!(d.len(), 1);
     assert_eq!(d.birth_death(0), [0., f64::INFINITY]);
 }
+
+#[test]
+fn box_and_ellipsoid_builders_keep_complex_allocation_errors() {
+    use topolab_tda::{boxes, ellipsoid};
+    let points: Vec<_> = (0..13).flat_map(|i| [10. * f64::from(i), 0.]).collect();
+    let boxes = || boxes::box_filtration(&points, 2, 1., 1., 1, 0, false).map_err(Error::from);
+    let fit = |cech: bool| {
+        let c = if cech {
+            ellipsoid::cech::complex(&points, 2, 3, 1., 0, 1.)
+        } else {
+            ellipsoid::rips_complex(&points, 2, 3, 1., 0, 1.)
+        };
+        c.map_err(|e| match e {
+            ellipsoid::Error::TooLarge(m) => Error::TooLarge(m),
+            other => panic!("unexpected ellipsoid failure {other}"),
+        })
+    };
+    assert_eq!(boxes().unwrap().complex.len(), 13);
+    assert_eq!(
+        denied(4, 4, 1, boxes),
+        "input too large: out of memory allocating 1 elements"
+    );
+    assert_eq!(
+        denied(56, 4, 1, boxes),
+        "input too large: out of memory allocating 14 elements"
+    );
+    assert_eq!(boxes().unwrap().complex.len(), 13);
+    for cech in [false, true] {
+        assert_eq!(fit(cech).unwrap().len(), 13);
+        // Čech uses one buffer during enumeration, then the unsigned vertices,
+        // the signed conversion and the sorted ids before allocating the dense ordinal table.
+        let (bytes, nth, n) = if cech { (52, 5, 13) } else { (56, 1, 14) };
+        assert_eq!(
+            denied(bytes, 4, nth, || fit(cech)),
+            format!("input too large: out of memory allocating {n} elements")
+        );
+        assert_eq!(fit(cech).unwrap().len(), 13);
+    }
+}
