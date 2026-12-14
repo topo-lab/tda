@@ -531,6 +531,20 @@ pub fn cubical_persistence(
 
 #[test]
 fn shape_contracts() {
+    let row = |values: &[f64]| cubical_persistence(&[3], values, Construction::T, 3);
+    assert_eq!(
+        row(&[0., 2.]).unwrap_err(),
+        Error::InvalidInput("2 values for a grid of 3 cells".into())
+    );
+    let mut intervals = row(&[0., 2., 1.]).unwrap();
+    intervals.sort_by(|a, b| a.birth.total_cmp(&b.birth));
+    assert_eq!(
+        intervals
+            .iter()
+            .map(|p| (p.dim, p.birth, p.death))
+            .collect::<Vec<_>>(),
+        [(0, 0., f64::INFINITY), (0, 1., 2.)]
+    );
     for dims in [[2, usize::MAX], [1, usize::MAX], [2, usize::MAX / 2]] {
         assert!(matches!(validate(&[],&dims),Err(Error::TooLarge(m)) if m.contains("more cells")));
     }
