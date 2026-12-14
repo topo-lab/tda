@@ -84,3 +84,132 @@ fn diagram_matching_agrees_with_expanded_and_compressed_transport() {
         }
     }
 }
+
+// Choose the first remaining column, then solve the smaller permutation
+// problem. This uses neither potentials nor the simplex implementation.
+// Each cost is an exact multiple of 1/8. Accumulate eighths in integers:
+// a sum of six entries close to 2^51 need not fit in 53 significant bits.
+fn minimum(costs: &[i64], n: usize, remaining: u32) -> i64 {
+    if remaining == 0 {
+        return 0;
+    }
+    (0..n)
+        .filter(|j| remaining & (1 << j) != 0)
+        .map(|j| costs[j] + minimum(&costs[n..], n, remaining ^ (1 << j)))
+        .min()
+        .unwrap()
+}
+
+#[test]
+fn exact_and_fractional_assignments_preserve_both_marginals() {
+    let mut solver = EmdSolver::new();
+    for n in [4, 5, 3, 6] {
+        let weights = vec![0.5; n];
+        for shift in [0., 0.25, (1u64 << 51) as f64 - 16.] {
+            // Every column first wants row zero, so the other rows need
+            // augmenting paths. Exercise four lanes and the scalar remainder.
+            let mut costs: Vec<_> = (0..n * n)
+                .map(|e| shift + ((e / n) * (1 + e % n % 2)) as f64)
+                .collect();
+            if shift == 0.25 {
+                costs[n * n - 1] += 0.125;
+            }
+            let eighths: Vec<_> = costs.iter().map(|x| (8. * x) as i64).collect();
+            let expected = minimum(&eighths, n, (1 << n) - 1);
+            let plan = solver
+                .solve(&weights, &weights, &costs, &EmdOptions::default())
+                .unwrap();
+            let mut rows = vec![0.; n];
+            let mut cols = vec![0.; n];
+            let mut total = 0.;
+            assert_eq!(plan.support.len(), n);
+            assert_eq!(plan.mass.len(), n);
+            for (&edge, &mass) in plan.support.iter().zip(&plan.mass) {
+                rows[edge / n] += mass;
+                cols[edge % n] += mass;
+                total += mass * costs[edge];
+            }
+            assert_eq!(rows, weights);
+            assert_eq!(cols, weights);
+            assert_eq!(plan.cost, total);
+            assert_eq!(
+                plan.support.iter().map(|&e| eighths[e]).sum::<i64>(),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
+fn transport_refuses_malformed_problems_and_reuses_the_workspace() {
+    use transport_oracle::OtError;
+    let mut solver = EmdSolver::new();
+    let opts = EmdOptions::default();
+    let a = [1.; 5];
+    for bad in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        for column in 0..5 {
+            let mut c = [0.; 25];
+            c[20 + column] = bad;
+            assert_eq!(
+                solver.solve(&a, &a, &c, &opts).unwrap_err(),
+                OtError::InvalidCost
+            );
+        }
+    }
+    assert_eq!(
+        solver.solve(&[], &a, &[], &opts).unwrap_err(),
+        OtError::Empty("a")
+    );
+    assert_eq!(
+        solver.solve(&a, &[0.], &[], &opts).unwrap_err(),
+        OtError::InvalidWeights("b")
+    );
+    assert_eq!(
+        solver.solve(&a, &[1.], &[], &opts).unwrap_err(),
+        OtError::MassMismatch {
+            sum_a: 5.,
+            sum_b: 1.
+        }
+    );
+    assert_eq!(
+        solver.solve(&a, &a, &[], &opts).unwrap_err(),
+        OtError::Shape {
+            what: "cost",
+            expected: 25,
+            got: 0
+        }
+    );
+    // No finite reduced cost is available for the free row. Either
+    // permutation has cost zero, and the simplex can send the mass.
+    let max = f64::MAX;
+    let p = solver
+        .solve(&[1.; 2], &[1.; 2], &[max, max, -max, -max], &opts)
+        .unwrap();
+    assert_eq!(p.cost, 0.);
+    assert_eq!(p.mass, [1., 1.]);
+    assert!(p.support == [0, 3] || p.support == [1, 2]);
+    let p = solver.solve(&a, &a, &[0.; 25], &opts).unwrap();
+    assert_eq!(p.mass, a);
+    assert_eq!(p.cost, 0.);
+}
+
+#[test]
+fn zero_mass_rows_and_columns_have_tight_feasible_prices() {
+    let a = [0., 1., 2.];
+    let b = [2., 0., 1.];
+    let costs = [7., 8., 4., 2., 4., 0., 1., 5., 3.];
+    let p = emd(&a, &b, &costs, &EmdOptions::default()).unwrap();
+    assert_eq!(p.plan, [0., 0., 0., 0., 0., 1., 2., 0., 0.]);
+    assert_eq!(p.cost, 2.);
+    let slack: Vec<_> = costs
+        .iter()
+        .enumerate()
+        .map(|(i, c)| c - p.u[i / 3] - p.v[i % 3])
+        .collect();
+    assert!(slack.iter().all(|&r| r >= 0.));
+    assert!(slack[..3].contains(&0.));
+    assert!(slack.iter().skip(1).step_by(3).any(|&r| r == 0.));
+    assert_eq!(slack[5], 0.);
+    assert_eq!(slack[6], 0.);
+    assert_eq!(transport_oracle::util::safe_ln(1.), 0.);
+}
