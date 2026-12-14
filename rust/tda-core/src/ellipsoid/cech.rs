@@ -297,6 +297,52 @@ fn mir_solve_direct(
     out
 }
 
+// Newton and Frank-Wolfe use the same snapping and backtracking
+// rule. Only the initial step length and direction differ.
+fn projected_step<T>(
+    mut s: f64,
+    lambda: &[f64],
+    v: &[f64],
+    trial: &mut [f64],
+    mut evaluate: impl FnMut(&[f64]) -> Option<T>,
+) -> Option<T> {
+    let count = lambda.len();
+    // lambda + s v projected onto the simplex, snapping to the faces reached.
+    let project = |s: f64, lambda: &[f64], v: &[f64], trial: &mut [f64]| -> bool {
+        let mut sum = 0.0;
+        for i in 0..count {
+            let mut t = lambda[i] + s * v[i];
+            if v[i] < 0.0 && s * (-v[i]) >= lambda[i] * (1.0 - 1e-12) {
+                t = 0.0;
+            }
+            if t < 0.0 {
+                t = 0.0;
+            }
+            trial[i] = t;
+            sum += t;
+        }
+        if !(sum > 0.0) {
+            return false;
+        }
+        for t in &mut trial[..count] {
+            *t /= sum;
+        }
+        true
+    };
+
+    let mut back = 0;
+    while back < 60 && s > 0. {
+        if project(s, lambda, v, trial) {
+            if let Some(value) = evaluate(&trial[..count]) {
+                return Some(value);
+            }
+        }
+        s *= 0.5;
+        back += 1;
+    }
+    None
+}
+
 // Keep the witness relative to the first centre until all containment
 // tests are done. Adding a large common translation can lose the contact.
 fn mir_solve_local(
@@ -384,27 +430,11 @@ fn mir_solve_local(
     let merit = |e_in: &MirEval| e_in.q_max - e_in.h;
     let is_progress = |cand: &MirEval, from: &MirEval| cand.h > from.h || merit(cand) < merit(from);
 
-    // lambda + s v projected onto the simplex, snapping to the faces reached.
-    let project = |s: f64, lambda: &[f64], v: &[f64], trial: &mut [f64]| -> bool {
-        let mut sum = 0.0;
-        for i in 0..count {
-            let mut t = lambda[i] + s * v[i];
-            if v[i] < 0.0 && s * (-v[i]) >= lambda[i] * (1.0 - 1e-12) {
-                t = 0.0;
-            }
-            if t < 0.0 {
-                t = 0.0;
-            }
-            trial[i] = t;
-            sum += t;
-        }
-        if !(sum > 0.0) {
-            return false;
-        }
-        for t in &mut trial[..count] {
-            *t /= sum;
-        }
-        true
+    let improve = |s: f64, lambda: &[f64], v: &[f64], trial: &mut [f64], from: &MirEval| {
+        projected_step(s, &lambda[..count], v, trial, |weights| {
+            let cand = mir_eval(members, count, dim, &offsets, weights);
+            (cand.ok && is_progress(&cand, from)).then_some(cand)
+        })
     };
 
     for it in 0..max_iterations {
@@ -465,21 +495,11 @@ fn mir_solve_local(
                     s_max = cmin(s_max, -lambda[i] / v[i]);
                 }
             }
-            let mut s = cmin(1.0, s_max);
-            let mut back = 0;
-            while back < 60 && s > 0.0 {
-                if project(s, &lambda, &v, &mut trial) {
-                    let cand = mir_eval(members, count, dim, &offsets, &trial);
-                    if cand.ok && is_progress(&cand, &ev) {
-                        lambda[..count].copy_from_slice(&trial[..count]);
-                        ev = cand;
-                        record(&ev, &lambda, &mut best_h, &mut best_q, &mut out);
-                        moved = true;
-                        break;
-                    }
-                }
-                s *= 0.5;
-                back += 1;
+            if let Some(cand) = improve(cmin(1., s_max), &lambda, &v, &mut trial, &ev) {
+                lambda[..count].copy_from_slice(&trial[..count]);
+                ev = cand;
+                record(&ev, &lambda, &mut best_h, &mut best_q, &mut out);
+                moved = true;
             }
             break;
         }
@@ -496,19 +516,11 @@ fn mir_solve_local(
         for i in 0..count {
             v[i] = (if i == star { 1.0 } else { 0.0 }) - lambda[i];
         }
-        let mut s = 1.0;
-        for _back in 0..60 {
-            if project(s, &lambda, &v, &mut trial) {
-                let cand = mir_eval(members, count, dim, &offsets, &trial);
-                if cand.ok && is_progress(&cand, &ev) {
-                    lambda[..count].copy_from_slice(&trial[..count]);
-                    ev = cand;
-                    record(&ev, &lambda, &mut best_h, &mut best_q, &mut out);
-                    moved = true;
-                    break;
-                }
-            }
-            s *= 0.5;
+        if let Some(cand) = improve(1., &lambda, &v, &mut trial, &ev) {
+            lambda[..count].copy_from_slice(&trial[..count]);
+            ev = cand;
+            record(&ev, &lambda, &mut best_h, &mut best_q, &mut out);
+            moved = true;
         }
         if !moved {
             break;
@@ -1112,4 +1124,33 @@ mod mir_contracts {
         assert!(persistence(&pts, 0, 3, 1., 2, 1., 2).is_err());
         assert!(persistence(&pts, 2, 3, 1., 2, 1., 4).is_err());
     }
+}
+
+#[test]
+fn projected_step_contracts_snap_normalize_and_reject_empty_faces() {
+    let mut trial = [0.; 2];
+    // The full step collapses both weights. The first evaluable half
+    // step gives the same point again, then a rejected score halves once more.
+    let mut calls = 0;
+    let got = projected_step(1., &[0.5, 0.5], &[-0.5, -0.5], &mut trial, |x| {
+        calls += 1;
+        assert_eq!(x, [0.5, 0.5]);
+        (calls == 2).then_some(x[0] + x[1])
+    });
+    assert_eq!((got, calls), (Some(1.), 2));
+    // Roundoff outside a face is clipped before normalizing.
+    let got = projected_step(
+        1.,
+        &[-f64::EPSILON, 1. + f64::EPSILON],
+        &[0., 0.],
+        &mut trial,
+        |x| Some([x[0], x[1]]),
+    );
+    assert_eq!(got, Some([0., 1.]));
+    let mut evaluations = 0;
+    let result = projected_step(1., &[0.5, 0.5], &[0., 0.], &mut trial, |_| {
+        evaluations += 1;
+        None::<()>
+    });
+    assert_eq!((result, evaluations), (None, 60));
 }
