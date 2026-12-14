@@ -2,7 +2,7 @@
 # Runs the jobs of .github/workflows/ci.yml that run on a pull request (build;
 # test on Node 22 and 24; ladder-rust) on this machine, in a fresh clone of one
 # commit, so uncommitted files and earlier build output cannot change the
-# result, and the packing step of the tag-only release-assets job (everything
+# result, and the packing step of the release-assets job (everything
 # but its upload). Keep the steps in step with ci.yml.
 #
 #   scripts/ci-local.sh               # HEAD
