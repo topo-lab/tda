@@ -10,3 +10,8 @@ path = "lib.rs"
 [dependencies]
 memory-phase = { package = "topolab-memory-phase", path = "../../rust/memory-phase" }
 musl-math = { package = "topolab-musl-math", path = "../../rust/musl-math" }
+
+# The copied solver includes tests that verify both valid and tampered
+# certificates. Only its standalone unit tests need the published verifier.
+[dev-dependencies]
+topolab-ot = "=0.1.2"

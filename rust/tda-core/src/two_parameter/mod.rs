@@ -353,7 +353,7 @@ impl Bifiltration {
             }
             for &f in fs {
                 let fu = f as usize;
-                if fu >= n || dims[fu] + 1 != dims[k] {
+                if fu >= n || dims[fu] != dims[k] - 1 {
                     return Err(Error::InvalidInput(format!(
                         "bifiltration: cell {k} of dimension {} lists {f}, which is not a cell \
                          of dimension {}, as a facet",

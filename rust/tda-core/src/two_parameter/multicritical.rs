@@ -122,7 +122,7 @@ impl MulticriticalBifiltration {
             }
             for &f in fs {
                 let fu = f as usize;
-                if fu >= n || b.dims[fu] + 1 != b.dims[k] {
+                if fu >= n || b.dims[fu] != b.dims[k] - 1 {
                     return bad(format!(
                         "cell {k} of dimension {} lists {f}, which is not a cell of dimension \
                          {}, as a facet",
