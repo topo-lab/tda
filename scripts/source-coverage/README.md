@@ -13,3 +13,9 @@ Keep both the standalone CLI report and a second c8 report that includes
 the original executions of the same three scripts, mapped to the byte-identical
 fixture paths. Require unique matching branch coordinates in at least one
 report. Neither map changes the primary denominator.
+
+The native step also runs the entire core library test suite in release
+mode. This exercises behavior specific to builds without debug assertions,
+including the binary field's implicit nonzero coefficient. The original
+debug suite is still mandatory. The optimized run can supply a hit under
+the same source matching rules as the other additional profiles.
