@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 import { serve } from './server.mjs';
@@ -130,29 +129,28 @@ test('linked_panels_after_resize', () => example('/examples/review/', async page
 test('orbit_returns_home', () => example('/examples/review/', async page => {
   const panel = page.locator('[data-panel="sphere_3d-alpha"]');
   const canvas = panel.locator('canvas');
-  // Capture the composited canvas. Reading the 2D context itself can switch
-  // Chrome's rasterizer between frames and change antialiasing.
-  const frame = async () => {
-    const image = await canvas.screenshot();
-    const centre = await page.evaluate(async data => {
-      const bitmap = await createImageBitmap(await (await fetch(data)).blob());
-      const { width, height } = bitmap;
-      const ctx = new OffscreenCanvas(width, height).getContext('2d');
-      ctx.drawImage(bitmap, 0, 0);
-      const pixels = ctx.getImageData(0,0,width,height).data;
-      let x = 0, y = 0, count = 0;
-      for (let i = 0; i < width * height; i++) {
-        if (pixels[i*4] < 35 && pixels[i*4+1] < 45 && pixels[i*4+2] < 60) {
-          x += i % width;
-          y += Math.floor(i / width);
-          count++;
-        }
+  // The rounded plot wrapper can change the antialiasing of its corners
+  // between screenshots. Compare all RGBA bytes of the plot, including its
+  // edges. Read a snapshot so the source context keeps its rasterizer.
+  const frame = () => canvas.evaluate(async source => {
+    const bitmap = await createImageBitmap(source);
+    const { width, height } = bitmap;
+    const ctx = new OffscreenCanvas(width, height).getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    let x = 0, y = 0, count = 0;
+    for (let i = 0; i < width * height; i++) {
+      if (pixels[i*4] < 35 && pixels[i*4+1] < 45 && pixels[i*4+2] < 60) {
+        x += i % width;
+        y += Math.floor(i / width);
+        count++;
       }
-      if (!count) throw Error('no projected points');
-      return [x/count, y/count];
-    }, 'data:image/png;base64,' + image.toString('base64'));
-    return { centre, png: createHash('sha256').update(image).digest('hex') };
-  };
+    }
+    if (!count) throw Error('no projected points');
+    const hash = await crypto.subtle.digest('SHA-256', pixels);
+    return { width, height, centre: [x/count, y/count], rgba: Array.from(new Uint8Array(hash)) };
+  });
   for (const viewport of [phone, desktop]) {
     await page.setViewportSize(viewport);
     await scrub(page, 0);
@@ -163,9 +161,11 @@ test('orbit_returns_home', () => example('/examples/review/', async page => {
     await scrub(page, 1);
     await visit(page, panel, 1);
     await canvas.focus();
+    await canvas.scrollIntoViewIfNeeded();
+    assert.ok(await canvas.isVisible());
     const home = await frame();
     await canvas.press('ArrowRight');
-    assert.ok((await frame()).png !== home.png);
+    assert.notDeepEqual((await frame()).rgba, home.rgba);
     await canvas.press('Home');
     assert.deepEqual(await frame(), home);
     const box = await canvas.boundingBox();
@@ -173,7 +173,7 @@ test('orbit_returns_home', () => example('/examples/review/', async page => {
     await page.mouse.down();
     await page.mouse.move(box.x + box.width*0.7, box.y + box.height*0.7, { steps: 4 });
     await page.mouse.up();
-    assert.ok((await frame()).png !== home.png);
+    assert.notDeepEqual((await frame()).rgba, home.rgba);
     await canvas.press('Home');
     assert.deepEqual(await frame(), home);
   }
