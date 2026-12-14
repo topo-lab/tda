@@ -71,9 +71,8 @@ def betti_numbers(diagram: Any, t: float) -> np.ndarray:
     Entry ``k`` is the number of pairs of Hₖ with ``birth <= t < death``, an
     essential class (death ``inf``) counted at every ``t >= birth``, ``t =
     inf`` included: the rank of Hₖ of the complex of the simplices valued
-    ``<= t``. One entry per dimension of the diagram. Computed by the Rust
-    core, by binary search in each dimension's sorted births and finite
-    deaths.
+    ``<= t``. One entry per dimension of the diagram. The Rust core counts
+    these intervals in one pass per dimension.
 
     Parameters
     ----------

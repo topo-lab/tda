@@ -312,25 +312,24 @@ fn ball_of_support_f<const D: usize>(support: &[&[f64; D]]) -> Ball<D> {
     ball
 }
 
-/// `detail_nd::welzl` on the first `n` points.
+/// With the support fixed, the ball of prefix i is the first recursive
+/// result for prefix i+1. Visit prefixes in that order, recurring only
+/// when a point joins the support. This bounds the depth by D+2.
 fn welzl_f<'a, const D: usize>(
     pts: &'a [[f64; D]],
-    n: usize,
     support: &mut [&'a [f64; D]; SUPPORT_CAP],
-    count: &mut usize,
+    count: usize,
 ) -> Ball<D> {
-    if n == 0 || *count == D + 1 {
-        return ball_of_support_f(&support[..*count]);
+    let mut ball = ball_of_support_f(&support[..count]);
+    if count <= D {
+        for (i, p) in pts.iter().enumerate() {
+            if !contains_f(&ball, p) {
+                support[count] = p;
+                ball = welzl_f(&pts[..i], support, count + 1);
+            }
+        }
     }
-    let ball = welzl_f(pts, n - 1, support, count);
-    if contains_f(&ball, &pts[n - 1]) {
-        return ball;
-    }
-    support[*count] = &pts[n - 1];
-    *count += 1;
-    let with_pt = welzl_f(pts, n - 1, support, count);
-    *count -= 1;
-    with_pt
+    ball
 }
 
 fn fixed<const D: usize>(points: &[f64], center: &mut [f64]) -> f64 {
@@ -350,8 +349,7 @@ fn fixed<const D: usize>(points: &[f64], center: &mut [f64]) -> f64 {
     }
     let local: &[[f64; D]] = local;
     let mut support: [&[f64; D]; SUPPORT_CAP] = [&local[0]; SUPPORT_CAP];
-    let mut count = 0usize;
-    let ball = welzl_f(local, n, &mut support, &mut count);
+    let ball = welzl_f(local, &mut support, 0);
     for d in 0..D {
         center[d] = ball.center[d] + points[d];
     }
@@ -528,31 +526,51 @@ mod generic {
         ball
     }
 
-    fn welzl<'a>(pts: &[&'a [f64]], n: usize, support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
+    // The direct recursion is faster for small point sets. Only the
+    // top-level call can choose it, with a bounded number of frames.
+    fn short<'a>(pts: &[&'a [f64]], n: usize, support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
         if n == 0 || support.len() == dim + 1 {
             return ball_of_support(support, dim);
         }
-        let ball = welzl(pts, n - 1, support, dim);
+        let ball = short(pts, n - 1, support, dim);
         if contains(&ball, pts[n - 1]) {
             return ball;
         }
         support.push(pts[n - 1]);
-        let with_pt = welzl(pts, n - 1, support, dim);
+        let with_pt = short(pts, n - 1, support, dim);
         support.pop();
         with_pt
     }
 
+    // Same prefix order as welzl_f above.
+    fn welzl<'a>(pts: &[&'a [f64]], support: &mut Vec<&'a [f64]>, dim: usize) -> Ball {
+        let mut ball = ball_of_support(support, dim);
+        if support.len() <= dim {
+            for (i, &p) in pts.iter().enumerate() {
+                if !contains(&ball, p) {
+                    support.push(p);
+                    ball = welzl(&pts[..i], support, dim);
+                    support.pop();
+                }
+            }
+        }
+        ball
+    }
+
     pub(super) fn min_enclosing_ball(points: &[f64], dim: usize, center: &mut [f64]) -> f64 {
-        let n = points.len() / dim;
         let mut local = memory_phase::capacity_repeat!(0.0f64, points.len(), (points.len()) as u64);
-        for i in 0..n {
+        for i in 0..points.len() / dim {
             for d in 0..dim {
                 local[i * dim + d] = points[i * dim + d] - points[d];
             }
         }
         let ptrs: Vec<&[f64]> = memory_phase::capacity_collect!(local.chunks_exact(dim));
         let mut support: Vec<&[f64]> = memory_phase::capacity_vec!(dim + 1, (dim) as u64 + 1u64);
-        let ball = welzl(&ptrs, n, &mut support, dim);
+        let ball = if ptrs.len() < 512 {
+            short(&ptrs, ptrs.len(), &mut support, dim)
+        } else {
+            welzl(&ptrs, &mut support, dim)
+        };
         for d in 0..dim {
             center[d] = ball.center[d] + points[d];
         }
@@ -563,6 +581,34 @@ mod generic {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_prefix_orders_agree_across_the_cutoff() {
+        for n in [511, 512, 513] {
+            let pts: Vec<_> = (0..n * 3)
+                .map(|i| f64::from((i * i + 3 * i) % 101))
+                .collect();
+            let mut expected = [0.; 3];
+            let mut got = [0.; 3];
+            let a = min_enclosing_ball(&pts, 3, &mut expected);
+            let b = min_enclosing_ball_generic(&pts, 3, &mut got);
+            assert_eq!(a.to_bits(), b.to_bits());
+            assert_eq!(expected.map(f64::to_bits), got.map(f64::to_bits));
+        }
+    }
+
+    #[test]
+    fn a_large_cloud_uses_only_the_support_stack() {
+        for dim in [3, 5] {
+            let n = 100_000;
+            let mut cloud = vec![0.; n * dim];
+            cloud[0] = -1.;
+            cloud[(n - 1) * dim] = 1.;
+            let mut center = vec![0.; dim];
+            assert_eq!(min_enclosing_ball(&cloud, dim, &mut center), 1.);
+            assert_eq!(center, vec![0.; dim]);
+        }
+    }
 
     fn xorshift(seed: u64) -> impl FnMut() -> f64 {
         let mut s = seed;
