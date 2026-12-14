@@ -66,13 +66,13 @@ fn entry_limit<F: Field>() -> usize {
     WORKING_BYTES / core::mem::size_of::<Entry<F::E>>().max(1)
 }
 
-fn too_large(d: usize, what: &str) -> Error {
-    Error::TooLarge(format!(
+fn too_large(d: usize, what: &str) -> String {
+    format!(
         "the {what} of dimension {d} outgrew {} MiB: representatives are computed without the edge collapse; \
          use a maxEdgeLength below the enclosing radius, or fewer points (ripsPersistence without \
          representatives gives the diagram alone)",
         WORKING_BYTES >> 20
-    ))
+    )
 }
 
 /// Which representatives to compute.
@@ -366,7 +366,7 @@ fn cycles<A: Adj, F: Field>(
     d: usize,
     deaths: &mut [(u64, u64, u32)],
     reps: &mut Builder,
-) -> Result<(), Error> {
+) -> Result<(), String> {
     deaths.sort_unstable_by_key(|x| x.0);
     // Columns after the last reported pair are never needed.
     let Some(last) = deaths.iter().rposition(|x| x.2 != NONE) else {
@@ -393,7 +393,7 @@ fn cycles<A: Adj, F: Field>(
         });
         let start = compact_from(limit);
         let mut heap_at = start;
-        let mut bound = |heap: &mut RadixHeap<F::E>| -> Result<(), Error> {
+        let mut bound = |heap: &mut RadixHeap<F::E>| -> Result<(), String> {
             if heap.len() > heap_at.min(limit) {
                 heap.compact(f, &mut scratch);
                 heap_at = start.max(2 * heap.len());
@@ -404,26 +404,22 @@ fn cycles<A: Adj, F: Field>(
             Ok(())
         };
         // Reduce until the latest entry is the birth σ.
-        let mut low = None;
-        while let Some(e) = heap.pop_pivot(f) {
+        // The dual pass recorded (sigma,tau). Earlier columns must
+        // cancel every higher pivot and cannot cancel sigma itself.
+        let c = loop {
+            let e = heap
+                .pop_pivot(f)
+                .expect("paired death column cannot vanish before its recorded birth");
             let k = !e.key;
             if k == sigma {
-                low = Some(e.c);
-                break;
+                break e.c;
             }
-            if !cancel(ctx, f, d, &lows, &off, &store, &mut heap, k, e.c) {
-                break;
-            }
-            bound(&mut heap)?;
-        }
-        let Some(c) = low else {
-            // The cohomology pass paired σ with τ, so the homology reduction
-            // of τ ends at σ; anything else is a bug.
-            debug_assert!(
-                false,
-                "death {tau:#x} does not reduce to its birth {sigma:#x}"
+            let eliminated = cancel(ctx, f, d, &lows, &off, &store, &mut heap, k, e.c);
+            assert!(
+                eliminated,
+                "death {tau:#x} does not reduce to its birth {sigma:#x}, unexpected pivot {k:#x}"
             );
-            continue;
+            bound(&mut heap)?;
         };
         column.clear();
         column.push(Entry { key: sigma, c });
@@ -478,7 +474,7 @@ fn higher_with<A: Adj, F: Field>(
     job: &Job<'_>,
     out: &mut Vec<Pair>,
     reps: &mut Builder,
-) -> Result<(), Error> {
+) -> Result<(), String> {
     let Job {
         e,
         is_mst,
@@ -555,11 +551,7 @@ pub(crate) fn run(
     let is_mst = h0(&edges, &mut pairs, kind, want[0], opts.modulus, &mut reps);
     if opts.max_dim > 0 && edges.len() > 0 {
         let n = edges.n;
-        let binom = Binom::new(n, opts.max_dim + 2);
-        super::check_edge_count(edges.len())?;
-        if binom.c(n as u32, opts.max_dim) > u64::from(u32::MAX) {
-            return Err(super::colex_too_large(n, opts.max_dim));
-        }
+        let binom = super::key_table(n, opts.max_dim, edges.len())?;
         let z = Zp::new(opts.modulus);
         let higher = |e: &Edges, is_mst: &[bool], out: &mut Vec<Pair>, r: &mut Builder| {
             let job = Job {
@@ -580,36 +572,33 @@ pub(crate) fn run(
         let first = {
             #[cfg(test)]
             if FORCE_COLLAPSE.with(|c| c.get()) {
-                Err(Error::TooLarge("forced".into()))
+                Err("forced".to_string())
             } else {
                 higher(&edges, &is_mst, &mut pairs, &mut reps)
             }
             #[cfg(not(test))]
             higher(&edges, &is_mst, &mut pairs, &mut reps)
         };
-        match first {
-            Err(Error::TooLarge(m)) => {
-                // Cycles of the collapsed filtration are cycles of the Rips
-                // complex representing the same bars (its complexes are
-                // subcomplexes, homotopy equivalent through the inclusions),
-                // so when no cocycle of dimension >= 1 is asked for, the
-                // collapse is a way out. Cocycles of the collapsed complex
-                // are not cocycles of the Rips complex.
-                let no_cocycles = kind == RepresentativeKind::Cycles || !want[1..].contains(&true);
-                if !no_cocycles || edges.n > bitset_limit() {
-                    return Err(Error::TooLarge(m));
-                }
-                pairs.truncate(h0_pairs);
-                reps.rollback(h0_reps);
-                let c = if use_dense(&edges) {
-                    collapse::collapse(&edges, &DenseAdj::new(&edges))
-                } else {
-                    collapse::collapse(&edges, &SparseAdj::new(&edges))
-                };
-                let mst = super::h0(&c, &mut Vec::new());
-                higher(&c, &mst, &mut pairs, &mut reps)?;
+        if let Err(m) = first {
+            // Cycles of the collapsed filtration are cycles of the Rips
+            // complex representing the same bars (its complexes are
+            // subcomplexes, homotopy equivalent through the inclusions),
+            // so when no cocycle of dimension >= 1 is asked for, the
+            // collapse is a way out. Cocycles of the collapsed complex
+            // are not cocycles of the Rips complex.
+            let no_cocycles = kind == RepresentativeKind::Cycles || !want[1..].contains(&true);
+            if !no_cocycles || edges.n > bitset_limit() {
+                return Err(Error::TooLarge(m));
             }
-            other => other?,
+            pairs.truncate(h0_pairs);
+            reps.rollback(h0_reps);
+            let c = if use_dense(&edges) {
+                collapse::collapse(&edges, &DenseAdj::new(&edges))
+            } else {
+                collapse::collapse(&edges, &SparseAdj::new(&edges))
+            };
+            let mst = super::h0(&c, &mut Vec::new());
+            higher(&c, &mst, &mut pairs, &mut reps).map_err(Error::TooLarge)?;
         }
     }
     Ok(RipsRepresentatives {
@@ -658,7 +647,10 @@ mod tests {
                 let refused = rips_representatives_from_points(&pts, dim, &opts, kind, &[1]);
                 LIMIT_OVERRIDE.set(None);
                 reduce::COMPACT_OVERRIDE.set(None);
-                assert_eq!(refused.unwrap_err(), too_large(1, "cohomology reduction"));
+                assert_eq!(
+                    refused.unwrap_err(),
+                    Error::TooLarge(too_large(1, "cohomology reduction"))
+                );
                 let retry = rips_representatives_from_points(&pts, dim, &opts, kind, &[1]).unwrap();
                 assert_eq!(retry.pairs, rips_from_points(&pts, dim, &opts).unwrap());
             }
@@ -673,7 +665,10 @@ mod tests {
             let refused = run();
             LIMIT_OVERRIDE.set(None);
             reduce::COMPACT_OVERRIDE.set(None);
-            assert_eq!(refused.unwrap_err(), too_large(1, "cohomology reduction"));
+            assert_eq!(
+                refused.unwrap_err(),
+                Error::TooLarge(too_large(1, "cohomology reduction"))
+            );
             assert_eq!(
                 run().unwrap().pairs,
                 rips_from_distance_matrix(&m, 7, &opts).unwrap()
@@ -754,7 +749,7 @@ mod tests {
     #[allow(clippy::type_complexity, clippy::needless_range_loop)] // test bookkeeping
     fn collapsed_cycles_represent_the_bars() {
         let mut checked = 0;
-        for case in 0..63u64 {
+        for case in 0..66u64 {
             let n = 8 + (case % 20) as usize;
             let dim = 2 + (case % 2) as usize;
             // Add two unit squares with identical bars. The pairing
@@ -769,7 +764,9 @@ mod tests {
                     .collect()
             };
             let opts = RipsOptions {
-                threshold: if case >= 60 {
+                threshold: if case >= 63 {
+                    1.5
+                } else if case >= 60 {
                     1.1
                 } else if case % 3 == 0 {
                     0.5
@@ -849,6 +846,13 @@ mod tests {
                 if let Some(g) = groups.get_mut(&(q.dim, q.birth.to_bits(), q.death.to_bits())) {
                     g.1.push(i);
                 }
+            }
+            if case >= 63 {
+                assert_eq!(groups.len(), 1);
+                assert_eq!(
+                    groups[&(1, 1f64.to_bits(), 2f64.sqrt().to_bits())].0.len(),
+                    2
+                );
             }
             for ((k, b, _), (zs, fs)) in groups {
                 assert_eq!(zs.len(), fs.len(), "case {case}");
