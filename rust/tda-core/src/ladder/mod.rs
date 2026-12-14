@@ -202,3 +202,99 @@ pub fn rips_thinning_ladder(
     }
     models::rips_ladder(points, dim, in_lower, thresholds, max_simplex_dim)
 }
+
+#[cfg(test)]
+mod ladder_contracts {
+    use super::*;
+    use linalg::Mat;
+    use quiver::{cover, hull, IntervalIndex};
+    use repr::Module;
+
+    #[test]
+    fn empty_and_malformed_complexes() {
+        let empty = LadderFiltration::new(1, &[0], &[], &[], &[]).unwrap();
+        assert!(empty.is_empty());
+        for (n, offsets, vertices, why) in [
+            (0, vec![0], vec![], "at least 1"),
+            (1, vec![], vec![], "offsets must have length"),
+            (1, vec![1, 1], vec![0], "offsets must start"),
+            (1, vec![0, 0], vec![], "simplex 0 has no vertices"),
+            (1, vec![0, 65], (0..65).collect(), "dimensions above 63"),
+        ] {
+            let err = LadderFiltration::new(n, &offsets, &vertices, &[1], &[1]).unwrap_err();
+            assert!(err.to_string().contains(why));
+        }
+    }
+    #[test]
+    fn malformed_arrows_and_a_zero_map() {
+        let no_maps = || [vec![], vec![]];
+        assert_eq!(
+            Module::new(1, vec![], no_maps(), vec![]).unwrap_err(),
+            "expected 2 dimensions"
+        );
+        assert_eq!(
+            Module::new(1, vec![1, 2], no_maps(), vec![]).unwrap_err(),
+            "wrong number of arrow matrices"
+        );
+        assert_eq!(
+            Module::new(1, vec![1, 2], no_maps(), vec![Mat::zeros(1, 2)]).unwrap_err(),
+            "arrow (1,1)→(1,2) is 1×2, expected 2×1"
+        );
+        for p in [2, 7] {
+            let f = Field::new(p).unwrap();
+            for forward in [false, true] {
+                assert_eq!(
+                    repr::zigzag_rank(f, &[2, 2], &[(forward, Mat::identity(2))]),
+                    2
+                );
+                assert_eq!(
+                    repr::zigzag_rank(f, &[2, 2], &[(forward, Mat::zeros(2, 2))]),
+                    0
+                );
+            }
+        }
+    }
+    const EMPTY: Interval = Interval {
+        upper: None,
+        lower: None,
+    };
+    #[test]
+    fn disconnected_hulls_and_corner_completion() {
+        assert!(!Interval::lower_row(0, 1).is_valid(2));
+        assert!(!EMPTY.is_valid(3));
+        assert_eq!(EMPTY.to_string(), "∅");
+        assert_eq!(cover(3, &EMPTY), []);
+        assert_eq!(hull(3, &[]), None);
+        assert_eq!(hull(3, &[Vertex::new(1, 2), Vertex::new(3, 1)]), None);
+        assert_eq!(
+            hull(3, &[Vertex::new(1, 1), Vertex::new(3, 1)]),
+            Some(Interval::lower_row(1, 3))
+        );
+        let iv = Interval::two_row(1, 4, 1, 4);
+        let mut corners = iv.corner_complete();
+        corners.sort();
+        let mut expected = vec![
+            Vertex::new(1, 1),
+            Vertex::new(4, 1),
+            Vertex::new(1, 2),
+            Vertex::new(4, 2),
+        ];
+        expected.sort();
+        assert_eq!(corners, expected);
+    }
+    #[test]
+    #[should_panic(expected = "the empty set is not an interval")]
+    fn empty_interval_has_no_index() {
+        IntervalIndex::new(2).index(&EMPTY);
+    }
+    #[test]
+    #[should_panic(expected = "unexpected shape")]
+    fn empty_interval_has_no_course() {
+        EMPTY.ss_course();
+    }
+    #[test]
+    #[should_panic(expected = "a zigzag of 2 spaces has 1 arrows")]
+    fn missing_arrow() {
+        repr::zigzag_rank(Field::new(2).unwrap(), &[1, 1], &[]);
+    }
+}

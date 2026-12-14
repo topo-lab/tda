@@ -108,8 +108,7 @@ pub(super) fn from_top_rhomboids(
     // `pts` are the centred input times 2^(-value_exp / 2) (`prepare_points`):
     // every squared radius below is in those units and leaves this function
     // times 2^value_exp, rounded once.
-    let unscale = |v: f64| scalbn(v, value_exp);
-    diag.squared_radius_bound = unscale(radius_bound);
+    diag.squared_radius_bound = scalbn(radius_bound, value_exp);
     diag.k = k;
     diag.num_points = n;
 

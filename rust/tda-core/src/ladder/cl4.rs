@@ -172,6 +172,20 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
         return Ok(a.clone());
     }
     let mods = indecomposables(field);
+    let a = validated_courses(field, &mods, &courses())?;
+    let a = Arc::new(a);
+    cache
+        .lock()
+        .map_err(|_| LadderError::inconsistent("cache poisoned"))?
+        .insert(field.p(), a.clone());
+    Ok(a)
+}
+
+fn validated_courses(
+    field: Field,
+    mods: &[Module],
+    labels: &[Vec<Vertex>],
+) -> Result<Vec<Vec<i64>>, LadderError> {
     for (k, m) in mods.iter().enumerate().skip(INTERVALS) {
         if !m.is_commutative(field) || end_dim(field, m) != 1 {
             return Err(LadderError::inconsistent(format!(
@@ -182,7 +196,7 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
         }
     }
     let ivs = intervals(N);
-    let a: Vec<Vec<i64>> = courses()
+    let a: Vec<Vec<i64>> = labels
         .iter()
         .map(|labels| {
             (0..COUNT)
@@ -202,11 +216,6 @@ pub fn course_matrix(field: Field) -> Result<Arc<Vec<Vec<i64>>>, LadderError> {
             field.p()
         )));
     }
-    let a = Arc::new(a);
-    cache
-        .lock()
-        .map_err(|_| LadderError::inconsistent("cache poisoned"))?
-        .insert(field.p(), a.clone());
     Ok(a)
 }
 
@@ -408,7 +417,11 @@ pub fn solve_course_ranks(field: Field, ranks: &[u64]) -> Result<Vec<u64>, Ladde
     }
     let a = course_matrix(field)?;
     let r: Vec<i64> = ranks.iter().map(|&x| x as i64).collect();
-    let d = solve_integer_system(&a, &r).map_err(|e| match e {
+    solve_multiplicities(&a, &r)
+}
+
+fn solve_multiplicities(a: &[Vec<i64>], r: &[i64]) -> Result<Vec<u64>, LadderError> {
+    let d = solve_integer_system(a, r).map_err(|e| match e {
         SolveError::Singular => LadderError::inconsistent("the course matrix is singular"),
         SolveError::NotIntegral => LadderError::inconsistent(
             "the course ranks are not those of any CL(4) module: A⁻¹r is not an integer vector",
@@ -494,7 +507,12 @@ pub fn decompose_module_by_hom(m: &Module, field: Field) -> Result<Vec<u64>, Lad
         .collect();
     let v: Vec<i64> = mods.iter().map(|l| hom_dim(field, l, m) as i64).collect();
     // dim Hom(L, M) = Σ_{L'} dim Hom(L, L') d(L'): rows of H are L, columns L'.
-    let d = solve_integer_system(&h, &v)
+    solve_hom(&h, &v)
+}
+
+#[cfg(test)]
+fn solve_hom(h: &[Vec<i64>], v: &[i64]) -> Result<Vec<u64>, LadderError> {
+    let d = solve_integer_system(h, v)
         .map_err(|e| LadderError::inconsistent(format!("Hom-dimension system failed: {e:?}")))?;
     if d.iter().any(|&x| x < 0) {
         return Err(LadderError::inconsistent(
@@ -1077,5 +1095,75 @@ pub(crate) mod tests_support {
                 }
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod catalogue_contracts {
+    use super::*;
+    #[test]
+    fn a_duplicate_course_or_reducible_representative_is_not_a_basis() {
+        for p in [2, 5] {
+            let f = Field::new(p).unwrap();
+            let mut mods = indecomposables(f);
+            let mut labels = courses();
+            labels[1] = labels[0].clone();
+            assert_eq!(
+                validated_courses(f, &mods, &labels).unwrap_err(),
+                LadderError::inconsistent(format!("the course matrix over GF({p}) is singular"))
+            );
+            mods[INTERVALS] = mods[0].direct_sum(&mods[0]);
+            let err = validated_courses(f, &mods, &courses())
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("is not a brick"));
+            assert!(solve_course_ranks(f, &[0; 75])
+                .unwrap_err()
+                .to_string()
+                .contains("expected 76 course ranks, got 75"));
+            assert!(decompose_module(&Module::zero(5), f).is_err());
+            let d = decompose_module(
+                &Module::interval(1, &Interval::two_row(1, 1, 1, 1)).power(3),
+                f,
+            )
+            .unwrap();
+            let mult = d.cln_multiplicities();
+            assert_eq!(mult.len(), 3);
+            assert_eq!(mult.iter().sum::<u64>(), 3);
+            let index = cln_catalogue(1)
+                .iter()
+                .position(|x| x.dims == [1, 1])
+                .unwrap();
+            assert_eq!(mult[index], 3);
+        }
+        assert!(Decomposition::new(1, vec![0; COUNT], vec![1; COUNT]).is_err());
+    }
+
+    #[test]
+    fn exact_systems_reject_singular_nonintegral_or_negative_multiplicity() {
+        // The two rows of the first system coincide, the second requires
+        // 2x=1 and the third x+y=0 with y=1.
+        let singular = [vec![1, 1], vec![1, 1]];
+        let negative = [vec![1, 1], vec![0, 1]];
+        assert_eq!(
+            solve_multiplicities(&singular, &[1, 1]).unwrap_err(),
+            LadderError::inconsistent("the course matrix is singular")
+        );
+        assert!(solve_multiplicities(&[vec![2]], &[1])
+            .unwrap_err()
+            .to_string()
+            .contains("not an integer"));
+        assert!(solve_multiplicities(&negative, &[0, 1])
+            .unwrap_err()
+            .to_string()
+            .contains("would be -1"));
+        assert_eq!(
+            solve_hom(&negative, &[0, 1]).unwrap_err(),
+            LadderError::inconsistent("negative multiplicity from Hom dimensions")
+        );
+        assert!(solve_hom(&singular, &[1, 1])
+            .unwrap_err()
+            .to_string()
+            .contains("Singular"));
     }
 }
