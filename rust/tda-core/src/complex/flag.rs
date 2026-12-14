@@ -499,3 +499,55 @@ impl Complex {
         build(LowerGraph::from_edges(n, &lower)?, max_dim)
     }
 }
+
+#[cfg(test)]
+mod flag_contracts {
+    use super::*;
+    #[test]
+    fn checked_vertex_and_simplex_counts() {
+        let n = MAX_SIMPLICES + 1;
+        assert_eq!(
+            Complex::flag_from_edges(n, &[], 1).err(),
+            Some(too_many("the flag complex", n))
+        );
+        assert_eq!(
+            Complex::flag_from_edges(usize::MAX, &[(0, 1, 1.)], 1).err(),
+            Some(too_many("the flag complex", usize::MAX))
+        );
+        let mut b = Builder {
+            blocks: Vec::new(),
+            total: MAX_SIMPLICES,
+            zero: 0,
+        };
+        assert_eq!(
+            b.simplex(&[0, 1], 1).unwrap_err(),
+            too_many("the flag complex", n)
+        );
+        let g = LowerGraph::from_edges(1, &[]).unwrap();
+        let mut count = Counter {
+            total: MAX_SIMPLICES,
+        };
+        assert_eq!(
+            enumerate(&g, 0, &mut count).unwrap_err(),
+            too_many("the flag complex", n)
+        );
+    }
+
+    #[test]
+    fn the_edge_budget_is_independent_of_the_distance_source() {
+        // 8192 choose two is 4096 short of the reserved limit. The
+        // next row crosses it, with more candidates still to visit.
+        let n = 8193;
+        assert!((n - 1) * (n - 2) / 2 < MAX_SIMPLICES && n * (n - 1) / 2 > MAX_SIMPLICES);
+        let expected = too_many("the Rips complex", MAX_SIMPLICES + n);
+        let from_points = Complex::flag_from_points(&vec![0.; n], 1, f64::INFINITY, 1);
+        assert_eq!(from_points.err(), Some(expected.clone()));
+        let from_table = Complex::flag_from_matrix(&vec![0.; n * n], n, f64::INFINITY, 1);
+        assert_eq!(from_table.err(), Some(expected));
+        let too_many_vertices = Complex::flag_from_points(&vec![0.; MAX_SIMPLICES + 1], 1, 0., 0);
+        assert_eq!(
+            too_many_vertices.err(),
+            Some(too_many("the Rips complex", MAX_SIMPLICES + 1))
+        );
+    }
+}
