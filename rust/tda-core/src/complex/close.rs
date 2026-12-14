@@ -85,6 +85,17 @@ pub fn close_simplices(
         offsets: vec![0],
         ..SimplexList::default()
     };
+    append_faces(&mut out, vertices, offsets, values).map(|()| out)
+}
+
+// Append the closure of this batch. The public constructor starts with
+// an empty list, and the index deduplicates within the batch.
+fn append_faces(
+    out: &mut SimplexList,
+    vertices: &[i32],
+    offsets: &[u32],
+    values: &[f64],
+) -> Result<(), Error> {
     let mut index: HashMap<Vec<i32>, usize> = HashMap::new();
     let mut face = Vec::new();
     for (i, &value) in values.iter().enumerate() {
@@ -126,7 +137,7 @@ pub fn close_simplices(
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -158,4 +169,26 @@ fn closure_contracts() {
     assert!(
         matches!(close_simplices(&row,&[0,25],&[1.]),Err(Error::InvalidInput(m)) if m.contains("2^25"))
     );
+}
+
+#[cfg(all(test, target_pointer_width = "64"))]
+#[test]
+fn closure_contracts_reject_the_reserved_endpoint_before_any_write() {
+    // A demand-paged prefix. The first vertex in the next batch
+    // would require writing the reserved offset, even for a singleton.
+    let end = u32::MAX - 1;
+    let mut out = SimplexList {
+        vertices: vec![0; end as usize],
+        offsets: vec![0, end],
+        values: vec![0.],
+    };
+    assert_eq!(
+        append_faces(&mut out, &[7], &[0, 1], &[2.]),
+        Err(Error::TooLarge(
+            "the complex has more than 2^32 - 1 vertex entries".into()
+        ))
+    );
+    assert_eq!(out.vertices.len(), end as usize);
+    assert_eq!(out.offsets, [0, end]);
+    assert_eq!(out.values, [0.]);
 }
