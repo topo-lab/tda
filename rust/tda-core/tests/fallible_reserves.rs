@@ -447,3 +447,33 @@ fn bifiltrations_propagate_canonical_order_failures() {
     assert_eq!(result.generator_grades(), [[-6., 0.]]);
     assert_eq!(result.num_relations(), 0);
 }
+
+#[test]
+fn zigzag_reducer_and_cubical_view_failures_reach_the_caller() {
+    use topolab_tda::{
+        cubical::cubical_nd,
+        zigzag::{zigzag_bars, ZigzagOps},
+    };
+    let records: Vec<_> = (0..11)
+        .flat_map(|i| [0., f64::from(i), 0., 0., 0.])
+        .collect();
+    let ops = ZigzagOps::from_records(&records).unwrap();
+    // Eleven original vertices and eleven cones plus the apex.
+    assert_eq!(
+        denied(23, 1, 1, || zigzag_bars(&ops)),
+        "out of memory allocating 23 elements"
+    );
+    let bars = zigzag_bars(&ops).unwrap();
+    assert_eq!(bars.len(), 11);
+    assert!(bars.iter().all(|b| b.dimension == 0 && b.death.is_none()));
+    let image = || cubical_nd(&[19], &[0.; 19], 3);
+    for (bytes, align, nth, len) in [(39 * 4, 4, 1, 39), (39 * 4, 4, 2, 39), (39, 1, 2, 39)] {
+        assert_eq!(
+            denied(bytes, align, nth, image),
+            format!("out of memory allocating {len} elements")
+        );
+    }
+    let d = image().unwrap();
+    assert_eq!(d.len(), 1);
+    assert_eq!(d.birth_death(0), [0., f64::INFINITY]);
+}
