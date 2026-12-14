@@ -541,3 +541,18 @@ fn presentation_contracts() {
         Err(Error::InvalidInput(_))
     ));
 }
+
+#[cfg(all(test, target_pointer_width = "64"))]
+#[test]
+fn cell_count_contracts_refuse_reserved_index_before_reading_grades() {
+    // Only the length is needed. Zero-filled storage allows demand paging.
+    let n = u32::MAX as usize;
+    assert_eq!(
+        Bifiltration::new(vec![0; n], vec![], vec![], vec![]).unwrap_err(),
+        Error::TooLarge(format!("bifiltration: {n} cells"))
+    );
+    assert_eq!(
+        MulticriticalBifiltration::new(vec![0; n], vec![], vec![], vec![], vec![]).unwrap_err(),
+        Error::TooLarge(format!("multicritical bifiltration: {n} cells"))
+    );
+}

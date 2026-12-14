@@ -370,3 +370,80 @@ fn a_pixel_sort_can_fail_after_the_order_is_allocated() {
     assert_eq!(got.values[..3], [0.; 3]);
     assert_eq!(got.values[105..], [52.; 2]);
 }
+
+#[test]
+fn index_and_facet_reservations_are_fallible() {
+    use topolab_tda::persistence::CubicalView;
+    let cells = topolab_tda::complex::cubical_cells(&[19], &[0.; 19]).unwrap();
+    assert_eq!(
+        denied(39 * 4, 4, 1, || CubicalView::new(&[19], &cells)),
+        "out of memory allocating 39 elements"
+    );
+    // Ten vertices span 101 ids and the complete graph has 45 edges.
+    // Leave out two edges, so the dense lookup size differs from the block.
+    let mut ids: Vec<i32> = (0..9).chain([100]).collect();
+    let mut offsets: Vec<u32> = (0..=10).collect();
+    for i in 1..10 {
+        for j in 0..i {
+            if i == 9 && j < 2 {
+                continue;
+            }
+            ids.extend([ids[i], ids[j]]);
+            offsets.push(ids.len() as u32);
+        }
+    }
+    let explicit = || Complex::from_flat(&ids, &offsets, &[0.; 53]);
+    for (n, nth) in [(101, 1), (45, 1), (86, 3)] {
+        assert_eq!(
+            denied(n * 4, 4, nth, explicit),
+            format!("out of memory allocating {n} elements")
+        );
+    }
+    let mut c = explicit().unwrap();
+    c.prepare(true, true).unwrap();
+    assert_eq!(c.counts(), [10, 43]);
+    assert_eq!(c.facets()[10..].len(), 86);
+}
+
+#[test]
+fn bifiltrations_propagate_canonical_order_failures() {
+    use topolab_tda::two_parameter::{
+        degree_rips, degree_rips_presentation_matrix, degree_rips_presentation_points,
+        function_rips_points, Bifiltration,
+    };
+    let edges: Vec<_> = (1..=17).map(|i| (0, i, 1.)).collect();
+    let mut c = Complex::flag_from_edges(19, &edges, 1).unwrap();
+    assert_eq!(
+        denied(36 * 4, 4, 1, || degree_rips(&mut c)),
+        "out of memory allocating 36 elements"
+    );
+    assert_eq!(
+        denied(36 * 4, 4, 1, || Bifiltration::from_complex(
+            &mut c, &[0.; 36]
+        )),
+        "out of memory allocating 36 elements"
+    );
+    Bifiltration::from_complex(&mut c, &[0.; 36]).unwrap();
+    // K7 has 7 + 21 = 28 cells. The order is its first 28-word allocation.
+    let p = [0.; 7];
+    let msg = "out of memory allocating 28 elements";
+    assert_eq!(
+        denied(28 * 4, 4, 1, || function_rips_points(&p, 1, &p, 0., 1)),
+        msg
+    );
+    assert_eq!(
+        denied(28 * 4, 4, 1, || degree_rips_presentation_points(
+            &p, 1, 0., 0
+        )),
+        msg
+    );
+    assert_eq!(
+        denied(28 * 4, 4, 1, || degree_rips_presentation_matrix(
+            &[0.; 49], 7, 0., 0
+        )),
+        msg
+    );
+    let result = degree_rips_presentation_points(&p, 1, 0., 0).unwrap();
+    assert_eq!(result.generator_grades(), [[-6., 0.]]);
+    assert_eq!(result.num_relations(), 0);
+}
