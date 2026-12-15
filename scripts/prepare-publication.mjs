@@ -53,6 +53,7 @@ if (short !== null) writeFileSync(join(stage, 'README.md'), short);
 delete manifest.private;
 delete manifest.scripts;
 delete manifest.devDependencies;
+delete manifest.overrides;
 manifest.publishConfig = { access: 'public' };
 if (short !== null) manifest.files = manifest.files.filter((entry) => !dropped(entry));
 writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
