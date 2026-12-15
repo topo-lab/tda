@@ -5,7 +5,7 @@ topolab TDA is topological data analysis for the browser and Node.js, in Rust co
 ## Install
 
 ```bash
-npm install @topolab/tda@0.5.0
+npm install @topolab/tda@0.6.0
 ```
 
 The package is ES-module only and has no runtime dependencies. It needs Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types. The WebAssembly module, `tda.wasm`, about 2.3 MB (about 0.9 MB gzipped), is part of the package.
