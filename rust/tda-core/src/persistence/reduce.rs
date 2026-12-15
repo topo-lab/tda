@@ -319,6 +319,10 @@ fn not_a_vertex(edge: u32, vertex: u32) -> Error {
 
 // ---- reduced columns ------------------------------------------------------------
 
+// Highest offset that survives sign extension from a compact word.
+const COMPACT_LIMIT: usize = i32::MAX as usize;
+type ReserveWords = fn(usize) -> Result<Vec<usize>, Error>;
+
 /// No stored column (an offset no store reaches).
 const NO_COLUMN: usize = usize::MAX;
 
@@ -352,7 +356,7 @@ fn z2_rows<'a, const DEFER: bool, C: FilteredCells + ?Sized, E: Copy>(
 /// On a 64-bit host most alpha pivots need only one 32-bit word: an
 /// arena offset or a complemented cell id. Widen once if either outgrows
 /// the compact representation. The serial oracle uses native offsets.
-struct PivotTable<const COMPACT: bool, const COMPACT_MAX: usize = { i32::MAX as usize }> {
+struct PivotTable<const COMPACT: bool, const COMPACT_MAX: usize = COMPACT_LIMIT> {
     compact: Vec<u32>,
     wide: Vec<usize>,
 }
@@ -382,21 +386,21 @@ impl<const COMPACT: bool, const COMPACT_MAX: usize> PivotTable<COMPACT, COMPACT_
     }
 
     #[inline]
-    fn set(&mut self, row: usize, owner: usize) -> Result<(), Error> {
+    fn set(&mut self, row: usize, owner: usize, reserve: ReserveWords) -> Result<(), Error> {
         if COMPACT && usize::BITS > 32 && self.wide.is_empty() {
             if owner.min(!owner) <= COMPACT_MAX {
                 self.compact[row] = owner as u32;
                 return Ok(());
             }
-            return self.widen().map(|()| self.wide[row] = owner);
+            return self.widen(reserve).map(|()| self.wide[row] = owner);
         }
         self.wide[row] = owner;
         Ok(())
     }
 
     #[cold]
-    fn widen(&mut self) -> Result<(), Error> {
-        crate::complex::with_capacity(self.compact.len()).map(|mut wide| {
+    fn widen(&mut self, reserve: ReserveWords) -> Result<(), Error> {
+        reserve(self.compact.len()).map(|mut wide| {
             wide.extend(self.compact.iter().map(|&x| x as i32 as isize as usize));
             self.wide = wide;
             self.compact = Vec::new();
@@ -612,10 +616,10 @@ fn symmetric_difference<E: Copy>(a: &[u32], b: &[u32], out: &mut Work<E>, fill: 
 /// strictly as its bit cancels, so the search for it crosses each word at
 /// most once. Convert back to the usual sorted column for storage.
 #[cold]
-fn reduce_bitset<const COMPACT: bool, E: Copy>(
+fn reduce_bitset<const COMPACT: bool, const LIMIT: usize, E: Copy>(
     col: &mut Work<E>,
     words: &mut Vec<u64>,
-    pivot_of: &PivotTable<COMPACT>,
+    pivot_of: &PivotTable<COMPACT, LIMIT>,
     mut toggle: impl FnMut(usize, &mut [u64]),
     fill: E,
 ) {
@@ -701,9 +705,13 @@ pub fn persistence_diagram<C: FilteredCells + ?Sized>(
 ) -> Result<Diagram, Error> {
     validate_coefficient_field(field)?;
     if field == 2 {
-        homology::<false, _, _>(cx, || Z2)
+        homology::<false, COMPACT_LIMIT, _, _>(cx, || Z2, crate::complex::with_capacity)
     } else {
-        homology::<false, _, _>(cx, || Zp::new(field as u32))
+        homology::<false, COMPACT_LIMIT, _, _>(
+            cx,
+            || Zp::new(field as u32),
+            crate::complex::with_capacity,
+        )
     }
 }
 
@@ -711,16 +719,17 @@ pub fn persistence_diagram<C: FilteredCells + ?Sized>(
 /// Over Z/2, project triangle boundaries away from the elder-rule forest.
 pub(crate) fn cycle_diagram<C: FilteredCells>(cx: &C, field: i32) -> Result<Diagram, Error> {
     if field == 2 {
-        homology::<true, _, _>(cx, || Z2)
+        homology::<true, COMPACT_LIMIT, _, _>(cx, || Z2, crate::complex::with_capacity)
     } else {
         persistence_diagram(cx, field)
     }
 }
 
 /// [`persistence_diagram`] over the field `make` builds (after dimension 0).
-fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
+fn homology<const COMPRESS: bool, const LIMIT: usize, C: FilteredCells + ?Sized, F: Field>(
     cx: &C,
     make: impl FnOnce() -> F,
+    reserve: ReserveWords,
 ) -> Result<Diagram, Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(7);
@@ -762,7 +771,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
     let f = make();
     let one = f.one();
     // Row -> the reduced column holding it as pivot.
-    let mut pivot_of = PivotTable::<COMPRESS>::new(n as usize)?;
+    let mut pivot_of = PivotTable::<COMPRESS, LIMIT>::new(n as usize)?;
     let (mut col, mut scratch): (Work<F::E>, Work<F::E>) = (Work::new(), Work::new());
     let mut words = Vec::new();
     let mut boundary_buf = Vec::new();
@@ -897,6 +906,7 @@ fn homology<const COMPRESS: bool, C: FilteredCells + ?Sized, F: Field>(
             pivot_of.set(
                 low as usize,
                 original.unwrap_or_else(|| store.add(col.rows(), coefs)),
+                reserve,
             )?;
             if cx.value(k) - cx.value(low) > 0.0 {
                 finite[d - 1].push(DiagramPair {
@@ -1213,7 +1223,9 @@ mod bitset_contracts {
         let support = [0, 63, 64, 129];
         let mut store = ColumnStore::<()>::new();
         let mut pivots = PivotTable::<true>::new(130).unwrap();
-        pivots.set(129, store.add(&support, &[])).unwrap();
+        pivots
+            .set(129, store.add(&support, &[]), crate::complex::with_capacity)
+            .unwrap();
         let toggle = |owner, words: &mut [u64]| {
             let (i, j) = store.range(owner);
             toggle_rows(words, &store.rows[i..j]);
@@ -1243,12 +1255,20 @@ mod deferred_tests {
     #[test]
     fn compact_pivots_widen_without_losing_existing_owners() {
         let mut pivots = PivotTable::<true>::new(4).unwrap();
-        pivots.set(0, 11).unwrap();
-        pivots.set(1, deferred_tetrahedron(19).unwrap()).unwrap();
+        pivots.set(0, 11, crate::complex::with_capacity).unwrap();
+        pivots
+            .set(
+                1,
+                deferred_tetrahedron(19).unwrap(),
+                crate::complex::with_capacity,
+            )
+            .unwrap();
         assert_eq!(pivots.get(2), NO_COLUMN);
         if usize::BITS > 32 {
             assert!(pivots.wide.is_empty());
-            pivots.set(2, 1usize << 31).unwrap();
+            pivots
+                .set(2, 1usize << 31, crate::complex::with_capacity)
+                .unwrap();
             assert_eq!(pivots.get(2), 1usize << 31);
             assert_eq!(pivots.compact.capacity(), 0);
         }
@@ -1262,10 +1282,18 @@ mod deferred_tests {
     fn growing_column_arena_widens_compact_pivots() {
         let mut store = ColumnStore::<()>::new();
         let mut pivots = PivotTable::<true, 7>::new(5).unwrap();
-        pivots.set(0, deferred_tetrahedron(1).unwrap()).unwrap();
+        pivots
+            .set(
+                0,
+                deferred_tetrahedron(1).unwrap(),
+                crate::complex::with_capacity,
+            )
+            .unwrap();
         for row in 1..=3 {
             let offset = store.add(&[0, 1, 2], &[]);
-            pivots.set(row, offset).unwrap();
+            pivots
+                .set(row, offset, crate::complex::with_capacity)
+                .unwrap();
             assert_eq!(pivots.wide.is_empty(), offset <= 7);
         }
         assert_eq!(pivots.get(0), deferred_tetrahedron(1).unwrap());
@@ -1285,4 +1313,27 @@ mod deferred_tests {
             }
         }
     }
+}
+
+#[cfg(all(test, target_pointer_width = "64"))]
+#[test]
+fn widening_refusal_reaches_the_reducer_and_is_recoverable() {
+    // The 15 cells of one tetrahedron. Its deferred id 14 exceeds the
+    // small compact limit, so the first pivot needs 15 native words.
+    let points = [
+        0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0.,
+    ];
+    let view = crate::alpha::alpha_boundary_flat(&points, 0., None)
+        .unwrap()
+        .0;
+    assert_eq!(view.num_cells(), 15);
+    let reduce = || homology::<true, 7, _, _>(&view, || Z2, crate::complex::with_capacity);
+    let expected = persistence_diagram(&view, 2).unwrap();
+    assert_eq!(reduce().unwrap(), expected);
+    // Refuse only the native-word reservation. The compact table and
+    // all other allocations still use their ordinary capacities.
+    let failure =
+        homology::<true, 7, _, _>(&view, || Z2, |n| Err(crate::complex::out_of_memory(n)));
+    assert_eq!(failure.unwrap_err(), crate::complex::out_of_memory(15));
+    assert_eq!(reduce().unwrap(), expected);
 }

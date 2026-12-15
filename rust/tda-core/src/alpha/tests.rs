@@ -882,10 +882,7 @@ fn owned_alpha_boundary_matches_the_bulk_view_at_every_kept_cell() {
                     assert_eq!(value.to_bits(), csr.values[k].to_bits());
                 }
                 assert_eq!(fused.flattened, flat);
-                assert_eq!(
-                    fused.diagram.unwrap_or_default(),
-                    bulk.persistence(2).unwrap()
-                );
+                assert_eq!(fused.diagram, bulk.persistence(2).unwrap());
                 let oracle = RankedView::new(&bulk);
                 assert_eq!(view.num_cells(), oracle.num_cells());
                 let (mut actual, mut expected) = (Vec::new(), Vec::new());

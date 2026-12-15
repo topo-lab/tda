@@ -6,6 +6,13 @@ from topolab_tda import _native as engine
 
 
 class Geometry(unittest.TestCase):
+    def test_both_alpha_outputs_reject_unrepresentable_births(self):
+        for keep in (False, True):
+            for s in (2.0**-600, 2.0**530):
+                coords = np.array([0., 0., 0., 0., s, 0., 0., 0.])
+                with self.assertRaisesRegex(ValueError, "squared radius .*rescale the points"):
+                    engine.weighted_alpha_pipeline(coords, 1., 2, keep, np.nan)
+
     def test_near_square(self):
         # Checkerboard heights give a diagonal covariance with small z variance.
         # Projection retains the coordinate axes and recovers the exact unit square.

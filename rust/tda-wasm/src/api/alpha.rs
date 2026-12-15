@@ -59,12 +59,12 @@ pub(crate) fn alpha_diagram(
     cutoff: f64,
     field: i32,
     flat: f64,
-) -> Out<(Option<tda_core::persistence::Diagram>, Option<Flattened>)> {
+) -> Out<(tda_core::persistence::Diagram, Option<Flattened>)> {
     let (view, flattened) = alpha::alpha_boundary_flat(coords, cutoff, tolerance(flat))
         .map_err(super::builder_failure)?;
     // At least one site of maximum weight survives and its value is
     // nonpositive. A positive cutoff (or no cutoff) always retains it.
-    let diagram = Some(view.into_diagram(field).map_err(payload)?);
+    let diagram = view.into_diagram(field).map_err(payload)?;
     Ok((diagram, flattened))
 }
 
@@ -142,7 +142,7 @@ mod tests {
             let (diagram, f) =
                 alpha_diagram(&TETRA, 0.0, 2, tolerance.unwrap_or(f64::NAN)).unwrap();
             let (one, g) = alpha::alpha_persistence(&TETRA, 0.0, tolerance, 2).unwrap();
-            assert_eq!(diagram.unwrap().to_pairs(), one);
+            assert_eq!(diagram.to_pairs(), one);
             assert_eq!(f, g);
         }
     }
@@ -159,7 +159,7 @@ mod tests {
             assert!(row.iter().map(|&v| v as i32).eq(vertices.iter().copied()));
             assert_eq!(value.to_bits(), s.filtrations()[i].to_bits());
         }
-        assert_eq!(diagram_values(&fused.diagram.unwrap()), expected);
+        assert_eq!(diagram_values(&fused.diagram), expected);
     }
 
     #[test]

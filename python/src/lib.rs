@@ -830,7 +830,7 @@ fn weighted_alpha_pipeline<'py>(
                 coeff_field,
                 flat_tolerance,
             )?;
-            return Ok((diagram.as_ref().map(api::diagram_values), None, flattened));
+            return Ok((api::diagram_values(&diagram), None, flattened));
         }
         let fused = api::alpha::alpha_with_complex(
             &coords,
@@ -849,14 +849,12 @@ fn weighted_alpha_pipeline<'py>(
             values.push(value);
         }
         Ok((
-            fused.diagram.as_ref().map(api::diagram_values),
+            api::diagram_values(&fused.diagram),
             Some((vertices, offsets, values)),
             fused.flattened,
         ))
     })?;
-    let pairs = pairs
-        .map(|v| vec_out(py, v))
-        .unwrap_or_else(|| py.None().into_bound(py));
+    let pairs = vec_out(py, pairs);
     let simplices = match simplices {
         Some((v, o, f)) => {
             PyTuple::new(py, [vec_out(py, v), vec_out(py, o), vec_out(py, f)]).map(Bound::into_any)

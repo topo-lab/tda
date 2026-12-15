@@ -185,7 +185,6 @@ pub fn weighted_alpha_pipeline(
     };
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(15);
-    let diagram = diagram.unwrap_or_default();
     let grouped = js_sys::Array::new();
     for d in 0..4 {
         let pairs = diagram.dimension(d);

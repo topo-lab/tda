@@ -25,8 +25,8 @@ pub fn alpha_boundary_flat(
 
 /// The fused diagram and flat complex in the documented filtration order.
 pub struct AlphaDiagramAndComplex {
-    /// No diagram for an empty complex.
-    pub diagram: Option<crate::persistence::Diagram>,
+    /// Persistence of the reported simplices.
+    pub diagram: crate::persistence::Diagram,
     base: [u32; 5],
     order: Vec<u32>,
     labels: [Vec<u32>; 4],
@@ -73,11 +73,8 @@ fn assemble(
     flattened: Option<Flattened>,
     field: i32,
 ) -> Result<AlphaDiagramAndComplex, Error> {
-    let diagram = if view.num_cells() == 0 {
-        None
-    } else {
-        Some(crate::persistence::cycle_diagram(&view, field)?)
-    };
+    // A site of maximal weight survives every positive cutoff.
+    let diagram = crate::persistence::cycle_diagram(&view, field)?;
     let vertex_entries = csr_vertex_count(view.dims.iter().map(|&d| u64::from(d) + 1).sum());
     // Reuse the incidence allocation for sorted vertex tuples, one kept simplex
     // at a time. Its facets precede it in filtration order, so their slots
@@ -270,10 +267,12 @@ mod tests {
     #[test]
     fn flat_vertex_offsets_cover_the_full_u32_range() {
         assert_eq!(csr_vertex_count(u64::from(u32::MAX)).unwrap(), u32::MAX);
-        assert!(matches!(
+        assert_eq!(
             csr_vertex_count(u64::from(u32::MAX) + 1),
-            Err(Error::TooLarge(_))
-        ));
+            Err(Error::TooLarge(
+                "alpha complex vertex offsets exceed u32".into()
+            ))
+        );
     }
 }
 
@@ -290,8 +289,8 @@ fn invalid_and_empty_filtrations() {
         Some(order::nan_values(1))
     );
     let empty = ordered_boundary(super::Filtration::default(), 1., true).unwrap();
-    let result = assemble(empty, None, 4).unwrap();
-    assert!(result.diagram.is_none());
+    let result = assemble(empty, None, 2).unwrap();
+    assert!(result.diagram.is_empty());
     assert_eq!((result.vertex_entries(), result.rows().len()), (0, 0));
     #[cfg(target_pointer_width = "64")]
     {
@@ -305,4 +304,44 @@ fn invalid_and_empty_filtrations() {
             Some(order::too_many())
         );
     }
+}
+
+#[test]
+fn both_output_modes_preserve_validation_and_projection() {
+    let p = [
+        0.,
+        0.,
+        0.,
+        0.,
+        1.,
+        0.,
+        0.,
+        0.,
+        0.,
+        1.,
+        0.,
+        0.,
+        1.,
+        1.,
+        1. / 1024.,
+        0.,
+    ];
+    let (view, report) = alpha_boundary_flat(&p, 0., Some(0.01)).unwrap();
+    assert_eq!(report.unwrap().rank, 2);
+    let both = alpha_diagram_and_complex(&p, 0., Some(0.01), 3).unwrap();
+    assert_eq!(both.diagram, view.into_diagram(3).unwrap());
+    for (bad, tol) in [(&p[..1], None), (&p[..], Some(-1.)), (&p[..3], Some(0.))] {
+        let expected = super::alpha_bulk_flat(bad, 0., tol).unwrap_err();
+        assert_eq!(
+            alpha_diagram_and_complex(bad, 0., tol, 2).err(),
+            Some(expected.clone())
+        );
+        assert_eq!(alpha_boundary_flat(bad, 0., tol).err(), Some(expected));
+    }
+    assert_eq!(
+        alpha_diagram_and_complex(&p, 0., None, 4).err(),
+        Some(Error::InvalidInput(
+            "coefficient field must be a prime, got 4".into()
+        ))
+    );
 }
