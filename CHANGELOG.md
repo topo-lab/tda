@@ -6,39 +6,38 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] — npm package `@topolab/tda`
+
+### Breaking changes
+
+- Coupled alpha now triangulates exact ties. Four sites of one colour on a square produce 11 simplices instead of the 15 in the closed nerve. A duplicate site of the same colour is joined to its first representative by an edge at squared radius zero.
+- Raw Wasm callers must pass `minPersistence` as the sixth argument to `weightedAlphaPipeline`, using zero for the default filter. The TypeScript wrapper supplies this threshold. Read alternating birth and death values for dimension `d` from `groupedPairs[d]`. Empty dimensions have zero-length arrays. The flat `pairs` triples and the `empty` flag have been removed.
+- Replace the raw `coupledAlphaComplex2DFlat` export with `chromaticAlphaComplexFlat`. Pass coordinates, dimension, colours, squared-radius cutoff, maximum simplex dimension and a boolean selecting survivors and all points.
 
 ### Added
 
-- Construct chromatic alpha complexes in 2D and 3D, including colour-induced subcomplexes and nested layers. Coupled alpha uses the same construction for survivors and their complement, with support beyond 24 points. For survivors and all points, use `encoding: "survivors-and-all-points"`. Symbolic height perturbation triangulates ties. Each same-colour duplicate joins its first representative by an edge at zero.
-
-- The Rust crate exposes `alpha_boundary_flat` and `AlphaBoundary` for
-  diagram-only reduction, and `alpha_diagram_and_complex` and
-  `AlphaDiagramAndComplex` for reading the filtered simplex rows alongside
-  the diagram.
+- `chromaticAlphaComplex` builds 2D and 3D complexes filtered by squared radius. `colorSubcomplex` and `nestedAlphaComplex` provide the simplex indices for inclusions in a shared filtration.
+- `coupledAlphaComplex` now accepts spatial data and no longer has a 24-point limit. It uses survivors and their complement by default. Set `encoding` to `"survivors-and-all-points"` to use survivors and the full input.
 
 ### Changed
 
-- Rescale extreme coordinates by powers of two for chromatic alpha predicates and index same-colour sites when the Delaunay graph is unavailable.
+- Alpha persistence reuses facet storage during reduction and copies the optional simplex rows in batches to reduce peak memory.
 
-- Reduce intermediate memory during chromatic alpha construction. Python transfers the resulting vertex, offset and radius buffers directly to NumPy.
+## [0.3.0] — Python package `topolab-tda` and Rust crate `topolab-tda`
 
-- Diagram-only alpha persistence frees vertex tuples before sorting, translates
-  the facet tables to filtration ranks in place, and uses compact columns for
-  binary coefficients. The WebAssembly binding copies each degree’s endpoints
-  directly into the returned typed array. When the caller requests the complex,
-  it rebuilds vertex tuples in the facet storage and copies them in batches.
+### Breaking changes
 
-- The Rust, WebAssembly and Python alpha builders group triangle edges by
-  their lower vertex and reserve storage for distinct faces.
+- Coupled alpha now triangulates exact ties. Four sites of one colour on a square produce 11 simplices instead of 15. A duplicate site of the same colour is joined to its first representative by an edge at squared radius zero.
+- In Rust, replace `coupled_alpha::coupled_alpha_complex_2d` with `chromatic_alpha::coupled_alpha_complex`. Pass the dimension, `u32` colours and an optional maximum simplex dimension. The new function returns `Result<FlatSimplices, Error>`. Also handle the new `Result<(), Error>` returned by `alpha::faces::faces_from_cells` for the 32-bit index limit.
 
-### Migration
+### Added
 
-| Previous call or result | Replacement |
-| --- | --- |
-| Raw WebAssembly `weightedAlphaPipeline(coords, cutoff, field, withSimplices, flatTolerance)` | Pass `minPersistence` as the sixth argument. Use zero for the default filter. |
-| Raw `pairs` triples or `empty` | Read `groupedPairs[d]` for alternating birth and death values in dimension `d`. Empty dimensions have zero-length arrays. |
-| Rust `faces_from_cells` and `filtration_from_cells` | Handle the returned `Result` for inputs that exceed the 32-bit index limit. |
+- Python and Rust provide `chromatic_alpha_complex`, `color_subcomplex` and `nested_alpha_complex` for complexes and inclusions in 2D and 3D. Coupled alpha now accepts spatial inputs and more than 24 points. To use survivors and the full input, pass `encoding="survivors-and-all-points"` in Python or call `coupled_alpha_survivors_and_all_points` in Rust.
+- Rust provides `alpha_boundary_flat` and `AlphaBoundary` for diagram-only reduction. Use `alpha_diagram_and_complex` and `AlphaDiagramAndComplex` to read the simplex rows alongside the diagram.
+
+### Changed
+
+- Alpha persistence reuses facet storage to reduce peak memory. Python transfers chromatic vertices, offsets and squared radii directly into NumPy arrays.
 
 ## [0.5.0] — npm package `@topolab/tda`
 
