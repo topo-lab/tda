@@ -22,12 +22,15 @@ test('weighted_vertex_outside_own_cell', () => {
 });
 
 test('coupled_docs_match_build', () => {
-  const code = read('rust/tda-core/src/coupled_alpha/mod.rs');
-  assert.match(code, /use .*binary128::F128/);
-  assert.match(code, /F128::from_f64\(coords/);
-  const guide = read('docs/COUPLED_ALPHA_2D.md').replace(/\s+/g, ' ');
-  assert.match(guide, /software binary128.*Rust and WebAssembly/);
-  assert.doesNotMatch(guide, /long double|under 10 ms|build of the header/);
+  const guide = read('docs/CHROMATIC_ALPHA.md').replace(/\s+/g, ' ');
+  assert.match(guide, /four nonempty colours in 2D|2D it supports up to four nonempty colours/);
+  assert.match(guide, /survivors-and-all-points/);
+  assert.doesNotMatch(guide, /software binary128|long double|under 10 ms/);
+  for (const d of [2, 3]) {
+    const points = t.pointCloud(Array.from({length: 25}, (_,i) => [i, 0, 0].slice(0,d)));
+    const opts = {colors: Array.from({length:25}, (_,i) => i % 2)};
+    assert.deepEqual(t.coupledAlphaComplex(points, opts), t.chromaticAlphaComplex(points, opts));
+  }
 });
 
 test('public_tda_verbs and the unit square', async () => {

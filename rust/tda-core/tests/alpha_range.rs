@@ -1,7 +1,7 @@
 //! A square's sides meet at half its side length, its diagonals at
 //! 1/sqrt(2) times that length. Compare the squared endpoints by exponent.
 use topolab_tda::alpha::{alpha_bulk, alpha_persistence};
-use topolab_tda::coupled_alpha::{coupled_alpha_complex_2d, CoupledAlphaError};
+use topolab_tda::chromatic_alpha::coupled_alpha_complex;
 use topolab_tda::ellipsoid::{self, cech, Options};
 use topolab_tda::geometry::cech::cech_complex_checked;
 use topolab_tda::Error;
@@ -64,7 +64,7 @@ fn weighted_zero_and_both_signs_of_underflow() {
 
 #[test]
 fn coupled_edge_range() {
-    let edge = |s| coupled_alpha_complex_2d(&[0., 0., s, 0.], &[0., 1.], f64::INFINITY, 1);
+    let edge = |s| coupled_alpha_complex(&[0., 0., s, 0.], 2, &[0, 1], f64::INFINITY, Some(1));
     assert_eq!(edge(0.).unwrap().values, [0.; 3]);
     assert_eq!(
         edge(2f64.powi(-536)).unwrap().values,
@@ -73,7 +73,7 @@ fn coupled_edge_range() {
     for (k, m) in [(-600, SMALL), (530, LARGE)] {
         assert_eq!(
             edge(2f64.powi(k)).unwrap_err(),
-            CoupledAlphaError::InvalidArgument(format!("coupled_alpha_complex_2d: {m}"))
+            Error::InvalidInput(m.into())
         );
     }
 }
@@ -175,17 +175,24 @@ fn coupled_midpoint_rounds_once() {
     let s = 2f64.powi(-537);
     // 2 s² / 4 is exactly halfway between zero and the least subnormal.
     for d in [1., 1e-140, 1e-159] {
-        let result =
-            coupled_alpha_complex_2d(&[0., 0., s, s, d, 0.], &[0., 1., 1.], f64::INFINITY, 1);
-        assert_eq!(
-            result.unwrap_err(),
-            CoupledAlphaError::InvalidArgument(format!("coupled_alpha_complex_2d: {SMALL}"))
+        let result = coupled_alpha_complex(
+            &[0., 0., s, s, d, 0.],
+            2,
+            &[0, 1, 1],
+            f64::INFINITY,
+            Some(1),
         );
+        assert_eq!(result.unwrap_err(), Error::InvalidInput(SMALL.into()));
     }
     // (13² + 15²) s² / 4 is 98.5 subnormal units, a tie to 98.
-    let result =
-        coupled_alpha_complex_2d(&[0., 0., -13. * s, 15. * s], &[0., 1.], f64::INFINITY, 1)
-            .unwrap();
+    let result = coupled_alpha_complex(
+        &[0., 0., -13. * s, 15. * s],
+        2,
+        &[0, 1],
+        f64::INFINITY,
+        Some(1),
+    )
+    .unwrap();
     assert_eq!(result.values[2], f64::from_bits(98));
 }
 

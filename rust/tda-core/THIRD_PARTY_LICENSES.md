@@ -202,42 +202,9 @@ DEALINGS IN THE SOFTWARE.
 
 ## Ported code
 
-- **`src/coupled_alpha/binary128.rs`:** a software IEEE
-  binary128.
-  - `F128::hypot` transcribes musl's `src/math/hypotl.c` (the 113-bit
-    significand branch) operation for operation. musl is MIT:
-
-    ```
-    Copyright © 2005-2020 Rich Felker, et al.
-
-    Permission is hereby granted, free of charge, to any person obtaining
-    a copy of this software and associated documentation files (the
-    "Software"), to deal in the Software without restriction, including
-    without limitation the rights to use, copy, modify, merge, publish,
-    distribute, sublicense, and/or sell copies of the Software, and to
-    permit persons to whom the Software is furnished to do so, subject to
-    the following conditions:
-
-    The above copyright notice and this permission notice shall be
-    included in all copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-    ```
-  - Addition and multiplication follow the structure of LLVM compiler-rt's
-    `fp_add_impl.inc` and `fp_mul_impl.inc` (Apache-2.0 WITH LLVM-exception);
-    the Apache License 2.0 with the LLVM exception is reproduced in "Notice
-    texts" below.
 ## Notice texts
 
 ### Apache License 2.0
-
-For the LLVM-derived structure of `src/coupled_alpha/binary128.rs`:
 
                                   Apache License
                             Version 2.0, January 2004
@@ -443,9 +410,7 @@ For the LLVM-derived structure of `src/coupled_alpha/binary128.rs`:
 
 ### LLVM Exception to the Apache License 2.0
 
-LLVM compiler-rt (`fp_add_impl.inc`, `fp_mul_impl.inc`; "Part of the LLVM
-Project, under the Apache License v2.0 with LLVM Exceptions") and the
-compiler-rt routines inside Rust's `compiler_builtins` are under the Apache
+The compiler-rt routines inside Rust's `compiler_builtins` are under the Apache
 License 2.0 with this exception:
 
     ---- LLVM Exceptions to the Apache 2.0 License ----

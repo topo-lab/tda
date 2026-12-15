@@ -103,6 +103,14 @@ class Complex:
 
 
 @_frozen
+class NestedAlpha:
+    """A shared chromatic filtration and the ordered simplex indices in each layer."""
+
+    complex: Complex
+    rows: list[U32]
+
+
+@_frozen
 class Simplex:
     """One simplex: what ``materialize`` builds from a complex."""
 

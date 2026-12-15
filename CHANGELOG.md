@@ -10,12 +10,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Construct chromatic alpha complexes in 2D and 3D, including colour-induced subcomplexes and nested layers. Coupled alpha uses the same construction for survivors and their complement, with support beyond 24 points. For survivors and all points, use `encoding: "survivors-and-all-points"`. Symbolic height perturbation triangulates ties. Each same-colour duplicate joins its first representative by an edge at zero.
+
 - The Rust crate exposes `alpha_boundary_flat` and `AlphaBoundary` for
   diagram-only reduction, and `alpha_diagram_and_complex` and
   `AlphaDiagramAndComplex` for reading the filtered simplex rows alongside
   the diagram.
 
 ### Changed
+
+- Rescale extreme coordinates by powers of two for chromatic alpha predicates and index same-colour sites when the Delaunay graph is unavailable.
+
+- Reduce intermediate memory during chromatic alpha construction. Python transfers the resulting vertex, offset and radius buffers directly to NumPy.
 
 - Diagram-only alpha persistence frees vertex tuples before sorting, translates
   the facet tables to filtration ranks in place, and uses compact columns for
