@@ -6,22 +6,33 @@ under its own name. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each package's
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.6.0] — npm package `@topolab/tda`
+## [0.5.0] — npm package `@topolab/tda`
 
 ### Breaking changes
 
 - Coupled alpha now triangulates exact ties. Four sites of one colour on a square produce 11 simplices instead of the 15 in the closed nerve. A duplicate site of the same colour is joined to its first representative by an edge at squared radius zero.
 - Raw Wasm callers must pass `minPersistence` as the sixth argument to `weightedAlphaPipeline`, using zero for the default filter. The TypeScript wrapper supplies this threshold. Read alternating birth and death values for dimension `d` from `groupedPairs[d]`. Empty dimensions have zero-length arrays. The flat `pairs` triples and the `empty` flag have been removed.
 - Replace the raw `coupledAlphaComplex2DFlat` export with `chromaticAlphaComplexFlat`. Pass coordinates, dimension, colours, squared-radius cutoff, maximum simplex dimension and a boolean selecting survivors and all points.
+- Alpha, weighted alpha and coupled alpha report a range error if a nonzero squared radius would round to zero or overflow. Exact zeros and representable subnormal values still work. When rescaling points, multiply weights and squared-radius cutoffs by the square of the scale factor.
+- Čech, Delaunay–Čech and ellipsoid builders rescale intermediate calculations when needed. They report a range error if the requested radius or edge length itself is outside the representable range.
 
 ### Added
 
 - `chromaticAlphaComplex` builds 2D and 3D complexes filtered by squared radius. `colorSubcomplex` and `nestedAlphaComplex` provide the simplex indices for inclusions in a shared filtration.
 - `coupledAlphaComplex` now accepts spatial data and no longer has a 24-point limit. It uses survivors and their complement by default. Set `encoding` to `"survivors-and-all-points"` to use survivors and the full input.
 
+### Fixed
+
+- Coupled alpha includes edges exactly at the cutoff.
+- When a third ellipsoid contains the contact point of two others, ellipsoidal Čech gives their edge and the triangle the same radius. This removes spurious positive H₁ intervals.
+- Both WebAssembly loaders release the input source after loading and allow recovery after a trap.
+
 ### Changed
 
 - Alpha persistence reuses facet storage during reduction and copies the optional simplex rows in batches to reduce peak memory.
+- For H₀ alone without a cutoff, Rips persistence computes a minimum spanning tree directly from the points or distance matrix. Working memory grows linearly with the number of points.
+- Sparse function-Rips presentations in degrees zero and one store ranks only for retained edges. Betti curves on ordered grids avoid creating sorted copies of births and deaths. Landscapes through level 16 skip intervals that cannot change the requested levels.
+- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry uses a k-d tree and writes drawing coordinates as each fit completes.
 
 ## [0.3.0] — Python package `topolab-tda` and Rust crate `topolab-tda`
 
@@ -38,25 +49,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Alpha persistence reuses facet storage to reduce peak memory. Python transfers chromatic vertices, offsets and squared radii directly into NumPy arrays.
-
-## [0.5.0] — npm package `@topolab/tda`
-
-### Breaking changes
-
-- Alpha, weighted alpha and coupled alpha report a range error if a nonzero squared radius would round to zero or overflow. Exact zeros and representable subnormal values still work. When rescaling points, multiply weights and squared-radius cutoffs by the square of the scale factor.
-- Čech, Delaunay–Čech and ellipsoid builders rescale intermediate calculations when needed. They report a range error if the requested radius or edge length itself is outside the representable range.
-
-### Fixed
-
-- Coupled alpha includes edges exactly at the cutoff.
-- When a third ellipsoid contains the contact point of two others, ellipsoidal Čech gives their edge and the triangle the same radius. This removes spurious positive H₁ intervals.
-- Both WebAssembly loaders release the input source after loading and allow recovery after a trap.
-
-### Changed
-
-- For H₀ alone without a cutoff, Rips persistence computes a minimum spanning tree directly from the points or distance matrix. Working memory grows linearly with the number of points.
-- Sparse function-Rips presentations in degrees zero and one store ranks only for retained edges. Betti curves on ordered grids avoid creating sorted copies of births and deaths. Landscapes through level 16 skip intervals that cannot change the requested levels.
-- For at least 1,024 points and up to 32 neighbours, ellipsoid geometry uses a k-d tree and writes drawing coordinates as each fit completes.
 
 ## [0.2.0] — Python package `topolab-tda` and Rust crate `topolab-tda`
 
