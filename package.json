@@ -133,5 +133,14 @@
     "docs/REFERENCES.md",
     "docs/VOLUME_OPTIMAL_CYCLE.md",
     "docs/RIPS_REPRESENTATIVES.md"
-  ]
+  ],
+  "overrides": {
+    "test-exclude": {
+      "glob": "14.0.6",
+      "minimatch": "11.0.13"
+    },
+    "typedoc": {
+      "minimatch": "11.0.13"
+    }
+  }
 }
