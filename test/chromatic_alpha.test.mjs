@@ -186,6 +186,26 @@ test('TypeScript chromatic alpha examples give the documented results', async ()
     encoding: 'utf8'
   });
   assert.deepEqual(JSON.parse(result), expected);
+
+  // Cover the same example's page output in a fresh module instance.
+  const render = `
+    import assert from 'node:assert/strict';
+    const pre = { textContent: 'Computing…' };
+    globalThis.document = {
+      querySelector(selector) {
+        assert.equal(selector, 'pre');
+        return pre;
+      }
+    };
+    await import('./examples/web/chromatic-alpha.ts');
+    process.stdout.write(pre.textContent);
+  `;
+  const rendered = execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', '--input-type=module', '-e', render],
+    { cwd, encoding: 'utf8' }
+  );
+  assert.equal(rendered, JSON.stringify(expected, null, 2));
 });
 
 test('comparison packages remain outside the shipped dependencies', () => {
