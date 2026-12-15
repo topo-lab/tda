@@ -152,6 +152,28 @@ fn alpha_rows(rows: &tda_core::alpha::AlphaDiagramAndComplex) -> Result<JsValue,
     ]))
 }
 
+/// Alternating births and deaths for one homology dimension.
+fn alpha_endpoints(pairs: &[tda_core::persistence::DiagramPair], min_persistence: f64) -> Vec<f64> {
+    let mut endpoints = memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
+    for p in pairs {
+        if tda_core::min_persistence::is_long(p.birth, p.death, min_persistence) {
+            endpoints.extend_from_slice(&[p.birth, p.death]);
+        }
+    }
+    endpoints
+}
+
+#[test]
+fn threshold_keeps_essential_classes_and_strictly_longer_intervals() {
+    // Two sites at distance two give an H0 death at squared radius one.
+    let points = [0., 0., 0., 0., 2., 0., 0., 0.];
+    let (diagram, _) = alpha::alpha_diagram(&points, 0., 2, f64::NAN).unwrap();
+    let h0 = diagram.dimension(0);
+    assert_eq!(alpha_endpoints(h0, 0.), vec![0., 1., 0., f64::INFINITY]);
+    assert_eq!(alpha_endpoints(h0, 1.), vec![0., f64::INFINITY]);
+    assert!(alpha_endpoints(diagram.dimension(1), 0.).is_empty());
+}
+
 #[wasm_bindgen(js_name = weightedAlphaPipeline)]
 pub fn weighted_alpha_pipeline(
     coords: &[f64],
@@ -187,13 +209,7 @@ pub fn weighted_alpha_pipeline(
     memory_phase::set(15);
     let grouped = js_sys::Array::new();
     for d in 0..4 {
-        let pairs = diagram.dimension(d);
-        let mut endpoints = memory_phase::capacity_vec!(2 * pairs.len(), 2 * pairs.len() as u64);
-        for p in pairs {
-            if tda_core::min_persistence::is_long(p.birth, p.death, min_persistence) {
-                endpoints.extend_from_slice(&[p.birth, p.death]);
-            }
-        }
+        let endpoints = alpha_endpoints(diagram.dimension(d), min_persistence);
         grouped.push(&copy_f64(&endpoints)?);
     }
     entries.push(("groupedPairs", grouped.into()));

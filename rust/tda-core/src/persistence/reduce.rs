@@ -1264,14 +1264,13 @@ mod deferred_tests {
             )
             .unwrap();
         assert_eq!(pivots.get(2), NO_COLUMN);
-        if usize::BITS > 32 {
-            assert!(pivots.wide.is_empty());
-            pivots
-                .set(2, 1usize << 31, crate::complex::with_capacity)
-                .unwrap();
-            assert_eq!(pivots.get(2), 1usize << 31);
-            assert_eq!(pivots.compact.capacity(), 0);
-        }
+        // On a 32-bit target the table already stores native words.
+        assert_eq!(pivots.wide.is_empty(), usize::BITS > 32);
+        pivots
+            .set(2, 1usize << 31, crate::complex::with_capacity)
+            .unwrap();
+        assert_eq!(pivots.get(2), 1usize << 31);
+        assert_eq!(pivots.compact.capacity(), 0);
         assert_eq!(pivots.get(0), 11);
         assert_eq!(pivots.get(1), deferred_tetrahedron(19).unwrap());
         assert_eq!(pivots.get(3), NO_COLUMN);
@@ -1305,12 +1304,15 @@ mod deferred_tests {
     #[test]
     fn deferred_tetrahedra_do_not_overlap_arena_offsets_or_the_empty_slot() {
         for k in [0, 1, i32::MAX as u32 - 1, i32::MAX as u32, u32::MAX - 1] {
-            if let Some(mark) = deferred_tetrahedron(k) {
-                assert!(mark > isize::MAX as usize && mark != NO_COLUMN);
-                assert_eq!((!mark - 1) as u32, k);
-            } else {
-                assert!(k as u64 >= isize::MAX as u64);
-            }
+            // Work backwards from the empty slot. On a narrow target
+            // some of these words belong to the arena instead.
+            let mark = NO_COLUMN - 1 - k as usize;
+            assert_ne!(mark, NO_COLUMN);
+            assert_eq!((!mark - 1) as u32, k);
+            assert_eq!(
+                deferred_tetrahedron(k),
+                (mark > isize::MAX as usize).then_some(mark)
+            );
         }
     }
 }
