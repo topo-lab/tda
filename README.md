@@ -19,7 +19,7 @@ The three packages call one Rust engine. In a browser and in Node.js it runs as 
 
 | Language | Package | Install | Needs |
 |---|---|---|---|
-| TypeScript, JavaScript | [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) on npm | `npm install @topolab/tda@0.6.0` | Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types |
+| TypeScript, JavaScript | [`@topolab/tda`](https://www.npmjs.com/package/@topolab/tda) on npm | `npm install @topolab/tda@0.5.0` | Node.js 22 or later, or a browser with WebAssembly SIMD, bulk memory and reference types |
 | Python | [`topolab-tda`](https://pypi.org/project/topolab-tda/) on PyPI | `pip install topolab-tda==0.3.0` | Python 3.10 or later, NumPy 1.23 or later |
 | Rust | [`topolab-tda`](https://crates.io/crates/topolab-tda) on crates.io | `cargo add topolab-tda@0.3.0` | Rust 1.85 or later |
 
