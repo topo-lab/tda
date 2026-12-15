@@ -888,7 +888,7 @@ pub fn check_range_error(
     let mut cells = alpha_cells(coords).unwrap();
     assert_ne!(cells.rank, 0);
     let mut f = Filtration::default();
-    faces_from_cells(coords.len() / 4, &mut cells, &mut f);
+    faces_from_cells(coords.len() / 4, &mut cells, &mut f).unwrap();
     let cx = Complex {
         top: f.dimension as usize,
         simplices: std::array::from_fn(|d| f.simplices[d].as_slice()),

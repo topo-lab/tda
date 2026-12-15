@@ -624,14 +624,20 @@ extern "C" {
     type CaughtF64;
     #[wasm_bindgen(constructor, catch, js_class = Float64Array)]
     fn new(values: &[f64]) -> Result<CaughtF64, JsValue>;
+    #[wasm_bindgen(constructor, catch, js_class = Float64Array)]
+    fn with_length(n: u32) -> Result<CaughtF64, JsValue>;
     #[wasm_bindgen(js_name = Int32Array)]
     type CaughtI32;
     #[wasm_bindgen(constructor, catch, js_class = Int32Array)]
     fn new(values: &[i32]) -> Result<CaughtI32, JsValue>;
+    #[wasm_bindgen(constructor, catch, js_class = Int32Array)]
+    fn with_length(n: u32) -> Result<CaughtI32, JsValue>;
     #[wasm_bindgen(js_name = Uint32Array)]
     type CaughtU32;
     #[wasm_bindgen(constructor, catch, js_class = Uint32Array)]
     fn new(values: &[u32]) -> Result<CaughtU32, JsValue>;
+    #[wasm_bindgen(constructor, catch, js_class = Uint32Array)]
+    fn with_length(n: u32) -> Result<CaughtU32, JsValue>;
     #[wasm_bindgen(js_name = Uint8Array)]
     type CaughtU8;
     #[wasm_bindgen(constructor, catch, js_class = Uint8Array)]

@@ -822,17 +822,50 @@ fn weighted_alpha_pipeline<'py>(
     flat_tolerance: f64,
 ) -> PyResult<Bound<'py, PyAny>> {
     let coords = owned(&coords)?;
-    let (p, f) = call(py, || {
-        api::alpha::weighted_alpha_pipeline(
+    let (pairs, simplices, flattened) = call(py, || {
+        if !with_simplices {
+            let (diagram, flattened) = api::alpha::alpha_diagram(
+                &coords,
+                max_squared_radius,
+                coeff_field,
+                flat_tolerance,
+            )?;
+            return Ok((diagram.as_ref().map(api::diagram_values), None, flattened));
+        }
+        let fused = api::alpha::alpha_with_complex(
             &coords,
             max_squared_radius,
             coeff_field,
-            with_simplices,
             flat_tolerance,
-        )
+        )?;
+        let n = fused.rows().len();
+        let mut vertices = Vec::with_capacity(fused.vertex_entries() as usize);
+        let mut offsets = Vec::with_capacity(n + 1);
+        let mut values = Vec::with_capacity(n);
+        offsets.push(0u32);
+        for (row, value) in fused.rows() {
+            vertices.extend(row.iter().map(|&v| v as i32));
+            offsets.push(vertices.len() as u32);
+            values.push(value);
+        }
+        Ok((
+            fused.diagram.as_ref().map(api::diagram_values),
+            Some((vertices, offsets, values)),
+            fused.flattened,
+        ))
     })?;
-    let extras = flattened_out(py, f).and_then(|f| [("flattened", f)].into_py_dict(py));
-    pipeline_out(py, p, extras)
+    let pairs = pairs
+        .map(|v| vec_out(py, v))
+        .unwrap_or_else(|| py.None().into_bound(py));
+    let simplices = match simplices {
+        Some((v, o, f)) => {
+            PyTuple::new(py, [vec_out(py, v), vec_out(py, o), vec_out(py, f)]).map(Bound::into_any)
+        }
+        None => Ok(py.None().into_bound(py)),
+    };
+    let base = simplices.and_then(|s| [("pairs", pairs), ("simplices", s)].into_py_dict(py));
+    let extras = flattened_out(py, flattened).and_then(|f| [("flattened", f)].into_py_dict(py));
+    merge_extras(base, extras)
 }
 
 #[pyfunction]

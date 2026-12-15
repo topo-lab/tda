@@ -58,3 +58,40 @@ for(const [run,expected] of [[pairs,diagram],[cube,interval]]) {
   }
  }
 }
+
+const alphaPoints = Float64Array.of(0,0,0,0, 2,0,0,0);
+for (const [type, length, name] of [
+  [Int32Array,4,'vertices'], [Uint32Array,4,'offsets'], [Float64Array,3,'filtrations'],
+  [Float64Array,4,'groupedPairs'],
+]) {
+  for (const failure of [RangeError,TypeError]) {
+    test('alpha '+name+' recovers after '+failure.name, () => {
+      const run = () => w.weightedAlphaPipeline(alphaPoints, 0, 2, name !== 'groupedPairs', NaN, 0);
+      const expected = run();
+      assert.deepEqual(expected.groupedPairs[0], Float64Array.of(-0,1,-0,Infinity));
+      const cause = new failure('refused');
+      let caught, count = 0;
+      try {
+        globalThis[type.name] = new Proxy(type, {construct(target,args) {
+          if (args.length === 1 && (name === 'groupedPairs'
+              ? args[0] instanceof type && args[0].length === length
+              : args[0] === length)) {
+            count++;
+            throw cause;
+          }
+          return Reflect.construct(target,args);
+        }});
+        run();
+      } catch (error) { caught = error; }
+      finally { globalThis[type.name] = type; }
+      assert.equal(count,1);
+      if (failure === TypeError) assert.equal(caught,cause);
+      else {
+        assert.equal(caught.code,'TOO_LARGE');
+        assert.equal(caught.details.phase,'output-copy');
+        assert.equal(caught.details.requestedBytes,length * type.BYTES_PER_ELEMENT);
+      }
+      assert.deepEqual(run(),expected);
+    });
+  }
+}

@@ -317,19 +317,23 @@ fn point_of(coords: &[f64], v: u32) -> WeightedPoint {
 /// an [`Error::InvalidInput`] is raised. Rescale the points by a factor and
 /// the weights by its square.
 pub fn filtration_from_cells(coords: &[f64], tri: Cells) -> Result<Filtration, Error> {
-    let (f, range) = filtration_with_range(coords, tri);
-    // Only a retained infinity is an overflow. A simplex without an
-    // orthogonal sphere used the same sentinel before pruning.
-    if range.infinite {
-        return Err(Error::InvalidInput(super::OVERFLOW.into()));
-    }
-    if range.underflow {
-        return Err(Error::InvalidInput(super::UNDERFLOW.into()));
-    }
-    Ok(f)
+    filtration_with_range(coords, tri).and_then(|(f, range)| {
+        // Only a retained infinity is an overflow. A simplex without an
+        // orthogonal sphere used the same sentinel before pruning.
+        if range.infinite {
+            return Err(Error::InvalidInput(super::OVERFLOW.into()));
+        }
+        if range.underflow {
+            return Err(Error::InvalidInput(super::UNDERFLOW.into()));
+        }
+        Ok(f)
+    })
 }
 
-pub(super) fn filtration_with_range(coords: &[f64], mut tri: Cells) -> (Filtration, RadiusRange) {
+pub(super) fn filtration_with_range(
+    coords: &[f64],
+    mut tri: Cells,
+) -> Result<(Filtration, RadiusRange), Error> {
     #[cfg(target_arch = "wasm32")]
     memory_phase::set(6);
     let mut f = Filtration::default();
@@ -338,19 +342,19 @@ pub(super) fn filtration_with_range(coords: &[f64], mut tri: Cells) -> (Filtrati
         f.dimension = 0;
         f.simplices[0] = vec![tri.best];
         f.values[0] = vec![-coords[4 * tri.best as usize + 3]];
-        return (f, RadiusRange::default());
+        return Ok((f, RadiusRange::default()));
     }
     let top = tri.rank as usize;
-    faces_from_cells(n, &mut tri, &mut f);
-
-    // When simplices are left out, again on what is left, so that no value
-    // depends on a simplex left out (it could have attached a face that
-    // stays); the second pass leaves out nothing more.
-    let mut range = sweep_and_repair(&mut f, coords, top);
-    if range.infinite && leave_out_non_nerve(&mut f, coords, top) {
-        range = sweep_and_repair(&mut f, coords, top);
-    }
-    (f, range)
+    faces_from_cells(n, &mut tri, &mut f).map(|()| {
+        // When simplices are left out, again on what is left, so that no value
+        // depends on a simplex left out (it could have attached a face that
+        // stays); the second pass leaves out nothing more.
+        let mut range = sweep_and_repair(&mut f, coords, top);
+        if range.infinite && leave_out_non_nerve(&mut f, coords, top) {
+            range = sweep_and_repair(&mut f, coords, top);
+        }
+        (f, range)
+    })
 }
 
 #[derive(Default)]
