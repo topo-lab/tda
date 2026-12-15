@@ -50,7 +50,7 @@ SIGNATURES = [
     ("cech_complex", "Didi"),
     ("cech_pipeline", "Didiib"),
     ("witness_complex", "Diidi"),
-    ("coupled_alpha_complex", "DDdi"),
+    ("chromatic_alpha_complex", "DuDdib"),
     ("function_rips_presentation", "DiDdi"),
     ("function_rips_presentation_from_matrix", "DiDdi"),
     ("degree_rips_presentation", "Didi"),

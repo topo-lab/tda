@@ -52,7 +52,7 @@ test('the API generator checks the actual manual and rejects incomplete markers'
   }
   const result = cli('gen-api-reference.mjs', '--check');
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /up to date.*@topolab\/tda: 143/);
+  assert.match(result.stdout, /up to date.*@topolab\/tda: 148/);
 });
 
 test('the scanner respects immediate boundaries and refuses padded rewrites', async () => {

@@ -44,5 +44,5 @@ test('citations_follow_founder_rule: rendered links and generated comments', () 
     }
   }
   assert.deepEqual([...new Set(errors)], []);
-  for (const file of ['MANUAL.md','docs/COUPLED_ALPHA_2D.md','src/complex.ts','dist/complex.d.ts']) assert.ok(linked.has(file), file);
+  for (const file of ['MANUAL.md','docs/CHROMATIC_ALPHA.md','src/complex.ts','dist/complex.d.ts']) assert.ok(linked.has(file), file);
 });

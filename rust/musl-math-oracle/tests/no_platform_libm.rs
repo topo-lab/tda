@@ -22,18 +22,11 @@ const METHODS: [&str; 9] = [
 
 /// Calls that stay, with the reason (the scan is textual and cannot see
 /// types).
-const ALLOWED: [(&str, &str, &str); 2] = [
-    (
-        "tda-core/src/distances/util.rs",
-        "x.ln()",
-        "safe_ln, a verbatim copy of ot-core's; nothing in the crate calls it",
-    ),
-    (
-        "tda-core/src/coupled_alpha/mod.rs",
-        "x.hypot(y)",
-        "F128::hypot, the crate's software binary128 hypot (musl's hypotl), not f64's",
-    ),
-];
+const ALLOWED: [(&str, &str, &str); 1] = [(
+    "tda-core/src/distances/util.rs",
+    "x.ln()",
+    "safe_ln, a verbatim copy of ot-core's; nothing in the crate calls it",
+)];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).unwrap() {

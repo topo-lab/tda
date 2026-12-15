@@ -14,7 +14,7 @@ const names={
  ellipsoidCechComplexFlat:'ellipsoidCechComplex',ellipsoidCechPipeline:'ellipsoidCechPersistence',
  wingComplexFlat:'wingComplex',wingPipeline:'wingPersistence',
  boxFiltrationFlat:'boxFiltration',boxFiltrationPipeline:'boxFiltrationPersistence',
- cechComplexFlat:'cechComplex',coupledAlphaComplex2DFlat:'coupledAlphaComplex',
+ cechComplexFlat:'cechComplex',chromaticAlphaComplexFlat:'chromaticAlphaComplex',
  delaunayCechComplexFlat:'delaunayCechComplex',kFoldCoverComplexFlat:'kFoldCoverComplex',
 
  ripsComplexFlat:'ripsComplex',ripsComplexFromMatrixFlat:'ripsComplex',

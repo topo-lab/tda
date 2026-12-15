@@ -33,6 +33,8 @@ const NEEDS_MODULE = {
   delaunayCechComplex: () => tda.delaunayCechComplex(P2, { maxRadius: 1 }),
   alphaComplex: () => tda.alphaComplex(P3),
   alphaPersistence: () => tda.alphaPersistence(P3),
+  chromaticAlphaComplex: () => tda.chromaticAlphaComplex(P2, { colors: [0, 1, 2, 1] }),
+  nestedAlphaComplex: () => tda.nestedAlphaComplex(P2, { colors: [0, 1, 2, 1], layerCount: 3 }),
   coupledAlphaComplex: () => tda.coupledAlphaComplex(P2, { colors: [0, 1, 0, 1] }),
   witnessComplex: () => tda.witnessComplex(P2, { landmarks: 2, maxSquaredRelaxation: 1 }),
   kFoldCoverComplex: () => tda.kFoldCoverComplex(P3, { k: 1 }),
@@ -76,6 +78,7 @@ const NEEDS_MODULE = {
 
 /** The functions that need no module, each with what it must return. */
 const PURE = {
+  colorSubcomplex: () => assert.deepEqual(tda.colorSubcomplex(C, [0, 1], [0]), Uint32Array.of(0)),
   pointCloud: () => assert.deepEqual(tda.pointCloud([[1, 2], [3, 4]]), { coords: Float64Array.of(1, 2, 3, 4), d: 2 }),
   // flatten sorts each simplex's vertices: [1, 0] is listed [0, 1].
   flatten: () => assert.deepEqual(C, { vertices: Int32Array.of(0, 1, 0, 1), offsets: Uint32Array.of(0, 1, 2, 4), filtrations: Float64Array.of(0, 0, 1), scale: 'value' }),

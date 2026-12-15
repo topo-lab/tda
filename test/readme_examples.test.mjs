@@ -119,7 +119,7 @@ test('the README examples are where they were (one js block per entry)', () => {
       'k-fold cover complex (multicover, fixed k)',
       'Box filtration (2D/3D, a nerve)',
       'Euclidean witness complex',
-      'Coupled alpha complex (2D)',
+      'Chromatic and coupled alpha complexes',
       'Fused build and persistence',
       'Betti numbers and curves',
       'Bottleneck and Wasserstein distances',

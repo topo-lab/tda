@@ -26,14 +26,14 @@ done
 export have="$(wasm-bindgen --version | cut -d" " -f2)"
 bash "$RUN/scripts/main.sh"
 bash "$RUN/scripts/ladder.sh"
-cp -R test "$RUN/"
-for f in package.json node_modules examples src rust python; do ln -snf "$ROOT_DIR/$f" "$RUN/$f"; done
+cp -R test examples "$RUN/"
+for f in package.json package-lock.json node_modules src rust python docs; do ln -snf "$ROOT_DIR/$f" "$RUN/$f"; done
 (cd "$RUN"; shasum -a 256 main.wasm main.map ladder.wasm ladder.map dist/{tda.wasm,ladder/tda_ladder_bg.wasm} > "$out/SHA256SUMS")
 cd "$RUN"
 export PROFILE_DIR="$RUN" PROFILE_OUT="$RUN/instances"
 mkdir "$PROFILE_OUT"
 shasum -a 256 -c "$out/SHA256SUMS"
-tests=(adapter_boundaries handle_state rivet_functions raw_edges raw_builders prepared ladder ladder_loader two_parameter two_parameter_lines flat_api vineyard representations volume_optimal zigzag rips_representatives distance cubical_vertex coupled_alpha rivet_input exact_simplex_pairs wrapper_error_paths finite_extremes load flat_tolerance kfold box wing representation_validation oom_edges rips wasm_copy-errors wasm_fields wasm_reentrant wasm_thin ladder_cleanup)
+tests=(adapter_boundaries handle_state rivet_functions raw_edges raw_builders prepared ladder ladder_loader two_parameter two_parameter_lines flat_api vineyard representations volume_optimal zigzag rips_representatives distance cubical_vertex coupled_alpha chromatic_alpha coupled_alpha_fixtures rivet_input exact_simplex_pairs wrapper_error_paths finite_extremes load flat_tolerance kfold box wing representation_validation oom_edges rips wasm_copy-errors wasm_fields wasm_reentrant wasm_thin ladder_cleanup)
 files=()
 for t in "${tests[@]}"; do files+=("test/$t.test.mjs"); done
 NODE_OPTIONS="--require=$here/collect.cjs" node "$ROOT_DIR/scripts/run_test_files.mjs" --concurrency 3 "${files[@]}" > "$out/replay.log" 2>&1 || { grep -E 'Error|fail|✖' "$out/replay.log" | tail -20 | cut -c1-145; exit 1; }
