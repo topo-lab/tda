@@ -27,7 +27,7 @@ export have="$(wasm-bindgen --version | cut -d" " -f2)"
 bash "$RUN/scripts/main.sh"
 bash "$RUN/scripts/ladder.sh"
 cp -R test "$RUN/"
-for f in package.json node_modules examples src rust python; do ln -snf "$ROOT_DIR/$f" "$RUN/$f"; done
+for f in package.json node_modules examples src rust python docs; do ln -snf "$ROOT_DIR/$f" "$RUN/$f"; done
 (cd "$RUN"; shasum -a 256 main.wasm main.map ladder.wasm ladder.map dist/{tda.wasm,ladder/tda_ladder_bg.wasm} > "$out/SHA256SUMS")
 cd "$RUN"
 export PROFILE_DIR="$RUN" PROFILE_OUT="$RUN/instances"

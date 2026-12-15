@@ -97,7 +97,9 @@ pub(super) fn det<N: Number>(rows: &[Vector<N>], axes: &[usize]) -> N {
         &[x, y] => rows[0][x]
             .times(&rows[1][y])
             .minus(&rows[0][y].times(&rows[1][x])),
-        &[0, 1, 2] => dot(&rows[0], &cross(&rows[1], &rows[2])),
-        _ => unreachable!(),
+        _ => {
+            assert_eq!(axes, &[0, 1, 2]);
+            dot(&rows[0], &cross(&rows[1], &rows[2]))
+        }
     }
 }

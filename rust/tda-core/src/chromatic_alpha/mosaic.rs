@@ -4,7 +4,6 @@
 use super::arithmetic::{cross, det, diff, dot, Ball, Number, Vector};
 use super::{Cloud, Key, END};
 use crate::geometry::exact_int::Int;
-use crate::Error;
 use std::collections::HashSet;
 
 pub(super) type Pair = (u32, u32);
@@ -132,8 +131,10 @@ impl Cloud {
                 normal[x] = Ball::default().minus(&a[y]);
                 normal[y] = a[x];
             }
-            [0, 1, 2] => normal = cross(&row(0), &row(1)),
-            _ => unreachable!("a pivot ray has one through three independent axes"),
+            _ => {
+                assert_eq!(axes, &[0, 1, 2]);
+                normal = cross(&row(0), &row(1));
+            }
         }
         let mut best = None;
         for &a in reps {
@@ -179,7 +180,7 @@ impl Cloud {
         best.map(|(_, b)| b)
     }
 
-    pub(super) fn mosaic(&self) -> Result<Vec<Key>, Error> {
+    pub(super) fn mosaic(&self) -> Vec<Key> {
         if self.dim == 2 && self.groups.len() == 2 {
             // The two colour coordinates are exactly 0 and 1. The paper's
             // lift therefore uses the existing exact 3D predicate unchanged.
@@ -189,19 +190,21 @@ impl Cloud {
                 .zip(&self.colors)
                 .flat_map(|(p, &c)| [p[0], p[1], c as f64, 0.])
                 .collect();
-            match crate::triangulation::regular_triangulation_3d(&lifted, Default::default()) {
-                Ok(tri) if !tri.tets.is_empty() => {
-                    return Ok(tri
+            // Flat lifts and inputs outside the predicate range use the
+            // exact walk below. The site limit exceeds our i32 bound.
+            if let Ok(tri) =
+                crate::triangulation::regular_triangulation_3d(&lifted, Default::default())
+            {
+                if !tri.tets.is_empty() {
+                    return tri
                         .tets
                         .into_iter()
                         .map(|mut t| {
                             t.sort_unstable();
                             [t[0], t[1], t[2], t[3], END, END]
                         })
-                        .collect());
+                        .collect();
                 }
-                Ok(_) | Err(Error::InvalidInput(_)) => {} // Flat or beyond the lift accelerator's exponent range.
-                Err(e) => return Err(e),
             }
         }
         // Restrict centres to successively larger coordinate subspaces. An
@@ -274,7 +277,7 @@ impl Cloud {
                 }
             }
         }
-        Ok(cells)
+        cells
     }
 }
 
@@ -313,8 +316,8 @@ mod tests {
             })
             .is_none());
         assert_eq!(visits, 1, "rejecting the root skips both subtrees");
-        let expected: HashSet<_> = graph.mosaic().unwrap().into_iter().collect();
-        assert_eq!(expected, indexed.mosaic().unwrap().into_iter().collect());
+        let expected: HashSet<_> = graph.mosaic().into_iter().collect();
+        assert_eq!(expected, indexed.mosaic().into_iter().collect());
         let mut faces = HashSet::new();
         for cell in expected {
             let size = cell.iter().take_while(|&&v| v != END).count();

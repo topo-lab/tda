@@ -6,10 +6,7 @@ mod mosaic;
 mod output;
 mod radius;
 
-use crate::alpha::{
-    weighted::{alpha_cells, filtration_from_cells},
-    FlatSimplices,
-};
+use crate::alpha::{weighted::alpha_cells, FlatSimplices};
 use crate::geometry::exact_int::{low_exponent, Int};
 use crate::Error;
 use arithmetic::{cross, diff, dot, Ball};
@@ -151,9 +148,6 @@ impl Cloud {
         if coords.iter().any(|x| !x.is_finite()) {
             return Err(Error::InvalidInput("coordinates must be finite".into()));
         }
-        if labels.len() > i32::MAX as usize {
-            return Err(Error::TooLarge("vertex index exceeds i32".into()));
-        }
         let mut palette = labels.to_vec();
         palette.sort_unstable();
         palette.dedup();
@@ -222,20 +216,11 @@ impl Cloud {
                     [x, y, z, 0.]
                 })
                 .collect();
-            let tri = match alpha_cells(&sites) {
-                Ok(tri) => tri,
-                // The accelerator has a narrower predicate range than the
-                // integer-grid mosaic. Index the sites for interval box queries.
-                Err(Error::InvalidInput(_)) => {
-                    SiteBlock::index(&points, &mut group.clone(), &mut fallback[color]);
-                    continue;
-                }
-                Err(e) => return Err(e),
-            };
-            let width = tri.rank as usize + 1;
+            // Only an independent triangulation certifies a complete
+            // neighbour list. If a cell is flat, the alpha builder can
+            // remove an edge. In that case query the sites themselves,
+            // without computing radii in the temporary coordinate system.
             let point = |i: u32| points[group[i as usize] as usize].map(Ball::new);
-            // A flat boundary cell can have an edge which the alpha builder
-            // removes. Use its full nerve filter when independence is uncertain.
             let independent = |cell: &[u32]| {
                 if cell.len() < 3 {
                     return true;
@@ -248,32 +233,19 @@ impl Cloud {
                     dot(&normal, &diff(&point(cell[3]), &p)).sign().is_some()
                 }
             };
-            let mut edge = |a: u32, b: u32| {
-                neighbors[group[a as usize] as usize].push(b);
-                neighbors[group[b as usize] as usize].push(a);
-            };
-            if tri.cells.chunks_exact(width).all(independent) {
-                for cell in tri.cells.chunks_exact(width) {
-                    for (i, &a) in cell.iter().enumerate() {
-                        for &b in &cell[..i] {
-                            edge(a, b);
+            // Both accelerators accept more than i32::MAX sites.
+            // An unavailable graph or an isolated site uses the box index.
+            if let Ok(tri) = alpha_cells(&sites) {
+                let width = tri.rank as usize + 1;
+                if tri.cells.chunks_exact(width).all(independent) {
+                    for cell in tri.cells.chunks_exact(width) {
+                        for (i, &a) in cell.iter().enumerate() {
+                            for &b in &cell[..i] {
+                                neighbors[group[a as usize] as usize].push(b);
+                                neighbors[group[b as usize] as usize].push(a);
+                            }
                         }
                     }
-                }
-            } else {
-                // A radius in the scaled neighbour search need not be
-                // representable in those units. The block index uses only
-                // the sites. Check births below in the original units.
-                let mono = match filtration_from_cells(&sites, tri) {
-                    Ok(mono) => mono,
-                    Err(Error::InvalidInput(_)) => {
-                        SiteBlock::index(&points, &mut group.clone(), &mut fallback[color]);
-                        continue;
-                    }
-                    Err(e) => return Err(e),
-                };
-                for e in mono.simplices[1].chunks_exact(2) {
-                    edge(e[0], e[1]);
                 }
             }
             if group.iter().any(|&v| neighbors[v as usize].is_empty()) {
@@ -321,6 +293,13 @@ fn validate_shape(coords: &[f64], dim: usize, labels: &[u32]) -> Result<(), Erro
     if coords.len() % dim != 0 || coords.len() / dim != labels.len() {
         return Err(Error::InvalidInput("expected one colour per point".into()));
     }
+    check_vertices(labels.len())
+}
+
+fn check_vertices(count: usize) -> Result<(), Error> {
+    if count > i32::MAX as usize {
+        return Err(Error::TooLarge("vertex index exceeds i32".into()));
+    }
     Ok(())
 }
 
@@ -345,16 +324,29 @@ pub fn chromatic_alpha_complex(
         ));
     }
     let cloud = Cloud::new(coords, dimension, colors)?;
-    let mut cells = cloud.mosaic()?;
+    build(
+        cloud,
+        max_squared_radius,
+        max_simplex_dim,
+        output::Rows::default(),
+    )
+}
+
+fn build(
+    cloud: Cloud,
+    max_squared_radius: f64,
+    max_simplex_dim: Option<usize>,
+    mut kept: output::Rows,
+) -> Result<FlatSimplices, Error> {
+    let mut cells = cloud.mosaic();
     let size = cells[0].iter().position(|&i| i == END).unwrap_or(6);
     // Consume a range of first vertices at a time. Its old buckets can be
     // released while the next dimension's buckets are still being filled.
     // A bounded number of larger maps also limits allocator fragmentation
     // when successive dimensions need very different table sizes.
-    let bucket_width = colors.len().div_ceil(12).max(64);
-    let bucket_count = colors.len().div_ceil(bucket_width);
+    let bucket_width = cloud.colors.len().div_ceil(12).max(64);
+    let bucket_count = cloud.colors.len().div_ceil(bucket_width);
     let mut level: Vec<HashMap<Key, f64>> = Vec::new();
-    let mut kept = output::Rows::default();
     for n in (1..=size).rev() {
         let mut faces = vec![HashMap::<Key, f64>::new(); if n > 1 { bucket_count } else { 0 }];
         let mut visit = |k: Key, bound: f64| -> Result<(), Error> {
@@ -452,30 +444,34 @@ pub fn coupled_alpha_survivors_and_all_points(
         return Err(Error::InvalidInput("coupled colours must be 0 or 1".into()));
     }
     let survivors = colors.iter().filter(|&&c| c == 0).count();
-    let count = colors
-        .len()
-        .checked_add(survivors)
-        .filter(|&n| n <= i32::MAX as usize)
-        .ok_or_else(|| Error::TooLarge("vertex index exceeds i32".into()))?;
-    let length = count
-        .checked_mul(dimension)
-        .ok_or_else(|| Error::TooLarge("coordinate count exceeds address space".into()))?;
-    let mut points = Vec::with_capacity(length);
-    for (p, &c) in coords.chunks_exact(dimension).zip(colors) {
-        if c == 0 {
-            points.extend_from_slice(p);
+    // Each summand is at most i32::MAX, even on wasm32.
+    let count = colors.len() + survivors;
+    coordinate_count(count, dimension).and_then(|length| {
+        let mut points = Vec::with_capacity(length);
+        for (p, &c) in coords.chunks_exact(dimension).zip(colors) {
+            if c == 0 {
+                points.extend_from_slice(p);
+            }
         }
-    }
-    points.extend_from_slice(coords);
-    let mut labels = vec![1; count];
-    labels[..survivors].fill(0);
-    coupled_alpha_complex(
-        &points,
-        dimension,
-        &labels,
-        max_squared_radius,
-        max_simplex_dim,
-    )
+        points.extend_from_slice(coords);
+        let mut labels = vec![1; count];
+        labels[..survivors].fill(0);
+        coupled_alpha_complex(
+            &points,
+            dimension,
+            &labels,
+            max_squared_radius,
+            max_simplex_dim,
+        )
+    })
+}
+
+fn coordinate_count(count: usize, dimension: usize) -> Result<usize, Error> {
+    check_vertices(count)?;
+    count
+        .checked_mul(dimension)
+        .filter(|&n| n <= isize::MAX as usize / std::mem::size_of::<f64>())
+        .ok_or_else(|| Error::TooLarge("coordinate count exceeds address space".into()))
 }
 
 /// Global simplex indices of the induced subcomplex, in filtration order.
@@ -546,4 +542,71 @@ pub fn nested_alpha_complex(
         }
     }
     Ok(NestedAlpha { complex, rows })
+}
+
+#[cfg(test)]
+mod contracts {
+    use super::*;
+
+    #[test]
+    fn vertex_and_coordinate_limits() {
+        let max = i32::MAX as usize;
+        assert_eq!(check_vertices(max), Ok(()));
+        assert_eq!(
+            coordinate_count(max + 1, 2),
+            Err(Error::TooLarge("vertex index exceeds i32".into()))
+        );
+        let too_long = Err(Error::TooLarge(
+            "coordinate count exceeds address space".into(),
+        ));
+        assert_eq!(coordinate_count(2, usize::MAX), too_long);
+        assert_eq!(coordinate_count(1, isize::MAX as usize / 8 + 1), too_long);
+        assert_eq!(coordinate_count(7, 3), Ok(21));
+    }
+
+    #[test]
+    fn malformed_inclusions_and_pair_labels() {
+        let pair = |p: &[f64], c: &[u32]| coupled_alpha_survivors_and_all_points(p, 2, c, 1., None);
+        assert!(pair(&[0.; 4], &[1]).is_err());
+        assert!(pair(&[0.; 4], &[2, 0]).is_err());
+        assert!(nested_alpha_complex(&[0.; 4], 2, &[0, 2], 2, 1., None).is_err());
+        let mut k = chromatic_alpha_complex(&[0., 0., 2., 0.], 2, &[0, 1], 1., None).unwrap();
+        assert_eq!(
+            color_subcomplex(&k, &[0], &[0]),
+            Err(Error::InvalidInput("missing vertex colour".into()))
+        );
+        k.offsets[1] = u32::MAX;
+        assert_eq!(
+            color_subcomplex(&k, &[0, 1], &[1]),
+            Err(Error::InvalidInput("invalid simplex offsets".into()))
+        );
+    }
+
+    #[test]
+    fn a_nearly_collinear_cell_uses_the_spatial_index() {
+        // The determinant of the two edges is a single ulp at two.
+        let cloud = Cloud::new(
+            &[0., 0., 1., 1., 2., f64::from_bits(2f64.to_bits() + 1)],
+            2,
+            &[0, 0, 0],
+        )
+        .unwrap();
+        assert!(!cloud.fallback[0].is_empty());
+        assert_eq!(cloud.mosaic().len(), 1);
+        let k = build(cloud, f64::INFINITY, None, output::Rows::default()).unwrap();
+        assert_eq!(k.values.len(), 7);
+        assert_eq!(&k.values[..4], &[0., 0., 0., 0.5]);
+    }
+
+    #[test]
+    fn mixed_exponents_keep_the_full_tetrahedron() {
+        // Each axis has a bit at -1074. Both ordinary triangulations
+        // reject the product, but the exact stack has radius squared 2.
+        let t = f64::from_bits(1);
+        let cloud = Cloud::new(&[t, t, 2., 0., 0., 2., 1., 1.], 2, &[0, 0, 0, 1]).unwrap();
+        assert!(!cloud.fallback[0].is_empty());
+        let k = build(cloud, f64::INFINITY, None, output::Rows::default()).unwrap();
+        assert_eq!(k.values.len(), 15);
+        assert_eq!(k.values.last(), Some(&2.));
+    }
 }

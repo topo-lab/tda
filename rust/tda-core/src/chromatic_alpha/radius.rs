@@ -26,12 +26,6 @@ fn projection<N: Number>(
         h[k] = dot(&n[k], &sum);
     }
     let (basis, volume): ([Vector<N>; 3], N) = match pairs.len() {
-        0 => {
-            return Centre {
-                x: Default::default(),
-                den: N::one(),
-            }
-        }
         1 => (
             [n[0].clone(), Default::default(), Default::default()],
             dot(&n[0], &n[0]),
@@ -47,12 +41,14 @@ fn projection<N: Number>(
                 dot(&normal, &normal),
             )
         }
-        3 => {
+        // A singleton active site with no constraints is resolved
+        // directly by birth. At most three independent rows remain.
+        _ => {
+            assert_eq!(pairs.len(), 3);
             let a = cross(&n[1], &n[2]);
             let vol = dot(&n[0], &a);
             ([a, cross(&n[2], &n[0]), cross(&n[0], &n[1])], vol)
         }
-        _ => unreachable!(),
     };
     Centre {
         x: std::array::from_fn(|j| {

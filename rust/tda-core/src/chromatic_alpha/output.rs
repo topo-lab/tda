@@ -1,7 +1,6 @@
 //! Packed rows grouped by the high bits of the filtration order. Within a
 //! bin, fixed-size pages keep the vertex tuples in place as more rows arrive.
 use crate::alpha::FlatSimplices;
-use crate::sort::f64_total_key;
 use crate::Error;
 use std::collections::BTreeMap;
 
@@ -46,7 +45,10 @@ impl Rows {
             .checked_add(simplex.len() as u32)
             .ok_or_else(|| Error::TooLarge("simplex offsets exceed u32".into()))?;
         self.count += 1;
-        let bits = f64_total_key(value);
+        // Squared births are nonnegative, with exact zero written as +0.
+        // On this domain unsigned binary64 bits are already ordered.
+        debug_assert!(value.is_finite() && value.is_sign_positive());
+        let bits = value.to_bits();
         let bin = self.bins.entry((bits >> 48) as u16).or_default();
         // The bin supplies the high 16 bits. Store the arity in their place.
         let header = (bits >> 32) as u16 as u32 | ((simplex.len() as u32) << 16);
@@ -83,18 +85,37 @@ impl Rows {
             for &(key, address) in &order {
                 let n = (key & 7) as usize;
                 let ordered = (u64::from(prefix) << 48) | (key >> 3);
-                let sign = 1 << 63;
-                let bits = if ordered & sign != 0 {
-                    ordered ^ sign
-                } else {
-                    !ordered
-                };
-                flat.values.push(f64::from_bits(bits));
+                flat.values.push(f64::from_bits(ordered));
                 flat.vertices
                     .extend(bin.vertices(address, n).iter().map(|&v| v as i32));
                 flat.offsets.push(flat.vertices.len() as u32);
             }
         }
         flat
+    }
+}
+
+#[test]
+fn packed_offsets_refuse_overflow_on_each_kind_of_row() {
+    // A unique site and its copy emit a representative, a duplicate
+    // vertex and their edge. Simulate an almost full vertex lane.
+    for left in 0..=4 {
+        let cloud = super::Cloud::new(&[1., 2., 1., 2.], 2, &[0, 0]).unwrap();
+        let rows = Rows {
+            vertices: u32::MAX - left,
+            ..Rows::default()
+        };
+        if left == 4 {
+            let mut rows = rows;
+            rows.push(&[0], 0.).unwrap();
+            rows.push(&[1], 0.).unwrap();
+            rows.push(&[0, 1], 0.).unwrap();
+            assert_eq!(rows.vertices, u32::MAX);
+        } else {
+            assert_eq!(
+                super::build(cloud, 1., None, rows).unwrap_err(),
+                Error::TooLarge("simplex offsets exceed u32".into())
+            );
+        }
     }
 }

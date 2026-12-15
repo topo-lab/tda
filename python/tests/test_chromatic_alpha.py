@@ -1,7 +1,6 @@
 """Run the Rust and WebAssembly reference corpus through the installed wheel."""
 
 import json
-import os
 import math
 from pathlib import Path
 
@@ -11,8 +10,6 @@ import topolab_tda as tda
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "test/fixtures/chromatic_alpha/cases.json"
-if not CORPUS.is_file() and os.environ.get("TDA_REQUIRE_REPOSITORY") != "1":
-    pytest.skip("chromatic oracle fixtures require the repository", allow_module_level=True)
 CASES = json.loads(CORPUS.read_text())
 
 
@@ -171,3 +168,29 @@ def test_subnormal_births_finite_cutoff_and_empty_or_full_survivors():
 def test_rejects_former_encoding_values(encoding):
     with pytest.raises(ValueError, match="encoding must be survivors-and-complement or survivors-and-all-points"):
         tda.coupled_alpha_complex([[0, 0]], colors=[0], encoding=encoding)
+
+
+def test_restriction_needs_a_colour_for_each_vertex_and_preserves_empty_dtype():
+    k = tda.chromatic_alpha_complex([[0, 0], [1, 0]], colors=[0, 1])
+    with pytest.raises(ValueError, match="missing vertex colour"):
+        tda.color_subcomplex(k, [0], [0])
+    empty = tda.Complex(vertices=k.vertices[:0], offsets=k.offsets[:1], filtrations=k.filtrations[:0])
+    indices = tda.color_subcomplex(empty, [], [])
+    assert indices.shape == (0,)
+    assert indices.dtype == np.uint32
+
+
+def test_native_colour_and_skeleton_validation():
+    from topolab_tda import _native
+
+    def build(colour, cap):
+        return _native.chromatic_alpha_complex(
+            np.zeros(2), 2, np.array([float(colour)]), np.inf, cap, False
+        )
+
+    for value in (-1, 1.5, 2**32, np.nan):
+        with pytest.raises(ValueError, match="unsigned 32-bit integers"):
+            build(value, 1)
+    with pytest.raises(ValueError, match="negative simplex dimension"):
+        build(0, -1)
+    assert build(2**32 - 1, 0)[0].tolist() == [0]
