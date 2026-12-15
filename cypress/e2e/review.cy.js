@@ -49,13 +49,22 @@ function visitReady() {
 
 function setT(value) {
   cy.get('#t-slider').invoke('val', String(value)).trigger('input');
-  // The shared slider updates every panel synchronously in the input handler.
+  // The label changes immediately. Visible panels repaint on separate turns.
   cy.get('#t-value').should('have.text', Number(value).toFixed(3));
 }
 
-function edgeCount(id) {
-  return cy
-    .get(`[data-panel="${id}"]`)
+function edgeCount(id, t) {
+  const selector = `[data-panel="${id}"]`;
+  // The review page only paints panels that intersect the viewport.
+  cy.get(selector).scrollIntoView();
+  return cy.get(selector)
+    .should(($panel) => {
+      const max = Number($panel.attr('data-display-max'));
+      expect(max, `${id} display maximum`).to.be.finite.and.greaterThan(0);
+      const label = $panel.find('[data-role="params"]').text();
+      expect(label.split(' | f = ').at(-1), `${id} painted at t=${t}`).to.equal((t * max).toPrecision(3));
+      expect($panel.attr('data-visible-edges'), `${id} edge count`).to.match(/^\d+$/);
+    })
     .invoke('attr', 'data-visible-edges')
     .then(Number);
 }
@@ -84,13 +93,13 @@ describe('builder review page', () => {
     const at02 = {};
     setT(0.2);
     for (const { id } of PANELS) {
-      edgeCount(id).then((n) => {
+      edgeCount(id, 0.2).then((n) => {
         at02[id] = n;
       });
     }
     setT(0.8);
     for (const { id } of PANELS) {
-      edgeCount(id).then((n) => {
+      edgeCount(id, 0.8).then((n) => {
         expect(n, `${id} edge count must change between t=0.2 and t=0.8`).to.not.equal(at02[id]);
       });
     }
