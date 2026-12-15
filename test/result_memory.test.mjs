@@ -64,3 +64,13 @@ for (const [name, bound, run] of CASES) {
     assert.ok(extra < bound * copy, `the complex cost ${extra} bytes of wasm memory, ${(extra / copy).toFixed(2)} times a copy of it (${copy} bytes)`);
   });
 }
+
+test('alphaPersistence copies every simplex across output batches', async () => {
+  await tda.load();
+  const points = cloud(1500, 3, 245);
+  const { complex } = tda.alphaPersistence(points, { complex: true });
+  const reference = tda.alphaComplex(points);
+  for (const field of ['vertices', 'offsets', 'filtrations']) {
+    assert.deepEqual(complex[field], reference[field], field);
+  }
+});

@@ -524,3 +524,21 @@ fn box_and_ellipsoid_builders_keep_complex_allocation_errors() {
         assert_eq!(fit(cech).unwrap().len(), 13);
     }
 }
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn alpha_reduction_refuses_the_compact_pivot_table() {
+    use topolab_tda::alpha::alpha_boundary_flat;
+    use topolab_tda::persistence::FilteredCells;
+    // Seven points on a line, with six edges. The first u32 table holds
+    // elder rule slots, the second holds the compact pivot references.
+    let points: Vec<_> = (0..7).flat_map(|x| [f64::from(x), 0., 0., 0.]).collect();
+    let build = || alpha_boundary_flat(&points, 0., None).unwrap().0;
+    let view = build();
+    assert_eq!(view.num_cells(), 13);
+    assert_eq!(
+        denied(13 * 4, 4, 2, || view.into_diagram(2)),
+        "out of memory allocating 13 elements"
+    );
+    assert_eq!(build().into_diagram(2).unwrap().dimension(0).len(), 7);
+}

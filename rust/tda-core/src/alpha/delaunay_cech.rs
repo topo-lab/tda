@@ -200,7 +200,15 @@ pub fn delaunay_cech_filtration(
         f.values[0] = vec![0.0];
         return Ok(out);
     }
-    faces_from_cells(n, &mut cells, f);
+    faces_from_cells(n, &mut cells, f).and_then(|()| value_faces(points, dim, out))
+}
+
+fn value_faces(
+    points: &[f64],
+    dim: usize,
+    mut out: DelaunayCechFiltration,
+) -> Result<DelaunayCechFiltration, Error> {
+    let f = &mut out.filtration;
     let top = f.dimension as usize;
 
     // Values by the full Čech builder's rule, dimension by dimension.
