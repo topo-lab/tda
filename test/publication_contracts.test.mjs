@@ -29,6 +29,7 @@ test('the archive builder checks included files, installed content and printed v
   git('init','--quiet');
   git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','--quiet','--allow-empty','-m','Fixture');
   write('package.json',JSON.stringify({name:'@topolab/ot',private:true,version:'0.0.1',type:'module',
+    overrides:{minimatch:'11.0.13'},
     exports:{'.':'./index.js','./ot.wasm':'./pkg/ot_wasm_bg.wasm','./experimental':'./index.js'},
     files:['pkg','index.js','docs','THIRD_PARTY_LICENSES.md','README.npm.md']}));
   write('pkg/ot_wasm_bg.wasm',Uint8Array.of(0,97,115,109,1,0,0,0));
@@ -42,6 +43,8 @@ test('the archive builder checks included files, installed content and printed v
     assert.equal(r.status,error?1:0,r.stderr);
     if(error){assert.match(r.stderr,error);return;}
     const info=JSON.parse(r.stdout);
+    const manifest=execFileSync('tar',['-xOf',join(cwd,'release',info.archive),'package/package.json']);
+    assert.equal(Object.hasOwn(JSON.parse(manifest),'overrides'),false);
     assert.equal(info.uploaded,false);
     assert.equal(info.commit,git('rev-parse','HEAD').toString().trim());
     assert.equal(info.sha256,createHash('sha256').update(readFileSync(join(cwd,'release',info.archive))).digest('hex'));
