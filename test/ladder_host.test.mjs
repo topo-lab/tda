@@ -76,6 +76,7 @@ test('size estimates respect structural bounds, units and fixed parameters',()=>
   ladder.initSync({module:compiled});
   const h=thin(), n=1000000, limit=ladder.__oom_status().limitBytes;
   const budget=(limit-ladder.__oom_status().memory.buffer.byteLength)/2;
+  const skeleton={maxSimplexDim:1,maxEdgeLength:Infinity};
   const rips={maxDim:1,maxEdgeLength:Infinity,coeff:2};
   for(const [fn,i,p,unit,work] of [
     ['ripsPersistence',{points:n,dimension:3},rips,'points',x=>48*x*x+24*x],
@@ -84,9 +85,9 @@ test('size estimates respect structural bounds, units and fixed parameters',()=>
     ['cubicalComplex',{cells:n,shape:[1000,1000]}, {},'grid cells',x=>32*9*x],
     ['cubicalPersistence',{cells:n,shape:[1000,1000]}, {coeff:2},'grid cells',x=>32*9*x],
     ['cubicalPersistence',{cells:n,shape:[100,100,100]}, {coeff:2},'grid cells',x=>32*27*x],
-    ['ripsComplex',{points:n,dimension:2},rips,'points',x=>64*x*(x+1)/2+16*x],
-    ['ripsComplex',{points:n},rips,'points',x=>64*x*(x+1)/2+8*x],
-    ['ripsComplex',{rows:n},rips,'points',x=>64*x*(x+1)/2+8*x*x],
+    ['ripsComplex',{points:n,dimension:2},skeleton,'points',x=>64*x*(x+1)/2+16*x],
+    ['ripsComplex',{points:n},skeleton,'points',x=>64*x*(x+1)/2+8*x],
+    ['ripsComplex',{rows:n},skeleton,'points',x=>64*x*(x+1)/2+8*x*x],
     ['diagramWasserstein',{n,m:n},{order:2,internal_p:Infinity},'pairs per source diagram',x=>64*(x+1)**2+1024*x],
     ['persistenceLandscape',{gridPoints:n,pairElements:20},{first:1,last:3},'grid points',x=>8*x*17+1280],
     ['persistenceImage',{cells:n,shape:[500,2000],pairElements:10},{},'pixels',x=>32*x+640],

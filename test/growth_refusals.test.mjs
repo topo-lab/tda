@@ -143,7 +143,7 @@ test('G6 the ellipsoid complexes: a 1-skeleton over the limit is refused before 
   await tda.load();
   const flag = 'input too large: the flag complex would have more than 33554432 simplices (33554433 or more); lower the threshold or the simplex dimension';
   const nerve = 'input too large: ellipsoidalCechComplex: more than 33554432 simplices; use a smaller maxRadius or maxSimplexDim';
-  for (const cutoff of [{}, { maxEdgeLength: 100 }]) {
+  for (const cutoff of [{}, { maxFiltration: 100 }]) {
     assert.throws(() => tda.ripsTypeEllipsoidComplex(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1, ...cutoff }), sizeLimit(flag));
   }
   assert.throws(() => tda.ripsTypeEllipsoidPersistence(cloud(12000), { neighbors: 5, axes: 2, maxSimplexDim: 1 }),

@@ -28,7 +28,8 @@ def test_rips_separates_tiny_points():
 
 def test_image_peak_for_tiny_sigma():
     bounds = dict(birth_min=-1, birth_max=1, pers_min=0, pers_max=2)
-    for x, value in ((0, 1), (0.5, 0)):
+    # A narrow Gaussian contributes its full mass inside, half on an edge.
+    for x, value in ((0, 1), (0.5, 1), (1, 0.5), (1.5, 0)):
         result = t.persistence_image([[x, x + 1]], bounds=bounds, resolution=1, sigma=1e-200)
         assert result.values.tolist() == [[value]]
 

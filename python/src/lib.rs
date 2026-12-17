@@ -1639,7 +1639,7 @@ fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>>
             }
             RivetData::Bifiltration(b) => {
                 fields.push(("dims", slice_out(py, &b.dims)));
-                fields.push(("grades", slice_out(py, b.grades.as_projection_info())));
+                fields.push(("grades", slice_out(py, b.grades.as_flattened())));
                 fields.push(("offsets", slice_out(py, &b.offsets)));
                 fields.push(("facets", slice_out(py, &b.facets)));
                 if let Some(g) = &b.grade_offsets {
@@ -1647,16 +1647,10 @@ fn rivet_input<'py>(py: Python<'py>, text: &[u8]) -> PyResult<Bound<'py, PyAny>>
                 }
             }
             RivetData::Firep(f) => {
-                fields.push((
-                    "high_grades",
-                    slice_out(py, f.high.grades.as_projection_info()),
-                ));
+                fields.push(("high_grades", slice_out(py, f.high.grades.as_flattened())));
                 fields.push(("high_offsets", slice_out(py, &f.high.offsets)));
                 fields.push(("high_rows", slice_out(py, &f.high.rows)));
-                fields.push((
-                    "low_grades",
-                    slice_out(py, f.low.grades.as_projection_info()),
-                ));
+                fields.push(("low_grades", slice_out(py, f.low.grades.as_flattened())));
                 fields.push(("low_offsets", slice_out(py, &f.low.offsets)));
                 fields.push(("low_rows", slice_out(py, &f.low.rows)));
                 fields.push(("low_rank", scalar_out(py, f.low_rank)));

@@ -224,12 +224,12 @@ def complex_args(v: object, name: str) -> ComplexArgs:
 # ---------------------------------------------------------------------------
 
 
-def long_pairs(flat: np.ndarray, min_persistence: float) -> np.ndarray:
+def filter_pairs(flat: np.ndarray, min_persistence: float) -> np.ndarray:
     """The engine pairs ``[dimension, birth, death] * m`` without the finite
     pairs with ``death - birth <= min_persistence``, by the Rust core."""
     if not (min_persistence > 0):
         return flat
-    return _native.long_pairs(np.ascontiguousarray(flat, dtype=np.float64), min_persistence)
+    return _native.filter_pairs(np.ascontiguousarray(flat, dtype=np.float64), min_persistence)
 
 
 def split_pairs(flat: np.ndarray, top: int) -> tuple[np.ndarray, ...]:
@@ -243,7 +243,7 @@ def split_pairs(flat: np.ndarray, top: int) -> tuple[np.ndarray, ...]:
 
 
 def diagram_of(flat: np.ndarray, top: int, scale: str, coeff: int, min_persistence: float = 0.0) -> Diagram:
-    return Diagram(pairs=split_pairs(long_pairs(flat, min_persistence), top), scale=scale, coeff=coeff)  # type: ignore[arg-type]
+    return Diagram(pairs=split_pairs(filter_pairs(flat, min_persistence), top), scale=scale, coeff=coeff)  # type: ignore[arg-type]
 
 
 def pairs_array(v: object, name: str) -> np.ndarray:

@@ -9,7 +9,7 @@ from topolab_tda import _native as native
 DTYPES = dict(D=np.float64, U=np.uint32, I=np.int32, B=np.uint8)
 SCALARS = dict(d=1.0, i=1, u=1, b=False)
 SIGNATURES = [
-    ("long_pairs", "Dd"),
+    ("filter_pairs", "Dd"),
     ("rips_complex", "Didi"),
     ("rips_complex_from_matrix", "Didi"),
     ("cubical_complex", "UD"),
@@ -91,4 +91,4 @@ def test_reject_a_strided_view_before_reading_the_complex(name, signature, index
         assert not handle.disposed
         handle.dispose()
     # An independent control also checks that no pending Python error leaked.
-    np.testing.assert_array_equal(native.long_pairs(np.array([0., 0., 2.]), 0.), [0., 0., 2.])
+    np.testing.assert_array_equal(native.filter_pairs(np.array([0., 0., 2.]), 0.), [0., 0., 2.])

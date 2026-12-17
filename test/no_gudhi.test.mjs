@@ -470,7 +470,7 @@ function assertPairOrder(flatPairs, what) {
  * The extras of a builder's result as recorded: every field beside the
  * complex arrays hashed (the 0.2 names: the box filtration's `weight` was
  * `alpha`; `scale` is new and checked on its own). The six order-k diagnostic
- * hashes use the current field name. Substituting the previous key alone
+ * hashes use current field names. Substituting the previous keys alone
  * reproduced all six hashes from the original recording.
  */
 function extrasOf(result) {

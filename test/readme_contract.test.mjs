@@ -365,9 +365,14 @@ test('the intro states what the package is and what GUDHI is to it', () => {
 
 test('no 0.2 names outside the passages about 0.2', () => {
   const generated = readme.slice(readme.indexOf('<!-- BEGIN GENERATED API REFERENCE -->'), readme.indexOf('<!-- END GENERATED API REFERENCE -->'));
-  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|maxFiltration|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
+  const old = /\b(GudhiPersistentCohomology|getDefaultInstance|initialize\(|dispose\(|compute[A-Z]\w+|build\w+Handle|ComplexHandle|withSimplices|ValidationError|coeffField|maxSimplexDimension|persistent_cohomology\.(js|mjs|wasm|ts)|persistent_cohomology_types|createInsertOp|createRemoveOp|flatComplexStats|initLadder|ladderVersion)\b|(?<!@topolab\/)\btda-wasm\/(ladder|dist)/;
   assert.ok(!readme.includes('\n## Migrating from 0.2\n'), 'the README has no migration section: 0.2 was never published');
   assert.match(generated, /maxAlphaSquare: number/, 'the witness cutoff follows GUDHI');
+  // In 0.6 maxFiltration belongs only to the two Rips-type ellipsoid calls.
+  assert.equal((generated.match(/maxFiltration\?: number/g) ?? []).length, 2);
+  for (const line of readme.split('\n').filter((s) => /\bmaxFiltration\b/.test(s))) {
+    assert.match(line, /ellipsoid|2r|twiceRadius/i, line);
+  }
   const outside = readme.replace(generated, '');
   // A paragraph (or table) that names a 0.2 call says it is 0.2's.
   for (const block of outside.split(/\n\s*\n/)) {
