@@ -34,7 +34,7 @@ from ._types import (
     Bifiltration,
     BigradedBetti,
     DistanceMatrix,
-    FiberedBarcode,
+    Barcode,
     Firep,
     FirepMatrix,
     Presentation,
@@ -176,7 +176,7 @@ def barcodes_of(pairs: np.ndarray, offsets: np.ndarray, lines: np.ndarray, many:
     out = []
     for i in range(lines.size // 4):
         out.append(
-            FiberedBarcode(
+            Barcode(
                 pairs=rows[int(offsets[i]) : int(offsets[i + 1])].copy(),
                 point=(float(lines[4 * i]), float(lines[4 * i + 1])),
                 direction=(float(lines[4 * i + 2]), float(lines[4 * i + 3])),
@@ -471,10 +471,10 @@ def bigraded_betti(presentation: Any) -> BigradedBetti:
 
 
 @overload
-def fibered_barcode(presentation: Any, lines: Union[SliceLine, Mapping[str, Any]]) -> FiberedBarcode: ...
+def barcode(presentation: Any, lines: Union[SliceLine, Mapping[str, Any]]) -> Barcode: ...
 @overload
-def fibered_barcode(presentation: Any, lines: Sequence[Union[SliceLine, Mapping[str, Any]]]) -> list[FiberedBarcode]: ...
-def fibered_barcode(presentation: Any, lines: Lines) -> Union[FiberedBarcode, list[FiberedBarcode]]:
+def barcode(presentation: Any, lines: Sequence[Union[SliceLine, Mapping[str, Any]]]) -> list[Barcode]: ...
+def barcode(presentation: Any, lines: Lines) -> Union[Barcode, list[Barcode]]:
     """The fibered barcode of a presented module: its barcode along each
     given line of non-negative slope, over Z/2. Restricted to such a line,
     a two-parameter module is a one-parameter module, and this is its
@@ -498,7 +498,7 @@ def fibered_barcode(presentation: Any, lines: Lines) -> Union[FiberedBarcode, li
 
     Returns
     -------
-    FiberedBarcode or list of FiberedBarcode
+    Barcode or list of Barcode
 
     Raises
     ------
@@ -516,7 +516,7 @@ def fibered_barcode(presentation: Any, lines: Lines) -> Union[FiberedBarcode, li
     """
     p = presentation_args(presentation, "presentation")
     many, flat, angles = lines_of(lines)
-    with engine("fibered_barcode"):
+    with engine("barcode"):
         pairs, offsets, built = _native.presentation_slices(*p, flat, angles)
     return barcodes_of(pairs, offsets, built, many)
 

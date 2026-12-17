@@ -84,7 +84,7 @@ test('degree Rips agrees for coordinates and distances, including a cutoff tie',
     assert.ok(p.generators.length > 0);
     const { degree, ...ungraded } = p;
     assert.equal(tda.coarsenPresentation(ungraded).degree, 0);
-    assert.throws(() => tda.fiberedBarcode(p, { point: [0, 0], direction: [1] }), /direction/);
+    assert.throws(() => tda.barcode(p, { point: [0, 0], direction: [1] }), /direction/);
     assert.throws(() => tda.firepPresentation(null), /firep/);
   } finally {
     tda.unload();
@@ -143,7 +143,7 @@ test('a trapping instance retires its arrangement even if an earlier cleanup thr
     assert.throws(() => tda.ripsPersistence(points), /internal WebAssembly trap/);
     assert.equal(trapped, true);
     assert.equal(handle.disposed, true);
-    assert.throws(() => handle.fiberedBarcode([]), /disposed/);
+    assert.throws(() => handle.barcode([]), /disposed/);
     handle.dispose();
     assert.equal(tda.cubicalPersistence({ values: Float64Array.of(0), shape: [1] }).pairs[0][1], Infinity);
   } finally {

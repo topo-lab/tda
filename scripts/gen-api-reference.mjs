@@ -124,7 +124,7 @@ export const ENTRY_POINTS = [
           'minimal presentation `{ xs, ys, generators, relations, offsets, rows, degree }`, a plain ' +
           'object of typed arrays: `functionRipsPresentation`, `degreeRipsPresentation` and ' +
           '`bifiltrationPresentation` compute ' +
-          'one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `fiberedBarcode` ' +
+          'one, as does `firepPresentation` from a chain complex; `bigradedBetti` and `barcode` ' +
           'read it, and `coarsenPresentation` coarsens it onto a grid as RIVET does. ' +
           '`parseRivetInput` reads a RIVET input file and `rivetPresentation` computes its module. ' +
           'For minimal presentations see [33](https://topolab.ai/tda/docs/references/#lesnick-and-wright-2022), ' +
@@ -136,7 +136,7 @@ export const ENTRY_POINTS = [
           'degreeRipsPresentation',
           'bifiltrationPresentation',
           'bigradedBetti',
-          'fiberedBarcode',
+          'barcode',
           'coarsenPresentation',
           'firepPresentation',
           'parseRivetInput',

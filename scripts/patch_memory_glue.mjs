@@ -32,14 +32,14 @@ const names={
  weightedAlphaComplexFlat:'alphaComplex',euclideanWitnessComplexFlat:'witnessComplex',
  functionRipsPresentationFlat:'functionRipsPresentation',functionRipsPresentationFromMatrixFlat:'functionRipsPresentation',
  bifiltrationPresentationFlat:'bifiltrationPresentation',multicriticalPresentationFlat:'bifiltrationPresentation',
- degreeRipsPresentationFlat:'degreeRipsPresentation',degreeRipsPresentationFromMatrixFlat:'degreeRipsPresentation',presentationInvariantsFlat:'bigradedBetti',presentationSliceFlat:'fiberedBarcode',
+ degreeRipsPresentationFlat:'degreeRipsPresentation',degreeRipsPresentationFromMatrixFlat:'degreeRipsPresentation',presentationInvariantsFlat:'bigradedBetti',presentationSliceFlat:'barcode',
  presentationCoarsenFlat:'coarsenPresentation',firepPresentationFlat:'firepPresentation',
  rivetInputFlat:'parseRivetInput',rivetPresentationFlat:'rivetPresentation',
  computeEllipsoidGeometry:'ellipsoids',computeWingGeometry:'wings',
  // Class members, keyed by class: the public call that made the handle or that the method serves.
  'PreparedComplex.constructor':'prepareComplex',
  'TwoParameterArrangement.constructor':'augmentedArrangement','TwoParameterArrangement.anchors':'augmentedArrangement',
- 'TwoParameterArrangement.stats':'augmentedArrangement','TwoParameterArrangement.barcodes':'AugmentedArrangement.fiberedBarcode'
+ 'TwoParameterArrangement.stats':'augmentedArrangement','TwoParameterArrangement.barcodes':'AugmentedArrangement.barcode'
 };
 const blocks=[];
 // Exported functions and the PreparedComplex constructor (same input ABI).

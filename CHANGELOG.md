@@ -238,13 +238,13 @@ validation, the two Rust alpha reduction paths and the ellipsoid axes in §2.1.
   `bifiltrationPresentation` compute a minimal presentation of the homology
   of a function-Rips or degree-Rips bifiltration or of any bifiltered
   complex, one grade a cell or several; `bigradedBetti` gives the bigraded Betti numbers and
-  the Hilbert function, and `fiberedBarcode` the barcode along one or
+  the Hilbert function, and `barcode` the barcode along one or
   several lines. The live example of the Two-parameter persistence guide
   shows them.
   `coarsenPresentation` coarsens a presentation onto RIVET's grid of bins,
   and `augmentedArrangement` (`@topolab/tda/experimental`, a handle that owns
   native memory) builds RIVET's augmented arrangement, whose
-  `fiberedBarcode` answers from a stored barcode template per cell; its
+  `barcode` answers from a stored barcode template per cell; its
   barcodes agree with RIVET's in `benchmarks/two_parameter/rivet_fibered.py`.
   `parseRivetInput` reads RIVET's input data files, `rivetPresentation`
   computes the module such a file describes, and `firepPresentation` the
@@ -257,7 +257,7 @@ validation, the two Rust alpha reduction paths and the ellipsoid axes in §2.1.
   `--homology`; both functions call the Rust crate's reader and need the
   module. The Rust crate `topolab-tda` offers the same module
   (`two_parameter`), RIVET files included (`parse_rivet_input`,
-  `rivet_presentation`); a line given to `fiberedBarcode` by its angle or
+  `rivet_presentation`); a line given to `barcode` by its angle or
   its direction is built by the crate's `Line::from_angle` or `Line::new`,
   so the npm package, the Python package and the crate return the same
   bits.

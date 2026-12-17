@@ -660,23 +660,23 @@ const lines = [
   { point: [0, 0], direction: [1e-300, 1] },
 ];
 for (const p of presentations) {
-  add('fiberedBarcode', p, lines);
-  add('fiberedBarcode', p, lines[2]);
+  add('barcode', p, lines);
+  add('barcode', p, lines[2]);
 }
-add('fiberedBarcode', presentations[1], []);
-add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [0, 0] });
-add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [-1, 1] });
-add('fiberedBarcode', presentations[0], { point: [0, 0], direction: [Infinity, 1] });
-add('fiberedBarcode', presentations[0], { point: [NaN, 0], direction: [1, 1] });
-add('fiberedBarcode', presentations[0], [lines[0], { point: [0, 0], angle: -5 }]);
-add('fiberedBarcode', presentations[0], { point: [0, 0], angle: 90.5 });
-add('fiberedBarcode', presentations[0], { point: [0], direction: [1, 1] });
-add('fiberedBarcode', presentations[0], { point: [0, 0] });
-add('fiberedBarcode', { ...presentations[0], ys: Float64Array.from([2, 1]) }, lines[0]);
+add('barcode', presentations[1], []);
+add('barcode', presentations[0], { point: [0, 0], direction: [0, 0] });
+add('barcode', presentations[0], { point: [0, 0], direction: [-1, 1] });
+add('barcode', presentations[0], { point: [0, 0], direction: [Infinity, 1] });
+add('barcode', presentations[0], { point: [NaN, 0], direction: [1, 1] });
+add('barcode', presentations[0], [lines[0], { point: [0, 0], angle: -5 }]);
+add('barcode', presentations[0], { point: [0, 0], angle: 90.5 });
+add('barcode', presentations[0], { point: [0], direction: [1, 1] });
+add('barcode', presentations[0], { point: [0, 0] });
+add('barcode', { ...presentations[0], ys: Float64Array.from([2, 1]) }, lines[0]);
 // Angles other than 0, 45 and 90: the Rust crate takes the cosine and sine
 // for both packages, so they agree bit for bit as every other case does.
 addComposite('fiberedBarcodeAngles', [presentations[1], [10, 30, 33.3, 60, 89]], () =>
-  [10, 30, 33.3, 60, 89].map((angle) => tda.fiberedBarcode(presentations[1], { point: [-0.25, 0.1], angle })));
+  [10, 30, 33.3, 60, 89].map((angle) => tda.barcode(presentations[1], { point: [-0.25, 0.1], angle })));
 for (const p of presentations.slice(1, 4)) {
   add('coarsenPresentation', p, { xbins: 3 });
   add('coarsenPresentation', p, { ybins: 2 });
@@ -820,7 +820,7 @@ for (const text of [
 }
 add('parseRivetInput', 7);
 
-// augmentedArrangement (experimental), its barcodes beside fiberedBarcode's:
+// augmentedArrangement (experimental), its barcodes beside barcode's:
 // [presentation, lines, full] (full: lines[3] alone, a refused line, dispose).
 for (const [i, p] of presentations.entries()) {
   const arrangementCase = (q) => {
@@ -829,15 +829,15 @@ for (const [i, p] of presentations.entries()) {
       anchors: a.anchors,
       cells: a.cells,
       templates: a.templates,
-      barcodes: a.fiberedBarcode(lines),
-      one: a.fiberedBarcode(lines[3]),
-      direct: tda.fiberedBarcode(q, lines),
-      refused: rawOutcome(() => a.fiberedBarcode({ point: [0, 0], direction: [0, 0] })),
+      barcodes: a.barcode(lines),
+      one: a.barcode(lines[3]),
+      direct: tda.barcode(q, lines),
+      refused: rawOutcome(() => a.barcode({ point: [0, 0], direction: [0, 0] })),
       disposedBefore: a.disposed,
     };
     a.dispose();
     a.dispose();
-    return { ...out, disposed: a.disposed, after: rawOutcome(() => a.fiberedBarcode(lines[0])) };
+    return { ...out, disposed: a.disposed, after: rawOutcome(() => a.barcode(lines[0])) };
   };
   addComposite('augmentedArrangement', [p, lines, true], () => arrangementCase(p));
   if (i === 1) {
@@ -847,7 +847,7 @@ for (const [i, p] of presentations.entries()) {
 }
 addComposite('augmentedArrangement', [tda.degreeRipsPresentation(square), lines, false], () => {
   const a = experimental.augmentedArrangement(tda.degreeRipsPresentation(square));
-  const out = { anchors: a.anchors, cells: a.cells, templates: a.templates, barcodes: a.fiberedBarcode(lines) };
+  const out = { anchors: a.anchors, cells: a.cells, templates: a.templates, barcodes: a.barcode(lines) };
   a.dispose();
   return out;
 });

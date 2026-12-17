@@ -5,7 +5,7 @@
  */
 import { call, module, onUnload } from './load.js';
 import { barcodesOf, checked, linesOf } from './two_parameter.js';
-import type { FiberedBarcode, Presentation, SliceLine } from './two_parameter.js';
+import type { Barcode, Presentation, SliceLine } from './two_parameter.js';
 
 /**
  * The augmented arrangement of a presented module, built once by
@@ -27,12 +27,12 @@ export interface AugmentedArrangement {
   readonly disposed: boolean;
   /**
    * The barcode along a line, or along each line of an array: the same
-   * arrays as `fiberedBarcode(presentation, lines)`, read off the template
+   * arrays as `barcode(presentation, lines)`, read off the template
    * of the line's cell. The results are plain copies that own no wasm
    * memory. Throws an `Error` once the arrangement is disposed.
    */
-  fiberedBarcode(line: SliceLine): FiberedBarcode;
-  fiberedBarcode(lines: readonly SliceLine[]): FiberedBarcode[];
+  barcode(line: SliceLine): Barcode;
+  barcode(lines: readonly SliceLine[]): Barcode[];
   /**
    * Releases the native arrangement. Idempotent. Until then it is held by
    * the module's cleanup list, so dropping the last reference does not free
@@ -76,9 +76,9 @@ export function augmentedArrangement(presentation: Presentation): AugmentedArran
     else owned.delete();
   };
   unregister = onUnload(release);
-  function fiberedBarcode(line: SliceLine): FiberedBarcode;
-  function fiberedBarcode(lines: readonly SliceLine[]): FiberedBarcode[];
-  function fiberedBarcode(lines: SliceLine | readonly SliceLine[]): FiberedBarcode | FiberedBarcode[] {
+  function barcode(line: SliceLine): Barcode;
+  function barcode(lines: readonly SliceLine[]): Barcode[];
+  function barcode(lines: SliceLine | readonly SliceLine[]): Barcode | Barcode[] {
     if (raw === null) throw new Error('augmented arrangement has been disposed');
     const { many, flat, angles } = linesOf(lines);
     return call(() => barcodesOf(raw!.barcodes(flat, angles), many));
@@ -90,7 +90,7 @@ export function augmentedArrangement(presentation: Presentation): AugmentedArran
     get disposed() {
       return raw === null;
     },
-    fiberedBarcode,
+    barcode,
     dispose: () => release(false)
   });
 }

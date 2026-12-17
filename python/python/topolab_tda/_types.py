@@ -594,7 +594,7 @@ class SliceLine:
 
 
 @_frozen
-class FiberedBarcode:
+class Barcode:
     """The barcode of a module along one line. ``pairs`` is an ``(n, 2)``
     array of ``(birth, death)`` in the line's parameter ``t``, the point of
     the line at ``t`` being ``point + t * direction``; ``death`` is ``inf``

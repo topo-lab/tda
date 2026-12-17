@@ -1,6 +1,6 @@
 /**
  * Lines given by an angle or by a direction are built by the Rust crate's
- * `Line::from_angle` and `Line::new`, once: npm's fiberedBarcode and the
+ * `Line::from_angle` and `Line::new`, once: npm's barcode and the
  * augmented arrangement return the barcodes and the lines the crate computes,
  * bit for bit. test/fixtures/two_parameter_lines/lines.json is written by
  * rust/tda-core/tests/two_parameter_lines.rs (which fails when the file is
@@ -11,16 +11,16 @@
  * hexadecimal digits of its bits.
  *
  * Checks:
- *  L1 fiberedBarcode, the lines as { point, angle } and { point, direction },
+ *  L1 barcode, the lines as { point, angle } and { point, direction },
  *     one call for all lines: every pair, point and direction, bit for bit
  *  L2 one line per call gives the same bits
- *  L3 the augmented arrangement's fiberedBarcode gives the same bits
+ *  L3 the augmented arrangement's barcode gives the same bits
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { load, fiberedBarcode } from '@topolab/tda';
+import { load, barcode } from '@topolab/tda';
 import { augmentedArrangement } from '@topolab/tda/experimental';
 
 await load();
@@ -71,15 +71,15 @@ test('L0: the fixture has angle lines and direction lines, and bars along them',
   for (const p of presentations) assert.ok(p.barcodes.flat().length > lines.length, p.name);
 });
 
-test('L1: fiberedBarcode is the crate\'s, bit for bit, for angles and directions', () => {
+test('L1: barcode is the crate\'s, bit for bit, for angles and directions', () => {
   for (const { name, presentation, barcodes } of presentations) {
-    fiberedBarcode(presentation, lines).forEach((b, i) => same(b, barcodes, i, name));
+    barcode(presentation, lines).forEach((b, i) => same(b, barcodes, i, name));
   }
 });
 
 test('L2: one line per call', () => {
   for (const { name, presentation, barcodes } of presentations) {
-    lines.forEach((l, i) => same(fiberedBarcode(presentation, l), barcodes, i, name));
+    lines.forEach((l, i) => same(barcode(presentation, l), barcodes, i, name));
   }
 });
 
@@ -87,8 +87,8 @@ test('L3: the augmented arrangement is the crate\'s, bit for bit', () => {
   for (const { name, presentation, barcodes } of presentations) {
     const a = augmentedArrangement(presentation);
     try {
-      a.fiberedBarcode(lines).forEach((b, i) => same(b, barcodes, i, `${name}, arrangement`));
-      same(a.fiberedBarcode(lines[9]), barcodes, 9, `${name}, arrangement, one line`);
+      a.barcode(lines).forEach((b, i) => same(b, barcodes, i, `${name}, arrangement`));
+      same(a.barcode(lines[9]), barcodes, 9, `${name}, arrangement, one line`);
     } finally {
       a.dispose();
     }

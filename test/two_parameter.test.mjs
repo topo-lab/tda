@@ -1,14 +1,14 @@
 /**
  * Two-parameter persistence through the built WASM module:
  * functionRipsPresentation, bifiltrationPresentation, bigradedBetti and
- * fiberedBarcode (rust/tda-core/src/two_parameter). The Rust tests hold the
+ * barcode (rust/tda-core/src/two_parameter). The Rust tests hold the
  * oracles (ranks of boundary matrices for the Hilbert function, the
  * one-parameter reducer on the pushed filtration for the barcodes along
  * lines, on random complexes); these tests check the bridge: worked
  * examples, agreement between the two routes to a presentation, agreement of
  * a line's barcode with ripsPersistence where the two must coincide, and the
  * input checks. The augmented arrangement (@topolab/tda/experimental) and
- * coarsenPresentation are checked against fiberedBarcode and by hand.
+ * coarsenPresentation are checked against barcode and by hand.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ import {
   degreeRipsPresentation,
   bifiltrationPresentation,
   bigradedBetti,
-  fiberedBarcode,
+  barcode,
   coarsenPresentation,
   ripsComplex,
   ripsPersistence,
@@ -64,13 +64,13 @@ test('a square with a late centre: one generator, killed along two routes', () =
   // Dimension 1 at (0, 1) only.
   assert.deepEqual([...b.hilbert], [1, 0, 0, 0]);
   // Up the second axis at function value 0: the square's Rips bar.
-  const up = fiberedBarcode(p, { point: [0, 0], angle: 90 });
+  const up = barcode(p, { point: [0, 0], angle: 90 });
   assert.deepEqual(pairsOf(up.pairs), [[1, Math.SQRT2]]);
   assert.deepEqual(up.direction, [0, 1]);
   // At function value 1 the centre is there from the start: no bar.
-  assert.equal(fiberedBarcode(p, { point: [1, 0], angle: 90 }).pairs.length, 0);
+  assert.equal(barcode(p, { point: [1, 0], angle: 90 }).pairs.length, 0);
   // Along the first axis at distance 1: born at 0, dead at 1.
-  assert.deepEqual(pairsOf(fiberedBarcode(p, { point: [0, 1], direction: [2, 0] }).pairs), [[0, 1]]);
+  assert.deepEqual(pairsOf(barcode(p, { point: [0, 1], direction: [2, 0] }).pairs), [[0, 1]]);
 });
 
 test('a vertical line at the largest function value is the Rips barcode', () => {
@@ -81,7 +81,7 @@ test('a vertical line at the largest function value is the Rips barcode', () => 
     const values = Float64Array.from({ length: n }, () => Math.floor(4 * u()));
     for (const degree of [0, 1]) {
       const p = functionRipsPresentation(points, values, { degree });
-      const got = pairsOf(fiberedBarcode(p, { point: [3, 0], angle: 90 }).pairs);
+      const got = pairsOf(barcode(p, { point: [3, 0], angle: 90 }).pairs);
       const rips = pairsOf(ripsPersistence(points, { maxDim: degree }).pairs[degree]);
       rips.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       assert.deepEqual(got, rips, `n = ${n}, degree ${degree}`);
@@ -125,7 +125,7 @@ test('the complex and the distances give the same module', () => {
     const full = bifiltrationPresentation(bifiltration, { degree });
     for (const fast of [functionRipsPresentation(points, values, { degree }), functionRipsPresentation({ distances }, values, { degree })]) {
       assert.deepEqual(bigradedBetti(fast), bigradedBetti(full));
-      assert.deepEqual(fiberedBarcode(fast, lines), fiberedBarcode(full, lines));
+      assert.deepEqual(barcode(fast, lines), barcode(full, lines));
     }
   }
 });
@@ -144,8 +144,8 @@ test('degree 2: the octahedron, and a centre that fills it', () => {
   assert.deepEqual(pairsOf(c.b0), [[0, Math.SQRT2]]);
   assert.deepEqual(pairsOf(c.b1), [[1, Math.SQRT2], [0, 2]]);
   assert.deepEqual(pairsOf(c.b2), [[1, 2]]);
-  assert.deepEqual(pairsOf(fiberedBarcode(q, { point: [0, 0], angle: 90 }).pairs), [[Math.SQRT2, 2]]);
-  assert.equal(fiberedBarcode(q, { point: [1, 0], angle: 90 }).pairs.length, 0);
+  assert.deepEqual(pairsOf(barcode(q, { point: [0, 0], angle: 90 }).pairs), [[Math.SQRT2, 2]]);
+  assert.equal(barcode(q, { point: [1, 0], angle: 90 }).pairs.length, 0);
 });
 
 test('degree-Rips: an isolated point joins only at degree 0', () => {
@@ -167,7 +167,7 @@ test('degree-Rips: an isolated point joins only at degree 0', () => {
   assert.equal(at(-3, 1.5), 1);  // the diagonals give degree 3
   // H1 of the square at degree 2: born at 1, dead at √2.
   const p1 = degreeRipsPresentation(points, { degree: 1 });
-  assert.deepEqual(pairsOf(fiberedBarcode(p1, { point: [-2, 0], angle: 90 }).pairs), [[1, Math.SQRT2]]);
+  assert.deepEqual(pairsOf(barcode(p1, { point: [-2, 0], angle: 90 }).pairs), [[1, Math.SQRT2]]);
   // The same module from the explicit multicritical bifiltration of two points and an edge.
   const two = degreeRipsPresentation(pointCloud([[0, 0], [3, 0]]), { degree: 0 });
   const explicit = bifiltrationPresentation({
@@ -184,10 +184,10 @@ test('several lines in one call, and a presentation that survives structuredClon
   const points = pointCloud([[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]);
   const p = structuredClone(functionRipsPresentation(points, [0, 0, 0, 0, 1]));
   const lines = [{ point: [0, 0], angle: 90 }, { point: [1, 0], angle: 90 }, { point: [0, 0], angle: 45 }];
-  const all = fiberedBarcode(p, lines);
+  const all = barcode(p, lines);
   assert.equal(all.length, 3);
-  lines.forEach((line, i) => assert.deepEqual(all[i], fiberedBarcode(p, line)));
-  assert.deepEqual(fiberedBarcode(p, []), []);
+  lines.forEach((line, i) => assert.deepEqual(all[i], barcode(p, line)));
+  assert.deepEqual(barcode(p, []), []);
 });
 
 test('the checks', () => {
@@ -197,9 +197,9 @@ test('the checks', () => {
   assert.throws(() => functionRipsPresentation(points, [0, 1, 2], { degree: 1.5 }), RangeError);
   assert.throws(() => functionRipsPresentation(points, [0, 1, 2], { maxEdgeLength: -1 }), RangeError);
   const p = functionRipsPresentation(points, [0, 1, 2], { degree: 0 });
-  assert.throws(() => fiberedBarcode(p, { point: [0, 0], direction: [0, 0] }), RangeError);
-  assert.throws(() => fiberedBarcode(p, { point: [0, 0], direction: [-1, 1] }), RangeError);
-  assert.throws(() => fiberedBarcode(p, { point: [0, 0] }), TypeError);
+  assert.throws(() => barcode(p, { point: [0, 0], direction: [0, 0] }), RangeError);
+  assert.throws(() => barcode(p, { point: [0, 0], direction: [-1, 1] }), RangeError);
+  assert.throws(() => barcode(p, { point: [0, 0] }), TypeError);
   assert.throws(() => bigradedBetti({ ...p, rows: Uint32Array.of(99, 99, 99, 99).subarray(0, p.rows.length) }), RangeError);
   // A facet above its cell is refused with the engine's message.
   assert.throws(
@@ -208,7 +208,7 @@ test('the checks', () => {
   );
 });
 
-test('the augmented arrangement answers as fiberedBarcode, through grades and anchors too', () => {
+test('the augmented arrangement answers as barcode, through grades and anchors too', () => {
   const u = generator(23);
   for (const [n, degree] of [[15, 0], [25, 1], [40, 1]]) {
     // Integer function values and a coarse grid of coordinates: grades tie.
@@ -230,14 +230,14 @@ test('the augmented arrangement answers as fiberedBarcode, through grades and an
         lines.push({ point: [a.anchors[k], a.anchors[k + 1]], angle: 0 });
         lines.push({ point: [a.anchors[k], a.anchors[k + 1]], angle: 90 });
       }
-      const got = a.fiberedBarcode(lines);
-      const want = fiberedBarcode(p, lines);
+      const got = a.barcode(lines);
+      const want = barcode(p, lines);
       got.forEach((g, i) => {
         assert.deepEqual([...g.pairs], [...want[i].pairs], `line ${i}`);
         assert.deepEqual(g.point, want[i].point);
         assert.deepEqual(g.direction, want[i].direction);
       });
-      assert.deepEqual([...a.fiberedBarcode(lines[0]).pairs], [...want[0].pairs]);
+      assert.deepEqual([...a.barcode(lines[0]).pairs], [...want[0].pairs]);
     } finally {
       a.dispose();
     }
@@ -255,14 +255,14 @@ test('arrangement handles: idempotent disposal, no leak on refusal, gone after u
   a.dispose();
   assert.equal(a.disposed, true);
   assert.equal(live(), before);
-  assert.throws(() => a.fiberedBarcode({ point: [0, 0], angle: 45 }), { message: 'augmented arrangement has been disposed' });
+  assert.throws(() => a.barcode({ point: [0, 0], angle: 45 }), { message: 'augmented arrangement has been disposed' });
   assert.throws(() => augmentedArrangement({ ...p, offsets: Uint32Array.of(1) }), RangeError);
   assert.throws(() => augmentedArrangement({ ...p, xs: [0, 1] }), TypeError);
   assert.equal(live(), before);
   const kept = augmentedArrangement(p);
   unload();
   assert.equal(kept.disposed, true);
-  assert.throws(() => kept.fiberedBarcode({ point: [0, 0], angle: 45 }), Error);
+  assert.throws(() => kept.barcode({ point: [0, 0], angle: 45 }), Error);
   await load();
 });
 
@@ -271,7 +271,7 @@ test('coarsenPresentation: RIVET\'s grid, every grade rounded up', () => {
   // generators at (0, 0), killed at distances 1 and 2.
   const p = functionRipsPresentation(pointCloud([[0, 0], [1, 0], [3, 0]]), [0, 0, 0], { degree: 0 });
   assert.deepEqual([...p.ys], [0, 1, 2]);
-  assert.deepEqual(pairsOf(fiberedBarcode(p, { point: [0, 0], angle: 90 }).pairs), [[0, 1], [0, 2], [0, Infinity]]);
+  assert.deepEqual(pairsOf(barcode(p, { point: [0, 0], angle: 90 }).pairs), [[0, 1], [0, 2], [0, Infinity]]);
   // Two bins over [0, 2] on the distance axis: the grid 1, 2. The
   // generators move up to distance 1, where one of them is killed at once.
   const c = coarsenPresentation(p, { ybins: 2, yRange: [0, 2] });
@@ -279,7 +279,7 @@ test('coarsenPresentation: RIVET\'s grid, every grade rounded up', () => {
   assert.deepEqual([...c.ys], [1, 2]);
   assert.deepEqual(pairsOf(bigradedBetti(c).b0), [[0, 1], [0, 1]]);
   assert.deepEqual(pairsOf(bigradedBetti(c).b1), [[0, 2]]);
-  assert.deepEqual(pairsOf(fiberedBarcode(c, { point: [0, 0], angle: 90 }).pairs), [[1, 2], [1, Infinity]]);
+  assert.deepEqual(pairsOf(barcode(c, { point: [0, 0], angle: 90 }).pairs), [[1, 2], [1, Infinity]]);
   // The default range is the grades' own, here the same.
   assert.deepEqual([...coarsenPresentation(p, { ybins: 2 }).ys], [1, 2]);
   // An axis with at most as many grades as bins is left as it is.

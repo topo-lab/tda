@@ -28,7 +28,7 @@ const ROOT_VALUES = [
   'alphaComplex', 'alphaPersistence', 'bettiCurve', 'bettiNumbers', 'bifiltrationPresentation', 'bigradedBetti', 'boxFiltration', 'boxFiltrationPersistence',
   'cechComplex', 'cechPersistence', 'chromaticAlphaComplex', 'colorSubcomplex', 'coupledAlphaComplex', 'cubicalComplex', 'cubicalPersistence', 'cubicalVineyard', 'degreeRipsPresentation', 'delaunayCechComplex',
   'diagramBottleneck', 'diagramWasserstein', 'ellipsoidCechComplex', 'ellipsoidCechPersistence', 'ellipsoidRipsComplex',
-  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'fiberedBarcode', 'firepPresentation', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'orderKDelaunayMosaic', 'orderKDelaunayMosaicPersistence',
+  'ellipsoidRipsPersistence', 'ellipsoids', 'coarsenPresentation', 'barcode', 'firepPresentation', 'flatten', 'functionRipsPresentation', 'insertOp', 'isLoaded', 'orderKDelaunayMosaic', 'orderKDelaunayMosaicPersistence',
   'load', 'materialize', 'persistence', 'persistenceImage', 'parseRivetInput', 'persistenceLandscape', 'pointCloud', 'removeOp', 'ripsComplex', 'rivetPresentation',
   'ripsPersistence', 'ripsVineyard', 'unload', 'version', 'vineyard', 'volumeOptimalCycles', 'wingComplex', 'wingPersistence', 'wings', 'witnessComplex',
   'zigzagPersistence'
@@ -40,7 +40,7 @@ const ROOT_TYPES = [
   'CechComplexOptions', 'CechPersistenceOptions', 'Complex', 'ComplexLike', 'ChromaticAlphaComplexOptions', 'ChromaticAlphaLayersOptions', 'ChromaticAlphaLayers', 'CoupledAlphaComplexOptions', 'CubicalComplex',
   'CubicalPersistenceOptions', 'CoarsenPresentationOptions', 'CubicalVineyard', 'DegreeRipsPresentationOptions', 'DelaunayCechComplexOptions', 'Diagram', 'DiagramMatching', 'DiagramWassersteinOptions',
   'DistanceMatrix', 'EllipsoidAxes', 'EllipsoidCechComplexOptions', 'EllipsoidCechPersistenceOptions', 'EllipsoidGeometry',
-  'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'FiberedBarcode', 'FlattenableComplex', 'Flattened',
+  'EllipsoidOptions', 'EllipsoidRipsComplexOptions', 'EllipsoidRipsPersistenceOptions', 'Barcode', 'FlattenableComplex', 'Flattened',
   'Firep', 'FirepMatrix', 'FirepPresentationOptions', 'FunctionRipsPresentationOptions', 'Grid', 'ImageBounds', 'InsertOp',
   'OrderKDelaunayMosaic', 'OrderKDelaunayMosaicOptions', 'OrderKDelaunayMosaicDiagnostics', 'OrderKDelaunayMosaicPersistenceOptions', 'LoadSource',
   'PackedZigzag', 'PersistenceImage', 'PersistenceImageOptions', 'PersistenceLandscapeOptions', 'PersistenceOptions', 'PointCloud', 'Presentation',

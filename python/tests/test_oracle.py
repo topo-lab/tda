@@ -157,17 +157,17 @@ def rivet_input(v: Any) -> Any:
 def arrangement_case(p: Any, lines: Any, full: bool) -> Any:
     """record.mjs's arrangementCase."""
     a = experimental.augmented_arrangement(snake_keys(p))
-    out: dict[str, Any] = {"anchors": a.anchors, "cells": a.cells, "templates": a.templates, "barcodes": a.fibered_barcode(lines)}
+    out: dict[str, Any] = {"anchors": a.anchors, "cells": a.cells, "templates": a.templates, "barcodes": a.barcode(lines)}
     if not full:
         a.dispose()
         return out
-    out["one"] = a.fibered_barcode(lines[3])
-    out["direct"] = t.fibered_barcode(snake_keys(p), lines)
-    out["refused"] = outcome_of(lambda: a.fibered_barcode({"point": [0, 0], "direction": [0, 0]}))
+    out["one"] = a.barcode(lines[3])
+    out["direct"] = t.barcode(snake_keys(p), lines)
+    out["refused"] = outcome_of(lambda: a.barcode({"point": [0, 0], "direction": [0, 0]}))
     out["disposedBefore"] = a.disposed
     a.dispose()
     a.dispose()
-    return {**out, "disposed": a.disposed, "after": outcome_of(lambda: a.fibered_barcode(lines[0]))}
+    return {**out, "disposed": a.disposed, "after": outcome_of(lambda: a.barcode(lines[0]))}
 
 
 def call(fn: str, args: list[Any]) -> Any:
@@ -182,10 +182,10 @@ def call(fn: str, args: list[Any]) -> Any:
         return t.firep_presentation(snake_keys(a[0]), **kwargs(a[1] if len(a) > 1 else None))
     if fn == "bigradedBetti":
         return t.bigraded_betti(a[0])
-    if fn == "fiberedBarcode":
-        return t.fibered_barcode(a[0], a[1])
+    if fn == "barcode":
+        return t.barcode(a[0], a[1])
     if fn == "fiberedBarcodeAngles":
-        return [t.fibered_barcode(a[0], {"point": [-0.25, 0.1], "angle": angle}) for angle in a[1]]
+        return [t.barcode(a[0], {"point": [-0.25, 0.1], "angle": angle}) for angle in a[1]]
     if fn == "coarsenPresentation":
         return t.coarsen_presentation(a[0], **kwargs(a[1] if len(a) > 1 else None))
     if fn == "parseRivetInput":
@@ -428,7 +428,7 @@ def test_record_has_every_function() -> None:
         "flatten", "prepareComplex", "ripsThinningModel", "flattenLadderFiltration", "intervalName",
         "intervalApproximation", "decomposeCL4", "courseRank", "cl4Catalogue", "clnCatalogue",
         "connectedPersistenceDiagram", "functionRipsPresentation", "degreeRipsPresentation", "bifiltrationPresentation",
-        "bigradedBetti", "fiberedBarcode", "coarsenPresentation", "firepPresentation", "parseRivetInput",
+        "bigradedBetti", "barcode", "coarsenPresentation", "firepPresentation", "parseRivetInput",
         "rivetPresentation", "augmentedArrangement",
     }
     assert expected <= covered, sorted(expected - covered)
@@ -437,7 +437,7 @@ def test_record_has_every_function() -> None:
 
 
 def test_the_arrangement_answers_as_fibered_barcode() -> None:
-    """The augmented arrangement's barcodes are ``fibered_barcode``'s, bit
+    """The augmented arrangement's barcodes are ``barcode``'s, bit
     for bit, on lines of every kind (generic angles included: both read the
     same direction)."""
     rng = np.random.default_rng(7)
@@ -449,18 +449,18 @@ def test_the_arrangement_answers_as_fibered_barcode() -> None:
     lines += [{"point": (float(x), float(y)), "direction": (float(u), float(v))} for x, y, u, v in rng.random((30, 4)) * [2, 2, 1, 1] - [1, 1, 0, 0]]
     lines += [{"point": (0.0, 0.0), "angle": a} for a in (0, 45, 90)]
     for p in presentations:
-        direct = t.fibered_barcode(p, lines)
+        direct = t.barcode(p, lines)
         with experimental.augmented_arrangement(p) as a:
             assert a.anchors.shape == (a.anchors.shape[0], 2)
             assert a.cells >= 1 and a.templates >= 1
-            for i, (x, y) in enumerate(zip(direct, a.fibered_barcode(lines), strict=True)):
+            for i, (x, y) in enumerate(zip(direct, a.barcode(lines), strict=True)):
                 assert x.point == y.point and x.direction == y.direction
                 same(x.pairs, y.pairs, f"line {i}")
 
 
 
 def test_lines_are_the_rust_crates() -> None:
-    """``fibered_barcode`` and the augmented arrangement along lines given
+    """``barcode`` and the augmented arrangement along lines given
     by an angle or a direction return the barcodes and the lines of the Rust
     crate's ``Line::from_angle`` and ``Line::new``, bit for bit
     (``test/fixtures/two_parameter_lines/lines.json``, written by
@@ -493,6 +493,6 @@ def test_lines_are_the_rust_crates() -> None:
             "offsets": np.array(p["offsets"], dtype=np.uint32),
             "rows": np.array(p["rows"], dtype=np.uint32),
         }
-        agree(t.fibered_barcode(presentation, lines), p["barcodes"], p["name"])
+        agree(t.barcode(presentation, lines), p["barcodes"], p["name"])
         with experimental.augmented_arrangement(presentation) as a:
-            agree(a.fibered_barcode(lines), p["barcodes"], f"{p['name']}, arrangement")
+            agree(a.barcode(lines), p["barcodes"], f"{p['name']}, arrangement")

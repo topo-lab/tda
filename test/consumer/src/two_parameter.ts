@@ -9,7 +9,7 @@ import {
   bigradedBetti,
   coarsenPresentation,
   degreeRipsPresentation,
-  fiberedBarcode,
+  barcode,
   firepPresentation,
   functionRipsPresentation,
   parseRivetInput,
@@ -18,7 +18,7 @@ import {
   type Bifiltration,
   type BigradedBetti,
   type CoarsenPresentationOptions,
-  type FiberedBarcode,
+  type Barcode,
   type Firep,
   type Presentation,
   type RivetInput,
@@ -34,15 +34,15 @@ export function useTwoParameter(): void {
   same(b.b0, [0, 1], 'one generator at (0, 1)');
   same(b.b1, [1, 1, 0, Math.SQRT2], 'killed at (1, 1) and at (0, √2)');
   const up: SliceLine = { point: [0, 0], angle: 90 };
-  const bar: FiberedBarcode = fiberedBarcode(p, up);
+  const bar: Barcode = barcode(p, up);
   same(bar.pairs, [1, Math.SQRT2], 'the square up the distance axis');
-  const both: FiberedBarcode[] = fiberedBarcode(p, [up, { point: [1, 0], direction: [0, 1] }]);
+  const both: Barcode[] = barcode(p, [up, { point: [1, 0], direction: [0, 1] }]);
   expect(both.length === 2 && both[1]!.pairs.length === 0, 'no bar once the centre is in');
 
   const arrangement: AugmentedArrangement = augmentedArrangement(p);
   expect(arrangement.cells >= 1 && arrangement.templates >= 1 && !arrangement.disposed, 'an arrangement');
-  same(arrangement.fiberedBarcode(up).pairs, Array.from(bar.pairs), 'the arrangement answers as fiberedBarcode');
-  const many: FiberedBarcode[] = arrangement.fiberedBarcode([up, { point: [0, 1], angle: 0 }]);
+  same(arrangement.barcode(up).pairs, Array.from(bar.pairs), 'the arrangement answers as barcode');
+  const many: Barcode[] = arrangement.barcode([up, { point: [0, 1], angle: 0 }]);
   same(many[1]!.pairs, [0, 1], 'along the function axis at distance 1');
   arrangement.dispose();
   expect(arrangement.disposed, 'disposed');
